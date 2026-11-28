@@ -134,7 +134,9 @@
     return original.call(this,level,offers,complete,...rest);
    const available=offers.filter(card=>card&&typeof card.apply==='function');
    if(!available.length)return original.call(this,level,offers,complete,...rest);
-   const selected=available[Math.floor(Math.random()*available.length)];
+   // Never auto-skip an offered, ready signature evolution; all other
+   // MAX auto-picks retain the existing random policy.
+   const selected=available.find(card=>G.PKMSVVSignaturePlusQA?.isEvolutionCard(card))||available[Math.floor(Math.random()*available.length)];
    // Complete the exact native level-up queue, without showing a card UI.
    // A new task frame avoids reentrancy when several levels are pending.
    setTimeout(()=>complete(selected),0);

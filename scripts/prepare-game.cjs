@@ -847,6 +847,14 @@ patch('js/core/db.js',
 // result boundary; the late-loaded module is only present in the isolated QA.
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  execFileSync(process.execPath,[path.join(project,'scripts','build-eternamax-qa.cjs')],{cwd:project,stdio:'inherit'});
+ // Signature+ requires the exact verified 176-move registry, and remains
+ // isolated from the normal release and networked native-move exclusions.
+ if(process.env.PKMSVV_BETA_176_SKILLS_QA==='1'){
+  fs.copyFileSync(path.join(project,'src','pkmsvv-signature-plus-qa.js'),path.join(game,'js','systems','pkmsvv-signature-plus-qa.js'));
+  patch('dev.html','<script defer src="js/systems/pkmsvv-3ds-stage10-final-moves.js"></script>',
+   '<script defer src="js/systems/pkmsvv-3ds-stage10-final-moves.js"></script>\n<script defer src="js/systems/pkmsvv-signature-plus-qa.js"></script>');
+  patch('js/systems/levelup.js','          G.Moves.evolve(m);','          if(!G.Moves.evolve(m))return;');
+ }
  // Ranged elites keep native shot timing and aim, adding only legal footwork.
  patch('js/entities/enemy.js',
   '        this.shotCd -= dt;\n        if (this.shotCd <= 0 && dist < range) {',

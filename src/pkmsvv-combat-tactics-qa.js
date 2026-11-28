@@ -140,6 +140,9 @@
   const moves=[],seen=new Set();
   for(const m of Array.isArray(p?.moves)?p.moves:[]){
    if(!m||seen.has(m))continue;seen.add(m);
+   // A Ready species swap must not count an exclusive move that the native
+   // cast owner gate will reject. The evolved damage is already in m.dmg.
+   if(m.only?.length&&!m.only.includes(Number(p.mon?.dex??p.dex)))continue;
    if(moves.length>=16)break;
    let cd=positive(m.cd,2)*positive(p.cdMul,1);
    try{cd=positive(G.PKMSVVBalance?.effectiveCooldown?.(p,m),cd);}catch(_){}
@@ -154,7 +157,7 @@
    const contribution=Math.min(100000,dmg*fit/cd*weight*(1+(count-1)*.22));
    const factor=ARENA_PRESSURE_CALIBRATION[CLOSE.has(m.kind)?'close':RANGED.has(m.kind)?'ranged':'other'];
    const calibrated=Math.min(260000,contribution*factor);
-   moves.push({id:String(m.id||''),kind:m.kind,lvl:positive(m.lvl,1),cd,damage:dmg,pressure:contribution,duelPressure:calibrated,pressureFactor:factor});
+   moves.push({id:String(m.id||''),kind:m.kind,lvl:positive(m.lvl,1),cd,damage:dmg,evolved:!!m.evolved,signaturePlus:!!m.pkmsvvSignaturePlus,pressure:contribution,duelPressure:calibrated,pressureFactor:factor});
    if(dmg>0){
     attacks++;pressure+=contribution;duelPressure+=calibrated;
     if(CLOSE.has(m.kind))close+=contribution;

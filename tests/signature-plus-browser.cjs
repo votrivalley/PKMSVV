@@ -1,0 +1,104 @@
+'use strict';
+// Native hit pipeline, controlled stationary targets and fixed-step samples.
+// Progression snapshots are NOT full 15/30-minute games or live boss wins.
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const out=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(out,{recursive:true});
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
+ let browser,page;
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  page=await browser.newPage({viewport:{width:1280,height:800}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+  await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSignaturePlusQA,null,{timeout:40000});
+  await page.evaluate(()=>{
+   const s=G.DB.save;Object.assign(s,{partner:150,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true});
+   s.owned={...s.owned,150:{at:1}};G.Flow.goMenu();if(!G.PKMSVVQuickRegion.choose(0))throw Error('Cannot enter Explore');
+   window.__signatureKeep=setInterval(()=>{[...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();if(G.Game.player)G.Game.player.invuln=2000;},100);
+  });
+  await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
+  const report=await page.evaluate(()=>{
+   clearInterval(window.__signatureKeep);
+   const p=G.Game.player,api=G.PKMSVVSignaturePlusQA,oldRandom=Math.random;
+   let seed=12345;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+   function setOwner(dex){const mon=G.DEX_BY[dex];if(!mon)throw Error('Missing real national Dex '+dex);p.mon=mon;p.dex=dex;}
+   function setMove(id,level){const m=G.Moves.instance(id,level);p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={atk:1};return m;}
+   function pick(m){
+    const cards=G.LevelUp.offer(p,3),card=cards.find(c=>c.type==='evo'&&c.key==='evo:'+m.id);
+    if(!card)throw Error('Real gold evolution card missing '+m.id+' '+JSON.stringify(cards.map(c=>c.key)));
+    card.apply(p);if(!m.evolved||!m.pkmsvvSignaturePlus)throw Error('Real card did not evolve '+m.id);
+   }
+   try{
+    const originalSave=JSON.stringify(G.DB.save),catalog=[];
+    for(const [id,owners] of Object.entries(api.OWNERS)){
+     const d=G.Moves.BY_ID[id];setOwner(owners[0]);
+     const m=setMove(id,d.maxLvl),before=m.dmg,cd=m.cd,count=m.count;
+     p.statsTaken={};const waiting=G.Moves.evoInfo(m,p.statsTaken);
+     if(waiting?.ready!==false||G.Moves.evolve(m))throw Error('Missing attack-card gate '+id);
+     p.statsTaken={atk:1};pick(m);
+     if(G.Moves.evolve(m)||G.Moves.evoInfo(m,p.statsTaken)!==null||m.id!==id||m.cd!==cd||m.count!==count)throw Error('Duplicate or altered geometry '+id);
+     catalog.push({id,owners,kind:d.kind,level:m.lvl,before,after:m.dmg,factor:m.dmg/before});
+    }
+    const arenaCheck=()=>{
+     setOwner(150);const m=setMove('psystrike',G.Moves.BY_ID.psystrike.maxLvl);
+     p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;
+     const before=G.PKMSVVCombatTacticsQA.arenaProfile(p);pick(m);
+     const after=G.PKMSVVCombatTacticsQA.arenaProfile(p);setOwner(25);
+     const wrong=G.PKMSVVCombatTacticsQA.arenaProfile(p);
+     return {before:before.duelPressure,after:after.duelPressure,wrong:wrong.duelPressure,signature:after.moves[0].signaturePlus};
+    };
+    const arena=arenaCheck();
+    const cases=[{id:'psystrike',owner:150,ordinary:'psychic'},{id:'aeroblast',owner:249,ordinary:'psybeam'},{id:'roar-of-time',owner:483,ordinary:'solar-beam'},{id:'sacred-fire',owner:250,ordinary:'rock-slide'},{id:'judgment',owner:493,ordinary:'rock-slide'},{id:'precipice-blades',owner:383,ordinary:'magnitude'}];
+    const phases=[{id:'early',level:1,picks:0,haste:0,seconds:0},{id:'mid',level:'max',picks:10,haste:3,seconds:900},{id:'late',level:'max',picks:30,haste:8,seconds:1800}];
+    let spot;
+    for(let y=-650;y<650&&!spot;y+=48)for(let x=-650;x<650;x+=48)
+     if(G.World.isFree(x,y,120)&&G.World.isFree(x+65,y,25)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+65,y)){spot={x,y};break;}
+    if(!spot)throw Error('No open signature QA spot');
+    function sample(c,phase,variant){
+     seed=34891;
+     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
+     setOwner(c.owner);
+     const id=variant==='ordinary-evolved'?c.ordinary:c.id,d=G.Moves.BY_ID[id],level=phase.level==='max'?d.maxLvl:1,m=setMove(id,level);
+     if(variant==='plus')pick(m);
+     if(variant==='ordinary-evolved'){
+      const ev=G.Moves.evoInfo(m,{atk:1,spd:1,cd:1,hp:1,rgn:1,mag:1,def:1});
+      if(!ev?.ready||!G.Moves.evolve(m))return {id,variant,skipped:'ordinary comparator has no evolution'};
+     }
+     p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp;
+     p.baseAtk=1.3;p.atkMul=G.PKMSVVCombatBalanceQA.powerFactor(phase.picks);p.cdMul=.92**phase.haste;p.critChance=0;
+     for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
+     p.item=null;p.power=null;
+     const target=G.EnemyMgr.add(new G.Enemy({dex:19,hp:100000000,spd:0,dmg:1,xp:0,behavior:'chase'},p.x+65,p.y,{hp:1,spd:1,dmg:1},phase.id!=='early'));
+     const start=target.hp,dt=1/30,seconds=8;
+     G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
+     for(let n=0;n<seconds/dt;n++){
+      p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);
+      const now=phase.seconds+(n+1)*dt;G.Combat.tick(dt,p,now);G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,now);G.Combat.updateFields(dt);G.FX.update(dt);
+     }
+     const damage=start-target.hp;
+     return {id,variant,level,damage,dps:damage/seconds,seconds,moveDamage:m.dmg,cd:m.cd,atkMul:p.atkMul,cdMul:p.cdMul,targetHp:start,targetBoss:!!target.boss};
+    }
+    const results=[];
+    for(const c of cases)for(const phase of phases){
+     const baseline=sample(c,phase,'baseline'),plus=phase.level==='max'?sample(c,phase,'plus'):null,ordinary=phase.level==='max'?sample(c,phase,'ordinary-evolved'):null;
+     results.push({id:c.id,owner:c.owner,phase:phase.id,baseline,plus,ordinary,ratio:plus&&baseline.damage>0?plus.damage/baseline.damage:null});
+    }
+    G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();
+    // No direct save transaction is made by the new progression policy.
+    return {catalog,arena,results,saveUnchanged:JSON.stringify(G.DB.save)===originalSave};
+   }finally{Math.random=oldRandom;}
+  });
+  fs.writeFileSync(path.join(out,'signature-plus-dps.json'),JSON.stringify(report,null,2));
+  assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
+  assert.ok(report.arena.after>report.arena.before&&report.arena.wrong===0&&report.arena.signature);
+  assert.equal(report.results.length,18);
+  for(const r of report.results){
+   assert.ok(Number.isFinite(r.baseline.damage)&&r.baseline.damage>0,'no real baseline hit '+r.id+' '+r.phase);
+   if(r.plus){assert.ok(Number.isFinite(r.plus.damage)&&r.plus.damage>r.baseline.damage,'no actual improved hit '+r.id+' '+r.phase);}
+  }
+  assert.deepEqual(errors,[]);
+  console.log('NATIVE_SIGNATURE_PLUS_PASS='+JSON.stringify({catalog:report.catalog.length,arena:report.arena,saveUnchanged:report.saveUnchanged,results:report.results.map(r=>({id:r.id,phase:r.phase,baselineDps:r.baseline.dps,plusDps:r.plus?.dps,ordinaryDps:r.ordinary?.dps,ratio:r.ratio}))}));
+ }catch(e){console.error('SIGNATURE_PLUS_NATIVE_FAILURE='+String(e));throw e;}
+ finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -119,6 +119,7 @@
    };
    const row={id:def.id,kind:def.kind,type:def.type,native:!!def.pkmsvv3dsNative,maxLvl:def.maxLvl,first:describe(first),max:describe(max)};
    const ev=G.Moves.evoInfo?.(max,{});if(ev&&G.Moves.evolve(max))row.evolved=describe(max);
+   const sig=G.PKMSVVSignaturePlusQA?.project(max);if(sig)row.signaturePlus={...describe(sig),owners:[...sig.def.only],factor:G.PKMSVVSignaturePlusQA.FACTOR};
    return row;
   });
  }
