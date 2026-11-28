@@ -690,6 +690,18 @@
   token.hit=true;const t=teamState(token.owner);t.controlUntil=t.clock+1.4;
   p.slowT=Math.max(Number(p.slowT)||0,clamp(Number(h.pkmsvvArenaSlow)||0,0,1.4));
  }
+ function arenaTeamTransition(c,actors){
+  // Hazards are cleared by the Champion transition; release old windup
+  // tokens so living supports can reposition when the battle resumes.
+  const t=championTeams.get(c);
+  if(t?.pending){t.pending.cancelled=true;t.pending=null;}
+  if(t)t.controlUntil=0;
+  for(const e of actors||[]){const s=supportStates.get(e);if(s?.pending){s.pending.cancelled=true;s.pending=null;}}
+ }
+ function arenaContactPaused(e){
+  return !!(!G.Coop?.active&&G.PKMSVVChampionArena?.active&&G.PKMSVVChampionArena.stage==='mega-transition'&&
+   (e?.pkmsvvChampion||e?.pkmsvvChampionSupport)&&!e._pkmsvvSkyBoss);
+ }
  function supportInfo(e){
   const s=supportStates.get(e);return s?{uses:s.uses,ready:s.ready,clock:s.clock,pending:!!s.pending&&!s.pending.cancelled&&!s.pending.hit}:null;
  }
@@ -783,5 +795,5 @@
   }
   ctx.restore();return x;
  }
- G.PKMSVVCombatTacticsQA=Object.freeze({alliedMode,assignRescuers,directPath,margin,needsEvade,evade,rangedGoal,berryGoal,rangedFootwork,arenaDuel,arenaProfile,arenaStats,arenaPreserveFighter,arenaPlan,arenaSpacing,arenaRecovery,arenaEquip,arenaKit,arenaSkillClock,arenaAimPoint,arenaSkillStart,arenaSkillInterrupt,arenaHazardActive,arenaSkillCast,arenaPowerOptions,arenaPowerEquip,arenaPowerInfo,arenaPowerTick,arenaPowerStop,arenaPowerMultiplier,arenaEffectiveReach,supportSteer,updateArenaTeam,arenaSupportHit,supportInfo,teamBoost,arenaFootwork,status,drawStatus});
+ G.PKMSVVCombatTacticsQA=Object.freeze({alliedMode,assignRescuers,directPath,margin,needsEvade,evade,rangedGoal,berryGoal,rangedFootwork,arenaDuel,arenaProfile,arenaStats,arenaPreserveFighter,arenaPlan,arenaSpacing,arenaRecovery,arenaEquip,arenaKit,arenaSkillClock,arenaAimPoint,arenaSkillStart,arenaSkillInterrupt,arenaHazardActive,arenaSkillCast,arenaPowerOptions,arenaPowerEquip,arenaPowerInfo,arenaPowerTick,arenaPowerStop,arenaPowerMultiplier,arenaEffectiveReach,supportSteer,updateArenaTeam,arenaSupportHit,arenaTeamTransition,arenaContactPaused,supportInfo,teamBoost,arenaFootwork,status,drawStatus});
 })();

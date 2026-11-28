@@ -186,3 +186,41 @@ test('Champion supports telegraph one control zone, no slow on dodge or invulner
  h.pkmsvvArenaSupport.source.dead=true;assert.equal(api.arenaHazardActive(h,player),false);
  G.Coop.active=true;assert.equal(api.updateArenaTeam(boss,player,actors,1),false);
 });
+
+test('Champion clears transient fields at every duel boundary without clearing learned skills',()=>{
+ const {G,lib,player}=setup();let fields=0,shots=0,hazards=0;
+ G.Combat={clearFields(){fields++;}};G.Projectiles.clear=()=>shots++;G.Hazards.clear=()=>hazards++;
+ player.moves=[{id:'tackle',kind:'melee'}];
+ lib.start();const prep=fields;
+ assert.ok(prep>0);lib.nextDuel();assert.equal(fields,prep+1);
+ lib.update(3.01);assert.equal(fields,prep+2,'countdown casts are cleared before the fight');
+ G.EnemyMgr.last.dead=true;lib.update(.01);assert.equal(fields,prep+3);
+ assert.equal(shots,fields);assert.equal(hazards,fields);
+ assert.equal(player.moves[0].id,'tackle');lib.cancelSession();assert.equal(fields,prep+4);
+});
+test('Champion final overkill keeps identity, pauses contact and pending support casts, then restores exactly one scripted Mega phase',()=>{
+ const {G,lib,player}=setup();
+ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../src/pkmsvv-combat-tactics-qa.js'),'utf8'),{G});
+ G.World.isFree=()=>true;const hazards=[];G.Hazards.add=h=>hazards.push(h);
+ lib.start();
+ for(let r=0;r<3;r++){lib.nextDuel();lib.update(3.01);G.EnemyMgr.last.dead=true;lib.update(.01);}
+ lib.nextDuel();lib.update(3.01);
+ const boss=G.EnemyMgr.last,api=G.PKMSVVCombatTacticsQA;
+ const initial={hp:boss.maxHp,dmg:boss.dmg};const seq=[.2,.25];const allies=lib.spawnOpponentSupports(boss,player,()=>seq.shift()??0);
+ for(const a of allies){a.x=player.x;a.y=player.y;}
+ lib.updateOpponentSupports(4);assert.equal(hazards.length,1);
+ const pending=hazards[0].pkmsvvArenaSupport;boss.ai.cast={id:'beam'};
+ boss.hurt(boss.maxHp*10);
+ assert.equal(lib.stage,'mega-transition');assert.equal(boss.dead,false);
+ assert.equal(boss.hp,initial.hp*.5);assert.equal(boss.ai.cast,null);
+ assert.equal(pending.cancelled,true);assert.equal(api.supportInfo(pending.source).pending,false);
+ assert.ok(allies.every(a=>!a.dead&&api.arenaContactPaused(a)));
+ assert.equal(api.arenaContactPaused(boss),true);assert.equal(api.arenaContactPaused({}),false);
+ const hp=boss.hp;boss.hurt(1e9);assert.equal(boss.hp,hp);
+ lib.updateOpponentSupports(.5);lib.update(.5);assert.equal(lib.stage,'mega-transition');
+ lib.update(.51);assert.equal(lib.stage,'fight');assert.equal(boss._pkmsvvMegaPhase2,true);
+ assert.equal(boss.maxHp,initial.hp*2);assert.equal(boss.hp,boss.maxHp);assert.equal(boss.dmg,initial.dmg*2);
+ assert.ok(allies.every(a=>!a.dead&&!api.arenaContactPaused(a)));
+ G.Coop.active=true;assert.equal(api.arenaContactPaused(boss),false);G.Coop.active=false;
+ boss.hurt(boss.maxHp*10);assert.equal(boss.dead,true,'no third life');
+});

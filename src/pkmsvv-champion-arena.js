@@ -517,6 +517,9 @@ G.PKMSVVChampionArena=(()=>{
  function spawn(){
   const pl=G.Game?.player;
   if(!pl||!G.Enemy||!G.EnemyMgr)return false;
+  // The countdown can run native passive casts. Start the duel without
+  // pre-seeded projectiles/fields, while preserving all learned skills and buffs.
+  clearRoundEffects();
   const c=REGIONS[region];
   opp=nextOpponent();
   if(!opp)return false;
@@ -774,6 +777,11 @@ G.PKMSVVChampionArena=(()=>{
   stage='mega-transition';
   const pl=G.Game?.player;
   G.PKMSVVCombatTacticsQA?.arenaSkillInterrupt?.(enemy,pl);
+  if(enemy.pkmsvvChampion&&!enemy._pkmsvvSkyBoss){
+   // Cancel even an original native cast; it cannot resume after the form swap.
+   if(enemy.ai){enemy.ai.cast=null;enemy.ai.cd=Math.max(.85,Number(enemy.ai.cd)||0);}
+   G.PKMSVVCombatTacticsQA?.arenaTeamTransition?.(enemy,opponentSupports);
+  }
   if(pl)pl.invuln=Math.max(Number(pl.invuln)||0,MEGA_TRANSITION_SECONDS+.2);
   G.Projectiles?.clear?.();G.Hazards?.clear?.();
   battleCountdown(tr('⚡ TIẾN HÓA MEGA!','⚡ MEGA EVOLUTION!'),'mega');
@@ -903,8 +911,12 @@ G.PKMSVVChampionArena=(()=>{
   p.atkMul=old.atkMul;p.spdMul=old.spdMul;
   delete p._arenaOriginal;
  }
+ function clearRoundEffects(){
+  G.Projectiles?.clear?.();G.Hazards?.clear?.();G.Combat?.clearFields?.();
+ }
  function beginPrep(){
   clearOpponentSupports(); // No hostile followers carry across bracket rounds.
+  clearRoundEffects(); // Neither old hostile shots nor player fields leak into prep.
   hideBattleCountdown();fightCue=0;
   restoreStats();
   stage='prep';elapsed=0;lastSecond=-1;prepBossStage=0;previewSeen=false;warnSeen=false;opp=null;target=null;
@@ -1003,6 +1015,8 @@ G.PKMSVVChampionArena=(()=>{
  function cancelSession(){
   clearOpponentSupports();
   if(!active)return false;
+  clearRoundEffects();
+  if(target&&!target.dead)G.PKMSVVCombatTacticsQA?.arenaPowerStop?.(target);
   restoreStats();
   active=false;stage='idle';elapsed=0;lastSecond=-1;round=0;
   target=null;opp=null;transitionClock=0;fightCue=0;paid=false;
@@ -1057,7 +1071,7 @@ G.PKMSVVChampionArena=(()=>{
    }});
    return true;
   }
-  G.EnemyMgr?.clear?.();G.Pickups?.clear?.();G.Projectiles?.clear?.();G.Hazards?.clear?.();
+  G.EnemyMgr?.clear?.();G.Pickups?.clear?.();clearRoundEffects();
   const surfaceType=mode==='league'?'normal':duelType;
   G.World?.setArena?.({tx:0,ty:0,r:20,type:surfaceType});
   applyRegionBiome();
