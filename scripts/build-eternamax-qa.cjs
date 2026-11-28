@@ -1,6 +1,6 @@
 'use strict';
 // QA-only noncommercial asset import, no new artwork or national Dex entries.
-const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),sharp=require('sharp');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../vendor/pokesurvivor');
 const REV='72b906e7dae9a4c2f1477e7c538c8f2fd8c225a5',DIR='sprite/0890/0001',ID=90890;
 const HASH={
@@ -25,6 +25,7 @@ async function get(name){
  throw error;
 }
 async function main(){
+ const sharp=require('sharp');
  const xml=(await get('AnimData.xml')).toString('utf8'),credits=(await get('credits.txt')).toString('utf8');
  ensure(credits.includes('CC_BY-NC_4'),'source credits or license missing');
  const a={},assets={};
@@ -50,12 +51,45 @@ async function main(){
   ensure(n>0,name+' missing shadow anchor');
   a[name]={w,h,n:d.length,r:8,d,ax:Math.round(sx/n*10)/10,ay:Math.round(sy/n*10)/10};assets[name]=bytes;
  }));
- const folder=path.join(root,'assets','pokemon',String(ID)),meta=path.join(root,'js','data','sprites-meta.js');
- ensure(fs.existsSync(meta),'native metadata unavailable');
- ensure(!fs.existsSync(folder),'visual ID already exists');
- fs.mkdirSync(folder,{recursive:true});for(const name of WANT)fs.writeFileSync(path.join(folder,name+'.png'),assets[name]);
- fs.writeFileSync(path.join(folder,'CREDITS-ETERNAMAX.txt'),'PMDCollab/SpriteCollab '+REV+'\nhttps://github.com/PMDCollab/SpriteCollab/tree/'+REV+'/'+DIR+'\nCC BY-NC 4.0 — noncommercial, attribution required.\nNative Hurt/Faint fallback: Idle with flash/fade, no invented animation.\n\n'+credits);
- fs.appendFileSync(meta,'\nif(G.SPRITE_META['+ID+'])throw Error("Eternamax visual key collision");\nG.SPRITE_META['+ID+']='+JSON.stringify({s:2,hv:true,a})+';\nG.PKMSVV_ETERNAMAX_ASSET='+JSON.stringify({id:ID,dex:890,rev:REV,source:DIR,animations:WANT})+';\n','utf8');
- console.log('ETERNAMAX_SOURCE_PACK_PASS='+JSON.stringify({id:ID,rev:REV,animations:a}));
+ const result=installVerifiedPack({folder:path.join(root,'assets','pokemon',String(ID)),meta:path.join(root,'js','data','sprites-meta.js'),a,assets,credits});
+ console.log('ETERNAMAX_SOURCE_PACK_PASS='+JSON.stringify({id:ID,rev:REV,animations:result.animations,reusedAssets:result.reusedAssets,reusedMetadata:result.reusedMetadata}));
 }
-main().catch(e=>{console.error(e);process.exitCode=1;});
+// git restore resets tracked sprites-meta.js but leaves generated artwork.
+// Reuse only a complete byte-identical verified pack, never overwrite a
+// different visual ID. Canonicalize asynchronous animation download order.
+function installVerifiedPack({folder,meta,a,assets,credits}){
+ ensure(fs.existsSync(meta)&&fs.lstatSync(meta).isFile(),'native metadata unavailable');
+ const animations=Object.fromEntries(WANT.map(name=>{
+  ensure(a[name]?.r===8&&Buffer.isBuffer(assets[name]),'missing validated '+name);
+  return [name,a[name]];
+ }));
+ const notice='PMDCollab/SpriteCollab '+REV+'\nhttps://github.com/PMDCollab/SpriteCollab/tree/'+REV+'/'+DIR+'\nCC BY-NC 4.0 — noncommercial, attribution required.\nNative Hurt/Faint fallback: Idle with flash/fade, no invented animation.\n\n'+credits;
+ const expected=new Map([...WANT.map(name=>[name+'.png',assets[name]]),['CREDITS-ETERNAMAX.txt',Buffer.from(notice,'utf8')]]);
+ const snippet='\nif(G.SPRITE_META['+ID+'])throw Error("Eternamax visual key collision");\nG.SPRITE_META['+ID+']='+JSON.stringify({s:2,hv:true,a:animations})+';\nG.PKMSVV_ETERNAMAX_ASSET='+JSON.stringify({id:ID,dex:890,rev:REV,source:DIR,animations:WANT})+';\n';
+ const oldMeta=fs.readFileSync(meta,'utf8');
+ const parts=oldMeta.split(snippet),reusedMetadata=parts.length===2;
+ ensure(parts.length<=2,'duplicate generated metadata');
+ const otherMeta=reusedMetadata?parts.join(''):oldMeta;
+ ensure(!otherMeta.includes('G.PKMSVV_ETERNAMAX_ASSET')&&!otherMeta.includes('G.SPRITE_META['+ID+']')&&!/(?:^|[,{]\s*)["']?90890["']?\s*:/.test(otherMeta),'visual metadata collision');
+ const reusedAssets=fs.existsSync(folder);
+ if(reusedAssets){
+  ensure(fs.lstatSync(folder).isDirectory(),'visual ID path is not a directory');
+  const entries=fs.readdirSync(folder,{withFileTypes:true});
+  ensure(entries.length===expected.size&&entries.every(e=>e.isFile()&&expected.has(e.name)),'visual ID collision: unexpected or incomplete pack');
+  for(const [name,bytes] of expected)
+   ensure(fs.readFileSync(path.join(folder,name)).equals(bytes),'visual ID collision: '+name+' differs from verified source');
+ }else{
+  ensure(!reusedMetadata,'existing metadata references missing pack');
+  fs.mkdirSync(path.dirname(folder),{recursive:true});
+  const staging=fs.mkdtempSync(folder+'.import-');
+  try{
+   for(const [name,bytes] of expected)fs.writeFileSync(path.join(staging,name),bytes,{flag:'wx'});
+   ensure(!fs.existsSync(folder),'visual ID appeared during import');
+   fs.renameSync(staging,folder);
+  }finally{fs.rmSync(staging,{recursive:true,force:true});}
+ }
+ if(!reusedMetadata)fs.appendFileSync(meta,snippet,'utf8');
+ return {animations,reusedAssets,reusedMetadata};
+}
+module.exports={installVerifiedPack};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

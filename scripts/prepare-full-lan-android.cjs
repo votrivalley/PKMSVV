@@ -16,7 +16,7 @@ const cfg=JSON.parse(fs.readFileSync(configFile,'utf8'));
 if(cfg.appId!=='com.ronvotri.pkmsvv')throw Error('Unexpected original Android identity: '+cfg.appId);
 cfg.appId='com.votrivalley.pkmsvv.fulllan';
 cfg.appName='Pokemon Chuyen Sinh Full LAN';
-fs.writeFileSync(configFile,JSON.stringify(cfg,null,2)+'\n');
+// Persist the unchanged FULL LAN identity only after successful packaging.
 // Android boots exactly the PC standalone LAN+AI engine at /index.html.
 // This eliminates the second /ai/game/ document (source of frozen screens).
 require('./compile-standalone-ai.cjs')();
@@ -64,5 +64,6 @@ fs.copyFileSync(path.join(root,'src/android/full-lan-ui.js'),
  path.join(web,'js/ui/pkmsvv-full-lan-ui.js')); // bundled, NOT executed
 if(!fs.readFileSync(path.join(web,'js/app.min.js'),'utf8').includes('PKMSVV_STANDALONE_AI'))
  throw Error('Android root missing AI gameplay bundle');
+fs.writeFileSync(configFile,JSON.stringify(cfg,null,2)+'\n');
 console.log('Android SAME LAN/AI PC game engine, one root document, local save preserved; '+
  (size/1048576).toFixed(1)+' MiB sprites.');

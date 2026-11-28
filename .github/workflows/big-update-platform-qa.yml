@@ -4,6 +4,8 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'scripts/prepare-full-lan-android.cjs'
+      - 'scripts/build-eternamax-qa.cjs'
+      - 'tests/eternamax-asset-install.test.cjs'
       - 'scripts/audit-big-update-platform-parity.cjs'
       - 'tests/android-full-lan.test.cjs'
       - 'tests/big-update-platform-parity-browser.cjs'
@@ -45,6 +47,8 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
+      - name: Repeated verified sprite installation and collision regressions
+        run: node --test tests/eternamax-asset-install.test.cjs
       - name: Fetch required existing Pippi assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile current LAN and prepare Android using actual package pipeline
