@@ -74,10 +74,20 @@ const builds=[
        e.bossInit();e.ai.cast={id:'beam'};e.hurt(e.maxHp*10);
        const paused={stage:arena.stage,hp:e.hp,dead:e.dead,cast:e.ai.cast,contacts:[e,...allies].map(a=>api.arenaContactPaused(a)),hazards:G.Hazards.all.length,shots:G.Projectiles.all().length};
        e.hurt(e.maxHp*10);const blockedHp=e.hp;
+       // Verify the actual contact pipeline, not just the pause predicate.
+       // Overlap the living actors and remove fixture invulnerability so a
+       // missing guard would reduce HP or apply native contact knockback.
+       const originalPos=[e,...allies].map(a=>({a,x:a.x,y:a.y,kx:a.kx,ky:a.ky}));
+       for(const a of [e,...allies]){a.x=p.x;a.y=p.y;a.touchCd=0;a.stunT=0;a.sleepT=0;}
+       G.EnemyMgr.rebuildGrid();const protectedInvuln=p.invuln,playerBefore=p.hp;p.invuln=0;
+       G.Combat.resolve(1/30,p,G.Game.st.time);
+       const contact={before:playerBefore,after:p.hp,cooldowns:[e,...allies].map(a=>a.touchCd),knockback:originalPos.every(q=>q.a.kx===q.kx&&q.a.ky===q.ky)};
+       p.invuln=protectedInvuln;
+       for(const q of originalPos){q.a.x=q.x;q.a.y=q.y;}G.EnemyMgr.rebuildGrid();
        arena.update(arena.MEGA_TRANSITION_SECONDS+.01);
        const phase2={stage:arena.stage,hp:e.hp,maxHp:e.maxHp,dmg:e.dmg,dead:e.dead,mega:e._pkmsvvMegaPhase2,contacts:[e,...allies].map(a=>api.arenaContactPaused(a)),supports:allies.map(a=>({id:a.id,dead:a.dead})),sameActor:G.EnemyMgr.all().includes(e),power:api.arenaPowerInfo(e)};
        e.hurt(e.maxHp*10);const finalDead=e.dead;
-       return {id:build.id,round,policy,initial,paused,blockedHp,phase2,finalDead};
+       return {id:build.id,round,policy,initial,paused,blockedHp,contact,phase2,finalDead};
       }
       const totals={playerDamage:0,rivalDamage:0,playerHits:0,rivalHits:0,evades:0,moved:0,maxProjectiles:0,maxFields:0,maxHazards:0,far:0,close:0};
       function observe(actor,damageKey,hitKey){
@@ -118,7 +128,7 @@ const builds=[
       }
       p.lanBotAxis=null;
       const kit=api.arenaKit(e),power=api.arenaPowerInfo(e);
-      const outcome=ended?'bracket-or-timeout':e.dead?'rival-defeated':p.dead?'player-defeated':'time-sample';
+      const outcome=p.dead?'player-defeated':e.dead&&e.hp<=0?'rival-defeated':ended?'bracket-or-timeout':'time-sample';
       return {id:build.id,round,policy,initial,elapsed:t,outcome,playerHp:Math.max(0,p.hp),playerMaxHp:p.maxHp,rivalHp:Math.max(0,e.hp),rivalMaxHp:e.maxHp,casts:kit?.casts||0,resolved:kit?.resolved||0,interrupted:kit?.interrupted||0,moveHistory:kit?.history||[],power,totals,history,transition,phase2,supports:allies.map(a=>({id:a.id,role:a.pkmsvvSupportRole,hp:Math.max(0,a.hp),dead:a.dead,state:api.supportInfo(a)})),clock:'fixed-step native subsystems'};
      }finally{Math.random=originalRandom;}
     },{build,round,policy});
@@ -126,6 +136,7 @@ const builds=[
     if(policy==='barrier-only'){
      assert.equal(result.paused.stage,'mega-transition');assert.equal(result.paused.dead,false);assert.equal(result.paused.hp,result.initial.rivalHp*.5);assert.equal(result.blockedHp,result.paused.hp);assert.equal(result.paused.cast,null);
      assert.ok(result.paused.contacts.every(Boolean));assert.equal(result.paused.hazards,0);assert.equal(result.paused.shots,0);
+     assert.equal(result.contact.after,result.contact.before);assert.ok(result.contact.cooldowns.every(v=>v===0));assert.equal(result.contact.knockback,true);
      assert.equal(result.phase2.stage,'fight');assert.equal(result.phase2.mega,true);assert.equal(result.phase2.sameActor,true);assert.equal(result.phase2.maxHp,result.initial.rivalHp*2);assert.equal(result.phase2.hp,result.phase2.maxHp);assert.equal(result.phase2.dmg,result.initial.rivalDmg*2);
      assert.ok(result.phase2.supports.every(a=>!a.dead));assert.ok(result.phase2.contacts.every(v=>!v));assert.equal(result.phase2.power?.id,'scripted-mega');assert.equal(result.finalDead,true);
      fs.writeFileSync(path.join(out,'champion-mega-barrier.json'),JSON.stringify(result,null,2));console.log('NATIVE_CHAMPION_MEGA_BARRIER_PASS='+JSON.stringify(result));continue;

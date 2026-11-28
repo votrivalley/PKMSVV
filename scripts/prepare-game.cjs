@@ -874,8 +874,8 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   '      G.PKMSVVCombatTacticsQA?.arenaSkillInterrupt(this,pl);\n      G.PKMSVVCombatTacticsQA?.arenaPowerTick(this,pl,dt);\n      if (this.rd > 0) this.rd *= Math.exp(-dt / RD_TAU);');
  // No contact strike/knockback from a paused Champion team during the Mega cinematic.
  patch('js/systems/combat.js',
-  '      if (e.touchCd > 0 || e.behavior === \'thief\' || e.stunT > 0) continue;',
-  '      if (G.PKMSVVCombatTacticsQA?.arenaContactPaused(e) || e.touchCd > 0 || e.behavior === \'thief\' || e.stunT > 0) continue;');
+  '      if (e.arceus || e.touchCd > 0 || e.behavior === \'thief\' || e.stunT > 0 || e.sleepT > 0 || (e.net && e.net.st & 16)) continue;',
+  '      if (G.PKMSVVCombatTacticsQA?.arenaContactPaused(e) || e.arceus || e.touchCd > 0 || e.behavior === \'thief\' || e.stunT > 0 || e.sleepT > 0 || (e.net && e.net.st & 16)) continue;');
  // Only Arena-tagged telegraphs can be cancelled by death/CC/transition.
  // Do not reset player invulnerability for these single-hit new attacks.
  patch('js/systems/hazards.js',
