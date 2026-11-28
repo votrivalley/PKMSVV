@@ -26,11 +26,18 @@ for(const name of ['index.html','js/app.min.js','css/style.css'])
 // The LAN compilation adds scene assets AFTER prepare:android has copied
 // upstream assets. Re-sync the complete compiled asset set, not only JS/CSS:
 // otherwise Android silently drops the 3-tree Berry WebP atlas.
-for(const dir of ['js','css','assets']){
+// LAN also generates a separate images/ tree (Pippi portraits, research lab,
+// station skins, menu icons). Copy from the exact final compiled game, not
+// from the earlier upstream-only Android staging directory.
+for(const dir of ['js','css','assets','images']){
  const source=path.join(game,dir),target=path.join(web,dir);
  if(!fs.existsSync(source))throw Error('Compiled LAN game missing '+dir);
  fs.rmSync(target,{force:true,recursive:true});
  fs.cpSync(source,target,{recursive:true});
+}
+for(const rel of ['images/pkmsvv-menu-icons.webp','images/pippi/Walk-Anim.png','images/pippi/portrait/Happy.png','images/coop-lab/room_base.png']){
+ const asset=path.join(web,rel);
+ if(!fs.existsSync(asset)||!fs.statSync(asset).isFile()||fs.statSync(asset).size===0)throw Error('Android compiled LAN image missing: '+rel);
 }
 const berryAtlas='assets/berry-trees/berry_trees_3x6.webp';
 const atlas=path.join(web,berryAtlas);

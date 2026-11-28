@@ -1,0 +1,67 @@
+name: Big Update platform payload parity — isolated QA
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths:
+      - 'scripts/prepare-full-lan-android.cjs'
+      - 'scripts/audit-big-update-platform-parity.cjs'
+      - 'tests/android-full-lan.test.cjs'
+      - 'tests/big-update-platform-parity-browser.cjs'
+      - '.github/workflows/big-update-platform-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore verified immutable upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          for mirror in https://github.com/ovolee37/pokesurvivor-ayn-thor.git https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then break; fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+          test -s vendor/pokesurvivor/LICENSE-NONCOMMERCIAL.md
+      - name: Install known published build dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Fetch required existing Pippi assets
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Compile current LAN and prepare Android using actual package pipeline
+        run: |
+          npm run prepare:lan
+          npm run prepare:android
+          npm run prepare:android:full-lan
+      - name: Android payload and permanent identity regression checks
+        run: npm run test:android:full-lan
+      - name: Compare actual final game bytes and Windows staging mapping
+        run: node scripts/audit-big-update-platform-parity.cjs
+      - name: Load compiled desktop and mobile root with real decoded images
+        run: timeout 120s node tests/big-update-platform-parity-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: big-update-platform-qa-reports-only
+          path: dist/big-update-platform-qa/
+          if-no-files-found: warn
+          retention-days: 7

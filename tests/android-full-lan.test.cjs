@@ -76,5 +76,14 @@ test('Android FULL LAN packs Berry three-tree atlas and two Chapter 10 illustrat
   assert.deepEqual(fs.readFileSync(dest),fs.readFileSync(path.join(root,'src/story-art',name)));
  }
  const build=read('scripts/prepare-full-lan-android.cjs');
- assert.match(build,/for\(const dir of \['js','css','assets'\]\)/);
+ assert.match(build,/for\(const dir of \['js','css','assets','images'\]\)/);
+});
+
+test('Android FULL LAN preserves actual final research and Pippi image bytes',()=>{
+ const game=path.join(root,'dist','lan','game');
+ for(const rel of ['images/pkmsvv-menu-icons.webp','images/pippi/Walk-Anim.png','images/pippi/portrait/Happy.png','images/coop-lab/room_base.png','images/coop-lab/decor/research_terminal.png']){
+  const source=path.join(game,rel),dest=path.join(web,rel);
+  assert.ok(fs.existsSync(source)&&fs.existsSync(dest),'Missing final LAN/Android image '+rel);
+  assert.deepEqual(fs.readFileSync(dest),fs.readFileSync(source),rel+' differs from final LAN game');
+ }
 });
