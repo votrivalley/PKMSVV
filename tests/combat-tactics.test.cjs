@@ -210,3 +210,26 @@ test('melee counterplay alternates bounded retreat with approach windows without
  api.arenaPlan(e,player,20);assert.equal(e.ai.mode,'far');
  e.ai.cast=null;G.Coop.active=true;assert.equal(api.arenaSpacing(e,player,100,100,0),null);
 });
+
+test('stage 9 calibrated spawn HP is bounded, rewards actual output and never changes player stats',()=>{
+ const {api}=setup(),ratio={hp:1,dmg:1,spd:1};
+ const base={maxHp:300,baseAtk:1.3,atkMul:2,baseSpd:112,spdMul:1,cdMul:1};
+ const make=(kind)=>({...base,moves:[{id:kind,kind,dmg:30,cd:1,lvl:3}]});
+ const melee=api.arenaStats(make('melee'),ratio),ranged=api.arenaStats(make('beam'),ratio);
+ assert.equal(melee.profile.duelPressure,melee.profile.pressure*1.45);
+ assert.equal(ranged.profile.duelPressure,ranged.profile.pressure*2.6);
+ assert.ok(melee.hp>melee.profile.calibration.previousHp);
+ assert.ok(ranged.hp/ranged.profile.calibration.previousHp>melee.hp/melee.profile.calibration.previousHp);
+ const noMoves=api.arenaStats({...base,moves:[]},ratio);assert.equal(noMoves.hp,300);
+ const strong={...base,atkMul:1000,cdMul:.12,moves:Array.from({length:8},(_,i)=>({id:'m'+i,kind:'beam',dmg:1000,cd:.2,lvl:5}))};
+ const snapshot=JSON.stringify(strong);
+ const cap=api.arenaStats(strong,ratio);assert.equal(cap.hp,300*32);assert.equal(cap.profile.calibration.capped,true);
+ const final=api.arenaStats(strong,ratio,{mode:'champion',round:3});assert.equal(final.hp,300*42);
+ assert.equal(JSON.stringify(strong),snapshot);
+});
+test('Arena skill selection uses actual melee zone and hostile projectile collision range',()=>{
+ const {api}=setup(),p={r:10};
+ assert.equal(api.arenaEffectiveReach({family:'melee',m:{radius:50},reach:68},p),56);
+ assert.equal(api.arenaEffectiveReach({family:'shot',m:{},reach:130},p),140);
+ assert.equal(api.arenaEffectiveReach({family:'beam',m:{},reach:220},p),220);
+});

@@ -93,21 +93,23 @@ const builds=[
       }
       p.lanBotAxis=null;
       const kit=api.arenaKit(e),power=api.arenaPowerInfo(e);
-      return {id:build.id,policy,initial,elapsed:t,outcome:e.dead?'rival-defeated':p.dead?'player-defeated':!solo.active?'ended':'time-sample',playerHp:Math.max(0,p.hp),playerMaxHp:p.maxHp,rivalHp:Math.max(0,e.hp),rivalMaxHp:e.maxHp,casts:kit?.casts||0,moveHistory:kit?.history||[],power,totals,history,clock:'fixed-step native subsystems'};
+      return {id:build.id,policy,initial,elapsed:t,outcome:e.dead?'rival-defeated':p.dead?'player-defeated':!solo.active?'ended':'time-sample',playerHp:Math.max(0,p.hp),playerMaxHp:p.maxHp,rivalHp:Math.max(0,e.hp),rivalMaxHp:e.maxHp,casts:kit?.casts||0,resolved:kit?.resolved||0,interrupted:kit?.interrupted||0,moveHistory:kit?.history||[],power,totals,history,clock:'fixed-step native subsystems'};
      }finally{Math.random=originalRandom;}
     },{build,policy});
     assert.deepEqual(errors,[]);
     assert.ok(result.elapsed>0&&result.elapsed<=75.001);
     assert.ok(result.initial.kit?.length>=3,'native rival kit absent');
+    assert.ok(result.initial.rivalHp>=result.initial.build.calibration.previousHp&&result.initial.rivalHp<=result.initial.build.calibration.hpCap,'bounded one-time calibrated HP');
+    assert.ok(result.resolved+result.interrupted<=result.casts,'cast accounting');
     assert.ok(result.casts>0||result.outcome==='rival-defeated','rival must attack or be defeated before first cast');
     assert.ok(result.totals.playerDamage+result.totals.rivalDamage>0,'no combat damage observed');
     report.push(result);
     fs.writeFileSync(path.join(out,'arena-balance-matrix.json'),JSON.stringify({method:'fixed-step 30Hz; native combat; no human input; fresh test runs',cases:report},null,2));
-    console.log('ARENA_BALANCE_CASE='+JSON.stringify({...result,history:undefined,initial:{...result.initial,kit:result.initial.kit.map(m=>m.id),build:{style:result.initial.build.style,pressure:result.initial.build.pressure}}}));
+    console.log('ARENA_BALANCE_CASE='+JSON.stringify({...result,history:undefined,initial:{...result.initial,kit:result.initial.kit.map(m=>m.id),build:{style:result.initial.build.style,pressure:result.initial.build.pressure,duelPressure:result.initial.build.duelPressure,calibration:result.initial.build.calibration}}}));
    }finally{await page.close();}
   }
   assert.equal(report.length,10);
   assert.ok(report.filter(r=>r.policy==='tactical').some(r=>r.totals.moved>100));
-  console.log('NATIVE_ARENA_BALANCE_MATRIX_PASS='+JSON.stringify(report.map(r=>({id:r.id,policy:r.policy,elapsed:r.elapsed,outcome:r.outcome,rivalDex:r.initial.rivalDex,playerHp:r.playerHp,playerMaxHp:r.playerMaxHp,rivalHp:r.rivalHp,rivalMaxHp:r.rivalMaxHp,casts:r.casts,playerDamage:r.totals.playerDamage,rivalDamage:r.totals.rivalDamage,evades:r.totals.evades,far:r.totals.far,close:r.totals.close}))));
+  console.log('NATIVE_ARENA_BALANCE_MATRIX_PASS='+JSON.stringify(report.map(r=>({id:r.id,policy:r.policy,elapsed:r.elapsed,outcome:r.outcome,rivalDex:r.initial.rivalDex,playerHp:r.playerHp,playerMaxHp:r.playerMaxHp,rivalHp:r.rivalHp,rivalMaxHp:r.rivalMaxHp,casts:r.casts,resolved:r.resolved,interrupted:r.interrupted,initialRivalHp:r.initial.rivalHp,previousModelHp:r.initial.build.calibration.previousHp,powerUsed:r.power?.used===true,playerDamage:r.totals.playerDamage,rivalDamage:r.totals.rivalDamage,evades:r.totals.evades,far:r.totals.far,close:r.totals.close}))));
  }finally{await browser.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

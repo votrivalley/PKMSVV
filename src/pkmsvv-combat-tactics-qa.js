@@ -127,10 +127,16 @@
  const positive=(n,fallback)=>Number.isFinite(n)&&n>0?n:fallback;
  const CLOSE=new Set(['melee','spin','orbit','aura','dash','blitz','leap','boom','scissor']);
  const RANGED=new Set(['projectile','beam','homing','chain','turret','meteor','boomerang','bounce','wave','cone','charge','quake','vortex','shove','stun','nova']);
+ // Stage 9 calibration from ten compiled native duels (CI 46166755682).
+ // Measured damage/proxy ratios: melee/tank .74–1.86, ranged/sustain
+ // 2.33–3.47, mixed eight-MAX 2.40–2.67. Use conservative family factors
+ // as a *spawn-time* estimate, not a per-hit damage reduction. This leaves
+ // actual type advantage, missed casts and player skill fully meaningful.
+ const ARENA_PRESSURE_CALIBRATION=Object.freeze({close:1.45,ranged:2.6,other:2.0});
  function arenaProfile(p){
   const hp=positive(p?.maxHp,320),atk=positive(p?.baseAtk,1.3)*positive(p?.atkMul,1),
    spd=positive(p?.baseSpd,112)*positive(p?.spdMul,1);
-  let pressure=0,close=0,ranged=0,control=0,support=0,attacks=0;
+  let pressure=0,duelPressure=0,close=0,ranged=0,control=0,support=0,attacks=0;
   const moves=[],seen=new Set();
   for(const m of Array.isArray(p?.moves)?p.moves:[]){
    if(!m||seen.has(m))continue;seen.add(m);
@@ -146,9 +152,11 @@
    const weight=CLOSE.has(m.kind)?.46:RANGED.has(m.kind)?.55:.35;
    const count=clamp(positive(m.count,1),1,3);
    const contribution=Math.min(100000,dmg*fit/cd*weight*(1+(count-1)*.22));
-   moves.push({id:String(m.id||''),kind:m.kind,lvl:positive(m.lvl,1),cd,damage:dmg,pressure:contribution});
+   const factor=ARENA_PRESSURE_CALIBRATION[CLOSE.has(m.kind)?'close':RANGED.has(m.kind)?'ranged':'other'];
+   const calibrated=Math.min(260000,contribution*factor);
+   moves.push({id:String(m.id||''),kind:m.kind,lvl:positive(m.lvl,1),cd,damage:dmg,pressure:contribution,duelPressure:calibrated,pressureFactor:factor});
    if(dmg>0){
-    attacks++;pressure+=contribution;
+    attacks++;pressure+=contribution;duelPressure+=calibrated;
     if(CLOSE.has(m.kind))close+=contribution;
     else if(RANGED.has(m.kind))ranged+=contribution;
    }else support++;
@@ -161,15 +169,19 @@
   const mitigation=clamp(taken*(1-reduction)*(melee?.75:1),.12,2);
   const regen=clamp(Number(p?.regen)||Number(p?.regenFlat)||0,0,hp);
   const style=close>Math.max(1,pressure)*.55?'keep-range':ranged>Math.max(1,pressure)*.64?'press':'mixed';
-  return {hp,atk,spd,pressure,attacks,support,control,mitigation,regen,style,moves};
+  return {hp,atk,spd,pressure,duelPressure,attacks,support,control,mitigation,regen,style,moves};
  }
  function arenaStats(p,ratios,opts={}){
   const profile=arenaProfile(p),r=clamp(Math.floor(Number(opts.round)||0),0,4),champ=opts.mode==='champion';
   const ratio=k=>clamp(positive(ratios?.[k],1),.9,1.25);
-  const seconds=champ?[14,16,18,21,18][r]:14;
-  // Health targets ~14–21 seconds of weighted attack potential, with an
-  // explicit upper limit; no per-hit rescaling or resistance to type counters.
-  const hp=Math.round(Math.max(profile.hp*ratio('hp'),Math.min(profile.hp*(champ?42:32),profile.pressure*seconds*ratio('hp'))));
+  const seconds=champ?[20,22,24,26,24][r]:20;
+  // Target 20–26 seconds of calibrated weighted potential. Preserve the
+  // existing absolute HP cap and the original player-relative minimum.
+  // Low-output builds retain the minimum; no hidden healing or rubber band.
+  const cap=profile.hp*(champ?42:32),minimum=profile.hp*ratio('hp');
+  const previousSeconds=champ?[14,16,18,21,18][r]:14;
+  const previousHp=Math.round(Math.max(minimum,Math.min(cap,profile.pressure*previousSeconds*ratio('hp'))));
+  const hp=Math.round(Math.max(minimum,Math.min(cap,profile.duelPressure*seconds*ratio('hp'))));
   const hitFraction=champ?[.052,.06,.067,.073,.067][r]:.06;
   const rawBase=Math.max(11*profile.atk/1.3,profile.hp*hitFraction/profile.mitigation+Math.min(profile.hp*.04,profile.regen*1.2));
   // Existing final Mega doubles damage, so phase 1 has a stricter cap.
@@ -177,7 +189,7 @@
   const dmg=Math.round(Math.max(1,Math.min(ceiling,rawBase*ratio('dmg')))*100)/100;
   const spd=Math.round(clamp(profile.spd*ratio('spd'),35,420));
   const tempo=clamp(1-profile.attacks*.022-profile.support*.012-Math.min(.10,profile.pressure/Math.max(1,profile.hp)*.22)-(champ?r*.025:0),.68,1);
-  return {hp,dmg,spd,shotDmg:dmg,shotCd:Math.max(.9,2.5*tempo),profile:{...profile,tempo,mode:opts.mode||'solo',round:r,hp,dmg,spd}};
+  return {hp,dmg,spd,shotDmg:dmg,shotCd:Math.max(.9,2.5*tempo),profile:{...profile,tempo,mode:opts.mode||'solo',round:r,hp,dmg,spd,calibration:{previousHp,targetSeconds:seconds,hpCap:cap,capped:hp>=cap}}};
  }
  // Solo may select a different Ready species after farming. Carry genuine
  // run bonuses relative to the old base species, not the old species stats.
@@ -236,12 +248,23 @@
   if(k==='buff')return ['def','regen','atk','patk','satk'].includes(m.stat)?k:null;
   return k&&m.dmg>0?k:null;
  }
+ function arenaShotGeometry(m){
+  return {speed:clamp(positive(m.speed,200)*.82,150,310),life:clamp(positive(m.life,1.4),.4,2.4),r:clamp(positive(m.size,7),5,12)};
+ }
  function arenaReach(m,family){
-  if(family==='melee')return clamp(positive(m.radius,60)+18,64,135);
+  if(family==='melee')return clamp(positive(m.radius,60),36,115)+18;
   if(family==='beam')return clamp(positive(m.radius,250),150,410);
   if(family==='zone')return clamp(positive(m.range,280),180,390);
   if(family==='buff')return 430;
-  return clamp(positive(m.speed,200)*positive(m.life,1.4),135,420);
+  const shot=arenaShotGeometry(m);
+  return Math.min(420,shot.speed*shot.life+shot.r);
+ }
+ function arenaEffectiveReach(v,p){
+  // Match the actual native collision geometry, not the loose catalog reach.
+  // A melee zone is centred on the caster and uses 0.6x player's radius.
+  if(v.family==='melee')return Math.min(v.reach,clamp(positive(v.m.radius,60),36,115)+Math.max(0,Number(p?.r)||0)*.6);
+  if(v.family==='shot'||v.family==='nova')return Math.min(420,v.reach+Math.max(0,Number(p?.r)||0));
+  return v.reach;
  }
  function arenaEquip(e,p){
   if(!e?.pkmsvvArenaBuild||!G.Moves?.poolFor||!G.Moves?.instance||!e.mon?.types)return [];
@@ -278,14 +301,14 @@
    v.power=v.family==='buff'?0:clamp(m.dmg/Math.max(1,median),.60,1.45);
    v.ready=i*.18;
   }
-  arenaKits.set(e,{entries:selected,clock:0,last:null,buffUntil:0,buffStat:null,buffAmount:0,utilityUses:0,casts:0,history:[],observe:finite(p)?{x:p.x,y:p.y,t:0,vx:0,vy:0}:null});
+  arenaKits.set(e,{entries:selected,clock:0,last:null,buffUntil:0,buffStat:null,buffAmount:0,utilityUses:0,casts:0,resolved:0,interrupted:0,history:[],observe:finite(p)?{x:p.x,y:p.y,t:0,vx:0,vy:0}:null});
   e.pkmsvvArenaMoves=selected.map(v=>({id:v.m.id,name:arenaMoveLabel(v.m),type:v.m.type,kind:v.m.kind,level:v.m.lvl,cd:v.cd,family:v.family,reach:v.reach}));
   arenaPowerEquip(e,p);
   return e.pkmsvvArenaMoves;
  }
  function arenaKit(e){
   const s=arenaKits.get(e);if(!s)return null;
-  return {moves:e.pkmsvvArenaMoves.map(v=>({...v})),casts:s.casts,history:s.history.slice(),utilityUses:s.utilityUses};
+  return {moves:e.pkmsvvArenaMoves.map(v=>({...v})),casts:s.casts,resolved:s.resolved,interrupted:s.interrupted,history:s.history.slice(),utilityUses:s.utilityUses};
  }
  function arenaSkillClock(e,p,dt){
   const s=arenaKits.get(e);if(!s||!arenaDuel(e,p))return;
@@ -320,7 +343,7 @@
   const hp=clamp(e.hp/Math.max(1,e.maxHp),0,1),style=e.pkmsvvArenaBuild.style;
   let best=null,score=-Infinity;
   for(const v of s.entries){
-   if(v.ready>0||dist>v.reach)continue;
+   if(v.ready>0||dist>arenaEffectiveReach(v,p))continue;
    const m=v.m;let value=0;
    if(v.family==='buff'){
     if(s.utilityUses>=2||s.buffUntil>s.clock)continue;
@@ -374,6 +397,7 @@
   const c=e?.ai?.cast;if(!c?.arenaSkill)return;
   if(!arenaDuel(e,p)||e.stunT>0||e.sleepT>0||e._pkmsvvMegaTransition>0){
    c.cancelled=true;if(c.powerAction&&arenaPowers.has(e))arenaPowers.get(e).interrupted=true;
+   else if(!c.fired&&arenaKits.has(e))arenaKits.get(e).interrupted++;
    e.ai.cast=null;e.ai.cd=Math.max(.85,e.ai.cd||0);
   }
  }
@@ -389,14 +413,14 @@
   if(c.powerAction)return arenaPowerCast(e,p,dt,c);
   c.t+=Math.max(0,Number(dt)||0);
   if(c.t>=c.wind&&!c.fired){
-   c.fired=true;const {m,family:f}=c.v;
+   c.fired=true;s.resolved++;const {m,family:f}=c.v;
    if(f==='shot'||f==='nova'){
     const n=f==='nova'?clamp(Math.round(positive(m.count,8)),6,12):clamp(Math.round(positive(m.count,1)),1,5);
     const spread=f==='nova'?2*Math.PI*(n-1)/n:clamp(positive(m.spread,positive(m.arc,.5)),.16,1.15);
-    const speed=clamp(positive(m.speed,200)*.82,150,310),life=clamp(positive(m.life,1.4),.4,2.4);
+    const {speed,life,r}=arenaShotGeometry(m);
     for(let i=0;i<n;i++){
      const a=c.ang+(n===1?0:(i/(n-1)-.5)*spread);
-     G.Projectiles?.spawn?.({x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:clamp(positive(m.size,7),5,12),life,dmg:c.damage,
+     G.Projectiles?.spawn?.({x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r,life,dmg:c.damage,
       friendly:false,mtype:m.type,cat:m.cat,color:c.col,vis:G.VFX?.forType?.(m.type),pkmsvvArenaMove:m.id});
     }
     e.anim?.play?.('Shoot',{speed:1.3});
@@ -759,5 +783,5 @@
   }
   ctx.restore();return x;
  }
- G.PKMSVVCombatTacticsQA=Object.freeze({alliedMode,assignRescuers,directPath,margin,needsEvade,evade,rangedGoal,berryGoal,rangedFootwork,arenaDuel,arenaProfile,arenaStats,arenaPreserveFighter,arenaPlan,arenaSpacing,arenaRecovery,arenaEquip,arenaKit,arenaSkillClock,arenaAimPoint,arenaSkillStart,arenaSkillInterrupt,arenaHazardActive,arenaSkillCast,arenaPowerOptions,arenaPowerEquip,arenaPowerInfo,arenaPowerTick,arenaPowerStop,arenaPowerMultiplier,supportSteer,updateArenaTeam,arenaSupportHit,supportInfo,teamBoost,arenaFootwork,status,drawStatus});
+ G.PKMSVVCombatTacticsQA=Object.freeze({alliedMode,assignRescuers,directPath,margin,needsEvade,evade,rangedGoal,berryGoal,rangedFootwork,arenaDuel,arenaProfile,arenaStats,arenaPreserveFighter,arenaPlan,arenaSpacing,arenaRecovery,arenaEquip,arenaKit,arenaSkillClock,arenaAimPoint,arenaSkillStart,arenaSkillInterrupt,arenaHazardActive,arenaSkillCast,arenaPowerOptions,arenaPowerEquip,arenaPowerInfo,arenaPowerTick,arenaPowerStop,arenaPowerMultiplier,arenaEffectiveReach,supportSteer,updateArenaTeam,arenaSupportHit,supportInfo,teamBoost,arenaFootwork,status,drawStatus});
 })();
