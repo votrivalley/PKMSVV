@@ -21,6 +21,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const report=await page.evaluate(()=>{
    clearInterval(window.__signatureKeep);
    const p=G.Game.player,api=G.PKMSVVSignaturePlusQA,oldRandom=Math.random;
+   if(!api.validation?.ok)throw Error('Signature+ actual registry validation '+JSON.stringify(api.validation));
    let seed=12345;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
    function setOwner(dex){const mon=G.DEX_BY[dex];if(!mon)throw Error('Missing real national Dex '+dex);p.mon=mon;p.dex=dex;}
    function setMove(id,level){const m=G.Moves.instance(id,level);p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={atk:1};return m;}

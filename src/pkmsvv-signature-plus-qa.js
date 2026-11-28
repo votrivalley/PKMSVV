@@ -19,7 +19,7 @@ G.PKMSVVSignaturePlusQA=(()=>{
  const known=id=>Object.prototype.hasOwnProperty.call(OWNERS,id);
  function definition(id){
   if(!known(id))return null;
-  const d=moves.BY_ID[id],owners=OWNERS[id];
+  const d=moves?.BY_ID?.[id],owners=OWNERS[id];
   if(!d?.pkmsvv3dsNative||!Array.isArray(d.only)||d.only.length!==owners.length||
      !owners.every(dex=>d.only.includes(dex))||!['physical','special'].includes(d.cat)||
      !Number.isFinite(d.dmg)||d.dmg<=0||!Number.isInteger(d.maxLvl)||d.maxLvl<2)return null;
@@ -27,7 +27,7 @@ G.PKMSVVSignaturePlusQA=(()=>{
  }
  function preview(m,statsTaken={}){
   const d=definition(m?.id);
-  if(!d||m.def!==d||m.evolved||m.pkmsvvSignaturePlus||m.lvl!==d.maxLvl||
+  if(!validation.ok||!d||m.def!==d||m.evolved||m.pkmsvvSignaturePlus||m.lvl!==d.maxLvl||
      !Number.isFinite(m.dmg)||m.dmg<=0||!Number.isFinite(m.dmg*FACTOR))return null;
   return {name:d.name+' +',needs:NEEDS,needName:tr('Sức mạnh','Power'),
    text:tr('+70% sát thương chiêu đặc trưng; giữ nguyên hồi chiêu và hiệu ứng.','+70% signature move damage; cooldown and effects unchanged.'),
@@ -60,15 +60,27 @@ G.PKMSVVSignaturePlusQA=(()=>{
   return ev?{...m,name:ev.name,dmg:m.dmg*FACTOR,evolved:true,pkmsvvSignaturePlus:true}:null;
  }
  function isEvolutionCard(card){
-  return card?.type==='evo'&&typeof card.key==='string'&&card.key.startsWith('evo:')&&known(card.key.slice(4));
+  return validation.ok&&card?.type==='evo'&&typeof card.key==='string'&&card.key.startsWith('evo:')&&known(card.key.slice(4));
  }
- // Exact manifest, not a rarity heuristic; a changed upstream owner or an
- // already implemented official evolution must be reviewed, never overwritten.
+ // Validate the exact manifest, not a rarity heuristic. Never throw from
+ // the browser's main script: a rejected pilot must not abort the old game.
+ // Build preflight and native boot QA separately require validation.ok.
+ const errors=[];
+ if(typeof moves?.evoInfo!=='function'||typeof moves?.evolve!=='function')
+  errors.push({error:'native evolution API missing'});
  for(const id of Object.keys(OWNERS)){
-  if(!definition(id)||moves.EVO?.[id])throw Error('Signature+ source mismatch: '+id);
+  const d=moves?.BY_ID?.[id];
+  if(!definition(id)||moves?.EVO?.[id]){
+   errors.push({id,expectedOwners:OWNERS[id],actual:d?{only:d.only,cat:d.cat,dmg:d.dmg,maxLvl:d.maxLvl,native:d.pkmsvv3dsNative,existingEvolution:moves?.EVO?.[id]??null}:null});
+  }
  }
- const oldInfo=moves.evoInfo,oldEvolve=moves.evolve;
- moves.evoInfo=function(m,...args){return known(m?.id)?info(m):oldInfo.call(this,m,...args);};
- moves.evolve=function(m,...args){return known(m?.id)?evolve(m):oldEvolve.call(this,m,...args);};
- return Object.freeze({OWNERS,FACTOR,NEEDS,definition,preview,allowed,info,evolve,project,isEvolutionCard});
+ const validation=Object.freeze({ok:errors.length===0,count:Object.keys(OWNERS).length,errors:Object.freeze(errors)});
+ if(validation.ok){
+  const oldInfo=moves.evoInfo,oldEvolve=moves.evolve;
+  moves.evoInfo=function(m,...args){return known(m?.id)?info(m):oldInfo.call(this,m,...args);};
+  moves.evolve=function(m,...args){return known(m?.id)?evolve(m):oldEvolve.call(this,m,...args);};
+ }else{
+  console.warn('PKMSVV_SIGNATURE_PLUS_DISABLED='+JSON.stringify(validation));
+ }
+ return Object.freeze({OWNERS,FACTOR,NEEDS,definition,preview,allowed,info,evolve,project,isEvolutionCard,validation});
 })();

@@ -1,12 +1,13 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-signature-plus-qa.js'),'utf8');
-function setup(){
+function setup(mutator){
  const owners={'plasma-fists':[807],'seed-flare':[492],judgment:[493],'shadow-force':[487],'dragon-ascent':[384],'sunsteel-strike':[791],'sacred-fire':[244,250],'diamond-storm':[719],'doom-desire':[385],'glacial-lance':[898],'thousand-arrows':[718],'blue-flare':[643],aeroblast:[249],'moongeist-beam':[792],psystrike:[150],'origin-pulse':[382],'roar-of-time':[483],'photon-geyser':[800],'dynamax-cannon':[890],'behemoth-blade':[888],'secret-sword':[647],'malignant-chain':[1025],'relic-song':[648],'dark-void':[491],glaciate:[646],'precipice-blades':[383]};
  const defs=Object.fromEntries(Object.entries(owners).map(([id,only])=>[id,{id,only,pkmsvv3dsNative:true,name:id,cat:'special',kind:'nova',dmg:12,cd:1,count:8,maxLvl:5}]));
  for(const id of ['tackle','geomancy','volt-tackle'])defs[id]={id,name:id,dmg:8,cat:id==='geomancy'?'status':'physical',maxLvl:5,only:id==='geomancy'?[716]:id==='volt-tackle'?[25]:undefined};
  let native=0;
  const p={mon:{dex:150},moves:[],statsTaken:{atk:1}},G={Moves:{BY_ID:defs,EVO:{tackle:['Derribo','hp']},evoInfo:()=>({native:true}),evolve:()=>{native++;return true;}},Game:{state:'levelup',player:p},PKMSVVQuickRegion:{active:true},Coop:{active:false}};
+ mutator?.(G,defs);
  vm.runInNewContext(source,{G});
  const instance=(id,lvl=5)=>({...defs[id],def:defs[id],lvl,t:0});
  return {G,p,api:G.PKMSVVSignaturePlusQA,instance,defs,native:()=>native};
@@ -46,4 +47,20 @@ test('ordinary evolution path and non-damaging Geomancy are not replaced',()=>{
  assert.equal(api.preview(instance('volt-tackle'),{atk:1}),null);
  assert.equal(G.Moves.evoInfo(instance('tackle'),{}).native,true);assert.equal(G.Moves.evolve(instance('tackle')),true);assert.equal(native(),1);
  assert.equal(api.isEvolutionCard({type:'evo',key:'evo:psystrike'}),true);assert.equal(api.isEvolutionCard({type:'up',key:'evo:psystrike'}),false);
+});
+
+test('source mismatch disables only Signature+; legacy API stays intact',()=>{
+ const {G,p,api,instance,native}=setup((G,defs)=>{defs.psystrike.only=[25];});
+ assert.equal(api.validation.ok,false);assert.equal(api.validation.errors[0].id,'psystrike');
+ const m=instance('psystrike');p.moves=[m];assert.equal(api.preview(m,{atk:1}),null);
+ assert.equal(api.evolve(m),false);assert.equal(api.project(m),null);
+ assert.equal(api.isEvolutionCard({type:'evo',key:'evo:psystrike'}),false);
+ assert.equal(G.Moves.evoInfo(instance('tackle'),{}).native,true);
+ assert.equal(G.Moves.evolve(instance('tackle')),true);assert.equal(native(),1);
+});
+test('existing upstream evolution is never overridden',()=>{
+ const {G,api,instance,native}=setup(G=>{G.Moves.EVO.psystrike=['Psystrike +','atk'];});
+ assert.equal(api.validation.ok,false);assert.equal(api.validation.errors[0].actual.existingEvolution[0],'Psystrike +');
+ assert.equal(api.evolve(instance('psystrike')),false);
+ assert.equal(G.Moves.evolve(instance('psystrike')),true);assert.equal(native(),1);
 });

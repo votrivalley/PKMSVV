@@ -1031,6 +1031,10 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
 patch('tools/build.js',
  "execFileSync(npx, ['--yes', 'terser@5', tmp, '--compress', 'passes=1', '--mangle', '--comments', 'false', '--ecma', '2020', '-o', outJs],\n  { stdio: 'inherit', shell });",
  "execFileSync(process.execPath, [require.resolve('terser/bin/terser'), tmp, '--compress', 'passes=1', '--mangle', '--comments', 'false', '--ecma', '2020', '-o', outJs],\n  { stdio: 'inherit' });");
+// Validate real, already-patched move sources in their actual dev.html order.
+// Do not wait for every unrelated browser test to time out on a boot failure.
+if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1')
+ execFileSync(process.execPath,[path.join(project,'scripts','audit-signature-registry.cjs'),game],{cwd:project,stdio:'inherit'});
 execFileSync(process.execPath, [path.join(game, 'tools', 'build.js'), '--sin-seo', '--expose'], { cwd: game, stdio: 'inherit' });
 
 const indexPath = path.join(game, 'index.html');
