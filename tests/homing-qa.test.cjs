@@ -37,10 +37,10 @@ test('lock does not switch to a closer target until invalid, then bounded reacqu
  assert.equal(f.api.info(p).targetId,2);assert.equal(f.api.info(p).scans,2);
 });
 test('fast lateral targets cannot pull a shot around its launch direction',()=>{
- const f=setup(),p=f.shot();
+ const f=setup(),p=f.shot(),e=f.enemy(1,130,0);
  let max=0;
  for(let i=0;i<90;i++){
-  const a=(30+i*3)*RAD,e=f.enemy(1,130*Math.cos(a),130*Math.sin(a));
+  const a=(30+i*3)*RAD;e.x=130*Math.cos(a);e.y=130*Math.sin(a);
   const old=Math.atan2(p.vy,p.vx);f.api.steer(p,1/30,[e],f.player);
   const next=Math.atan2(p.vy,p.vx);max=Math.max(max,Math.abs(next));
   assert.ok(Math.abs(next-old)<=f.api.RATES['mist-ball']*RAD/30+1e-8);

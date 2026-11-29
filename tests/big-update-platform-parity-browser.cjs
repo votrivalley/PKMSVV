@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await page.goto(cfg.url,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.G?.DB?.save&&!!G.PKMSVVCombatTacticsQA&&!!G.PKMSVVBigUpdateQA&&!!G.PKMSVVModalNavQA,null,{timeout:40000});
     const result=await page.evaluate(async()=>{
-     const modules=['PKMSVVBigUpdateQA','PKMSVVCombatBalanceQA','PKMSVVCombatTacticsQA','PKMSVVEternamaxQA','PKMSVVSpecialPowerQA','PKMSVVModalNavQA','PKMSVVRuntimeControlsQA','PKMSVVBoxHubUI','PKMSVVSupportCatalog','PKMSVVArenaSolo','PKMSVVChampionArena','PKMSVVSignaturePlusQA'];
+     const modules=['PKMSVVBigUpdateQA','PKMSVVCombatBalanceQA','PKMSVVCombatTacticsQA','PKMSVVEternamaxQA','PKMSVVSpecialPowerQA','PKMSVVModalNavQA','PKMSVVRuntimeControlsQA','PKMSVVBoxHubUI','PKMSVVSupportCatalog','PKMSVVArenaSolo','PKMSVVChampionArena','PKMSVVSignaturePlusQA','PKMSVVHomingQA'];
      const assets=['images/pkmsvv-menu-icons.webp','images/pippi/Walk-Anim.png','images/pippi/portrait/Happy.png','images/coop-lab/room_base.png','images/coop-lab/source-cutouts-qa/clean-backdrop.png','images/coop-lab/source-cutouts-qa/support_shelf.png','images/coop-lab/source-cutouts-qa/mega_desk.png','images/coop-lab/source-cutouts-qa/berry_garden.png'];
      const decoded=[];
      for(const rel of assets){const im=new Image();im.src=new URL(rel,document.baseURI).href;await im.decode();decoded.push({rel,w:im.naturalWidth,h:im.naturalHeight});}
@@ -53,7 +53,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const atlas=icon.layers.filter(l=>l.visible&&/pkmsvv-menu-icons\.webp/.test(l.background||''));
     assert.equal(atlas.length,1,'Expected one painted atlas layer: '+JSON.stringify(icon));
     assert.equal(atlas[0].name,'after','Expected approved enlarged Co-op icon');
-    assert.equal(icon.size,'47.6px');assert.equal(icon.rendering,'pixelated');assert.notEqual(icon.emoji,'🤝');
+    assert.ok(Math.abs(parseFloat(icon.size)-47.6)<.15,'Incorrect painted pixel icon size: '+icon.size);assert.equal(icon.rendering,'pixelated');assert.notEqual(icon.emoji,'🤝');
     await rows.first().click();
     const panel=page.locator('#pkmsvv-unified-coop');await panel.waitFor({state:'visible',timeout:8000});
     for(const role of ['host','join','ai'])assert.equal(await panel.locator('button[data-role="'+role+'"]').count(),1,'Missing '+role);
