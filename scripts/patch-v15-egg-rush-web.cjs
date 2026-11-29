@@ -49,9 +49,10 @@ patch('js/game.js',
 // Result rendering retains outcome until the player actually leaves the
 // summary. Clear stale competitive mode flags on the real UI transition,
 // before opening the lab or starting a new solo run.
+// prepare-game already installed Fusion cleanup in native toUI; preserve it.
 patch('js/game.js',
- "toUI() { state = 'ui'; if (cv) cv.style.cursor = ''; Backdrop.restore(); },",
- "toUI() { state = 'ui'; if (cv) cv.style.cursor = ''; Backdrop.restore(); G.EggRush?.begin(null); G.Royale?.begin(null); G.Arena?.begin(null); },");
+ "toUI() { G.PKMSVVFusionPilot?.reset(pl); state = 'ui'; if (cv) cv.style.cursor = ''; Backdrop.restore(); },",
+ "toUI() { G.PKMSVVFusionPilot?.reset(pl); state = 'ui'; if (cv) cv.style.cursor = ''; Backdrop.restore(); G.EggRush?.begin(null); G.Royale?.begin(null); G.Arena?.begin(null); },");
 patch('js/game.js',
  "if(d&&d.royale)G.Royale.finish(d.royale);",
  "if(d&&d.royale)G.Royale.finish(d.royale);\n      if(d&&d.eggrush)G.EggRush.finish(d.eggrush);");

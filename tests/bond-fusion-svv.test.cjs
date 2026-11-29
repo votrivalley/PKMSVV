@@ -70,3 +70,44 @@ test('Fusion lifecycle is installed in native start/end/toUI, not a pre-Game wra
  h.G.Game.state='playing';assert.equal(h.api.activate(h.p,'fire-wind'),true);
  h.api.reset(h.p);h.api.reset(h.p);assert.equal(h.p._pkmsvvFusionUsed,undefined);
 });
+
+
+// Validate the actual patch fragments in the same order as prepare-web,
+// against the verified native source. Exercise the resulting toUI method
+// with the real Fusion module, not a hand-written replacement.
+test('native Fusion lifecycle composes with Web Egg Rush exit and clears all four modes',t=>{
+ const native=path.join(__dirname,'../vendor/pokesurvivor/js/game.js');
+ if(!fs.existsSync(native)){
+  if(process.env.PKMSVV_BIG_UPDATE_QA==='1')assert.fail('Pinned native game source missing');
+  return t.skip('Pinned upstream checkout not present');
+ }
+ let code=fs.readFileSync(native,'utf8').replace(/\r\n/g,'\n');
+ const source=f=>fs.readFileSync(path.join(__dirname,'../scripts',f),'utf8');
+ const fragment=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return s.slice(i,j);};
+ const patch=(file,from,to)=>{
+  assert.equal(file,'js/game.js');
+  assert.equal(code.split(from).length,2,'Missing or duplicate anchor '+from);
+  code=code.replace(from,()=>to);
+ };
+ const fusion=source('patch-bond-fusion.cjs'),egg=source('patch-v15-egg-rush-web.cjs');
+ vm.runInNewContext(fragment(fusion,"patch('js/game.js','  function startRun(coop = null) {",'\n// Original Rift Bonds'),{patch});
+ // The offline engine has exactly one reset for each lifecycle boundary.
+ assert.equal((code.match(/G\.PKMSVVFusionPilot\?\.reset\(pl\);/g)||[]).length,3);
+ new vm.Script(code);
+ vm.runInNewContext(fragment(egg,"patch('js/game.js',\n \"toUI() {", "\npatch('js/game.js',\n \"if(d&&d.royale)"),{patch});
+ assert.equal((code.match(/G\.PKMSVVFusionPilot\?\.reset\(pl\);/g)||[]).length,3);
+ new vm.Script(code);
+ const method=code.match(/^\s+toUI\(\) \{[^\n]+\},$/m)?.[0]?.trim().slice(0,-1);
+ assert.ok(method,'Expected real patched toUI method');
+ const h=fixture(),a=h.move('ember','fire'),b=h.move('air-slash','flying');
+ h.set(a,b);assert.equal(h.api.activate(h.p,'fire-wind'),true);
+ const calls=[];
+ for(const key of ['EggRush','Royale','Arena'])h.G[key]={begin(v){assert.equal(v,null);calls.push(key);}};
+ const context={G:h.G,pl:h.p,state:'playing',cv:{style:{cursor:'crosshair'}},Backdrop:{restore(){calls.push('Backdrop');}}};
+ const ui=vm.runInNewContext('({'+method+'})',context);
+ ui.toUI();
+ assert.equal(h.p._pkmsvvFusionUsed,undefined);
+ assert.equal(context.state,'ui');assert.equal(context.cv.style.cursor,'');
+ assert.deepEqual(calls,['Backdrop','EggRush','Royale','Arena']);
+ assert.equal(h.p.moves[0],a);assert.equal(h.p.moves[1],b);assert.equal(h.p.bonds,2);assert.equal(h.saved.coins,55);
+});
