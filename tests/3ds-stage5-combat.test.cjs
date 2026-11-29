@@ -61,6 +61,7 @@ test('Stage5 registers exactly 9 genuine native 3DS skill IDs with authentic kin
   assert.equal(m.maxLvl,5);assert.equal(m.ups.length,4);
   assert.ok(f.G.PKMSVV3DSMoveFamilies.isNativeMove(id));
  }
+ for(const [id,kind] of NATIVE)if(kind!=='weather')assert.equal(all[id].cat,'physical',id+' must use physical defense and attack');
  assert.equal(all.explosion.cost,.25);
  assert.equal(all['acrobatics'].noItem,1.5);
  assert.equal(all['sunny-day'].wx,0);assert.equal(all['rain-dance'].wx,1);
@@ -232,4 +233,13 @@ test('Leap activation requires a valid nearby hostile and preserves species rest
  f.p.mon.dex=487;assert.equal(api.hasMovementTarget(f.p,shadow),true);
  const s=f.cast('shadow-force');assert.equal(s.ok,true);assert.equal(s.fields[0].x,near.x);
  f.update(s.fields[0],.33);assert.equal(f.p.x,near.x);assert.equal(f.log.blasts.length,1);
+});
+
+test('Giratina Shadow Force uses the real category-aware attack exactly once',()=>{
+ const f=fixture();f.p.mon.dex=487;f.enemies.push({x:30,y:0,r:7,dead:false});
+ const calls=[];f.p.atkFor=m=>{calls.push([m.id,m.cat]);return 3.25;};
+ const cast=f.cast('shadow-force');assert.equal(cast.ok,true);
+ assert.deepEqual(calls,[['shadow-force','physical']]);
+ assert.equal(cast.fields.length,1);assert.equal(cast.fields[0].dmg,cast.m.dmg*3.25);
+ assert.equal(cast.m.only[0],487);assert.equal(cast.m.def.dmg,18.48);
 });

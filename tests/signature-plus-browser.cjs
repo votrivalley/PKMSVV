@@ -50,7 +50,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      return {before:before.duelPressure,after:after.duelPressure,wrong:wrong.duelPressure,signature:after.moves[0].signaturePlus};
     };
     const arena=arenaCheck();
-    const cases=[{id:'psystrike',owner:150,ordinary:'psychic'},{id:'aeroblast',owner:249,ordinary:'psybeam'},{id:'roar-of-time',owner:483,ordinary:'solar-beam'},{id:'sacred-fire',owner:250,ordinary:'rock-slide'},{id:'judgment',owner:493,ordinary:'rock-slide'},{id:'precipice-blades',owner:383,ordinary:'magnitude'}];
+    const cases=[{id:'psystrike',owner:150,ordinary:'psychic'},{id:'aeroblast',owner:249,ordinary:'psybeam'},{id:'roar-of-time',owner:483,ordinary:'solar-beam'},{id:'sacred-fire',owner:250,ordinary:'rock-slide'},{id:'judgment',owner:493,ordinary:'rock-slide'},{id:'precipice-blades',owner:383,ordinary:'magnitude'},{id:'shadow-force',owner:487,ordinary:'shadow-ball',targetDex:25}];
     const phases=[{id:'early',level:1,picks:0,haste:0,seconds:0},{id:'mid',level:'max',picks:10,haste:3,seconds:900},{id:'late',level:'max',picks:30,haste:8,seconds:1800}];
     let spot;
     for(let y=-650;y<650&&!spot;y+=48)for(let x=-650;x<650;x+=48)
@@ -70,7 +70,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      p.baseAtk=1.3;p.atkMul=G.PKMSVVCombatBalanceQA.powerFactor(phase.picks);p.cdMul=.92**phase.haste;p.critChance=0;
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
      p.item=null;p.power=null;
-     const target=G.EnemyMgr.add(new G.Enemy({dex:19,hp:100000000,spd:0,dmg:1,xp:0,behavior:'chase'},p.x+65,p.y,{hp:1,spd:1,dmg:1},phase.id!=='early'));
+     const target=G.EnemyMgr.add(new G.Enemy({dex:c.targetDex||19,hp:100000000,spd:0,dmg:1,xp:0,behavior:'chase'},p.x+65,p.y,{hp:1,spd:1,dmg:1},phase.id!=='early'));
      const start=target.hp,dt=1/30,seconds=8;
      G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
      for(let n=0;n<seconds/dt;n++){
@@ -78,7 +78,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       const now=phase.seconds+(n+1)*dt;G.Combat.tick(dt,p,now);G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,now);G.Combat.updateFields(dt);G.FX.update(dt);
      }
      const damage=start-target.hp;
-     return {id,variant,level,damage,dps:damage/seconds,seconds,moveDamage:m.dmg,cd:m.cd,atkMul:p.atkMul,cdMul:p.cdMul,targetHp:start,targetBoss:!!target.boss};
+     return {id,variant,level,damage,dps:damage/seconds,seconds,moveDamage:m.dmg,cd:m.cd,atkMul:p.atkMul,cdMul:p.cdMul,targetHp:start,targetDex:target.dex,targetBoss:!!target.boss,cat:m.cat};
     }
     const results=[];
     for(const c of cases)for(const phase of phases){
@@ -93,7 +93,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   fs.writeFileSync(path.join(out,'signature-plus-dps.json'),JSON.stringify(report,null,2));
   assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
   assert.ok(report.arena.after>report.arena.before&&report.arena.wrong===0&&report.arena.signature);
-  assert.equal(report.results.length,18);
+  assert.equal(report.results.length,21);
+  assert.ok(report.results.filter(r=>r.id==='shadow-force').every(r=>r.baseline.cat==='physical'&&r.baseline.targetDex===25));
   for(const r of report.results){
    assert.ok(Number.isFinite(r.baseline.damage)&&r.baseline.damage>0,'no real baseline hit '+r.id+' '+r.phase);
    if(r.plus){assert.ok(Number.isFinite(r.plus.damage)&&r.plus.damage>r.baseline.damage,'no actual improved hit '+r.id+' '+r.phase);}

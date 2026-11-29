@@ -16,6 +16,9 @@ for(const rel of actual)vm.runInContext(fs.readFileSync(path.join(game,rel),'utf
 const api=G.PKMSVVSignaturePlusQA;
 assert.ok(api?.validation?.ok,'Actual signature registry validation: '+JSON.stringify(api?.validation));
 assert.equal(Object.keys(G.Moves.BY_ID).length,176);assert.equal(Object.keys(api.OWNERS).length,26);
+// Stage5 had six damaging definitions with missing category metadata.
+for(const id of ['x-scissor','stone-axe','extreme-speed','acrobatics','shadow-force','explosion'])
+ assert.equal(G.Moves.BY_ID[id]?.cat,'physical',id+' category missing');
 const catalog=[];
 for(const [id,owners] of Object.entries(api.OWNERS)){
  const d=G.Moves.BY_ID[id],m=G.Moves.instance(id,d.maxLvl),plus=api.project(m);

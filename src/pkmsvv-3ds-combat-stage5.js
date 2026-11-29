@@ -25,7 +25,9 @@ G.PKMSVV3DSStage5Combat=(()=>{
     f.kind===PRE+'leap'||f.kind===PRE+'boom');
  const base=(p,m,ghost)=>({kind:PRE+m.kind,x:p.x,y:p.y,owner:p,
    m,ghost:!!ghost,t:0,life:1,col:clr(m),vis:vis(m),
-   dmg:number(m.dmg,0)*number(p.atk,1),r:cap(m.radius,8,400)});
+   // Same category-aware outgoing attack as native beam/projectiles. Keep
+   // the raw atk fallback only for older minimal actor adapters.
+   dmg:number(m.dmg,0)*number(typeof p.atkFor==='function'?p.atkFor(m):p.atk,1),r:cap(m.radius,8,400)});
  function nearest(p,range){
   const arr=targets(p,range).filter(e=>!e.arceus);
   const marked=arr.includes(p.target)?p.target:null;
