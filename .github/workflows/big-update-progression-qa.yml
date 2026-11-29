@@ -21,6 +21,8 @@ on:
       - 'src/lan/match-recovery.js'
       - 'src/lan/rift-resync.js'
       - 'scripts/patch-bond-fusion.cjs'
+      - 'scripts/patch-arena-v1529.cjs'
+      - 'scripts/patch-web-coop-reconnect.cjs'
       - 'tests/coop-rift-resync*.cjs'
       - 'lan-server/server.cjs'
       - 'tests/web-match-recovery.test.cjs'

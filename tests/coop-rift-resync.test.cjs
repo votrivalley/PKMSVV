@@ -57,3 +57,50 @@ test('malformed/out-of-arena actor and conflicting native copy fail closed',()=>
  assert.equal(h.api.accept(next),true);assert.equal(h.api.apply(next),false);assert.equal(h.enemies.get(91).hp,1);
  h.api.end();assert.equal(h.api.status(),null);assert.equal(h.api.accept(next),true);
 });
+
+
+// Exercise the real patch fragments against the pinned upstream source, not
+// a second hand-maintained version of their replacements. Both normal and
+// QA packaging must retain the existing native/Web handlers.
+test('Co-op source hooks compose in Web build order with and without Rift QA',()=>{
+ const upstream=path.join(__dirname,'../vendor/pokesurvivor/js/net/coop.js');
+ // Local source-only tests can run without the vendor checkout; the isolated
+ // workflow fetches and verifies it before this test.
+ if(!fs.existsSync(upstream)){if(process.env.PKMSVV_BIG_UPDATE_QA==='1')assert.fail('Pinned native Coop source missing');return;}
+ const original=fs.readFileSync(upstream,'utf8').replace(/\r\n/g,'\n');
+ const read=f=>fs.readFileSync(path.join(__dirname,'../scripts',f),'utf8');
+ const extract=(s,first,last)=>{
+  const i=s.indexOf(first),j=s.indexOf(last,i+first.length);
+  assert.ok(i>=0&&j>i,'Expected exact patch section '+first);
+  return s.slice(i,j);
+ };
+ const prep=read('prepare-game.cjs'),web=read('patch-web-coop-reconnect.cjs'),arena=read('patch-arena-v1529.cjs');
+ const endStart="patch('js/net/coop.js','  function end() {";
+ const endNext=" patch('js/net/coop.js','    if (waiting.size";
+ const eventsStart="patch('js/net/coop.js','    for (const ev of msg.ev || []) applyHostEvent(ev);'";
+ const eventsNext=" patch('js/net/coop.js',\"      case 'ov':";
+ const graceStart="patch('js/net/coop.js',\n '  function end()";
+ const graceNext="patch('js/net/coop.js',\"  G.Net.onPeer";
+ const arenaStart="const hostEventLoop=process.env.PKMSVV_BIG_UPDATE_QA";
+ const arenaNext="\n{\n const p=path.join(base,'js/net/coop.js')";
+ for(const qa of [false,true]){
+  let code=original;
+  const patch=(file,from,to)=>{
+   assert.equal(file,'js/net/coop.js');
+   assert.equal(code.split(from).length,2,'Missing/duplicate '+from);
+   code=code.replace(from,()=>to);
+  };
+  const ctx={patch,process:{env:{PKMSVV_BIG_UPDATE_QA:qa?'1':'0'}}};
+  const run=src=>vm.runInNewContext(src,ctx);
+  if(qa){run(extract(prep,endStart,endNext));run(extract(prep,eventsStart,eventsNext));}
+  run(extract(web,graceStart,graceNext));
+  run(extract(arena,arenaStart,arenaNext));
+  assert.match(code,/function end\(\) \{\n    G\.PKMSVVGrace\.clear\(\);\n    active = false; host = false; local = null;/);
+  assert.match(code,/G\.Arena\.receive\(msg\.az\);\n    for \(const ev of msg\.ev/);
+  if(qa){
+   assert.match(code,/local = null;\n    G\.PKMSVVCoopRiftResync\?\.end\(\);/);
+   assert.match(code,/observeCoopFrame\(local,msg,hostUid\);\n    G\.Arena\.receive\(msg\.az\);\n    for \(const ev of msg\.ev \|\| \[\]\) \{applyHostEvent\(ev\);if\(!active\)return;\}\n    G\.PKMSVVCoopRiftResync\?\.apply\(msg\);/);
+  }else assert.doesNotMatch(code,/PKMSVVCoopRiftResync/);
+  new vm.Script(code); // resulting native JS must parse
+ }
+});

@@ -52,8 +52,13 @@ patch('js/net/coop.js','      case \'er\': G.EggRush.onEvent(ev); break;',
  '      case \'az\': G.Arena.onEvent(ev); break;\n      case \'er\': G.EggRush.onEvent(ev); break;');
 patch('js/net/coop.js','    const ja = G.Judgment.netState();',
  '    f.az=G.Arena.snapshot();\n    const ja = G.Judgment.netState();');
-patch('js/net/coop.js','    for (const ev of msg.ev || []) applyHostEvent(ev);',
- '    G.Arena.receive(msg.az);\n    for (const ev of msg.ev || []) applyHostEvent(ev);');
+// The Big Update has already installed a guarded loop and post-event Rift
+// snapshot. Insert Arena's receive hook before either exact loop variant,
+// never replacing the terminal guard or replaying events after end().
+const hostEventLoop=process.env.PKMSVV_BIG_UPDATE_QA==='1'
+ ? '    for (const ev of msg.ev || []) {applyHostEvent(ev);if(!active)return;}'
+ : '    for (const ev of msg.ev || []) applyHostEvent(ev);';
+patch('js/net/coop.js',hostEventLoop,'    G.Arena.receive(msg.az);\n'+hostEventLoop);
 {
  const p=path.join(base,'js/net/coop.js'),s=fs.readFileSync(p,'utf8');
  const a="G.Net.toHost({ k: 'f', p: myState(), ev: outEv });";
