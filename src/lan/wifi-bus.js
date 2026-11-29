@@ -42,7 +42,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(action==='list')return [];
    if(action==='create'){
     if(who!==uid||room||links.size)throw Error('Rời phòng hoặc hủy ghép nối trước khi tạo phòng khác');
-    owner=true;room={id:'wifi-'+random(12),host:uid,mode:['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(data.mode)?data.mode:'coop',visibility:'private',open:true,matchSerial:0,
+    owner=true;room={id:'wifi-'+random(12),host:uid,mode:['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(data.mode)?data.mode:'coop',visibility:'private',open:true,matchSerial:0,finishedSerial:0,
      members:[{uid,name,dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)}]};publish();return snapshot();
    }
    if(action==='join'){
@@ -63,9 +63,12 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     return true;
    }
    if(!host)throw Error('Chỉ Host được thực hiện thao tác này');
-   if(action==='open'){if(room.open&&data.open===false)room.matchSerial=(room.matchSerial||0)+1;
+   if(action==='open'){if(room.open&&data.open===false){room.matchSerial=(room.matchSerial||0)+1;room.finishedSerial=0;}
     room.open=!!data.open;publish();return true;}
-   if(action==='finish'){room.open=true;room.members=room.members.filter(m=>!m.bot);publish();return snapshot();}
+   if(action==='finish'){
+    if(!Number.isSafeInteger(data.matchSerial)||data.matchSerial!==room.matchSerial)throw Error('Lượt trận đã thay đổi.');
+    room.finishedSerial=room.matchSerial;room.open=true;room.members=room.members.filter(m=>!m.bot);publish();return snapshot();
+   }
    if(!room.open)throw Error('Hãy trở về sảnh trước');
    if(action==='addBot'){
      if(room.mode==='arena'||room.mode==='champion')throw Error('Arena 1v1 chỉ nhận hai người chơi thật.');

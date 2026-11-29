@@ -5,14 +5,14 @@ function participant(name,seed=9172,opts={}){
  const packets=[],listeners=[],roomListeners=[],events={},intervals=new Map();
  let intervalIndex=0,finishCount=0,endCount=0,toUiCount=0,awardCount=0,lobbyCount=0,finishPending=null;
  let now=Date.now();
- const room={id:'room-0001',host:'host',mode:'coop',open:false,
+ const room={id:'room-0001',host:'host',mode:'coop',open:false,...(opts.serial?{matchSerial:opts.serial,finishedSerial:0}:{}),
   members:[{uid:'host'},{uid:'guest'}]};
  const G={Social:{uid:name,room,
   on(fn){roomListeners.push(fn)},
   setPlaying(value){this.playing=!!value},
   finishMatch(){finishCount++;
    if(opts.deferFinish)return new Promise(resolve=>{finishPending=()=>{this.room.open=true;resolve(this.room)}});
-   this.room.open=true;return Promise.resolve(this.room)}},
+   this.room.open=true;if(this.room.matchSerial)this.room.finishedSerial=this.room.matchSerial;return Promise.resolve(this.room)}},
   DB:{commit(){awardCount++}},Game:{toUI(){toUiCount++}},
   LobbyUI:{open(){lobbyCount++}},Flow:{goMenu(){lobbyCount++}},
   Coop:{begin(){},end(){endCount++}},LanBus:{on(fn){listeners.push(fn)},
@@ -136,4 +136,38 @@ test('LAN and Direct-Wi-Fi provide a shared per-match epoch when native Co-op se
  assert.match(server,/matchSerial:room\.matchSerial/);
  assert.match(server,/r\.open&&m\.open===false/);
  assert.match(wifi,/room\.open&&data\.open===false/);
+});
+
+test('new Host is not authorized to finish an old room/seed; disconnect exits without rewards',()=>{
+ const h=participant('guest',9172,{serial:4});h.start();
+ const old=h.api.session;
+ h.room.host='other';
+ const forged={k:'pkmsvv-match-terminal-v1',room:h.room.id,seed:old.seed,serial:4,mode:'coop',host:'other',seq:1,finished:true};
+ h.emit('other',forged);assert.equal(h.api.session.finished,false);
+ assert.equal(h.api.requestSync(),false);
+ h.pub(true);assert.equal(h.api.session.outcome,'room-or-host-changed');assert.equal(h.endCount,1);assert.equal(h.awardCount,0);
+ h.emit('other',forged);assert.equal(h.endCount,1);
+});
+test('open lobby is not terminal proof; real finishedSerial recovers once for original epoch',()=>{
+ const h=participant('guest',9172,{serial:3});h.start();
+ h.pub(true);assert.equal(h.api.session.finished,false);assert.equal(h.endCount,0);
+ h.room.finishedSerial=2;h.pub(true);assert.equal(h.api.session.finished,false);
+ h.room.finishedSerial=3;h.pub(true);assert.equal(h.api.session.outcome,'confirmed-terminal');assert.equal(h.endCount,1);assert.equal(h.awardCount,0);
+ h.pub(true);assert.equal(h.endCount,1);
+});
+test('stale epoch terminal and stale room reopen cannot conclude the new round',async()=>{
+ const host=participant('host',9172,{serial:7}),guest=participant('guest',9172,{serial:7});host.start();guest.start();
+ await host.G.Social.finishMatch();const old=host.packets.at(-1).data;assert.equal(old.serial,7);
+ guest.room.matchSerial=8;guest.room.finishedSerial=0;guest.room.open=false;guest.start();
+ guest.emit('host',old);assert.equal(guest.api.session.finished,false);
+ guest.room.finishedSerial=7;guest.pub(true);assert.equal(guest.api.session.finished,false);
+ guest.room.open=false;guest.room.finishedSerial=0;guest.room.matchSerial=9;guest.pub(false);
+ assert.equal(guest.api.session.outcome,'room-or-host-changed');assert.equal(guest.awardCount,0);assert.equal(guest.room.open,false);
+});
+test('invalid begin clears prior authorization, explicit finish failure cannot mint terminal',async()=>{
+ const h=participant('host',9172,{serial:1});h.start();
+ h.room.open=true;h.room.finishedSerial=0;
+ assert.equal(h.api.transmit(),false);
+ h.G.Coop.begin({mode:'other',host:'host',seed:9172});
+ assert.equal(h.api.session,null);assert.equal(h.api.terminal,null);
 });

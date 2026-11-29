@@ -52,6 +52,25 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   const result=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,receipt:G.DB.save.pkmsvvCoopProgress[id],state:G.Game.state}),id)));
   assert.equal(result[0].mastery,result[1].mastery);for(const r of result){assert.equal(r.egg,500);assert.equal(r.rare,1000);assert.equal(r.receipt.serial,1);}
   await Promise.all(pages.map(p=>p.evaluate(()=>clearInterval(window.__coopKeeper))));
+  // A genuine native completed game has a durable, same-epoch transport
+  // marker. Exercise two actual direct WebRTC links for a new locked lobby:
+  // late finish from the old serial, unauthorized guest, ordinary reopen.
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Social.room?.open===true&&G.Social.room.finishedSerial===1,null,{timeout:15000})));
+  const beforeEpoch=await Promise.all(pages.map(p=>p.evaluate(()=>({serial:G.Social.room.matchSerial,finished:G.Social.room.finishedSerial}))));
+  await host.evaluate(()=>G.LanBus.request('open',{open:false}));
+  await guest.waitForFunction(()=>G.Social.room?.matchSerial===2&&G.Social.room.open===false,null,{timeout:10000});
+  const denied=await host.evaluate(async()=>{try{await G.LanBus.request('finish',{matchSerial:1});return false;}catch(_){return true;}});
+  const guestDenied=await guest.evaluate(async()=>{try{await G.LanBus.request('finish',{matchSerial:2});return false;}catch(_){return true;}});
+  assert.equal(denied,true);assert.equal(guestDenied,true);
+  for(const p of pages)assert.deepEqual(await p.evaluate(()=>({serial:G.Social.room.matchSerial,finished:G.Social.room.finishedSerial,open:G.Social.room.open})),{serial:2,finished:0,open:false});
+  await host.evaluate(()=>G.LanBus.request('open',{open:true}));
+  await guest.waitForFunction(()=>G.Social.room?.open===true,null,{timeout:10000});
+  assert.equal(await guest.evaluate(()=>G.Social.room.finishedSerial),0,'plain open is not a completed game');
+  const explicit=await host.evaluate(()=>G.LanBus.request('finish',{matchSerial:2}));
+  assert.equal(explicit.finishedSerial,2);
+  await guest.waitForFunction(()=>G.Social.room?.finishedSerial===2,null,{timeout:10000});
+  const epoch={before:beforeEpoch,staleFinishDenied:denied,guestFinishDenied:guestDenied,explicit:explicit.finishedSerial};
+  for(const p of pages)assert.equal(await p.evaluate(id=>G.DB.save.pkmsvvCoopProgress[id].serial,id),1,'transport-only second lobby cannot mint progress');
   // Real mission UI transaction using a completed test mission, not claiming
   // live account rewards. Verify weekly claim + stored egg + no repeat.
   const mission=await host.evaluate(()=>{
@@ -66,7 +85,7 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   const reloaded=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,serial:G.DB.save.pkmsvvCoopProgress[id].serial}),id)));
   for(let i=0;i<2;i++)assert.deepEqual(reloaded[i],{mastery:result[i].mastery,egg:500,rare:1000,serial:1});
   assert.deepEqual(errors,[]);
-  const report={before,result,mission,reloaded,transport:'two independent origins, direct WebRTC, 2 humans + 2 bots'};
+  const report={before,result,mission,reloaded,epoch,transport:'two independent origins, direct WebRTC, 2 humans + 2 bots'};
   fs.writeFileSync(path.join(OUT,'coop-progression.json'),JSON.stringify(report,null,2));console.log('COOP_PROGRESSION_NATIVE_PASS='+JSON.stringify(report));
  }finally{await browser.close();for(const site of sites)await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

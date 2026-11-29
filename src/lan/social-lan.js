@@ -19,7 +19,14 @@ G.Social=(()=>{
   return {dex,shiny:!!s.partnerShiny&&!!G.DB.ownsShiny?.(s.partner),power};
  };
  G.LanBus.on(msg=>{
-  if(msg.t==='room'){room={...msg.room,isHost:msg.room.host===G.LanBus.uid};fire('room');}
+  if(msg.t==='room'){
+   const incoming=msg.room;if(!incoming)return;
+   if(room?.id===incoming.id&&room.host===incoming.host&&Number.isSafeInteger(room.matchSerial)){
+    if(!Number.isSafeInteger(incoming.matchSerial)||incoming.matchSerial<room.matchSerial)return;
+    if(incoming.matchSerial===room.matchSerial&&room.finishedSerial===room.matchSerial&&room.matchSerial>0&&incoming.finishedSerial!==room.matchSerial)return;
+   }
+   room={...incoming,isHost:incoming.host===G.LanBus.uid};fire('room');
+  }
   if(msg.t==='room-closed'||msg.t==='disconnected'){room=null;fire('room-closed');}
   if(msg.t==='disconnected'){me=null;started=false;playing=false;}
  });
@@ -53,11 +60,13 @@ G.Social=(()=>{
  function finishMatch(){
   if(!room?.isHost)return Promise.resolve();
   if(finishPromise)return finishPromise;
-  const id=room.id;
-  finishPromise=G.LanBus.request('finish').then(r=>{
-   if(room?.id===id){room={...r,isHost:true};fire('room');}
-  }).catch(e=>{finishPromise=null;throw e;});
-  return finishPromise;
+  const id=room.id,host=room.host,mode=room.mode,matchSerial=room.matchSerial;
+  const pending=G.LanBus.request('finish',{matchSerial}).then(r=>{
+   if(!r||room?.id!==id||room.host!==host||room.mode!==mode||room.matchSerial!==matchSerial||
+     r.id!==id||r.host!==host||r.mode!==mode||r.matchSerial!==matchSerial||r.finishedSerial!==matchSerial||r.open!==true)return false;
+   room={...r,isHost:true};fire('room');return r;
+  }).catch(e=>{if(finishPromise===pending)finishPromise=null;throw e;});
+  finishPromise=pending;return pending;
  }
  return {start,claimNick,createRoom,joinRoom,leaveRoom,refreshMember,setOpen,listPublicRooms,finishMatch,
   roomLimit:limit,MAX_PLAYERS:10,VALID:/^.{1,24}$/,ensureFriends:async()=>[],
