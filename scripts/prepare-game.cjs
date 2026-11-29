@@ -979,6 +979,7 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
    '      G.Flow.startCoop(cfg);'
   ].join('\n'));
  // Scope normal Co-op progression to the native locked room and real Host.
+ // The competitive level-up patch already extends f.lu above; retain its condition.
  fs.copyFileSync(path.join(project,'src','lan','rift-resync.js'),path.join(game,'js','net','pkmsvv-rift-resync.js'));
  patch('dev.html','<script defer src="js/net/coop.js"></script>',
   '<script defer src="js/net/pkmsvv-rift-resync.js"></script>\n<script defer src="js/net/coop.js"></script>');
@@ -986,8 +987,8 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   '    members = cfg.members;\n    G.PKMSVVCoopRiftResync?.begin(cfg,me,host);\n    G.PKMSVVBigUpdateQA?.beginCoop(G.DB.save,pl,cfg,me,host);');
  patch('js/net/coop.js','  function end() {\n    active = false; host = false; local = null;',
   '  function end() {\n    G.PKMSVVCoopRiftResync?.end();\n    active = false; host = false; local = null;');
- patch('js/net/coop.js','    if (waiting.size) f.lu = [levelSeq, levelNow];\n    return f;',
-  '    if (waiting.size) f.lu = [levelSeq, levelNow];\n    return G.PKMSVVCoopRiftResync?.stamp(f)??f;');
+ patch('js/net/coop.js','    if (waiting.size || (pkmsvvCompetitive() && levelSeq)) f.lu = [levelSeq, levelNow];\n    return f;',
+  '    if (waiting.size || (pkmsvvCompetitive() && levelSeq)) f.lu = [levelSeq, levelNow];\n    return G.PKMSVVCoopRiftResync?.stamp(f)??f;');
  patch('js/net/coop.js','  function onHostFrame(msg) {\n    lastHostAt = performance.now();',
   '  function onHostFrame(msg) {\n    if(G.PKMSVVCoopRiftResync?.accept(msg)===false)return;\n    lastHostAt = performance.now();');
  patch('js/systems/rift.js',"      case 'arena': begin(ev[1]); break;",
