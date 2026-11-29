@@ -1,0 +1,25 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const m=require('../data/qa/regional-forms-3ds-manifest.json');
+const {resolve,forGame}=require('../src/pkmsvv-regional-actors-qa.js');
+const catalog={previewOnly:true,forms:m.packs.map(f=>({...f,shiny:!!f.sprite.sh}))};
+const identity=(f,shiny=false)=>({baseDex:f.baseDex,formId:f.id,shiny});
+test('all 57 regional identities and 55 real Shiny identities resolve without national keys',()=>{
+ let n=0;
+ for(const f of catalog.forms){
+  assert.equal(resolve(catalog,identity(f)),f);n++;
+  if(f.shiny){assert.equal(resolve(catalog,identity(f,true)),f);n++;}
+  else assert.throws(()=>resolve(catalog,identity(f,true)),/Unavailable/);
+ }
+ assert.equal(n,112);
+});
+test('reject forged base, visual/national alias, coercion, unknown id and disabled catalogue',()=>{
+ const f=catalog.forms[0],i=identity(f);
+ for(const bad of [{...i,baseDex:i.baseDex+1},{...i,formId:i.baseDex},{...i,formId:999999},
+  {...i,baseDex:String(i.baseDex)},{...i,shiny:1},{...i,shiny:undefined}])assert.throws(()=>resolve(catalog,bad),/regional identity/);
+ assert.throws(()=>resolve({...catalog,previewOnly:false},i),/Invalid/);
+ const G={PKMSVV_REGIONAL_FORMS_QA:catalog,DEX_BY:{[f.baseDex]:{}},SPRITE_META:{[f.id]:f.sprite},Sprites:{hasShiny:()=>false}};
+ const a=forGame(G);assert.equal(a.resolve(i),f);
+ assert.throws(()=>a.resolve(identity(f,true)),/unavailable/);
+ G.DEX_BY[f.id]={};assert.throws(()=>a.resolve(i),/collision/);
+});

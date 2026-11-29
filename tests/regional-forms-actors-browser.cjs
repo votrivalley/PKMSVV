@@ -1,0 +1,68 @@
+'use strict';
+// Actual detached native actors, actual type/defense and melee hit pipeline.
+// No rewards, no ownership, no live form spawn, no screenshot or source art export.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
+ const out=path.resolve('dist/roster59-qa');fs.mkdirSync(out,{recursive:true});
+ let browser;const errors=[];
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(String(e)));
+  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No online service');};});
+  await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRegionalActorsQA,null,{timeout:45000});
+  await page.evaluate(()=>{
+   const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true});
+   s.owned={...s.owned,25:{at:1}};G.Flow.goMenu();
+   if(!G.PKMSVVQuickRegion.choose(0))throw Error('Cannot enter Explore');
+   window.__regionalKeep=setInterval(()=>{
+    [...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();
+    if(G.Game.player)G.Game.player.invuln=2000;
+   },100);
+  });
+  await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
+  const report=await page.evaluate(()=>{
+   clearInterval(window.__regionalKeep);
+   const before=JSON.stringify(G.DB.save),api=G.PKMSVVRegionalActorsQA,forms=G.PKMSVV_REGIONAL_FORMS_QA.forms,live=G.Game.player,rows=[];
+   const originalRandom=Math.random;Math.random=()=>0.99;
+   const ok=(x,msg)=>{if(!x)throw Error(msg);};
+   const clear=()=>{G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();};
+   try{
+    let spot;
+    for(let y=-600;y<600&&!spot;y+=48)for(let x=-600;x<600&&!spot;x+=48)
+     if(G.World.isFree(x,y,120)&&G.World.isFree(x+24,y,24)&&G.World.propsInCircle(x,y,100).length===0){spot={x,y};break;}
+    ok(spot,'No free native combat fixture');
+    for(const f of forms)for(const shiny of f.shiny?[false,true]:[false]){
+     clear();
+     const identity={baseDex:f.baseDex,formId:f.id,shiny},p=api.createPlayer(identity);
+     const e=api.createEnemy(identity,{hp:10000,spd:0,dmg:1,xp:0,behavior:'chase'},spot.x+24,spot.y,{hp:1,spd:1,dmg:1});
+     for(const actor of [p,e]){
+      ok(actor.dex===f.id&&actor.anim.dex===f.id&&actor.shiny===shiny&&JSON.stringify(actor.regionalIdentity)===JSON.stringify(identity),'Native identity '+f.id);
+      ok(actor.mon!==f.mon&&JSON.stringify(actor.mon)===JSON.stringify(f.mon),'Native form stats '+f.id);
+      ok(Number.isFinite(actor.maxHp)&&actor.maxHp>0&&Number.isFinite(actor.r)&&actor.r>0,'Native geometry '+f.id);
+     }
+     ok(JSON.stringify(e.types)===JSON.stringify(f.mon.types)&&e.atkType===f.mon.types[0]&&e.cat===G.Stats.sideOf(f.mon),'Enemy form type '+f.id);
+     ok(p.baseAtk===f.mon.atk&&p.baseSpd===f.mon.spd,'Player form stat '+f.id);
+     p.x=spot.x;p.y=spot.y;p.aim=0;p.critChance=0;p.invuln=0;
+     const hitType='fire',expected=Math.max(1,8*G.Stats.taken(f.mon,'special')*G.Types.mult(hitType,f.mon.types)*G.Weather.mult(hitType)*(1-p.reduction));
+     const playerHp=p.hp;p.hurt(8,hitType,false,'special');
+     ok(Math.abs((playerHp-p.hp)-expected)<1e-6&&!p.dead,'Native type/defense damage '+f.id+' actual='+(playerHp-p.hp)+' expected='+expected);
+     // Fixed Tackle is a controlled QA move, not an approved regional learnset.
+     const m=G.Moves.instance('tackle',1);m.t=0;p.moves=[m];p.slots=[[m]];p.active=0;p.target=e;
+     G.EnemyMgr.add(e);G.EnemyMgr.rebuildGrid();
+     const enemyHp=e.hp;G.Combat.tick(0.05,p,G.Game.st.time);
+     ok(e.hp<enemyHp&&!e.dead&&p.dmgDealt>0&&m.dealt>0,'Native nonlethal cast '+f.id);
+     ok(!G.DEX_BY[f.id]&&!G.getPokemon(f.id),'Regional visual key leaked into national Dex');
+     rows.push({...identity,received:playerHp-p.hp,inflicted:enemyHp-e.hp});
+    }
+    ok(G.Game.player===live&&G.DEX.length===1025&&JSON.stringify(G.DB.save)===before,'Detached QA changed live actor or save');
+    return {forms:forms.length,variants:rows.length,players:rows.length,enemies:rows.length,receivedHits:rows.length,nativeCasts:rows.length,national:1025,saveUnchanged:true,rows};
+   }finally{clear();Math.random=originalRandom;}
+  });
+  assert.equal(report.forms,57);assert.equal(report.variants,112);assert.equal(report.nativeCasts,112);assert.deepEqual(errors,[]);
+  fs.writeFileSync(path.join(out,'regional-native-actors-report.json'),JSON.stringify(report,null,2));
+  console.log('REGIONAL_NATIVE_ACTORS_PASS='+JSON.stringify({...report,rows:undefined}));
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -868,8 +868,12 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'&&(process.env.PKMSVV_BIG_UPDATE_QA
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  if(process.env.PKMSVV_ROSTER_59_QA==='1')
   execFileSync(process.execPath,[path.join(project,'scripts','import-roster-59-qa.cjs')],{cwd:project,stdio:'inherit'});
- if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1')
+ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
   execFileSync(process.execPath,[path.join(project,'scripts','import-regional-forms-qa.cjs')],{cwd:project,stdio:'inherit'});
+  fs.copyFileSync(path.join(project,'src','pkmsvv-regional-actors-qa.js'),path.join(game,'js','systems','pkmsvv-regional-actors-qa.js'));
+  patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
+   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>');
+ }
  execFileSync(process.execPath,[path.join(project,'scripts','build-eternamax-qa.cjs')],{cwd:project,stdio:'inherit'});
  // Signature+ requires the exact verified 176-move registry, and remains
  // isolated from the normal release and networked native-move exclusions.
