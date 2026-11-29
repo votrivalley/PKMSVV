@@ -21,7 +21,7 @@ jobs:
       PKMSVV_BETA_176_SKILLS_QA: '1'
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_ROSTER_59_QA: '1'
-      PKMSVV_ROSTER_SOURCE: ${{ runner.temp }}/pkmsvv-roster-source
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
