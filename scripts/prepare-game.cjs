@@ -1112,7 +1112,7 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
  patch('js/game.js','    pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));',
   '    pl = regionalTrial?G.PKMSVVRegionalSelectionQA.create(regionalTrial,perks):new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));');
  patch('js/game.js','    pl.addMove(G.startMoveOf(mon.dex));',
-  '    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));');
+  '    if(regionalTrial)pl.bind={};\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));');
  patch('js/game.js','G.Moves.poolFor(mon).filter(id =>',
   'G.Moves.poolFor(pl.mon).filter(id =>');
  patch('js/game.js','G.Sprites.preload([mon.dex], 8000, pl.shiny);','G.Sprites.preload([pl.dex], 8000, pl.shiny);');
@@ -1121,12 +1121,11 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
  patch('js/game.js','    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);',
   '    if(!pl.regionalIdentity)G.PKMSVVCollect.onRunEnd(save,pl.dex,time);');
  patch('js/game.js','    const ok = clean();','    const ok = !pl.regionalIdentity && clean();');
- // Do not inherit the ordinary partner's saved slot assignments.
- patch('js/game.js','(save.pbind && save.pbind[mon.dex] || []).forEach',
-  '(regionalTrial?[]:(save.pbind && save.pbind[mon.dex] || [])).forEach');
- // Initial move slots are not inherited from the national partner.
- patch('js/game.js','(save.pban && save.pban[mon.dex] || []).slice(0, perks.bans)',
-  '(regionalTrial?[]:(save.pban && save.pban[mon.dex] || [])).slice(0, perks.bans)');
+ // The earlier global-upgrade pass rewrites the native slot setup.
+ // Reset before the confirmed starter/second-move anchors instead of
+ // trying to patch an already-removed upstream pbind/pban expression.
+ patch('js/game.js','    for (let i = 1; i < Math.min(2,perks.startMoves); i++) {',
+  '    if(regionalTrial)pl.banned=new Set();\n    for (let i = 1; i < Math.min(2,perks.startMoves); i++) {');
 }
 // Windows and Android remain strictly offline-first: do NOT inject the external
 // browser Online mode switch. The existing native save identity remains unchanged.
