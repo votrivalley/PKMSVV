@@ -63,7 +63,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     clear();G.Camera.x=p.x;G.Camera.y=p.y;
     let second=null;
     for(let t=firstTime+90;t<=firstTime+170&&!second;t+=8){clear();update(t);if(G.EnemyMgr.bossAlive()){clear();update(t);}second=live()[0];}
-    ok(second&&api.schedule(p).count===2&&second.regionalIdentity.formId!==identity.formId,'Natural scheduler did not prefer an undiscovered variant');
+    ok(second&&api.schedule(p).count===2&&(second.regionalIdentity.formId!==identity.formId||second.regionalIdentity.shiny!==identity.shiny),'Natural scheduler did not prefer an undiscovered variant');
     return {firstTime,next,casts,first:identity,second:second.regionalIdentity,cadence:true,oneLive:true,offscreen:true,cap:true,noEarlyGrant:true,duplicateRejected:true,owned:collected,receipts:s[own.FIELD].entries.length,simulatedClock:true};
    }finally{clear();Math.random=random;}
   });

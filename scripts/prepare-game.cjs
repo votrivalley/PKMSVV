@@ -891,8 +891,9 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-actors-qa.js'),path.join(game,'js','systems','pkmsvv-regional-actors-qa.js'));
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-ownership-qa.js'),path.join(game,'js','systems','pkmsvv-regional-ownership-qa.js'));
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-encounters-qa.js'),path.join(game,'js','systems','pkmsvv-regional-encounters-qa.js'));
+  fs.copyFileSync(path.join(project,'src','pkmsvv-regional-selection-qa.js'),path.join(game,'js','systems','pkmsvv-regional-selection-qa.js'));
   patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
-   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-encounters-qa.js"></script>');
+   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-encounters-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-selection-qa.js"></script>');
   // The real native normal spawn loop reserves one slot for the isolated
   // local encounter when due; use the same ring placement and live cap.
   patch('js/systems/spawner.js','    const bossFight = G.EnemyMgr.bossAlive();',
@@ -1100,6 +1101,31 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   '    G.PKMSVVEvo.reset(pl);\n    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);');
  patch('js/game.js','    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);',
   '    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);\n    G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);');
+}
+if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
+ // Select the exact owned form at the real native startRun, preserving the
+ // canonical partner and using global upgrades only for the trial. Do not
+ // import another species' bindings, bans, personal upgrades or Rank.
+ patch('js/game.js','    const perks = G.GlobalPower.combine(G.Upgrades.perks(G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));',
+  '    const regionalTrial=G.PKMSVVRegionalSelectionQA.take(save,coop);\n'+
+  '    const perks = G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
+ patch('js/game.js','    pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));',
+  '    pl = regionalTrial?G.PKMSVVRegionalSelectionQA.create(regionalTrial,perks):new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));');
+ patch('js/game.js','    pl.addMove(G.startMoveOf(mon.dex));',
+  '    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));');
+ patch('js/game.js','G.Moves.poolFor(mon).filter(id => !pl.hasMove(id)',
+  'G.Moves.poolFor(pl.mon).filter(id => !pl.hasMove(id)');
+ patch('js/game.js','G.Sprites.preload([mon.dex], 8000, pl.shiny);','G.Sprites.preload([pl.dex], 8000, pl.shiny);');
+ patch('js/game.js','    save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;',
+  '    if(!pl.regionalIdentity)save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;');
+ patch('js/game.js','    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);',
+  '    if(!pl.regionalIdentity)G.PKMSVVCollect.onRunEnd(save,pl.dex,time);');
+ patch('js/game.js','    const ok = clean();','    const ok = !pl.regionalIdentity && clean();');
+ // Initial move slots are not inherited from the national partner.
+ // Existing native patch may remove the old binding loop; only change
+ // the banned-move anchor when its exact pinned form is present.
+ patch('js/game.js','(save.pban && save.pban[mon.dex] || []).slice(0, perks.bans)',
+  '(regionalTrial?[]:(save.pban && save.pban[mon.dex] || [])).slice(0, perks.bans)');
 }
 // Windows and Android remain strictly offline-first: do NOT inject the external
 // browser Online mode switch. The existing native save identity remains unchanged.

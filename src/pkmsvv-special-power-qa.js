@@ -108,6 +108,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
  }
  function allowsMega(p){const r=state(p);return !r||r.id==='mega';}
  function canActivate(p=player()){
+  if(p?.regionalIdentity)return false; // Regional power visuals/eligibility not yet approved.
   const r=state(p);
   return !!(r&&['dynamax','gigantamax','zmove','terastal'].includes(r.id)&&!p.dead&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
    r.remaining<=0&&r.cooldown<=0&&(r.id!=='gigantamax'||(r.baseDex===Number(p.dex)&&!!gmaxArt(r.baseDex,!!p.shiny)&&p.anim&&Number.isFinite(p.anim.scale)&&p.anim.scale>0))&&Number(G.PKMSVVMegaPhase3?.energy?.(p))>=100&&

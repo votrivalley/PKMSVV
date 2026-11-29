@@ -30,7 +30,8 @@ test('normal/Shiny prioritizes unowned exact variants, no missing art or duplica
  const missing=forms.find(f=>f.slug==='meowth-galar');
  assert.deepEqual(choose([missing],7,120,[],seq(0,0)),{baseDex:missing.baseDex,formId:missing.id,shiny:false});
  assert.equal(choose(forms,0,900,[],seq(0,0)),null);
- assert.throws(()=>choose(forms,6,120,[],seq(1,0)),/random/);
+ assert.throws(()=>choose(forms,6,120,[],seq(1,0)),/invalid shiny roll/);
+ assert.throws(()=>choose(forms,6,120,[],seq(.99,1)),/invalid random sample/);
 });
 test('bounded provisional cadence and chance',()=>{
  assert.equal(POLICY.first,120);assert.equal(POLICY.interval,90);assert.equal(POLICY.maxPerRun,12);

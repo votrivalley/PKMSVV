@@ -886,3 +886,6 @@
 /* Keep the regional collection toggle above the scrollable national grid. */
 #pkmsvv-pokebox-overlay #pkmbx-regional-collection{flex:0 0 auto;margin:4px 0 6px}
 @media(max-height:480px){#pkmsvv-pokebox-overlay .pkmbx-regional-owned-grid{max-height:105px}}
+
+#pkmsvv-pokebox-overlay .pkmbx-regional-play-controls{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+#pkmsvv-pokebox-overlay .pkmbx-regional-play-controls button{font-size:11px;min-height:32px;padding:4px 6px;white-space:normal}
