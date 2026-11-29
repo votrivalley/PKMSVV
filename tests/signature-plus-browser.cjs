@@ -24,6 +24,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const p=G.Game.player,api=G.PKMSVVSignaturePlusQA,oldRandom=Math.random;
    if(!api.validation?.ok)throw Error('Signature+ actual registry validation '+JSON.stringify(api.validation));
    let seed=12345;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+   // Real manual skill queue has a monotonic 650ms anti-chain lock. Feed
+   // that clock the same fixed-step time as Combat.tick, not wall time.
+   const perfOwn=Object.getOwnPropertyDescriptor(performance,'now');
+   let simMs=performance.now();
+   Object.defineProperty(performance,'now',{configurable:true,value:()=>simMs});
    function setOwner(dex){const mon=G.DEX_BY[dex];if(!mon)throw Error('Missing real national Dex '+dex);p.mon=mon;p.dex=dex;}
    function setMove(id,level){const m=G.Moves.instance(id,level);p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={atk:1};return m;}
    function pick(m){
@@ -74,7 +79,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      if(G.World.isFree(x,y,120)&&G.World.isFree(x+65,y,25)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+65,y)){spot={x,y};break;}
     if(!spot)throw Error('No open signature QA spot');
     function sample(c,phase,variant){
-     seed=34891;
+     seed=34891;simMs+=1000;
      G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
      setOwner(c.owner);
      const id=variant==='ordinary-evolved'?c.ordinary:c.id,d=G.Moves.BY_ID[id],level=phase.level==='max'?d.maxLvl:1,m=setMove(id,level);
@@ -87,15 +92,28 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      p.baseAtk=1.3;p.atkMul=G.PKMSVVCombatBalanceQA.powerFactor(phase.picks);p.cdMul=.92**phase.haste;p.critChance=0;
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
      p.item=null;p.power=null;
-     const target=G.EnemyMgr.add(new G.Enemy({dex:c.targetDex||19,hp:100000000,spd:0,dmg:1,xp:0,behavior:'chase'},p.x+65,p.y,{hp:1,spd:1,dmg:1},phase.id!=='early'));
-     const start=target.hp,dt=1/30,seconds=8;
+     // Native Explore's constructor AND add wrapper intentionally replace
+     // regional wildlife. Use the existing authored-boss identity exemption
+     // only at construction/insertion of this disposable QA target. Remove
+     // it immediately; no runtime update, spawn override or fake species.
+     const targetDex=c.targetDex||19,def={dex:targetDex,hp:100000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+     const target=new G.Enemy(def,p.x+65,p.y,{hp:1,spd:1,dmg:1},phase.id!=='early');
+     target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);
+     delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
+     if(target.dex!==targetDex||target.mon?.dex!==targetDex)throw Error('QA target changed '+id+' '+JSON.stringify({wanted:targetDex,dex:target.dex,mon:target.mon?.dex}));
+     const start=target.hp,dt=1/30,seconds=8,manual=G.PKMSVVDash.isActive(m);let casts=0;
      G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
      for(let n=0;n<seconds/dt;n++){
+      simMs+=dt*1000;
       p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);
-      const now=phase.seconds+(n+1)*dt;G.Combat.tick(dt,p,now);G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,now);G.Combat.updateFields(dt);G.FX.update(dt);
+      const now=phase.seconds+(n+1)*dt,oldCast=m.castAt;
+      G.Combat.tick(dt,p,now);
+      if(manual&&G.Combat.manualDash(p,p.aim))casts++;
+      else if(!manual&&m.castAt!==oldCast)casts++;
+      G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,now);G.Combat.updateFields(dt);G.FX.update(dt);
      }
      const damage=start-target.hp;
-     return {id,variant,level,damage,dps:damage/seconds,seconds,moveDamage:m.dmg,cd:m.cd,atkMul:p.atkMul,cdMul:p.cdMul,targetHp:start,targetDex:target.dex,targetBoss:!!target.boss,cat:m.cat};
+     return {id,variant,level,damage,dps:damage/seconds,seconds,moveDamage:m.dmg,cd:m.cd,atkMul:p.atkMul,cdMul:p.cdMul,targetHp:start,targetDex:target.dex,targetBoss:!!target.boss,cat:m.cat,manual,casts};
     }
     const results=[];
     for(const c of cases)for(const phase of phases){
@@ -105,7 +123,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();
     // No direct save transaction is made by the new progression policy.
     return {catalog,coverage,arena,results,saveUnchanged:JSON.stringify(G.DB.save)===originalSave};
-   }finally{Math.random=oldRandom;}
+   }finally{Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   });
   fs.writeFileSync(path.join(out,'signature-plus-dps.json'),JSON.stringify(report,null,2));
   assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
@@ -117,6 +135,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   console.log('SIGNATURE_OWNER_COVERAGE='+JSON.stringify(report.coverage));
   assert.ok(report.arena.after>report.arena.before&&report.arena.wrong===0&&report.arena.signature);
   assert.equal(report.results.length,21);
+  // Print measured diagnostics even if a later assertion fails.
+  console.log('SIGNATURE_FIXED_TARGET_DPS='+JSON.stringify(report.results.map(r=>({id:r.id,phase:r.phase,baseline:r.baseline,plus:r.plus,ordinary:r.ordinary,ratio:r.ratio}))));
+  for(const r of report.results){
+   const samples=[r.baseline,r.plus,r.ordinary].filter(x=>x&&!x.skipped);
+   for(const x of samples)assert.ok(x.casts>0,'No native casts '+x.id+' '+r.phase);
+   for(const x of samples)assert.deepEqual([x.targetDex,x.targetHp,x.targetBoss],[r.baseline.targetDex,r.baseline.targetHp,r.baseline.targetBoss],'Different comparison target '+r.id);
+  }
+  assert.ok(report.results.filter(r=>r.id==='shadow-force').every(r=>r.baseline.manual&&(!r.plus||r.plus.manual)));
   assert.ok(report.results.filter(r=>r.id==='shadow-force').every(r=>r.baseline.cat==='physical'&&r.baseline.targetDex===25));
   for(const r of report.results){
    assert.ok(Number.isFinite(r.baseline.damage)&&r.baseline.damage>0,'no real baseline hit '+r.id+' '+r.phase);

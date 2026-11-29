@@ -30,7 +30,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     if(G.World.isFree(x,y,120)&&G.World.isFree(x+90,y,20)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+90,y)){spot={x,y};break;}
    if(!spot)throw Error('No legal Homing QA spot');
    const dt=1/30;
-   function target(x,y){return G.EnemyMgr.add(new G.Enemy({dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase'},x,y,{hp:1,spd:1,dmg:1},false));}
+   function target(x,y){
+    const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+    const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);
+    e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;
+    if(e.dex!==19||e.mon?.dex!==19)throw Error('Homing QA target identity changed');
+    return e;
+   }
    function direction(q){return Math.atan2(q.vy,q.vx);}
    function angle(a){return Math.atan2(Math.sin(a),Math.cos(a));}
    function steering(id,policy,behind){
@@ -61,7 +67,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      tracked=Math.max(tracked,G.Projectiles.all().filter(q=>api.info(q)).length);
      G.Combat.resolve(dt,p,n*dt);G.Combat.updateFields(dt);G.FX.update(dt);
     }
-    return {id,policy,moving,damage:start-e.hp,dps:(start-e.hp)/6,tracked,castCount};
+    return {id,policy,moving,targetDex:e.dex,targetHp:start,damage:start-e.hp,dps:(start-e.hp)/6,tracked,castCount};
    }
    try{
     const steeringCases=[],hitCases=[];
@@ -83,6 +89,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.ok(report.steering.some(r=>r.policy==='legacy'&&r.behind&&r.maxAngle>1));
   for(const r of report.hits.filter(x=>x.policy==='pilot')){
    const old=report.hits.find(x=>x.id===r.id&&x.moving===r.moving&&x.policy==='legacy');
+   assert.deepEqual([r.targetDex,r.targetHp],[old.targetDex,old.targetHp]);
    assert.ok(r.tracked>0&&r.damage>0&&old.damage>0,'Lost useful automatic targeting '+JSON.stringify({r,old}));
    // A controlled smoke bound, not a final balance target. Require useful
    // hits at short range rather than making auto-aim unplayable.
