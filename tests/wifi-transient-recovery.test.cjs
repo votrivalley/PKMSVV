@@ -1,9 +1,9 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),{webcrypto}=require('node:crypto');
 const source=f=>fs.readFileSync(path.join(__dirname,'../src/lan',f),'utf8');
 // Deterministic transport-state harness. Actual Chromium WebRTC runs in the
 // compiled Co-op integration test; this harness controls clock and backpressure.
-async function fixture(mode='coop'){
+async function fixture(mode='coop',resume=false,guestCap=resume){
  let now=1000,seq=0,seed=0;
  const timers=new Map(),pcs=[],events=[],sent=[];
  class PC{
@@ -17,15 +17,16 @@ async function fixture(mode='coop'){
   message(m){this.dc.onmessage({data:JSON.stringify(m)});}
  }
  const G={DEX_BY:{25:{name:'Pikachu'},1:{name:'Bulbasaur'}},I18n:{lang:'vi'}},window={};
- const context={G,window,location:{search:'?pkmsvvWifi=1'},URLSearchParams,RTCPeerConnection:PC,TextEncoder,TextDecoder,
-  crypto:{getRandomValues(a){for(let i=0;i<a.length;i++)a[i]=++seed&255;return a;}},
+ const context={G,window,location:{search:'?pkmsvvWifi=1'+(resume?'&pkmsvvWifiResume=1':'')},URLSearchParams,RTCPeerConnection:PC,TextEncoder,TextDecoder,
+  crypto:{subtle:webcrypto.subtle,getRandomValues(a){for(let i=0;i<a.length;i++)a[i]=++seed&255;return a;}},
   btoa,atob,console:{warn(){},error(e){throw Error(e);}},Date:{now:()=>now},
   setTimeout(fn,ms){const id=++seq;timers.set(id,{at:now+ms,fn});return id;},clearTimeout:id=>timers.delete(id)};
+ if(resume)vm.runInNewContext(source('wifi-resume.js'),context);
  vm.runInNewContext(source('wifi-bus.js'),context);
  const bus=G.LanBus;bus.on(m=>events.push(m));
  const room=await bus.request('create',{mode,dex:25});
  const offer=await bus.invitation(),v=await bus.decode(offer);
- const answer='PKMWIFI1.J.'+btoa(JSON.stringify({...v,description:{type:'answer',sdp:'test'}})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ const answer='PKMWIFI1.J.'+btoa(JSON.stringify({...v,resumeFrames:guestCap,description:{type:'answer',sdp:'test'}})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
  await bus.accept(answer);
  const pc=pcs[0];pc.message({t:'req',rid:1,action:'join',data:{id:room.id,dex:1}});
  G.Social={room:events.filter(e=>e.t==='room').at(-1).room};
@@ -77,4 +78,45 @@ test('competitive mode does not reserve a disconnected slot as normal Co-op',asy
  const h=await fixture('eggrush');h.pc.state('disconnected');
  assert.equal(h.G.Net.mode(h.peer),'connecting');h.pc.close();
  assert.equal(h.G.Net.mode(h.peer),'closed');assert.equal(h.G.Social.room.members.length,1);
+});
+
+
+test('opted-in native frame journal is negotiated at room lock, raw bypass is rejected, old epoch cannot mutate new match',async()=>{
+ const h=await fixture('coop',true),{G,bus,peer,pc,sent}=h;
+ const got=[];G.Net.on((from,data)=>got.push({from,data}));
+ assert.equal(G.Social.room.resumeFrames,true);
+ const r=G.Social.room,scope=JSON.stringify([r.id,r.host,peer,1,'coop']);
+ assert.equal(bus.resumeStatus(peer).tx,0);
+ bus.send(peer,{k:'f',ev:[['ne',42]]});
+ const wire=sent.filter(x=>x.t==='resume-packet').at(-1);
+ assert.equal(wire.packet.scope,scope);assert.equal(wire.packet.seq,1);
+ const f={v:1,t:'resume-data',scope,gen:0,from:peer,ack:1,seq:1,data:{k:'f',ev:[['h',42,13]]}};
+ pc.message({t:'data',data:f.data});
+ assert.equal(got.length,0);assert.equal(bus.resumeStatus(peer).rawRejected,1);
+ pc.message({t:'resume-packet',packet:f});pc.message({t:'resume-packet',packet:f});
+ assert.equal(got.length,1);assert.equal(got[0].data.ev[0][2],13);
+ assert.equal(bus.resumeStatus(peer).pending,0);
+ await bus.request('finish',{matchSerial:1});
+ await bus.request('open',{open:false});
+ assert.equal(bus.resumeStatus(peer).serial,2);
+ pc.message({t:'resume-packet',packet:f});
+ assert.equal(got.length,1);assert.equal(bus.resumeStatus(peer).staleRejected,1);
+ assert.equal(bus.resumeStatus(peer).rx,0);
+});
+test('mixed capability or competitive room keeps original wire format',async()=>{
+ for(const [mode,guestCap] of [['coop',false],['eggrush',true]]){
+  const h=await fixture(mode,true,guestCap);
+  assert.equal(h.G.Social.room.resumeFrames,false);assert.equal(h.bus.resumeStatus(h.peer),null);
+  h.bus.send(h.peer,{k:'f',ev:[]});assert.equal(h.sent.at(-1).t,'data');
+ }
+});
+test('native handler failure cannot be swallowed and acknowledged by journal',async()=>{
+ const h=await fixture('coop',true),r=h.G.Social.room;
+ let calls=0;h.G.Net.on(()=>{calls++;throw Error('partial effect');});
+ const f={v:1,t:'resume-data',scope:JSON.stringify([r.id,r.host,h.peer,1,'coop']),gen:0,from:h.peer,ack:0,seq:1,data:{k:'f',ev:[['h',42,13]]}};
+ h.pc.message({t:'resume-packet',packet:f});
+ h.pc.message({t:'resume-packet',packet:f});
+ assert.equal(calls,1);assert.equal(h.G.Net.mode(h.peer),'closed');
+ assert.equal(h.G.Social.room.members.length,1);
+ assert.equal(h.sent.some(x=>x.t==='resume-packet'&&x.packet.t==='resume-ack'),false);
 });

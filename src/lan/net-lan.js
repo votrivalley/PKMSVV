@@ -25,6 +25,14 @@ G.Net=(()=>{
  function peers(){return roomId?(G.Social.room?.members||[]).filter(x=>x.uid!==G.LanBus.uid).map(x=>x.uid):[];}
  function syncMembers(uids){if(!roomId)return;const next=new Set(uids.filter(u=>u!==G.LanBus.uid));for(const u of knownPeers)if(!next.has(u)){knownPeers.delete(u);emit(u);}for(const u of next){knownPeers.add(u);emit(u);}}
  function mode(u){return roomId&&knownPeers.has(u)?(G.LanBus.peerMode?.(u)||'direct'):'closed';}
+ // Only the negotiated Wi-Fi journal calls this. Do not swallow errors:
+ // an application handler that partly mutates then throws must poison the
+ // journal rather than acknowledge an incompletely applied native frame.
+ function receiveResume(from,data){
+  if(!roomId||!knownPeers.has(from)||data?.k!=='f'||!G.Social.room?.resumeFrames)throw Error('Native resume frame outside locked peer scope');
+  stats.recv++;stats.recvBytes+=new TextEncoder().encode(JSON.stringify(data)).length;
+  for(const fn of handlers)fn(from,data);
+ }
  function send(to,msg){if(!roomId||!peers().includes(to)||(G.Social.room?.members||[]).some(m=>m.uid===to&&m.bot))return;stats.sent++;stats.sentBytes+=new TextEncoder().encode(JSON.stringify(msg)).length;G.LanBus.send(to,msg);}
  function broadcast(msg,except){for(const u of peers())if(u!==except)send(u,msg);}
  function toHost(msg){if(!isHost&&hostUid)send(hostUid,msg);}
@@ -33,7 +41,7 @@ G.Net=(()=>{
   if(!(G.Social.room?.members||[]).some(m=>m.uid===from&&m.bot===true))return;
   receive(from,data);
  }
- return {open,close,syncMembers,mode,peers,send,broadcast,toHost,injectBot,slow:()=>false,
+ return {open,close,syncMembers,mode,peers,send,broadcast,toHost,injectBot,receiveResume,slow:()=>false,
   on(fn){handlers.add(fn);},off(fn){handlers.delete(fn);},
   onPeer(fn){peerHandlers.add(fn);},
   get open_(){return!!roomId;},get uid(){return G.LanBus.uid;},

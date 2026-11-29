@@ -3,7 +3,8 @@
 // native battle time and result. No forged terminal messages or kill counts.
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
-const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recursive:true});
+const JOURNAL=process.env.PKMSVV_TEST_NATIVE_JOURNAL==='1';
+const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-progression':'wifi-original-progression');fs.mkdirSync(OUT,{recursive:true});
 (async()=>{
  const sites=await Promise.all([0,1].map(()=>startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0})));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
@@ -16,7 +17,7 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No external room server allowed');};
     const RTC=window.RTCPeerConnection;window.__wifiPCs=[];
     window.RTCPeerConnection=class extends RTC{constructor(...args){super(...args);window.__wifiPCs.push(this);}};});
-   await p.goto('http://127.0.0.1:'+sites[i].port+'/game/?pkmsvvWifi=1',{waitUntil:'domcontentloaded',timeout:45000});
+   await p.goto('http://127.0.0.1:'+sites[i].port+'/game/?pkmsvvWifi=1'+(JOURNAL?'&pkmsvvWifiResume=1':''),{waitUntil:'domcontentloaded',timeout:45000});
    await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.beginCoop&&!!G.PKMSVVWifiResume?.session,null,{timeout:40000});
    await p.evaluate(()=>{
     const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true});
@@ -39,6 +40,10 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   await guest.evaluate(async id=>{const r=await G.Social.joinRoom(id);if(!r.ok)throw Error(r.error);G.LobbyUI.open();},id);
   await host.evaluate(async()=>{await G.LanBus.request('addBot');await G.LanBus.request('addBot');G.LobbyUI.open();});
   await host.click('#lobby-start');await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Game.state==='playing'&&G.Coop.active,null,{timeout:30000})));
+  if(JOURNAL)for(const page of pages){
+   const status=await page.evaluate(()=>{const peer=G.Social.room.members.find(m=>!m.bot&&m.uid!==G.Social.uid);return G.LanBus.resumeStatus(peer.uid);});
+   assert.equal(status.serial,1);assert.equal(status.generation,0);assert.equal(status.failed,null);
+  }
   // Simulate a transient ICE-state notification while keeping the genuine
   // reliable channel intact. This is not a physical Wi-Fi outage.
   await Promise.all(pages.map(p=>p.waitForFunction(()=>window.__wifiPCs[0]?.connectionState==='connected',null,{timeout:10000})));
