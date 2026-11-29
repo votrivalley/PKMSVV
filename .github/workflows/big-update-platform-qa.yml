@@ -8,6 +8,8 @@ on:
       - 'tests/eternamax-asset-install.test.cjs'
       - 'scripts/audit-big-update-platform-parity.cjs'
       - 'tests/android-full-lan.test.cjs'
+      - 'src/android/full-lan-ui.js'
+      - 'src/shared/coop-unified.js'
       - 'tests/big-update-platform-parity-browser.cjs'
       - '.github/workflows/big-update-platform-qa.yml'
   workflow_dispatch:

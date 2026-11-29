@@ -38,12 +38,22 @@ test('Android root is PC offline LAN/AI runtime; one live Co-op and menu',()=>{
  assert.match(read('src/shared/coop-unified.js'),/PKMSVV_ANDROID_LOCAL_LAN\?'\/index\.html'/);
  assert.match(read('src/android/compact-landscape.css'),/justify-content:flex-start!important/);
 });
-test('Full Android reuses one Co-op row and calls native LAN instead of Online',()=>{
+test('Legacy Android LAN adapter preserves the existing pixel icon and one Co-op row',()=>{
  const js=read('src/android/full-lan-ui.js');
  assert.match(js,/const existing=list\.querySelector\('\[data-go="multiplayer"\],\[data-go="online"\]'\)/);
  assert.match(js,/PKMSVVOpenAndroidLan=openNative/);
  assert.match(js,/duplicate\.remove\(\)/);
- assert.match(js,/icon\.textContent='🤝'/);
+ // The old handshake emoji was intentionally replaced by the shared pixel
+ // icon; do not demand that the obsolete visual is restored.
+ assert.match(js,/window\.G\?\.Icons\?\.html\?\.\('online',28\)/);
+ assert.match(js,/Retain the existing custom icon/);
+ assert.doesNotMatch(js,/icon\.textContent\s*=\s*['"]🤝['"]/);
+ assert.match(js,/window\.PKMSVVCoop\?\.open/);
+ const built=fs.readFileSync(path.join(web,'js/ui/pkmsvv-full-lan-ui.js'),'utf8');
+ assert.equal(built,js);
+ const css=read('src/pkmsvv-pc-menu-clean-qa.css');
+ assert.match(css,/pkmsvv-menu-icon-coop/);assert.match(css,/COOP_SINGLE_PIXEL_ICON_R3/);
+ assert.ok(fs.existsSync(path.join(web,'images/pkmsvv-menu-icons.webp')));
 });
 
 test('Android landscape uses scoped compact mobile layout and native Wi-Fi discovery',()=>{
