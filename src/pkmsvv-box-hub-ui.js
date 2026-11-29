@@ -913,6 +913,55 @@
    '<circle cx="32" cy="40" r="3" fill="#f5d36f" stroke="#5c3040"/>'+
    '</svg>';
  }
+ // The form catalogue is a separate read-only visual inventory. It must
+ // never feed a regional web sprite key to ownership, Rank, recruitment,
+ // region pools, save migration or the normal species evolution actions.
+ function renderRegionalForms(host,baseDex){
+  const catalog=G.PKMSVV_REGIONAL_FORMS_QA;
+  if(!catalog||!host||!Array.isArray(catalog.forms))return;
+  const forms=catalog.forms.filter(f=>f.baseDex===baseDex);
+  if(!forms.length)return;
+  const section=doc.createElement('section');section.className='pkmbx-dex-summary';
+  section.dataset.regionalForms=String(baseDex);
+  const heading=doc.createElement('h4');heading.textContent=L('Hình thái vùng','Regional forms')+' ('+forms.length+')';section.append(heading);
+  const note=doc.createElement('p');note.textContent=L('Xem trước hình thái · Chưa mở thu phục hay sử dụng trong trận. Không tính vào Pokédex đã phát hiện.',
+   'Form preview · Recruitment and combat not unlocked. Does not count as discovered.');section.append(note);
+  const select=doc.createElement('select');select.className='field';select.dataset.regionalSelect='1';
+  select.setAttribute('aria-label',L('Chọn hình thái vùng','Select regional form'));
+  select.style.cssText='width:100%;max-width:100%;margin:6px 0';
+  const name=f=>G.DEX_BY[baseDex].name+' · '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
+   (f.slug.includes('aqua-breed')?L(' (Thủy)',' (Aqua)'):f.slug.includes('blaze-breed')?L(' (Hỏa)',' (Blaze)'):f.slug.includes('combat-breed')?L(' (Chiến đấu)',' (Combat)'):'');
+  for(const f of forms){const o=doc.createElement('option');o.value=String(f.id);o.textContent=name(f);select.append(o);}
+  section.append(select);
+  const body=doc.createElement('div');section.append(body);host.append(section);
+  let shiny=false;
+  function render(){
+   const f=forms.find(f=>String(f.id)===select.value)||forms[0],mon=f.mon;
+   const canShiny=G.Sprites?.hasShiny?.(f.id)===true;
+   if(!canShiny)shiny=false;
+   body.replaceChildren();body.dataset.regionalId=String(f.id);body.dataset.regionalShiny=String(shiny);
+   const card=doc.createElement('div');card.className='pkmbx-hub-hero';
+   const canvas=doc.createElement('canvas');canvas.width=176;canvas.height=176;canvas.dataset.regionalSprite=String(f.id);
+   const info=doc.createElement('div'),title=doc.createElement('strong');title.textContent=name(f)+(shiny?' ✨ Shiny':'');info.append(title);
+   const badges=doc.createElement('div');badges.className='pkmbx-dex-badges';
+   for(const type of mon.types){const badge=doc.createElement('span');badge.className='pkmbx-type-pill pkmbx-dex-type-pill';badge.style.setProperty('--pkmbx-pill',TYPE_FRAME_COLORS[type]||TYPE_FRAME_COLORS.normal);badge.textContent=typeName(type);badges.append(badge);}
+   info.append(badges);
+   const stats=doc.createElement('p');stats.textContent='HP '+mon.hp+' · '+L('Tốc độ','Speed')+' '+mon.spd+' · ATK '+mon.atk+' · DEF '+mon.df+' · Sp.DEF '+mon.sd;info.append(stats);
+   card.append(canvas,info);body.append(card);
+   const variants=doc.createElement('div');variants.className='pkmbx-dex-variants';
+   for(const [key,label] of [['normal',L('Bình thường','Normal')],['shiny','✨ Shiny']]){
+    const b=doc.createElement('button');b.type='button';b.dataset.regionalVariant=key;
+    b.textContent=label;b.disabled=key==='shiny'&&!canShiny;
+    b.classList.toggle('active',(key==='shiny')===shiny);
+    b.setAttribute('aria-pressed',String((key==='shiny')===shiny));
+    b.onclick=()=>{if(!b.disabled){shiny=key==='shiny';render();}};variants.append(b);
+   }
+   body.append(variants);
+   if(!canShiny){const locked=doc.createElement('small');locked.textContent=L('Chưa có sprite Shiny đã xác minh.','No verified Shiny sprite available.');body.append(locked);}
+   draw(canvas,f.id,shiny,true,false);
+  }
+  select.onchange=()=>{shiny=false;render();};render();
+ }
  function renderDex(){
   if(!dexPane?.isConnected)return;
   const s=currentSave()||{},nums=Object.keys(G.DEX_BY||{}).map(Number)
@@ -1005,6 +1054,7 @@
    evos(L('Tiến hóa từ','Evolves from'),from,'from')+
    evos(L('Tiến hóa thành','Evolves into'),to,'to');
   draw(detail.querySelector('#pkmbx-dex-hero'),infoDex,dexShinyView,true,!owned);
+  renderRegionalForms(detail,infoDex);
   for(const variant of detail.querySelectorAll('[data-dex-variant]'))variant.onclick=()=>{
    if(variant.dataset.dexVariant==='shiny'&&!shinyAvailable)return;
    dexShinyView=variant.dataset.dexVariant==='shiny';renderDex();

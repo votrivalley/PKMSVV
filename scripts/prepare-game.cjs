@@ -864,9 +864,12 @@ patch('js/core/db.js',
 // Big Update QA: call progression at the actual native player construction and
 // result boundary; the late-loaded module is only present in the isolated QA.
 if(process.env.PKMSVV_ROSTER_59_QA==='1'&&process.env.PKMSVV_BIG_UPDATE_QA!=='1')throw Error('Roster 59 assets are isolated QA only; no production packaging');
+if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'&&(process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_ROSTER_59_QA!=='1'))throw Error('Regional preview requires the isolated full national roster QA');
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  if(process.env.PKMSVV_ROSTER_59_QA==='1')
   execFileSync(process.execPath,[path.join(project,'scripts','import-roster-59-qa.cjs')],{cwd:project,stdio:'inherit'});
+ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1')
+  execFileSync(process.execPath,[path.join(project,'scripts','import-regional-forms-qa.cjs')],{cwd:project,stdio:'inherit'});
  execFileSync(process.execPath,[path.join(project,'scripts','build-eternamax-qa.cjs')],{cwd:project,stdio:'inherit'});
  // Signature+ requires the exact verified 176-move registry, and remains
  // isolated from the normal release and networked native-move exclusions.

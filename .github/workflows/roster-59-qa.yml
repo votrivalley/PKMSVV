@@ -4,6 +4,10 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'data/qa/roster-59-3ds-manifest.json'
+      - 'data/qa/regional-forms-3ds-manifest.json'
+      - 'scripts/import-regional-forms-qa.cjs'
+      - 'tests/regional-forms*.cjs'
+      - 'src/pkmsvv-box-hub-ui.js'
       - 'scripts/import-roster-59-qa.cjs'
       - 'tests/roster-59*.cjs'
       - 'scripts/prepare-game.cjs'
@@ -21,6 +25,7 @@ jobs:
       PKMSVV_BETA_176_SKILLS_QA: '1'
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_REGIONAL_FORMS_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
@@ -59,7 +64,7 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Manifest and PNG validation units
-        run: node --test tests/roster-59-qa.test.cjs
+        run: node --test tests/roster-59-qa.test.cjs tests/regional-forms-qa.test.cjs
       - name: Obtain only verified original 3DS source sheets for ephemeral QA
         shell: bash
         run: |
@@ -70,7 +75,7 @@ jobs:
           git -C "$PKMSVV_ROSTER_SOURCE" init
           git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
           git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
-          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
+          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"),r=require("./data/qa/regional-forms-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp\n/assets-src/formas/formas.json"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/"); for(const p of r.packs)console.log("/assets-src/pokemon/"+p.sourceDex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
           git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
           git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
           test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
@@ -81,6 +86,8 @@ jobs:
         run: npm run prepare:lan
       - name: All 59 new nationals — actual native render Normal and Shiny in eight directions
         run: timeout 160s node tests/roster-59-native-browser.cjs
+      - name: Native regional form preview and all actual eight-direction Normal and Shiny renders
+        run: timeout 160s node tests/regional-forms-native-browser.cjs
       - name: All 26 actual signature move cards and 27 native owner pairs
         run: timeout 150s node tests/signature-plus-browser.cjs
       # Explicitly exclude compiled game, source art, screenshots and caches.
