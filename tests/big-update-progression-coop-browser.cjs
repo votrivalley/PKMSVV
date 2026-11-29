@@ -17,7 +17,7 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
     const RTC=window.RTCPeerConnection;window.__wifiPCs=[];
     window.RTCPeerConnection=class extends RTC{constructor(...args){super(...args);window.__wifiPCs.push(this);}};});
    await p.goto('http://127.0.0.1:'+sites[i].port+'/game/?pkmsvvWifi=1',{waitUntil:'domcontentloaded',timeout:45000});
-   await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.beginCoop,null,{timeout:40000});
+   await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.beginCoop&&!!G.PKMSVVWifiResume?.session,null,{timeout:40000});
    await p.evaluate(()=>{
     const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true});
     s.owned={...s.owned,25:{at:1}};delete s.owned[19];

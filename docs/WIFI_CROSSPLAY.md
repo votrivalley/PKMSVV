@@ -48,3 +48,6 @@ required. Stage 17a (isolated QA): a previously open ordered reliable WebRTC lin
 
 Keep the persistent Android release signature. Never label a debug APK as a
 player update. See `ANDROID_UPDATE_SIGNING.md` and `CLOUD_HANDOFF.md`.
+
+### Stage 17b — experimental replacement transport (not yet active in gameplay)
+`src/lan/wifi-resume.js` is bundled only in the isolated Big Update QA engine. It provides per-match/per-peer in-memory sequencing and cumulative ACKs, bounded replay storage, and HMAC-authenticated offer/answer tickets binding the original pairing secret, room, Host, guest, match serial, fresh generation, nonce, SDP and receive watermark. Requires Web Crypto secure context. Original invitation and response must be kept private; this is peer pairing, not account authentication. A replacement connection is not automatically authorized by a matching username or room code. Both endpoints must authenticate and bind before replay. A separate browser fixture closes actual WebRTC links and tests replacement with lost acknowledgements and queued data; fixture handlers are not native combat. Native live `wifi-bus.js` remains at Stage 17a until complete combat-state and settlement reconciliation is verified. No persistence across reload, Host migration, or physical-device guarantee.
