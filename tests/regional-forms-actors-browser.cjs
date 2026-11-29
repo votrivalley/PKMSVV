@@ -25,7 +25,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
   const report=await page.evaluate(()=>{
    clearInterval(window.__regionalKeep);
-   const before=JSON.stringify(G.DB.save),api=G.PKMSVVRegionalActorsQA,forms=G.PKMSVV_REGIONAL_FORMS_QA.forms,live=G.Game.player,rows=[];
+   // The constructor is tested inside Kanto's real active Gen filter first.
+   // The full 112-variant detached combat matrix is NOT a Kanto spawn pool.
+   const api=G.PKMSVVRegionalActorsQA,forms=G.PKMSVV_REGIONAL_FORMS_QA.forms;
+   const raticate=forms.find(f=>f.baseDex===20);
+   const probe=api.createEnemy({baseDex:raticate.baseDex,formId:raticate.id,shiny:false},{hp:100,spd:0,dmg:1,xp:0,behavior:'chase'},0,0,{hp:1,spd:1,dmg:1});
+   if(probe.dex!==raticate.id||G.PKMSVVQuickRegion.selectedRegion!==0)throw Error('Native constructor intercepted by Gen filter');
+   G.PKMSVVQuickRegion.endRun();
+   const before=JSON.stringify(G.DB.save),live=G.Game.player,rows=[];
    const originalRandom=Math.random;Math.random=()=>0.99;
    const ok=(x,msg)=>{if(!x)throw Error(msg);};
    const clear=()=>{G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();};
@@ -65,7 +72,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      rows.push({...identity,move:id,received:playerHp-p.hp,inflicted:enemyHp-e.hp});
     }
     ok(G.Game.player===live&&G.DEX.length===1025&&JSON.stringify(G.DB.save)===before,'Detached QA changed live actor or save');
-    return {forms:forms.length,variants:rows.length,players:rows.length,enemies:rows.length,receivedHits:rows.length,nativeCasts:rows.length,national:1025,saveUnchanged:true,rows};
+    return {forms:forms.length,variants:rows.length,players:rows.length,enemies:rows.length,receivedHits:rows.length,nativeCasts:rows.length,national:1025,constructorWithGenFilter:true,saveUnchanged:true,rows};
    }finally{clear();Math.random=originalRandom;}
   });
   assert.equal(report.forms,57);assert.equal(report.variants,112);assert.equal(report.nativeCasts,112);assert.deepEqual(errors,[]);

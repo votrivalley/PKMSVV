@@ -597,8 +597,8 @@
    '<div class="pkmbx-box-heading"><strong id="pkmbx-box-label">BOX 1</strong>'+
    '<span id="pkmbx-pagenum">1/1</span></div>'+
    '<button type="button" class="btn small" id="pkmbx-next" aria-label="'+L('Hộp tiếp','Next box')+'">❯</button></nav>'+
-   '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div>'+
-   '<section id="pkmbx-regional-collection" hidden></section></div>'+
+   '<section id="pkmbx-regional-collection" hidden></section>'+
+   '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div></div>'+
    '<aside id="pkmbx-profile" class="pkmbx-profile"></aside></div></section>';
   doc.body.appendChild(boxPane);
   boxPane.querySelector('#pkmbx-close').onclick=closeBox;

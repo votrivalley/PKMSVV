@@ -882,3 +882,7 @@
 .pkmbx-regional-owned-card{display:flex;align-items:center;gap:6px;min-width:0;padding:4px;border:1px solid rgba(157,185,209,.3);border-radius:6px}
 .pkmbx-regional-owned-card canvas{width:48px;height:48px;image-rendering:pixelated;flex:0 0 48px}
 .pkmbx-regional-owned-card strong,.pkmbx-regional-owned-card small{display:block;overflow-wrap:anywhere;font-size:.85em}
+
+/* Keep the regional collection toggle above the scrollable national grid. */
+#pkmsvv-pokebox-overlay #pkmbx-regional-collection{flex:0 0 auto;margin:4px 0 6px}
+@media(max-height:480px){#pkmsvv-pokebox-overlay .pkmbx-regional-owned-grid{max-height:105px}}

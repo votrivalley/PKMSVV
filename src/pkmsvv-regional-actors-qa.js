@@ -21,6 +21,7 @@
   return f;
  }
  function forGame(G){
+  const regionalEnemies=new WeakSet();
   function checked(identity){
    const f=resolve(G.PKMSVV_REGIONAL_FORMS_QA,identity);
    if(!G.DEX_BY?.[f.baseDex]||G.DEX_BY[f.id]||!G.SPRITE_META?.[f.id]?.a?.Idle||
@@ -54,9 +55,9 @@
    if(e.dead||e.remote||e.boss||e.maxHp!==Math.round(def.hp*sc.hp)||e.shiny!==false)
     throw Error('Native regional encounter initial state '+JSON.stringify({form:f.id,dex:e.dex,hp:e.maxHp,shiny:e.shiny,boss:e.boss}));
    if(identity.shiny)e.makeShiny();
-   return tag(e,f,identity.shiny);
+   const result=tag(e,f,identity.shiny);regionalEnemies.add(result);return result;
   }
-  return Object.freeze({resolve:checked,createPlayer,createEnemy});
+  return Object.freeze({resolve:checked,createPlayer,createEnemy,isEnemy:e=>!!e&&regionalEnemies.has(e)});
  }
  return {resolve,forGame};
 });

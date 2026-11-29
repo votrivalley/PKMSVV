@@ -673,6 +673,9 @@
   // exempt named bosses of other generations during normal exploration.
   if(enemy.pkmsvvFriendly||enemy.friendly||enemy.isPlayer||enemy.isSupport||
    enemy.pkmsvvBossGuard||enemy.pkmsvvGuardianOf!==undefined||isBossGuardian(enemy.def))return false;
+  // Regional visual keys are not national species. Only an authenticated,
+  // native local QA encounter bound to this exact active region may bypass.
+  if(G.PKMSVVRegionalEncountersQA?.isRegionEnemy(enemy,index)===true)return false;
   const old=Number(enemy.dex??enemy.def?.dex);
   if(!Number.isInteger(old))return false;
   const arena=G.Rift?.inArena&&G.Rift.arena;

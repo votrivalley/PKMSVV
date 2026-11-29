@@ -890,8 +890,13 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
    '  };');
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-actors-qa.js'),path.join(game,'js','systems','pkmsvv-regional-actors-qa.js'));
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-ownership-qa.js'),path.join(game,'js','systems','pkmsvv-regional-ownership-qa.js'));
+  fs.copyFileSync(path.join(project,'src','pkmsvv-regional-encounters-qa.js'),path.join(game,'js','systems','pkmsvv-regional-encounters-qa.js'));
   patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
-   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>');
+   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-encounters-qa.js"></script>');
+  // Native death transition only, ahead of generic loot/Shiny grants. The
+  // encounter module validates real HP, identity, manager and run context.
+  patch('js/entities/enemy.js','      if (this.boss && !this.judge) {',
+   '      if(G.PKMSVVRegionalEncountersQA?.onDeath(this))return;\n      if (this.boss && !this.judge) {');
  }
  execFileSync(process.execPath,[path.join(project,'scripts','build-eternamax-qa.cjs')],{cwd:project,stdio:'inherit'});
  // Signature+ requires the exact verified 176-move registry, and remains

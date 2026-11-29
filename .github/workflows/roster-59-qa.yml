@@ -8,6 +8,9 @@ on:
       - 'scripts/import-regional-forms-qa.cjs'
       - 'src/pkmsvv-regional-actors-qa.js'
       - 'src/pkmsvv-regional-ownership-qa.js'
+      - 'src/pkmsvv-regional-encounters-qa.js'
+      - 'src/pkmsvv-quick-region.js'
+      - 'src/pkmsvv-box-hub.css'
       - 'tests/regional-forms*.cjs'
       - 'src/pkmsvv-box-hub-ui.js'
       - 'scripts/import-roster-59-qa.cjs'
@@ -85,16 +88,25 @@ jobs:
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile the isolated game with verified national roster
+        id: native_compile
         run: npm run prepare:lan
       - name: All 59 new nationals — actual native render Normal and Shiny in eight directions
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 160s node tests/roster-59-native-browser.cjs
       - name: Native regional form preview and all actual eight-direction Normal and Shiny renders
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 160s node tests/regional-forms-native-browser.cjs
       - name: Isolated regional ownership receipts — native local persistence, merge, conflict and reload
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 90s node tests/regional-forms-ownership-browser.cjs
       - name: All 57 regional forms and 55 Shiny variants — detached native actors and actual nonlethal combat
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 160s node tests/regional-forms-actors-browser.cjs
+      - name: Actual solo Explore regional defeat, capture receipt and reload (explicit QA encounter)
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 120s node tests/regional-forms-encounter-browser.cjs
       - name: All 26 actual signature move cards and 27 native owner pairs
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/signature-plus-browser.cjs
       # Explicitly exclude compiled game, source art, screenshots and caches.
       - uses: actions/upload-artifact@v4

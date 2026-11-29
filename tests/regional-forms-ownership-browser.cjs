@@ -18,6 +18,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const api=G.PKMSVVRegionalOwnershipQA,s=G.DB.save,forms=G.PKMSVV_REGIONAL_FORMS_QA.forms;
    const clone=x=>JSON.parse(JSON.stringify(x)),ok=(x,msg)=>{if(!x)throw Error(msg);};
    const field=api.FIELD;
+   // Persist a valid partner before exercising the actual post-reload menu.
+   Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true});
+   s.owned={...s.owned,25:{at:1}};
    const protectedFields=['owned','shiny','partner','partnerShiny','pkmsvvBox','pkmsvvBoxSchema','pkmsvvSelectedInstanceId','pkmsvvTeam6','pkmsvvMastery','pkmsvvIncubator','coins','tickets','bag','pupg','pkmsvvDefeatedDex'];
    const protect=x=>JSON.stringify(protectedFields.map(k=>[k,x[k]]));
    const before=protect(s),old=clone(s);
@@ -56,6 +59,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();});
   const collection=page.locator('#pkmbx-regional-collection');
   await collection.waitFor({state:'visible',timeout:10000});
+  await collection.locator('summary').scrollIntoViewIfNeeded();
   await collection.locator('summary').click();
   const cards=collection.locator('[data-regional-owned-form]');
   assert.equal(await cards.count(),2);
@@ -65,6 +69,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const alola=after.owned.find(x=>x.shiny);
   const beforeUI=await page.evaluate(()=>JSON.stringify(G.DB.save));
   await page.setViewportSize({width:844,height:390});
+  await collection.locator('summary').scrollIntoViewIfNeeded();
   assert.equal(await collection.locator('summary').isVisible(),true);
   assert.equal(await cards.count(),2);
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),beforeUI);

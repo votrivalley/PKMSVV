@@ -71,9 +71,9 @@
    if(next!==undefined)draft[FIELD]=next;
    return draft;
   }
-  // Explicit QA fixture helper; not called by death, gacha, UI or network.
-  // A genuine future Explore capture must first prove its native encounter.
-  function persistFixture(event){
+  // Shared local receipt transaction; live QA encounter module supplies
+  // a validated native defeat. Fixture alias is for the ledger's own tests.
+  function persistLocalReceipt(event){
    const s=G.DB?.save;
    if(!s||G.DB.mode!=='local'||G.DB.guest||G.PKMSVV_REGIONAL_FORMS_QA?.previewOnly!==true)
     fail('isolated local profile required');
@@ -90,7 +90,7 @@
    }
   }
   return Object.freeze({FIELD,owned:ledger=>owned(resolve,ledger),grant:(ledger,event)=>grant(resolve,ledger,event),
-   merge:(a,b)=>merge(resolve,a,b),mergeSave,persistFixture});
+   merge:(a,b)=>merge(resolve,a,b),mergeSave,persistLocalReceipt,persistFixture:persistLocalReceipt});
  }
  return {FIELD,MAX,read,owned,grant,merge,forGame};
 });
