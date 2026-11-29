@@ -4,6 +4,9 @@ const assert=require('node:assert/strict');
 // reconnect overlay instead of inventing a fresh room or injecting a join.
 async function replaceThroughUI(pages,peers){
  const [host,guest]=pages;
+ const diagnostics=[];
+ for(let i=0;i<pages.length;i++)pages[i].on('console',msg=>{if(['warning','error'].includes(msg.type())&&/Wi-Fi|resume|replay|journal/i.test(msg.text()))diagnostics.push({i,message:msg.text().slice(0,300)});});
+ try{
  await Promise.all(pages.map(p=>p.evaluate(()=>{
   window.__beforeRepair={actor:G.Game.player,pc:window.__wifiPCs.at(-1),room:G.Social.room.id,uid:G.Social.uid,serial:G.Social.room.matchSerial,
    moves:G.Game.player.moves,slots:G.Game.player.slots};
@@ -19,17 +22,17 @@ async function replaceThroughUI(pages,peers){
  await Promise.all(pages.map(p=>p.evaluate(()=>{window.__journalHold=false;})));
  const panel='[data-pkmsvv-resume]';
  const hp=host.locator(panel),gp=guest.locator(panel);
- await hp.getByRole('button',{name:/Tạo mã nối lại|Create reconnect code/}).click();
+ await hp.locator('[data-pkmsvv-resume-action="offer"]').click({timeout:10000});
  await hp.locator('textarea[readonly]').waitFor({state:'visible',timeout:15000});
  const offer=await hp.locator('textarea[readonly]').inputValue();
  assert.match(offer,/^PKMRESUME1\./);
  await gp.locator('textarea:not([readonly])').fill(offer);
- await gp.getByRole('button',{name:/Tạo phản hồi|Create reply/}).click();
+ await gp.locator('[data-pkmsvv-resume-action="answer"]').click({timeout:10000});
  await gp.locator('textarea[readonly]').waitFor({state:'visible',timeout:15000});
  const reply=await gp.locator('textarea[readonly]').inputValue();
  assert.match(reply,/^PKMRESUME1\./);
  await hp.locator('textarea:not([readonly])').fill(reply);
- await hp.getByRole('button',{name:/Xác nhận và tiếp tục|Accept and resume/}).click();
+ await hp.locator('[data-pkmsvv-resume-action="accept"]').click({timeout:10000});
  await Promise.all(pages.map((p,i)=>p.waitForFunction(peer=>!G.LanBus.resumeFrozen&&G.Coop.active&&G.Net.mode(peer)==='direct'&&G.LanBus.resumeStatus(peer)?.generation===1&&!document.querySelector('[data-pkmsvv-resume]'),peers[i],{timeout:25000})));
  const report=await Promise.all(pages.map((p,i)=>p.evaluate(peer=>({
   uid:G.Social.uid,room:G.Social.room.id,serial:G.Social.room.matchSerial,active:G.Coop.active,
@@ -46,5 +49,17 @@ async function replaceThroughUI(pages,peers){
   assert.ok(row.t>=paused[i].t-1,'match time must not reset');
  }
  return {paused,report};
+ }catch(e){
+  const detail=await Promise.all(pages.map((p,i)=>p.evaluate(peer=>({
+   state:G.Game?.state,active:G.Coop?.active,frozen:G.LanBus.resumeFrozen,mode:G.Net.mode(peer),status:G.LanBus.resumeStatus(peer),
+   panel:!!document.querySelector('[data-pkmsvv-resume]'),
+   message:document.querySelector('[data-pkmsvv-resume] [role=status]')?.textContent,
+   buttons:[...document.querySelectorAll('[data-pkmsvv-resume] button')].map(b=>({action:b.dataset.pkmsvvResumeAction,text:b.textContent,disabled:b.disabled})),
+   pc:window.__wifiPCs?.map(pc=>({connection:pc.connectionState,ice:pc.iceConnectionState}))
+  }),peers[i]).catch(()=>null)));
+  // No private signaling codes or SDP in diagnostic output.
+  console.error('WIFI_NATIVE_REPAIR_FAILURE='+JSON.stringify({detail,diagnostics}));
+  throw e;
+ }
 }
 module.exports={replaceThroughUI};

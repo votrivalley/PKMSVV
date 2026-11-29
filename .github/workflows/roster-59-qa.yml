@@ -1,0 +1,98 @@
+name: Full national roster 1025 — ephemeral noncommercial QA
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths:
+      - 'data/qa/roster-59-3ds-manifest.json'
+      - 'scripts/import-roster-59-qa.cjs'
+      - 'tests/roster-59*.cjs'
+      - 'scripts/prepare-game.cjs'
+      - '.github/workflows/roster-59-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  roster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_ROSTER_SOURCE: ${{ runner.temp }}/pkmsvv-roster-source
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact original upstream commit via verified public mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          # JPTER78/pokesurvivor currently returns 404. Both mirrors retain
+          # exactly the same immutable commit and tree, not a later fork HEAD.
+          for mirror in             https://github.com/ovolee37/pokesurvivor-ayn-thor.git             https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then
+              break
+            fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+          test -s vendor/pokesurvivor/dev.html
+          test -s vendor/pokesurvivor/LICENSE-NONCOMMERCIAL.md
+          echo "PINNED_UPSTREAM_RESTORED=$PIN TREE=$TREE"
+      - name: Install build dependencies with known-published transitive ABI version
+        shell: bash
+        run: |
+          set -euo pipefail
+          # npm's unpinned transitive registry metadata currently advertises
+          # node-abi@4.42.0 whose tarball returns 404. Limit this override to
+          # the ephemeral Beta GitHub runner; no package or save changes.
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Manifest and PNG validation units
+        run: node --test tests/roster-59-qa.test.cjs
+      - name: Obtain only verified original 3DS source sheets for ephemeral QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
+          echo "ROSTER_SOURCE_PINNED=$PIN"
+      - name: Fetch required existing Clefairy assets
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Compile the isolated game with verified national roster
+        run: npm run prepare:lan
+      - name: All 59 new nationals — actual native render Normal and Shiny in eight directions
+        run: timeout 160s node tests/roster-59-native-browser.cjs
+      - name: All 26 actual signature move cards and 27 native owner pairs
+        run: timeout 150s node tests/signature-plus-browser.cjs
+      # Explicitly exclude compiled game, source art, screenshots and caches.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: roster-59-numeric-evidence
+          path: |
+            dist/roster59-qa/*.json
+            dist/big-update-progression-qa/signature-plus-dps.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove ephemeral source and compiled game
+        if: always()
+        run: rm -rf "$PKMSVV_ROSTER_SOURCE" vendor/pokesurvivor dist/lan dist/web

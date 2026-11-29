@@ -11,7 +11,7 @@
   box.append(h);if(!locked)box.append(close);box.append(status);root.append(box);document.body.append(root);dialog=root;
   return {box,status,close:()=>root.remove()};
  }
- function button(box,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;
+ function button(box,label,fn,action){const b=document.createElement('button');b.type='button';b.textContent=label;if(action)b.dataset.pkmsvvResumeAction=action;
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){const status=box.closest('.pkmsvv-wifi-panel')?.querySelector('[role=status]');if(status)status.textContent=e.message||L('Không ghép nối được','Pairing failed');}finally{b.disabled=false;}};box.append(b);return b;}
  function input(box,label){
   const text=document.createElement('textarea');text.rows=3;text.placeholder=label;text.setAttribute('aria-label',label);box.append(text);
@@ -74,18 +74,18 @@
   if(info.host){
    button(p.box,L('1. Tạo mã nối lại','1. Create reconnect code'),async()=>{
     output(p.box,await G.LanBus.repairOffer());p.status.textContent=L('Gửi mã này cho đồng đội.','Send this code to your teammate.');
-   });
+   },'offer');
    const reply=input(p.box,L('2. Dán phản hồi của đồng đội','2. Paste teammate reply'));
    button(p.box,L('3. Xác nhận và tiếp tục','3. Accept and resume'),async()=>{
     await G.LanBus.repairAccept(reply.value);p.status.textContent=L('Đang đồng bộ trận…','Synchronizing match…');
-   });
+   },'accept');
   }else{
    const offer=input(p.box,L('1. Dán mã nối lại từ Host','1. Paste Host reconnect code'));
    button(p.box,L('2. Tạo phản hồi','2. Create reply'),async()=>{
     output(p.box,await G.LanBus.repairAnswer(offer.value));p.status.textContent=L('Gửi phản hồi cho Host. Trận sẽ tự tiếp tục sau khi đồng bộ.','Send the reply to Host. The match resumes after synchronization.');
-   });
+   },'answer');
   }
-  button(p.box,L('Dừng nối lại','Cancel reconnect'),()=>G.LanBus.abortResume());
+  button(p.box,L('Dừng nối lại','Cancel reconnect'),()=>G.LanBus.abortResume(),'cancel');
  }
  if(window.PKMSVV_WIFI)G.LanBus.on(m=>{
   if(m.t==='resume-needed')resume(m);

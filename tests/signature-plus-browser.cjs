@@ -154,6 +154,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.deepEqual(report.protectedSaveChanges,[],'Signature QA changed protected save fields');
   assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
   assert.equal(report.coverage.owners,27);
+  if(process.env.PKMSVV_ROSTER_59_QA==='1'){
+   assert.equal(report.coverage.nativeMoves,26,'All signature move owners must exist in full national roster QA');
+   assert.equal(report.coverage.nativeOwners,27);assert.deepEqual(report.coverage.blockedOwners,[]);
+  }
   assert.ok(report.coverage.nativeMoves>=21,'Playable owner/card regression: '+JSON.stringify(report.coverage));
   for(const c of report.coverage.blockedOwners)assert.ok(['missing-dex','missing-idle-or-walk'].includes(c.reason));
   // Report roster gaps explicitly rather than label projected-only cards as
