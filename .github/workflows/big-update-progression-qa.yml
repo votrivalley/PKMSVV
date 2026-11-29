@@ -30,6 +30,8 @@ on:
       - 'src/pkmsvv-eternamax-qa.js'
       - 'src/pkmsvv-combat-balance-qa.js'
       - 'src/pkmsvv-signature-plus-qa.js'
+      - 'src/pkmsvv-homing-qa.js'
+      - 'tests/homing-qa*.cjs'
       - 'tests/signature-plus*.cjs'
       - 'scripts/audit-signature-registry.cjs'
       - 'tests/big-update-boot-browser.cjs'
@@ -122,7 +124,7 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Unit progression and existing save protection
-        run: node --test tests/big-update-progression.test.cjs tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/special-power-qa.test.cjs tests/berry-rescue.test.cjs tests/dex-defeats-qa.test.cjs tests/p0-transactions.test.cjs tests/progression-merge.test.cjs tests/egg-rush-hidden-score.test.cjs tests/egg-rush-shiny.test.cjs tests/support-expansion.test.cjs tests/pokebox-stage2.test.cjs tests/eternamax.test.cjs tests/eternamax-asset-install.test.cjs tests/signature-plus.test.cjs tests/3ds-stage5-combat.test.cjs tests/pokebox-hub.test.cjs tests/wisdom.test.cjs tests/combat-balance.test.cjs tests/combat-tactics.test.cjs tests/lan-ai-modes.test.cjs tests/horde-performance.test.cjs tests/bond-fusion-svv.test.cjs tests/arena-solo.test.cjs tests/champion-round-support-qa.test.cjs tests/arena-pvp.test.cjs
+        run: node --test tests/big-update-progression.test.cjs tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/special-power-qa.test.cjs tests/berry-rescue.test.cjs tests/dex-defeats-qa.test.cjs tests/p0-transactions.test.cjs tests/progression-merge.test.cjs tests/egg-rush-hidden-score.test.cjs tests/egg-rush-shiny.test.cjs tests/support-expansion.test.cjs tests/pokebox-stage2.test.cjs tests/eternamax.test.cjs tests/eternamax-asset-install.test.cjs tests/signature-plus.test.cjs tests/homing-qa.test.cjs tests/3ds-stage5-combat.test.cjs tests/pokebox-hub.test.cjs tests/wisdom.test.cjs tests/combat-balance.test.cjs tests/combat-tactics.test.cjs tests/lan-ai-modes.test.cjs tests/horde-performance.test.cjs tests/bond-fusion-svv.test.cjs tests/arena-solo.test.cjs tests/champion-round-support-qa.test.cjs tests/arena-pvp.test.cjs
       - name: Rift identity and final victory regressions
         run: node --test --test-name-pattern="Rift legendary keeps|final victory retries" tests/quick-region.test.cjs
       - name: Fetch required existing Clefairy assets
@@ -152,6 +154,9 @@ jobs:
       - name: Native Legendary signature evolution cards and controlled combat DPS
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 160s node tests/signature-plus-browser.cjs
+      - name: Native four Psychic tracking limits and actual hit regression
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 120s node tests/homing-qa-browser.cjs
       - name: Native Surf and Electric resonance after balance
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 90s node tests/beta-fusion-native-browser.cjs

@@ -854,6 +854,11 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   patch('dev.html','<script defer src="js/systems/pkmsvv-3ds-stage10-final-moves.js"></script>',
    '<script defer src="js/systems/pkmsvv-3ds-stage10-final-moves.js"></script>\n<script defer src="js/systems/pkmsvv-signature-plus-qa.js"></script>');
   patch('js/systems/levelup.js','          G.Moves.evolve(m);','          if(!G.Moves.evolve(m))return;');
+  fs.copyFileSync(path.join(project,'src','pkmsvv-homing-qa.js'),path.join(game,'js','systems','pkmsvv-homing-qa.js'));
+  patch('dev.html','<script defer src="js/systems/pkmsvv-signature-plus-qa.js"></script>',
+   '<script defer src="js/systems/pkmsvv-signature-plus-qa.js"></script>\n<script defer src="js/systems/pkmsvv-homing-qa.js"></script>');
+  patch('js/entities/projectile.js','      if (p.homing > 0 && p.friendly) {',
+   '      if (p.homing > 0 && p.friendly && !G.PKMSVVHomingQA?.steer(p,dt,enemies,player)) {');
  }
  // Ranged elites keep native shot timing and aim, adding only legal footwork.
  patch('js/entities/enemy.js',
