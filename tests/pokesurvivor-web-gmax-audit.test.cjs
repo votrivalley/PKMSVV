@@ -59,3 +59,23 @@ test('public Pokédex image examples can establish path convention, never off or
  const r=inspectAst(parse(fixture()));r.pathPatterns=[];r.publicPathEvidence=p;
  assert.equal(assetTasks(r).length,448);
 });
+
+test('unique complete offset permits bounded public candidate PNG checks without claiming verified resolver',()=>{
+ const dex=[...KNOWN],g={w:24,h:32,n:2,r:8,d:[5,5],ax:12,ay:24};
+ const m=Object.fromEntries(dex.map(d=>[d+150000,{a:{Idle:g},sh:0}]));
+ const table='{'+dex.map(d=>d+':decode(7)').join(',')+'}';
+ const body='G.SPRITE_META='+JSON.stringify(m)+';G.GMAX='+table+';';
+ const r=inspectAst(parse(body));
+ assert.equal(r.uniqueFullMapping,false);assert.equal(r.candidateMapping.length,32);
+ r.publicPathEvidence={normalExamples:['/assets/pokemon/1/Idle.png','/assets/pokemon/2/Idle.png','/assets/pokemon/3/Idle.png']};
+ assert.deepEqual(assetTasks(r),[]);
+ assert.equal(assetTasks(r,{allowCandidate:true}).length,32);
+ assert.equal(assetTasks(r,{allowCandidate:true}).find(x=>x.dex===6).path,'/assets/pokemon/150006/Idle.png');
+});
+test('scope-local resolver wins over identically named function in unrelated closure',()=>{
+ const dex=[...KNOWN],g={w:24,h:32,n:2,r:8,d:[5,5],ax:12,ay:24};
+ const m=Object.fromEntries(dex.map(d=>[d+150000,{a:{Idle:g},sh:0}]));
+ const table='{'+dex.map(d=>d+':decode(7)').join(',')+'}';
+ const body='G.SPRITE_META='+JSON.stringify(m)+';G.GMAX='+table+';(function(){function x(d){return 150000+d} G.gmaxOf=x})();(function(){function x(d){return 100+d} G.other=x})();';
+ const r=inspectAst(parse(body));assert.equal(r.uniqueFullMapping,true);assert.equal(r.mapping.find(x=>x.dex===25).spriteId,150025);
+});

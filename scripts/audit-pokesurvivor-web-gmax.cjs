@@ -83,9 +83,11 @@ async function main(){
    const dex=await read(ORIGIN+'/en/pokedex/');
    report.structure.publicPathEvidence=publicPaths(dex.body);
   }catch(e){report.structure.publicPathError=String(e);}
-  const tasks=assetTasks(report.structure);
+  const tasks=assetTasks(report.structure,{allowCandidate:true});
   report.assetChecks=await verifyAssets(tasks);
-  report.coverage=report.structure.mapping.map(m=>{
+  const candidateOnly=!report.structure.uniqueFullMapping;
+  report.coverageMode=candidateOnly?'unique-offset candidate (not confirmed resolver)':'confirmed static resolver';
+  report.coverage=(candidateOnly?report.structure.candidateMapping:report.structure.mapping).map(m=>{
    const checks=report.assetChecks.filter(x=>x.spriteId===m.spriteId);
    const count=shiny=>checks.filter(x=>x.shiny===shiny&&x.ok).length;
    const core=shiny=>['Idle','Walk','Attack','Hurt'].every(a=>checks.some(x=>x.shiny===shiny&&x.action===a&&x.ok));
@@ -104,7 +106,9 @@ async function main(){
     samples:c.label==='GMAX'?c.rows.filter(r=>[3,6,25,892].includes(r.dex)):undefined})),
   offsetCoverage:report.structure?.offsetCoverage,definitions:report.structure?.definitions,
   publicPathEvidence:report.structure?.publicPathEvidence,mappingMethod:report.structure?.mappingMethod,
-  mapping:report.structure?.mapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),coverage:report.coverage,
+  mapping:report.structure?.mapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),
+  candidates:report.structure?.candidateMapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),
+  coverageMode:report.coverageMode,coverage:report.coverage,
   assetChecks:report.assetChecks?.length,sourceReady:report.sourceReady,structuralAssetsReady:report.structuralAssetsReady,assetReady:report.assetReady,error:report.error}));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

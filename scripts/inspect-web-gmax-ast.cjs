@@ -68,7 +68,7 @@ function spriteMeta(m){
 }
 function inspectAst(ast){
  let meta=new Map(),metaTable=null;
- const tables=[],named=[],pathPatterns=new Set(),gmaxNames=new Set(),functions=new Map(),hooks=[];
+ const tables=[],named=[],pathPatterns=new Set(),gmaxNames=new Set(),functions=new Map(),hooks=[],parents=new WeakMap();
  function shape(n){
   if(!n)return null;
   const nums=new Set(),fields=new Set(),calls=new Set(),types=new Set(),strings=new Set();
@@ -89,12 +89,13 @@ function inspectAst(ast){
  function functionLike(n){return ['FunctionExpression','ArrowFunctionExpression','FunctionDeclaration'].includes(n?.type);}
 
  walk(ast,(n,p)=>{
+  if(p)parents.set(n,p);
   const label=owner(n,p);
   if(functionLike(n))rememberFunction(label||name(n.id),n);
   if((n.type==='AssignmentExpression'&&isGmax(name(n.left)))||
      (n.type==='Property'&&isGmax(name(n.key)))){
    const key=n.type==='Property'?name(n.key):name(n.left),target=n.type==='Property'?n.value:n.right;
-   if(key!=='GMAX'&&hooks.length<40)hooks.push({key,target});
+   if(key!=='GMAX'&&hooks.length<40)hooks.push({key,target,node:n});
   }
   if(n.type==='Literal'&&typeof n.value==='string'){
    if(n.value.length<100&&isGmax(n.value))gmaxNames.add(n.value);
@@ -140,7 +141,7 @@ function inspectAst(ast){
   if(typeof v==='string')return {kind:'string',label:v.length<=100?v:undefined};
   if(Array.isArray(v))return {kind:'array',length:v.length,labels:v.filter(x=>typeof x==='string'&&x.length<=80).slice(0,5)};
   const obj={kind:'object',fields:Object.keys(v).slice(0,24),labels:{}};
-  for(const [k,x] of Object.entries(v))if(/^(name|move|type|effect|kind|label|id)$/i.test(k)&&typeof x==='string'&&x.length<=100)obj.labels[k]=x;
+  for(const [k,x] of Object.entries(v))if(/^(name|move|type|effect|kind|label|id|fx|deco)$/i.test(k)&&typeof x==='string'&&x.length<=100)obj.labels[k]=x;
   return obj;
  }
  for(const t of tables){
@@ -176,9 +177,25 @@ function inspectAst(ast){
   if(match>=24)offsetCoverage.push({offset,match});
  }
  offsetCoverage.sort((a,b)=>b.match-a.match||a.offset-b.offset);
+ function closestDefinition(h){
+  if(functionLike(h.target))return {f:h.target,count:1};
+  if(h.target?.type!=='Identifier')return {f:h.target,count:0};
+  const defs=functions.get(h.target.name)||[],ancestors=new Map();
+  let depth=0;
+  for(let n=h.node;n;n=parents.get(n))ancestors.set(n,depth++);
+  const scope=f=>{
+   for(let n=parents.get(f);n;n=parents.get(n))
+    if(functionLike(n)||n.type==='Program'||n.type==='BlockStatement')return n;
+   return null;
+  };
+  const accessible=defs.map(f=>({f,scope:scope(f)})).filter(x=>ancestors.has(x.scope))
+   .sort((a,b)=>ancestors.get(a.scope)-ancestors.get(b.scope));
+  if(accessible.length&&(!accessible[1]||accessible[0].scope!==accessible[1].scope))
+   return {f:accessible[0].f,count:defs.length};
+  return {f:defs.length===1?defs[0]:h.target,count:defs.length};
+ }
  const definitions=hooks.map(h=>{
-  const defs=functionLike(h.target)?[h.target]:h.target?.type==='Identifier'?functions.get(h.target.name)||[]:[];
-  const f=defs.length===1?defs[0]:h.target,offsets=new Set();
+  const {f,count}=closestDefinition(h),offsets=new Set();
   const params=new Set((f?.params||[]).map(name).filter(Boolean));
   if(functionLike(f)&&/^gmax(?:of|for)$/i.test(h.key))walk(f.body,x=>{
    if(x.type!=='BinaryExpression'||x.operator!=='+')return;
@@ -186,7 +203,7 @@ function inspectAst(ast){
    if(integer(l)&&l>1025&&params.has(name(x.right)))offsets.add(l);
    if(integer(r)&&r>1025&&params.has(name(x.left)))offsets.add(r);
   });
-  return {key:h.key,target:shape(h.target),definition:shape(f),verifiedOffsets:[...offsets]};
+  return {key:h.key,targetIdentifier:h.target?.type==='Identifier'?h.target.name:undefined,definitionCandidates:count,target:shape(h.target),definition:shape(f),verifiedOffsets:[...offsets]};
  });
  const exactOwnerTable=candidates.find(c=>c.label==='GMAX'&&c.overlap===KNOWN.size&&c.rows.length===KNOWN.size);
  const correlated=offsetCoverage.filter(x=>x.match===KNOWN.size&&definitions.some(h=>h.verifiedOffsets.includes(x.offset)));
@@ -196,25 +213,31 @@ function inspectAst(ast){
   mapping=exactOwnerTable.rows.map(r=>({dex:r.dex,spriteId:r.dex+offset,metadata:meta.get(r.dex+offset),description:{kind:r.kind,labels:r.labels,fields:r.fields}}));
   mappingMethod='exact owner table + explicit gmaxOf/For arithmetic + real metadata';
  }
- // Diagnostic only: a complete offset without a confirmed code relationship
- // remains a candidate. It cannot authorize asset probes.
+ // The exact named 32-owner table and a UNIQUE complete offset in real
+ // metadata are strong enough for a bounded public PNG candidate check,
+ // not enough for sourceReady, runtime identity or shipping.
+ const fullOffsets=offsetCoverage.filter(x=>x.match===KNOWN.size);
+ const candidateMapping=!mapping.length&&exactOwnerTable&&fullOffsets.length===1?
+  exactOwnerTable.rows.map(r=>({dex:r.dex,spriteId:r.dex+fullOffsets[0].offset,metadata:meta.get(r.dex+fullOffsets[0].offset),description:{kind:r.kind,labels:r.labels,fields:r.fields}})):[];
  return {metadata:metaTable,gmaxMemberNames:[...new Set(named)].slice(0,80),gmaxLabels:[...gmaxNames].slice(0,80),pathPatterns:[...pathPatterns].slice(0,20),
-  candidateTables:candidates.slice(0,12),offsetCoverage:offsetCoverage.slice(0,30),definitions,mappingMethod,mapping,uniqueFullMapping:mapping.length===KNOWN.size,
+  candidateTables:candidates.slice(0,12),offsetCoverage:offsetCoverage.slice(0,30),definitions,mappingMethod,mapping,candidateMapping,uniqueFullMapping:mapping.length===KNOWN.size,
   note:'Static exact-owner candidate only; geometry, visual identity, attribution and separate permission must be checked.'};
 }
 function pngSize(b){
  if(b.length<24||b.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||b.toString('ascii',12,16)!=='IHDR')return null;
  return {width:b.readUInt32BE(16),height:b.readUInt32BE(20)};
 }
-function assetTasks(report){
+function assetTasks(report,{allowCandidate=false}={}){
  // Require observed assets/pokemon/<id>/<optional s/>...png template,
  // not guessed sprite IDs or unrelated directory scans.
  const supported=report.pathPatterns.some(x=>/assets\/pokemon\/\$.*\.png/.test(x))||
   report.pathPatterns.some(x=>x==='assets/pokemon/')&&report.pathPatterns.some(x=>x.endsWith('.png'))||
   report.publicPathEvidence?.normalExamples?.length>=3;
- if(!report.uniqueFullMapping||!supported)return [];
+ if(!supported)return [];
+ const mapping=report.uniqueFullMapping?report.mapping:allowCandidate?report.candidateMapping||[]:[];
+ if(mapping.length!==KNOWN.size)return [];
  const tasks=[];
- for(const m of report.mapping)for(const shiny of [false,true]){
+ for(const m of mapping)for(const shiny of [false,true]){
   if(shiny&&!m.metadata.sh)continue;
   for(const action of ACTIONS){
    if(shiny&&m.metadata.sm.includes(action))continue;
