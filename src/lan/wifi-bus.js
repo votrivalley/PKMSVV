@@ -4,6 +4,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
  window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;
  G.LanBus=(()=>{
   const listeners=new Set(),links=new Map(),requests=new Map();
+  const RECOVERY_MS=45000,MAX_BUFFER=2097152;
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
   let uid='lan-'+random(10),name='Trainer',room=null,owner=false,next=0;
   const emit=m=>listeners.forEach(fn=>{try{fn(m);}catch(e){console.error('Wi-Fi event',e);}});
@@ -19,10 +20,12 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   };
   function write(p,msg){
    if(p?.dc?.readyState!=='open')throw Error('Chưa ghép nối với thiết bị');
-   if(p.dc.bufferedAmount>2097152)throw Error('Kết nối Wi-Fi quá chậm');
-   p.dc.send(JSON.stringify(msg));
+   if(p.recoveryUntil&&Date.now()>=p.recoveryUntil){departed(p.id);throw Error('Đã hết thời gian nối lại Wi-Fi');}
+   const text=JSON.stringify(msg);
+   if(text.length>262144||p.dc.bufferedAmount+new TextEncoder().encode(text).length>MAX_BUFFER)throw Error('Kết nối Wi-Fi quá chậm');
+   p.dc.send(text);
   }
-  function drop(id){const p=links.get(id);if(p){links.delete(id);clearTimeout(p.timer);p.pc.close();}}
+  function drop(id){const p=links.get(id);if(p){links.delete(id);clearTimeout(p.timer);clearTimeout(p.recoveryTimer);p.pc.close();}}
   function clear(){for(const id of [...links.keys()])drop(id);room=null;owner=false;for(const r of requests.values()){clearTimeout(r.timer);r.reject(Error('Đã rời phòng Wi-Fi'));}requests.clear();}
   function publish(){
    const message={t:'room',room:snapshot()};emit(message);
@@ -31,6 +34,43 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   function departed(id){
    if(!owner){clear();emit({t:'room-closed',reason:'host-left'});return;}
    drop(id);if(room?.members.some(m=>m.uid===id)){room.members=room.members.filter(m=>m.uid!==id);publish();}
+  }
+  // Only a still-open ordered/reliable DataChannel can recover automatically.
+  // Preserve membership and all queued events; never insert a replacement
+  // channel or a new identity into an active match in this stage.
+  const joined=p=>!!(p&&room&&room.members?.some(m=>m.uid===p.id&&!m.bot));
+  const recoveringMatch=p=>joined(p)&&room.mode==='coop'&&room.open===false&&p.everOpened;
+  function setMode(p,mode){
+   if(links.get(p.id)!==p||p.mode===mode)return;
+   p.mode=mode;
+   if(joined(p))emit({t:'peer-status',uid:p.id,mode});
+  }
+  function refreshLink(p){
+   if(links.get(p.id)!==p)return;
+   const state=p.pc.connectionState,ice=p.pc.iceConnectionState,dc=p.dc?.readyState;
+   if(p.recoveryUntil&&Date.now()>=p.recoveryUntil){departed(p.id);return;}
+   if(p.everOpened&&(state==='failed'||state==='closed'||ice==='failed'||dc==='closed'||dc==='closing')){
+    departed(p.id);return;
+   }
+   if(dc==='open'&&state==='connected'&&ice!=='disconnected'){
+    clearTimeout(p.recoveryTimer);p.recoveryTimer=null;p.recoveryUntil=0;
+    p.everOpened=true;setMode(p,'direct');return;
+   }
+   if((state==='disconnected'||ice==='disconnected')&&recoveringMatch(p)){
+    if(!p.recoveryUntil){
+     p.recoveryUntil=Date.now()+RECOVERY_MS;
+     p.recoveryTimer=setTimeout(()=>{if(links.get(p.id)===p)departed(p.id);},RECOVERY_MS);
+    }
+    setMode(p,'recovering');return;
+   }
+   // Do not reset the deadline during ICE checking or repeated events.
+   if(p.recoveryUntil){setMode(p,'recovering');return;}
+   setMode(p,'connecting');
+  }
+  function peerMode(id){
+   const member=room?.members?.find(m=>m.uid===id);
+   if(!member||member.bot||id===uid||(!owner&&id!==room.host))return null;
+   return links.get(id)?.mode||'closed';
   }
   function local(action,data,who=uid){
    const host=owner&&who===uid,p=links.get(who);
@@ -87,11 +127,15 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   }
   function setup(id,token){
    if(typeof RTCPeerConnection==='undefined')throw Error('Thiết bị chưa hỗ trợ kết nối Wi-Fi WebRTC');
-   const p={id,token,pc:new RTCPeerConnection({iceServers:[]}),dc:null,name:'Trainer'};links.set(id,p);
+   const p={id,token,pc:new RTCPeerConnection({iceServers:[]}),dc:null,name:'Trainer',mode:'connecting',everOpened:false,recoveryUntil:0,recoveryTimer:null};links.set(id,p);
    p.timer=setTimeout(()=>{if(links.get(id)===p){drop(id);if(!owner){clear();emit({t:'disconnected'});}}},120000);
    const attach=dc=>{
-    p.dc=dc;dc.onclose=()=>{if(links.get(id)===p)departed(id);};
+    p.dc=dc;dc.onopen=()=>{p.everOpened=true;refreshLink(p);};
+    dc.onclose=()=>{if(links.get(id)===p)departed(id);};
+    if(dc.readyState==='open'){p.everOpened=true;refreshLink(p);}
     dc.onmessage=e=>{
+     if(links.get(id)!==p)return;
+     if(p.recoveryUntil&&Date.now()>=p.recoveryUntil){departed(id);return;}
      if(typeof e.data!=='string'||e.data.length>262144)return;
      let m;try{m=JSON.parse(e.data);}catch(_){return;}
      if(owner){
@@ -109,6 +153,8 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
      }
     };
    };
+   p.pc.onconnectionstatechange=()=>refreshLink(p);
+   p.pc.oniceconnectionstatechange=()=>refreshLink(p);
    p.pc.ondatachannel=e=>attach(e.channel);p.attach=attach;return p;
   }
   async function gathered(pc){
@@ -186,10 +232,20 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    });
    if(action==='leave'){clear();emit({t:'room-closed'});}return result;
   }
-  function send(to,data){try{write(links.get(to),{t:'data',data});}catch(e){console.warn(e.message);}}
+  function send(to,data){
+   const p=links.get(to);
+   try{write(p,{t:'data',data});return true;}
+   catch(e){
+    // A lost frame may carry a non-idempotent damage/choice/terminal event.
+    // Fail closed rather than claiming recovery after overflowing the
+    // reliable queue. Lobby/non-Co-op behavior stays unchanged.
+    if(links.get(to)===p&&recoveringMatch(p))departed(to);
+    console.warn(e.message);return false;
+   }
+  }
   function cancel(){if(!owner){clear();emit({t:'disconnected'});}else for(const [id] of links)if(!room?.members.some(m=>m.uid===id))drop(id);}
-  return {connect,request,send,invitation,answer,accept,cancel,decode,
-   on(fn){listeners.add(fn);},off(fn){listeners.delete(fn);},get uid(){return uid;},get connected(){return owner||[...links.values()].some(p=>p.dc?.readyState==='open');},
+  return {connect,request,send,invitation,answer,accept,cancel,decode,peerMode,
+   on(fn){listeners.add(fn);},off(fn){listeners.delete(fn);},get uid(){return uid;},get connected(){return owner||[...links.values()].some(p=>p.mode==='direct');},
    get pendingRoom(){return [...links.values()][0]?.room;},transport:()=> 'webrtc'};
  })();
 }

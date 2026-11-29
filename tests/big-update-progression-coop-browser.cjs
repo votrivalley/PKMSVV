@@ -13,7 +13,9 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   const pages=await Promise.all(contexts.map(c=>c.newPage()));
   for(let i=0;i<2;i++){
    const p=pages[i];p.on('pageerror',e=>errors.push(String(e)));
-   await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No external room server allowed');};});
+   await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No external room server allowed');};
+    const RTC=window.RTCPeerConnection;window.__wifiPCs=[];
+    window.RTCPeerConnection=class extends RTC{constructor(...args){super(...args);window.__wifiPCs.push(this);}};});
    await p.goto('http://127.0.0.1:'+sites[i].port+'/game/?pkmsvvWifi=1',{waitUntil:'domcontentloaded',timeout:45000});
    await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.beginCoop,null,{timeout:40000});
    await p.evaluate(()=>{
@@ -37,6 +39,26 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   await guest.evaluate(async id=>{const r=await G.Social.joinRoom(id);if(!r.ok)throw Error(r.error);G.LobbyUI.open();},id);
   await host.evaluate(async()=>{await G.LanBus.request('addBot');await G.LanBus.request('addBot');G.LobbyUI.open();});
   await host.click('#lobby-start');await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Game.state==='playing'&&G.Coop.active,null,{timeout:30000})));
+  // Simulate a transient ICE-state notification while keeping the genuine
+  // reliable channel intact. This is not a physical Wi-Fi outage.
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>window.__wifiPCs[0]?.connectionState==='connected',null,{timeout:10000})));
+  const peers=await Promise.all(pages.map(p=>p.evaluate(()=>({uid:G.Social.uid,host:G.Social.room.host,serial:G.Social.room.matchSerial,room:G.Social.room.id}))));
+  for(const p of pages)await p.evaluate(()=>{
+   const pc=window.__wifiPCs[0];window.__wifiOriginalPC=pc;window.__wifiOriginalActor=G.Game.player;
+   Object.defineProperty(pc,'connectionState',{configurable:true,value:'disconnected'});
+   pc.dispatchEvent(new Event('connectionstatechange'));
+  });
+  await host.waitForFunction(uid=>G.Net.mode(uid)==='recovering',peers[1].uid);
+  await guest.waitForFunction(uid=>G.Net.mode(uid)==='recovering',peers[0].uid);
+  for(const p of pages)await p.evaluate(()=>{
+   if(!G.Coop.active||G.Social.room.matchSerial!==1||G.Social.room.members.length!==4||G.Game.player!==window.__wifiOriginalActor)throw Error('Transient loss changed match');
+   const pc=window.__wifiOriginalPC;delete pc.connectionState;pc.dispatchEvent(new Event('connectionstatechange'));
+  });
+  await host.waitForFunction(uid=>G.Net.mode(uid)==='direct',peers[1].uid);
+  await guest.waitForFunction(uid=>G.Net.mode(uid)==='direct',peers[0].uid);
+  const reconnect=await Promise.all(pages.map(p=>p.evaluate(()=>({uid:G.Social.uid,host:G.Social.room.host,serial:G.Social.room.matchSerial,room:G.Social.room.id,sameActor:G.Game.player===window.__wifiOriginalActor,samePC:window.__wifiPCs.length===1&&window.__wifiPCs[0]===window.__wifiOriginalPC,active:G.Coop.active}))));
+  for(let i=0;i<2;i++)assert.deepEqual(reconnect[i],{...peers[i],sameActor:true,samePC:true,active:true});
+  console.log('WIFI_TRANSIENT_STATE_NATIVE_PASS='+JSON.stringify(reconnect));
   await host.evaluate(()=>{
    // Spawn a real native enemy close to the player; actual damage/death
    // updates team kills. No direct mutation of kill counters.

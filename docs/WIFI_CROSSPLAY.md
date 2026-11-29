@@ -44,7 +44,7 @@ WebSocket forbidden and HTTP blocked after initial loading. `wifi-coop-runtime.c
 exercises the actual compiled game in all three modes, two human contexts and up
 to eight AI. Local browser tests are not proof of actual installed APK / separate
 PC / public HTTPS Web networking. Physical mixed-device Wi-Fi testing remains
-required. There is no seamless Host migration or in-match reconnect guarantee.
+required. Stage 17a (isolated QA): a previously open ordered reliable WebRTC link in a locked normal Co-op room can retain its membership for up to 45 seconds during a transient ICE disconnect, provided the same DataChannel remains open and its bounded send queue does not overflow. No fresh channel, ICE restart, reload or Host migration; channel close/ICE failure/expiry removes the peer. No guarantee of physical Wi-Fi recovery. The native browser test simulates connection-state notifications on real WebRTC, not a physical outage.
 
 Keep the persistent Android release signature. Never label a debug APK as a
 player update. See `ANDROID_UPDATE_SIGNING.md` and `CLOUD_HANDOFF.md`.

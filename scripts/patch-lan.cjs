@@ -45,7 +45,10 @@ once('dev.html',
 // Show host-only AI controls in the existing lobby, not a second lobby screen.
 const conn='    function connText(m, room) {';
 if(!ui.includes(conn))throw Error('LAN AI connText marker drift');
-ui=ui.replace(conn,conn+" if(m.bot)return 'AI · Máy';");
+ui=ui.replace(conn,conn+" if(m.bot)return 'AI · Máy'; if(window.PKMSVV_WIFI&&G.Net.mode(m.uid)==='recovering')return G.I18n.lang==='vi'?'Đang nối lại Wi-Fi…':'Reconnecting Wi-Fi…';");
+const connecting="G.Net.mode(m.uid) === 'connecting'";
+if(ui.split(connecting).length!==2)throw Error('LAN lobby connecting marker drift');
+ui=ui.replace(connecting,"['connecting','recovering'].includes(G.Net.mode(m.uid))");
 const marker='      // Las tarjetas sólo se rehacen si cambian los miembros';
 if(!ui.includes(marker))throw Error('LAN lobby room marker drift');
 ui=ui.replace(marker,
