@@ -722,7 +722,25 @@ patch('js/systems/combat.js',
  '    if(!ghost)dmg *= (G.PKMSVVSpecialPowerQA?.damageMultiplier?.(pl,m.type)??1);\n    e.hurt(dmg,');
 patch('js/systems/combat.js',
  '        const k = (p.mtype ? typeK(p.mtype, e) : 1) *',
- '        const k = (p.mtype ? typeK(p.mtype, e) : 1) * (G.PKMSVVSpecialPowerQA?.damageMultiplier?.(pl,p.mtype,p.owner??pl)??1) *');
+ '        const k = (p.mtype ? typeK(p.mtype, e) : 1) * (G.PKMSVVSpecialPowerQA?.projectileMultiplier?.(pl,p)??G.PKMSVVSpecialPowerQA?.damageMultiplier?.(pl,p.mtype,p.owner??pl)??1) *');
+// Native in-flight projectile pilot. Stamp exactly where native ATK is
+// snapshotted, not when a delayed turret shot is emitted; leave live orbs
+// alone (their damage is already refreshed each tick).
+if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
+ const file=path.join(game,'js','systems','combat.js');
+ let source=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+ const anchor='dmg: m.dmg * pl.atkFor(m), r: m.size, life:';
+ const count=source.split(anchor).length-1;
+ if(count!==4)throw Error('Native direct projectile snapshot anchor drift: '+count);
+ source=source.replaceAll(anchor,'dmg: m.dmg * pl.atkFor(m), pkmsvvPowerLaunchFactor: G.PKMSVVSpecialPowerQA?.projectileLaunchFactor?.(pl,ghost), r: m.size, life:');
+ fs.writeFileSync(file,source,'utf8');
+ patch('js/systems/combat.js',
+  'shotT: 0.3, dmg: m.dmg * pl.atkFor(m) });',
+  'shotT: 0.3, dmg: m.dmg * pl.atkFor(m), pkmsvvPowerLaunchFactor:G.PKMSVVSpecialPowerQA?.projectileLaunchFactor?.(pl,ghost) });');
+ patch('js/systems/combat.js',
+  'dmg: f.dmg, r: m.size || 6, life: 1.4,',
+  'dmg: f.dmg, pkmsvvPowerLaunchFactor:f.pkmsvvPowerLaunchFactor, r: m.size || 6, life: 1.4,');
+}
 
 // 3DS SH_ZROLL visual adapter: keep native projectile movement and collision.
 // Only draw a separate Z glyph for this tagged QA projectile.

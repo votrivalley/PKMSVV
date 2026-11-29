@@ -110,3 +110,34 @@ test('G-Max locked without verified distinct art, no Arena spending',async()=>{c
 test('G-Max synthetic art fixture: animator swap, typed Volt Crash and restore',async()=>{const {G,p,s,api}=fixture();s.pkmsvvPowerItems['gigantamax:25']=true;G.PKMSVV_GMAX_ART={25:{dex:25,spriteId:5025,verified:true}};G.SPRITE_META={5025:{a:{Idle:1,Walk:1,Attack:1,Hurt:1}}};G.Sprites={Animator:class{constructor(dex,scale){this.dex=dex;this.scale=scale;}},bodyHeight:(d,scale)=>30*scale};Object.assign(p,{anim:{dex:25,scale:1,dir:2},bodyH:30,x:0,y:0,r:18,atk:2,level:10});const original=p.anim;const mob={x:5,y:0,hp:1000,hurt(d){this.hp-=d;},applyStun(t){this.stun=t;}},other={x:10,y:0,hp:1000,hurt(d){this.hp-=d;},applyStun(t){this.stun=t;}};G.EnemyMgr={queryCircle:()=>[mob,other]};assert.equal(await api.equip('gigantamax'),true);G.Game.state='playing';assert.equal(api.activate(p),true);assert.equal(p.anim.dex,5025);assert.equal(p.r,18);assert.equal(p.maxHp,200);api.afterHit(p,mob,100,'fire');assert.equal(mob.stun,undefined);api.afterHit(p,mob,100,'electric');assert.equal(mob.stun,.4);const hp=mob.hp;api.afterHit(p,mob,100,'electric');assert.equal(mob.hp,hp,'signature cooldown');api.stop(p);assert.equal(p.anim,original);assert.equal(p.maxHp,100);assert.equal(p.atkMul,2);});
 
 test('G-Max synthetic Charizard Wildfire: three typed ticks, boss half damage, no pause ticks or late damage',async()=>{const {G,p,s,api}=fixture();p.dex=6;s.partner=6;s.pkmsvvPowerItems['gigantamax:6']=true;G.PKMSVV_GMAX_ART={6:{dex:6,spriteId:5006,verified:true}};G.SPRITE_META={5006:{a:{Idle:1,Walk:1,Attack:1,Hurt:1}}};G.Sprites={Animator:class{constructor(dex,scale){this.dex=dex;this.scale=scale;}},bodyHeight:(d,scale)=>30*scale};Object.assign(p,{anim:{dex:6,scale:1,dir:2},bodyH:30,x:0,y:0,r:18,atk:2,level:10});const make=(x,boss=false)=>({x,y:0,boss,hp:1000,hurt(d){this.hp-=d;}});const mob=make(200),boss=make(220,true);G.EnemyMgr={queryCircle:(x,y,r)=>[mob,boss].filter(e=>Math.hypot(e.x-x,e.y-y)<=r)};assert.equal(await api.equip('gigantamax',6),true);G.Game.state='playing';assert.equal(api.activate(p),true);api.afterHit(p,mob,100,'water');assert.equal(api.state(p).wildfire,null);api.afterHit(p,mob,100,'fire');const h=mob.hp,b=boss.hp;G.Game.state='levelup';api.tick(p,5);assert.equal(mob.hp,h);G.Game.state='playing';api.tick(p,.1);api.tick(p,1);api.tick(p,1);assert.ok(Math.abs(mob.hp-(h-105))<1e-8);assert.ok(Math.abs(boss.hp-(b-52.5))<1e-8);assert.equal(api.state(p).wildfire,null);api.stop(p);api.tick(p,5);assert.ok(Math.abs(mob.hp-(h-105))<1e-8);assert.equal(p.anim.dex,6);});
+
+test('in-flight Dynamax normalization uses current/launch factor exactly once',async()=>{
+ const {G,p,api}=fixture();await api.equip('dynamax');G.Game.state='playing';
+ const shot=(stamp=api.projectileLaunchFactor(p),props={})=>({owner:p,friendly:true,mtype:'electric',dmg:100,pkmsvvPowerLaunchFactor:stamp,...props});
+ const before=shot();assert.equal(before.pkmsvvPowerLaunchFactor,1);assert.equal(api.projectileMultiplier(p,before),1);
+ assert.equal(api.activate(p),true);
+ const during=shot();during.dmg=140;
+ assert.equal(during.pkmsvvPowerLaunchFactor,1.4);assert.equal(api.projectileMultiplier(p,before),1.4);
+ assert.equal(api.projectileMultiplier(p,during),1);assert.equal(during.dmg*api.projectileMultiplier(p,during),140);
+ // A turret's shot retains the stamp of its placement (before activation).
+ const delayed=shot(before.pkmsvvPowerLaunchFactor);assert.equal(api.projectileMultiplier(p,delayed),1.4);
+ for(const extra of [{ghost:true},{orb:true},{pkmsvvZRoll:true},{friendly:false},{owner:{}}])
+  assert.equal(api.projectileMultiplier(p,shot(1,extra)),1);
+ assert.equal(api.projectileLaunchFactor(p,true),undefined);
+ G.Game.state='choice';api.tick(p,12);assert.equal(api.state(p).remaining,12);
+ G.Game.state='playing';api.tick(p,12);
+ assert.equal(api.projectileMultiplier(p,before),1);
+ assert.ok(Math.abs(during.dmg*api.projectileMultiplier(p,during)-100)<1e-9);
+ assert.equal(during.dmg,140,'never mutate launch snapshot');
+ G.Coop.active=true;assert.equal(api.projectileLaunchFactor(p),undefined);assert.equal(api.projectileMultiplier(p,during),1);
+});
+test('Terastal retains typed hit-time multiplier and never acquires a Max factor',async()=>{
+ const {G,p,api}=fixture();await api.equip('terastal',25,'fire');G.Game.state='playing';
+ const shot=type=>({owner:p,friendly:true,mtype:type,pkmsvvPowerLaunchFactor:api.projectileLaunchFactor(p),dmg:100});
+ const fire=shot('fire'),water=shot('water');
+ assert.equal(api.activate(p),true);
+ assert.equal(api.projectileLaunchFactor(p),1);assert.equal(api.projectileMultiplier(p,fire),1.8);
+ assert.equal(api.projectileMultiplier(p,water),1);
+ const active=shot('fire');assert.equal(api.projectileMultiplier(p,active),1.8);
+ api.tick(p,30);assert.equal(api.projectileMultiplier(p,fire),1);assert.equal(api.projectileMultiplier(p,active),1);
+});

@@ -232,6 +232,27 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const r=p&&runs.get(p);
   return owner===p&&r?.id==='terastal'&&r.remaining>0&&p._pkmsvvSpecialPowerActive==='terastal'&&!p.dead&&soloExplore(p)&&G.Game?.state==='playing'&&r.teraTypes?.includes(type)?1.8:1;
  }
+ // The native engine snapshots ATK into shot.dmg at launch. Dynamax's
+ // x1.4 is already baked into shots created during the power. Capture only
+ // that component at the actual damage snapshot (turrets at placement).
+ // At impact use current/launch factor. Never recompute the whole move,
+ // since level, Signature+, item, Nature, Ability and Fusion may differ.
+ function maxAttackFactor(p){
+  const r=p&&runs.get(p);
+  return r?.atkApplied&&r.remaining>0&&['dynamax','gigantamax'].includes(p._pkmsvvSpecialPowerActive)?1.4:1;
+ }
+ function projectileLaunchFactor(p,ghost=false){
+  if(ghost||!soloExplore(p)||p.dead||p.remote||p.lanBot||G.Game?.state!=='playing')return undefined;
+  return maxAttackFactor(p);
+ }
+ function projectileMultiplier(p,shot){
+  const owner=shot?.owner??p;
+  const tera=damageMultiplier(p,shot?.mtype,owner);
+  const launch=shot?.pkmsvvPowerLaunchFactor;
+  if(!shot||shot.friendly!==true||shot.ghost||shot.orb||shot.pkmsvvZRoll||owner!==p||
+     !soloExplore(p)||p.dead||G.Game?.state!=='playing'||![1,1.4].includes(launch))return tera;
+  return tera*maxAttackFactor(p)/launch;
+ }
  function afterHit(p,e,dmg,type,owner=p){
   const r=state(p);
   if(owner!==p||!r?.atkApplied||r.splashing||!soloExplore(p)||p.dead||G.Game?.state!=='playing'||!e||!Number.isFinite(dmg)||dmg<=0)return 0;
@@ -343,5 +364,5 @@ G.PKMSVVSpecialPowerQA=(()=>{
   G.Game[name]=function(...args){stop(player());return prev.apply(this,args);};
  }
  if(typeof document!=='undefined'){mount();setInterval(sync,250);}
- return {catalog,GMAX,gmaxArt,isGmaxReady,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,open,close,Z_NAMES};
+ return {catalog,GMAX,gmaxArt,isGmaxReady,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,close,Z_NAMES};
 })();
