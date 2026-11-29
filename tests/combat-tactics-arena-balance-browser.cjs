@@ -52,8 +52,16 @@ const builds=[
       solo.update(solo.prepTotal-30);solo.update(20);solo.update(10);solo.update(3);
       const p=G.Game.player,e=G.EnemyMgr.all().find(x=>x.pkmsvvArenaSolo&&!x.dead);
       if(solo.stage!=='fight'||!e)throw Error('Duel missing');
-      let spot;for(let y=-120;y<=120&&!spot;y+=30)for(let x=-120;x<=120;x+=30)if(G.World.isFree(x,y,70,true)&&G.World.isFree(x+90,y,20,true)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+90,y)){spot={x,y};break;}
-      if(!spot)throw Error('No legal fixture spot');
+      // Search expanding rings around actual arena player start, not a
+      // single 240x240 area around world origin (random terrain can block it).
+      let spot;
+      const cx=Math.round(p.x/30)*30,cy=Math.round(p.y/30)*30;
+      for(const radius of [120,240,480,720]){
+       for(let y=cy-radius;y<=cy+radius&&!spot;y+=30)for(let x=cx-radius;x<=cx+radius;x+=30)
+        if(G.World.isFree(x,y,70,true)&&G.World.isFree(x+90,y,20,true)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+90,y)){spot={x,y};break;}
+       if(spot)break;
+      }
+      if(!spot)throw Error('No legal fixture spot in expanded arena search');
       G.Projectiles.clear();G.Hazards.clear();G.Combat.clearFields();G.Pickups.clear();
       p.x=spot.x;p.y=spot.y;e.x=p.x+90;e.y=p.y;
       const initial={playerHp:p.maxHp,rivalHp:e.maxHp,rivalDmg:e.dmg,rivalSpd:e.spd,rivalDex:e.dex,build:e.pkmsvvArenaBuild,kit:api.arenaKit(e)?.moves,power:api.arenaPowerInfo(e)?.id};

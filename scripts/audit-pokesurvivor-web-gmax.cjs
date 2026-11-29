@@ -2,6 +2,7 @@
 // Read-only audit of public release metadata. No account, source execution,
 // protected endpoint, game bundle import or third-party asset redistribution.
 const fs=require('node:fs'),crypto=require('node:crypto');
+const {inspectAst,pngSize,assetTasks,ACTIONS}=require('./inspect-web-gmax-ast.cjs');
 const ORIGIN='https://pokesurvivor.com';
 const MAX=25*1024*1024;
 const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -34,6 +35,32 @@ async function read(url){
  for await(const chunk of res.body){size+=chunk.length;if(size>MAX)throw Error('Response too large');chunks.push(Buffer.from(chunk));}
  const b=Buffer.concat(chunks);return {body:b.toString('utf8'),bytes:b.length,sha256:sha256(b),contentType:res.headers.get('content-type'),lastModified:res.headers.get('last-modified')};
 }
+// Fetch only files identified by the exact static form mapping and observed
+// public sprite path template. Sequential batches limit upstream load.
+// Hash and dimensions only; never export the PNGs themselves.
+async function verifyAssets(tasks){
+ const rows=[];
+ async function check(t){
+  const {geometry:g,...row}=t;
+  try{
+   const u=new URL(t.path,ORIGIN);if(u.origin!==ORIGIN)throw Error('off origin');
+   const res=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const chunks=[];let size=0;
+   for await(const chunk of res.body){size+=chunk.length;if(size>8*1024*1024)throw Error('PNG too large');chunks.push(Buffer.from(chunk));}
+   const b=Buffer.concat(chunks),p=pngSize(b);
+   return {...row,...p,bytes:size,sha256:sha256(b),rows:g.r,frames:g.n,ok:!!p&&p.width===g.w*g.n&&p.height===g.h*g.r};
+  }catch(e){return {...row,ok:false,error:String(e)};}
+ }
+ // First verify Idle for every exact variant. If none match, do not
+ // request hundreds of other actions based on a mistaken template.
+ const idle=tasks.filter(t=>t.action==='Idle'),other=tasks.filter(t=>t.action!=='Idle');
+ for(let i=0;i<idle.length;i+=4)rows.push(...await Promise.all(idle.slice(i,i+4).map(check)));
+ const good=new Set(rows.filter(x=>x.ok).map(x=>x.spriteId+':'+x.shiny));
+ const remaining=other.filter(t=>good.has(t.spriteId+':'+t.shiny));
+ for(let i=0;i<remaining.length;i+=4)rows.push(...await Promise.all(remaining.slice(i,i+4).map(check)));
+ return rows;
+}
 async function main(){
  const out='dist/pokesurvivor-web-gmax-audit';fs.mkdirSync(out,{recursive:true});
  const report={origin:ORIGIN,checkedAt:new Date().toISOString(),licenseStatus:'Code license per official legal page: PolyForm Noncommercial 1.0.0. Third-party G-Max sprite permissions require separate verification.',sourceReady:false,assetReady:false};
@@ -46,9 +73,30 @@ async function main(){
   const b=await read(urls[0]);
   if(!/javascript|ecmascript|text\/plain|application\/octet-stream/i.test(b.contentType||''))throw Error('Unexpected bundle content type '+b.contentType);
   report.bundle={url:urls[0],bytes:b.bytes,sha256:b.sha256,lastModified:b.lastModified,inspection:inspect(b.body)};
+  // Acorn parses static data only. No eval, VM execution or browser session.
+  const acorn=require('acorn');
+  const ast=acorn.parse(b.body,{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
+  report.structure=inspectAst(ast);
+  const tasks=assetTasks(report.structure);
+  report.assetChecks=await verifyAssets(tasks);
+  report.coverage=report.structure.mapping.map(m=>{
+   const checks=report.assetChecks.filter(x=>x.spriteId===m.spriteId);
+   const count=shiny=>checks.filter(x=>x.shiny===shiny&&x.ok).length;
+   const core=shiny=>['Idle','Walk','Attack','Hurt'].every(a=>checks.some(x=>x.shiny===shiny&&x.action===a&&x.ok));
+   return {dex:m.dex,spriteId:m.spriteId,normal:count(false),shiny:count(true),normalCore:core(false),shinyCore:core(true),normalAll:count(false)===ACTIONS.length,shinyAll:count(true)===ACTIONS.length};
+  });
+  report.sourceReady=report.structure.uniqueFullMapping;
+  report.structuralAssetsReady=report.coverage.length===32&&report.coverage.every(x=>x.normalCore);
+  // Public availability is not permission, and PNG geometry is not a
+  // review of actual frame appearance. No release authorization.
+  report.assetReady=false;
  }catch(e){report.error=String(e);process.exitCode=1;}
  fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)+'\n');
- console.log('POKESURVIVOR_PUBLIC_WEB_AUDIT='+JSON.stringify(report));
+ console.log('POKESURVIVOR_PUBLIC_WEB_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,metadata:report.structure?.metadata,
+  members:report.structure?.gmaxMemberNames,labels:report.structure?.gmaxLabels,patterns:report.structure?.pathPatterns,
+  tables:report.structure?.candidateTables?.map(c=>({label:c.label,overlap:c.overlap,linked:c.linked,distinctIds:c.distinctIds})),
+  mapping:report.structure?.mapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),coverage:report.coverage,
+  assetChecks:report.assetChecks?.length,sourceReady:report.sourceReady,structuralAssetsReady:report.structuralAssetsReady,assetReady:report.assetReady,error:report.error}));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={bundleUrls,inspect};

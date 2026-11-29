@@ -8,3 +8,34 @@ test('literal inspection never exports complete executable source',()=>{
  const r=inspect('const a="assets/pokemon/gmax/Idle.png";const b="Gigantamax";');
  assert.equal(r.counts.gigantamax,1);assert.deepEqual(r.explicitLocalAssetReferences,['/assets/pokemon/gmax/Idle.png']);assert.equal(r.body,undefined);
 });
+
+const acorn=require('acorn');
+const {KNOWN,ACTIONS,inspectAst,assetTasks,pngSize}=require('../scripts/inspect-web-gmax-ast.cjs');
+const parse=s=>acorn.parse(s,{ecmaVersion:'latest'});
+function fixture(ambiguous=false){
+ const dex=[...KNOWN],g={w:24,h:32,n:2,r:8,d:[5,5],ax:12,ay:24},a=Object.fromEntries(ACTIONS.map(k=>[k,g]));
+ const m=Object.fromEntries(dex.flatMap(d=>[[d+10000,{a,sh:1}],[d+20000,{a,sh:0}]]));
+ const table=Object.fromEntries(dex.map(d=>[d,{sprite:d+10000,type:'fire',name:'G-Max test'}]));
+ const alternate=Object.fromEntries(dex.map(d=>[d,{sprite:d+20000}]));
+ const pattern='const url=\x60assets/pokemon/${id}/${shiny?"s/":""}${action}.png\x60;';
+ return 'G.SPRITE_META='+JSON.stringify(m)+';G.GMAX='+JSON.stringify(table)+';'+pattern+(ambiguous?'G.GMAX_OTHER='+JSON.stringify(alternate)+';':'');
+}
+test('AST detects full exact named G-Max table and seven action geometries without evaluating code',()=>{
+ const r=inspectAst(parse(fixture()));
+ assert.equal(r.metadata.count,64);assert.equal(r.mapping.length,32);
+ assert.equal(r.uniqueFullMapping,true);
+ assert.equal(r.mapping.find(m=>m.dex===6).spriteId,10006);
+ assert.equal(assetTasks(r).length,32*2*7);
+ assert(assetTasks(r).every(t=>t.path.startsWith('/assets/pokemon/')));
+});
+test('conflicting complete maps fail closed; no asset requests',()=>{
+ const r=inspectAst(parse(fixture(true)));
+ assert.equal(r.uniqueFullMapping,false);assert.deepEqual(assetTasks(r),[]);
+});
+test('missing template refuses guessed sprite paths and PNG validation rejects junk',()=>{
+ const r=inspectAst(parse(fixture()));r.pathPatterns=[];
+ assert.deepEqual(assetTasks(r),[]);
+ assert.equal(pngSize(Buffer.from('not png')),null);
+ const b=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(b);b.write('IHDR',12);b.writeUInt32BE(48,16);b.writeUInt32BE(256,20);
+ assert.deepEqual(pngSize(b),{width:48,height:256});
+});

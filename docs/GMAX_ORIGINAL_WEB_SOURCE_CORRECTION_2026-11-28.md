@@ -8,3 +8,7 @@
 
 ## Next audit
 Public index and bundle version/hash, literal G-Max references only. CI runs separately from gameplay, does not execute/download a game into PKMSVV or redistribute bundle or art. Confirm explicit artwork permission and exact sheet metadata before any import. Keep G-Max locked until verified. Existing integrated Fusion build unaffected; no deploy.
+
+
+## 2026-11-30: static Web client structure and actual PNG audit
+Official public bundle audit 46118270217 succeeded (Web version c85b135cc1, 3,327,990 bytes on 2026-11-27). Prior literal audit had no explicit named G-Max asset filenames because sprite paths are generated from IDs. New Acorn 8.15.0 static analysis (no eval) looks for actual SpriteMeta geometry and numeric owner mapping with exact 32 G-Max dex coverage; reports ambiguity and candidate tables, does not guess IDs. Only if one unique mapping and actual sprite path pattern are present, verify real public Idle Normal/Shiny PNG hashes/dimensions, then remaining declared core and optional actions; no source/art bytes in artifact. Upstream official credits still separate from code licensing. No unlock/deploy based on structure alone. Also repair unrelated regional selection compile anchor (global upgrade pass wraps filter onto next line) and prevent inherited pbind; Arena benchmark expands legal placement search after random origin-terrain failure. New workflows pending.

@@ -4,6 +4,7 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'scripts/audit-pokesurvivor-web-gmax.cjs'
+      - 'scripts/inspect-web-gmax-ast.cjs'
       - 'tests/pokesurvivor-web-gmax-audit.test.cjs'
       - '.github/workflows/pokesurvivor-web-gmax-audit.yml'
   workflow_dispatch:
@@ -12,14 +13,20 @@ permissions:
 jobs:
   public-release-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install pinned parser without running package scripts
+        run: npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - run: node --test tests/pokesurvivor-web-gmax-audit.test.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
       - run: node scripts/audit-pokesurvivor-web-gmax.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
       - uses: actions/upload-artifact@v4
         if: always()
         with:
