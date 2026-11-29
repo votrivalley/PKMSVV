@@ -1,7 +1,7 @@
 /* Local ownership and room directory; no Firebase credentials or Google accounts. */
 G.Social=(()=>{
  const listeners=new Set();
- let me=null,room=null,started=false,playing=false,finishPromise=null;
+ let me=null,room=null,started=false,playing=false,finishPromise=null,finishScope=null;
  const fire=what=>listeners.forEach(fn=>{try{fn(what);}catch(e){console.warn(e);}});
  const ownMember=()=>{
   const s=G.DB.save||{},dex=Number(s.partner)||25;
@@ -23,11 +23,11 @@ G.Social=(()=>{
    const incoming=msg.room;if(!incoming)return;
    if(room?.id===incoming.id&&room.host===incoming.host&&Number.isSafeInteger(room.matchSerial)){
     if(!Number.isSafeInteger(incoming.matchSerial)||incoming.matchSerial<room.matchSerial)return;
-    if(incoming.matchSerial===room.matchSerial&&room.finishedSerial===room.matchSerial&&room.matchSerial>0&&incoming.finishedSerial!==room.matchSerial)return;
+    if(incoming.matchSerial===room.matchSerial&&room.finishedSerial===room.matchSerial&&room.matchSerial>0&&(incoming.finishedSerial!==room.matchSerial||incoming.open!==true))return;
    }
    room={...incoming,isHost:incoming.host===G.LanBus.uid};fire('room');
   }
-  if(msg.t==='room-closed'||msg.t==='disconnected'){room=null;fire('room-closed');}
+  if(msg.t==='room-closed'||msg.t==='disconnected'){room=null;finishPromise=null;finishScope=null;fire('room-closed');}
   if(msg.t==='disconnected'){me=null;started=false;playing=false;}
  });
  async function start(){
@@ -58,19 +58,19 @@ G.Social=(()=>{
  async function setOpen(open){if(room?.isHost)await G.LanBus.request('open',{open:!!open}).catch(()=>{});}
  async function listPublicRooms(){if(!me&&await start()!=='ok')return[];return G.LanBus.request('list');}
  function finishMatch(){
-  if(!room?.isHost)return Promise.resolve();
-  if(finishPromise)return finishPromise;
-  const id=room.id,host=room.host,mode=room.mode,matchSerial=room.matchSerial;
+  if(!room?.isHost)return Promise.resolve(false);
+  const id=room.id,host=room.host,mode=room.mode,matchSerial=room.matchSerial,scope=JSON.stringify([id,host,mode,matchSerial]);
+  if(finishPromise&&finishScope===scope)return finishPromise;
   const pending=G.LanBus.request('finish',{matchSerial}).then(r=>{
    if(!r||room?.id!==id||room.host!==host||room.mode!==mode||room.matchSerial!==matchSerial||
      r.id!==id||r.host!==host||r.mode!==mode||r.matchSerial!==matchSerial||r.finishedSerial!==matchSerial||r.open!==true)return false;
    room={...r,isHost:true};fire('room');return r;
-  }).catch(e=>{if(finishPromise===pending)finishPromise=null;throw e;});
-  finishPromise=pending;return pending;
+  }).catch(e=>{if(finishPromise===pending){finishPromise=null;finishScope=null;}throw e;});
+  finishPromise=pending;finishScope=scope;return pending;
  }
  return {start,claimNick,createRoom,joinRoom,leaveRoom,refreshMember,setOpen,listPublicRooms,finishMatch,
   roomLimit:limit,MAX_PLAYERS:10,VALID:/^.{1,24}$/,ensureFriends:async()=>[],
-  setPlaying(p){playing=!!p;if(p)finishPromise=null;},refreshPresence(){},publishProfile(){},getProfile:async()=>null,
+  setPlaying(p){playing=!!p;if(p){finishPromise=null;finishScope=null;}},refreshPresence(){},publishProfile(){},getProfile:async()=>null,
   request:async()=>({ok:false,error:'LAN không có danh sách bạn'}),accept:async()=>({ok:false}),
   remove:async()=>({ok:false}),invite:async()=>({ok:false,error:'Chia sẻ IP/mã phòng để mời'}),
   acceptInvite:async()=>({ok:false}),declineInvite(){},get invites(){return[];},get friends(){return[];},

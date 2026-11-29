@@ -9,8 +9,7 @@ async function check(host,guest){
  await assert.rejects(host.request('finish',{}));
  await assert.rejects(host.request('finish',{matchSerial:0}));
  await host.request('open',{open:true});
- let snapshot=await host.request('list');
- // list is not the proof. Finish must explicitly echo the actual serial.
+ // List is not the proof. Finish must explicitly echo the actual serial.
  const done=await host.request('finish',{matchSerial:1});
  assert.equal(done.matchSerial,1);assert.equal(done.finishedSerial,1);assert.equal(done.open,true);
  const duplicate=await host.request('finish',{matchSerial:1});assert.equal(duplicate.finishedSerial,1);
@@ -23,7 +22,7 @@ test('real LAN server binds finish to original Host and exact match serial',asyn
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pkmsvv-epoch-')),server=await startServer({root,host:'127.0.0.1',port:0});
  const clients=[];
  async function connect(){
-  const ws=new WebSocket('ws://127.0.0.1:'+server.port+'/lan/ws');clients.push(ws);
+  const ws=new WebSocket('ws://127.0.0.1:'+server.port+'/lan/ws',{origin:'http://127.0.0.1:'+server.port});clients.push(ws);
   let rid=0,pending=new Map(),snap=null;
   await new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>reject(Error('LAN welcome timeout')),5000);
@@ -50,4 +49,33 @@ test('offline AI bus keeps epoch protection and never marks plain open as finish
  assert.equal(secondLocked.finishedSerial,0);
  assert.ok(events.some(r=>r.matchSerial===1&&r.open===true&&r.finishedSerial===0),'plain open marker absent');
  assert.equal(events.at(-1).finishedSerial,2);
+});
+
+test('Social room state and pending finish promise are scoped to exact epoch',async()=>{
+ const handlers=[],requests=[];
+ const G={LanBus:{uid:'host',on(fn){handlers.push(fn)},request(action,data){
+  assert.equal(action,'finish');
+  return new Promise((resolve,reject)=>requests.push({data,resolve,reject}));
+ }}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/lan/social-lan.js'),'utf8'),{G,console});
+ const emit=room=>handlers.forEach(fn=>fn({t:'room',room}));
+ const snapshot=(serial,open,finishedSerial=0)=>({id:'test-room',host:'host',mode:'coop',open,matchSerial:serial,finishedSerial,members:[]});
+ emit(snapshot(1,false));
+ const old=G.Social.finishMatch();
+ assert.equal(requests[0].data.matchSerial,1);
+ assert.equal(G.Social.finishMatch(),old);
+ emit(snapshot(2,false));
+ // No setPlaying reset here: independent scope must make a new request.
+ const current=G.Social.finishMatch();
+ assert.notEqual(current,old);assert.equal(requests[1].data.matchSerial,2);
+ requests[0].resolve(snapshot(1,true,1));assert.equal(await old,false);
+ assert.equal(G.Social.room.matchSerial,2);assert.equal(G.Social.room.open,false);
+ emit(snapshot(1,true,1));assert.equal(G.Social.room.matchSerial,2);
+ requests[1].resolve(snapshot(2,true,2));
+ assert.equal((await current).finishedSerial,2);assert.equal(G.Social.room.open,true);
+ emit(snapshot(2,false,0));assert.equal(G.Social.room.open,true);assert.equal(G.Social.room.finishedSerial,2);
+ assert.equal(G.Social.finishMatch(),current);
+ emit(snapshot(3,false));const third=G.Social.finishMatch();requests[2].reject(Error('transport failed'));
+ await assert.rejects(third);const retry=G.Social.finishMatch();assert.notEqual(retry,third);
+ requests[3].resolve(snapshot(3,true,3));assert.equal((await retry).finishedSerial,3);
 });
