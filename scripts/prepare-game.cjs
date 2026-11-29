@@ -979,14 +979,25 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
    '      G.Flow.startCoop(cfg);'
   ].join('\n'));
  // Scope normal Co-op progression to the native locked room and real Host.
+ fs.copyFileSync(path.join(project,'src','lan','rift-resync.js'),path.join(game,'js','net','pkmsvv-rift-resync.js'));
+ patch('dev.html','<script defer src="js/net/coop.js"></script>',
+  '<script defer src="js/net/pkmsvv-rift-resync.js"></script>\n<script defer src="js/net/coop.js"></script>');
  patch('js/net/coop.js','    members = cfg.members;',
-  '    members = cfg.members;\n    G.PKMSVVBigUpdateQA?.beginCoop(G.DB.save,pl,cfg,me,host);');
+  '    members = cfg.members;\n    G.PKMSVVCoopRiftResync?.begin(cfg,me,host);\n    G.PKMSVVBigUpdateQA?.beginCoop(G.DB.save,pl,cfg,me,host);');
+ patch('js/net/coop.js','  function end() {\n    active = false; host = false; local = null;',
+  '  function end() {\n    G.PKMSVVCoopRiftResync?.end();\n    active = false; host = false; local = null;');
+ patch('js/net/coop.js','    if (waiting.size) f.lu = [levelSeq, levelNow];\n    return f;',
+  '    if (waiting.size) f.lu = [levelSeq, levelNow];\n    return G.PKMSVVCoopRiftResync?.stamp(f)??f;');
+ patch('js/net/coop.js','  function onHostFrame(msg) {\n    lastHostAt = performance.now();',
+  '  function onHostFrame(msg) {\n    if(G.PKMSVVCoopRiftResync?.accept(msg)===false)return;\n    lastHostAt = performance.now();');
+ patch('js/systems/rift.js',"      case 'arena': begin(ev[1]); break;",
+  "      case 'arena': if(G.PKMSVVCoopRiftResync?.allowArenaEvent(ev[1])!==false)begin(ev[1]); break;");
  patch('js/net/coop.js','  function tick(dt) {\n    if (!active) return;',
   '  function tick(dt) {\n    if (!active) return;\n    if(host)G.PKMSVVBigUpdateQA?.observeCoopHost(local,api.team());');
  patch('js/net/coop.js','    const ja = G.Judgment.netState();',
   '    const progressTag=G.PKMSVVBigUpdateQA?.coopFrameTag(local);\n    if(progressTag)f.pkmsvvProgressRun=progressTag;\n    const ja = G.Judgment.netState();');
  patch('js/net/coop.js','    for (const ev of msg.ev || []) applyHostEvent(ev);',
-  '    G.PKMSVVBigUpdateQA?.observeCoopFrame(local,msg,hostUid);\n    for (const ev of msg.ev || []) applyHostEvent(ev);\n    if(!active)return;');
+  '    G.PKMSVVBigUpdateQA?.observeCoopFrame(local,msg,hostUid);\n    for (const ev of msg.ev || []) {applyHostEvent(ev);if(!active)return;}\n    G.PKMSVVCoopRiftResync?.apply(msg);');
  patch('js/net/coop.js',"      case 'ov': { const cb = api.over; const d = ev[1]; end(); cb(d); break; }",
   "      case 'ov': { const cb = api.over; const d = ev[1]; G.PKMSVVBigUpdateQA?.acceptCoopTerminal(local,d,hostUid); end(); cb(d); break; }");
  patch('js/net/coop.js',"    emit(['ov', data]);",

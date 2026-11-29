@@ -59,3 +59,14 @@ test('Fusion checks actual exclusive owner and exact learned move/mark identity'
  assert.ok(h.api.afterHit(h.p,e,b,170)>0);
  assert.equal(other.hp,1000-170*.6,'reaction consumes the final native hit once');
 });
+
+test('Fusion lifecycle is installed in native start/end/toUI, not a pre-Game wrapper',()=>{
+ const patch=fs.readFileSync(path.join(__dirname,'../scripts/patch-bond-fusion.cjs'),'utf8');
+ for(const anchor of ['function startRun(coop = null) {','function endRun(dead = true) {',"toUI() { state = 'ui';"])assert.ok(patch.includes(anchor),anchor);
+ assert.equal((patch.match(/PKMSVVFusionPilot\?\.reset\(pl\)/g)||[]).length,3);
+ const h=fixture(),a=h.move('ember','fire'),b=h.move('air-slash','flying');h.set(a,b);
+ assert.equal(h.api.activate(h.p,'fire-wind'),true);h.api.reset(h.p);h.G.Game.state='ui';
+ assert.equal(h.p._pkmsvvFusionUsed,undefined);assert.equal(h.api.options(h.p),null);assert.equal(h.api.activate(h.p,'fire-wind'),false);
+ h.G.Game.state='playing';assert.equal(h.api.activate(h.p,'fire-wind'),true);
+ h.api.reset(h.p);h.api.reset(h.p);assert.equal(h.p._pkmsvvFusionUsed,undefined);
+});

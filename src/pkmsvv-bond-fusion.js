@@ -23,7 +23,7 @@ G.PKMSVVFusionPilot=(()=>{
  const readyMove=m=>{const max=Number(m?.def?.maxLvl??G.Moves?.BY_ID?.[m?.id]?.maxLvl);return !!m&&!m.pkmsvvFusionId&&Number.isFinite(max)&&max>0&&Number(m.lvl)>=max;};
  const competitive=()=>!!(G.Coop?.active||G.Royale?.active||G.EggRush?.active||G.Arena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||G.Judgment?.active);
  const ownerLegal=(p,m)=>{const only=m?.only??m?.def?.only;return !only?.length||only.includes(Number(p?.mon?.dex??p?.dex));};
- const pilotEligible=p=>!!(p&&p===G.Game?.player&&!p.dead&&!p.remote&&!p.lanBot&&G.PKMSVVQuickRegion?.active===true&&!competitive());
+ const pilotEligible=p=>!!(p&&p===G.Game?.player&&!p.dead&&!p.remote&&!p.lanBot&&['playing','paused','levelup','choice','held'].includes(G.Game?.state)&&G.PKMSVVQuickRegion?.active===true&&!competitive());
  function pair(p,r,requireMax=true){const list=moves(p).filter(m=>ownerLegal(p,m)&&damages(m)&&(!requireMax||readyMove(m)));for(const a of list)if(r.a(a))for(const b of list)if(a!==b&&a.id!==b.id&&r.b(b))return [a,b];return null;}
  function options(p){if(!pilotEligible(p)||states.has(p))return null;const recipes=RECIPES.filter(r=>pair(p,r));return recipes.length?{mode:'resonance',recipes}:null;}
  function activate(p,id){const r=RECIPES.find(x=>x.id===id);if(!pilotEligible(p)||states.has(p)||!r||!pair(p,r))return false;states.set(p,{r,marks:new WeakMap(),next:0});p._pkmsvvFusionUsed=1;G.UI?.toast?.(tr('Cộng hưởng: ','Resonance: ')+tr(r.vi,r.en));return true;}
@@ -60,8 +60,10 @@ G.PKMSVVFusionPilot=(()=>{
   else if(e.dead)s.marks.delete(e);
   return 0;
  }
- function reset(p=G.Game?.player){if(p){states.delete(p);delete p._pkmsvvFusionUsed;}}
- for(const method of ['startRun','toUI','quit']){const old=G.Game?.[method];if(typeof old==='function')G.Game[method]=function(...args){reset();return old.apply(this,args);};}
+ function reset(p=G.Game?.player){
+  if(p){states.delete(p);delete p._pkmsvvFusionUsed;}
+  if(typeof document!=='undefined')document.getElementById('pkmsvv-fusion-guide')?.remove();
+ }
  function showGuide(p=G.Game?.player){
   if(typeof document==='undefined'||!document.body)return false;
   document.getElementById('pkmsvv-fusion-guide')?.remove();

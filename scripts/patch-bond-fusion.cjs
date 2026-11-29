@@ -10,6 +10,14 @@ function patch(file,from,to){
 }
 const script='<script defer src="js/ui/pkmsvv-held-item-ui.js"></script>';
 patch('dev.html',script,script+'\n<script defer src="'+mod+'"></script>');
+// Install cleanup in the real engine lifecycle. UI modules can load
+// before G.Game exists, and internal start/end calls bypass exported wrappers.
+patch('js/game.js','  function startRun(coop = null) {',
+ '  function startRun(coop = null) {\n    G.PKMSVVFusionPilot?.reset(pl);');
+patch('js/game.js','  function endRun(dead = true) {',
+ '  function endRun(dead = true) {\n    G.PKMSVVFusionPilot?.reset(pl);');
+patch('js/game.js',"    toUI() { state = 'ui';",
+ "    toUI() { G.PKMSVVFusionPilot?.reset(pl); state = 'ui';");
 // Original Rift Bonds retain unrestricted pl.bondOptions()/pl.fuse() paths.
 // Free Fusion is a separate UI action, not a replacement for earned Bonds.
 const css="#scr-bond .pkmsvv-fusion-pilot-hint{\n margin:7px 0 10px;padding:9px 12px;border-radius:10px;\n background:#183e49;border:2px solid #d6b75d;color:#fff0ad;\n font:800 clamp(12px,1.8vw,15px)/1.5 \"Segoe UI\",sans-serif;\n text-align:center;overflow-wrap:anywhere\n}\n#scr-bond .pkmsvv-fusion-pilot-hint[hidden]{display:none!important}\n@media(orientation:landscape) and (max-height:430px){\n #scr-bond .pkmsvv-fusion-pilot-hint{padding:5px 8px;font-size:11px}\n}";
