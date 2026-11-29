@@ -941,8 +941,15 @@
   const title=doc.createElement('summary');title.textContent=L('Hình thái vùng đã sở hữu','Owned regional forms')+' ('+state.owned.length+')';detail.append(title);
   const note=doc.createElement('p');note.textContent=state.invalid?
    L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
-   L('Kho QA riêng · Chưa dùng trong trận, nâng Rank hoặc thêm vào đội hình.','Separate QA collection · Combat, Rank and team selection not yet unlocked.');
+   L('Hạ gục hình thái vùng trong Khám phá để sở hữu. Chưa chọn chơi, nâng Rank hay thêm vào đội hình.','Defeat regional forms in Explore to own them. Playable selection, Rank and team selection not yet unlocked.');
   detail.append(note);
+  const encounters=G.PKMSVVRegionalEncountersQA,count=encounters?.pendingCount?.()||0;
+  if(count){
+   detail.open=true;
+   const warn=doc.createElement('p');warn.textContent=L('⚠ '+count+' hình thái chưa lưu. Đừng tắt game.','⚠ '+count+' unsaved form(s). Keep the game open.');
+   const retry=doc.createElement('button');retry.type='button';retry.className='btn small';retry.textContent=L('Thử lưu lại','Retry save');
+   retry.onclick=()=>{encounters.retryPending();renderRegionalBox(currentSave());};detail.append(warn,retry);
+  }
   if(state.invalid)return;
   const catalog=G.PKMSVV_REGIONAL_FORMS_QA.forms,grid=doc.createElement('div');grid.className='pkmbx-regional-owned-grid';detail.append(grid);
   for(const r of state.owned){
@@ -965,8 +972,8 @@
   const section=doc.createElement('section');section.className='pkmbx-dex-summary';
   section.dataset.regionalForms=String(baseDex);
   const heading=doc.createElement('h4');heading.textContent=L('Hình thái vùng','Regional forms')+' ('+forms.length+')';section.append(heading);
-  const note=doc.createElement('p');note.textContent=L('Xem trước hình thái · Chưa mở thu phục hay sử dụng trong trận. Không tính vào Pokédex đã phát hiện.',
-   'Form preview · Recruitment and combat not unlocked. Does not count as discovered.');section.append(note);
+  const note=doc.createElement('p');note.textContent=L('Thu phục thử nghiệm trong Khám phá · Chưa chọn hình thái để chơi. Không tính thêm vào tổng Pokédex quốc gia.',
+   'Experimental Explore recruitment · Playable selection not unlocked. Does not add to national Pokédex total.');section.append(note);
   const select=doc.createElement('select');select.className='field';select.dataset.regionalSelect='1';
   select.setAttribute('aria-label',L('Chọn hình thái vùng','Select regional form'));
   select.style.cssText='width:100%;max-width:100%;margin:6px 0';

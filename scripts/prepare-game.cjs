@@ -893,6 +893,14 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-encounters-qa.js'),path.join(game,'js','systems','pkmsvv-regional-encounters-qa.js'));
   patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
    '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-encounters-qa.js"></script>');
+  // The real native normal spawn loop reserves one slot for the isolated
+  // local encounter when due; use the same ring placement and live cap.
+  patch('js/systems/spawner.js','    const bossFight = G.EnemyMgr.bossAlive();',
+   '    const bossFight = G.EnemyMgr.bossAlive();\n'+
+   '    if(!bossFight&&G.EnemyMgr.count<CAP&&players.length===1){\n'+
+   '      const p=anchor();\n'+
+   '      G.PKMSVVRegionalEncountersQA?.maybeSpawn(t,p,dex=>freePoint(p,Math.random()*6.2832,G.Sprites.hovers(dex)),CAP);\n'+
+   '    }');
   // Native death transition only, ahead of generic loot/Shiny grants. The
   // encounter module validates real HP, identity, manager and run context.
   patch('js/entities/enemy.js','      if (this.boss && !this.judge) {',
