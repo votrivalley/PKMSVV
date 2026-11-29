@@ -597,7 +597,8 @@
    '<div class="pkmbx-box-heading"><strong id="pkmbx-box-label">BOX 1</strong>'+
    '<span id="pkmbx-pagenum">1/1</span></div>'+
    '<button type="button" class="btn small" id="pkmbx-next" aria-label="'+L('Hộp tiếp','Next box')+'">❯</button></nav>'+
-   '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div></div>'+
+   '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div>'+
+   '<section id="pkmbx-regional-collection" hidden></section></div>'+
    '<aside id="pkmbx-profile" class="pkmbx-profile"></aside></div></section>';
   doc.body.appendChild(boxPane);
   boxPane.querySelector('#pkmbx-close').onclick=closeBox;
@@ -702,6 +703,7 @@
   boxPane.querySelector('#pkmbx-next').disabled=page>=pages-1;
   renderTeam(boxPane,s,items);
   renderStats(boxPane,focusedItem(),ready);
+  renderRegionalBox(s);
  }
  // Shared in-game PC window: Pokédex is the FIRST PC tab, not a separate
  // home-menu button or a Windows-only feature.
@@ -916,6 +918,45 @@
  // The form catalogue is a separate read-only visual inventory. It must
  // never feed a regional web sprite key to ownership, Rank, recruitment,
  // region pools, save migration or the normal species evolution actions.
+ function regionalFormName(f){
+  return monName(f.baseDex)+' · '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
+   (f.slug.includes('aqua-breed')?L(' (Thủy)',' (Aqua)'):f.slug.includes('blaze-breed')?L(' (Hỏa)',' (Blaze)'):f.slug.includes('combat-breed')?L(' (Chiến đấu)',' (Combat)'):'');
+ }
+ function regionalOwnedState(s){
+  const api=G.PKMSVVRegionalOwnershipQA;
+  if(!api||!G.PKMSVV_REGIONAL_FORMS_QA)return null;
+  try{return {owned:api.owned(s?.[api.FIELD]),invalid:false};}
+  catch(_){return {owned:[],invalid:true};}
+ }
+ // Read-only QA inventory separate from ordinary Box slots, Rank and Ready6.
+ // Never use a regional visual key as an ordinary Box instance or partner.
+ function renderRegionalBox(s){
+  const host=boxPane?.querySelector('#pkmbx-regional-collection');
+  if(!host)return;
+  const state=regionalOwnedState(s);
+  if(!state){host.hidden=true;host.replaceChildren();return;}
+  const wasOpen=host.querySelector('details')?.open===true;
+  host.hidden=false;host.replaceChildren();
+  const detail=doc.createElement('details');detail.open=wasOpen;host.append(detail);
+  const title=doc.createElement('summary');title.textContent=L('Hình thái vùng đã sở hữu','Owned regional forms')+' ('+state.owned.length+')';detail.append(title);
+  const note=doc.createElement('p');note.textContent=state.invalid?
+   L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
+   L('Kho QA riêng · Chưa dùng trong trận, nâng Rank hoặc thêm vào đội hình.','Separate QA collection · Combat, Rank and team selection not yet unlocked.');
+  detail.append(note);
+  if(state.invalid)return;
+  const catalog=G.PKMSVV_REGIONAL_FORMS_QA.forms,grid=doc.createElement('div');grid.className='pkmbx-regional-owned-grid';detail.append(grid);
+  for(const r of state.owned){
+   const f=catalog.find(f=>f.id===r.formId);
+   if(!f)continue;
+   const card=doc.createElement('article');card.className='pkmbx-regional-owned-card';card.dataset.regionalOwnedForm=String(f.id);
+   card.dataset.normal=String(r.normal);card.dataset.shiny=String(r.shiny);
+   const cv=doc.createElement('canvas');cv.width=cv.height=64;card.append(cv);
+   const label=doc.createElement('div'),name=doc.createElement('strong');name.textContent=regionalFormName(f);label.append(name);
+   const variants=doc.createElement('small');variants.textContent=[r.normal?L('Bình thường','Normal'):null,r.shiny?'✨ Shiny':null].filter(Boolean).join(' · ');label.append(variants);
+   card.append(label);grid.append(card);draw(cv,f.id,!r.normal&&r.shiny,false,false);
+  }
+  if(!state.owned.length){const empty=doc.createElement('p');empty.textContent=L('Chưa có hình thái vùng.','No regional forms owned yet.');detail.append(empty);}
+ }
  function renderRegionalForms(host,baseDex){
   const catalog=G.PKMSVV_REGIONAL_FORMS_QA;
   if(!catalog||!host||!Array.isArray(catalog.forms))return;
@@ -929,8 +970,7 @@
   const select=doc.createElement('select');select.className='field';select.dataset.regionalSelect='1';
   select.setAttribute('aria-label',L('Chọn hình thái vùng','Select regional form'));
   select.style.cssText='width:100%;max-width:100%;margin:6px 0';
-  const name=f=>G.DEX_BY[baseDex].name+' · '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
-   (f.slug.includes('aqua-breed')?L(' (Thủy)',' (Aqua)'):f.slug.includes('blaze-breed')?L(' (Hỏa)',' (Blaze)'):f.slug.includes('combat-breed')?L(' (Chiến đấu)',' (Combat)'):'');
+  const name=regionalFormName;
   for(const f of forms){const o=doc.createElement('option');o.value=String(f.id);o.textContent=name(f);select.append(o);}
   section.append(select);
   const body=doc.createElement('div');section.append(body);host.append(section);
@@ -957,6 +997,15 @@
     b.onclick=()=>{if(!b.disabled){shiny=key==='shiny';render();}};variants.append(b);
    }
    body.append(variants);
+   const state=regionalOwnedState(currentSave());
+   if(state){
+    const owned=state.owned.find(x=>x.formId===f.id),status=doc.createElement('p');
+    const has=!!owned?.[shiny?'shiny':'normal'];
+    status.dataset.regionalOwnership=state.invalid?'invalid':has?'owned':'missing';
+    status.textContent=state.invalid?L('Dữ liệu sở hữu không hợp lệ.','Invalid ownership data.'):
+     has?L('✓ Đã sở hữu (QA)','✓ Owned (QA)'):L('Chưa sở hữu','Not yet owned');
+    body.append(status);
+   }
    if(!canShiny){const locked=doc.createElement('small');locked.textContent=L('Chưa có sprite Shiny đã xác minh.','No verified Shiny sprite available.');body.append(locked);}
    draw(canvas,f.id,shiny,true,false);
   }

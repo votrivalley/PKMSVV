@@ -50,8 +50,42 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRegionalOwnershipQA,null,{timeout:45000});
   const after=await page.evaluate(()=>{const a=G.PKMSVVRegionalOwnershipQA,s=G.DB.save;return {owned:a.owned(s[a.FIELD]),receipts:s[a.FIELD]?.entries.length};});
-  assert.deepEqual(after.owned,report.owned);assert.equal(after.receipts,3);assert.deepEqual(errors,[]);
+  assert.deepEqual(after.owned,report.owned);assert.equal(after.receipts,3);
+  // Open the actual Box after reload. A distinct read-only collection must
+  // not inflate ordinary species slots, duplicate counts or Ready6.
+  await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();});
+  const collection=page.locator('#pkmbx-regional-collection');
+  await collection.waitFor({state:'visible',timeout:10000});
+  await collection.locator('summary').click();
+  const cards=collection.locator('[data-regional-owned-form]');
+  assert.equal(await cards.count(),2);
+  assert.equal(await cards.filter({hasText:'Alola'}).getAttribute('data-shiny'),'true');
+  assert.equal(await cards.filter({hasText:'Galar'}).getAttribute('data-shiny'),'false');
+  const galar=after.owned.find(x=>!x.shiny);
+  const alola=after.owned.find(x=>x.shiny);
+  const beforeUI=await page.evaluate(()=>JSON.stringify(G.DB.save));
+  await page.setViewportSize({width:844,height:390});
+  assert.equal(await collection.locator('summary').isVisible(),true);
+  assert.equal(await cards.count(),2);
+  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),beforeUI);
+  // Reveal the already-discovered base for this UI fixture only. Never
+  // implicitly mark a base species discovered merely from a regional receipt.
+  await page.evaluate(()=>{G.DB.save.pkmsvvDefeatedDex={...G.DB.save.pkmsvvDefeatedDex,52:true};G.PKMSVVBoxHubUI.openDex();});
+  const search=page.locator('#pkmbx-dex-search');await search.fill('Meowth');
+  const form=page.locator('[data-regional-forms="52"]');
+  await form.waitFor({state:'visible',timeout:10000});
+  const stable=await page.evaluate(()=>JSON.stringify(G.DB.save));
+  await form.locator('[data-regional-select]').selectOption(String(alola.formId));
+  assert.equal(await form.locator('[data-regional-ownership]').getAttribute('data-regional-ownership'),'owned');
+  await form.locator('[data-regional-variant="shiny"]').click();
+  assert.equal(await form.locator('[data-regional-ownership]').getAttribute('data-regional-ownership'),'owned');
+  await form.locator('[data-regional-select]').selectOption(String(galar.formId));
+  assert.equal(await form.locator('[data-regional-ownership]').getAttribute('data-regional-ownership'),'owned');
+  assert.equal(await form.locator('[data-regional-variant="shiny"]').isDisabled(),true);
+  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),stable);
+  assert.deepEqual(errors,[]);
   const {protected:discard,...summary}=report;summary.reload=true;summary.protectedUnchanged=true;
+  summary.boxUI={forms:2,normalShinyGrouped:true,mobile:true,readOnly:true};summary.dexUI={ownership:true,missingShinyLocked:true,readOnly:true};
   fs.writeFileSync(path.join(out,'regional-ownership-qa-report.json'),JSON.stringify(summary,null,2));
   console.log('REGIONAL_OWNERSHIP_NATIVE_QA_PASS='+JSON.stringify(summary));
  }finally{await browser?.close();await server.close();}

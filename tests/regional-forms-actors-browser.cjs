@@ -51,13 +51,18 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const hitType='fire',expected=Math.max(1,8*G.Stats.taken(f.mon,'special')*G.Types.mult(hitType,f.mon.types)*G.Weather.mult(hitType)*(1-p.reduction));
      const playerHp=p.hp;p.hurt(8,hitType,false,'special');
      ok(Math.abs((playerHp-p.hp)-expected)<1e-6&&!p.dead,'Native type/defense damage '+f.id+' actual='+(playerHp-p.hp)+' expected='+expected);
-     // Fixed Tackle is a controlled QA move, not an approved regional learnset.
-     const m=G.Moves.instance('tackle',1);m.t=0;p.moves=[m];p.slots=[[m]];p.active=0;p.target=e;
+     // Controlled QA move, not an approved learnset. Do not demand positive
+     // damage from a Normal attack against a potentially immune Ghost form.
+     const id=['tackle','vine-whip','shadow-claw'].find(id=>{
+      const d=G.Moves.BY_ID[id];return d?.kind==='melee'&&G.Types.mult(d.type,e.types)>0;
+     });
+     ok(id,'No legal nonimmune native QA melee '+f.id);
+     const m=G.Moves.instance(id,1);m.t=0;p.moves=[m];p.slots=[[m]];p.active=0;p.target=e;
      G.EnemyMgr.add(e);G.EnemyMgr.rebuildGrid();
      const enemyHp=e.hp;G.Combat.tick(0.05,p,G.Game.st.time);
      ok(e.hp<enemyHp&&!e.dead&&p.dmgDealt>0&&m.dealt>0,'Native nonlethal cast '+f.id);
      ok(!G.DEX_BY[f.id]&&!G.getPokemon(f.id),'Regional visual key leaked into national Dex');
-     rows.push({...identity,received:playerHp-p.hp,inflicted:enemyHp-e.hp});
+     rows.push({...identity,move:id,received:playerHp-p.hp,inflicted:enemyHp-e.hp});
     }
     ok(G.Game.player===live&&G.DEX.length===1025&&JSON.stringify(G.DB.save)===before,'Detached QA changed live actor or save');
     return {forms:forms.length,variants:rows.length,players:rows.length,enemies:rows.length,receivedHits:rows.length,nativeCasts:rows.length,national:1025,saveUnchanged:true,rows};

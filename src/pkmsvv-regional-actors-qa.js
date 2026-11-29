@@ -46,22 +46,15 @@
    if(!def||def.dex!==undefined||def.behavior!=='chase'||![def.hp,def.spd,def.dmg,def.xp,x,y,sc?.hp,sc?.spd,sc?.dmg].every(Number.isFinite)||
       def.hp<=0||def.spd<0||def.dmg<=0||def.xp<0||sc.hp<=0||sc.spd<0||sc.dmg<=0)
     throw Error('Invalid isolated regional encounter');
-   // Native construction uses a legal national species. Rebind ONLY this
-   // detached actor before adding it to a manager: visual key, source mon,
-   // collision geometry, hover flag and native attack/defense data together.
-   // Never register a regional ID as a national species or mutate a live actor.
-   const e=new G.Enemy({...def,dex:f.baseDex},x,y,sc,false);
-   if(e.dex!==f.baseDex||e.dead||e.remote||e.boss||e.shiny)
-    throw Error('Unexpected native normal encounter '+JSON.stringify({base:f.baseDex,dex:e.dex,shiny:e.shiny,boss:e.boss}));
-   const initial={dex:e.dex,animDex:e.anim?.dex,shiny:e.shiny,animShiny:e.anim?.shiny};
-   e.def={...e.def,dex:f.id,name:mon.name};e.dex=f.id;
-   e.mon=mon;e.name=mon.name;e.types=mon.types;e.atkType=mon.types[0];e.cat=G.Stats.sideOf(mon);
-   e.anim=new G.Sprites.Animator(f.id,e.scale,false);
-   e.r=G.Sprites.bodyRadius(f.id,e.scale);e.bodyH=G.Sprites.bodyHeight(f.id,e.scale);
-   e.flying=G.Sprites.hovers(f.id);e.shiny=false;
+   // The QA constructor is a closure over the original native Enemy class.
+   // Pass the exact regional mon once, rather than constructing a different
+   // national enemy or replacing an already-created actor.
+   if(typeof G.PKMSVVCreateRegionalEnemyQA!=='function')throw Error('Native regional Enemy constructor unavailable');
+   const e=G.PKMSVVCreateRegionalEnemyQA(identity,def,x,y,sc,mon);
+   if(e.dead||e.remote||e.boss||e.maxHp!==Math.round(def.hp*sc.hp)||e.shiny!==false)
+    throw Error('Native regional encounter initial state '+JSON.stringify({form:f.id,dex:e.dex,hp:e.maxHp,shiny:e.shiny,boss:e.boss}));
    if(identity.shiny)e.makeShiny();
-   try{return tag(e,f,identity.shiny);}
-   catch(err){throw Error(err.message+' initial='+JSON.stringify(initial));}
+   return tag(e,f,identity.shiny);
   }
   return Object.freeze({resolve:checked,createPlayer,createEnemy});
  }

@@ -872,3 +872,13 @@
  color:#fff;font-weight:800;text-shadow:0 1px 2px #061c30bf;
  white-space:nowrap;
 }
+
+/* QA-only regional collection: compact, independently scrollable on mobile. */
+#pkmbx-regional-collection[hidden]{display:none!important}
+#pkmbx-regional-collection{margin-top:8px;border:1px solid rgba(157,185,209,.35);border-radius:8px;padding:8px;min-width:0}
+#pkmbx-regional-collection summary{cursor:pointer;font-weight:700}
+#pkmbx-regional-collection p{margin:6px 0;font-size:.85em}
+.pkmbx-regional-owned-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px;max-height:180px;overflow:auto;overscroll-behavior:contain}
+.pkmbx-regional-owned-card{display:flex;align-items:center;gap:6px;min-width:0;padding:4px;border:1px solid rgba(157,185,209,.3);border-radius:6px}
+.pkmbx-regional-owned-card canvas{width:48px;height:48px;image-rendering:pixelated;flex:0 0 48px}
+.pkmbx-regional-owned-card strong,.pkmbx-regional-owned-card small{display:block;overflow-wrap:anywhere;font-size:.85em}

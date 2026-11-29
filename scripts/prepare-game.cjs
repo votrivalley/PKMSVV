@@ -870,6 +870,24 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   execFileSync(process.execPath,[path.join(project,'scripts','import-roster-59-qa.cjs')],{cwd:project,stdio:'inherit'});
  if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
   execFileSync(process.execPath,[path.join(project,'scripts','import-regional-forms-qa.cjs')],{cwd:project,stdio:'inherit'});
+  // Native QA-specific construction: regional identity is resolved before
+  // allocation and never enters national DEX_BY or the normal spawn pool.
+  patch('js/entities/enemy.js','constructor(def, x, y, sc, boss = false) {',
+   'constructor(def, x, y, sc, boss = false, regionalMon = null) {');
+  patch('js/entities/enemy.js','this.name = (G.DEX_BY[def.dex] && G.DEX_BY[def.dex].name) || def.name;',
+   'this.name = regionalMon?.name || (G.DEX_BY[def.dex] && G.DEX_BY[def.dex].name) || def.name;');
+  patch('js/entities/enemy.js','const types = (G.DEX_BY[def.dex] && G.DEX_BY[def.dex].types) || [];',
+   'const types = regionalMon?.types || (G.DEX_BY[def.dex] && G.DEX_BY[def.dex].types) || [];');
+  patch('js/entities/enemy.js','this.mon = G.DEX_BY[def.dex] || null;',
+   'this.mon = regionalMon || G.DEX_BY[def.dex] || null;');
+  patch('js/entities/enemy.js','  G.Enemy = Enemy;',
+   '  G.Enemy = Enemy;\n'+
+   '  G.PKMSVVCreateRegionalEnemyQA=function(identity,def,x,y,sc,mon){\n'+
+   '    const f=G.PKMSVVRegionalActorsQA.resolve(identity);\n'+
+   '    if(!mon||JSON.stringify(mon)!==JSON.stringify(f.mon)||G.DEX_BY[f.id])throw Error("Invalid native regional mon");\n'+
+   '    const exact={...f.mon,types:f.mon.types.slice()};\n'+
+   '    return new Enemy({...def,dex:f.id,name:exact.name},x,y,sc,false,exact);\n'+
+   '  };');
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-actors-qa.js'),path.join(game,'js','systems','pkmsvv-regional-actors-qa.js'));
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-ownership-qa.js'),path.join(game,'js','systems','pkmsvv-regional-ownership-qa.js'));
   patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
