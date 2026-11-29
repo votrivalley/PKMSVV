@@ -22,6 +22,11 @@ once('js/game.js',
     if(ts-lanFrameAt<interval-0.5)return;
     lanFrameAt=ts-((ts-lanFrameAt)%interval);
     if(document.hidden&&state==='ui'){last=ts;return;}`);
+// Freeze simulation, controller input and native per-frame sends while a
+// replacement is negotiated/replayed; reset last timestamp in native frame.
+if(process.env.PKMSVV_BIG_UPDATE_QA==='1')
+ once('js/game.js','    G.Pad.poll(real);\n    handleKeys();',
+  '    if(G.LanBus?.resumeFrozen){G.Input.endFrame();return;}\n    G.Pad.poll(real);\n    handleKeys();');
 write('js/net/social.js',readLan('social-lan.js'));
 write('js/net/net.js',readLan('net-lan.js'));
 write('js/net/lan-ai.js',readLan('lan-ai.js'));
@@ -159,6 +164,9 @@ const css=[
 ].join('\n');
 fs.appendFileSync(path.join(game,'css','style.css'),'\n'+css+'\n'+readLan('lan-compact-ui.css')+'\n'+fs.readFileSync(path.join(root,'src/shared/local-shell.css'),'utf8')+'\n'+fs.readFileSync(path.join(root,'src/shared/coop-unified.css'),'utf8')+'\n','utf8');
 require('./patch-lan-ai.cjs');
+if(process.env.PKMSVV_BIG_UPDATE_QA==='1')
+ once('js/net/coop.js','    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,',
+  '    resumeFlush(){if(active){if(host)flushAll();else flushClient(true);}},\n    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,');
 // Only competitive Sống Còn and Tranh Trứng use personal tickets and last-hit Shiny.
 require('./patch-competitive-rewards.cjs');
 console.log('PKMSVV LAN: local signalling and frame relay installed.');

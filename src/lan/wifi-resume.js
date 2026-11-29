@@ -20,11 +20,11 @@ G.PKMSVVWifiResume=(()=>{
   const maxBytes=limits.bytes??MAX_BYTES,maxFrames=limits.frames??MAX_FRAMES;
   if(!integer(maxBytes)||maxBytes<1||maxBytes>MAX_BYTES||!integer(maxFrames)||maxFrames<1||maxFrames>MAX_FRAMES)throw Error('Invalid replay limits');
   const pending=new Map();
-  let generation=0,tx=0,rx=0,acked=0,used=0,writer=null,started=false,failed=null,offer=null,busy=false,signingKey=null;
+  let generation=0,tx=0,rx=0,acked=0,used=0,writer=null,paused=false,started=false,failed=null,offer=null,busy=false,signingKey=null;
   const state=()=>Object.freeze({generation,tx,rx,acked,pending:pending.size,bytes:used,bound:!!writer,failed});
   function fail(reason){if(!failed)failed=reason;writer=null;offer=null;throw Error(failed);}
   function live(){if(failed)throw Error(failed);}
-  function detach(){writer=null;return state();}
+  function detach(){writer=null;paused=false;return state();}
   function bindInitial(write){
    live();if(started||typeof write!=='function')throw Error('Initial link already bound');
    started=true;writer=write;
@@ -44,7 +44,7 @@ G.PKMSVVWifiResume=(()=>{
    if(size>MAX_PACKET||pending.size>=maxFrames||used+size>maxBytes||tx>=Number.MAX_SAFE_INTEGER-1)return fail('Replay journal capacity exceeded');
    const seq=++tx,entry={json,size};
    pending.set(seq,entry);used+=size;
-   if(writer)emit(frame(seq,entry));
+   if(writer&&!paused)emit(frame(seq,entry));
    return seq;
   }
   function ack(n){
@@ -77,11 +77,13 @@ G.PKMSVVWifiResume=(()=>{
   }
   function flush(){
    live();if(!writer)throw Error('No replay link');
-   for(const [seq,entry] of [...pending]){
-    if(!pending.has(seq))continue;
+   // Replacement bind is deliberately muted until both peers are ready.
+   // Keep newly generated frames behind all earlier journal entries.
+   paused=true;
+   for(const [seq,entry] of pending){
     if(!emit(frame(seq,entry)))return false;
    }
-   return true;
+   paused=false;return true;
   }
   function description(d,type){
    if(!d||d.type!==type||typeof d.sdp!=='string'||!d.sdp||bytes(d.sdp)>16000)throw Error('Invalid resume SDP');
@@ -143,7 +145,7 @@ G.PKMSVVWifiResume=(()=>{
    // Never trust a peer to roll back a previously confirmed delivery. Packet
    // validation already checked the other bound; recheck before mutation.
    if(offer.remoteAck<acked||offer.remoteAck>tx)return fail('Resume watermark outside retained history');
-   ack(offer.remoteAck);generation=offer.ticket.gen;offer=null;writer=write;
+   ack(offer.remoteAck);generation=offer.ticket.gen;offer=null;writer=write;paused=true;
    // Callers bind both ends before flush(). No automatic replay on DC open.
    return state();
   }

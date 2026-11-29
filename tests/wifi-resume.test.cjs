@@ -87,3 +87,11 @@ test('a send failure retains the journal; a partially mutated application handle
  assert.throws(()=>g.receive(q.outH[0]),/handler failed/);
  assert.throws(()=>g.receive(q.outH[0]),/handler failed/);assert.equal(calls,1);
 });
+
+test('new frames generated after authenticated bind stay behind older replay entries until ready',async()=>{
+ const {h,g}=pair();h.detach();g.detach();h.enqueue({id:1});await handshake(h,g);
+ const out=[];h.bindReplacement(m=>out.push(m));g.bindReplacement(()=>{});
+ h.enqueue({id:2});assert.equal(out.length,0);
+ h.flush();assert.deepEqual(out.map(x=>x.seq),[1,2]);
+ h.enqueue({id:3});assert.deepEqual(out.map(x=>x.seq),[1,2,3]);
+});

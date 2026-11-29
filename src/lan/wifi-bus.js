@@ -4,7 +4,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
  window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;
  G.LanBus=(()=>{
   const listeners=new Set(),links=new Map(),requests=new Map();
-  const RECOVERY_MS=45000,MAX_BUFFER=2097152;
+  const RECOVERY_MS=45000,REPAIR_MS=90000,MAX_BUFFER=2097152;
   // Both peers must opt in, and the module exists only in isolated QA builds.
   const resumeOptIn=new URLSearchParams(location.search).get('pkmsvvWifiResume')==='1'&&!!G.PKMSVVWifiResume?.session&&!!crypto.subtle;
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -22,12 +22,17 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   };
   function write(p,msg){
    if(p?.dc?.readyState!=='open')throw Error('Chưa ghép nối với thiết bị');
-   if(p.recoveryUntil&&Date.now()>=p.recoveryUntil){departed(p.id);throw Error('Đã hết thời gian nối lại Wi-Fi');}
+   if((p.recoveryUntil&&Date.now()>=p.recoveryUntil)||(p.repair&&Date.now()>=p.repair.until)){departed(p.id);throw Error('Đã hết thời gian nối lại Wi-Fi');}
    const text=JSON.stringify(msg);
    if(text.length>262144||p.dc.bufferedAmount+new TextEncoder().encode(text).length>MAX_BUFFER)throw Error('Kết nối Wi-Fi quá chậm');
    p.dc.send(text);
   }
-  function drop(id){const p=links.get(id);if(p){links.delete(id);clearTimeout(p.timer);clearTimeout(p.recoveryTimer);p.journal?.detach();p.pc.close();}}
+  function drop(id){
+   const p=links.get(id);if(!p)return;
+   links.delete(id);clearTimeout(p.timer);clearTimeout(p.recoveryTimer);
+   const r=p.repair;p.repair=null;clearTimeout(r?.timer);p.journal?.detach();p.pc?.close();
+   if(r)emit({t:'resume-ended',uid:id,ok:false});
+  }
   function clear(){for(const id of [...links.keys()])drop(id);room=null;owner=false;for(const r of requests.values()){clearTimeout(r.timer);r.reject(Error('Đã rời phòng Wi-Fi'));}requests.clear();}
   function publish(){
    const message={t:'room',room:snapshot()};emit(message);
@@ -48,11 +53,12 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(joined(p))emit({t:'peer-status',uid:p.id,mode});
   }
   function refreshLink(p){
-   if(links.get(p.id)!==p)return;
+   if(links.get(p.id)!==p||!p.pc)return;
+   if(p.repair){repairOpen(p);return;}
    const state=p.pc.connectionState,ice=p.pc.iceConnectionState,dc=p.dc?.readyState;
    if(p.recoveryUntil&&Date.now()>=p.recoveryUntil){departed(p.id);return;}
    if(p.everOpened&&(state==='failed'||state==='closed'||ice==='failed'||dc==='closed'||dc==='closing')){
-    departed(p.id);return;
+    lostLink(p);return;
    }
    if(dc==='open'&&state==='connected'&&ice!=='disconnected'){
     clearTimeout(p.recoveryTimer);p.recoveryTimer=null;p.recoveryUntil=0;
@@ -74,7 +80,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(!member||member.bot||id===uid||(!owner&&id!==room.host))return null;
    return links.get(id)?.mode||'closed';
   }
-  // Stage 17c1: actual native frame journal, not a live replacement link.
+  // Native frame journal and bounded replacement of the original live link.
   // A room's locked epoch negotiates the format once, never mid-match.
   const twoHumans=r=>r?.members?.filter(m=>!m.bot).length===2;
   function journalScope(p){
@@ -104,7 +110,11 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    try{
     if(!p.journal.receive(packet))p.staleRejected++;
     // A failed ACK write means this is not a recoverable delivery path yet.
-    if(!p.journal.state().bound)throw Error('Native journal link is detached');
+    if(!p.journal.state().bound){
+     if(!p.repair&&canRepair(p)){lostLink(p);return;}
+     throw Error('Native journal link is detached');
+    }
+    scheduleRepair(p);
    }catch(e){
     console.warn('Wi-Fi native journal: '+e.message);
     if(links.get(p.id)===p)departed(p.id);
@@ -112,7 +122,156 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   }
   function resumeStatus(id){
    const p=links.get(id);if(!p?.journal)return null;
-   return {room:room?.id,serial:room?.matchSerial,peer:id,rawRejected:p.rawRejected,staleRejected:p.staleRejected,...p.journal.state()};
+   return {room:room?.id,serial:room?.matchSerial,peer:id,rawRejected:p.rawRejected,staleRejected:p.staleRejected,...p.journal.state(),repair:p.repair?{until:p.repair.until,phase:p.repair.phase}:null};
+  }
+  // Keep the original room and actors alive. No new join/start, no reload,
+  // no migration and no fabricated snapshot or terminal settlement.
+  function canRepair(p){
+   return !!(p?.journal&&!p.journal.state().failed&&recoveringMatch(p)&&G.Coop?.active&&
+    G.Game?.player&&['playing','held','levelup','choice','paused','pause'].includes(G.Game.state)&&G.Coop.resumeFlush);
+  }
+  function repairLive(p){
+   return !!(p?.repair&&links.get(p.id)===p&&Date.now()<p.repair.until&&canRepair(p)&&
+    G.Game.player===p.repair.actor&&p.journalKey===p.repair.key);
+  }
+  function requireRepair(p){
+   if(!repairLive(p))throw Error('Phiên nối lại đã hết hạn hoặc trận đã kết thúc');
+   return p.repair;
+  }
+  function lostLink(p){
+   if(!p||links.get(p.id)!==p)return;
+   if(p.repair||!canRepair(p)){departed(p.id);return;}
+   clearTimeout(p.recoveryTimer);p.recoveryUntil=0;p.recoveryTimer=null;
+   const r={key:p.journalKey,actor:G.Game.player,until:Date.now()+REPAIR_MS,phase:'pairing',busy:false,
+    localReady:false,remoteReady:false,replaying:false,scheduled:false,remoteDrain:null,lastDrain:null,finalSent:false,goSent:false};
+   p.repair=r;p.journal.detach();
+   const old=p.pc;p.pc=null;p.dc=null;old?.close();
+   r.timer=setTimeout(()=>{if(links.get(p.id)===p&&p.repair===r)departed(p.id);},REPAIR_MS);
+   setMode(p,'recovering');
+   emit({t:'resume-needed',uid:p.id,host:owner,until:r.until});
+   // Capture native q/outEv once AFTER the caller's original frame returns.
+   queueMicrotask(()=>{
+    if(!repairLive(p))return;
+    try{G.Coop.resumeFlush();}catch(e){departed(p.id);}
+   });
+  }
+  function repairPeer(){
+   const p=[...links.values()].find(p=>p.repair);
+   requireRepair(p);return p;
+  }
+  function repairInfo(){
+   const p=[...links.values()].find(p=>p.repair);
+   return p?{uid:p.id,host:owner,until:p.repair.until,phase:p.repair.phase}:null;
+  }
+  function abortResume(){const p=[...links.values()].find(p=>p.repair);if(!p)return false;departed(p.id);return true;}
+  function control(p,kind,extra={}){
+   const r=requireRepair(p),s=p.journal.state();
+   write(p,{t:'resume-control',kind,key:r.key,gen:s.generation,...extra});
+  }
+  function completeRepair(p){
+   const r=requireRepair(p);clearTimeout(r.timer);
+   p.repair=null;p.everOpened=true;setMode(p,'direct');
+   emit({t:'resume-ended',uid:p.id,ok:true});
+  }
+  function equalWatermarks(s,remote){return !!remote&&s.pending===0&&remote.tx===s.rx&&remote.rx===s.tx;}
+  function scheduleRepair(p){
+   const r=p?.repair;if(!r||r.scheduled)return;
+   r.scheduled=true;queueMicrotask(()=>{
+    r.scheduled=false;
+    if(links.get(p.id)!==p||p.repair!==r)return;
+    try{repairProgress(p);}catch(e){console.warn('Wi-Fi reconnect: '+e.message);departed(p.id);}
+   });
+  }
+  function repairProgress(p){
+   const r=requireRepair(p);
+   if(!r.localReady||!r.remoteReady)return;
+   if(!r.replaying){
+    r.phase='replaying';r.replaying=true;
+    if(!p.journal.flush())throw Error('Replay failed');
+   }
+   const s=p.journal.state();
+   if(!s.bound||s.failed)throw Error('Replay link failed');
+   if(s.pending!==0)return;
+   const watermark=s.tx+':'+s.rx;
+   if(r.lastDrain!==watermark){
+    r.lastDrain=watermark;control(p,'drained',{tx:s.tx,rx:s.rx});
+   }
+   if(!owner||!equalWatermarks(s,r.remoteDrain)||r.goSent)return;
+   if(!r.finalSent){
+    // A fresh authoritative native frame follows every replayed event.
+    // This includes team clock/level, enemies, Rift HP and pending choices.
+    r.finalSent=true;G.Coop.resumeFlush();
+    if(p.journal.state().tx<=s.tx)throw Error('Missing final native host frame');
+    scheduleRepair(p);return;
+   }
+   r.goSent=true;r.phase='confirming';control(p,'go',{tx:s.tx,rx:s.rx});
+  }
+  function repairControl(p,m){
+   const r=requireRepair(p),s=p.journal.state();
+   if(!r.localReady||m.key!==r.key||m.gen!==s.generation)throw Error('Invalid resume control scope');
+   if(m.kind==='ready'){
+    r.remoteReady=true;scheduleRepair(p);return;
+   }
+   if(!r.remoteReady||!r.replaying)throw Error('Resume control before replay');
+   if(!Number.isSafeInteger(m.tx)||m.tx<0||!Number.isSafeInteger(m.rx)||m.rx<0)throw Error('Invalid resume watermark');
+   if(m.kind==='drained'){
+    if(m.rx>s.tx||m.tx>s.rx)throw Error('Impossible drained watermark');
+    r.remoteDrain={tx:m.tx,rx:m.rx};scheduleRepair(p);return;
+   }
+   if(m.kind==='go'&&!owner&&equalWatermarks(s,m)){
+    control(p,'confirm',{tx:s.tx,rx:s.rx});completeRepair(p);return;
+   }
+   if(m.kind==='confirm'&&owner&&r.goSent&&equalWatermarks(s,m)){
+    completeRepair(p);return;
+   }
+   throw Error('Resume barrier mismatch');
+  }
+  function repairOpen(p){
+   const r=p.repair,pc=p.pc,dc=p.dc;
+   if(!repairLive(p)){departed(p.id);return;}
+   if(pc.connectionState==='failed'||pc.connectionState==='closed'||pc.iceConnectionState==='failed'||dc?.readyState==='closed'){
+    departed(p.id);return;
+   }
+   if(r.localReady||dc?.readyState!=='open')return;
+   try{
+    p.journal.bindReplacement(packet=>write(p,{t:'resume-packet',packet}));
+    r.localReady=true;r.phase='replaying';control(p,'ready');scheduleRepair(p);
+   }catch(e){console.warn('Wi-Fi replacement bind: '+e.message);departed(p.id);}
+  }
+  async function repairOffer(){
+   const p=repairPeer(),r=requireRepair(p);
+   if(!owner||r.busy||p.pc)throw Error('Chỉ Host được tạo một mã nối lại');
+   r.busy=true;
+   try{
+    const pc=installPC(p,new RTCPeerConnection({iceServers:[]}));
+    p.attach(pc.createDataChannel('pkmsvv',{ordered:true}));
+    await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
+    requireRepair(p);const ticket=await p.journal.makeOffer(pc.localDescription.toJSON());requireRepair(p);
+    return encode(ticket,'PKMRESUME1');
+   }catch(e){if(links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
+  }
+  async function repairAnswer(text){
+   const p=repairPeer(),r=requireRepair(p);
+   if(owner||r.busy||p.pc)throw Error('Chỉ máy khách được tạo phản hồi nối lại');
+   r.busy=true;let authenticated=false;
+   try{
+    const ticket=await decodeValue(text,'PKMRESUME1');requireRepair(p);
+    const desc=await p.journal.readOffer(ticket);authenticated=true;requireRepair(p);
+    const pc=installPC(p,new RTCPeerConnection({iceServers:[]}));
+    await pc.setRemoteDescription(desc);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+    requireRepair(p);const answer=await p.journal.makeAnswer(pc.localDescription.toJSON());requireRepair(p);
+    return encode(answer,'PKMRESUME1');
+   }catch(e){if(authenticated&&links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
+  }
+  async function repairAccept(text){
+   const p=repairPeer(),r=requireRepair(p);
+   if(!owner||r.busy||!p.pc||r.localReady)throw Error('Không có lời mời nối lại đang chờ');
+   r.busy=true;let authenticated=false;
+   try{
+    const ticket=await decodeValue(text,'PKMRESUME1');requireRepair(p);
+    const desc=await p.journal.readAnswer(ticket);authenticated=true;requireRepair(p);
+    await p.pc.setRemoteDescription(desc);if(p.repair){requireRepair(p);repairOpen(p);}
+   }catch(e){if(authenticated&&links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
   }
   function local(action,data,who=uid){
    const host=owner&&who===uid,p=links.get(who);
@@ -145,6 +304,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     return true;
    }
    if(!host)throw Error('Chỉ Host được thực hiện thao tác này');
+   if(action==='open'||action==='finish')for(const q of [...links.values()])if(q.repair)departed(q.id);
    if(action==='open'){
     if(room.open&&data.open===false){
      room.matchSerial=(room.matchSerial||0)+1;room.finishedSerial=0;
@@ -175,18 +335,33 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   }
   function setup(id,token){
    if(typeof RTCPeerConnection==='undefined')throw Error('Thiết bị chưa hỗ trợ kết nối Wi-Fi WebRTC');
-   const p={id,token,pc:new RTCPeerConnection({iceServers:[]}),dc:null,name:'Trainer',mode:'connecting',everOpened:false,recoveryUntil:0,recoveryTimer:null};links.set(id,p);
+   const p={id,token,pc:null,dc:null,name:'Trainer',mode:'connecting',everOpened:false,recoveryUntil:0,recoveryTimer:null,repair:null};links.set(id,p);
    p.timer=setTimeout(()=>{if(links.get(id)===p){drop(id);if(!owner){clear();emit({t:'disconnected'});}}},120000);
+   installPC(p,new RTCPeerConnection({iceServers:[]}));return p;
+  }
+  function installPC(p,pc){
+   const id=p.id;p.pc=pc;
+   const current=()=>links.get(id)===p&&p.pc===pc;
    const attach=dc=>{
-    p.dc=dc;dc.onopen=()=>{p.everOpened=true;refreshLink(p);};
-    dc.onclose=()=>{if(links.get(id)===p)departed(id);};
+    if(!current()){dc.close();return;}
+    p.dc=dc;dc.onopen=()=>{if(current()&&p.dc===dc){p.everOpened=true;refreshLink(p);}};
+    dc.onclose=()=>{if(current()&&p.dc===dc)lostLink(p);};
     if(dc.readyState==='open'){p.everOpened=true;refreshLink(p);}
     dc.onmessage=e=>{
-     if(links.get(id)!==p)return;
-     if(p.recoveryUntil&&Date.now()>=p.recoveryUntil){departed(id);return;}
+     if(!current()||p.dc!==dc)return;
+     if((p.recoveryUntil&&Date.now()>=p.recoveryUntil)||(p.repair&&Date.now()>=p.repair.until)){departed(id);return;}
      if(typeof e.data!=='string'||e.data.length>262144)return;
      let m;try{m=JSON.parse(e.data);}catch(_){return;}
-     if(m.t==='resume-packet'){journalReceive(p,m.packet);return;}
+     if(m.t==='resume-control'){
+      if(!p.repair)return;
+      try{if(!p.repair.localReady)repairOpen(p);if(p.repair)repairControl(p,m);}catch(e){console.warn('Wi-Fi resume barrier: '+e.message);departed(id);}
+      return;
+     }
+     if(m.t==='resume-packet'){
+      if(p.repair&&!p.repair.localReady){departed(id);return;}
+      journalReceive(p,m.packet);return;
+     }
+     if(p.repair){if(!owner&&m.t==='room-closed'){clear();emit(m);}return;}
      // In a negotiated epoch, an unsequenced native frame cannot bypass the journal.
      if(m.t==='data'&&m.data?.k==='f'&&p.journal){p.rawRejected++;return;}
      if(owner){
@@ -210,9 +385,9 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
      }
     };
    };
-   p.pc.onconnectionstatechange=()=>refreshLink(p);
-   p.pc.oniceconnectionstatechange=()=>refreshLink(p);
-   p.pc.ondatachannel=e=>attach(e.channel);p.attach=attach;return p;
+   pc.onconnectionstatechange=()=>{if(current())refreshLink(p);};
+   pc.oniceconnectionstatechange=()=>{if(current())refreshLink(p);};
+   pc.ondatachannel=e=>attach(e.channel);p.attach=attach;return pc;
   }
   async function gathered(pc){
    if(pc.iceGatheringState==='complete')return;
@@ -222,24 +397,27 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     pc.addEventListener('icegatheringstatechange',check);check();
    });
   }
-  async function encode(value){
+  async function encode(value,prefix='PKMWIFI1'){
    const bytes=new TextEncoder().encode(JSON.stringify(value));
    const packed=typeof CompressionStream==='function'?new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()):bytes;
    let text='';for(const b of packed)text+=String.fromCharCode(b);
-   return 'PKMWIFI1.'+(packed===bytes?'J':'Z')+'.'+btoa(text).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+   return prefix+'.'+(packed===bytes?'J':'Z')+'.'+btoa(text).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   }
-  async function decode(text){
-   const match=String(text).trim().match(/^PKMWIFI1\.([JZ])\.([A-Za-z0-9_-]{20,16000})$/);
-   if(!match)throw Error('Lời mời Wi-Fi không hợp lệ');
-   let bytes=Uint8Array.from(atob(match[2].replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
-   if(match[1]==='Z'){
+  async function decodeValue(text,prefix){
+   const match=String(text).trim().match(/^(PKMWIFI1|PKMRESUME1)\.([JZ])\.([A-Za-z0-9_-]{20,16000})$/);
+   if(!match||match[1]!==prefix)throw Error('Lời mời Wi-Fi không hợp lệ');
+   let bytes=Uint8Array.from(atob(match[3].replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+   if(match[2]==='Z'){
     if(typeof DecompressionStream!=='function')throw Error('Trình duyệt cần được cập nhật để đọc lời mời');
     const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(),chunks=[];let length=0;
     try{while(true){const r=await reader.read();if(r.done)break;length+=r.value.length;if(length>32768)throw Error('Lời mời quá dài');chunks.push(r.value);}}
     finally{await reader.cancel().catch(()=>{});}
     bytes=new Uint8Array(length);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.length;}
    }
-   const v=JSON.parse(new TextDecoder().decode(bytes));
+   return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  async function decode(text){
+   const v=await decodeValue(text,'PKMWIFI1');
    if(v.v!==1||!/^lan-[0-9a-f]{20}$/.test(v.host)||!/^lan-[0-9a-f]{20}$/.test(v.guest)||!/^wifi-[0-9a-f]{24}$/.test(v.room)||!/^\w{32}$/.test(v.token)||!['offer','answer'].includes(v.description?.type)||typeof v.description.sdp!=='string')throw Error('Lời mời không đúng định dạng');
    return v;
   }
@@ -265,7 +443,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   }
   async function connect(){
    if(owner||!links.size)return uid;
-   const p=[...links.values()][0];if(p.dc?.readyState==='open')return uid;
+   const p=[...links.values()][0];if(p.repair)throw Error('Đang nối lại trận');if(p.dc?.readyState==='open')return uid;
    await new Promise((resolve,reject)=>{
     let finished=false;
     const settle=error=>{
@@ -282,6 +460,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    });return uid;
   }
   async function request(action,data={}){
+   if(!owner&&repairInfo()){if(action==='leave'){abortResume();return true;}throw Error('Đang nối lại trận');}
    if(owner||action==='create'||!links.size&&['hello','list'].includes(action))return local(action,data);
    await connect();const p=[...links.values()][0],id=++next;
    const result=await new Promise((resolve,reject)=>{
@@ -294,11 +473,15 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    const p=links.get(to);
    try{
     if(p?.journal&&data?.k==='f'){
-     // Also retains terminal frames until the original channel acknowledges
-     // them. No session is ever restored after this channel closes in 17c1.
+     if(p.repair)requireRepair(p);
      p.journal.enqueue(data);
-     if(!p.journal.state().bound)throw Error('Native journal link is detached');
-    }else write(p,{t:'data',data});
+     if(!p.journal.state().bound&&!p.repair){lostLink(p);return links.get(to)===p&&!!p.repair;}
+     if(p.repair?.localReady&&!p.journal.state().bound)throw Error('Replay link failed');
+     scheduleRepair(p);
+    }else{
+     if(p?.repair)return false;
+     write(p,{t:'data',data});
+    }
     return true;
    }
    catch(e){
@@ -310,7 +493,8 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    }
   }
   function cancel(){if(!owner){clear();emit({t:'disconnected'});}else for(const [id] of links)if(!room?.members.some(m=>m.uid===id))drop(id);}
-  return {connect,request,send,invitation,answer,accept,cancel,decode,peerMode,resumeStatus,
+  return {connect,request,send,invitation,answer,accept,cancel,decode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
+   get resumeFrozen(){return [...links.values()].some(p=>!!p.repair);},
    on(fn){listeners.add(fn);},off(fn){listeners.delete(fn);},get uid(){return uid;},get connected(){return owner||[...links.values()].some(p=>p.mode==='direct');},
    get pendingRoom(){return [...links.values()][0]?.room;},transport:()=> 'webrtc'};
  })();

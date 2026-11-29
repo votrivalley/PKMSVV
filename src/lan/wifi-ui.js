@@ -3,12 +3,12 @@
 (()=>{
  let dialog=null;
  const L=(vi,en)=>window.G?.I18n?.lang==='en'?en:vi;
- function panel(title){
+ function panel(title,locked=false){
   dialog?.remove();const root=document.createElement('div');root.className='pkmsvv-wifi-overlay';
   const box=document.createElement('section');box.className='pkmsvv-wifi-panel';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',title);
   const h=document.createElement('h2');h.textContent=title;const close=document.createElement('button');close.textContent=L('Đóng','Close');close.onclick=()=>root.remove();
   const status=document.createElement('p');status.setAttribute('role','status');
-  box.append(h,close,status);root.append(box);document.body.append(root);dialog=root;
+  box.append(h);if(!locked)box.append(close);box.append(status);root.append(box);document.body.append(root);dialog=root;
   return {box,status,close:()=>root.remove()};
  }
  function button(box,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -60,5 +60,38 @@
   });
   button(p.box,L('Hủy ghép nối để thử lại','Cancel pairing and retry'),()=>{G.LanBus.cancel();p.box.querySelector('.pkmsvv-wifi-output')?.remove();p.status.textContent=L('Đã hủy. Nhận lời mời mới từ Host để thử lại.','Canceled. Get a new Host invitation to retry.');});
  }
+ let resumePanel=null,resumeTimer=null;
+ function resume(info){
+  if(resumePanel)return;
+  const p=panel(L('Nối lại trận Co-op','Reconnect to Co-op'),true);
+  resumePanel=p;p.box.dataset.pkmsvvResume='1';p.box.parentElement.style.zIndex='2147483000';
+  const clock=document.createElement('p');clock.setAttribute('aria-live','polite');p.box.append(clock);
+  const update=()=>{
+   const remaining=Math.max(0,Math.ceil((info.until-Date.now())/1000));
+   clock.textContent=L('Thời gian còn lại: ','Time remaining: ')+remaining+'s';
+  };update();resumeTimer=setInterval(update,500);
+  p.status.textContent=L('Trận đã tạm dừng. Giữ cả hai máy mở game, trao đổi mã/QR mới để tiếp tục.','Match paused. Keep the game open on both devices and exchange a new code/QR.');
+  if(info.host){
+   button(p.box,L('1. Tạo mã nối lại','1. Create reconnect code'),async()=>{
+    output(p.box,await G.LanBus.repairOffer());p.status.textContent=L('Gửi mã này cho đồng đội.','Send this code to your teammate.');
+   });
+   const reply=input(p.box,L('2. Dán phản hồi của đồng đội','2. Paste teammate reply'));
+   button(p.box,L('3. Xác nhận và tiếp tục','3. Accept and resume'),async()=>{
+    await G.LanBus.repairAccept(reply.value);p.status.textContent=L('Đang đồng bộ trận…','Synchronizing match…');
+   });
+  }else{
+   const offer=input(p.box,L('1. Dán mã nối lại từ Host','1. Paste Host reconnect code'));
+   button(p.box,L('2. Tạo phản hồi','2. Create reply'),async()=>{
+    output(p.box,await G.LanBus.repairAnswer(offer.value));p.status.textContent=L('Gửi phản hồi cho Host. Trận sẽ tự tiếp tục sau khi đồng bộ.','Send the reply to Host. The match resumes after synchronization.');
+   });
+  }
+  button(p.box,L('Dừng nối lại','Cancel reconnect'),()=>G.LanBus.abortResume());
+ }
+ if(window.PKMSVV_WIFI)G.LanBus.on(m=>{
+  if(m.t==='resume-needed')resume(m);
+  if(m.t==='resume-ended'||m.t==='room-closed'||m.t==='disconnected'){
+   clearInterval(resumeTimer);resumeTimer=null;resumePanel?.close();resumePanel=null;
+  }
+ });
  window.PKMSVVWifiUI={invite,join};
 })();

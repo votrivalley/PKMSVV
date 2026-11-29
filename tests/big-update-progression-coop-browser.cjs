@@ -3,6 +3,7 @@
 // native battle time and result. No forged terminal messages or kill counts.
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {replaceThroughUI}=require('./wifi-native-repair-helper.cjs');
 const JOURNAL=process.env.PKMSVV_TEST_NATIVE_JOURNAL==='1';
 const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-progression':'wifi-original-progression');fs.mkdirSync(OUT,{recursive:true});
 (async()=>{
@@ -29,7 +30,7 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
     window.__coopKeeper=setInterval(()=>{
      [...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();
      const p=G.Game?.player;if(p&&!p.dead)p.invuln=Math.max(p.invuln||0,2000);
-     if(G.UI?.isOpen?.('scr-levelup'))try{G.RunUI.pick(0);}catch(_){}
+     if(!G.LanBus.resumeFrozen&&G.UI?.isOpen?.('scr-levelup'))try{G.RunUI.pick(0);}catch(_){}
     },150);
    });
   }
@@ -64,6 +65,8 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   const reconnect=await Promise.all(pages.map(p=>p.evaluate(()=>({uid:G.Social.uid,host:G.Social.room.host,serial:G.Social.room.matchSerial,room:G.Social.room.id,sameActor:G.Game.player===window.__wifiOriginalActor,samePC:window.__wifiPCs.length===1&&window.__wifiPCs[0]===window.__wifiOriginalPC,active:G.Coop.active}))));
   for(let i=0;i<2;i++)assert.deepEqual(reconnect[i],{...peers[i],sameActor:true,samePC:true,active:true});
   console.log('WIFI_TRANSIENT_STATE_NATIVE_PASS='+JSON.stringify(reconnect));
+  const replacement=JOURNAL?await replaceThroughUI(pages,[peers[1].uid,peers[0].uid]):null;
+  if(replacement)console.log('WIFI_NATIVE_CLOSED_LINK_SURVIVAL_PASS='+JSON.stringify(replacement));
   await host.evaluate(()=>{
    // Spawn a real native enemy close to the player; actual damage/death
    // updates team kills. No direct mutation of kill counters.
@@ -112,7 +115,7 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   const reloaded=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,serial:G.DB.save.pkmsvvCoopProgress[id].serial}),id)));
   for(let i=0;i<2;i++)assert.deepEqual(reloaded[i],{mastery:result[i].mastery,egg:500,rare:1000,serial:1});
   assert.deepEqual(errors,[]);
-  const report={before,result,mission,reloaded,epoch,transport:'two independent origins, direct WebRTC, 2 humans + 2 bots'};
+  const report={before,result,mission,reloaded,epoch,replacement,transport:'two independent origins, direct WebRTC, 2 humans + 2 bots'};
   fs.writeFileSync(path.join(OUT,'coop-progression.json'),JSON.stringify(report,null,2));console.log('COOP_PROGRESSION_NATIVE_PASS='+JSON.stringify(report));
  }finally{await browser.close();for(const site of sites)await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

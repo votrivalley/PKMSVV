@@ -24,6 +24,8 @@ on:
       - 'src/lan/wifi-resume.js'
       - 'tests/wifi-resume*.cjs'
       - 'tests/wifi-native-journal-browser.cjs'
+      - 'tests/wifi-native-repair-helper.cjs'
+      - 'src/lan/wifi-ui.js'
       - 'src/lan/match-recovery.js'
       - 'src/lan/rift-resync.js'
       - 'scripts/patch-bond-fusion.cjs'
@@ -225,12 +227,12 @@ jobs:
       - name: Real two-client Wi-Fi survival progression and weekly mission
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 220s node tests/big-update-progression-coop-browser.cjs
-      - name: Native Wi-Fi journal duplicate damage and raw frame bypass
+      - name: Native Wi-Fi closed-link Rift replay, duplicate damage and UI
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
-        run: timeout 110s node tests/wifi-native-journal-browser.cjs
-      - name: Native Wi-Fi journal survival and single settlement (2 humans + 2 AI)
+        run: timeout 150s node tests/wifi-native-journal-browser.cjs
+      - name: Native Wi-Fi closed-link survival and single settlement (2 humans + 2 AI)
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
-        run: PKMSVV_TEST_NATIVE_JOURNAL=1 timeout 220s node tests/big-update-progression-coop-browser.cjs
+        run: PKMSVV_TEST_NATIVE_JOURNAL=1 timeout 260s node tests/big-update-progression-coop-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

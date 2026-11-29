@@ -3,6 +3,7 @@
 // Duplicate a real native guest damage frame and attempt the raw bypass.
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {replaceThroughUI}=require('./wifi-native-repair-helper.cjs');
 const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recursive:true});
 (async()=>{
  const sites=await Promise.all([0,1].map(()=>startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0})));
@@ -14,11 +15,17 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
    const c=await browser.newContext({viewport:i?{width:844,height:390}:{width:1280,height:800}}),p=await c.newPage();pages.push(p);
    p.on('pageerror',e=>errors.push(String(e)));
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No external room server allowed');};
+    const RTC=window.RTCPeerConnection;window.__wifiPCs=[];
+    window.RTCPeerConnection=class extends RTC{constructor(...args){super(...args);window.__wifiPCs.push(this);}};
     const send=RTCDataChannel.prototype.send;
     window.__journalWire={hit:null,duplicate:0,raw:0};
     RTCDataChannel.prototype.send=function(text){
      let m;try{m=JSON.parse(text);}catch(_){}
      const ev=m?.t==='resume-packet'&&m.packet?.t==='resume-data'?m.packet.data?.ev:null;
+     if(window.__journalHold&&m?.t==='resume-packet'){
+      if(ev?.some(e=>e[0]==='h'&&e[1]===window.__journalTarget&&e[2]===173))window.__journalHeldHit=true;
+      return;
+     }
      if(!window.__journalWire.hit&&window.__journalTarget&&ev?.some(e=>e[0]==='h'&&e[1]===window.__journalTarget&&e[2]===137)){
       window.__journalWire.hit=JSON.parse(text);send.call(this,text);send.call(this,text);window.__journalWire.duplicate++;
       send.call(this,JSON.stringify({t:'data',data:m.packet.data}));window.__journalWire.raw++;return;
@@ -33,8 +40,8 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
     G.MenuUI.open();
     window.__riftKeep=setInterval(()=>{
      [...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();
-     const p=G.Game?.player;if(p&&!p.dead){p.invuln=2000;p.moves=[];p.slots=[];}
-     if(G.UI?.isOpen?.('scr-levelup'))try{G.RunUI.pick(0);}catch(_){}
+     const p=G.Game?.player;if(p&&!p.dead){p.invuln=2000;if(!window.__journalKeepMoves){p.moves=[];p.slots=[];}}
+     if(!G.LanBus.resumeFrozen&&G.UI?.isOpen?.('scr-levelup'))try{G.RunUI.pick(0);}catch(_){}
     },100);
    });
   }
@@ -56,9 +63,9 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
    G.Rift.debugArena('electric');
    const a=G.Rift.arena,e=a&&G.EnemyMgr.get(a.bossId);
    if(!e||e.remote||!e.legend||e.dead)throw Error('Missing live native boss');
-   window.__journalBoss=e;window.__journalBossHits=0;
+   window.__journalBoss=e;window.__journalBossHits=0;window.__journalReplayedHits=0;
    const hurt=e.hurt;
-   e.hurt=function(d,...args){if(d===137)window.__journalBossHits++;return hurt.call(this,d,...args);};
+   e.hurt=function(d,...args){if(d===137)window.__journalBossHits++;if(d===173)window.__journalReplayedHits++;return hurt.call(this,d,...args);};
    return {id:e.id,dex:e.dex,hp:Math.ceil(e.hp),maxHp:e.maxHp,tx:a.tx,ty:a.ty};
   });
   await guest.waitForFunction(q=>{
@@ -88,8 +95,22 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   assert.equal(report[0].hits,1);assert.equal(report[0].status.rawRejected,1);assert.equal(report[1].wire.duplicate,1);
   assert.equal(report[1].wire.raw,1);assert.ok(hostHP<actual.hp);assert.equal(report[0].hp,report[1].hp);
   for(const row of report){assert.equal(row.sameBoss,true);assert.equal(row.serial,1);assert.equal(row.status.failed,null);assert.equal(row.status.generation,0);}
-  assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(OUT,'wifi-native-journal.json'),JSON.stringify({actual,report},null,2));
   console.log('WIFI_NATIVE_JOURNAL_DAMAGE_ONCE_PASS='+JSON.stringify({actual,report}));
+  // A real native damage event is queued but intentionally not delivered
+  // before closing the original RTC connections. Replay must apply it once.
+  for(const page of pages)await page.evaluate(()=>{window.__journalKeepMoves=true;});
+  await guest.evaluate(()=>{window.__journalHold=true;window.__journalGuestBoss.hurt(173,'#fff',0,0,0);});
+  await guest.waitForFunction(()=>window.__journalHeldHit===true,null,{timeout:10000});
+  assert.equal(await host.evaluate(()=>window.__journalReplayedHits),0);
+  assert.equal(await host.evaluate(()=>Math.ceil(window.__journalBoss.hp)),hostHP);
+  const recovery=await replaceThroughUI(pages,scope.map(s=>s.peer));
+  const newHP=await host.evaluate(()=>Math.ceil(window.__journalBoss.hp));
+  assert.equal(newHP,hostHP-173);assert.equal(await host.evaluate(()=>window.__journalBossHits),1);
+  assert.equal(await host.evaluate(()=>window.__journalReplayedHits),1);
+  await guest.waitForFunction(({id,hp})=>G.EnemyMgr.get(id)===window.__journalGuestBoss&&G.EnemyMgr.get(id).hp===hp,{id:actual.id,hp:newHP},{timeout:10000});
+  assert.equal(await host.evaluate(()=>G.EnemyMgr.get(G.Rift.arena.bossId)===window.__journalBoss),true);
+  assert.deepEqual(errors,[]);
+  fs.writeFileSync(path.join(OUT,'wifi-native-journal.json'),JSON.stringify({actual,report,recovery,newHP},null,2));
+  console.log('WIFI_NATIVE_CLOSED_LINK_RIFT_PASS='+JSON.stringify({actual,recovery,newHP}));
  }finally{await browser.close();for(const site of sites)await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

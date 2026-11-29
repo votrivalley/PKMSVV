@@ -19,7 +19,7 @@ async function fixture(mode='coop',resume=false,guestCap=resume){
  const G={DEX_BY:{25:{name:'Pikachu'},1:{name:'Bulbasaur'}},I18n:{lang:'vi'}},window={};
  const context={G,window,location:{search:'?pkmsvvWifi=1'+(resume?'&pkmsvvWifiResume=1':'')},URLSearchParams,RTCPeerConnection:PC,TextEncoder,TextDecoder,
   crypto:{subtle:webcrypto.subtle,getRandomValues(a){for(let i=0;i<a.length;i++)a[i]=++seed&255;return a;}},
-  btoa,atob,console:{warn(){},error(e){throw Error(e);}},Date:{now:()=>now},
+  btoa,atob,queueMicrotask,console:{warn(){},error(e){throw Error(e);}},Date:{now:()=>now},
   setTimeout(fn,ms){const id=++seq;timers.set(id,{at:now+ms,fn});return id;},clearTimeout:id=>timers.delete(id)};
  if(resume)vm.runInNewContext(source('wifi-resume.js'),context);
  vm.runInNewContext(source('wifi-bus.js'),context);
@@ -119,4 +119,39 @@ test('native handler failure cannot be swallowed and acknowledged by journal',as
  assert.equal(calls,1);assert.equal(h.G.Net.mode(h.peer),'closed');
  assert.equal(h.G.Social.room.members.length,1);
  assert.equal(h.sent.some(x=>x.t==='resume-packet'&&x.packet.t==='resume-ack'),false);
+});
+
+
+function liveNative(h){
+ h.G.Game={state:'playing',player:{hp:99}};
+ h.G.Coop={active:true,resumeFlush(){h.bus.send(h.peer,{k:'f',ev:[['pending-native']]});}};
+}
+test('closed negotiated link reserves original actor and journal for a fixed 90 seconds then safely removes peer',async()=>{
+ const h=await fixture('coop',true);liveNative(h);
+ const actor=h.G.Game.player,old=h.pc;
+ old.close();await Promise.resolve();
+ assert.equal(h.bus.resumeFrozen,true);assert.equal(h.G.Net.mode(h.peer),'recovering');
+ assert.equal(h.G.Social.room.members.length,2);assert.equal(h.bus.resumeStatus(h.peer).pending,1);
+ assert.equal(h.G.Game.player,actor);
+ const info=h.bus.repairInfo();assert.equal(info.until,91000);assert.equal(info.host,true);
+ old.state('connected');assert.equal(h.bus.repairInfo().until,info.until,'stale old PC callback cannot reset deadline');
+ const ticket=await h.bus.repairOffer();assert.match(ticket,/^PKMRESUME1\./);
+ h.advance(89999);assert.equal(h.bus.resumeFrozen,true);
+ h.advance(1);assert.equal(h.bus.resumeFrozen,false);assert.equal(h.G.Net.mode(h.peer),'closed');
+ assert.equal(h.G.Social.room.members.length,1);
+ assert.equal(h.events.filter(e=>e.t==='resume-ended'&&!e.ok).length,1);
+ await assert.rejects(h.bus.repairAccept(ticket),/hết hạn/);
+});
+test('cancel and original Host finishing while detached invalidate reservation without reviving a peer',async()=>{
+ for(const finish of [false,true]){
+  const h=await fixture('coop',true);liveNative(h);h.pc.close();await Promise.resolve();
+  assert.equal(h.bus.resumeFrozen,true);
+  if(finish){
+   const result=await h.bus.request('finish',{matchSerial:1});
+   assert.equal(result.finishedSerial,1);assert.equal(result.open,true);
+  }else assert.equal(h.bus.abortResume(),true);
+  assert.equal(h.bus.resumeFrozen,false);assert.equal(h.G.Social.room.members.length,1);
+  h.advance(100000);assert.equal(h.events.filter(e=>e.t==='resume-ended'&&!e.ok).length,1);
+  assert.equal(h.bus.resumeStatus(h.peer),null);
+ }
 });
