@@ -341,3 +341,27 @@ test('native Arena evolution never sets choice/paused state or stalls pending sk
   sandbox.G.UI=original.UI;sandbox.G.Moves=original.Moves;sandbox.document=original.document;
  }
 });
+
+test('Power evolution regression: validate costs and stop owning controller before species and HP changes',()=>{
+ const p=pl(25,20),r=rule(25,26),events=[];p.pkmEvoShards=0;
+ p._pkmsvvSpecialPowerActive='dynamax';p.maxHp=200;p.hp=100;
+ sandbox.G.PKMSVVSpecialPowerQA={stop(actor){events.push(['max',actor.dex]);actor.maxHp/=2;actor.hp/=2;delete actor._pkmsvvSpecialPowerActive;return true;}};
+ try{
+  assert.equal(evo.evolve(p,r),false);assert.deepEqual(events,[]);assert.equal(p.maxHp,200);
+  p.pkmEvoShards=1;assert.equal(evo.evolve(p,r),true);
+  assert.deepEqual(events,[['max',25]]);assert.equal(p.dex,26);assert.equal(p.pkmEvoShards,0);
+  assert.equal(p.maxHp,Math.round(100+(dex[26].hp-dex[25].hp)*1.15));assert.equal(p.hp,p.maxHp*.5);
+  assert.equal(p._pkmsvvSpecialPowerActive,undefined);
+ }finally{delete sandbox.G.PKMSVVSpecialPowerQA;}
+});
+test('Power evolution regression: Mega backup is cleared before evolution, invalid controller cannot consume costs',()=>{
+ const p=pl(25,20),r=rule(25,26),old=p.mon,events=[];p.pkmEvoShards=1;
+ p._megaActive=true;p.mon={...old,hp:999};p.cdMul=.7;
+ sandbox.G.PKMSVVMegaPhase3={stop(){return false;}};
+ try{
+  assert.equal(evo.evolve(p,r),false);assert.equal(p.pkmEvoShards,1);assert.equal(p.dex,25);
+  sandbox.G.MegaLucario={stop(actor){events.push(actor.dex);actor.mon=old;actor.cdMul/=.7;actor._megaActive=false;return true;}};
+  assert.equal(evo.evolve(p,r),true);assert.deepEqual(events,[25]);assert.equal(p.dex,26);assert.equal(p.mon,dex[26]);assert.equal(p.cdMul,1);
+  assert.equal(p.maxHp,Math.round(100+(dex[26].hp-old.hp)*1.15));assert.equal(p.pkmEvoShards,0);
+ }finally{delete sandbox.G.PKMSVVMegaPhase3;delete sandbox.G.MegaLucario;}
+});

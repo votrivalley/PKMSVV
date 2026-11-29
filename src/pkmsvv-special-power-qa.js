@@ -91,6 +91,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
  }
  function soloExplore(p){
   return !!(p&&p===player()&&G.PKMSVVQuickRegion?.active===true&&!G.Coop?.active&&
+   !G.Royale?.active&&!G.EggRush?.active&&!G.Arena?.active&&!G.PKMSVVBerryRescue?.active&&!G.PKMSVVFossilExpedition?.session&&!G.Judgment?.active&&
    !G.PKMSVVArenaSolo?.active&&!G.PKMSVVChampionArena?.active&&!G.PKMSVVArenaPvp?.active);
  }
  function state(p){

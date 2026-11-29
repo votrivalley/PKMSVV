@@ -17,7 +17,7 @@ G.MegaLucario=(()=>{
  function eligible(){
   const p=player();
   return !!(p&&p.dex===BASE&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game.state==='playing'&&
-   !(G.Coop&&G.Coop.active)&&saved()?.pkmsvvChapter7Seen===true&&!p._megaUsed&&!p._megaActive&&(preview||owned())&&
+   !(G.Coop&&G.Coop.active)&&saved()?.pkmsvvChapter7Seen===true&&!p._megaUsed&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&(preview||owned())&&
    (!p.shiny||G.Sprites.hasShiny?.(SPRITE)===true));
  }
  function previewUnlock(){
@@ -28,7 +28,7 @@ G.MegaLucario=(()=>{
   sync();return true;
  }
  function changeAppearance(p,mega){
-  const dex=mega?SPRITE:BASE;
+  const dex=mega?SPRITE:p.dex;
   const scale=G.Sprites.playerScale(dex);
   const dir=p.anim&&p.anim.dir||0;
   p.scale=scale;
@@ -41,7 +41,7 @@ G.MegaLucario=(()=>{
   if(!p||!p._megaActive||!p._megaBackup)return false;
   const old=p._megaBackup;
   // Restore the original species stat object: never alter the global Pokédex.
-  p.mon=old.mon;p.baseAtk=old.atk;p.baseSpd=old.spd;
+  if(p.dex===BASE){p.mon=old.mon;p.baseAtk=old.atk;p.baseSpd=old.spd;}
   // Preserve other cooldown perks/buffs by removing only the Mega factor.
   if(p._megaCdApplied){p.cdMul/=COOLDOWN;p._megaCdApplied=false;}
   p._megaActive=false;p._megaRemaining=0;p._megaBackup=null;
@@ -82,8 +82,9 @@ G.MegaLucario=(()=>{
   // Only tick the legacy Lucario form. Phase 3 owns Co-op and other Mega
   // transformations; ticking them here would incorrectly halve 30s duration.
   if(p&&p._megaActive&&p._megaBackup){
-   if(p.dead||G.Game.state==='over'){stop(p);return;}
-   p._megaRemaining-=Math.max(0,dt);
+   if(p.dead||p.dex!==BASE||['ui','over'].includes(G.Game.state)){stop(p);return;}
+   if(G.Game.state!=='playing')return;
+   p._megaRemaining-=Number.isFinite(dt)?Math.max(0,dt):0;
    if(p._megaRemaining<=0)stop(p);
   }
  }

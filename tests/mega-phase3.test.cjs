@@ -306,3 +306,16 @@ test('Mega and Fusion HUD CSS only hide for actually OPEN pause/menu/settings sc
   assert.doesNotMatch(fusion,/#pkmsvv-fusion-action/,'legacy floating Fusion HUD must be gone');
  }
 });
+
+test('Power lifecycle regression: Phase3 pause/choice/hold and cooldown freeze, stale backup cannot revert new species',()=>{
+ const {lib,pl,state}=setup();assert.equal(lib.activate(pl),true);
+ for(const s of ['paused','levelup','choice','held']){state(s);lib.tick(pl,20);assert.equal(pl._megaActive,true);assert.equal(pl._megaRemaining,30);}
+ state('playing');lib.tick(pl,1);assert.equal(pl._megaRemaining,29);
+ const newMon={dex:26,atk:2,spd:140};pl.dex=26;pl.mon=newMon;pl.baseAtk=2;pl.baseSpd=140;pl.cdMul*=.8;
+ lib.tick(pl,.1);assert.equal(pl._megaActive,false);assert.equal(pl.mon,newMon);assert.equal(pl.baseAtk,2);assert.equal(pl.anim.dex,26);assert.ok(Math.abs(pl.cdMul-.8)<1e-9);
+ state('paused');lib.tick(pl,90);assert.equal(pl._megaCooldownRemaining,200);
+ state('playing');lib.tick(pl,1);assert.equal(pl._megaCooldownRemaining,199);
+});
+test('Power lifecycle regression: active special power forbids a second Mega controller even with charge',()=>{
+ const {lib,pl}=setup();pl._pkmsvvSpecialPowerActive='terastal';assert.equal(lib.canActivate(pl),false);assert.equal(lib.activate(pl),false);
+});

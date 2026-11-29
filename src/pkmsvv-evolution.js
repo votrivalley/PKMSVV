@@ -312,19 +312,24 @@ G.PKMSVVEvo = (() => {
   }
 
   function evolve(pl, r, options = {}) {
-    if (!pl || !r || pl.dex !== r.from || !G.DEX_BY[r.to] || !G.SPRITE_META[r.to]) return false;
-    const before = pl.mon, after = G.DEX_BY[r.to];
+    if (!pl || pl.dead || !r || pl.dex !== r.from || !G.DEX_BY[r.to] || !G.SPRITE_META[r.to]) return false;
+    const after = G.DEX_BY[r.to], item = isItemEvolution(r);
     const eeveeChoice = pl.dex === 133 && options.convertNormal !== false;
-    if (isItemEvolution(r)) {
-      if (!pl.pkmEvoShards) return false;
-      pl.pkmEvoShards--;
-    }
+    // Validate all existing costs before touching a live power or consuming
+    // resources. Strip only the actual controller's temporary modifiers,
+    // BEFORE reading old species stats or replacing its animator.
+    if (item && !pl.pkmEvoShards) return false;
+    if (r.coins && (!G.DB?.save || G.DB.save.coins < r.coins)) return false;
+    G.PKMSVVSpecialPowerQA?.stop?.(pl);
+    if (pl._megaActive) G.PKMSVVMegaPhase3?.stop?.(pl);
+    if (pl._megaActive) G.MegaLucario?.stop?.(pl);
+    if (pl._megaActive || pl._pkmsvvSpecialPowerActive) return false;
+    const before = pl.mon;
+    if (item) pl.pkmEvoShards--;
     if (r.coins) {
-      if (!G.DB || !G.DB.save || G.DB.save.coins < r.coins) return false;
       G.DB.save.coins -= r.coins;
       G.DB.commit();
     }
-    G.PKMSVVSpecialPowerQA?.stop?.(pl);
     const fraction = pl.maxHp > 0 ? pl.hp / pl.maxHp : 1;
     pl.mon = after; pl.dex = after.dex;
     pl.baseAtk = after.atk; pl.baseSpd = after.spd;

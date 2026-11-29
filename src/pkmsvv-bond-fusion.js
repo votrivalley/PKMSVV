@@ -21,14 +21,15 @@ G.PKMSVVFusionPilot=(()=>{
  const states=new WeakMap();
  const moves=p=>Array.isArray(p?.moves)?p.moves:(p?.slots||[]).flat().filter(Boolean);
  const readyMove=m=>{const max=Number(m?.def?.maxLvl??G.Moves?.BY_ID?.[m?.id]?.maxLvl);return !!m&&!m.pkmsvvFusionId&&Number.isFinite(max)&&max>0&&Number(m.lvl)>=max;};
- const competitive=()=>!!(G.Coop?.active||G.Royale?.active||G.EggRush?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active);
+ const competitive=()=>!!(G.Coop?.active||G.Royale?.active||G.EggRush?.active||G.Arena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||G.Judgment?.active);
+ const ownerLegal=(p,m)=>{const only=m?.only??m?.def?.only;return !only?.length||only.includes(Number(p?.mon?.dex??p?.dex));};
  const pilotEligible=p=>!!(p&&p===G.Game?.player&&!p.dead&&!p.remote&&!p.lanBot&&G.PKMSVVQuickRegion?.active===true&&!competitive());
- function pair(p,r,requireMax=true){const list=moves(p).filter(m=>damages(m)&&(!requireMax||readyMove(m)));for(const a of list)if(r.a(a))for(const b of list)if(a!==b&&a.id!==b.id&&r.b(b))return [a,b];return null;}
+ function pair(p,r,requireMax=true){const list=moves(p).filter(m=>ownerLegal(p,m)&&damages(m)&&(!requireMax||readyMove(m)));for(const a of list)if(r.a(a))for(const b of list)if(a!==b&&a.id!==b.id&&r.b(b))return [a,b];return null;}
  function options(p){if(!pilotEligible(p)||states.has(p))return null;const recipes=RECIPES.filter(r=>pair(p,r));return recipes.length?{mode:'resonance',recipes}:null;}
  function activate(p,id){const r=RECIPES.find(x=>x.id===id);if(!pilotEligible(p)||states.has(p)||!r||!pair(p,r))return false;states.set(p,{r,marks:new WeakMap(),next:0});p._pkmsvvFusionUsed=1;G.UI?.toast?.(tr('Cộng hưởng: ','Resonance: ')+tr(r.vi,r.en));return true;}
  function progress(p){return RECIPES.map(r=>({id:r.id,name:tr(r.vi,r.en),unlocked:!!pair(p,r),learned:pair(p,r,false)?2:0,maxed:pair(p,r)?2:0,used:states.has(p)}));}
  function levelFusionCard(p){const recipes=options(p)?.recipes||[];if(!recipes.length)return null;const r=recipes[Math.max(0,Math.floor(Number(p.level)||0))%recipes.length];const source=pair(p,r)[0];return {icon:'move:'+source.id,type:'fusion',key:'pkmsvv:resonance:'+r.id,w:1000,color:r.color,tag:tr('CỘNG HƯỞNG','RESONANCE'),title:tr(r.vi,r.en),desc:tr(r.viEffect,r.enEffect)+' · '+tr('Giữ nguyên 2 kỹ năng.','Keep both skills.'),apply:target=>activate(target||p,r.id)};}
- function installSkillHints(){const old=G.LevelUp?.offer;if(typeof old!=='function'||old._pkmsvvResonance)return false;const wrapped=function(p,...args){const cards=old.call(this,p,...args),card=levelFusionCard(p);if(card&&Array.isArray(cards)&&cards.length)cards[cards.length-1]=card;return cards;};wrapped._pkmsvvResonance=true;G.LevelUp.offer=wrapped;return true;}
+ function installSkillHints(){const old=G.LevelUp?.offer;if(typeof old!=='function'||old._pkmsvvResonance)return false;const wrapped=function(p,...args){const cards=old.call(this,p,...args),card=levelFusionCard(p);if(card&&Array.isArray(cards)){for(let i=cards.length-1;i>=0;i--){if(cards[i]?.type==='evo')continue;cards[i]=card;break;}}return cards;};wrapped._pkmsvvResonance=true;G.LevelUp.offer=wrapped;return true;}
  function hostile(e){return !!(e&&!e.remote&&!e.friendly&&!e.pkmsvvFriendly&&!e.isSupport&&!e.arceus&&!e.judge&&typeof e.hurt==='function'&&Number.isFinite(e.x)&&Number.isFinite(e.y));}
  function nearby(e,r){const raw=G.EnemyMgr?.queryCircle?.(e.x,e.y,r)??G.EnemyMgr?.all?.()??[];const list=Array.isArray(raw)?raw:typeof raw.values==='function'?Array.from(raw.values()):[];return list.filter(x=>hostile(x)&&!x.dead&&(x.x-e.x)**2+(x.y-e.y)**2<=r*r).sort((a,b)=>(a.x-e.x)**2+(a.y-e.y)**2-((b.x-e.x)**2+(b.y-e.y)**2));}
  // Only our allied reaction ring may be softened; warning rings and
@@ -43,13 +44,19 @@ G.PKMSVVFusionPilot=(()=>{
  function afterHit(p,e,m,dmg,owner=p){
   if(!pilotEligible(p)||owner!==p||G.Game?.state!=='playing'||!hostile(e)||!Number.isFinite(dmg)||dmg<=0||!m?.id)return 0;
   const s=states.get(p);if(!s)return 0;
-  const learned=moves(p).find(x=>x.id===m.id&&readyMove(x)&&damages(x));if(!learned||(!s.r.a(learned)&&!s.r.b(learned)&&s.r.id!=='poison-grass')||!pair(p,s.r))return 0;
+  // Native projectiles/fields keep their actual move instance. A forgotten
+  // or exchanged exclusive attack may finish its own hit, but cannot
+  // masquerade as a newly learned move and produce another reaction.
+  const learned=moves(p).find(x=>x===m&&readyMove(x)&&damages(x)&&ownerLegal(p,x));
+  if(!learned||(!s.r.a(learned)&&!s.r.b(learned)&&s.r.id!=='poison-grass')||!pair(p,s.r))return 0;
   const now=Number(G.Game?.st?.time);if(!Number.isFinite(now))return 0;
-  const a=s.r.a(learned),b=s.r.b(learned);const previous=s.marks.get(e);let mark=previous&&previous.until>=now&&(!previous.source||moves(p).some(x=>x.id===previous.source&&readyMove(x)))?previous:{a:false,b:false,until:now+MARK_LIFE};
+  const validSource=x=>!!x&&moves(p).includes(x)&&readyMove(x)&&damages(x)&&ownerLegal(p,x);
+  const a=s.r.a(learned),b=s.r.b(learned),previous=s.marks.get(e);
+  let mark=previous&&previous.until>=now&&(!previous.a||validSource(previous.aSource))&&(!previous.b||validSource(previous.bSource))?previous:{a:false,b:false,until:now+MARK_LIFE};
   const poison=s.r.id==='poison-grass';
-  const triggered=poison?e.dead&&((mark.a||a)&&(mark.b||b))&&!(!mark.a&&!mark.b):b&&mark.a&&mark.source!==learned.id;
+  const triggered=poison?e.dead&&((mark.a||a)&&(mark.b||b))&&!(!mark.a&&!mark.b):b&&mark.a&&mark.aSource!==learned;
   if(triggered&&now>=s.next){s.marks.delete(e);s.next=now+COOLDOWN;return emit(p,e,s,dmg);}
-  if(!e.dead&&(a||b)){if(a){mark.a=true;mark.source=learned.id;}if(b)mark.b=true;mark.until=now+MARK_LIFE;s.marks.set(e,mark);}
+  if(!e.dead&&(a||b)){if(a){mark.a=true;mark.aSource=learned;}if(b){mark.b=true;mark.bSource=learned;}mark.until=now+MARK_LIFE;s.marks.set(e,mark);}
   else if(e.dead)s.marks.delete(e);
   return 0;
  }

@@ -120,7 +120,7 @@ G.PKMSVVMegaPhase3=(()=>{
   (!p.shiny||G.Sprites.hasShiny?.(f.spriteId)===true)):null;
  function canActivate(p,ai=false){
   const f=formFor(p);
-  return !!(p&&f&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game?.state==='playing'&&!p._megaActive&&
+  return !!(p&&f&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
    !(p._megaCooldownRemaining>0)&&energy(p)>=ENERGY_MAX&&
    (ai?G.Coop?.isHost&&p.lanBot:isUnlocked(f)));
  }
@@ -165,8 +165,11 @@ G.PKMSVVMegaPhase3=(()=>{
  function stop(p){
   if(!p?._megaPhase3Backup||!p._megaActive)return false;
   const old=p._megaPhase3Backup;
-  p.mon=old.mon;p.baseAtk=old.atk;p.baseSpd=old.spd;
-  p._pkmsvvMegaIgnoresWater=!!old.ignoreWater;
+  // A stale backup must never overwrite a legitimately changed species.
+  if(old.dex===undefined||old.dex===p.dex){
+   p.mon=old.mon;p.baseAtk=old.atk;p.baseSpd=old.spd;
+   p._pkmsvvMegaIgnoresWater=!!old.ignoreWater;
+  }else p._pkmsvvMegaIgnoresWater=false;
   if(p._megaPhase3Cd){p.cdMul/=CD_FACTOR;p._megaPhase3Cd=false;}
   p._megaActive=false;p._megaRemaining=0;p._megaPhase3Backup=null;
   p._megaCooldownRemaining=REUSE_COOLDOWN; // Starts AFTER the 30-second transformation.
@@ -178,7 +181,7 @@ G.PKMSVVMegaPhase3=(()=>{
   const mon=p.mon,stats=f.stats;
   const old=BASE[f.key]||{atk:mon.pa,def:mon.df,spa:mon.sa,spd:mon.sd,spe:mon.spd};
   if(!stats||!old.atk||!old.spa||!old.def||!old.spd||!old.spe)return false;
-  p._megaPhase3Backup={mon,atk:p.baseAtk,spd:p.baseSpd,ignoreWater:p._pkmsvvMegaIgnoresWater,recoveryKey:recoveryBattle(f,p)?f.key:null};
+  p._megaPhase3Backup={dex:p.dex,mon,atk:p.baseAtk,spd:p.baseSpd,ignoreWater:p._pkmsvvMegaIgnoresWater,recoveryKey:recoveryBattle(f,p)?f.key:null};
   p._pkmsvvMegaIgnoresWater=!!(f.ignoreWaterSlow||HOVER_MEGA.has(f.key));
   const pa=mon.pa*stats.atk/old.atk,sa=mon.sa*stats.spa/old.spa;
   p.mon={...mon,pa,sa,atk:Math.max(pa,sa),df:mon.df*stats.def/old.def,
@@ -210,12 +213,17 @@ G.PKMSVVMegaPhase3=(()=>{
  function tick(p,dt){
   if(!p)return;
   const elapsed=Number.isFinite(dt)?Math.max(0,dt):0;
+  if(p.dead||(p._megaPhase3Backup?.dex!==undefined&&p._megaPhase3Backup.dex!==p.dex)){
+   if(p._megaActive)stop(p);return;
+  }
   if(p._megaActive&&p._megaPhase3Backup?.recoveryKey){
    const f=getForm(p._megaPhase3Backup.recoveryKey);
    if(!recoveryBattle(f,p,true)){stop(p);return;}
-   if(RECOVERY_PAUSED_STATES.has(G.Game?.state))return;
   }
-  if(p.dead||G.Game?.state!=='playing'){if(p._megaActive)stop(p);return;}
+  // All Phase3 forms, not only recovered-art pilots, freeze their active
+  // timer AND cooldown while an actual choice/pause/hold is open.
+  if(RECOVERY_PAUSED_STATES.has(G.Game?.state))return;
+  if(G.Game?.state!=='playing'){if(p._megaActive)stop(p);return;}
   if(p._megaActive){
    // Mega Lucario BETA owns its own timer; Phase 3 must not tick it twice.
    if(!p._megaPhase3Backup)return;

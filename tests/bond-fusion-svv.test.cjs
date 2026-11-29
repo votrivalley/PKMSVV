@@ -37,3 +37,25 @@ test('Fusion 2.0 adapts only allied ring alpha, without reducing real reaction d
  h.G.Game.st.time=5;h.G.PKMSVVHordePerformance.allyAlpha=()=>1;
  h.api.afterHit(h.p,e,a,100);h.api.afterHit(h.p,e,b,100);assert.equal(other.hp,890);assert.equal(ring[4],'#ffe163');
 });
+
+test('Fusion preserves all golden evolutions; uses the last non-evolution card only',()=>{
+ const h=fixture(),a=h.move('surf','water'),b=h.move('thunder-shock','electric');h.set(a,b);
+ // Install another fresh instance over a native-style offer array.
+ const gold={type:'evo',key:'evo:psystrike'},gold2={type:'evo',key:'evo:psychic'},up={type:'up'};
+ h.G.LevelUp.offer=()=>[gold,up,gold2];h.api.installSkillHints();
+ const cards=h.G.LevelUp.offer(h.p);assert.equal(cards[0],gold);assert.equal(cards[2],gold2);assert.equal(cards[1].type,'fusion');
+ h.G.LevelUp.offer=()=>[gold,gold2];h.api.installSkillHints();assert.deepEqual(h.G.LevelUp.offer(h.p),[gold,gold2]);
+});
+test('Fusion checks actual exclusive owner and exact learned move/mark identity',()=>{
+ const h=fixture(),a=h.move('shadow-ball','ghost'),b=h.move('psystrike','psychic');
+ h.p.dex=150;b.only=[150];h.set(a,b);assert.equal(h.api.activate(h.p,'ghost-psychic'),true);
+ const e=h.enemy(),other=h.enemy(10);h.enemies.push(e,other);
+ h.api.afterHit(h.p,e,a,100);const copy={...b};
+ assert.equal(h.api.afterHit(h.p,e,copy,170),0);
+ h.p.dex=25;assert.equal(h.api.afterHit(h.p,e,b,170),0);
+ h.p.dex=150;const next={...a};h.set(next,b);
+ assert.equal(h.api.afterHit(h.p,e,b,170),0,'forgotten source mark cannot survive same-ID relearn');
+ h.api.afterHit(h.p,e,next,100);
+ assert.ok(h.api.afterHit(h.p,e,b,170)>0);
+ assert.equal(other.hp,1000-170*.6,'reaction consumes the final native hit once');
+});

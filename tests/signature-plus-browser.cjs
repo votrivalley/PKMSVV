@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     card.apply(p);if(!m.evolved||!m.pkmsvvSignaturePlus)throw Error('Real card did not evolve '+m.id);
    }
    try{
-    const originalSave=JSON.stringify(G.DB.save),catalog=[];
+    const originalSave=JSON.stringify(G.DB.save),originalProfile=JSON.parse(originalSave),catalog=[];
     for(const [id,owners] of Object.entries(api.OWNERS)){
      const d=G.Moves.BY_ID[id],base=G.Moves.instance(id,d.maxLvl),projected=api.project(base);
      if(!projected)throw Error('Missing exact catalog projection '+id);
@@ -122,10 +122,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();
     // No direct save transaction is made by the new progression policy.
-    return {catalog,coverage,arena,results,saveUnchanged:JSON.stringify(G.DB.save)===originalSave};
+    const now=G.DB.save;
+    const changedSaveKeys=[...new Set([...Object.keys(originalProfile),...Object.keys(now)])].filter(k=>JSON.stringify(originalProfile[k])!==JSON.stringify(now[k]));
+    return {catalog,coverage,arena,results,saveUnchanged:JSON.stringify(now)===originalSave,changedSaveKeys,
+     protectedSaveChanges:changedSaveKeys.filter(k=>/^(coins|tickets|shinyTickets|owned|shiny|partner|partnerShiny|megaStones|megaForms|megaStoryCleared|arenaPoints|arenaGacha|pkmsvvPowerItems|pkmsvvPowerLoadout|pkmsvvPowerTypes|pkmsvvEggs|eggs|mastery|pkmsvvMastery|pkmsvvTaughtMoves)$/.test(k))};
    }finally{Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   });
   fs.writeFileSync(path.join(out,'signature-plus-dps.json'),JSON.stringify(report,null,2));
+  console.log('SIGNATURE_SAVE_DIFF='+JSON.stringify({keys:report.changedSaveKeys,protected:report.protectedSaveChanges}));
+  assert.deepEqual(report.protectedSaveChanges,[],'Signature QA changed protected save fields');
   assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
   assert.equal(report.coverage.owners,27);
   assert.ok(report.coverage.nativeMoves>=21,'Playable owner/card regression: '+JSON.stringify(report.coverage));

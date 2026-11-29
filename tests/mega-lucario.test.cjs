@@ -45,7 +45,7 @@ function mock(){
   mon:{dex:448,pa:110,sa:115,atk:115,df:70,sd:70,spd:90,types:['fighting','steel']},
   moves:[{id:'aura',cd:10,t:10}],cdMul:1,
   x:0,y:0,anim:new Animator(448,1,false),dead:false};
- return{G,player,setCoop:x=>{coop=x},events:listeners};
+ return{G,player,setCoop:x=>{coop=x},state:x=>{uiState=x},events:listeners};
 }
 test('preview cannot grant stone, transformation restores base stats after 30s',async()=>{
  const {G,player}=mock(),mega=G.MegaLucario;
@@ -131,4 +131,13 @@ test('Mega Lucario preview and activation blocked until Chapter 7 after first Ch
  assert.equal(await m.tryActivate(),false);
  h.G.DB.save.pkmsvvChapter7Seen=true;
  assert.equal(m.eligible(),true);
+});
+
+test('Power lifecycle regression: legacy Lucario pause and changed species cannot restore old stats',()=>{
+ const {G,player,state}=mock(),api=G.MegaLucario;
+ api.previewUnlock();player._pkmsvvSpecialPowerActive='dynamax';assert.equal(api.eligible(),false);delete player._pkmsvvSpecialPowerActive;
+ assert.equal(api.activate(player),true);
+ for(const s of ['paused','levelup','choice','held']){state(s);api.tick(player,20);assert.equal(player._megaRemaining,30);}
+ state('playing');const next={dex:26,atk:2};player.dex=26;player.mon=next;player.baseAtk=2;api.tick(player,.1);
+ assert.equal(player._megaActive,false);assert.equal(player.mon,next);assert.equal(player.baseAtk,2);assert.equal(player.anim.dex,26);assert.ok(Math.abs(player.cdMul-1)<1e-9);
 });
