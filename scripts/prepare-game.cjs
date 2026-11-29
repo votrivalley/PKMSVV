@@ -871,8 +871,9 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
   execFileSync(process.execPath,[path.join(project,'scripts','import-regional-forms-qa.cjs')],{cwd:project,stdio:'inherit'});
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-actors-qa.js'),path.join(game,'js','systems','pkmsvv-regional-actors-qa.js'));
+  fs.copyFileSync(path.join(project,'src','pkmsvv-regional-ownership-qa.js'),path.join(game,'js','systems','pkmsvv-regional-ownership-qa.js'));
   patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
-   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>');
+   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>');
  }
  execFileSync(process.execPath,[path.join(project,'scripts','build-eternamax-qa.cjs')],{cwd:project,stdio:'inherit'});
  // Signature+ requires the exact verified 176-move registry, and remains
@@ -957,7 +958,7 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  patch('dev.html','<script defer src="js/core/db.js"></script>',
   '<script defer src="js/core/pkmsvv-progression-merge.js"></script>\n<script defer src="js/core/db.js"></script>');
  patch('js/core/db.js','    r.created = Math.min(a.created || Date.now(), b.created || Date.now());',
-  '    G.PKMSVVProgressionMerge.apply(r,newer,older);\n    r.created = Math.min(a.created || Date.now(), b.created || Date.now());');
+  '    G.PKMSVVProgressionMerge.apply(r,newer,older);\n'+(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'?'    G.PKMSVVRegionalOwnershipQA.mergeSave(r,newer,older);\n':'')+'    r.created = Math.min(a.created || Date.now(), b.created || Date.now());');
  // In the native lobby, wait for the LAN/Wi-Fi lock acknowledgement before
  // broadcasting a new normal-Co-op start. Keep other game modes unchanged.
  patch('js/ui/social-ui.js','    function start() {\n      const room = G.Social.room;',

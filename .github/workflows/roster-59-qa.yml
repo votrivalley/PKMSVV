@@ -7,6 +7,7 @@ on:
       - 'data/qa/regional-forms-3ds-manifest.json'
       - 'scripts/import-regional-forms-qa.cjs'
       - 'src/pkmsvv-regional-actors-qa.js'
+      - 'src/pkmsvv-regional-ownership-qa.js'
       - 'tests/regional-forms*.cjs'
       - 'src/pkmsvv-box-hub-ui.js'
       - 'scripts/import-roster-59-qa.cjs'
@@ -65,7 +66,7 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Manifest and PNG validation units
-        run: node --test tests/roster-59-qa.test.cjs tests/regional-forms-qa.test.cjs tests/regional-forms-actors.test.cjs
+        run: node --test tests/roster-59-qa.test.cjs tests/regional-forms-qa.test.cjs tests/regional-forms-actors.test.cjs tests/regional-forms-ownership.test.cjs
       - name: Obtain only verified original 3DS source sheets for ephemeral QA
         shell: bash
         run: |
@@ -89,6 +90,8 @@ jobs:
         run: timeout 160s node tests/roster-59-native-browser.cjs
       - name: Native regional form preview and all actual eight-direction Normal and Shiny renders
         run: timeout 160s node tests/regional-forms-native-browser.cjs
+      - name: Isolated regional ownership receipts — native local persistence, merge, conflict and reload
+        run: timeout 90s node tests/regional-forms-ownership-browser.cjs
       - name: All 57 regional forms and 55 Shiny variants — detached native actors and actual nonlethal combat
         run: timeout 160s node tests/regional-forms-actors-browser.cjs
       - name: All 26 actual signature move cards and 27 native owner pairs

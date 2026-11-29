@@ -1,0 +1,58 @@
+'use strict';
+// QA capture receipts only; actual native local save, merge and reload.
+// Does NOT prove that a real Explore encounter can be captured or selected.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
+ const out=path.resolve('dist/roster59-qa');fs.mkdirSync(out,{recursive:true});
+ let browser;const errors=[];
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(String(e)));
+  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No online service');};});
+  const url='http://127.0.0.1:'+server.port+'/game/';
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRegionalOwnershipQA,null,{timeout:45000});
+  const report=await page.evaluate(()=>{
+   const api=G.PKMSVVRegionalOwnershipQA,s=G.DB.save,forms=G.PKMSVV_REGIONAL_FORMS_QA.forms;
+   const clone=x=>JSON.parse(JSON.stringify(x)),ok=(x,msg)=>{if(!x)throw Error(msg);};
+   const field=api.FIELD;
+   const protectedFields=['owned','shiny','partner','partnerShiny','pkmsvvBox','pkmsvvBoxSchema','pkmsvvSelectedInstanceId','pkmsvvTeam6','pkmsvvMastery','pkmsvvIncubator','coins','tickets','bag','pupg','pkmsvvDefeatedDex'];
+   const protect=x=>JSON.stringify(protectedFields.map(k=>[k,x[k]]));
+   const before=protect(s),old=clone(s);
+   ok(!Object.hasOwn(s,field)&&G.DB.mode==='local','Expected clean QA local save');
+   const f=slug=>forms.find(x=>x.slug===slug);
+   const event=(slug,n,shiny=false)=>{const x=f(slug);return {receipt:'regional:native-qa:'+n,baseDex:x.baseDex,formId:x.id,shiny};};
+   const e=event('meowth-alola',1),other=event('meowth-galar',2),variant=event('meowth-alola',3,true);
+   const first=api.persistFixture(e);ok(first.unlocked&&first.changed,'First fixture receipt');
+   const afterFirst=JSON.stringify(s);ok(api.persistFixture(e).replay&&JSON.stringify(s)===afterFirst,'Replay touched native save');
+   const second=api.persistFixture(other),third=api.persistFixture(variant);ok(second.unlocked&&third.unlocked,'Separate form or Shiny lost');
+   const failEvent=event('rattata-alola',4),beforeFailure=JSON.stringify(s),commit=G.DB.commit;
+   try{
+    G.DB.commit=()=>false;let failed=false;try{api.persistFixture(failEvent)}catch(_){failed=true}
+    ok(failed&&JSON.stringify(s)===beforeFailure,'Failed save left ownership receipt');
+   }finally{G.DB.commit=commit;}
+   const owned=api.owned(s[field]);ok(owned.length===2&&owned.some(x=>x.formId===e.formId&&x.normal&&x.shiny),'Wrong form grouping');
+   ok(protect(s)===before,'Protected national ownership/progression changed');
+   const a=clone(old),b=clone(old);
+   a.updated=1;b.updated=2;
+   a[field]=api.grant(undefined,e).ledger;b[field]=api.grant(undefined,other).ledger;
+   const merged=G.DB.merge(a,b);
+   ok(api.owned(merged[field]).length===2,'Native merge lost one form');
+   const legacy=clone(old);legacy.updated=3;
+   ok(api.owned(G.DB.merge(a,legacy)[field]).length===1,'Newer legacy snapshot lost form receipt');
+   const conflict=clone(b);conflict[field]=api.grant(undefined,{...other,receipt:e.receipt}).ledger;
+   let refused=false;try{G.DB.merge(a,conflict)}catch(err){refused=/conflicting capture receipt/.test(err.message);}
+   ok(refused,'Native merge did not reject conflicting receipt');
+   return {field,owned,receipts:s[field].entries.length,protected:before,replay:true,rollback:true,nativeMerge:true,legacyMerge:true,conflict:true};
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRegionalOwnershipQA,null,{timeout:45000});
+  const after=await page.evaluate(()=>{const a=G.PKMSVVRegionalOwnershipQA,s=G.DB.save;return {owned:a.owned(s[a.FIELD]),receipts:s[a.FIELD]?.entries.length};});
+  assert.deepEqual(after.owned,report.owned);assert.equal(after.receipts,3);assert.deepEqual(errors,[]);
+  const {protected:discard,...summary}=report;summary.reload=true;summary.protectedUnchanged=true;
+  fs.writeFileSync(path.join(out,'regional-ownership-qa-report.json'),JSON.stringify(summary,null,2));
+  console.log('REGIONAL_OWNERSHIP_NATIVE_QA_PASS='+JSON.stringify(summary));
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

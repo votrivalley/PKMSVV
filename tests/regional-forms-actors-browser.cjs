@@ -39,11 +39,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const identity={baseDex:f.baseDex,formId:f.id,shiny},p=api.createPlayer(identity);
      const e=api.createEnemy(identity,{hp:10000,spd:0,dmg:1,xp:0,behavior:'chase'},spot.x+24,spot.y,{hp:1,spd:1,dmg:1});
      for(const actor of [p,e]){
-      ok(actor.dex===f.id&&actor.anim.dex===f.id&&actor.shiny===shiny&&JSON.stringify(actor.regionalIdentity)===JSON.stringify(identity),'Native identity '+f.id);
+      ok(actor.dex===f.id&&actor.anim.dex===f.id&&actor.shiny===shiny&&actor.anim.shiny===shiny&&JSON.stringify(actor.regionalIdentity)===JSON.stringify(identity),'Native identity '+f.id+'/'+shiny);
       ok(actor.mon!==f.mon&&JSON.stringify(actor.mon)===JSON.stringify(f.mon),'Native form stats '+f.id);
       ok(Number.isFinite(actor.maxHp)&&actor.maxHp>0&&Number.isFinite(actor.r)&&actor.r>0,'Native geometry '+f.id);
      }
      ok(JSON.stringify(e.types)===JSON.stringify(f.mon.types)&&e.atkType===f.mon.types[0]&&e.cat===G.Stats.sideOf(f.mon),'Enemy form type '+f.id);
+     ok(e.def.dex===f.id&&e.r===G.Sprites.bodyRadius(f.id,e.scale)&&e.bodyH===G.Sprites.bodyHeight(f.id,e.scale)&&e.flying===G.Sprites.hovers(f.id),'Enemy form geometry '+f.id);
+     ok(e.maxHp===10000*(shiny?2:1),'Native shiny HP applied exactly once '+f.id+'/'+shiny);
      ok(p.baseAtk===f.mon.atk&&p.baseSpd===f.mon.spd,'Player form stat '+f.id);
      p.x=spot.x;p.y=spot.y;p.aim=0;p.critChance=0;p.invuln=0;
      const hitType='fire',expected=Math.max(1,8*G.Stats.taken(f.mon,'special')*G.Types.mult(hitType,f.mon.types)*G.Weather.mult(hitType)*(1-p.reduction));

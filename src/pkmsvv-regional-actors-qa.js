@@ -32,8 +32,8 @@
    return {...f.mon,types:f.mon.types.slice()};
   }
   function tag(actor,f,shiny){
-   if(actor.dex!==f.id||actor.anim?.dex!==f.id||actor.shiny!==shiny)
-    throw Error('Regional native actor identity mismatch');
+   if(actor.dex!==f.id||actor.anim?.dex!==f.id||actor.shiny!==shiny||actor.anim?.shiny!==shiny)
+    throw Error('Regional native actor identity mismatch '+JSON.stringify({form:f.id,expectedShiny:shiny,dex:actor.dex,animDex:actor.anim?.dex,shiny:actor.shiny,animShiny:actor.anim?.shiny}));
    Object.defineProperty(actor,'regionalIdentity',{value:Object.freeze({baseDex:f.baseDex,formId:f.id,shiny}),enumerable:true});
    return actor;
   }
@@ -46,13 +46,22 @@
    if(!def||def.dex!==undefined||def.behavior!=='chase'||![def.hp,def.spd,def.dmg,def.xp,x,y,sc?.hp,sc?.spd,sc?.dmg].every(Number.isFinite)||
       def.hp<=0||def.spd<0||def.dmg<=0||def.xp<0||sc.hp<=0||sc.spd<0||sc.dmg<=0)
     throw Error('Invalid isolated regional encounter');
-   // Native constructor normally resolves species through national DEX_BY.
-   // Set the detached enemy's exact form combat data before it enters any manager.
-   // The caller supplies an isolated encounter template; no map spawn or loot rule.
-   const e=new G.Enemy({...def,dex:f.id,name:mon.name},x,y,sc,false);
+   // Native construction uses a legal national species. Rebind ONLY this
+   // detached actor before adding it to a manager: visual key, source mon,
+   // collision geometry, hover flag and native attack/defense data together.
+   // Never register a regional ID as a national species or mutate a live actor.
+   const e=new G.Enemy({...def,dex:f.baseDex},x,y,sc,false);
+   if(e.dex!==f.baseDex||e.dead||e.remote||e.boss||e.shiny)
+    throw Error('Unexpected native normal encounter '+JSON.stringify({base:f.baseDex,dex:e.dex,shiny:e.shiny,boss:e.boss}));
+   const initial={dex:e.dex,animDex:e.anim?.dex,shiny:e.shiny,animShiny:e.anim?.shiny};
+   e.def={...e.def,dex:f.id,name:mon.name};e.dex=f.id;
    e.mon=mon;e.name=mon.name;e.types=mon.types;e.atkType=mon.types[0];e.cat=G.Stats.sideOf(mon);
+   e.anim=new G.Sprites.Animator(f.id,e.scale,false);
+   e.r=G.Sprites.bodyRadius(f.id,e.scale);e.bodyH=G.Sprites.bodyHeight(f.id,e.scale);
+   e.flying=G.Sprites.hovers(f.id);e.shiny=false;
    if(identity.shiny)e.makeShiny();
-   return tag(e,f,identity.shiny);
+   try{return tag(e,f,identity.shiny);}
+   catch(err){throw Error(err.message+' initial='+JSON.stringify(initial));}
   }
   return Object.freeze({resolve:checked,createPlayer,createEnemy});
  }
