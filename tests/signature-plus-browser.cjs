@@ -31,10 +31,17 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    Object.defineProperty(performance,'now',{configurable:true,value:()=>simMs});
    function setOwner(dex){const mon=G.DEX_BY[dex];if(!mon)throw Error('Missing real national Dex '+dex);p.mon=mon;p.dex=dex;}
    function setMove(id,level){const m=G.Moves.instance(id,level);p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={atk:1};return m;}
+   let nativeCardEvents=0;
    function pick(m){
     const cards=G.LevelUp.offer(p,3),card=cards.find(c=>c.type==='evo'&&c.key==='evo:'+m.id);
     if(!card)throw Error('Real gold evolution card missing '+m.id+' '+JSON.stringify(cards.map(c=>c.key)));
+    const before=Number(G.DB.save.stats?.evolutions)||0;
     card.apply(p);if(!m.evolved||!m.pkmsvvSignaturePlus)throw Error('Real card did not evolve '+m.id);
+    if(Number(G.DB.save.stats?.evolutions)!==before+1)throw Error('Native evolution achievement not counted exactly once '+m.id);
+    nativeCardEvents++;
+    // Real stale gold card must not duplicate any rewards or progression.
+    const settled=JSON.stringify(G.DB.save),damage=m.dmg;card.apply(p);
+    if(JSON.stringify(G.DB.save)!==settled||m.dmg!==damage)throw Error('Replayed evolution card minted progression '+m.id);
    }
    try{
     const originalSave=JSON.stringify(G.DB.save),originalProfile=JSON.parse(originalSave),catalog=[];
@@ -124,12 +131,26 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     // No direct save transaction is made by the new progression policy.
     const now=G.DB.save;
     const changedSaveKeys=[...new Set([...Object.keys(originalProfile),...Object.keys(now)])].filter(k=>JSON.stringify(originalProfile[k])!==JSON.stringify(now[k]));
-    return {catalog,coverage,arena,results,saveUnchanged:JSON.stringify(now)===originalSave,changedSaveKeys,
-     protectedSaveChanges:changedSaveKeys.filter(k=>/^(coins|tickets|shinyTickets|owned|shiny|partner|partnerShiny|megaStones|megaForms|megaStoryCleared|arenaPoints|arenaGacha|pkmsvvPowerItems|pkmsvvPowerLoadout|pkmsvvPowerTypes|pkmsvvEggs|eggs|mastery|pkmsvvMastery|pkmsvvTaughtMoves)$/.test(k))};
+    // Real native LevelUp intentionally emits Progress.event('evolve').
+    // Count only genuine newly achieved definitions, not arbitrary ticket
+    // changes. Test fixture receives the native rewards and never bypasses
+    // Progress; replay of the same card is checked above.
+    const achieved=G.AchDefs.LIST.filter(a=>now.ach?.[a.id]&&!originalProfile.ach?.[a.id]);
+    const freshIds=Object.keys(now.ach||{}).filter(id=>!originalProfile.ach?.[id]);
+    if(freshIds.length!==achieved.length||achieved.some(a=>a.value(now)<a.goal))throw Error('Unexpected native achievement');
+    if(Object.keys(originalProfile.ach||{}).some(id=>now.ach?.[id]!==originalProfile.ach[id]))throw Error('Existing achievement changed');
+    const expected={coins:0,t1:0,t10:0};
+    for(const a of achieved)for(const k of Object.keys(expected))expected[k]+=Number(a.reward?.[k])||0;
+    const actual={coins:(Number(now.coins)||0)-(Number(originalProfile.coins)||0),t1:(Number(now.tickets?.t1)||0)-(Number(originalProfile.tickets?.t1)||0),t10:(Number(now.tickets?.t10)||0)-(Number(originalProfile.tickets?.t10)||0)};
+    const rewardCheck={nativeCardEvents,achievements:achieved.map(a=>({id:a.id,reward:a.reward})),expected,actual,evolutions:(Number(now.stats?.evolutions)||0)-(Number(originalProfile.stats?.evolutions)||0)};
+    return {catalog,coverage,arena,results,saveUnchanged:JSON.stringify(now)===originalSave,changedSaveKeys,rewardCheck,
+     protectedSaveChanges:changedSaveKeys.filter(k=>/^(shinyTickets|owned|shiny|partner|partnerShiny|megaStones|megaForms|megaStoryCleared|arenaPoints|arenaGacha|pkmsvvPowerItems|pkmsvvPowerLoadout|pkmsvvPowerTypes|pkmsvvEggs|eggs|mastery|pkmsvvMastery|pkmsvvTaughtMoves)$/.test(k))};
    }finally{Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   });
   fs.writeFileSync(path.join(out,'signature-plus-dps.json'),JSON.stringify(report,null,2));
-  console.log('SIGNATURE_SAVE_DIFF='+JSON.stringify({keys:report.changedSaveKeys,protected:report.protectedSaveChanges}));
+  console.log('SIGNATURE_SAVE_DIFF='+JSON.stringify({keys:report.changedSaveKeys,protected:report.protectedSaveChanges,rewards:report.rewardCheck}));
+  assert.deepEqual(report.rewardCheck.actual,report.rewardCheck.expected,'Currency delta must equal exactly native newly unlocked achievement rewards');
+  assert.equal(report.rewardCheck.evolutions,report.rewardCheck.nativeCardEvents);
   assert.deepEqual(report.protectedSaveChanges,[],'Signature QA changed protected save fields');
   assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
   assert.equal(report.coverage.owners,27);

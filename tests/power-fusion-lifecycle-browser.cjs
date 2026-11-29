@@ -51,7 +51,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       p.aim=0;p.moveAngle=0;p._megaEnergy=100;
       for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
       G.Game.st.time=10;
-      const a=G.Moves.instance('ember',G.Moves.BY_ID.ember.maxLvl),b=G.Moves.instance('gust',G.Moves.BY_ID.gust.maxLvl);
+      const a=G.Moves.instance('ember',G.Moves.BY_ID.ember.maxLvl),b=G.Moves.instance('air-slash',G.Moves.BY_ID['air-slash'].maxLvl);
+      // Gust is an always-active orbit: its cooldown cannot suppress it.
+      // Use two real cooldown-driven projectiles for the ordered reaction.
       p.moves=[a,b];p.slots=[[a],[b]];p.active=0;p.statsTaken={atk:1};
       const before={atk:p.baseAtk,spd:p.baseSpd,cd:p.cdMul,hp:p.maxHp,anim:p.anim.dex,fire:p.atkFor(a),wind:p.atkFor(b)};
       if(active){
@@ -77,6 +79,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       // Let real native shots of just the chosen skill travel to the same
       // primary. No synthetic damage or direct call to Fusion.afterHit.
       function cast(m,other){
+       const hitsBefore=hits.length;
        m.t=0;other.t=10000;
        p.target=primary;p.aim=Math.atan2(primary.y-p.y,primary.x-p.x);
        G.Camera.follow(p.x,p.y,dt);G.EnemyMgr.rebuildGrid();
@@ -85,8 +88,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
        for(let n=0;n<90;n++){
         G.Game.st.time+=dt;
         G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,G.Game.st.time);G.Combat.updateFields(dt);
-        if(hits.some(x=>x.id===m.id))break;
+        if(hits.slice(hitsBefore).some(x=>x.id===m.id))break;
        }
+       if(!hits.slice(hitsBefore).some(x=>x.id===m.id))throw Error('No fresh native hit '+power+' '+m.id+' '+JSON.stringify(hits));
        G.Projectiles.clear();
       }
       const firstHp=primary.hp;
@@ -104,7 +108,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       const base=sample(false),active=sample(true);
       // Cleanup on run exit is real Game.toUI; both power controllers and
       // Fusion own the registered wrappers.
-      clear();G.Game.toUI();
+      G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
+      if(!p._pkmsvvFusionUsed)throw Error('Expected real Fusion before exit');
+      G.Game.toUI();
       return {power,base,active,exit:{state:G.Game.state,mega:!!p._megaActive,special:!!p._pkmsvvSpecialPowerActive,fusion:!!p._pkmsvvFusionUsed}};
      }finally{fusion.afterHit=oldHit;Math.random=oldRandom;G.Game.st.time=oldTime;}
     },power);
@@ -115,7 +121,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      assert.ok(r.first.targets<=5);
      assert.ok(Math.abs(r.first.secondary-r.first.input*.45)<=Math.max(2,r.first.input*.045),'Fusion must use resolved native hit once');
      assert.equal(r.firstCount,1);assert.equal(r.immediateCount,1,'Reaction cooldown must not refresh during power');
-     assert.equal(r.sameMoves,true);assert.equal(r.slots,2);assert.deepEqual(r.moves,['ember','gust']);
+     assert.equal(r.sameMoves,true);assert.equal(r.slots,2);assert.deepEqual(r.moves,['ember','air-slash']);
      for(const k of ['atk','spd','cd','hp','anim'])assert.ok(Math.abs(r.after[k]-r.before[k])<1e-7,'Power cleanup '+power+' '+k);
      assert.equal(r.after.active,false);
     }
