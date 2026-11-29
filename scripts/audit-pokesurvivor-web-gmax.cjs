@@ -2,7 +2,7 @@
 // Read-only audit of public release metadata. No account, source execution,
 // protected endpoint, game bundle import or third-party asset redistribution.
 const fs=require('node:fs'),crypto=require('node:crypto');
-const {inspectAst,pngSize,assetTasks,ACTIONS}=require('./inspect-web-gmax-ast.cjs');
+const {inspectAst,pngSize,assetTasks,ACTIONS,publicPaths}=require('./inspect-web-gmax-ast.cjs');
 const ORIGIN='https://pokesurvivor.com';
 const MAX=25*1024*1024;
 const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -77,6 +77,12 @@ async function main(){
   const acorn=require('acorn');
   const ast=acorn.parse(b.body,{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
   report.structure=inspectAst(ast);
+  // Public Pokédex HTML can corroborate actual filenames even when the
+  // current client bundle obfuscates all string literals.
+  try{
+   const dex=await read(ORIGIN+'/en/pokedex/');
+   report.structure.publicPathEvidence=publicPaths(dex.body);
+  }catch(e){report.structure.publicPathError=String(e);}
   const tasks=assetTasks(report.structure);
   report.assetChecks=await verifyAssets(tasks);
   report.coverage=report.structure.mapping.map(m=>{
@@ -94,7 +100,10 @@ async function main(){
  fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)+'\n');
  console.log('POKESURVIVOR_PUBLIC_WEB_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,metadata:report.structure?.metadata,
   members:report.structure?.gmaxMemberNames,labels:report.structure?.gmaxLabels,patterns:report.structure?.pathPatterns,
-  tables:report.structure?.candidateTables?.map(c=>({label:c.label,overlap:c.overlap,linked:c.linked,distinctIds:c.distinctIds})),
+  tables:report.structure?.candidateTables?.map(c=>({label:c.label,overlap:c.overlap,linked:c.linked,distinctIds:c.distinctIds,
+    samples:c.label==='GMAX'?c.rows.filter(r=>[3,6,25,892].includes(r.dex)):undefined})),
+  offsetCoverage:report.structure?.offsetCoverage,definitions:report.structure?.definitions,
+  publicPathEvidence:report.structure?.publicPathEvidence,mappingMethod:report.structure?.mappingMethod,
   mapping:report.structure?.mapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),coverage:report.coverage,
   assetChecks:report.assetChecks?.length,sourceReady:report.sourceReady,structuralAssetsReady:report.structuralAssetsReady,assetReady:report.assetReady,error:report.error}));
 }

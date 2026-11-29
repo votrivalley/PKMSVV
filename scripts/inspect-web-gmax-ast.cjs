@@ -68,9 +68,34 @@ function spriteMeta(m){
 }
 function inspectAst(ast){
  let meta=new Map(),metaTable=null;
- const tables=[],named=[],pathPatterns=new Set(),gmaxNames=new Set();
+ const tables=[],named=[],pathPatterns=new Set(),gmaxNames=new Set(),functions=new Map(),hooks=[];
+ function shape(n){
+  if(!n)return null;
+  const nums=new Set(),fields=new Set(),calls=new Set(),types=new Set(),strings=new Set();
+  walk(n,(x,p)=>{
+   types.add(x.type);
+   if(x.type==='Literal'&&numeric(x.value))nums.add(x.value);
+   if(x.type==='BinaryExpression'){const v=value(x);if(numeric(v))nums.add(v);}
+   if(x.type==='Property')fields.add(x.computed?'[computed]':name(x.key));
+   if(x.type==='CallExpression')calls.add(name(x.callee));
+   if(x.type==='MemberExpression'&&!x.computed)fields.add(name(x.property));
+   if(x.type==='Literal'&&typeof x.value==='string'&&x.value.length<=60)strings.add(x.value);
+  });
+  return {type:n.type,types:[...types].slice(0,24),nums:[...nums].filter(n=>Math.abs(n)<=10000000).slice(0,50),fields:[...fields].filter(Boolean).slice(0,30),calls:[...calls].filter(Boolean).slice(0,20),strings:[...strings].slice(0,20)};
+ }
+ function rememberFunction(key,n){
+  if(!key)return;const list=functions.get(key)||[];list.push(n);functions.set(key,list);
+ }
+ function functionLike(n){return ['FunctionExpression','ArrowFunctionExpression','FunctionDeclaration'].includes(n?.type);}
+
  walk(ast,(n,p)=>{
   const label=owner(n,p);
+  if(functionLike(n))rememberFunction(label||name(n.id),n);
+  if((n.type==='AssignmentExpression'&&isGmax(name(n.left)))||
+     (n.type==='Property'&&isGmax(name(n.key)))){
+   const key=n.type==='Property'?name(n.key):name(n.left),target=n.type==='Property'?n.value:n.right;
+   if(key!=='GMAX'&&hooks.length<40)hooks.push({key,target});
+  }
   if(n.type==='Literal'&&typeof n.value==='string'){
    if(n.value.length<100&&isGmax(n.value))gmaxNames.add(n.value);
    if(n.value.includes('assets/pokemon/')&&n.value.length<160)pathPatterns.add(n.value);
@@ -98,7 +123,7 @@ function inspectAst(ast){
   const rows=[];
   for(const x of props){
    const dex=Number(x.computed?value(x.key):name(x.key));if(!KNOWN.has(dex))continue;
-   const v=value(x.value);rows.push({dex,v});
+   const v=value(x.value);rows.push({dex,v,node:x.value});
   }
   tables.push({label,overlap,rows});
  });
@@ -119,7 +144,13 @@ function inspectAst(ast){
   return obj;
  }
  for(const t of tables){
-  const rows=t.rows.map(r=>({dex:r.dex,spriteIds:[...refs(r.v)],...describe(r.v)}));
+  const rows=t.rows.map(r=>{
+   const ids=refs(r.v),raw=isGmax(t.label)?shape(r.node):null;
+   // An explicit named table can use computed property keys obscured by
+   // the bundler. Inspect numeric constants in its value as well.
+   if(raw)for(const n of raw.nums)if(n>1025&&meta.has(n))ids.add(n);
+   return {dex:r.dex,spriteIds:[...ids],...describe(r.v),...(raw?{raw}:{} )};
+  });
   const linked=rows.filter(r=>r.spriteIds.length===1).length;
   const distinct=new Set(rows.flatMap(r=>r.spriteIds));
   if(linked>=4||isGmax(t.label)||t.overlap>=28){
@@ -135,9 +166,40 @@ function inspectAst(ast){
  const pool=explicit.length?explicit:full;
  const maps=new Map(pool.map(c=>[JSON.stringify(c.rows.map(r=>[r.dex,r.spriteIds[0]]).sort((a,b)=>a[0]-b[0])),c]));
  const selected=maps.size===1?[...maps.values()][0]:null;
- const mapping=selected?selected.rows.map(r=>({dex:r.dex,spriteId:r.spriteIds[0],metadata:meta.get(r.spriteIds[0]),description:{kind:r.kind,labels:r.labels,fields:r.fields}})):[];
+ let mapping=selected?selected.rows.map(r=>({dex:r.dex,spriteId:r.spriteIds[0],metadata:meta.get(r.spriteIds[0]),description:{kind:r.kind,labels:r.labels,fields:r.fields}})):[];
+ // Distinct real G-Max sprite IDs may be expressed as dex + a constant
+ // in gmaxOf/gmaxFor instead of repeated in the 32-owner data table.
+ const offsetCoverage=[];
+ for(const id of meta.keys()){
+  const offset=id-Math.min(...KNOWN);if(offset<=1025)continue;
+  const match=[...KNOWN].filter(d=>meta.has(d+offset)).length;
+  if(match>=24)offsetCoverage.push({offset,match});
+ }
+ offsetCoverage.sort((a,b)=>b.match-a.match||a.offset-b.offset);
+ const definitions=hooks.map(h=>{
+  const defs=functionLike(h.target)?[h.target]:h.target?.type==='Identifier'?functions.get(h.target.name)||[]:[];
+  const f=defs.length===1?defs[0]:h.target,offsets=new Set();
+  const params=new Set((f?.params||[]).map(name).filter(Boolean));
+  if(functionLike(f)&&/^gmax(?:of|for)$/i.test(h.key))walk(f.body,x=>{
+   if(x.type!=='BinaryExpression'||x.operator!=='+')return;
+   const l=value(x.left),r=value(x.right);
+   if(integer(l)&&l>1025&&params.has(name(x.right)))offsets.add(l);
+   if(integer(r)&&r>1025&&params.has(name(x.left)))offsets.add(r);
+  });
+  return {key:h.key,target:shape(h.target),definition:shape(f),verifiedOffsets:[...offsets]};
+ });
+ const exactOwnerTable=candidates.find(c=>c.label==='GMAX'&&c.overlap===KNOWN.size&&c.rows.length===KNOWN.size);
+ const correlated=offsetCoverage.filter(x=>x.match===KNOWN.size&&definitions.some(h=>h.verifiedOffsets.includes(x.offset)));
+ let mappingMethod=selected?'literal exact owner table':null;
+ if(!mapping.length&&exactOwnerTable&&correlated.length===1){
+  const offset=correlated[0].offset;
+  mapping=exactOwnerTable.rows.map(r=>({dex:r.dex,spriteId:r.dex+offset,metadata:meta.get(r.dex+offset),description:{kind:r.kind,labels:r.labels,fields:r.fields}}));
+  mappingMethod='exact owner table + explicit gmaxOf/For arithmetic + real metadata';
+ }
+ // Diagnostic only: a complete offset without a confirmed code relationship
+ // remains a candidate. It cannot authorize asset probes.
  return {metadata:metaTable,gmaxMemberNames:[...new Set(named)].slice(0,80),gmaxLabels:[...gmaxNames].slice(0,80),pathPatterns:[...pathPatterns].slice(0,20),
-  candidateTables:candidates.slice(0,12),mapping,uniqueFullMapping:!!selected,
+  candidateTables:candidates.slice(0,12),offsetCoverage:offsetCoverage.slice(0,30),definitions,mappingMethod,mapping,uniqueFullMapping:mapping.length===KNOWN.size,
   note:'Static exact-owner candidate only; geometry, visual identity, attribution and separate permission must be checked.'};
 }
 function pngSize(b){
@@ -148,7 +210,8 @@ function assetTasks(report){
  // Require observed assets/pokemon/<id>/<optional s/>...png template,
  // not guessed sprite IDs or unrelated directory scans.
  const supported=report.pathPatterns.some(x=>/assets\/pokemon\/\$.*\.png/.test(x))||
-  report.pathPatterns.some(x=>x==='assets/pokemon/')&&report.pathPatterns.some(x=>x.endsWith('.png'));
+  report.pathPatterns.some(x=>x==='assets/pokemon/')&&report.pathPatterns.some(x=>x.endsWith('.png'))||
+  report.publicPathEvidence?.normalExamples?.length>=3;
  if(!report.uniqueFullMapping||!supported)return [];
  const tasks=[];
  for(const m of report.mapping)for(const shiny of [false,true]){
@@ -162,4 +225,16 @@ function assetTasks(report){
  }
  return tasks;
 }
-module.exports={KNOWN,ACTIONS,inspectAst,geometry,pngSize,assetTasks};
+function publicPaths(html){
+ const normal=new Set(),shiny=new Set();
+ for(const m of html.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/gi)){
+  try{
+   const u=new URL(m[1],'https://pokesurvivor.com/en/pokedex/');
+   if(u.origin!=='https://pokesurvivor.com')continue;
+   if(/^\/assets\/pokemon\/\d+\/s\/[A-Za-z]+\.png$/.test(u.pathname))shiny.add(u.pathname);
+   else if(/^\/assets\/pokemon\/\d+\/[A-Za-z]+\.png$/.test(u.pathname))normal.add(u.pathname);
+  }catch(_){}
+ }
+ return {normalExamples:[...normal].slice(0,8),shinyExamples:[...shiny].slice(0,8)};
+}
+module.exports={KNOWN,ACTIONS,inspectAst,geometry,pngSize,assetTasks,publicPaths};

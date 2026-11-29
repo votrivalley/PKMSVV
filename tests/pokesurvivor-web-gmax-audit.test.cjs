@@ -39,3 +39,23 @@ test('missing template refuses guessed sprite paths and PNG validation rejects j
  const b=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(b);b.write('IHDR',12);b.writeUInt32BE(48,16);b.writeUInt32BE(256,20);
  assert.deepEqual(pngSize(b),{width:48,height:256});
 });
+
+test('exact named owner table plus explicit native arithmetic and real metadata resolves obfuscated dynamic values',()=>{
+ const dex=[...KNOWN],g={w:24,h:32,n:2,r:8,d:[5,5],ax:12,ay:24};
+ const m=Object.fromEntries(dex.map(d=>[d+600000,{a:{Idle:g},sh:0}]));
+ const table='{'+dex.map(d=>d+':decode(7)').join(',')+'}';
+ const body='G.SPRITE_META='+JSON.stringify(m)+';G.GMAX='+table+';G.gmaxOf=function(d){return G.GMAX[d]?600000+d:null;};';
+ const r=inspectAst(parse(body));
+ assert.equal(r.mapping.length,32);assert.equal(r.mapping.find(x=>x.dex===25).spriteId,600025);
+ assert(r.mappingMethod.includes('arithmetic'));
+ const no=inspectAst(parse(body.replace('600000+d','d')));
+ assert.equal(no.uniqueFullMapping,false);assert.equal(no.offsetCoverage[0].match,32);
+ assert.deepEqual(assetTasks(no),[]);
+});
+test('public Pokédex image examples can establish path convention, never off origin',()=>{
+ const {publicPaths}=require('../scripts/inspect-web-gmax-ast.cjs');
+ const p=publicPaths('<img src="/assets/pokemon/1/Idle.png"><img src="/assets/pokemon/2/Idle.png"><img src="/assets/pokemon/3/Idle.png"><img src="https://other.invalid/assets/pokemon/4/Idle.png">');
+ assert.equal(p.normalExamples.length,3);
+ const r=inspectAst(parse(fixture()));r.pathPatterns=[];r.publicPathEvidence=p;
+ assert.equal(assetTasks(r).length,448);
+});
