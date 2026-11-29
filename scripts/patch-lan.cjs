@@ -21,12 +21,8 @@ once('js/game.js',
     const interval=1000/(state==='ui'?30:60);
     if(ts-lanFrameAt<interval-0.5)return;
     lanFrameAt=ts-((ts-lanFrameAt)%interval);
-    if(document.hidden&&state==='ui'){last=ts;return;}`);
-// Freeze simulation, controller input and native per-frame sends while a
-// replacement is negotiated/replayed; reset last timestamp in native frame.
-if(process.env.PKMSVV_BIG_UPDATE_QA==='1')
- once('js/game.js','    G.Pad.poll(real);\n    handleKeys();',
-  '    if(G.LanBus?.resumeFrozen){G.Input.endFrame();return;}\n    G.Pad.poll(real);\n    handleKeys();');
+    if(document.hidden&&state==='ui'){last=ts;return;}${process.env.PKMSVV_BIG_UPDATE_QA==='1'?
+     '\n    if(G.LanBus?.resumeFrozen){last=ts;G.Input.endFrame();return;}':''}`);
 write('js/net/social.js',readLan('social-lan.js'));
 write('js/net/net.js',readLan('net-lan.js'));
 write('js/net/lan-ai.js',readLan('lan-ai.js'));

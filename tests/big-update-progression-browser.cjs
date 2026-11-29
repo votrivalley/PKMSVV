@@ -15,9 +15,19 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   const inventory=await page.evaluate(()=>{
    const dex=new Set((G.DEX||[]).map(x=>Number(x.dex))),species=Array.from({length:1025},(_,i)=>i+1);
    const playable=species.filter(d=>dex.has(d)&&G.SPRITE_META?.[d]?.a?.Idle&&G.SPRITE_META?.[d]?.a?.Walk);
-   return {species:species.length,defined:species.filter(d=>dex.has(d)).length,playable:playable.length,missing:species.filter(d=>!playable.includes(d)),extraDex:[...dex].filter(d=>d>1025),moveIds:Object.keys(G.Moves?.BY_ID||{}).sort(),spriteMetadataCount:Object.keys(G.SPRITE_META||{}).length};
+   const missingDefinitions=species.filter(d=>!dex.has(d));
+   const missingAnimations=species.filter(d=>dex.has(d)&&!playable.includes(d)).map(d=>({dex:d,idle:!!G.SPRITE_META?.[d]?.a?.Idle,walk:!!G.SPRITE_META?.[d]?.a?.Walk}));
+   const extraDex=[...dex].filter(d=>d>1025).sort((a,b)=>a-b);
+   return {species:species.length,defined:species.filter(d=>dex.has(d)).length,playable:playable.length,missing:species.filter(d=>!playable.includes(d)),missingDefinitions,missingAnimations,extraDex,
+    extraPlayable:extraDex.filter(d=>G.SPRITE_META?.[d]?.a?.Idle&&G.SPRITE_META?.[d]?.a?.Walk),
+    // Numeric extra IDs are not proof of the original site's variant identity.
+    variantMappingVerified:false,moveIds:Object.keys(G.Moves?.BY_ID||{}).sort(),spriteMetadataCount:Object.keys(G.SPRITE_META||{}).length};
   });
+  assert.equal(inventory.missingDefinitions.length+inventory.missingAnimations.length,inventory.missing.length);
+  assert.equal(inventory.defined+inventory.missingDefinitions.length,1025);
+  assert.equal(inventory.playable+inventory.missing.length,1025);
   fs.writeFileSync(path.join(OUT,'compiled-inventory.json'),JSON.stringify(inventory,null,2));
+  console.log('COMPILED_ROSTER_GAPS='+JSON.stringify({missingDefinitions:inventory.missingDefinitions,missingAnimations:inventory.missingAnimations,extraDex:inventory.extraDex,extraPlayable:inventory.extraPlayable,variantMappingVerified:false}));
   await page.evaluate(()=>{
    const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true});
    s.owned={...s.owned,25:{at:1}};delete s.owned[19];delete s.owned[16];s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,19:true,16:true};s.pkmsvvMastery={};

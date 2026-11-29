@@ -155,3 +155,38 @@ test('cancel and original Host finishing while detached invalidate reservation w
   assert.equal(h.bus.resumeStatus(h.peer),null);
  }
 });
+
+test('stale finish and no-op room lock cannot cancel a live replacement reservation',async()=>{
+ const h=await fixture('coop',true);liveNative(h);h.pc.close();await Promise.resolve();
+ const until=h.bus.repairInfo().until;
+ await assert.rejects(h.bus.request('finish',{matchSerial:0}),/Lượt trận/);
+ await h.bus.request('open',{open:false});
+ assert.equal(h.bus.resumeFrozen,true);assert.equal(h.bus.repairInfo().until,until);
+ assert.equal(h.G.Social.room.members.length,2);
+});
+test('native LAN loop patch freezes without depending on modified input handling',()=>{
+ const upstream=path.join(__dirname,'../vendor/pokesurvivor/js/game.js');
+ if(!fs.existsSync(upstream)){if(process.env.PKMSVV_BIG_UPDATE_QA==='1')assert.fail('Missing pinned vendor');return;}
+ let original=fs.readFileSync(upstream,'utf8').replace(/\r\n/g,'\n');
+ const script=fs.readFileSync(path.join(__dirname,'../scripts/patch-lan.cjs'),'utf8');
+ const a=script.indexOf("once('js/game.js',"),b=script.indexOf("\nwrite('js/net/social.js'",a);
+ assert.ok(a>=0&&b>a);
+ const snippet=script.slice(a,b);
+ for(const enabled of ['0','1']){
+  let composed=original;
+  composed=composed.replace('    G.Pad.poll(real);\n    handleKeys();','    G.Pad.poll(real);\n    G.Input.controllerGuard?.();\n    handleKeys();');
+  vm.runInNewContext(snippet,{process:{env:{PKMSVV_BIG_UPDATE_QA:enabled}},once(p,from,to){
+   assert.equal(p,'js/game.js');assert.equal(composed.split(from).length,2);composed=composed.replace(from,to);
+  }});
+  new vm.Script(composed);
+  assert.equal(composed.includes('if(G.LanBus?.resumeFrozen){last=ts;G.Input.endFrame();return;}'),enabled==='1');
+  const x=composed.indexOf('  let lanFrameAt=0;'),y=composed.indexOf('\n  function frame(ts)',x);
+  assert.ok(x>=0&&y>x);
+  let frameCalls=0,endCalls=0,rafCalls=0;
+  const ctx={state:'playing',last:0,loopErrs:0,errRun:0,document:{hidden:false},G:{LanBus:{resumeFrozen:true},Input:{endFrame(){endCalls++;}}},
+   requestAnimationFrame(){rafCalls++;},frame(){frameCalls++;}};
+  vm.runInNewContext(composed.slice(x,y)+'\nloop(100);G.LanBus.resumeFrozen=false;loop(150);',ctx);
+  assert.equal(rafCalls,2);assert.equal(frameCalls,enabled==='1'?1:2);assert.equal(endCalls,enabled==='1'?1:0);
+  if(enabled==='1')assert.equal(ctx.last,100);
+ }
+});

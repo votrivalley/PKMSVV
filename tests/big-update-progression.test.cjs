@@ -5,7 +5,8 @@ function setup(){
  const s={owned:{25:{at:1}},shiny:{},stats:{runs:0},coins:100,pkmsvvDefeatedDex:{19:true},pkmsvvIncubator:{serial:1,active:'egg-1',eggs:{'egg-1':{dex:16,kills:499,region:0,from:'region-boss'}},hatched:{}}};
  const p={dex:25,kills:101,bosses:1,mon:{atk:1},shiny:false};
  const G={DB:{save:s,guest:false,commit:()=>true},Game:{player:p,state:'playing'},PKMSVVQuickRegion:{active:true,selectedRegion:0,speciesFor:()=>[16,19,25]},DEX_BY:{16:{rarity:1},19:{rarity:1},25:{rarity:1}},SPRITE_META:{16:{a:{Idle:{},Walk:{}}},19:{a:{Idle:{},Walk:{}}},25:{a:{Idle:{},Walk:{}}}},PKMSVVDexDefeats:{unlocked:(x,d)=>d===16||!!x.pkmsvvDefeatedDex[d]},Coop:{active:false}};
- vm.runInNewContext(src,{G,console});return {G,s,p,api:G.PKMSVVBigUpdateQA};
+ const stored=new Map(),localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,String(v))};
+ vm.runInNewContext(src,{G,console,localStorage});return {G,s,p,stored,api:G.PKMSVVBigUpdateQA};
 }
 test('native run snapshot credits starter, only once; no stats, coins or fake defeat flags',()=>{
  const {G,s,p,api}=setup();assert.equal(api.begin(s,p,null),true);p.dex=26;G.PKMSVVQuickRegion.active=false;
@@ -305,4 +306,40 @@ test('Recruitment milestone counts only new successful rolls, keeps overflow and
  const before=JSON.stringify(s);G.DB.commit=()=>false;assert.throws(()=>api.claimPrizes());assert.equal(JSON.stringify(s),before);
  G.DB.commit=()=>true;assert.equal(api.claimPrizes().awarded,1);assert.equal(api.gachaStatus().pending,0);
  assert.equal(s.pkmsvvIncubator.eggs['egg-7'].gachaMilestone,200);assert.throws(()=>api.claimPrizes());
+});
+
+test('Mastery cosmetics equip only earned milestones without save or gameplay changes',()=>{
+ const {G,s,stored,api}=setup();G.Game.state='ui';
+ const before=JSON.stringify(s);assert.throws(()=>api.setMasteryStyle(s,25,{battleAura:true}),/locked|Chưa mở/);
+ assert.throws(()=>api.setMasteryStyle(s,25,{titleTier:5}),/locked|Chưa mở/);assert.equal(stored.size,0);
+ assert.equal(JSON.stringify(s),before);
+ s.pkmsvvMastery={25:750};const full=JSON.stringify(s);
+ const selected=api.setMasteryStyle(s,25,{titleTier:2,gold:false,glow:false,battleAura:true});
+ assert.equal(selected.titleTier,2);assert.equal(selected.battleAura,true);
+ assert.equal(selected.gold,false);assert.equal(selected.glow,false);assert.equal(JSON.stringify(s),full);
+ G.DB.guest=true;assert.throws(()=>api.setMasteryStyle(s,25,{titleTier:1}));G.DB.guest=false;
+ G.Game.state='playing';assert.throws(()=>api.setMasteryStyle(s,25,{titleTier:1}));
+ s.pkmsvvMastery[25]=20;const lower=api.masteryStyle(s,25);
+ assert.equal(lower.titleTier,1);assert.equal(lower.battleAura,false);assert.equal(lower.gold,false);
+ assert.equal(api.masteryStyle(s,26).tier,0);assert.equal(api.masteryStyle(s,26).battleAura,false);
+});
+test('Mastery battle aura is visual only, preserves native draw and excludes evolution/PvP',()=>{
+ const {G,s,p,api}=setup();s.pkmsvvMastery={25:750};G.Game.state='ui';
+ api.setMasteryStyle(s,25,{battleAura:true});
+ let draw=0,rings=0,saved=0,restored=0;
+ Object.assign(p,{x:1,y:2,r:12,draw(){draw++;return 'native';}});
+ G.Game.state='playing';assert.equal(api.begin(s,p,null),true);
+ const ctx={save(){saved++;},restore(){restored++;},setLineDash(){},beginPath(){},ellipse(){rings++;},stroke(){},moveTo(){},lineTo(){},closePath(){},fill(){}};
+ const snapshot=JSON.stringify(p);assert.equal(p.draw(ctx),'native');
+ assert.equal(draw,1);assert.equal(rings,1);assert.equal(saved,restored);assert.equal(JSON.stringify(p),snapshot);
+ p.dex=26;p.draw(ctx);assert.equal(rings,1);
+ p.dex=25;G.Coop.active=true;p.draw(ctx);assert.equal(rings,1);
+ G.Coop.active=false;p.dead=true;p.draw(ctx);assert.equal(rings,1);assert.equal(draw,4);
+});
+test('Mastery portrait can restore original styles when switching unlocked cosmetics',()=>{
+ const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvMastery={25:750};
+ const title={hidden:true,textContent:''},portrait={style:{borderColor:'blue',filter:'none'},dataset:{},closest:()=>({querySelector:()=>title})};
+ api.applyMasteryPortrait(portrait,25);assert.equal(portrait.style.borderColor,'#e9bf54');assert.match(portrait.style.filter,/drop-shadow/);assert.equal(title.hidden,false);
+ api.setMasteryStyle(s,25,{titleTier:0,gold:false,glow:false});api.applyMasteryPortrait(portrait,25);
+ assert.equal(portrait.style.borderColor,'blue');assert.equal(portrait.style.filter,'none');assert.equal(title.hidden,true);
 });

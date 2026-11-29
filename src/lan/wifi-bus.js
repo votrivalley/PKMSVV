@@ -304,7 +304,11 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     return true;
    }
    if(!host)throw Error('Chỉ Host được thực hiện thao tác này');
-   if(action==='open'||action==='finish')for(const q of [...links.values()])if(q.repair)departed(q.id);
+   // A stale/invalid finish or a no-op lock request must not cancel the
+   // current repair reservation. Only a valid transition may invalidate it.
+   if(action==='finish'&&Number.isSafeInteger(data.matchSerial)&&data.matchSerial===room.matchSerial||
+      action==='open'&&room.open!==!!data.open)
+    for(const q of [...links.values()])if(q.repair)departed(q.id);
    if(action==='open'){
     if(room.open&&data.open===false){
      room.matchSerial=(room.matchSerial||0)+1;room.finishedSerial=0;

@@ -319,7 +319,8 @@
   if(!s||s!==save()||G.DB?.guest||!p||p.remote||p.lanBot||coop||competitive()||
      region?.active!==true||!Number.isInteger(idx)||idx<0||idx>9||!dex||!s.owned?.[dex])return false;
   let egg=[];try{egg=activeIds(incubator(s));}catch(_){}
-  runs.set(p,{profile:s,dex,region:idx,egg,badge:false,riftType:null,settled:false});return true;
+  runs.set(p,{profile:s,dex,region:idx,egg,badge:false,riftType:null,settled:false});
+  attachMasteryAura(s,p,dex);return true;
  }
  function markBadge(p,boss,region){
   const r=p&&runs.get(p);
@@ -622,18 +623,74 @@
    return {id,dex,shiny};
   });
  }
+ // Cosmetic preferences stay on this device, not in the progression save.
+ // Every display/start revalidates the real owned species and earned tier.
+ const STYLE_KEY='pkmsvv.mastery.style.v1.',portraitDefaults=new WeakMap(),auraActors=new WeakSet();
+ function masteryStyle(s,dex){
+  const id=dexId(dex),m=summary(s,id),owned=!!(id&&s?.owned?.[id]);
+  if(!owned)return {titleTier:0,title:L(...TITLES[0]),gold:false,glow:false,battleAura:false,tier:0};
+  let raw=null;
+  try{raw=JSON.parse(root.localStorage?.getItem(STYLE_KEY+id)||'null');}catch(_){}
+  const titleTier=Number.isInteger(raw?.titleTier)&&raw.titleTier>=0&&raw.titleTier<=m.tier?raw.titleTier:m.tier;
+  return {titleTier,title:L(...TITLES[titleTier]),gold:m.gold&&raw?.gold!==false,
+   glow:m.aura&&raw?.glow!==false,battleAura:m.aura&&raw?.battleAura===true,tier:m.tier};
+ }
+ function setMasteryStyle(s,dex,change){
+  const id=dexId(dex),now=masteryStyle(s,id);
+  if(!id||!s?.owned?.[id]||s!==save()||G.DB?.guest||!menuOnly()||!isObj(change))throw Error(L('Chỉ đổi trang trí ngoài trận.','Customize outside a run.'));
+  const next={titleTier:now.titleTier,gold:now.gold,glow:now.glow,battleAura:now.battleAura,...change};
+  if(!Number.isInteger(next.titleTier)||next.titleTier<0||next.titleTier>now.tier||
+     ['gold','glow','battleAura'].some(k=>typeof next[k]!=='boolean')||
+     (next.gold&&now.tier<4)||((next.glow||next.battleAura)&&now.tier<5))throw Error(L('Chưa mở khóa mốc Tinh thông này.','This mastery milestone is locked.'));
+  if(!root.localStorage?.setItem)throw Error(L('Không lưu được tùy chọn trên thiết bị này.','Device preferences unavailable.'));
+  const value={titleTier:next.titleTier,gold:next.gold,glow:next.glow,battleAura:next.battleAura};
+  root.localStorage.setItem(STYLE_KEY+id,JSON.stringify(value));
+  return masteryStyle(s,id);
+ }
+ function drawMasteryAura(ctx,p){
+  if(!ctx||!p||p.dead||p.remote||p.lanBot||p!==G.Game?.player||competitive()||
+     !['playing','held','choice','levelup','paused','pause'].includes(G.Game?.state)||
+     !Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.r)||p.r<=0)return false;
+  const r=Math.min(52,Math.max(8,p.r))*1.75;
+  ctx.save();
+  try{
+   // A quiet broken gold ring, distinct from solid combat buff indicators.
+   ctx.globalAlpha=.7;ctx.strokeStyle='#e9bf54';ctx.lineWidth=1.5;
+   ctx.setLineDash([3,5]);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.42,0,0,Math.PI*2);ctx.stroke();
+   ctx.setLineDash([]);ctx.fillStyle='#ffe4a0';
+   for(const side of [-1,1]){
+    const x=p.x+side*r,y=p.y;
+    ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+3,y);ctx.lineTo(x,y+3);ctx.lineTo(x-3,y);ctx.closePath();ctx.fill();
+   }
+  }finally{ctx.restore();}
+  return true;
+ }
+ function attachMasteryAura(s,p,dex){
+  if(!masteryStyle(s,dex).battleAura||typeof p.draw!=='function'||auraActors.has(p))return false;
+  const original=p.draw;auraActors.add(p);
+  p.draw=function(ctx,...args){
+   // Evolution changes the species; do not inherit another species' cosmetic.
+   if(this===p&&s===save()&&Number(p.dex)===dex&&s.owned?.[dex]&&!G.DB?.guest&&summary(s,dex).aura)drawMasteryAura(ctx,p);
+   return original.call(this,ctx,...args);
+  };return true;
+ }
  function applyMasteryPortrait(portrait,dex){
-  if(!portrait||!save()?.owned?.[dex])return;
-  const m=summary(save(),dex);
+  if(!portrait)return;
+  const m=masteryStyle(save(),dex);
+  if(!portraitDefaults.has(portrait))portraitDefaults.set(portrait,{borderColor:portrait.style.borderColor,filter:portrait.style.filter});
+  const base=portraitDefaults.get(portrait);
   portrait.dataset.masteryTier=String(m.tier);
-  if(m.gold){portrait.style.borderColor='#e9bf54';}
-  if(m.aura)portrait.style.filter='drop-shadow(0 6px 4px #07151ea8) drop-shadow(0 0 8px #e9bf54)';
+  portrait.style.borderColor=m.gold?'#e9bf54':base.borderColor;
+  portrait.style.filter=m.glow?'drop-shadow(0 6px 4px #07151ea8) drop-shadow(0 0 8px #e9bf54)':base.filter;
+  const title=portrait.closest?.('#pkmbx-profile')?.querySelector('#pkmbx-mastery-title');
+  if(title){title.hidden=m.titleTier===0;title.textContent=' · ✦ '+m.title;}
  }
  function renderMastery(host,dex){
   if(!host||!save()?.owned?.[dex])return;
   const m=summary(save(),dex),el=document.createElement('section');el.className='pkmsvv-mastery-qa';el.dataset.masteryTier=String(m.tier);
   el.style.cssText='margin:9px 0;padding:12px;border:1px solid #a89661;border-radius:9px;background:#1e3445;color:#f8e8ac;overflow-wrap:anywhere';
-  const h=document.createElement('h3');h.textContent=L('Tinh thông','Mastery')+' · '+m.title;h.style.cssText='margin:0 0 6px;color:#ffe28b';
+  let style=masteryStyle(save(),dex);
+  const h=document.createElement('h3');h.textContent=L('Tinh thông','Mastery')+' · '+style.title;h.style.cssText='margin:0 0 6px;color:#ffe28b';
   const p=document.createElement('p');p.textContent=m.next===null?m.points+' · MAX':m.points+' / '+m.next;
   const bar=document.createElement('progress');bar.max=m.next??Math.max(1,m.points);bar.value=m.points;bar.style.cssText='width:100%;accent-color:#e9bf54';bar.setAttribute('aria-label',L('Điểm tinh thông','Mastery points'));
   const note=document.createElement('p');note.textContent=L('Tích lũy khi chơi Khám phá hoặc Sống Sót Co-op có kết quả xác nhận. Thường và Shiny dùng chung tiến độ. Không cộng chỉ số.','Earned in Explore or confirmed Survival Co-op. Normal and Shiny share progress. No stat bonus.');
@@ -642,10 +699,39 @@
   for(let tier=1;tier<LEVELS.length;tier++){
    const row=document.createElement('div');row.dataset.masteryReward=String(tier);row.dataset.unlocked=String(m.tier>=tier);
    row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px;border-top:1px solid #647c8b;color:'+(m.tier>=tier?'#ffe28b':'#d9e4ed');
-   const label=document.createElement('span');label.textContent=(m.tier>=tier?'✓ ':'○ ')+L(...TITLES[tier])+(tier===4?' · '+L('Khung vàng','Gold frame'):tier===5?' · '+L('Hào quang chân dung','Portrait glow'):'');
+   const label=document.createElement('span');label.textContent=(m.tier>=tier?'✓ ':'○ ')+L(...TITLES[tier])+(tier===4?' · '+L('Khung vàng','Gold frame'):tier===5?' · '+L('Hào quang chân dung và trong trận','Portrait and battle aura'):'');
    const value=document.createElement('strong');value.textContent=String(LEVELS[tier]);row.append(label,value);rewards.append(row);
   }
-  el.append(h,p,bar,note,rewards);host.append(el);
+  const controls=document.createElement('fieldset');
+  controls.style.cssText='display:grid;gap:10px;margin-top:14px;padding:10px;border:1px solid #647c8b;border-radius:8px;min-width:0';
+  const legend=document.createElement('legend');legend.textContent=L('Trang trí Pokémon','Pokémon cosmetics');controls.append(legend);
+  const titleLabel=document.createElement('label');titleLabel.textContent=L('Danh hiệu đang dùng','Equipped title');
+  titleLabel.style.cssText='display:grid;gap:5px';
+  const select=document.createElement('select');select.className='field';select.dataset.masteryStyle='titleTier';
+  for(let tier=0;tier<LEVELS.length;tier++){
+   const option=document.createElement('option');option.value=String(tier);
+   option.textContent=L(...TITLES[tier])+(tier>m.tier?' · 🔒 '+LEVELS[tier]:'');
+   option.disabled=tier>m.tier;select.append(option);
+  }
+  select.value=String(style.titleTier);select.disabled=!!G.DB?.guest;titleLabel.append(select);controls.append(titleLabel);
+  const toggles=[];
+  function change(key,value){
+   try{style=setMasteryStyle(save(),dex,{[key]:value});}
+   catch(e){G.UI?.toast?.(e.message,3000);}
+   select.value=String(style.titleTier);h.textContent=L('Tinh thông','Mastery')+' · '+style.title;
+   for(const [k,input] of toggles)input.checked=style[k];
+   applyMasteryPortrait(host.closest?.('#pkmbx-profile')?.querySelector('#pkmbx-hero'),dex);
+  }
+  select.onchange=()=>change('titleTier',Number(select.value));
+  for(const [key,tier,vi,en] of [['gold',4,'Khung vàng','Gold frame'],['glow',5,'Hào quang chân dung','Portrait glow'],['battleAura',5,'Hào quang trong Khám phá','Aura in Explore']]){
+   const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;min-height:30px';
+   const input=document.createElement('input');input.type='checkbox';input.dataset.masteryStyle=key;input.checked=style[key];
+   input.disabled=m.tier<tier||!!G.DB?.guest;input.onchange=()=>change(key,input.checked);
+   const label=document.createElement('span');label.textContent=L(vi,en)+(m.tier<tier?' · 🔒 '+LEVELS[tier]:'');
+   row.append(input,label);controls.append(row);toggles.push([key,input]);
+  }
+  const localNote=document.createElement('small');localNote.textContent=L('Tùy chọn lưu trên thiết bị này. Hào quang không ảnh hưởng chiến đấu; chỉ hiện ở Khám phá solo.','Preferences stay on this device. Aura is visual only, visible in solo Explore.');controls.append(localNote);
+  el.append(h,p,bar,note,rewards,controls);host.append(el);
  }
  function renderIncubator(frame,fromLab){
   if(!frame)return;
@@ -700,5 +786,5 @@
    row.append(label,desc,btn);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,SHINY_RATE,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,activateEgg,hatch,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,SHINY_RATE,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);

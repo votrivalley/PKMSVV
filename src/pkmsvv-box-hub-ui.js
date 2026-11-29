@@ -362,7 +362,8 @@
     '<strong>'+clean(display)+'</strong></div>').join('');
   profile.innerHTML='<div class="pkmbx-hub-hero">'+
     '<div class="pkmbx-hero-title"><strong>#'+it.dex+' · '+clean(monName(it.dex))+'</strong>'+
-      '<span>'+L('Pokémon đã sở hữu','Owned Pokémon')+(it.shiny?' ✨ Shiny':'')+'</span></div>'+
+      '<span>'+L('Pokémon đã sở hữu','Owned Pokémon')+(it.shiny?' ✨ Shiny':'')+
+      (G.PKMSVVBigUpdateQA?'<small id="pkmbx-mastery-title" hidden style="color:#ffe28b;font-size:12px"></small>':'')+'</span></div>'+
     '<div class="pkmbx-hero-stage"><canvas id="pkmbx-hero" width="176" height="176"></canvas>'+
       '<div class="pkmbx-type-pills">'+typePills+'</div></div></div>'+
     '<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon form')+'">'+
