@@ -43,14 +43,22 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await page.waitForFunction(()=>!!document.querySelector('#scr-menu .menu-list .mi-ico.pkmsvv-menu-icon-coop'),null,{timeout:8000});
     const icon=await rows.first().evaluate(row=>{
      const icons=[...row.querySelectorAll('.mi-ico.pkmsvv-menu-icon-coop')];
-     return {count:icons.length,background:icons[0]?getComputedStyle(icons[0]).backgroundImage:'',emoji:icons[0]?.textContent?.trim()||''};
+     const node=icons[0],style=node?getComputedStyle(node):null,after=node?getComputedStyle(node,'::after'):null,before=node?getComputedStyle(node,'::before'):null;
+     const layers=[{name:'base',background:style?.backgroundImage,visible:style?.display!=='none'},
+      {name:'after',background:after?.backgroundImage,visible:after?.display!=='none'&&after?.content!=='none'&&after?.content!=='normal'},
+      {name:'before',background:before?.backgroundImage,visible:before?.display!=='none'&&before?.content!=='none'&&before?.content!=='normal'}];
+     return {count:icons.length,layers,emoji:node?.textContent?.trim()||'',size:after?.width,rendering:after?.imageRendering};
     });
-    assert.equal(icon.count,1);assert.match(icon.background,/pkmsvv-menu-icons\.webp/);assert.notEqual(icon.emoji,'🤝');
+    assert.equal(icon.count,1);
+    const atlas=icon.layers.filter(l=>l.visible&&/pkmsvv-menu-icons\.webp/.test(l.background||''));
+    assert.equal(atlas.length,1,'Expected one painted atlas layer: '+JSON.stringify(icon));
+    assert.equal(atlas[0].name,'after','Expected approved enlarged Co-op icon');
+    assert.equal(icon.size,'47.6px');assert.equal(icon.rendering,'pixelated');assert.notEqual(icon.emoji,'🤝');
     await rows.first().click();
     const panel=page.locator('#pkmsvv-unified-coop');await panel.waitFor({state:'visible',timeout:8000});
     for(const role of ['host','join','ai'])assert.equal(await panel.locator('button[data-role="'+role+'"]').count(),1,'Missing '+role);
     assert.ok(await panel.locator('[data-mode]').count()>1,'Unified mode choices missing');
-    result.coop={rows:1,icon:true,modes:await panel.locator('[data-mode]').count(),roles:['host','join','ai']};
+    result.coop={rows:1,icon:true,atlasLayer:atlas[0].name,modes:await panel.locator('[data-mode]').count(),roles:['host','join','ai']};
     await panel.locator('#pkmsvv-coop-close').click();await panel.waitFor({state:'detached',timeout:5000});
     await page.screenshot({path:path.join(output,cfg.id+'.png'),timeout:10000});
     assert.deepEqual(errors,[]);

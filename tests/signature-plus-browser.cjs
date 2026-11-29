@@ -10,6 +10,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   page=await browser.newPage({viewport:{width:1280,height:800}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+  page.on('console',m=>{if(m.text().startsWith('SIGNATURE_OWNER_COVERAGE='))console.log(m.text());});
   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSignaturePlusQA,null,{timeout:40000});
   await page.evaluate(()=>{
@@ -33,14 +34,30 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    try{
     const originalSave=JSON.stringify(G.DB.save),catalog=[];
     for(const [id,owners] of Object.entries(api.OWNERS)){
-     const d=G.Moves.BY_ID[id];setOwner(owners[0]);
-     const m=setMove(id,d.maxLvl),before=m.dmg,cd=m.cd,count=m.count;
-     p.statsTaken={};const waiting=G.Moves.evoInfo(m,p.statsTaken);
-     if(waiting?.ready!==false||G.Moves.evolve(m))throw Error('Missing attack-card gate '+id);
-     p.statsTaken={atk:1};pick(m);
-     if(G.Moves.evolve(m)||G.Moves.evoInfo(m,p.statsTaken)!==null||m.id!==id||m.cd!==cd||m.count!==count)throw Error('Duplicate or altered geometry '+id);
-     catalog.push({id,owners,kind:d.kind,level:m.lvl,before,after:m.dmg,factor:m.dmg/before});
+     const d=G.Moves.BY_ID[id],base=G.Moves.instance(id,d.maxLvl),projected=api.project(base);
+     if(!projected)throw Error('Missing exact catalog projection '+id);
+     const row={id,owners,kind:d.kind,level:base.lvl,before:base.dmg,projected:projected.dmg,factor:projected.dmg/base.dmg,ownerChecks:[]};
+     for(const dex of owners){
+      // A registered skill does not prove the owner is playable. Never
+      // manufacture a species or use Pikachu as its fake owner.
+      if(!G.DEX_BY[dex]||!G.SPRITE_META?.[dex]?.a?.Idle||!G.SPRITE_META?.[dex]?.a?.Walk){
+       row.ownerChecks.push({dex,status:'blocked-roster',reason:!G.DEX_BY[dex]?'missing-dex':'missing-idle-or-walk'});continue;
+      }
+      setOwner(dex);
+      const m=setMove(id,d.maxLvl),before=m.dmg,cd=m.cd,count=m.count;
+      p.statsTaken={};const waiting=G.Moves.evoInfo(m,p.statsTaken);
+      if(waiting?.ready!==false||G.Moves.evolve(m))throw Error('Missing attack-card gate '+id+' '+dex);
+      p.statsTaken={atk:1};pick(m);
+      if(G.Moves.evolve(m)||G.Moves.evoInfo(m,p.statsTaken)!==null||m.id!==id||m.cd!==cd||m.count!==count)throw Error('Duplicate or altered geometry '+id+' '+dex);
+      if(Math.abs(m.dmg/before-api.FACTOR)>1e-9)throw Error('Unexpected live evolution factor '+id);
+      row.ownerChecks.push({dex,status:'native-card-pass',before,after:m.dmg,factor:m.dmg/before});
+     }
+     catalog.push(row);
     }
+    const blockedOwners=catalog.flatMap(m=>m.ownerChecks.filter(c=>c.status==='blocked-roster').map(c=>({id:m.id,...c})));
+    const nativeOwners=catalog.flatMap(m=>m.ownerChecks.filter(c=>c.status==='native-card-pass').map(c=>({id:m.id,...c})));
+    const coverage={catalog:catalog.length,owners:nativeOwners.length+blockedOwners.length,nativeOwners:nativeOwners.length,nativeMoves:catalog.filter(m=>m.ownerChecks.some(c=>c.status==='native-card-pass')).length,blockedOwners};
+    console.log('SIGNATURE_OWNER_COVERAGE='+JSON.stringify(coverage));
     const arenaCheck=()=>{
      setOwner(150);const m=setMove('psystrike',G.Moves.BY_ID.psystrike.maxLvl);
      p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;
@@ -87,11 +104,17 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();
     // No direct save transaction is made by the new progression policy.
-    return {catalog,arena,results,saveUnchanged:JSON.stringify(G.DB.save)===originalSave};
+    return {catalog,coverage,arena,results,saveUnchanged:JSON.stringify(G.DB.save)===originalSave};
    }finally{Math.random=oldRandom;}
   });
   fs.writeFileSync(path.join(out,'signature-plus-dps.json'),JSON.stringify(report,null,2));
   assert.equal(report.catalog.length,26);for(const m of report.catalog)assert.ok(Math.abs(m.factor-1.7)<1e-9);
+  assert.equal(report.coverage.owners,27);
+  assert.ok(report.coverage.nativeMoves>=21,'Playable owner/card regression: '+JSON.stringify(report.coverage));
+  for(const c of report.coverage.blockedOwners)assert.ok(['missing-dex','missing-idle-or-walk'].includes(c.reason));
+  // Report roster gaps explicitly rather than label projected-only cards as
+  // live verified. Completion of all 26 playable signatures is a separate gate.
+  console.log('SIGNATURE_OWNER_COVERAGE='+JSON.stringify(report.coverage));
   assert.ok(report.arena.after>report.arena.before&&report.arena.wrong===0&&report.arena.signature);
   assert.equal(report.results.length,21);
   assert.ok(report.results.filter(r=>r.id==='shadow-force').every(r=>r.baseline.cat==='physical'&&r.baseline.targetDex===25));
@@ -100,7 +123,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(r.plus){assert.ok(Number.isFinite(r.plus.damage)&&r.plus.damage>r.baseline.damage,'no actual improved hit '+r.id+' '+r.phase);}
   }
   assert.deepEqual(errors,[]);
-  console.log('NATIVE_SIGNATURE_PLUS_PASS='+JSON.stringify({catalog:report.catalog.length,arena:report.arena,saveUnchanged:report.saveUnchanged,results:report.results.map(r=>({id:r.id,phase:r.phase,baselineDps:r.baseline.dps,plusDps:r.plus?.dps,ordinaryDps:r.ordinary?.dps,ratio:r.ratio}))}));
+  console.log('NATIVE_SIGNATURE_PLUS_PASS='+JSON.stringify({catalog:report.catalog.length,coverage:report.coverage,arena:report.arena,saveUnchanged:report.saveUnchanged,results:report.results.map(r=>({id:r.id,phase:r.phase,baselineDps:r.baseline.dps,plusDps:r.plus?.dps,ordinaryDps:r.ordinary?.dps,ratio:r.ratio}))}));
  }catch(e){console.error('SIGNATURE_PLUS_NATIVE_FAILURE='+String(e));throw e;}
  finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
