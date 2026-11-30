@@ -502,10 +502,10 @@ G.PKMSVVSpecialPowerQA=(()=>{
     card.append(count);
    }
    const index=document.createElement('button');index.type='button';index.className='btn small';index.dataset.powerCatalog=def.id;
-   index.textContent=tr('Danh mục ','Catalog: ')+def.name;
+   index.textContent=def.name;
    index.onclick=()=>openCatalog(def.id,{onBack:()=>openResearch()});card.append(index);grid.append(card);
   }
-  const shop=document.createElement('button');shop.type='button';shop.className='btn gold';shop.dataset.powerShop='1';shop.textContent=tr('Quay vật phẩm · Điểm Arena','Draw power items · Arena Points');
+  const shop=document.createElement('button');shop.type='button';shop.className='btn gold';shop.dataset.powerShop='1';shop.textContent=tr('Quay sức mạnh','Draw Powers');
   shop.onclick=()=>{close();G.PKMSVVWiki?.close?.();G.GachaUI?.open?.();G.PKMSVVMegaGacha?.openPower?.('mega');};
   body.append(shop,grid);document.body.append(overlay);return true;
  }

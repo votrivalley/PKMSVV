@@ -119,7 +119,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    requestAnimationFrame(()=>console.log('MAX_SOUP_PHASE=power_open_frame_alive'));return result;
   };});
   await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
-  const checkKinds=async()=>assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
+  const checkKinds=async()=>{
+   assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
+   assert.deepEqual(await page.locator('[data-power-catalog]').allTextContents(),['Mega Evolution','Dynamax','Gigantamax','Z-Power','Terastal']);
+   const english=await page.evaluate(()=>G.I18n?.lang==='en');
+   assert.equal(await page.locator('[data-power-shop]').textContent(),english?'Draw Powers':'Quay sức mạnh');
+  };
   await checkKinds();
   assert.equal(await page.locator('[data-power-mode="research"]').count(),1);
   assert.equal(await page.locator('[data-power-equip],[data-power-species],[data-gmax-preview]').count(),0,'Research Wiki has no loadout or active-species controls');
