@@ -90,9 +90,8 @@ patch('js/game.js',
  '      if(G.DB.save.pkmsvvStorySeen)G.TestUI.start();\n'+
  '      else G.PKMSVVStory.prologue(skipped=>skipped?G.TestUI.skipToStarters():G.TestUI.start());\n'+
  '    }');
-// Do not discard first-time Pokémon selection when Chapter 1 or the
-// personality questions are skipped. Back from the grid must return to the
-// questionnaire, not a result screen that does not exist yet.
+// Keep legacy quiz DOM/handlers for existing compiled integrations, but no
+// onboarding route opens them. All fresh starts use the original grant path.
 patch('js/ui/test.js',
  "    $('starter-back').onclick = () => G.UI.show('scr-result');",
  "    $('starter-back').onclick = () => { if(result)G.UI.show('scr-result'); else start(); };");
@@ -109,12 +108,22 @@ patch('js/ui/test.js',
  '  return { init, start };',
  "  function skipToStarters() {\n"+
  "    idx=0; scores={}; result=null; picked=null;\n"+
- "    G.UI.chrome(false); openStarters();\n"+
+ "    return startFixed();\n"+
  "  }\n"+
- "  return { init, start, skipToStarters };");
+ "  function startFixed() {\n"+
+ "    const s=G.DB.save;if(!s)return;\n"+
+ "    if(s.partner){G.Flow.goMenu();return;}\n"+
+ "    const dex=Number(s.starter)||25;\n"+
+ "    if(s.starter&&G.DB.owns(dex)){s.partner=dex;G.DB.commit();G.PKMSVVStory.reveal(dex,()=>G.Flow.goMenu());return;}\n"+
+ "    scores={};result=null;picked=null;choose(dex);\n"+
+ "  }\n"+
+ "  return { init, start, skipToStarters, startFixed };");
 patch('js/ui/test.js',
  '    G.Flow.goMenu();',
  '    G.PKMSVVStory.reveal(dex,()=>G.Flow.goMenu());');
+patch('js/ui/test.js',
+ '    idx = 0; scores = {}; result = null;\n    G.UI.chrome(false);\n    G.UI.show(\'scr-test\');\n    render();',
+ '    return startFixed();');
 patch('dev.html',
  '<button class="menu-item" data-go="settings">Ajustes<small>Sonido, gráficos, controles y cuenta</small></button>',
  '<button class="menu-item" data-go="settings">Ajustes<small>Sonido, gráficos, controles y cuenta</small></button>\n'+
@@ -129,4 +138,4 @@ patch('js/ui/menu.js',
 patch('js/ui/menu.js',"else if (go === 'upgrades') G.PKMSVVUpgradeChooser.open();",
  "else if (go === 'upgrades') G.PKMSVVUpgradeChooser.open();\n        else if (go === 'memories') G.PKMSVVStory.replay();");
 fs.appendFileSync(path.join(game,'css','style.css'),'\n'+fs.readFileSync(path.join(root,'src','pkmsvv-story.css'),'utf8')+'\n','utf8');
-console.log('PKMSVV Chapter 1: pixel scenes + replay + personality quiz / choice reveal integrated');
+console.log('PKMSVV Chapter 1: pixel scenes + replay + fixed Pikachu awakening integrated');

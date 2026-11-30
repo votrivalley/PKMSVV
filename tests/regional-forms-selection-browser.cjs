@@ -22,8 +22,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    a.persistFixture({receipt:'regional:playable-qa:2',baseDex:f.baseDex,formId:f.id,shiny:true});
    G.Flow.goMenu();G.PKMSVVBoxHubUI.openBox();return {formId:f.id,baseDex:f.baseDex,partner:s.partner,partnerShiny:s.partnerShiny,save:JSON.stringify(s)};
   });
-  await page.locator('#pkmbx-regional-collection summary').click();
-  const card=page.locator('[data-regional-owned-form="'+before.formId+'"]');
+  assert.equal(await page.locator('#pkmbx-regional-collection').isVisible(),false);
+  await page.locator('#pkmbx-box-filter-toggle').click();await page.locator('#pkmbx-regional-extra').click();
+  const card=page.locator('[data-regional-extra-dialog] [data-regional-owned-form="'+before.formId+'"]');
   await card.locator('[data-regional-play="shiny"]').click();
   assert.equal(await card.locator('[data-regional-play="shiny"]').getAttribute('aria-pressed'),'true');
   // Menu/Pippi/ledger initialization may legitimately commit asynchronously.

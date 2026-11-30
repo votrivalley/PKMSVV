@@ -89,7 +89,7 @@
    ['shock','Ê ê, nhìn mặt nó dữ quá. Tui núp sau bạn... để bảo vệ phía sau!']],
   bond:[['sparkle','Thân thiết tăng rồi nè! Ghé góc Bạn đồng hành xem có chiêu nào nâng được chưa.'],
    ['proud','Lên trình rồi! Ai nói Pippi chỉ giỏi gây họa bước ra đây!']],
-  cousin:[['shock','Ê Pikachu, em họ cưng! Chạy qua phụ chị một tay coi!'],
+  cousin:[['shock','Ê Pikachu, em họ cưng! Chạy qua phụ anh một tay coi!'],
    ['wink','Em họ tới rồi! Tụi quái chuẩn bị ăn điện nha.'],
    ['proud','Nhìn cho rõ: đó là dịch vụ điện lực của nhà Pippi!']],
   evolve:[['sparkle','Tui đẹp lên thành Clefable hai giây, đừng ghen!'],

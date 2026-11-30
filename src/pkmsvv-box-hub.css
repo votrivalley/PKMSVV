@@ -901,3 +901,6 @@
 #pkmsvv-pokebox-overlay #pkmbx-profile>.pkmbx-power-action:disabled{opacity:.65}
 #pkmsvv-pokebox-overlay #pkmbx-profile>.pkmbx-power-action:focus-visible{outline:3px solid #ffe27c;outline-offset:2px}
 @media(max-width:640px){#pkmsvv-pokebox-overlay #pkmbx-profile>.pkmbx-power-action{min-height:32px;font-size:12px}}
+
+#pkmbx-regional-extra[hidden]{display:none!important}
+#pkmsvv-pokebox-overlay [data-regional-extra-dialog] .pkmbx-regional-owned-grid{max-height:none;overflow:visible;grid-template-columns:minmax(0,1fr)}

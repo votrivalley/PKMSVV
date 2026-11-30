@@ -11,9 +11,9 @@
   'Inspired','Pain','Sad','Shouting','Sigh','Stunned','Surprised','Teary-Eyed','Worried'];
  const STEPS={
   starter:[
-   ['Surprised','Mèn ơi, chọn Pokémon xong rồi hả ní? Tui là Pippi, Clefairy hơi nhiều chuyện mà được việc dữ lắm nghen. Từ nay tui theo ní, khỏi sợ đi lạc!','Oh! Picked your Pokémon and already met a celebrity? I’m Pippi, a self-declared Clefairy superstar. I made Red lose his mind back in the Pocket Monsters manga!'],
-   ['Joyous','Tui hỗ trợ hồi máu, buff và chỉ đường khi cần. Còn né đòn với đánh quái thì bạn lo. Chia việc vậy cũng công bằng… với tui!','My job: guiding the main character—ME. You run, fight and break rocks. I take the credit. Any questions?'],
-   ['Determined','Gặp boss thì bình tĩnh nghen, coi nó ra đòn rồi hẵng nhào vô. Mở đủ kỹ năng là tui gọi được em họ Pikachu ra phụ nữa đó!','Big boss? If I run away, it is called scouting an escape route, NOT cowardice! Cousin Pikachu may save you when hurt; I save our reputation.'],
+   ['Surprised','Tui là Pippi nè! Nãy giờ loay hoay quá, giờ anh chỉ ní cách chiến đấu nha. Cứ đi chung với tui, khỏi sợ lạc!','Pippi here! Now that we’re together, let me show you how to fight. Stick with me so we don’t get lost!'],
+   ['Joyous','Tui hỗ trợ hồi máu, buff và chỉ đường khi cần. Còn né đòn với đánh quái thì bạn lo. Chia việc vậy cũng công bằng… với tui!','I heal, buff and guide you when needed. You dodge and fight. Fair division of work... for me!'],
+   ['Determined','Gặp boss thì bình tĩnh nghen, coi nó ra đòn rồi hẵng nhào vô. Tui theo ní trong Khám phá Solo; nâng Thân thiết để mở thêm phép hỗ trợ nghen!','Watch the boss before charging in. I join you in Solo Explore; raise our Bond to unlock more support skills!'],
    ['Happy','Ngoài menu, nút Pokémon có PokéBox, Pokédex và Nâng cấp. Phòng nghiên cứu có góc Bạn đồng hành để tăng Thân thiết cho tui.','Train my Bond in the Research Lab. PokéBox and Dex are still under Pokémon, so keep your collection out of my office!']
   ],
   chest:[
@@ -57,7 +57,7 @@
   ],
   eggrush:[
    ['Surprised','Tranh Trứng là đua nhặt trứng. Đủ 10 quả là kết thúc, nên đừng đứng một chỗ ngắm trứng đẹp nha.','Egg Rush? Collect ten eggs, and stop asking why I am suddenly hungry.'],
-   ['Joyous','Trứng Mew được 20 điểm, Ditto 10, trứng thường 5, Shiny nhân đôi. Nhắm quả có giá trị rồi chạy, đừng quên né đòn!','Mew is 20 points, Ditto 10, common eggs 5 and Shiny doubles them. Move fast!']
+   ['Joyous','Trứng Mew hoặc Jirachi được 20 điểm, Ditto 10, còn lại 5, Shiny nhân đôi. Nhắm quả có giá trị rồi chạy, đừng quên né đòn!','Mew or Jirachi scores 20, Ditto 10, others 5, and Shiny doubles the points. Move fast!']
   ],
   berry:[
    ['Happy','Giải Cứu Berry có ba cây cần bảo vệ. Quái sẽ đánh cây, nên đừng mải đuổi quái đi quá xa nha.','Berry Rescue! Those three trees are not decorative. Cherubi needs serious bodyguards!'],
@@ -86,7 +86,7 @@
   box:[
    ['Happy','Đây là PokéBox. Chạm vào một Pokémon để xem chỉ số, Nature và Ability. Đừng chỉ nhìn nó có ngầu hay không nha!','Select a Pokémon to inspect its stats, Nature and Ability.'],
    ['Determined','Có sáu ô đội hình. Dùng nút Vào đội hình/Rời đội và bộ lọc hệ, Shiny hay yêu thích để tìm nhanh hơn.','You have six team slots. Use Add/Remove and filters to manage your team.'],
-   ['Joyous','Pokémon trùng có thể dùng Nâng Rank. Còn Pokédex và Nâng cấp ở hai tab trên cùng, chuyển bằng L1/R1 cũng được.','Duplicates can upgrade Rank. Pokédex and Upgrades are in the other tabs, accessible with L1/R1.']
+   ['Joyous','Pokémon trùng dùng Nâng Rank, Tinh thông mở trang trí. Hình thái vùng hiện riêng đúng loài; chuyển Pokédex/Nâng cấp bằng L1/R1 nghen.','Duplicates upgrade Rank; Mastery unlocks cosmetics. Owned regional forms appear under their matching species. Switch tabs with L1/R1.']
   ],
   dex:[
    ['Inspired','Pokédex ghi lại những loài đã đánh bại trong Khám phá. Loài chưa gặp sẽ bị ẩn, không phải game quên đâu!','Pokédex records species defeated in Explore. Undiscovered entries stay hidden.'],
@@ -102,7 +102,7 @@
   ],
   support:[
    ['Happy','Máy ấp trứng & hỗ trợ có hai mục riêng nha. Pokémon hỗ trợ giúp hồi máu, buff hoặc khống chế quái trong trận; tối đa hai con, không tính tui!','The egg & support station has two tabs. Up to two Support Pokémon assist in combat with healing, buffs and control; Pippi is separate.'],
-   ['Determined','Xem khả năng từng con, rồi đưa vào ô hỗ trợ. Chọn cho hợp đội hình đang dùng, đừng gom toàn người đẹp như tui!','Inspect each support and assign it to a slot that complements your team.']
+   ['Determined','Ở đây xem danh mục, kỹ năng và Thân thiết. Vào trận nhặt ổ trứng rồi ấp nở để có hỗ trợ; không trang bị trực tiếp ở máy này nha!','Browse the catalog, skills and friendship here. Collect nests and hatch support Pokémon during a run; this station does not equip them.']
   ],
   incubator:[
    ['Happy','Mèn đét ơi, có trứng rồi nè! Chọn trứng bỏ vô máy ấp, rồi đánh quái trong Khám phá hoặc Sống Sót Co-op nghen. Nâng máy bên Xây dựng là ấp được nhiều quả một lượt đó!','Select eggs to incubate and defeat enemies in Explore or Survival Co-op. Upgrade the machine in Build Mode for more simultaneous slots.'],
@@ -110,7 +110,7 @@
   ],
   mega:[
    ['Inspired','Mèn ơi, ở đây tra cứu đủ Mega Evolution, Dynamax, Gigantamax, Z-Power và Terastal, bất kể đang dùng Pokémon nào nha!','Browse all five powers: Mega Evolution, Dynamax, Gigantamax, Z-Power and Terastal, regardless of your current Pokémon.'],
-   ['Determined','Từ Chương 7, vô Pokémon rồi chọn sức mạnh cho từng con trong PokéBox trước trận nghen. Quay vật phẩm bằng Điểm Arena; Max Soup cần Dynamax Band trước đó!','From Chapter 7, choose a power for each Pokémon in its PokéBox profile before a run. Spend Arena Points for items; Max Soup requires a Dynamax Band.']
+   ['Determined','Sau khi thắng Champion đầu tiên, vô Pokémon rồi chọn sức mạnh cho từng con trong PokéBox trước trận nghen. Quay vật phẩm bằng Điểm Arena; Max Soup cần Dynamax Band trước đó!','After your first Champion victory, choose a power for each Pokémon in its PokéBox profile before a run. Spend Arena Points for items; Max Soup requires a Dynamax Band.']
   ],
   mega_spin:[
    ['Surprised','Mèn ơi, tính quay Mega Stone hả? Một lượt hết 100 Điểm Arena đó. Coi còn bao nhiêu điểm đi, hổng đủ thì đứng nhìn máy thôi nghen!','About to roll a Mega Stone? Each spin costs 100 Arena Points. Check your balance first!'],

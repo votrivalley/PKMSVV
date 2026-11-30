@@ -21,7 +21,7 @@ test('Story uses split illustration + text and explains real Fusion skills',()=>
  assert.match(css,/PKMSVV_STORY_SPLIT_V23/);
  assert.match(css,/flex-direction:column!important/);
  assert.match(css,/max-height:min\(47dvh,177px\)!important/);
- assert.match(s,/Fusion là dung hợp hai kỹ năng đã luyện MAX thành một chiêu hoàn toàn mới/);
+ assert.match(s,/Fusion là cộng hưởng giữa hai kỹ năng đã luyện MAX/);
  assert.match(s,/Skill Evolution strengthens one move/);
  assert.match(s,/Bond từ Khe Nứt là hệ thống riêng/);
 });
@@ -51,7 +51,7 @@ test('Source Story replaces exactly one compiled module without appending a seco
  const old='const G={};G.PKMSVVStory=(()=>{return {old:true}})();const after=42;';
  const next=patchStoryBundle(old,read('src/pkmsvv-story.js'));
  assert.equal(next.includes('old:true'),false);
- assert.ok(next.includes('Fusion là dung hợp hai kỹ năng đã luyện MAX'));
+ assert.ok(next.includes('Fusion là cộng hưởng giữa hai kỹ năng đã luyện MAX'));
  assert.equal(next.split('G.PKMSVVStory=').length-1,1);
  assert.ok(next.includes('const after=42;'));
  assert.throws(()=>patchStoryBundle('const G={}',read('src/pkmsvv-story.js')),/precisely one/);

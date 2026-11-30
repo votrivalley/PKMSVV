@@ -7,7 +7,7 @@ test('Chapter 0 has 4 prologue pixel scenes, a revealed Pokémon and both langua
  for(const w of ['Mình đang ở đâu','Where am I','Hạ tổng cộng 50, 100 và 200','Unlock once','replay'])assert.ok(s.includes(w),w);
  assert.match(s,/G\.UI\.sprite\(cv,chosenDex/);
 });
-test('first new character sees introduction before personality quiz, existing saves safe',()=>{
+test('first new character sees introduction before fixed Pikachu, existing saves safe',()=>{
  const p=read('scripts/patch-story.cjs');
  for(const phrase of ['pkmsvvStorySeen','G.PKMSVVStory.prologue','G.TestUI.start','G.PKMSVVStory.reveal','G.PKMSVVStory.replay','src','generate-story-art'])assert.ok(p.includes(phrase),phrase);
  assert.match(p,/scr-pkmsvv-story/);
@@ -67,16 +67,16 @@ test('Chapter 0 offers a story nickname without changing established social nick
  assert.match(patch,/Hãy gọi tôi như vậy/);
 });
 
-test('skipping Chapter 0 or the personality quiz can never bypass starter selection on any platform',()=>{
- const story=read('src/pkmsvv-story.js'),p=read('scripts/patch-story.cjs');
- const browser=read('tests/starter-onboarding-browser.cjs');
- assert.match(story,/finish\(true\)/,'skip signals must reach the post-story callback');
- assert.match(p,/skipped=>skipped\?G\.TestUI\.skipToStarters\(\):G\.TestUI\.start\(\)/);
- assert.match(p,/test-skip-starter/);
- assert.match(p,/function skipToStarters\(\)/);
- assert.match(browser,/skip-story-after-name/);
- assert.match(browser,/skip-quiz/);
- assert.match(browser,/complete-quiz/);
- const android=read('src/android/compact-landscape.css');
- assert.match(android,/#scr-menu\.pkmsvv-v15-menu\.hidden\{display:none!important/);
+test('story skip and resume use the fixed grant path, without replacing an existing starter',()=>{
+ const p=read('scripts/patch-story.cjs'),s=read('src/pkmsvv-story.js');
+ assert.match(p,/function startFixed\(\)/);
+ assert.match(p,/const dex=Number\(s.starter\)\|\|25/);
+ assert.match(p,/if\(s.partner\)/);
+ assert.match(p,/choose\(dex\)/);
+ assert.match(p,/return startFixed\(\)/);
+ assert.match(s,/pikachuOnly:true/);
+ assert.match(s,/Chắc tui nhận lộn người rồi/);
+ assert.match(s,/Từ nay ní là bạn tui/);
+ assert.match(s,/type==='prologue'&&replay\?\[\.\.\.chapters.prologue,\.\.\.chapters.reveal\]/);
+ assert.doesNotMatch(s,/Hãy trả lời các câu hỏi/);
 });

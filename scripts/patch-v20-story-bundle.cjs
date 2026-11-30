@@ -22,7 +22,7 @@ function patchStoryBundle(bundle,source){
  if(!next.includes('Sống Sót đồng đội, Sống Còn và Tranh Trứng là ba thử thách khác nhau.')||
      !next.includes('Nếu thiếu người, các huấn luyện viên máy sẽ tham gia.'))
    throw Error('Chapter 5 Vietnamese mode dialogue still stale in compiled bundle');
-  if(!next.includes('Fusion là dung hợp hai kỹ năng đã luyện MAX'))
+  if(!next.includes('Fusion là cộng hưởng giữa hai kỹ năng đã luyện MAX'))
   throw Error('Fusion source not installed');
  new vm.Script(next,{filename:'pkmsvv-story-v23.js'});
  return next;

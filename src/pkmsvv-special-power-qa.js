@@ -517,7 +517,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const current=selected(s,dex),monName=G.DEX_BY?.[dex]?.name||('Pokémon #'+dex);
   const {overlay,body:panel}=dialog(tr('Sức mạnh Đặc biệt','Special Power')+' · '+monName+(options.shiny?' ✨ Shiny':''),tr('← PokéBox','← PokéBox'),options.onBack);
   overlay.dataset.powerMode='loadout';overlay.dataset.powerDex=String(dex);
-  const hint=document.createElement('p');hint.textContent=tr('Chọn một sức mạnh trước trận. Thiết lập dùng chung cho Normal/Shiny cùng loài. Mở khóa ở Chương 7; Dynamax, Gigantamax, Z-Power và Terastal hiện dùng trong Khám phá Solo.','Choose one power before a run. Normal/Shiny share the species loadout. Chapter 7 required; Dynamax, Gigantamax, Z-Power and Terastal currently work in Solo Explore.');panel.append(hint);
+  const hint=document.createElement('p');hint.textContent=tr('Chọn một sức mạnh trước trận. Thiết lập dùng chung cho Normal/Shiny cùng loài. Mở khóa sau Champion đầu tiên; Dynamax, Gigantamax, Z-Power và Terastal hiện dùng trong Khám phá Solo.','Choose one power before a run. Normal/Shiny share the species loadout. First Champion victory required; Dynamax, Gigantamax, Z-Power and Terastal currently work in Solo Explore.');panel.append(hint);
   const grid=document.createElement('div');grid.className='pkmsvv-power-card-grid';
   for(const def of catalog){
    const card=document.createElement('div');card.dataset.powerKind=def.id;card.className='pkmsvv-power-card';

@@ -3,7 +3,7 @@ G.PKMSVVStory=(()=>{
  const $=id=>document.getElementById(id),en=()=>G.I18n&&G.I18n.lang==='en';
  const tr=(vi,eng)=>en()?eng:vi;
  // Three independent pictures: approved eye/gate art stays in the prologue,
- // while a third scene is used ONLY for the Pokémon reveal after the starter quiz.
+ // while a third scene shows the Pokémon awakening, now fixed to Pikachu on fresh saves.
  const VISUALS=Object.freeze({
    1:'eyes', 2:'eyes', 3:'eyes',
    4:'gate', 5:'reveal',
@@ -25,18 +25,19 @@ G.PKMSVVStory=(()=>{
    {art:2,speaker:['Tôi','Me'],text:['Cơ thể mình... có gì đó không đúng.','Something feels wrong with my body.']},
    {art:3,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngươi cuối cùng cũng tỉnh lại.','You have finally awakened.']},
    {art:3,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đây là vùng đất của những ký ức thất lạc.','This is the land of lost memories.']},
-   {art:4,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Nếu muốn tiếp tục, trái tim ngươi phải chọn một hình hài.','To go on, your heart must choose a new form.']},
-   {art:4,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy trả lời các câu hỏi. Đừng nghĩ quá lâu... hãy là chính mình.','Answer these questions. Do not overthink... be yourself.']}
+   {art:4,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Muốn tìm lại ký ức, ngươi phải bước qua cánh cổng này.','To recover your memories, you must pass through this gate.']},
+   {art:4,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hình hài mới đang chờ ngươi ở phía bên kia. Hãy mở mắt ra...','Your new form awaits beyond the gate. Open your eyes...']}
   ],
   chapter1:[
    {art:10,speaker:['Tôi','Me'],text:['Mình đã chiến đấu... nhưng tại sao mọi thứ cứ lặp lại?','I fought... but why does everything keep repeating?']},
-   {art:10,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi lần đứng dậy, một mảnh ký ức sẽ quay về.','Each time you rise again, a fragment of memory returns.']},
+   {art:10,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi lần đứng dậy, một mảnh ký ức sẽ quay về. Khám phá từng vùng để ghi lại những Pokémon ngươi đánh bại.','Each time you rise again, a fragment of memory returns. Explore each region to record the Pokémon you defeat.']},
    {art:11,speaker:['Tôi','Me'],text:['Vậy phải sống sót bao lâu mới nhớ được mình là ai?','How long must I survive before I remember who I am?']},
-   {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng đếm thời gian. Hãy học cách điều khiển cả tám sức mạnh.','Do not count the minutes. Learn to wield all eight powers.']},
+   {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng đếm thời gian. Hãy mở dần tám ô kỹ năng, học chiêu trong trận và nâng chúng lên MAX.','Do not count the minutes. Unlock all eight skill slots, learn moves in battle and train them to MAX.']},
    {art:11,speaker:['Tôi','Me'],text:['Nếu hai kỹ năng cùng vang lên một lúc... liệu mình có thể nối chúng lại không?','What if two moves resonate at once... could I link them together?']},
    {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Fusion là cộng hưởng giữa hai kỹ năng đã luyện MAX! Hãy luyện cả hai chiêu để mở một phản ứng đặc biệt.','Fusion creates a reaction between two MAX-level moves without replacing either move!']},
    {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi trận Khám phá Solo chọn một cộng hưởng. Hai chiêu vẫn giữ nguyên; phản ứng tự kích hoạt khi đánh trúng đúng dấu.','Choose one resonance per Solo Explore run. Keep both moves; the reaction triggers automatically when the matching mark is hit.']},
-   {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng nhầm với Tiến Hóa Kỹ Năng: đó là cường hóa một chiêu. Fusion tạo phản ứng giữa hai chiêu. Bond từ Khe Nứt là hệ thống riêng, không cho thêm lượt Fusion.','Skill Evolution strengthens one move; Fusion creates a reaction between two moves. Rift Bonds remain a separate system and do not grant an extra Fusion.']}
+   {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng nhầm với Tiến Hóa Kỹ Năng: đó là cường hóa một chiêu. Fusion tạo phản ứng giữa hai chiêu. Bond từ Khe Nứt là hệ thống riêng, không cho thêm lượt Fusion.','Skill Evolution strengthens one move; Fusion creates a reaction between two moves. Rift Bonds remain a separate system and do not grant an extra Fusion.']},
+   {art:11,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Ủa, em họ anh hồi trước có biết xài mấy chiêu này đâu ta? Mà thôi, mất trí nhớ chứ có mất tài năng đâu ha!','Huh, my cousin never used those moves before. Well, losing your memory doesn’t mean you’ve lost your talent!']}
   ],
   chapter2:[
    {art:6,speaker:['Tôi','Me'],text:['Tám kỹ năng... Mình đã học đủ cả tám. Sao mặt đất lại phát sáng?','Eight skills... I have learned all eight. Why is the ground glowing?']},
@@ -50,7 +51,10 @@ G.PKMSVVStory=(()=>{
    {art:7,speaker:['Tôi','Me'],text:['Nếu đây là ký ức của mình... ai đã lấy nó đi?','If these are my memories... who took them away?']},
    {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Có những kẻ canh giữ điều ngươi đã quên. Đừng đánh thức chúng quá sớm.','Some guard what you have forgotten. Do not awaken them too early.']},
    {art:7,speaker:['Tôi','Me'],text:['Mình vừa nhìn thấy một bóng trắng... Arceus sao?','I saw a white silhouette... was that Arceus?']},
-   {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Khi thời khắc phán xét đến, ngươi sẽ tự tìm được câu trả lời.','When judgment arrives, you will discover the answer yourself.']}
+   {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Khi thời khắc phán xét đến, ngươi sẽ tự tìm được câu trả lời.','When judgment arrives, you will discover the answer yourself.']},
+   {art:7,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Nãy giờ tui để ý kỹ rồi... ní giống em họ tui thiệt, mà cách nói chuyện với ánh mắt khác quá. Chắc tui nhận lộn người rồi!','I’ve been thinking... you look just like my cousin, but your voice and those eyes are different. I must have mistaken you for him!']},
+   {art:7,pikachuOnly:true,speaker:['Tôi','Me'],text:['Vậy Pippi... cậu sẽ đi tìm em họ thật sao?','Then, Pippi... are you going to leave and find your real cousin?']},
+   {art:7,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Ủa, lỡ đi chung tới chừng này rồi, bỏ ní một mình sao được? Em họ thì tìm sau. Từ nay ní là bạn tui, vậy đi nghen!','After all we’ve been through, how could I leave you alone? I’ll find my cousin later. From now on, you’re my friend. Deal!']}
   ],
   chapter3:[
    {art:8,speaker:['Tôi','Me'],text:['Sáu loại Orb... Mình đã dùng hết rồi. Nhưng có gì đó đang đáp lại từ lòng đất.','All six types of Orbs... I have used them. But something beneath the earth is answering.']},
@@ -59,19 +63,20 @@ G.PKMSVVStory=(()=>{
    {art:8,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy tìm những ổ trứng còn sót lại. Chúng đang chờ ai đó bảo vệ.','Find the nests that remain. They are waiting for someone to protect them.']},
    {art:8,speaker:['Tôi','Me'],text:['Vừa rồi... bóng trắng ấy lại xuất hiện. Arceus đang quan sát sao?','That white silhouette appeared again. Is Arceus watching?']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng vội tìm câu trả lời. Hãy nâng niu thứ ngươi tìm được. Quả trứng sẽ theo bước chân ngươi.','Do not rush for answers. Guard what you find. The egg will follow your steps.']},
-   {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy tiếp tục chiến đấu, thu thập kinh nghiệm. Mỗi bước tiến sẽ giúp sự sống bên trong thức giấc.','Keep fighting and gathering experience. Every step helps the life within awaken.']},
+   {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Giữ trứng bên mình và né đòn. Chiến đấu giúp trứng nở nhanh hơn; nếu bị đánh, thời gian ấp có thể kéo dài.','Keep the egg close and avoid hits. Fighting helps it hatch faster; damage can delay hatching.']},
    {art:9,speaker:['Tôi','Me'],text:['Một Pokémon bé nhỏ... Nó đang đi theo mình!','A tiny Pokémon... It is following me!']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chúng có thể chữa lành, bảo vệ hoặc cùng ngươi chiến đấu.','They can heal, shield, or fight beside you.']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngay từ đầu, ngươi đã có thể đồng hành cùng tối đa hai Pokémon nở từ trứng. Hãy bảo vệ chúng và để tình bạn lớn lên qua mỗi hành trình.','From the beginning, up to two Pokémon hatched from eggs can accompany you. Protect them and let your bond grow on every journey.']},
-   {art:9,speaker:['Tôi','Me'],text:['Lần đầu tiên... mình không chỉ chiến đấu để sống sót một mình.','For the first time... I am not fighting just to survive alone.']}
+   {art:9,pippi:true,speaker:['Pippi','Pippi'],text:['Nhớ nha, hai ô hỗ trợ trong trận không tính tui đâu! Còn trứng thu phục là chuyện khác: đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.','The two support slots don’t include me! Recruitment eggs are separate: put them in the Lab incubator and defeat enemies to hatch them.']},
+   {art:9,speaker:['Tôi','Me'],text:['Có Pippi rồi, giờ còn có thêm những người bạn bé nhỏ. Mình không phải chiến đấu một mình nữa.','I already have Pippi, and now more little friends. I don’t have to fight alone anymore.']}
   ],
   chapter5:[
    {art:16,speaker:['Tôi','Me'],text:['Dưới chân mình... có dấu chân của những Pokémon khác!','There are other Pokémon footprints here!']},
    {art:16,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Cánh cửa Đồng Hành đã mở. Ngươi không cần chiến đấu một mình nữa.','The Gate of Companions is open. You need not fight alone.']},
    {art:16,speaker:['Tôi','Me'],text:['Mình có thể đi cùng bạn bè và thử sức với họ sao?','I can team up with friends, or compete with them?']},
-   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Sót đồng đội, Sống Còn và Tranh Trứng là ba thử thách khác nhau.','Survival, Egg Rush, and Co-op are three different challenges.']},
+   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Sót đồng đội, Sống Còn và Tranh Trứng là ba thử thách khác nhau.','Co-op Survival, Battle Royale and Egg Rush are three different challenges.']},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Bạn có thể kết nối cùng bạn bè qua mạng nội bộ (LAN). Nếu thiếu người, các huấn luyện viên máy sẽ tham gia.','Join on a local network. AI trainers can fill empty slots.']},
-   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Tranh Trứng chỉ tính điểm khi trứng nở cuối trận. Nhiều trứng chưa chắc đã thắng.','Egg Rush reveals points only after the eggs hatch at match end. More eggs do not guarantee victory.']},
+   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Tranh Trứng chỉ tính điểm khi trứng nở cuối trận: Mew/Jirachi 20, Ditto 10, còn lại 5, Shiny nhân đôi. Nhiều trứng chưa chắc đã thắng.','Egg Rush reveals points at match end: Mew/Jirachi 20, Ditto 10, others 5, Shiny doubles points. More eggs do not guarantee victory.']},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Còn và Tranh Trứng không chờ chọn kỹ năng; chỉ chế độ Sống Sót đồng đội mới có thể đợi nhau.','Survival and Egg Rush never pause for your skill choices; only Co-op can wait together.']},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hoàn thành Sống Sót và Sống Còn để mở Chương 6: Bí Mật Berry. Tranh Trứng là thử thách tự chọn. Dùng đủ năm loại Berry để mở Đấu Trường ở Chương 7.','Complete Co-op Survival and Battle Royale for Chapter 6 Berry Secrets. Egg Rush is optional. Use five Berry types to open Chapter 7 Arena.']},
    {art:17,speaker:['Tôi','Me'],text:['Lần này mình sẽ tìm lại ký ức cùng những người bạn!','This time I will recover my memories with friends!']}
@@ -82,13 +87,13 @@ G.PKMSVVStory=(()=>{
    {art:18,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Berry giữ lại sự sống. Ngươi có thể mang tối đa hai quả cho mỗi trận chiến.','Berries preserve life. You may take up to two into each battle.']},
    {art:18,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Trước trận đấu, ngươi có mười giây để chọn hoặc từ chối. Một quả đã mang đi sẽ được sử dụng hết.','Before each battle, you have ten seconds to choose or skip. Equipped berries are consumed.']},
    {art:19,speaker:['Tôi','Me'],text:['Có thể tìm thêm Berry ở đâu?','Where can I find more Berries?']},
-   {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy mở Túi Berry ở trang chính: mua trong cửa hàng hoặc giải cứu Berry khỏi bóng tối.','Open the Berry Bag in the main menu: buy them in the Shop or rescue them from shadows.']},
+   {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy ghé máy Berry ở Phòng nghiên cứu. Có thể mua Berry hoặc bảo vệ ba cây trong Giải Cứu Berry, có boss ở phút 4 và 8.','Visit the Berry station in the Research Lab. Buy Berries or defend three trees in Berry Rescue, with bosses at minutes 4 and 8.']},
    {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy sử dụng năm loại Berry khác nhau để hoàn thành thử thách này.','Use five different Berry types to complete this trial.']},
    {art:19,speaker:['Tôi','Me'],text:['Mỗi quả là một cơ hội sống sót... mình sẽ ghi nhớ điều đó.','Each berry is another chance at life. I will remember.']}
   ],
   chapter6:[
    {art:12,speaker:['Tôi','Me'],text:['Một đấu trường xuất hiện. Phía trên là mười chiếc vương miện!','An arena has appeared. Above it hang ten crowns!']},
-   {art:12,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi vùng là giải loại trực tiếp mười sáu người. Vòng sơ kết, tứ kết, bán kết và chung kết.','Each region has a sixteen-trainer knockout: round of sixteen, quarterfinals, semifinals and final.']},
+   {art:12,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Arena Solo là đấu 1v1 sau năm phút chuẩn bị. Còn Hành Trình Vương Miện là giải loại trực tiếp 16 người qua bốn vòng.','Arena Solo is a 1v1 after five minutes of preparation. The Crown Journey is a sixteen-trainer knockout across four rounds.']},
    {art:12,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Vòng đầu chuẩn bị năm phút, các vòng sau hai phút. Miniboss tiến hóa xuất hiện ở phút thứ tư và một phút trước Chung kết.','The first preparation lasts five minutes, later rounds two minutes. Evolution mini-bosses appear at minute four and one minute before the final.']},
    {art:12,speaker:['Tôi','Me'],text:['Vô địch là có Ấn Chứng ngay sao?','Does winning the tournament grant me the Crown Seal?']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Từng vùng có Champion đứng chờ tại trận quyết định. Chiến thắng mới có Ấn Chứng.','Each region has a Champion in its decisive fight. Win to earn the Crown Seal.']},
@@ -99,8 +104,8 @@ G.PKMSVVStory=(()=>{
   championTen:[
    {art:12,speaker:['Tôi','Me'],text:['Những người giữ vương miện... hóa ra đó là các Champion!','So the holders of these crowns are Champions!']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chương 8: Bí Mật Champion. Có mười vùng đất, mỗi vùng có một Champion chờ ngươi thách đấu.','Chapter 8: The Champions. Ten regions, each guarded by a Champion.']},
-   {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy đánh bại Champion đầu tiên. Sức mạnh Mega sẽ xuất hiện trong Máy quay Mega Stone.','Defeat the first Champion to unlock the Mega Stone machine.']},
-   {art:13,speaker:['Tôi','Me'],text:['Mình sẽ tìm hiểu bí mật của những vương miện này!','I will uncover the secret behind these crowns!']}
+   {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy đánh bại Champion đầu tiên để mở Máy quay Sức mạnh Đặc biệt. Đổi Điểm Arena lấy vật phẩm mở khóa năm loại sức mạnh.','Defeat your first Champion to unlock Special Power Gacha. Spend Arena Points on items for all five powers.']},
+   {art:13,speaker:['Tôi','Me'],text:['Mình sẽ thử các sức mạnh trong PokéBox, rồi tìm Mega đầu tiên để tiếp tục hành trình!','I’ll explore the powers in PokéBox and unlock my first Mega to continue the journey!']}
   ],
   chapter7:[
    {art:14,speaker:['Tôi','Me'],text:['Mega đầu tiên... cuối cùng mình đã có thể sử dụng sức mạnh này!','My first Mega... I can finally use this power!']},
@@ -111,6 +116,8 @@ G.PKMSVVStory=(()=>{
    {art:15,speaker:['Tôi','Me'],text:['Mình có thể dùng sức mạnh ấy mãi sao?','Can I use that power forever?']},
    {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Trong các trận solo, Mega kéo dài ba mươi giây, tăng chỉ số và giảm thời gian hồi chiêu ba mươi phần trăm.','In solo battles, Mega lasts thirty seconds, boosts stats and cuts skill cooldowns by thirty percent.']},
    {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mở cửa Mega không có nghĩa mọi dạng đều được tặng. Những bóng đen ??? sẽ hiện nguyên hình khi ngươi thật sự sở hữu chúng.','Opening the Mega gate does not grant every form. The dark ??? silhouettes reveal themselves only when you truly unlock them.']},
+   {art:15,pippi:true,speaker:['Pippi','Pippi'],text:['Ngoài Mega còn có Dynamax, Gigantamax, Z-Power và Terastal. Tra cứu ở Phòng nghiên cứu, còn chọn một sức mạnh cho từng Pokémon thì vô PokéBox nghen!','There’s also Dynamax, Gigantamax, Z-Power and Terastal. Browse the Research Lab, then equip one power per Pokémon in PokéBox!']},
+   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Bốn sức mạnh mới hiện dùng trong Khám phá Solo. Gigantamax cần Dynamax Band và Max Soup đúng loài; Z-Power và Terastal cần Crystal phù hợp.','The four newer powers currently work in Solo Explore. Gigantamax needs a Dynamax Band and species-specific Max Soup; Z-Power and Terastal require matching Crystals.']},
    {art:15,speaker:['Tôi','Me'],text:['Vậy đây mới chỉ là khởi đầu... mình sẽ tìm đủ những mảnh sức mạnh ấy!','So this is only the beginning... I will gather those fragments of power!']}
   ],
   chapter10:[
@@ -120,12 +127,16 @@ G.PKMSVVStory=(()=>{
    {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mega Rayquaza đã hắc hóa và bay về phía chân trời. Bóng tối bắt đầu tràn vào thế giới Pokémon.','Shadow Mega Rayquaza flies into the horizon. Darkness is spreading across the Pokémon world.']},
    {art:21,speaker:['Tôi','Me'],text:['Một vùng phụ bản mới đang hình thành. Mình phải chuẩn bị để giải cứu Pokémon bị hắc hóa!','A new dungeon is forming. I must prepare to rescue Shadow Pokémon!']},
    {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],noRayquazaFlight:true,text:['Nhưng đây chưa phải hồi kết... Câu chuyện của chúng ta vẫn còn tiếp diễn.','But this is not the end... Our story is still unfolding.']},
-   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mèn ơi, vậy mà hai đứa mình đã đi tới tận Tháp Thiên Không rồi đó! Từ hồi ní còn chưa nhớ nổi mình là ai, tới giờ đã vượt qua cả mười Champion. Tui tự hào về ní dữ lắm!','We made it all the way to Sky Pillar! From not even remembering who you were to overcoming all ten Champions. I’m so proud of you!']},
+   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mèn ơi, từ ngày gặp ní còn chưa nhớ nổi mình là ai, giờ hai đứa đã vượt qua cả mười Champion, tới tận Tháp Thiên Không. Tui tự hào về ní dữ lắm! Hóa ra gặp được ní là chuyện hên nhất của tui.','From meeting you with no memories to overcoming all ten Champions and reaching Sky Pillar. I’m so proud of you! Meeting you was the luckiest thing that happened to me.']},
    {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mà Rayquaza còn đang bị bóng tối nuốt chửng. Mấy Pokémon ngoài kia chắc đang chờ mình tới cứu. Lần này coi bộ còn nhiều chuyện khó hơn à nghen...','But darkness still has Rayquaza in its grip. Those Pokémon out there must be waiting for us. Things may get even tougher from here...']},
    {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Nghỉ lấy sức đi ní! Chừng cánh cửa mới mở ra, tui với ní lại lên đường. Câu chuyện của mình chưa hết đâu. Hẹn gặp lại ở chặng phiêu lưu kế tiếp nha!','Get some rest! When the next gate opens, we’ll set off together again. Our story isn’t over. See you on our next adventure!']}
   ],
   reveal:[
    {art:5,speaker:['Tôi','Me'],text:['Mình... đã biến thành một Pokémon?!','I... turned into a Pokémon?!']},
+   {art:5,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Mèn đét ơi! Pikachu! Em họ cưng của anh, đi đâu mà anh kiếm nãy giờ vậy?','Oh my stars! Pikachu! My little cousin! Where have you been? I’ve been looking everywhere!']},
+   {art:5,pikachuOnly:true,speaker:['Tôi','Me'],text:['Em... họ? Khoan đã, mình không nhớ gì hết. Đây là đâu vậy?','Your... cousin? Wait, I can’t remember anything. Where are we?']},
+   {art:5,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['U là trời, chắc té đập đầu rồi! Anh là Pippi nè. Thôi, đi sát anh nghen, chừng nào nhớ lại thì tính.','Oh dear, you must have bumped your head! It’s me, Pippi. Stay close, okay? We’ll figure it out when your memory comes back.']},
+   {art:5,pippi:true,legacyOnly:true,speaker:['Pippi','Pippi'],text:['Ủa, ní cũng lạc tới đây hả? Tui là Pippi. Nhìn ní làm tui nhớ tới một người quen quá. Đi chung cho đỡ lạc nha!','Lost here too? I’m Pippi. Something about you reminds me of someone I know. Let’s stick together!']},
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sức mạnh của ngươi vẫn đang ngủ yên. Ban đầu chỉ có 3 ô kỹ năng.','Your power still sleeps. At first, only 3 skill slots are open.']},
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hạ tổng cộng 50, 100 và 200 quái để mở thêm ba ô.','Defeat a total of 50, 100 and 200 enemies to unlock three more slots.']},
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đạt tổng 10 và 20 cấp nâng cấp để mở hai ô cuối. Nâng riêng hay nâng toàn đội đều được tính.','Reach 10 and 20 total upgrade ranks for the last two slots. Individual and team upgrades both count.']},
@@ -213,7 +224,7 @@ G.PKMSVVStory=(()=>{
    G.Flow.goMenu();memories();return;
   }
   if(mode==='prologue'&&!replaying&&G.DB.save&&!G.DB.save.pkmsvvNameChosen&&!(G.Social&&G.Social.me)){
-   if(nameFormOpen){finish(true);return;} // Skip the name form, but never the starter selection.
+   if(nameFormOpen){finish(true);return;} // Skip the name form; fixed starter is still granted by the normal onboarding path.
    const i=lines.findIndex(scene=>scene.askName);
    if(i>=0){idx=i;draw();stop();$('pkmsvv-story-line').textContent=full;askName();return;}
   }
@@ -282,11 +293,12 @@ G.PKMSVVStory=(()=>{
               key==='gate'?'A lone soul facing a glowing portal beneath the stars':
               'An empty celestial gateway awaiting the awakened Pokémon');
   const pippiFinal=mode==='chapter10'&&item.pippiFinal===true;
+  const pippiScene=pippiFinal||item.pippi===true,revealScene=item.art===5;
   const rayquazaEscape=mode==='chapter10'&&item.art===21&&!item.noRayquazaFlight&&!pippiFinal;
-  cv.classList.toggle('hidden',mode!=='reveal'&&!rayquazaEscape&&!pippiFinal);
+  cv.classList.toggle('hidden',!revealScene&&!rayquazaEscape&&!pippiScene);
   cv.classList.toggle('pkmsvv-shadow-rayquaza-flight',rayquazaEscape);
-  if(mode==='reveal'&&chosenDex&&G.UI&&G.UI.sprite)G.UI.sprite(cv,chosenDex,{lively:true,scale:3,hero:true});
-  if(pippiFinal&&G.UI?.sprite)G.UI.sprite(cv,35,{lively:true,scale:2,hero:true});
+  if(revealScene&&!pippiScene&&chosenDex&&G.UI&&G.UI.sprite)G.UI.sprite(cv,chosenDex,{lively:true,scale:3,hero:true});
+  if(pippiScene&&G.UI?.sprite)G.UI.sprite(cv,35,{lively:true,scale:2,hero:true});
   if(rayquazaEscape&&G.UI?.sprite){
    // Use the ALREADY PACKAGED genuine Mega Rayquaza animation.
    // Dark tint is an in-story possession effect, not an imported Shadow asset.
@@ -325,7 +337,11 @@ G.PKMSVVStory=(()=>{
  function play(type,done,replay=false,dex=0){
   if(!chapters[type])return;
   stop();hideNameForm();mode=type;idx=0;next=done;replaying=replay;chosenDex=dex;
-  lines=chapters[type];G.UI.chrome(false);G.UI.show('scr-pkmsvv-story');
+  const starter=Number(dex||G.DB?.save?.starter||G.DB?.save?.partner)||25;
+  chosenDex=starter;
+  const script=type==='prologue'&&replay?[...chapters.prologue,...chapters.reveal]:chapters[type];
+  lines=script.filter(item=>!((item.pikachuOnly&&starter!==25)||(item.legacyOnly&&starter===25)));
+  G.UI.chrome(false);G.UI.show('scr-pkmsvv-story');
   // Preload once; optional offline fallbacks remain available.
   for(const name of ['eyes','gate','reveal','chapter1-echo','chapter1-fragments','chapter2-orbs','chapter2-shadow','chapter3-nest','chapter3-hatch','chapter5-gate','chapter5-trials','chapter6-arena','chapter6-champion','chapter7-seal','chapter7-mega','chapter6-berry-grove','chapter6-berry-rescue']){const preload=new Image();preload.src='assets/story/'+name+'.webp';}
   draw();
@@ -487,7 +503,7 @@ G.PKMSVVStory=(()=>{
  function onChampionSeal(){
   const save=G.DB?.save;if(!save)return false;
   if(earnedChampion(save)&&!save.pkmsvvChapter7Seen){
-   save.pkmsvvChapter7Seen=true;G.UI?.toast?.(tr('✧ Đã mở Máy quay Mega Stone!','✧ Mega Stone machine unlocked!'),3500);
+   save.pkmsvvChapter7Seen=true;G.UI?.toast?.(tr('✧ Đã mở Máy quay Sức mạnh Đặc biệt!','✧ Special Power machine unlocked!'),3500);
   }
   if(tenChampionCompleted(save)&&!save.pkmsvvChapter10Done)
    save.pkmsvvChapter10Pending=true;

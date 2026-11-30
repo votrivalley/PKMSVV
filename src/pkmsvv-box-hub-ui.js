@@ -176,6 +176,7 @@
    t.onclick=canAdd?()=>saveAction(()=>Hub.toggleTeam(id)):null;
   }
   renderStats(boxPane,it,getStored());
+  renderRegionalBox(s);
  }
  function badgeText(x){return '#'+x.dex+(x.shiny?' ✨':'')+' · R'+x.rank;}
  function rankStars(rank){
@@ -380,7 +381,7 @@
       '<p class="pkmbx-stat-caption">'+L('Thanh thể hiện chỉ số cơ bản. Tăng Rank cộng thêm sức mạnh khi chiến đấu.',
        'Bars show base stats. Rank grants combat bonuses.')+'</p></section>'+
     '<div class="pkmbx-hub-buttons">'+
-    '<button class="btn small gold" id="pkmbx-use" '+(G.DB?.guest||isCurrent?'disabled':'')+'>'+
+    '<button class="btn small gold" id="pkmbx-use" '+(G.DB?.guest||(isCurrent&&!G.PKMSVVRegionalSelectionQA?.current?.())?'disabled':'')+'>'+
      (isCurrent?L('✓ Sử dụng','✓ Use'):L('✓ Sử dụng','✓ Use'))+'</button>'+
     '<button class="btn small" id="pkmbx-star" '+(G.DB?.guest?'disabled':'')+'>'+
      (sharedFav?L('★ Bỏ yêu thích','★ Unfavorite'):L('☆ Yêu thích','☆ Favorite'))+'</button>'+
@@ -410,7 +411,7 @@
   if(powers?.open){
    const powerButton=doc.createElement('button');powerButton.type='button';powerButton.className='btn small pkmbx-power-action';powerButton.dataset.boxPower=String(it.dex);powerButton.setAttribute('translate','no');
    const refreshPower=()=>{const unlocked=currentSave()?.pkmsvvChapter7Seen===true,id=powers.selected(currentSave(),it.dex);
-    powerButton.textContent=unlocked?L('Sức mạnh Đặc biệt: ','Special Power: ')+(powers.catalog.find(x=>x.id===id)?.name||'—'):L('🔒 Sức mạnh Đặc biệt · Chương 7','🔒 Special Power · Chapter 7');
+    powerButton.textContent=unlocked?L('Sức mạnh Đặc biệt: ','Special Power: ')+(powers.catalog.find(x=>x.id===id)?.name||'—'):L('🔒 Sức mạnh Đặc biệt · Thắng Champion đầu tiên','🔒 Special Power · Win first Champion');
     powerButton.disabled=!unlocked||!!G.DB?.guest;
    };
    refreshPower();
@@ -419,9 +420,12 @@
   }
   profile.querySelector('#pkmbx-rank-shortcut').onclick=()=>performRank(it,ready);
   profile.querySelector('#pkmbx-use').onclick=()=>saveAction(()=>{
-   if(ready){
-    if(!Hub.safeSelect(it.id))throw Error('Could not select this Pokémon');
-   }else legacySelect(it);
+   if(!isCurrent){
+    if(ready){if(!Hub.safeSelect(it.id))throw Error('Could not select this Pokémon');}
+    else legacySelect(it);
+   }
+   // Explicitly choosing the national partner cancels any one-run form.
+   G.PKMSVVRegionalSelectionQA?.clear?.();
    G.UI?.toast?.(L('Đã chọn ','Selected ')+monName(it.dex),2400);
   });
   profile.querySelector('#pkmbx-star').onclick=()=>saveAction(()=>ready?Hub.toggleFavorite(normalForm?.id||it.id):legacyFavorite(normalForm||it));
@@ -596,6 +600,7 @@
    '<label><input type="checkbox" id="pkmbx-favorite"/> '+L('★ Yêu thích','★ Favorites')+'</label>'+
    '<label><input type="checkbox" id="pkmbx-shiny"/> Shiny</label>'+
    '<label><input type="checkbox" id="pkmbx-ready"/> '+L('Có thể nâng Rank','Rank ready')+'</label>'+
+   '<button type="button" class="btn small" id="pkmbx-regional-extra" hidden></button>'+
    '<label class="pkmbx-box-sort">'+L('Sắp xếp','Sort')+': <select id="pkmbx-sort">'+
     '<option value="dex">'+L('Số Pokédex','Dex number')+'</option>'+
     '<option value="name">'+L('Tên','Name')+'</option>'+
@@ -714,7 +719,7 @@
   boxPane.querySelector('#pkmbx-next').disabled=page>=pages-1;
   renderTeam(boxPane,s,items);
   renderStats(boxPane,focusedItem(),ready);
-  renderRegionalBox(s);
+  renderRegionalBox(s);refreshRegionalExtra(s,items);
  }
  // Shared in-game PC window: Pokédex is the FIRST PC tab, not a separate
  // home-menu button or a Windows-only feature.
@@ -941,17 +946,41 @@
  }
  // Read-only QA inventory separate from ordinary Box slots, Rank and Ready6.
  // Never use a regional visual key as an ordinary Box instance or partner.
- function renderRegionalBox(s){
-  const host=boxPane?.querySelector('#pkmbx-profile > #pkmbx-regional-collection');
+ function regionalOrphans(state,items=listPreview()){
+  const bases=new Set(items.map(x=>Number(x.dex))),catalog=G.PKMSVV_REGIONAL_FORMS_QA?.forms||[];
+  return (state?.owned||[]).filter(r=>{const form=catalog.find(f=>f.id===r.formId);return !!form&&!bases.has(Number(form.baseDex));});
+ }
+ function refreshRegionalExtra(s,items=listPreview()){
+  const b=boxPane?.querySelector('#pkmbx-regional-extra');if(!b)return;
+  const state=regionalOwnedState(s),n=regionalOrphans(state,items).length,pending=G.PKMSVVRegionalEncountersQA?.pendingCount?.()||0;
+  b.hidden=!n&&!pending&&!state?.invalid;
+  b.textContent=L('Hình thái chưa có dạng gốc','Forms without base Pokémon')+' ('+n+')'+(pending||state?.invalid?' ⚠':'');
+  b.onclick=()=>{
+   if(boxPane.querySelector('[data-regional-extra-dialog]'))return;
+   const modal=doc.createElement('div');modal.className='pkmbx-action-backdrop';modal.dataset.regionalExtraDialog='1';
+   const panel=doc.createElement('section');panel.className='pkmbx-action-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+   const h=doc.createElement('h3');h.textContent=L('Hình thái chưa có dạng gốc','Forms without base Pokémon');
+   const close=doc.createElement('button');close.type='button';close.className='btn small';close.dataset.back='1';close.textContent=L('Đóng','Close');
+   close.onclick=()=>{modal.remove();renderStats(boxPane,focusedItem(),getStored());renderRegionalBox(currentSave());refreshRegionalExtra(currentSave());if(!b.hidden)b.focus();};
+   const host=doc.createElement('section');host.dataset.regionalExtra='1';panel.append(h,host,close);modal.append(panel);boxPane.append(modal);renderRegionalBox(currentSave(),null,host);close.focus();
+  };
+ }
+ function renderRegionalBox(s,baseDex=focusedItem()?.dex,host=boxPane?.querySelector('#pkmbx-profile > #pkmbx-regional-collection')){
   if(!host)return;
-  const state=regionalOwnedState(s);
-  const encounters=G.PKMSVVRegionalEncountersQA,count=encounters?.pendingCount?.()||0;
-  const selection=G.PKMSVVRegionalSelectionQA,selected=selection?.current();
-  if(!state||(!state.invalid&&!state.owned.length&&!count&&!selected)){host.hidden=true;host.replaceChildren();return;}
-  const wasOpen=host.querySelector('details')?.open===true;
+  const state=regionalOwnedState(s),extra=baseDex===null,catalog=G.PKMSVV_REGIONAL_FORMS_QA?.forms||[];
+  const owned=extra?regionalOrphans(state):(state?.owned||[]).filter(r=>catalog.some(f=>f.id===r.formId&&Number(f.baseDex)===Number(baseDex)));
+  const encounters=G.PKMSVVRegionalEncountersQA,count=extra?(encounters?.pendingCount?.()||0):0;
+  const selection=G.PKMSVVRegionalSelectionQA,active=selection?.current(),selected=owned.some(r=>r.formId===active?.formId)?active:null;
+  if(!state||(!owned.length&&(!extra||(!state.invalid&&!count)))){host.hidden=true;host.replaceChildren();delete host.dataset.regionalScope;return;}
+  const scope=extra?'extra':String(baseDex),wasOpen=host.dataset.regionalScope===scope&&host.querySelector('details')?.open===true;
+  host.dataset.regionalScope=scope;
+  const redraw=()=>{renderRegionalBox(currentSave(),baseDex,host);refreshRegionalExtra(currentSave());
+   const use=boxPane?.querySelector('#pkmbx-use'),it=focusedItem(),s=currentSave();
+   if(use&&it){const normal=Number(s?.partner)===it.dex&&!!s?.partnerShiny===!!it.shiny;use.disabled=!!G.DB?.guest||(normal&&!selection?.current());}
+  };
   host.hidden=false;host.replaceChildren();
-  const detail=doc.createElement('details');detail.open=wasOpen;host.append(detail);
-  const title=doc.createElement('summary');title.textContent=L('Hình thái vùng','Regional forms')+' ('+state.owned.length+')';detail.append(title);
+  const detail=doc.createElement('details');detail.open=extra||wasOpen;host.append(detail);
+  const title=doc.createElement('summary');title.textContent=L('Hình thái vùng','Regional forms')+' ('+owned.length+')';detail.append(title);
   const note=doc.createElement('p');note.textContent=state.invalid?
    L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
    L('Chọn hình thái đã sở hữu cho trận Khám phá kế tiếp. Tinh thông riêng, tiến hóa đúng vùng trong trận; chưa có Rank và đội hình riêng.','Select an owned form for the next Explore trial. Separate Mastery and same-region in-run evolution; no separate Rank or team.');
@@ -960,7 +989,7 @@
    detail.open=true;
    const warn=doc.createElement('p');warn.textContent=L('⚠ '+count+' hình thái chưa lưu. Đừng tắt game.','⚠ '+count+' unsaved form(s). Keep the game open.');
    const retry=doc.createElement('button');retry.type='button';retry.className='btn small';retry.textContent=L('Thử lưu lại','Retry save');
-   retry.onclick=()=>{encounters.retryPending();renderRegionalBox(currentSave());};detail.append(warn,retry);
+   retry.onclick=()=>{encounters.retryPending();redraw();};detail.append(warn,retry);
   }
   if(state.invalid)return;
   if(selected){
@@ -968,11 +997,11 @@
    const notice=doc.createElement('p');notice.dataset.regionalSelection='1';
    notice.textContent=L('Trận Khám phá kế tiếp: ','Next Explore trial: ')+regionalFormName(f)+(selected.shiny?' ✨':'');
    const cancel=doc.createElement('button');cancel.type='button';cancel.className='btn small';cancel.dataset.regionalCancel='1';
-   cancel.textContent=L('Bỏ chọn','Cancel selection');cancel.onclick=()=>{selection.clear();renderRegionalBox(currentSave());};
+   cancel.textContent=L('Bỏ chọn','Cancel selection');cancel.onclick=()=>{selection.clear();redraw();};
    detail.open=true;detail.append(notice,cancel);
   }
-  const catalog=G.PKMSVV_REGIONAL_FORMS_QA.forms,grid=doc.createElement('div');grid.className='pkmbx-regional-owned-grid';detail.append(grid);
-  for(const r of state.owned){
+  const grid=doc.createElement('div');grid.className='pkmbx-regional-owned-grid';detail.append(grid);
+  for(const r of owned){
    const f=catalog.find(f=>f.id===r.formId);
    if(!f)continue;
    const card=doc.createElement('article');card.className='pkmbx-regional-owned-card';card.dataset.regionalOwnedForm=String(f.id);
@@ -998,7 +1027,7 @@
      b.classList.toggle('gold',active);b.setAttribute('aria-pressed',String(active));
      b.textContent=active?L('✓ Đã chọn','✓ Selected')+(shiny?' ✨':''):shiny?'✨ Shiny':L('Chọn Normal','Select Normal');
      b.onclick=()=>{
-      try{selection.select({baseDex:f.baseDex,formId:f.id,shiny});renderRegionalBox(currentSave());}
+      try{selection.select({baseDex:f.baseDex,formId:f.id,shiny});redraw();}
       catch(err){G.UI?.toast?.(L('Chưa thể chọn hình thái này.','Cannot select this form yet.'),2800);}
      };
      controls.append(b);
@@ -1007,7 +1036,7 @@
    }
    card.append(label);grid.append(card);draw(cv,f.id,!r.normal&&r.shiny,false,false);
   }
-  if(!state.owned.length){const empty=doc.createElement('p');empty.textContent=L('Chưa có hình thái vùng.','No regional forms owned yet.');detail.append(empty);}
+  if(!owned.length){const empty=doc.createElement('p');empty.textContent=L('Chưa có hình thái vùng.','No regional forms owned yet.');detail.append(empty);}
  }
  function renderRegionalForms(host,baseDex){
   const catalog=G.PKMSVV_REGIONAL_FORMS_QA;
