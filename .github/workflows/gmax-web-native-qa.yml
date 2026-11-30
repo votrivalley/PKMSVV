@@ -23,6 +23,8 @@ jobs:
       PKMSVV_BETA_176_SKILLS_QA: '1'
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +56,20 @@ jobs:
         run: node scripts/audit-pokesurvivor-web-gmax.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
+      - name: Fetch verified 59 missing national species for this native base
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
       - name: Fetch existing required Pippi resources
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated native game with verified real Web G-Max art
@@ -71,4 +87,4 @@ jobs:
           retention-days: 7
       - name: Remove all ephemeral source art, cache and compiled game
         if: always()
-        run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor dist/lan dist/web
+        run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web
