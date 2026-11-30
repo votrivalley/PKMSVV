@@ -23,7 +23,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.Flow.goMenu();G.PKMSVVBoxHubUI.openBox();return {formId:f.id,baseDex:f.baseDex,partner:s.partner,partnerShiny:s.partnerShiny,save:JSON.stringify(s)};
   });
   assert.equal(await page.locator('#pkmbx-regional-collection').isVisible(),false);
-  await page.locator('#pkmbx-box-filter-toggle').click();await page.locator('#pkmbx-regional-extra').click();
+  if(!await page.locator('#pkmbx-regional-extra').isVisible()){
+    // Desktop exposes filters directly; only compact layouts require expansion.
+    await page.locator('#pkmbx-box-filter-toggle').click();
+   }
+   await page.locator('#pkmbx-regional-extra').waitFor({state:'visible'});
+  await page.locator('#pkmbx-regional-extra').click();
   const card=page.locator('[data-regional-extra-dialog] [data-regional-owned-form="'+before.formId+'"]');
   await card.locator('[data-regional-play="shiny"]').click();
   assert.equal(await card.locator('[data-regional-play="shiny"]').getAttribute('aria-pressed'),'true');

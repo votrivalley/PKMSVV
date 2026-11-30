@@ -3,6 +3,7 @@ on:
   push:
     branches: [feature/gmax-power-qa-20261127]
     paths: ['.github/workflows/publish-big-update-full-beta.yml']
+    # Full release retry: validate case-insensitive starter dialogue and responsive regional controls.
 permissions:
   contents: read
   actions: read

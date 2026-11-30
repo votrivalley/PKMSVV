@@ -63,7 +63,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1,'owned regional forms belong to the profile on the right');
   assert.equal(await page.evaluate(()=>{const h=document.querySelector('#pkmbx-profile .pkmbx-hub-hero'),r=document.querySelector('#pkmbx-regional-collection');return h?.nextElementSibling===r&&(!G.PKMSVVSpecialPowerQA||r.nextElementSibling?.matches('[data-box-power]'));}),true,'regional collection follows portrait and precedes power');
   assert.equal(await page.locator('.pkmbx-hub-left #pkmbx-regional-collection').count(),0,'regional collection cannot consume national-grid height');
-  await page.locator('#pkmbx-box-filter-toggle').click();
+  if(!await page.locator('#pkmbx-regional-extra').isVisible()){
+    // Desktop exposes filters directly; only compact layouts require expansion.
+    await page.locator('#pkmbx-box-filter-toggle').click();
+   }
+   await page.locator('#pkmbx-regional-extra').waitFor({state:'visible'});
+  
   await page.locator('#pkmbx-regional-extra').click();
   const orphan=page.locator('[data-regional-extra-dialog]');await orphan.waitFor();
   const cards=orphan.locator('[data-regional-owned-form]');

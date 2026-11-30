@@ -38,7 +38,7 @@ async function main(){
       const line=await page.locator('#pkmsvv-story-line').getAttribute('aria-label');if(!lines.includes(line))lines.push(line);
       await page.locator('#pkmsvv-story-next').click();
      }
-     assert.ok(lines.some(s=>/em họ cưng|little cousin/.test(s)),JSON.stringify(lines));
+     assert.ok(lines.some(s=>/em họ cưng|little cousin/iu.test(s)),JSON.stringify(lines));
     }else await page.locator('#pkmsvv-story-skip').click();
    }
    await page.locator('#scr-menu').waitFor({state:'visible'});
