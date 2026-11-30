@@ -107,6 +107,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   progression:
     runs-on: ubuntu-latest
