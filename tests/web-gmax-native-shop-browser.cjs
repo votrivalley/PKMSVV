@@ -69,11 +69,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   console.log('MAX_SOUP_PHASE=reload_purchase_pass');
   await page.evaluate(()=>{console.log('MAX_SOUP_PHASE=menu_enter');G.MenuUI.open();console.log('MAX_SOUP_PHASE=menu_return');});
   await page.evaluate(()=>{console.log('MAX_SOUP_PHASE=preview_enter');G.PKMSVVSpecialPowerQA.open({dex:25,fromBox:true});console.log('MAX_SOUP_PHASE=preview_return');});
-  await page.locator('[data-gmax-preview="25"][data-ready="true"]').waitFor({timeout:12000});
+  try{
+   await page.locator('[data-gmax-preview="25"][data-ready="true"]').waitFor({timeout:12000});
+  }catch(e){
+   console.error('MAX_SOUP_PREVIEW_DIAGNOSTICS='+JSON.stringify(await page.evaluate(()=>{
+    const c=document.querySelector('[data-gmax-preview="25"]'),o=document.querySelector('#pkmsvv-special-power-overlay'),a=G.PKMSVVSpecialPowerQA.gmaxArt(25);
+    const rect=x=>x?{width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,display:getComputedStyle(x).display,visibility:getComputedStyle(x).visibility}:null;
+    return {art:a,canvas:c?.outerHTML,overlay:rect(o),preview:rect(c),status:document.querySelector('[data-gmax-status]')?.textContent,partner:G.DB.save.partner,normalSheet:a?{ready:G.Sprites.sheet(a.id,'Idle')?.ready,failed:G.Sprites.sheet(a.id,'Idle')?.failed}:null};
+   })));throw e;
+  }
+  assert.equal(await page.locator('[data-gmax-preview="25"]').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false;}),true,'No visible native pixels');
   console.log('MAX_SOUP_PHASE=normal_preview_pass');
   assert.match(await page.locator('[data-gmax-signature]').textContent(),/G-Max Volt Crash/);
   await page.locator('[data-gmax-variant]').click();
   await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"][data-ready="true"]')?.getAttribute('aria-label').includes('Shiny'),null,{timeout:12000});
+  assert.equal(await page.locator('[data-gmax-preview="25"]').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false;}),true,'No visible Shiny pixels');
   console.log('MAX_SOUP_PHASE=shiny_preview_pass');
   await page.setViewportSize({width:844,height:390});
   await page.locator('[data-power-equip="gigantamax"]').click();

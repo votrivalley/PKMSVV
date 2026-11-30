@@ -1,0 +1,377 @@
+name: Publish complete Big Update to existing Web Beta
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths: ['.github/workflows/publish-big-update-full-beta.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supersede-core:
+    if: ${{ contains(github.event.head_commit.message, '[publish-full-beta]') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Cancel only the two obsolete core-only releases, before deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in 46352925661:27348579bd21f76ca8d8de69a2a088a50d8986d2 46352974378:03b6ec30beab248d49cbcc060a8f56bf0c64aecd; do
+            id=${pair%:*}; sha=${pair#*:}
+            meta=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            jq -e --arg sha "$sha" '.head_sha==$sha and .name=="Big Update progression and compiled inventory — isolated QA"' <<<"$meta"
+            if jq -e '.status=="completed"' <<<"$meta" >/dev/null; then continue; fi
+            # Never interrupt a release which has already begun uploading.
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '.jobs[]|select(.name=="publish-existing-beta" and .status=="in_progress")|.id' | grep -q .; then
+              echo "Core release $id already entered publish; serialized full publish will follow it."
+            else
+              gh run cancel "$id" --repo "$GITHUB_REPOSITORY" || echo "Core release already finished/cancelling: $id"
+            fi
+          done
+  progression:
+    needs: supersede-core
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_REGIONAL_FORMS_QA: '1'
+      PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
+      PKMSVV_MEGA_SPRITE_PACK: '1'
+      PKMSVV_FULL_BETA_AUTHORIZED: '1'
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact original upstream commit via verified public mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          # JPTER78/pokesurvivor currently returns 404. Both mirrors retain
+          # exactly the same immutable commit and tree, not a later fork HEAD.
+          for mirror in             https://github.com/ovolee37/pokesurvivor-ayn-thor.git             https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then
+              break
+            fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+          test -s vendor/pokesurvivor/dev.html
+          test -s vendor/pokesurvivor/LICENSE-NONCOMMERCIAL.md
+          echo "PINNED_UPSTREAM_RESTORED=$PIN TREE=$TREE"
+      - name: Install build dependencies with known-published transitive ABI version
+        shell: bash
+        run: |
+          set -euo pipefail
+          # npm's unpinned transitive registry metadata currently advertises
+          # node-abi@4.42.0 whose tarball returns 404. Limit this override to
+          # the ephemeral Beta GitHub runner; no package or save changes.
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Unit progression and existing save protection
+        run: node --test tests/big-update-progression.test.cjs tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/web-match-recovery.test.cjs tests/match-epoch-transport.test.cjs tests/wifi-transient-recovery.test.cjs tests/wifi-resume.test.cjs tests/coop-rift-resync.test.cjs tests/special-power-qa.test.cjs tests/berry-rescue.test.cjs tests/dex-defeats-qa.test.cjs tests/p0-transactions.test.cjs tests/progression-merge.test.cjs tests/egg-rush-hidden-score.test.cjs tests/egg-rush-shiny.test.cjs tests/support-expansion.test.cjs tests/pokebox-stage2.test.cjs tests/eternamax.test.cjs tests/eternamax-asset-install.test.cjs tests/signature-plus.test.cjs tests/homing-qa.test.cjs tests/3ds-stage5-combat.test.cjs tests/pokebox-hub.test.cjs tests/wisdom.test.cjs tests/combat-balance.test.cjs tests/combat-tactics.test.cjs tests/lan-ai-modes.test.cjs tests/horde-performance.test.cjs tests/bond-fusion-svv.test.cjs tests/arena-solo.test.cjs tests/champion-round-support-qa.test.cjs tests/arena-pvp.test.cjs
+      - name: Rift identity and final victory regressions
+        run: node --test --test-name-pattern="Rift legendary keeps|final victory retries" tests/quick-region.test.cjs
+      - name: Authenticated replacement of an actual closed WebRTC DataChannel (transport fixture)
+        run: timeout 110s node tests/wifi-resume-browser.cjs
+      - name: Obtain only verified original 3DS source sheets for ephemeral QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"),r=require("./data/qa/regional-forms-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp\n/assets-src/formas/formas.json"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/"); for(const p of r.packs)console.log("/assets-src/pokemon/"+p.sourceDex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
+          echo "ROSTER_SOURCE_PINNED=$PIN"
+      - name: Install pinned static Web G-Max parser
+        run: npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Complete roster, regional evolution and G-Max source units
+        run: node --test tests/roster-59-qa.test.cjs tests/regional-forms-qa.test.cjs tests/regional-forms-actors.test.cjs tests/regional-forms-ownership.test.cjs tests/regional-forms-natural.test.cjs tests/regional-forms-selection.test.cjs tests/regional-forms-progression.test.cjs tests/evolution.test.cjs tests/web-gmax-native.test.cjs tests/web-gmax-native-waves.test.cjs
+      - name: Fetch only matched original Web candidate sheets into ephemeral cache
+        run: node scripts/audit-pokesurvivor-web-gmax.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
+      - name: Fetch required existing Clefairy assets
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Compile real offline game
+        id: compile
+        run: npm run prepare:lan
+      - name: Native boot and exact installed signature registry
+        id: boot
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: timeout 60s node tests/big-update-boot-browser.cjs
+      - name: Native support inventory and Jirachi timed buffs
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 90s node tests/support-expansion-browser.cjs
+      - name: Native Shop and Mega purchase failure, stale tab and reload
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 100s node tests/p0-transactions-browser.cjs
+      - name: Native Recruitment 100 pulls, atomic failure and prize overflow
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 100s node tests/recruitment-egg-browser.cjs
+      - name: Native Blank TM shop, individual deletion, merge and Wisdom card
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 100s node tests/blank-tm-browser.cjs
+      - name: Native 176-move catalogue audit, damage progression and boss control recovery
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 100s node tests/combat-balance-browser.cjs
+      - name: Native Legendary signature evolution cards and controlled combat DPS
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 160s node tests/signature-plus-browser.cjs
+      - name: Native four Psychic tracking limits and actual hit regression
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 120s node tests/homing-qa-browser.cjs
+      - name: Native in-flight Dynamax and Terastal damage and splash lifecycle
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 120s node tests/special-power-projectile-browser.cjs
+      - name: Power controller and evolution regression units
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: node --test --test-name-pattern='Power (evolution|lifecycle) regression' tests/evolution.test.cjs tests/mega-phase3.test.cjs tests/mega-lucario.test.cjs
+      - name: Native Mega, Dynamax and Terastal with Fusion, pause and evolution
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 140s node tests/power-fusion-lifecycle-browser.cjs
+      - name: Native Surf and Electric resonance after balance
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 90s node tests/beta-fusion-native-browser.cjs
+      - name: Native bot evasion, real rescue, status display and eight-move horde sample
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 120s node tests/combat-tactics-browser.cjs
+      - name: Native offline Arena rival projectile footwork and stun
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 90s node tests/combat-tactics-arena-browser.cjs
+      - name: Native Arena five-build stationary and tactical combat matrix
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 420s node tests/combat-tactics-arena-balance-browser.cjs
+      - name: Native Champion four-round balance and scripted Mega barrier
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 420s node tests/combat-tactics-champion-balance-browser.cjs
+      - name: Native Galar 15m and Eternamax 30m real two-phase combat
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 100s node tests/eternamax-browser.cjs
+      - name: Native Mastery title, portrait and Explore aura cosmetics
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 100s node tests/big-update-progression-cosmetics-browser.cjs
+      - name: Native Explore kill, result settlement, research lab hatch, compiled roster
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 220s node tests/big-update-progression-browser.cjs
+      - name: Native Egg Rush four-slot rank prizes, result reveal and reload
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 210s node tests/egg-rush-rank-prize-browser.cjs
+      - name: Real two-client Rift missing entry and boss spawn recovery
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 110s node tests/coop-rift-resync-browser.cjs
+      - name: Real two-client Wi-Fi survival progression and weekly mission
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 220s node tests/big-update-progression-coop-browser.cjs
+      - name: Native Wi-Fi closed-link Rift replay, duplicate damage and UI
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: timeout 150s node tests/wifi-native-journal-browser.cjs
+      - name: Native Wi-Fi closed-link survival and single settlement (2 humans + 2 AI)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
+        run: PKMSVV_TEST_NATIVE_JOURNAL=1 timeout 260s node tests/big-update-progression-coop-browser.cjs
+      - name: All 59 new nationals — actual native render Normal and Shiny in eight directions
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 160s node tests/roster-59-native-browser.cjs
+      - name: Native regional form preview and all actual eight-direction Normal and Shiny renders
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 160s node tests/regional-forms-native-browser.cjs
+      - name: Isolated regional ownership receipts — native local persistence, merge, conflict and reload
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 90s node tests/regional-forms-ownership-browser.cjs
+      - name: All 57 regional forms and 55 Shiny variants — detached native actors and actual nonlethal combat
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 160s node tests/regional-forms-actors-browser.cjs
+      - name: Actual solo Explore regional defeat, capture receipt and reload (explicit QA encounter)
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 120s node tests/regional-forms-encounter-browser.cjs
+      - name: Natural regional encounter via native Spawner — timed pool, cap, capture and reload
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 120s node tests/regional-forms-natural-browser.cjs
+      - name: Native regional PokéBox selection — actual Explore player, combat, settlement and reload
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 120s node tests/regional-forms-selection-browser.cjs
+      - name: Regional evolution in native Explore, preserved Shiny/moves and Mastery result/reload
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 160s node tests/regional-forms-progression-browser.cjs
+      - name: Mega machine tests against the prepared offline bundle
+        run: node --test tests/mega-arena-gacha.test.cjs
+      - name: Native Max Soup machine, real storage rollback, preview and reload
+        run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
+      - name: Real native animation renders and local transformation trials
+        if: ${{ success() && steps.compile.outcome == 'success' }}
+        run: timeout 420s node tests/web-gmax-native-browser.cjs
+      - name: Release-scope native routes and protected save namespace
+        if: ${{ success() && contains(github.event.head_commit.message, '[publish-full-beta]') }}
+        run: |
+          set -euo pipefail
+          test -s dist/lan/game/js/app.min.js
+          test -s dist/lan/game/index.html
+          test -s dist/lan/ai/game/index.html
+          grep -Fq '<base href="/game/">' dist/lan/ai/game/index.html
+          grep -Fq 'pkmsvv-coop' dist/lan/ai/game/index.html
+          node scripts/stamp-big-update-beta.cjs
+          timeout 150s node tests/beta-wifi-host-join-browser.cjs
+          PKMSVV_WIFI_TEST_MODE=fossil_lab PKMSVV_WIFI_START_MISSION=1 timeout 170s node tests/beta-wifi-host-join-browser.cjs
+          PKMSVV_INCIDENT_CASE=fixed-176 timeout 185s node tests/beta-176-explore-coop-repro-browser.cjs
+      - name: Preserve exact QA-passed release candidate for existing Beta only
+        if: ${{ success() && contains(github.event.head_commit.message, '[publish-full-beta]') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-Big-Update-Full-Verified-Beta
+          path: dist/lan/
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: big-update-progression-qa
+          path: |
+            dist/big-update-progression-qa/
+            dist/fusion-native-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish-existing-beta:
+    needs: progression
+    if: ${{ success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-full-beta]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: pkmsvv-native-176-beta-publish
+      cancel-in-progress: false
+    env:
+      BETA_URL: https://beta.pkmsvv-web.pages.dev
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-Big-Update-Full-Verified-Beta
+          path: dist/new
+      - name: Exact commit, scope, current live Beta and verified rollback artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e --arg sha "$GITHUB_SHA" '.qaCommit==$sha and .production==false and .previewBranch=="beta" and .skills==176 and .nationalSpecies==1025 and .regionalForms==57 and .gigantamaxForms==32 and .assetPermissionBasis=="maintainer-confirmed"' dist/new/build-info.json
+          curl -fsSL --max-time 40 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?before=$GITHUB_SHA" -o /tmp/beta-before.json
+          old=$(jq -er '.qaCommit | select(test("^[a-f0-9]{40}$"))' /tmp/beta-before.json)
+          jq -e '.production==false and .previewBranch=="beta"' /tmp/beta-before.json
+          echo "CURRENT_BETA=$old"
+          found=no
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$old&status=success&per_page=100" --jq '.workflow_runs[].id'); do
+            name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[]|select(.expired==false and (.name=="PKMSVV-Beta-255-176-Skills-Integrated-QA-NEVER-LIVE" or .name=="PKMSVV-Fossil-Native-Gameplay-QA" or .name=="PKMSVV-Big-Update-Verified-Beta" or .name=="PKMSVV-Big-Update-Full-Verified-Beta"))|.name' | head -n1)
+            if [ -n "$name" ]; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$name" --dir dist/old
+              found=yes; break
+            fi
+          done
+          test "$found" = yes || { echo "::error::Current Beta backup unavailable; leave live site untouched"; exit 1; }
+          jq -e --arg old "$old" '.qaCommit==$old and .production==false and .previewBranch=="beta"' dist/old/build-info.json
+          for f in game/index.html game/js/app.min.js ai/game/index.html; do
+            curl -fsSL --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o /tmp/beta-before-file
+            cmp /tmp/beta-before-file "dist/old/$f"
+          done
+          # Reject accidental deletion of original sprites, maps, Pippi and
+          # research artwork. Do not replace existing assets by downloading
+          # or stitching files from untrusted live URLs.
+          node - <<'NODE'
+          const fs=require('node:fs'),path=require('node:path');
+          const missing=[];
+          function walk(rel){const base=path.join('dist/old',rel);if(!fs.existsSync(base))return;
+           for(const e of fs.readdirSync(base,{withFileTypes:true})){const name=path.join(rel,e.name);
+            if(e.isDirectory())walk(name);else if(!fs.existsSync(path.join('dist/new',name)))missing.push(name);
+           }}
+          for(const d of ['game/assets/pokemon','game/images/regions','game/images/pippi','game/images/coop-lab/research-v3'])walk(d);
+          if(missing.length){console.error('ORIGINAL_BETA_ASSET_REGRESSION',missing.slice(0,40),missing.length);process.exit(1);}
+          console.log('ORIGINAL_BETA_ASSETS_PRESERVED');
+          NODE
+          echo "ROLLBACK_VERIFIED=$old"
+      - name: Install dependencies for real published browser QA
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Publish exact QA-passed full update to original Beta alias, never main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          # A newer commit must not be overwritten by this older release.
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feature/gmax-power-qa-20261127" --jq '.object.sha')
+          test "$current" = "$GITHUB_SHA" || { echo "::error::Superseded release; no deploy"; exit 1; }
+          touch .beta-upload-started
+          npx --yes wrangler@4 pages deploy dist/new --project-name pkmsvv-web --branch beta
+      - name: Confirm deployed bytes and both playable routes on existing URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in $(seq 1 24); do
+            ok=yes
+            for f in build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png; do
+              if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o /tmp/live-file || ! cmp -s /tmp/live-file "dist/new/$f"; then ok=no; break; fi
+            done
+            if [ "$ok" = yes ]; then echo "BIG_UPDATE_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Live Beta content not verified"
+          exit 1
+      - name: Public existing Beta real WebRTC Host/Join
+        env:
+          PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
+      - name: Public existing Beta Explore native skills crash regression
+        env:
+          PKMSVV_INCIDENT_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+          PKMSVV_INCIDENT_CASE: fixed-176
+        run: timeout 185s node tests/beta-176-explore-coop-repro-browser.cjs
+      - name: Verified complete Beta release
+        run: echo "BIG_UPDATE_FULL_EXISTING_BETA_LIVE_VERIFIED=$BETA_URL/game/"
+      - name: Roll back the byte-verified previous Beta if promotion fails
+        if: ${{ failure() }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e .beta-upload-started ]; then echo 'No upload attempted; existing Beta untouched'; exit 0; fi
+          test -s dist/old/build-info.json
+          npx --yes wrangler@4 pages deploy dist/old --project-name pkmsvv-web --branch beta
+          for n in $(seq 1 24); do
+            if curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback=$GITHUB_SHA-$n" -o /tmp/rollback-meta && cmp -s /tmp/rollback-meta dist/old/build-info.json &&
+               curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/game/js/app.min.js?rollback=$GITHUB_SHA-$n" -o /tmp/rollback-app && cmp -s /tmp/rollback-app dist/old/game/js/app.min.js; then
+              echo 'PREVIOUS_BETA_ROLLBACK_VERIFIED'; exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Rollback not yet verified'
+          exit 1

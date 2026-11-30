@@ -369,7 +369,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const move=document.createElement('strong');move.dataset.gmaxSignature='';move.textContent=form.def.name+' · '+tr('mỗi 3 giây','every 3s');card.append(move);
   const area=document.createElement('div');area.style.cssText='display:grid;justify-items:center;gap:5px;background:#102833;border-radius:8px;padding:6px;';
   const canvas=document.createElement('canvas');canvas.width=176;canvas.height=132;canvas.dataset.gmaxPreview=String(dex);canvas.setAttribute('role','img');
-  canvas.style.cssText='width:100%;max-width:176px;height:auto;image-rendering:pixelated;';
+  canvas.style.cssText='position:static;display:block;flex:none;width:min(176px,100%);max-width:176px;height:auto;aspect-ratio:4/3;image-rendering:pixelated;';
   const label=document.createElement('span');label.style.fontSize='12px';label.setAttribute('role','status');
   let variant=!!(s?.partner===dex&&s.partnerShiny&&gmaxArt(dex,true)),seq=0;
   const toggle=document.createElement('button');toggle.type='button';toggle.className='btn small';toggle.dataset.gmaxVariant='';toggle.disabled=!gmaxArt(dex,true);
@@ -394,18 +394,22 @@ G.PKMSVVSpecialPowerQA=(()=>{
     const scale=Math.min(1.5,160/meta.w,116/meta.h);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(sheet.img,0,0,meta.w,meta.h,Math.round((canvas.width-meta.w*scale)/2),Math.round((canvas.height-meta.h*scale)/2),meta.w*scale,meta.h*scale);
-    label.textContent=shiny?'Shiny':'Normal';canvas.dataset.ready='true';
-   }catch(_){if(n===seq&&canvas.isConnected){label.textContent=tr('Không tải được sprite.','Sprite unavailable.');delete canvas.dataset.ready;}}
+    delete canvas.dataset.previewError;label.textContent=shiny?'Shiny':'Normal';canvas.dataset.ready='true';
+   }catch(err){if(n===seq&&canvas.isConnected){label.textContent=tr('Không tải được sprite.','Sprite unavailable.');delete canvas.dataset.ready;canvas.dataset.previewError=String(err?.message||err);}}
   }
   toggle.onclick=()=>{variant=!variant;delete canvas.dataset.ready;void paint();};
   area.append(canvas,label,toggle);card.append(area);
   // Attach the dialog first; its initial preview cannot block open().
-  requestAnimationFrame(()=>{if(canvas.isConnected)void paint();});
+  setTimeout(()=>{if(canvas.isConnected)void paint();},0);
  }
  function open(options={}){
   close();const s=save(),dex=Number(options.dex??s?.partner),current=selected(s,dex),fromBox=options.fromBox===true;
-  const overlay=document.createElement('div');overlay.id='pkmsvv-special-power-overlay';overlay.className='pkmsvv-pc-overlay';overlay.style.zIndex='300001';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
-  const panel=document.createElement('section');panel.className='pkmsvv-pc-panel';panel.style.maxWidth='760px';panel.style.maxHeight='85dvh';panel.style.overflowY='auto';
+  const overlay=document.createElement('div');overlay.id='pkmsvv-special-power-overlay';overlay.className='pkmsvv-pc-overlay';
+  // The legacy Research Lab stylesheet targets #pkmsvv-wiki-overlay,
+  // not every .pkmsvv-pc-overlay. Own the actual viewport geometry here.
+  overlay.style.cssText='position:fixed;inset:0;z-index:300001;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box;background:rgba(0,12,22,.78);pointer-events:auto;';
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+  const panel=document.createElement('section');panel.className='pkmsvv-pc-panel';panel.style.cssText='box-sizing:border-box;width:min(760px,100%);max-width:760px;max-height:min(85dvh,calc(100dvh - 12px));overflow:auto;overscroll-behavior:contain;background:#183643;color:#fff;';
   const header=document.createElement('header');header.className='pkmsvv-pc-header';
   const title=document.createElement('h2');title.textContent=tr('SỨC MẠNH ĐẶC BIỆT','SPECIAL POWERS');
   const back=document.createElement('button');back.type='button';back.className='pkmsvv-pc-close';back.textContent=fromBox?tr('← PokéBox','← PokéBox'):tr('← Phòng nghiên cứu','← Research Lab');back.onclick=()=>{close();if(!fromBox)G.PKMSVVWiki?.open?.();};header.append(title,back);panel.append(header);
