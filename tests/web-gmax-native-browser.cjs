@@ -1,7 +1,7 @@
 'use strict';
 // Actual native canvas draws all original available actions and labeled
-// fallback actions. Two existing G-Max power prototypes are also activated
-// in real local Explore with the real original Web sprite sheets.
+// fallback actions. Every G-Max owner activates its native 3-second wave
+// in real local Explore; two Shiny battle variants are also exercised.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 (async()=>{
@@ -56,7 +56,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   }
   assert.deepEqual(errors,[]);await page.close();
   const trials=[];
-  for(const dex of [6,25])for(const shiny of [false,true]){
+  for(const dex of inventory.map(f=>f.dex))for(const shiny of [false,...([6,25].includes(dex)?[true]:[])]){
    const f=inventory.find(x=>x.dex===dex);
    assert.equal(f.trialReady,true,'Expected original Idle/Walk/Faint and valid fallback for '+dex);
    const p=await browser.newPage({viewport:{width:1280,height:800}}),errs=[];
@@ -85,9 +85,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const sheet=G.Sprites.sheet(spriteId,'Idle',shiny);let count=0,draw=ctx.drawImage.bind(ctx);
      ctx.drawImage=function(img,...args){ok(img===sheet.img,'Actual battle animator wrong sheet');count++;return draw(img,...args);};
      p.anim.play('Idle');p.anim.draw(ctx,512,600);ok(count===1,'Actual battle renderer did not draw');
-     // Real native cast and projectile collision, not a direct call to
-     // afterHit or fabricated damage. Actual signature proc remains the
-     // existing provisional on-hit 4s prototype, not final Web parity.
+     // The public Web guide specifies timed waves, not a typed move hit.
+     // Use the real power update and native enemy hurt/status paths;
+     // no forced signature call, synthetic damage or projectile dependency.
      const clear=()=>{G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);};
      clear();
      let spot;
@@ -95,35 +95,49 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       if(G.World.isFree(x,y,120)&&G.World.isFree(x+85,y,20)&&G.World.isFree(x+85,y+48,20)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+85,y)) {spot={x,y};break;}
      ok(spot,'No native G-Max combat spot');p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.critChance=0;p.invuln=2000;
      function target(x,y){
-      const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+      const def={dex:7,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
       const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);
       e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;
-      ok(e.dex===19&&e.mon?.dex===19,'Target remapped');return e;
+      ok(e.dex===7&&e.mon?.dex===7,'Target remapped');return e;
      }
      const e=target(p.x+85,p.y),other=target(p.x+85,p.y+48),before=e.hp,otherBefore=other.hp;
-     const m=G.Moves.instance(dex===6?'ember':'thunder-shock',1);p.moves=[m];p.slots=[[m]];p.active=0;p.target=e;
-     const dt=1/60;G.Camera.follow(p.x,p.y,dt);G.EnemyMgr.rebuildGrid();G.Combat.tick(dt,p,G.Game.st.time);
-     m.t=10000;
-     for(let i=0;i<120&&api.state(p).gmaxNext<=0;i++){
-      G.Game.st.time+=dt;G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,G.Game.st.time);G.Combat.updateFields(dt);
+     const waves=G.PKMSVVWebGmaxWavesQA,def=waves.catalog[dex];ok(def&&waves.state(p)?.count===0,'Missing actual wave state');
+     // Use a native Squirtle target for every type (no type immunities).
+     // The native test target above is now dex 7.
+     const dt=1/60;G.Camera.follow(p.x,p.y,dt);G.EnemyMgr.rebuildGrid();
+     const clock=()=>waves.state(p)?.count;
+     const beforeCoins=JSON.stringify({coins:s.coins,points:s.arenaGacha?.points,runCoins:p.coins});
+     const reports=[];
+     api.tick(p,2.9);ok(clock()===0&&e.hp===before,'Wave fired before 3 seconds');
+     G.Game.togglePause();api.tick(p,20);ok(clock()===0&&api.state(p).remaining>9,'Paused timer advanced');G.Game.togglePause();
+     api.tick(p,.1);
+     let ws=waves.state(p);
+     ok(ws?.count===1&&ws.last?.hits>=1&&e.hp<before,'Native wave failed '+dex+' '+JSON.stringify(ws));
+     const record=()=>({...waves.state(p).last,at:waves.state(p).elapsed,count:clock()});
+     reports.push(record());
+     if(def.effect==='heal')ok(ws.last.healed>0,'Native heal missing');
+     if(def.effect==='shield')ok(waves.shield(p)>0&&p.reduction>0,'Native shield missing');
+     if(['burn','poison','slow','stun','pull','chain'].includes(def.effect))ok(ws.last.status>0,'Native status missing '+def.effect);
+     for(let i=2;i<=3;i++){
+      api.tick(p,2.9);ok(clock()===i-1,'Extra wave before boundary');
+      api.tick(p,.1);ok(clock()===i,'Missing scheduled wave '+i);reports.push(record());
      }
-     ok(e.hp<before&&m.dealt>0&&api.state(p).gmaxNext>0,'Native signature not triggered by actual '+m.id);
-     const beforeEffect=e.hp;
-     if(dex===6){
-      ok(!!api.state(p).wildfire,'Wildfire not scheduled');api.tick(p,.1);api.tick(p,1);api.tick(p,1);
-      ok(e.hp<beforeEffect&&api.state(p).wildfire===null,'Native burn ticks missing');
-     }else ok(other.hp<otherBefore,'Volt Crash chain/splash missing');
-     const remaining=api.state(p).remaining;
-     G.Game.togglePause();api.tick(p,20);ok(api.state(p).remaining===remaining,'Paused timer advanced');G.Game.togglePause();
-     const damage=before-e.hp,splash=otherBefore-other.hp;clear();api.tick(p,remaining);
-     ok(p.anim===old&&p.maxHp===hp&&Math.abs(p.atkMul-atk)<1e-9&&p.dex===dex&&s.partner===partner&&api.state(p).cooldown===80,'Native restoration failed');
+     // Observe the final 12s wave via actual HP change before teardown.
+     const finalBefore=e.hp;api.tick(p,2.9);ok(clock()===3,'Early final pulse');
+     api.tick(p,.1);if(api.state(p).remaining>0)api.tick(p,.000001);
+     ok(e.hp<finalBefore,'Missing final native wave');
+     const damage=before-e.hp,splash=otherBefore-other.hp;
+     ok(waves.state(p)===null&&waves.shield(p)===0,'Wave state or shield leaked after power');
+     ok(JSON.stringify({coins:s.coins,points:s.arenaGacha?.points,runCoins:p.coins})===beforeCoins,'Unexpected currency grant');
+     const finalHp=e.hp;api.tick(p,1);ok(e.hp===finalHp,'Late wave after restoration');clear();
+     ok(p.anim===old&&p.maxHp===hp&&Math.abs(p.atkMul-atk)<1e-9&&p.dex===dex&&s.partner===partner&&api.state(p).cooldown===79,'Native restoration failed');
      ok(!s.owned?.[spriteId]&&!s.shiny?.[spriteId],'Visual ID leaked into save');
-     return {dex,shiny,spriteId,activation:true,actualDraw:true,realCast:true,signature:dex===6?'G-Max Wildfire':'G-Max Volt Crash',damage,splash,hpPreserved:true,colliderPreserved:true,pause:true,restored:true,cooldown:80};
+     return {dex,shiny,spriteId,activation:true,actualDraw:true,signature:def.name,effect:def.effect,waves:4,reports,damage,splash,hpPreserved:true,colliderPreserved:true,pause:true,restored:true,cooldown:80};
     },{dex,shiny,spriteId:f.spriteId});
     assert.deepEqual(errs,[]);trials.push(result);
    }finally{await p.close();}
   }
-  assert.equal(trials.length,4,'All four Normal/Shiny transformation and combat trials required');
+  assert.equal(trials.length,34,'All 32 Normal and two Shiny transformation and wave trials required');
   const report={forms:rows.length,variants:rows.length*2,realActions:rows.reduce((n,x)=>n+x.actual,0),fallbackActions:rows.reduce((n,x)=>n+x.fallback,0),paints:rows.reduce((n,x)=>n+x.paints,0),trials,rows,qaOnly:true};
   fs.writeFileSync(path.join(out,'native-gmax-render.json'),JSON.stringify(report,null,2));
   console.log('WEB_GMAX_NATIVE_QA_PASS='+JSON.stringify({...report,rows:undefined}));

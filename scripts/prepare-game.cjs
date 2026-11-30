@@ -1134,6 +1134,11 @@ if(process.env.PKMSVV_WEB_GMAX_QA==='1'){
  if(process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_BETA_176_SKILLS_QA!=='1')
   throw Error('G-Max Web art requires isolated Big Update QA');
  execFileSync(process.execPath,[path.join(project,'scripts','import-web-gmax-qa.cjs')],{cwd:project,stdio:'inherit'});
+ fs.copyFileSync(path.join(project,'src','pkmsvv-web-gmax-waves-qa.js'),path.join(game,'js','systems','pkmsvv-web-gmax-waves-qa.js'));
+ patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
+  '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-web-gmax-waves-qa.js"></script>');
+ patch('js/entities/player.js','this.dmgReduce + this.buffs.def.n * this.buffs.def.amount',
+  'this.dmgReduce + this.buffs.def.n * this.buffs.def.amount + (G.PKMSVVWebGmaxWavesQA?.shield(this)||0)');
  patch('js/core/sprites.js',"    if (has(m, anim, shiny)) return anim;",
   "    if (has(m, anim, shiny)) return anim;\n"+
   "    const fallback=m.pkmsvvGmaxAliases?.[shiny?'shiny':'normal']?.[anim];\n"+

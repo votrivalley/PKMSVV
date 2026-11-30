@@ -102,11 +102,17 @@ async function install(report,cache,game){
   }
   const summary=forms.map(({dex,spriteId,normal,shiny,aliases,trialReady,complete,description})=>({dex,spriteId,normal,shiny,aliases,trialReady,complete,description}));
   const catalog={enabled:true,qaOnly:true,version:'c85b135cc1',bundleSHA256:PIN,sourceIdentityConfirmed:report.structure.uniqueFullMapping===true,forms:summary};
-  // Existing Wildfire / Volt Crash prototypes are the only live battle
-  // trials here. Both use original Idle/Walk/Faint and explicitly
-  // documented source-geometry/Idle fallback for missing attack sheets.
-  // All 32 forms enter the visual preview QA.
-  const art=Object.fromEntries(forms.filter(f=>[6,25].includes(f.dex)&&f.trialReady).map(f=>[f.dex,{dex:f.dex,spriteId:f.spriteId,verified:true,qaOnly:true}]));
+  // All 32 original owner candidates can be tested with the isolated
+  // Web-inspired wave catalog. Nothing becomes release-authorized.
+  const waves=require('../src/pkmsvv-web-gmax-waves-qa.js').catalog;
+  for(const f of forms){
+   const def=waves[f.dex],labels=f.description?.labels||{};
+   ok(def&&(!labels.type||labels.type===def.type),'wave owner/type mismatch '+f.dex);
+   // Directly decoded source effects corroborate the QA category.
+   // Unresolved strings are documented provisional adapters.
+   ok(!labels.fx||labels.fx===def.effect,'wave effect mismatch '+f.dex+' '+labels.fx);
+  }
+  const art=Object.fromEntries(forms.filter(f=>f.trialReady).map(f=>[f.dex,{dex:f.dex,spriteId:f.spriteId,verified:true,qaOnly:true}]));
   const snippet='\n/* ORIGINAL WEB G-MAX EPHEMERAL QA, NOT FOR DISTRIBUTION */\n'+
    'for(const [id,m] of Object.entries('+JSON.stringify(Object.fromEntries(forms.map(f=>[f.spriteId,f.native])))+')){if(G.SPRITE_META[id])throw Error("G-Max visual collision");G.SPRITE_META[id]=m;}\n'+
    'G.PKMSVV_WEB_GMAX_QA='+JSON.stringify(catalog)+';\nG.PKMSVV_GMAX_ART='+JSON.stringify(art)+';\n';

@@ -23,7 +23,8 @@ G.PKMSVVSpecialPowerQA=(()=>{
  const dexOK=d=>Number.isInteger(d)&&d>=1&&d<=1025;
  const runs=new WeakMap();
  const COST=100;
- const GMAX=Object.freeze({6:Object.freeze({type:'fire',name:'G-Max Wildfire'}),25:Object.freeze({type:'electric',name:'G-Max Volt Crash'})});
+ const GMAX=Object.freeze({6:Object.freeze({type:'fire',name:'G-Max Wildfire'}),25:Object.freeze({type:'electric',name:'G-Max Volt Crash'}),
+  ...(G.PKMSVVWebGmaxWavesQA?.catalog||{})});
  function gmaxArt(dex,shiny=false){
   if(!Object.hasOwn(GMAX,dex))return null;
   const a=G.PKMSVV_GMAX_ART?.[dex],id=Number(a?.spriteId);
@@ -36,6 +37,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const trial=a.qaOnly===true&&G.PKMSVV_WEB_GMAX_QA?.enabled===true&&
     G.PKMSVV_WEB_GMAX_QA.forms?.some(f=>f.dex===dex&&f.spriteId===id&&f.trialReady===true);
   if(!anim||!(trial?['Idle','Walk','Faint']:['Idle','Walk','Attack','Hurt']).every(k=>!!anim[k])||
+    (trial&&!G.PKMSVVWebGmaxWavesQA?.catalog?.[dex])||
     (a.qaOnly===true&&!trial)||(shiny&&G.Sprites?.hasShiny?.(id)!==true)||typeof G.Sprites?.Animator!=='function')return null;
   return {id,def:GMAX[dex],qaOnly:trial};
  }
@@ -157,6 +159,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
    if(G.Sprites?.bodyHeight)p.bodyH=G.Sprites.bodyHeight(p.anim.dex??p.dex,p.anim.scale);
   }
   r.remaining=12;r.aura=0;r.crushClock=0;r.crushed=new WeakMap();r.gmaxNext=0;r.wildfire=null;p._pkmsvvSpecialPowerActive=r.id;p._megaEnergy=0;
+  r.webGmax=!!(form?.qaOnly&&G.PKMSVVWebGmaxWavesQA?.begin(p,r.baseDex));
   G.FX?.ring?.(p.x,p.y,15,110,'#e883f8',.8,7);
   G.UI?.toast?.(form?'GIGANTAMAX · '+form.def.name:tr('DYNAMAX · 12 giây · HP x2, công +40%','DYNAMAX · 12s · double HP, +40% attack'));
   return true;
@@ -189,6 +192,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   if(r.visual?.gmaxAnim&&p.anim===r.visual.gmaxAnim){const dir=p.anim.dir;if(Number(p.dex)===r.baseDex){p.anim=r.visual.anim;p.anim.dir=dir;}else{const scale=G.Sprites?.playerScale?.(p.dex)??r.visual.scale;p.anim=new G.Sprites.Animator(p.dex,scale,!!p.shiny);p.anim.dir=dir;p.bodyH=G.Sprites?.bodyHeight?.(p.dex,scale)??r.visual.bodyH;}}
   if(r.visual&&p.anim===r.visual.anim){p.anim.scale=r.visual.scale;p.bodyH=r.visual.bodyH;}
   r.wildfire=null;
+  G.PKMSVVWebGmaxWavesQA?.end(p);r.webGmax=false;
   r.visual=null;delete p._pkmsvvSpecialPowerActive;return true;
  }
  // Port of power_dmg, power_update (Dyna), power_after_hit from upstream.
@@ -276,7 +280,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
     if(other!==e&&deal(p,other,dmg*.4,other.x-e.x,other.y-e.y,0))n++;
    }
   }finally{r.splashing=false;}
-  if(r.id==='gigantamax'&&type===GMAX[r.baseDex]?.type&&r.crushClock>=r.gmaxNext&&validEnemy(e)){
+  if(r.id==='gigantamax'&&!r.webGmax&&type===GMAX[r.baseDex]?.type&&r.crushClock>=r.gmaxNext&&validEnemy(e)){
    r.gmaxNext=r.crushClock+4;
    if(r.baseDex===6){r.wildfire={x:e.x,y:e.y,damage:dmg*.35,left:3,next:r.crushClock};G.FX?.ring?.(e.x,e.y,8,125,'#ff7137',.65,5);}
    if(r.baseDex===25){G.FX?.ring?.(e.x,e.y,8,135,'#ffe86a',.55,5);for(const o of nearby(e.x,e.y,135).filter(validEnemy).slice(0,5)){const boss=o.boss||o.legend||o.legendary;if(deal(p,o,dmg*.45*(boss?0.5:1),0,0,0)){if(!o.dead)o.applyStun?.(boss?0.12:0.4);n++;}}}
@@ -302,6 +306,8 @@ G.PKMSVVSpecialPowerQA=(()=>{
    if(r.aura>=.5){r.aura=0;G.FX?.ring?.(p.x,p.y,8,Math.max(35,(p.r||18)*2),'#7fe8ff',.4,4);}
    if(r.remaining<=0)stop(p);
   }else if(r.atkApplied){
+   const live=Math.min(r.remaining,d);
+   if(r.webGmax)G.PKMSVVWebGmaxWavesQA?.tick(p,live);
    r.remaining=Math.max(0,r.remaining-d);r.aura+=d;r.crushClock+=d;
    if(r.remaining>0){crush(p,r);const z=r.wildfire;if(z&&z.left>0&&r.crushClock>=z.next){z.left--;z.next=r.crushClock+1;G.FX?.ring?.(z.x,z.y,8,125,'#ff7137',.5,4);for(const e of nearby(z.x,z.y,125).filter(validEnemy).slice(0,5))deal(p,e,z.damage*((e.boss||e.legend||e.legendary)?0.5:1),0,0,0);if(z.left<=0)r.wildfire=null;}}
    if(r.aura>=.5){r.aura=0;G.FX?.ring?.(p.x,p.y,8,Math.max(38,(p.r||18)*3),'#f191ef',.4,4);}
