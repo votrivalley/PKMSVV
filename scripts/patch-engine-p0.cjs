@@ -68,6 +68,53 @@ function apply(root){
   '        angle, alpha: a * G.PKMSVVEngineP0.projectileAlpha(p), scale: p.r >= 8 ? 1.5 : 1,');
  patch('js/entities/projectile.js','ctx.globalAlpha=Math.min(1,(p.life-p.t)*4);',
   'ctx.globalAlpha=Math.min(1,(p.life-p.t)*4)*G.PKMSVVEngineP0.projectileAlpha(p);');
+ // Ownership travels with cosmetic records, not the shared canvas or
+ // hitbox. The explicit run wrapper covers native and ported move casts.
+ patch('js/systems/combat.js','  function run(pl, m) {',
+  '  function run(pl,m){return G.PKMSVVEngineP0.withOwner(pl,()=>runMoveVisual(pl,m));}\n  function runMoveVisual(pl, m) {');
+ patch('js/entities/fx.js','parts.push({ x, y, vx:',
+  'parts.push({ pkmsvvVisualRole:G.PKMSVVEngineP0.activeRole, x, y, vx:');
+ patch('js/entities/fx.js','sprites.push({ shape, pal, x, y, vx:',
+  'sprites.push({ pkmsvvVisualRole:G.PKMSVVEngineP0.activeRole, shape, pal, x, y, vx:');
+ patch('js/entities/fx.js','slashes.push({ x, y, angle, radius, arc, pal,',
+  'slashes.push({ pkmsvvVisualRole:G.PKMSVVEngineP0.activeRole, x, y, angle, radius, arc, pal,');
+ patch('js/entities/fx.js','beams.push({ x, y, angle, len, width, pal:',
+  'beams.push({ pkmsvvVisualRole:G.PKMSVVEngineP0.activeRole, x, y, angle, len, width, pal:');
+ patch('js/entities/fx.js','    ctx.rotate(a);\n    ctx.globalAlpha = step(k);',
+  '    ctx.rotate(a);\n    ctx.globalAlpha = step(k)*G.PKMSVVEngineP0.visualAlpha(b.pkmsvvVisualRole);');
+ patch('js/entities/fx.js','    const n = Math.max(8, Math.ceil(r * half * 2 / PX));\n    ctx.globalAlpha = step(k);',
+  '    const n = Math.max(8, Math.ceil(r * half * 2 / PX));\n    ctx.globalAlpha = step(k)*G.PKMSVVEngineP0.visualAlpha(s.pkmsvvVisualRole);');
+ patch('js/entities/fx.js','      ctx.globalAlpha = step(1 - p.t / p.life);',
+  '      ctx.globalAlpha = step(1 - p.t / p.life)*G.PKMSVVEngineP0.visualAlpha(p.pkmsvvVisualRole);');
+ patch('js/entities/fx.js','angle: s.angle, scale: s.scale, alpha: s.fade ? step(k) : 1,',
+  'angle: s.angle, scale: s.scale, alpha: (s.fade ? step(k) : 1)*G.PKMSVVEngineP0.visualAlpha(s.pkmsvvVisualRole),');
+ patch('js/entities/projectile.js','G.FX.trail(p.vis.trail, p.vis.pal, p.x, p.y - G.LIFT, p.vx, p.vy);',
+  'G.PKMSVVEngineP0.withProjectile(p,()=>G.FX.trail(p.vis.trail, p.vis.pal, p.x, p.y - G.LIFT, p.vx, p.vy));');
+ // Native friendly field artwork only. Port fields handle their own draw
+ // paths and remain unchanged until each family has a verified owner hook.
+ {
+  const file=path.join(root,'js/systems/combat.js');
+  const source=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+  const start=source.indexOf('  function drawGroundFields(ctx) {');
+  const end=source.indexOf('  function drawAirFields(ctx) {',start);
+  if(start<0||end<0)throw Error('Native ground fields anchor');
+  let part=source.slice(start,end),n=0;
+  part=part.replace(/ctx\.globalAlpha = ([^;\n]+);/g,(_,a)=>{n++;return 'ctx.globalAlpha = ('+a+')*G.PKMSVVEngineP0.fieldAlpha(f);';});
+  if(n!==11)throw Error('Native field alpha count drift '+n);
+  fs.writeFileSync(file,source.slice(0,start)+part+source.slice(end));
+ }
+ patch('js/systems/combat.js','{ scale: 1.5, angle: Math.atan2(170, -40), frame: Math.floor(now * 12) });',
+  '{ scale: 1.5, alpha:G.PKMSVVEngineP0.fieldAlpha(f), angle: Math.atan2(170, -40), frame: Math.floor(now * 12) });');
+ patch('js/systems/combat.js','{ scale: 1.5, alpha: fade, frame: Math.floor(now * 8) });',
+  '{ scale: 1.5, alpha: fade*G.PKMSVVEngineP0.fieldAlpha(f), frame: Math.floor(now * 8) });');
+ // A Fusion ring is explicitly identified as allied attack decoration.
+ // No shared FX.ring wrapper: the boss telegraph path stays opaque.
+ patch('js/ui/pkmsvv-bond-fusion.js','function ringColor(color){',
+  'function ringColor(color,p){');
+ patch('js/ui/pkmsvv-bond-fusion.js','const alpha=G.PKMSVVHordePerformance?.allyAlpha?.(1)??1;',
+  'const alpha=(G.PKMSVVHordePerformance?.allyAlpha?.(1)??1)*G.PKMSVVEngineP0.visualAlpha(G.PKMSVVEngineP0.ownerRole(p));');
+ patch('js/ui/pkmsvv-bond-fusion.js','ringColor(r.color),.45,4);G.FX?.burst?.(e.x,e.y,r.color,8,100);',
+  'ringColor(r.color,p),.45,4);G.PKMSVVEngineP0.withOwner(p,()=>G.FX?.burst?.(e.x,e.y,r.color,8,100));');
  // The native graphics tab rebuilds on navigation; mount only there, after wire.
  patch('js/ui/settings-ui.js','    wire(box);','    wire(box);\n    if(tab==="gfx")G.PKMSVVEngineP0.mount(box);');
  const runtime=path.join(__dirname,'../src/pkmsvv-engine-p0.js');

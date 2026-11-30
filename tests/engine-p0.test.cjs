@@ -27,3 +27,16 @@ test('bad stored values recover without mutating player saves',()=>{
  assert.equal(x.api.opacity('self'),1);assert.equal(x.api.opacity('ally'),1);assert.equal(x.api.opacity('enemy'),.25);
  assert.equal(x.G.DB,undefined);
 });
+
+test('scoped cosmetic emission keeps role through nesting and restores after throw',()=>{
+ const {G,api,player,ally}=setup();api.set('self',0);api.set('ally',35);api.set('enemy',25);
+ assert.equal(api.activeRole,null);
+ api.withOwner(player,()=>{
+  assert.equal(api.activeRole,'self');assert.equal(api.visualAlpha(api.activeRole),0);
+  assert.throws(()=>api.withProjectile({friendly:false},()=>{assert.equal(api.activeRole,'enemy');throw Error('fixture');}),/fixture/);
+  assert.equal(api.activeRole,'self');
+  api.withOwner(ally,()=>assert.equal(api.activeRole,'ally'));
+ });
+ assert.equal(api.activeRole,null);assert.equal(api.fieldAlpha({owner:player}),0);assert.equal(api.fieldAlpha({owner:ally}),.35);assert.equal(api.fieldAlpha({}),1);
+ G.PKMSVVChampionArena={active:true};assert.equal(api.visualAlpha('self'),1);assert.equal(api.fieldAlpha({owner:player}),1);
+});

@@ -19,6 +19,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await el.fill(v);await el.dispatchEvent('input');
   }
   assert.deepEqual(await page.evaluate(()=>G.PKMSVVEngineP0.values),{self:35,ally:45,enemy:25});
+  // A real keyboard input changes the slider, not a direct state write.
+  await input.focus();await input.press('ArrowRight');
+  assert.equal(await page.evaluate(()=>G.PKMSVVEngineP0.values.self),40);
+  await input.press('ArrowLeft');
+  assert.equal(await page.evaluate(()=>G.PKMSVVEngineP0.values.self),35);
   await page.screenshot({path:path.join(out,'opacity-settings.png')});
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.PKMSVVEngineP0&&!!G.DB?.save);
@@ -41,10 +46,35 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const old=G.Projectiles.all().slice();
    const spawned=G.Projectiles.spawn({friendly:false,x:15,y:15,life:2,t:0});
    try{G.Projectiles.draw(ctx);}finally{G.Projectiles.remove(spawned);G.VFX.draw=orig;}
-   return {before,trim,after,kept,reloaded,retainedImage,draws,oldCount:old.length,newCount:G.Projectiles.count,vfx:G.VFX.cacheStats()};
+   const api=G.PKMSVVEngineP0;
+   const surface=document.createElement('canvas');surface.width=256;surface.height=192;
+   const c=surface.getContext('2d');
+   function pixels(){const bytes=c.getImageData(0,0,256,192).data;let count=0,alpha=0;for(let i=3;i<bytes.length;i+=4)if(bytes[i]){count++;alpha+=bytes[i];}return {count,alpha};}
+   function render(kind,role,amount){
+    api.set(role,amount);G.FX.clear();c.clearRect(0,0,256,192);
+    api.withRole(role,()=>{
+     if(kind==='beam')G.FX.beam(48,80,0,110,10,'#fff',{pal:'electric'});
+     if(kind==='slash')G.FX.slash(90,90,0,46,2,'#fff',{pal:'fire'});
+     if(kind==='particle')G.FX.px(80,60,'#fff',{size:3});
+     if(kind==='sprite')G.FX.sp('impact','normal',80,60,{life:1});
+     if(kind==='warning')G.FX.ring(110,90,30,50,'#ff0000',1,4);
+    });
+    G.FX.draw(c);return pixels();
+   }
+   const samples=[];
+   for(const kind of ['beam','slash','particle','sprite','warning']){
+    const full=render(kind,'self',100),hidden=render(kind,'self',0);
+    samples.push({kind,full,hidden});
+   }
+   const enemyFull=render('beam','enemy',100),enemyReduced=render('beam','enemy',25);
+   const allyFull=render('slash','ally',100),allyReduced=render('slash','ally',45);
+   G.FX.clear();api.set('self',35);api.set('ally',45);api.set('enemy',25);
+   return {before,trim,after,kept,reloaded,retainedImage,draws,oldCount:old.length,newCount:G.Projectiles.count,vfx:G.VFX.cacheStats(),samples,enemyFull,enemyReduced,allyFull,allyReduced};
   });
   assert.ok(data.trim.dropped>=1);assert.ok(data.after.sheets<data.before.sheets);assert.equal(data.kept,true);assert.equal(data.reloaded,true);assert.equal(data.retainedImage,true);
   assert.ok(data.draws.includes(.25));assert.equal(data.oldCount,data.newCount);assert.ok(data.vfx.entries<=data.vfx.cap);
+  for(const row of data.samples){assert.ok(row.full.count>0,row.kind);if(row.kind==='warning')assert.deepEqual(row.hidden,row.full);else assert.equal(row.hidden.count,0,row.kind);}
+  for(const [full,reduced] of [[data.enemyFull,data.enemyReduced],[data.allyFull,data.allyReduced]])assert.ok(reduced.alpha>0&&reduced.alpha<full.alpha);
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(data,null,2));
   console.log('ENGINE_P0_NATIVE_PASS='+JSON.stringify(data));
