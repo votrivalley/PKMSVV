@@ -21,7 +21,7 @@
   return f;
  }
  function forGame(G){
-  const regionalEnemies=new WeakSet();
+  const regionalEnemies=new WeakSet(),regionalPlayers=new WeakMap();
   function checked(identity){
    const f=resolve(G.PKMSVV_REGIONAL_FORMS_QA,identity);
    if(!G.DEX_BY?.[f.baseDex]||G.DEX_BY[f.id]||!G.SPRITE_META?.[f.id]?.a?.Idle||
@@ -32,15 +32,19 @@
    // Clone source metadata so actor mutation never affects the catalogue.
    return {...f.mon,types:f.mon.types.slice()};
   }
-  function tag(actor,f,shiny){
+  function tag(actor,f,shiny,player=false){
    if(actor.dex!==f.id||actor.anim?.dex!==f.id||actor.shiny!==shiny||actor.anim?.shiny!==shiny)
     throw Error('Regional native actor identity mismatch '+JSON.stringify({form:f.id,expectedShiny:shiny,dex:actor.dex,animDex:actor.anim?.dex,shiny:actor.shiny,animShiny:actor.anim?.shiny}));
-   Object.defineProperty(actor,'regionalIdentity',{value:Object.freeze({baseDex:f.baseDex,formId:f.id,shiny}),enumerable:true});
+   const i=Object.freeze({baseDex:f.baseDex,formId:f.id,shiny});
+   if(player){
+    regionalPlayers.set(actor,i);
+    Object.defineProperty(actor,'regionalIdentity',{get:()=>regionalPlayers.get(actor),enumerable:true});
+   }else Object.defineProperty(actor,'regionalIdentity',{value:i,enumerable:true});
    return actor;
   }
   function createPlayer(identity,perks={}){
    const f=checked(identity);
-   return tag(new G.Player(nativeMon(f),perks,identity.shiny),f,identity.shiny);
+   return tag(new G.Player(nativeMon(f),perks,identity.shiny),f,identity.shiny,true);
   }
   function createEnemy(identity,def,x,y,sc){
    const f=checked(identity),mon=nativeMon(f);
@@ -57,7 +61,19 @@
    if(identity.shiny)e.makeShiny();
    const result=tag(e,f,identity.shiny);regionalEnemies.add(result);return result;
   }
-  return Object.freeze({resolve:checked,createPlayer,createEnemy,isEnemy:e=>!!e&&regionalEnemies.has(e)});
+  // Only called by the native evolution path after its validated exact
+  // target has been installed. Reject forged actors and mismatched stats.
+  function finishEvolution(p,rule,target){
+   const before=regionalPlayers.get(p);
+   if(!before||!G.PKMSVVRegionalProgressionQA?.RULES.includes(rule)||before.formId!==rule.from||target?.id!==rule.to)
+    throw Error('Invalid regional evolution identity transition');
+   const f=checked({baseDex:target.baseDex,formId:target.id,shiny:before.shiny});
+   if(p.dex!==f.id||p.mon?.dex!==f.id||p.anim?.dex!==f.id||p.shiny!==before.shiny||p.anim?.shiny!==before.shiny)
+    throw Error('Regional evolution visual identity mismatch');
+   regionalPlayers.set(p,Object.freeze({baseDex:f.baseDex,formId:f.id,shiny:before.shiny}));
+   return true;
+  }
+  return Object.freeze({resolve:checked,createPlayer,createEnemy,isEnemy:e=>!!e&&regionalEnemies.has(e),isPlayer:p=>!!p&&regionalPlayers.has(p),finishEvolution});
  }
  return {resolve,forGame};
 });

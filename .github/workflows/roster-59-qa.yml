@@ -10,6 +10,9 @@ on:
       - 'src/pkmsvv-regional-ownership-qa.js'
       - 'src/pkmsvv-regional-encounters-qa.js'
       - 'src/pkmsvv-regional-selection-qa.js'
+      - 'src/pkmsvv-regional-progression-qa.js'
+      - 'src/pkmsvv-evolution.js'
+      - 'tests/evolution.test.cjs'
       - 'src/pkmsvv-special-power-qa.js'
       - 'src/pkmsvv-quick-region.js'
       - 'src/pkmsvv-box-hub.css'
@@ -71,7 +74,7 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Manifest and PNG validation units
-        run: node --test tests/roster-59-qa.test.cjs tests/regional-forms-qa.test.cjs tests/regional-forms-actors.test.cjs tests/regional-forms-ownership.test.cjs tests/regional-forms-natural.test.cjs tests/regional-forms-selection.test.cjs
+        run: node --test tests/roster-59-qa.test.cjs tests/regional-forms-qa.test.cjs tests/regional-forms-actors.test.cjs tests/regional-forms-ownership.test.cjs tests/regional-forms-natural.test.cjs tests/regional-forms-selection.test.cjs tests/regional-forms-progression.test.cjs tests/evolution.test.cjs
       - name: Obtain only verified original 3DS source sheets for ephemeral QA
         shell: bash
         run: |
@@ -113,6 +116,9 @@ jobs:
       - name: Native regional PokéBox selection — actual Explore player, combat, settlement and reload
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 120s node tests/regional-forms-selection-browser.cjs
+      - name: Regional evolution in native Explore, preserved Shiny/moves and Mastery result/reload
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 160s node tests/regional-forms-progression-browser.cjs
       - name: All 26 actual signature move cards and 27 native owner pairs
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/signature-plus-browser.cjs

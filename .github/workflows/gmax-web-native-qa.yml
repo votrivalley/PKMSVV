@@ -55,7 +55,7 @@ jobs:
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Exact import plan, fallback and pixel validation units
-        run: node --test tests/web-gmax-native.test.cjs tests/special-power-qa.test.cjs tests/web-gmax-native-waves.test.cjs tests/mega-arena-gacha.test.cjs tests/progression-merge.test.cjs
+        run: node --test tests/web-gmax-native.test.cjs tests/special-power-qa.test.cjs tests/web-gmax-native-waves.test.cjs tests/progression-merge.test.cjs
       - name: Fetch only matched original Web candidate sheets into ephemeral cache
         run: node scripts/audit-pokesurvivor-web-gmax.cjs
         env:
@@ -78,6 +78,8 @@ jobs:
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated native game with verified real Web G-Max art
         run: npm run prepare:lan
+      - name: Mega machine tests against the prepared offline bundle
+        run: node --test tests/mega-arena-gacha.test.cjs
       - name: Native Max Soup machine, real storage rollback, preview and reload
         run: timeout 120s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials

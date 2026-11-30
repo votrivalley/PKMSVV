@@ -892,8 +892,9 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-ownership-qa.js'),path.join(game,'js','systems','pkmsvv-regional-ownership-qa.js'));
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-encounters-qa.js'),path.join(game,'js','systems','pkmsvv-regional-encounters-qa.js'));
   fs.copyFileSync(path.join(project,'src','pkmsvv-regional-selection-qa.js'),path.join(game,'js','systems','pkmsvv-regional-selection-qa.js'));
+  fs.copyFileSync(path.join(project,'src','pkmsvv-regional-progression-qa.js'),path.join(game,'js','systems','pkmsvv-regional-progression-qa.js'));
   patch('dev.html','<script defer src="js/data/sprites-meta.js"></script>',
-   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-encounters-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-selection-qa.js"></script>');
+   '<script defer src="js/data/sprites-meta.js"></script>\n<script defer src="js/systems/pkmsvv-regional-actors-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-ownership-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-encounters-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-selection-qa.js"></script>\n<script defer src="js/systems/pkmsvv-regional-progression-qa.js"></script>');
   // The real native normal spawn loop reserves one slot for the isolated
   // local encounter when due; use the same ring placement and live cap.
   patch('js/systems/spawner.js','    const bossFight = G.EnemyMgr.bossAlive();',
@@ -990,7 +991,7 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  patch('dev.html','<script defer src="js/core/db.js"></script>',
   '<script defer src="js/core/pkmsvv-progression-merge.js"></script>\n<script defer src="js/core/db.js"></script>');
  patch('js/core/db.js','    r.created = Math.min(a.created || Date.now(), b.created || Date.now());',
-  '    G.PKMSVVProgressionMerge.apply(r,newer,older);\n'+(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'?'    G.PKMSVVRegionalOwnershipQA.mergeSave(r,newer,older);\n':'')+'    r.created = Math.min(a.created || Date.now(), b.created || Date.now());');
+  '    G.PKMSVVProgressionMerge.apply(r,newer,older);\n'+(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'?'    G.PKMSVVRegionalOwnershipQA.mergeSave(r,newer,older);\n    G.PKMSVVRegionalProgressionQA.mergeSave(r,newer,older);\n':'')+'    r.created = Math.min(a.created || Date.now(), b.created || Date.now());');
  // In the native lobby, wait for the LAN/Wi-Fi lock acknowledgement before
  // broadcasting a new normal-Co-op start. Keep other game modes unchanged.
  patch('js/ui/social-ui.js','    function start() {\n      const room = G.Social.room;',
@@ -1120,6 +1121,10 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
   '    if(!pl.regionalIdentity)save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;');
  patch('js/game.js','    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);',
   '    if(!pl.regionalIdentity)G.PKMSVVCollect.onRunEnd(save,pl.dex,time);');
+ patch('js/game.js','    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);',
+  '    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);\n    G.PKMSVVRegionalProgressionQA.begin(save,pl,coop);');
+ patch('js/game.js','    G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);',
+  '    G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);\n    G.PKMSVVRegionalProgressionQA.settle(save,pl,time,coop);');
  patch('js/game.js','    const ok = clean();','    const ok = !pl.regionalIdentity && clean();');
  // The earlier global-upgrade pass rewrites the native slot setup.
  // Reset before the confirmed starter/second-move anchors instead of

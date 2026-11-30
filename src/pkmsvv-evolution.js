@@ -25,7 +25,7 @@ G.PKMSVVEvo = (() => {
   };
   const isSupported = r => !!r && !!G.DEX_BY[r.to] && !!G.SPRITE_META[r.to] && r.special !== 'shedinja';
 
-  const S = id => (G.DEX_BY[id] && G.DEX_BY[id].name) || ('#' + id);
+  const S = id => (G.DEX_BY[id] && G.DEX_BY[id].name) || G.PKMSVVRegionalProgressionQA?.name(id) || ('#' + id);
   const nice = s => (s || '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   const daytime = t => Math.floor(t / DAY_SPAN) % 2 === 0 ? 'day' : 'night';
   const locationBiome = r => (r.location ? r.location.length : r.to) % 3;
@@ -104,7 +104,8 @@ G.PKMSVVEvo = (() => {
     return a.join(' · ');
   }
   function eligible(pl, t, r) {
-    if (!pl || !r || pl.dex !== r.from || !G.DEX_BY[r.to] || !G.SPRITE_META[r.to] || r.special === 'shedinja') return false;
+    const regional=!!pl?.regionalIdentity;
+    if (!pl || !r || pl.dex !== r.from || (regional?!G.PKMSVVRegionalProgressionQA?.target(pl,r):!G.DEX_BY[r.to]) || !G.SPRITE_META[r.to] || r.special === 'shedinja') return false;
     if (r.level && pl.level < r.level) return false;
     if (isItemEvolution(r) && (pl.pkmEvoShards || 0) < 1) return false;
     if (r.friendship && friendship(pl, t) < r.friendship) return false;
@@ -312,8 +313,10 @@ G.PKMSVVEvo = (() => {
   }
 
   function evolve(pl, r, options = {}) {
-    if (!pl || pl.dead || !r || pl.dex !== r.from || !G.DEX_BY[r.to] || !G.SPRITE_META[r.to]) return false;
-    const after = G.DEX_BY[r.to], item = isItemEvolution(r);
+    const regional=!!pl?.regionalIdentity,form=regional?G.PKMSVVRegionalProgressionQA?.target(pl,r):null;
+    if (!pl || pl.dead || !r || pl.dex !== r.from || (regional?!form:!G.DEX_BY[r.to]) || !G.SPRITE_META[r.to]) return false;
+    if(regional&&!eligible(pl,G.Game?.st?.time||0,r))return false;
+    const after = regional?{...form.mon,types:form.mon.types.slice()}:G.DEX_BY[r.to], item = isItemEvolution(r);
     const eeveeChoice = pl.dex === 133 && options.convertNormal !== false;
     // Validate all existing costs before touching a live power or consuming
     // resources. Strip only the actual controller's temporary modifiers,
@@ -342,6 +345,7 @@ G.PKMSVVEvo = (() => {
     pl.anim = new G.Sprites.Animator(after.dex, pl.scale, pl.shiny && G.Sprites.hasShiny(after.dex));
     pl.anim.dir = dir;
     pl.shiny = pl.shiny && G.Sprites.hasShiny(after.dex);
+    if(regional)G.PKMSVVRegionalActorsQA.finishEvolution(pl,r,form);
     const converted=eeveeChoice?convertNormal(pl,after.dex):null;
     // Evolution must NEVER shrink earned 3–8 permanent Skill Awakening slots.
     // Accounts that already unlocked 8 slots retain them after any form change.
@@ -353,7 +357,7 @@ G.PKMSVVEvo = (() => {
     }
     pl.pkmEvoHistory.push({ from: r.from, to: r.to, at: pl.level, converted:converted||null });
     // Genuine local evolution also counts as Pokédex discovery.
-    G.PKMSVVDexDefeats?.markEvolved?.(G.DB?.save,r.from,r.to,pl);
+    if(!regional)G.PKMSVVDexDefeats?.markEvolved?.(G.DB?.save,r.from,r.to,pl);
     pl.pkmEvoFromMon=before;
     pl.pkmEvoSwapChoices=null;
     pl.pkmEvoSwapAvailable=true;
@@ -367,7 +371,7 @@ G.PKMSVVEvo = (() => {
     return true;
   }
   function choiceRoutes(pl,t) {
-    const available=(BY_FROM.get(pl.dex)||[]).filter(isSupported);
+    const available=pl.regionalIdentity?(G.PKMSVVRegionalProgressionQA?.routes(pl)||[]):(BY_FROM.get(pl.dex)||[]).filter(isSupported);
     // Eevee is the only Pokémon whose unmet branches are shown as LOCKED;
     // preserve the existing single-route behavior for all other Pokémon.
     const list=pl.dex===133?available:available.filter(r=>eligible(pl,t,r));

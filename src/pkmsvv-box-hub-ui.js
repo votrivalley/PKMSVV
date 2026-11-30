@@ -941,7 +941,7 @@
   const title=doc.createElement('summary');title.textContent=L('Hình thái vùng đã sở hữu','Owned regional forms')+' ('+state.owned.length+')';detail.append(title);
   const note=doc.createElement('p');note.textContent=state.invalid?
    L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
-   L('Chọn hình thái đã sở hữu để chơi thử trận Khám phá kế tiếp. Chưa có Rank, Mastery, tiến hóa hay đội hình riêng.','Select an owned form for the next Explore trial. Separate Rank, Mastery, evolution and team are not enabled.');
+   L('Chọn hình thái đã sở hữu cho trận Khám phá kế tiếp. Tinh thông riêng, tiến hóa đúng vùng trong trận; chưa có Rank và đội hình riêng.','Select an owned form for the next Explore trial. Separate Mastery and same-region in-run evolution; no separate Rank or team.');
   detail.append(note);
   const encounters=G.PKMSVVRegionalEncountersQA,count=encounters?.pendingCount?.()||0;
   if(count){
@@ -969,6 +969,14 @@
    const cv=doc.createElement('canvas');cv.width=cv.height=64;card.append(cv);
    const label=doc.createElement('div'),name=doc.createElement('strong');name.textContent=regionalFormName(f);label.append(name);
    const variants=doc.createElement('small');variants.textContent=[r.normal?L('Bình thường','Normal'):null,r.shiny?'✨ Shiny':null].filter(Boolean).join(' · ');label.append(variants);
+   if(G.PKMSVVRegionalProgressionQA){
+    const progress=doc.createElement('small');progress.dataset.regionalMastery=String(f.id);progress.style.display='block';
+    try{const m=G.PKMSVVRegionalProgressionQA.summary(s,f.id);progress.textContent=L('Tinh thông','Mastery')+' · '+m.points+(m.next===null?' MAX':' / '+m.next)+' · '+L('Bậc ','Tier ')+m.tier;}
+    catch(_){progress.textContent=L('Tinh thông: dữ liệu không hợp lệ','Mastery: invalid data');}
+    label.append(progress);
+    const routes=G.PKMSVVRegionalProgressionQA.RULES.filter(r=>r.from===f.id);
+    if(routes.length){const next=doc.createElement('small');next.style.display='block';next.textContent=L('Tiến hóa trong trận: ','In-run evolution: ')+routes.map(r=>regionalFormName(catalog.find(x=>x.id===r.to))).join(' / ');label.append(next);}
+   }
    if(selection){
     const controls=doc.createElement('div');controls.className='pkmbx-regional-play-controls';
     for(const shiny of [false,true]){
