@@ -61,40 +61,64 @@ G.PKMSVVSpecialPowerQA=(()=>{
   return ['dynamax','gigantamax','zmove','terastal'].includes(v)&&unlocked(s,v,dex)?v:'mega';
  }
  function owns(s,dex){return !!(s&&dexOK(dex)&&(Number(s.partner)===dex||s.owned?.[dex]||s.shiny?.[dex]));}
- const balance=s=>{const v=Number(s?.arenaGacha?.points);return Number.isFinite(v)?Math.max(0,Math.floor(v)):0;};
- const pool=(s,id)=>id==='gigantamax'?(itemOwned(s,'dynamax')?Object.keys(GMAX).map(Number).filter(isGmaxReady).map(d=>'gigantamax:'+d).filter(k=>!itemOwned(s,k)):[]):id==='dynamax'?(itemOwned(s,'dynamax')?[]:['dynamax']):
+ const balance=s=>{const v=s?.arenaGacha?.points;return Number.isSafeInteger(v)&&v>=0?v:0;};
+ function gmaxProgress(s=save()){
+  const eligible=Object.keys(GMAX).map(Number).filter(isGmaxReady).sort((a,b)=>a-b);
+  const owned=eligible.filter(d=>itemOwned(s,'gigantamax:'+d));
+  return {total:eligible.length,owned:owned.length,remaining:eligible.length-owned.length,band:itemOwned(s,'dynamax'),eligible};
+ }
+ const pool=(s,id)=>id==='gigantamax'?(itemOwned(s,'dynamax')?gmaxProgress(s).eligible.map(d=>'gigantamax:'+d).filter(k=>!itemOwned(s,k)):[]):id==='dynamax'?(itemOwned(s,'dynamax')?[]:['dynamax']):
   ['zmove','terastal'].includes(id)?Object.keys(Z_NAMES).map(t=>itemKey(id,t)).filter(k=>!itemOwned(s,k)):[];
  let saving=false;
  const busy=()=>saving;
  function canBuy(id,s=save()){return !!(s&&s.pkmsvvChapter7Seen===true&&!G.DB?.guest&&G.Game?.state==='ui'&&!saving&&balance(s)>=COST&&pool(s,id).length);}
- function restore(s,key,old,next){if(s[key]!==next)return;if(old===undefined)delete s[key];else s[key]=old;}
+ // Same atomic synchronous persistence contract as native Shop; the
+ // fallback exists for minimal isolated power fixtures. No awaiting between
+ // charging the Arena wallet and committing the awarded item.
+ function transact(s,kind,change){
+  if(saving||s!==save()||G.DB?.guest||G.Game?.state!=='ui')return null;
+  saving=true;
+  try{
+   if(typeof G.Shop?.transaction==='function')return G.Shop.transaction(kind,change,s);
+   if(typeof G.DB?.commit!=='function')return null;
+   const before=JSON.parse(JSON.stringify(s));
+   let guard,token,committed=false;
+   try{
+    guard=globalThis.window?.PKMSVVSaveGuardian;
+    if(guard?.beginTransaction){token=guard.beginTransaction(kind);if(!token)return null;}
+    const receipt=change(s);if(!receipt||G.DB.commit(true)!==true)throw Error('save');
+    committed=true;return receipt;
+   }catch(_){for(const k of Object.keys(s))delete s[k];Object.assign(s,before);return null;}
+   finally{if(token)try{guard.endTransaction(token,committed);}catch(_){}}
+  }finally{saving=false;}
+ }
  async function buy(id,random=Math.random){
   const s=save();if(!canBuy(id,s))return null;
-  const choices=pool(s,id),roll=id==='dynamax'?0:Number(random());
+  const choices=pool(s,id);let roll;
+  try{roll=id==='dynamax'?0:Number(random());}catch(_){return null;}
   if(!Number.isFinite(roll)||roll<0||roll>=1)return null;
-  const key=choices[Math.floor(roll*choices.length)],oldItems=s.pkmsvvPowerItems,oldLedger=s.arenaGacha;
-  const nextItems={...object(oldItems),[key]:true},nextLedger={...object(oldLedger),points:balance(s)-COST};
-  saving=true;s.pkmsvvPowerItems=nextItems;s.arenaGacha=nextLedger;
-  try{
-   if(typeof G.DB?.commit!=='function'||await G.DB.commit(true)===false)throw Error('save');
-   return {key,id,type:key.split(':')[1]||null,balance:nextLedger.points};
-  }catch(_){restore(s,'pkmsvvPowerItems',oldItems,nextItems);restore(s,'arenaGacha',oldLedger,nextLedger);return null;}
-  finally{saving=false;}
+  const key=choices[Math.floor(roll*choices.length)];
+  // A callback or stale UI must not grant the same unlock or spend twice.
+  if(s!==save()||!canBuy(id,s)||!pool(s,id).includes(key))return null;
+  return transact(s,'power-buy-'+id,draft=>{
+   if(draft.pkmsvvPowerItems!==undefined&&(!draft.pkmsvvPowerItems||typeof draft.pkmsvvPowerItems!=='object'||Array.isArray(draft.pkmsvvPowerItems)))return null;
+   if(itemOwned(draft,key)||balance(draft)<COST)return null;
+   const next=balance(draft)-COST;
+   draft.pkmsvvPowerItems={...object(draft.pkmsvvPowerItems),[key]:true};
+   draft.arenaGacha={...object(draft.arenaGacha),points:next};
+   return {key,id,type:key.split(':')[1]||null,balance:next,dex:id==='gigantamax'?Number(key.split(':')[1]):null};
+  });
  }
  async function equip(id,dex=Number(save()?.partner),type){
   const s=save(),def=byId(id);
   if(saving||G.Game?.state!=='ui'||!def?.ready||!owns(s,dex)||G.DB?.guest||s.pkmsvvChapter7Seen!==true||!unlocked(s,id,dex))return false;
   const typed=id==='zmove'||id==='terastal';
   if(typed){type=type??chosenType(s,id,dex);if(!availableTypes(s,id,dex).includes(type))return false;}
-  const old=s.pkmsvvPowerLoadout,oldTypes=s.pkmsvvPowerTypes;
-  const next={...object(old),[dex]:id};
-  const nextTypes=typed?{...object(oldTypes),[dex]:{...object(oldTypes?.[dex]),[id]:type}}:oldTypes;
-  saving=true;s.pkmsvvPowerLoadout=next;if(typed)s.pkmsvvPowerTypes=nextTypes;
-  try{
-   if(typeof G.DB?.commit!=='function'||await G.DB.commit(true)===false)throw Error('save');
-   return true;
-  }catch(_){restore(s,'pkmsvvPowerLoadout',old,next);if(typed)restore(s,'pkmsvvPowerTypes',oldTypes,nextTypes);return false;}
-  finally{saving=false;}
+  return !!transact(s,'power-equip',draft=>{
+   draft.pkmsvvPowerLoadout={...object(draft.pkmsvvPowerLoadout),[dex]:id};
+   if(typed)draft.pkmsvvPowerTypes={...object(draft.pkmsvvPowerTypes),[dex]:{...object(draft.pkmsvvPowerTypes?.[dex]),[id]:type}};
+   return {ok:true};
+  });
  }
  function soloExplore(p){
   return !!(p&&p===player()&&G.PKMSVVQuickRegion?.active===true&&!G.Coop?.active&&
@@ -333,6 +357,41 @@ G.PKMSVVSpecialPowerQA=(()=>{
   button.onclick=e=>{e.preventDefault();e.stopPropagation();activate();sync();};document.body.append(button);
  }
  function close(){document.getElementById('pkmsvv-special-power-overlay')?.remove();}
+ function gmaxPreview(card,dex,s){
+  const form=gmaxArt(dex),progress=gmaxProgress(s);
+  const status=document.createElement('p');status.dataset.gmaxStatus='';
+  status.style.cssText='margin:0;font-size:12px;line-height:1.4;';
+  status.textContent=!form?tr('Pokémon này chưa có hình thái G-Max khả dụng.','No available G-Max form for this Pokémon.'):
+   !progress.band?tr('Cần Dynamax Band trước.','Dynamax Band required first.'):
+   itemOwned(s,'gigantamax:'+dex)?tr('Đã mở khóa Max Soup · dùng chung Normal/Shiny.','Max Soup unlocked · shared by Normal/Shiny.'):
+   tr('Cần Max Soup của loài này (quay không trùng tại máy Sức mạnh Đặc biệt).','Obtain this species’ Max Soup in Special Power Gacha (no duplicates).');
+  card.append(status);if(!form)return;
+  const move=document.createElement('strong');move.dataset.gmaxSignature='';move.textContent=form.def.name+' · '+tr('mỗi 3 giây','every 3s');card.append(move);
+  const area=document.createElement('div');area.style.cssText='display:grid;justify-items:center;gap:5px;background:#102833;border-radius:8px;padding:6px;';
+  const canvas=document.createElement('canvas');canvas.width=176;canvas.height=132;canvas.dataset.gmaxPreview=String(dex);canvas.setAttribute('role','img');
+  canvas.style.cssText='width:100%;max-width:176px;height:auto;image-rendering:pixelated;';
+  const label=document.createElement('span');label.style.fontSize='12px';label.setAttribute('role','status');
+  let variant=!!(s?.partner===dex&&s.partnerShiny&&gmaxArt(dex,true)),seq=0;
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='btn small';toggle.dataset.gmaxVariant='';toggle.disabled=!gmaxArt(dex,true);
+  async function paint(){
+   const n=++seq,shiny=variant;canvas.setAttribute('aria-label',(G.DEX_BY?.[dex]?.name||dex)+' Gigantamax '+(shiny?'Shiny':'Normal'));
+   toggle.textContent=shiny?'Shiny ✓':'Normal';toggle.setAttribute('aria-pressed',String(shiny));
+   label.textContent=tr('Đang tải sprite…','Loading sprite…');
+   const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+   try{
+    await G.Sprites.preload([form.id],8000,shiny);
+    if(n!==seq||!canvas.isConnected)return;
+    const sheet=G.Sprites.sheet(form.id,'Idle',shiny),meta=G.Sprites.animMeta(form.id,'Idle',shiny);
+    if(!sheet?.ready||sheet.failed||!meta)throw Error('sprite');
+    const scale=Math.min(1.5,160/meta.w,116/meta.h);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(sheet.img,0,0,meta.w,meta.h,Math.round((canvas.width-meta.w*scale)/2),Math.round((canvas.height-meta.h*scale)/2),meta.w*scale,meta.h*scale);
+    label.textContent=shiny?'Shiny':'Normal';canvas.dataset.ready='true';
+   }catch(_){if(n===seq&&canvas.isConnected){label.textContent=tr('Không tải được sprite.','Sprite unavailable.');delete canvas.dataset.ready;}}
+  }
+  toggle.onclick=()=>{variant=!variant;delete canvas.dataset.ready;void paint();};
+  area.append(canvas,label,toggle);card.append(area);void paint();
+ }
  function open(options={}){
   close();const s=save(),dex=Number(options.dex??s?.partner),current=selected(s,dex),fromBox=options.fromBox===true;
   const overlay=document.createElement('div');overlay.id='pkmsvv-special-power-overlay';overlay.className='pkmsvv-pc-overlay';overlay.style.zIndex='300001';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
@@ -340,8 +399,8 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const header=document.createElement('header');header.className='pkmsvv-pc-header';
   const title=document.createElement('h2');title.textContent=tr('SỨC MẠNH ĐẶC BIỆT','SPECIAL POWERS');
   const back=document.createElement('button');back.type='button';back.className='pkmsvv-pc-close';back.textContent=fromBox?tr('← PokéBox','← PokéBox'):tr('← Phòng nghiên cứu','← Research Lab');back.onclick=()=>{close();if(!fromBox)G.PKMSVVWiki?.open?.();};header.append(title,back);panel.append(header);
-  const hint=document.createElement('p');hint.textContent=(G.DEX_BY?.[dex]?.name||('Pokémon #'+dex))+' · '+tr('Mỗi Pokémon chọn một sức mạnh trước trận. Dynamax, Z-Power và Terastal chỉ thử nghiệm Khám phá Solo, cần Chương 7.','One power per Pokémon before a run. Dynamax, Z-Power and Terastal are Chapter 7 Solo Explore trials.');panel.append(hint);
-  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;';
+  const hint=document.createElement('p');hint.textContent=(G.DEX_BY?.[dex]?.name||('Pokémon #'+dex))+' · '+tr('Mỗi Pokémon chọn một sức mạnh trước trận. Dynamax, Gigantamax, Z-Power và Terastal chỉ thử nghiệm Khám phá Solo, cần Chương 7.','One power per Pokémon before a run. Dynamax, Gigantamax, Z-Power and Terastal are Chapter 7 Solo Explore trials.');panel.append(hint);
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;';
   for(const def of catalog){
    const card=document.createElement('div');card.style.cssText='border:1px solid #c4a970;border-radius:12px;padding:12px;background:#183643;display:grid;gap:7px;';
    const name=document.createElement('strong');name.textContent=def.name+' · '+def.device;
@@ -350,6 +409,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
    const allowed=unlocked(s,def.id,dex),typed=def.id==='zmove'||def.id==='terastal',equippedType=chosenType(s,def.id,dex);
    let picker=null;
    card.append(name,desc);
+   if(def.id==='gigantamax')gmaxPreview(card,dex,s);
    if(typed&&allowed){
     picker=document.createElement('select');picker.className='btn';picker.setAttribute('aria-label',def.name+' Type');
     for(const type of availableTypes(s,def.id,dex)){const opt=document.createElement('option');opt.value=type;opt.textContent=type.toUpperCase()+(def.id==='zmove'?' · '+Z_NAMES[type]:'');picker.append(opt);}
@@ -361,7 +421,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
     b.disabled=!def.ready||!allowed||active||s?.pkmsvvChapter7Seen!==true||!!G.DB?.guest||busy();
    }
    if(picker)picker.onchange=updateButton;updateButton();
-   b.onclick=async()=>{b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();open(options);}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
+   b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();if(overlay.isConnected)open(options);}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
    card.append(b);
    if(def.id==='mega'&&!fromBox){const old=document.createElement('button');old.type='button';old.className='btn';old.textContent=tr('Mega Stone · Danh mục cũ','Mega Stones · Existing catalog');old.onclick=()=>{close();G.PKMSVVMegaEntry?.open?.({fromResearchLab:true});};card.append(old);}
    grid.append(card);
@@ -382,5 +442,5 @@ G.PKMSVVSpecialPowerQA=(()=>{
   G.Game[name]=function(...args){stop(player());return prev.apply(this,args);};
  }
  if(typeof document!=='undefined'){mount();setInterval(sync,250);}
- return {catalog,GMAX,gmaxArt,isGmaxReady,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,close,Z_NAMES};
+ return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,close,Z_NAMES};
 })();

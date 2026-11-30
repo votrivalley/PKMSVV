@@ -141,3 +141,23 @@ test('Terastal retains typed hit-time multiplier and never acquires a Max factor
  const active=shot('fire');assert.equal(api.projectileMultiplier(p,active),1.8);
  api.tick(p,30);assert.equal(api.projectileMultiplier(p,fire),1);assert.equal(api.projectileMultiplier(p,active),1);
 });
+
+test('Max Soup requires Band, art and valid integer wallet; no duplicates or implicit Pokemon grant',async()=>{
+ const {G,s,api}=fixture();G.PKMSVV_GMAX_ART={6:{dex:6,spriteId:5006,verified:true},25:{dex:25,spriteId:5025,verified:true}};
+ G.SPRITE_META={5006:{a:{Idle:1,Walk:1,Attack:1,Hurt:1}},5025:{a:{Idle:1,Walk:1,Attack:1,Hurt:1}}};G.Sprites={Animator:class{}};
+ delete s.pkmsvvPowerItems.dynamax;assert.equal(api.gmaxProgress(s).owned,0);assert.equal(api.gmaxProgress(s).total,2);
+ assert.equal(await api.buy('gigantamax'),null);s.pkmsvvPowerItems.dynamax=true;s.arenaGacha.points=200;
+ const before=JSON.stringify({owned:s.owned,pity:s.arenaGacha.pity,pulls:s.arenaGacha.pulls,stones:s.megaStones});
+ const a=await api.buy('gigantamax',()=>0),b=await api.buy('gigantamax',()=>0);
+ assert.equal(a.dex,6);assert.equal(b.dex,25);assert.equal(api.gmaxProgress(s).owned,2);assert.equal(s.arenaGacha.points,0);
+ assert.equal(await api.buy('gigantamax',()=>0),null);
+ assert.equal(JSON.stringify({owned:s.owned,pity:s.arenaGacha.pity,pulls:s.arenaGacha.pulls,stones:s.megaStones}),before);
+ assert.equal(await api.equip('gigantamax',25),true);assert.equal(api.selected(s,25),'gigantamax');assert.equal(api.selected(s,6),'mega');
+});
+test('power transaction rejects malformed wallet, failed save and profile change during draw',async()=>{
+ const {G,s,api}=fixture();s.arenaGacha.points=100.5;assert.equal(await api.buy('zmove'),null);
+ s.arenaGacha.points=300;const before=JSON.stringify(s);G.DB.commit=()=>false;
+ assert.equal(await api.buy('zmove',()=>0),null);assert.equal(JSON.stringify(s),before);
+ G.DB.commit=()=>true;assert.equal(await api.buy('zmove',()=>{G.DB.save={...s};return 0;}),null);
+ assert.equal(JSON.stringify(s),before);
+});

@@ -85,3 +85,12 @@ test('Blank TM receipt prevents legacy union resurrection and rejects divergent 
  const re=JSON.parse(JSON.stringify(b));re.ptm[25].push('surf');recordTM(re,{dex:25,move:'surf',instance:null,legacy:true,action:'teach'});
  assert.ok(apply({ptm:{25:['surf','ice-beam']}},re,b).ptm[25].includes('surf'));
 });
+
+test('paid power unlock cannot disappear into a newer pre-purchase Arena wallet',()=>{
+ const before={arenaGacha:{points:200}},after={arenaGacha:{points:100},pkmsvvPowerItems:{dynamax:true}};
+ assert.throws(()=>apply({},before,after),/PROGRESSION_CONFLICT/);
+ assert.deepEqual(apply(JSON.parse(JSON.stringify(after)),after,before),after);
+ const second={arenaGacha:{points:0},pkmsvvPowerItems:{dynamax:true,'gigantamax:6':true}};
+ assert.deepEqual(apply(JSON.parse(JSON.stringify(second)),second,after),second);
+ assert.throws(()=>apply({}, {pkmsvvPowerItems:{dynamax:true,'gigantamax:25':true}},second),/PROGRESSION_CONFLICT/);
+});

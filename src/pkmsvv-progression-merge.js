@@ -187,7 +187,19 @@
    !newer.pstart?.[e.dex]&&merged.pstart?.[e.dex]===e.move)delete merged.pstart[e.dex];
   merged.pkmsvvTMEdits=copy(a);
  }
+ // A paid power unlock is inseparable from the Arena wallet snapshot.
+ // Never union purchased items into an earlier pre-spend wallet. If a
+ // newer save omits an earlier paid unlock, refuse the merge; keep exports.
+ function checkPowerUnlocks(newer,older){
+  const items=s=>s?.pkmsvvPowerItems;
+  for(const row of [items(newer),items(older)]){
+   if(row===undefined)continue;
+   if(!obj(row)||Object.keys(row).length>200||Object.entries(row).some(([k,v])=>!(/^(dynamax|gigantamax:[1-9][0-9]{0,3}|(?:zmove|terastal):[a-z]{1,16})$/.test(k))||v!==true))conflict();
+  }
+  for(const k of Object.keys(items(older)||{}))if(!own(items(newer),k)||items(newer)[k]!==true)conflict();
+ }
  function apply(merged,newer,older){
+  checkPowerUnlocks(newer,older);
   const a=newer?.pkmsvvIncubator,b=older?.pkmsvvIncubator;
   validate(a);validate(b);
   let eggs;

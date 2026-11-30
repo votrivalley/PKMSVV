@@ -190,21 +190,25 @@ G.PKMSVVMegaGacha=(()=>{
   function refreshExtra(){
    const api=G.PKMSVVSpecialPowerQA;extra.replaceChildren();if(!api){extra.hidden=true;return;}extra.hidden=false;
    const title=document.createElement('h3');title.textContent=tr('Vật phẩm Sức mạnh Đặc biệt','Special Power Items');extra.append(title);
-   for(const [id,label,total] of [['dynamax','Dynamax Band',1],['zmove','Z-Crystal',18],['terastal','Tera Crystal',18]]){
+   const progress=api.gmaxProgress?.(G.DB?.save)||{total:0,owned:0,remaining:0,band:false};
+   for(const [id,label,total] of [['dynamax','Dynamax Band',1],['gigantamax','Max Soup',progress.total],['zmove','Z-Crystal',18],['terastal','Tera Crystal',18]]){
     const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
     const desc=document.createElement('span');const remaining=api.pool(G.DB?.save,id).length;
-    desc.textContent=label+' · '+(total-remaining)+'/'+total;
+    row.dataset.powerItem=id;
+    desc.textContent=label+' · '+(id==='gigantamax'?progress.owned:total-remaining)+'/'+total;
     const btn=document.createElement('button');btn.type='button';btn.className='btn small gold';btn.dataset.powerBuy=id;
-    btn.textContent=remaining===0?tr('Đã sở hữu đủ','Complete'): (id==='dynamax'?tr('Mua','Buy'):tr('Quay không trùng','Draw new'))+' · '+api.COST+' Arena';
+    btn.textContent=id==='gigantamax'&&!total?tr('Chưa có sprite khả dụng','No available sprites'):
+     id==='gigantamax'&&!progress.band?tr('Cần Dynamax Band','Dynamax Band required'):
+     remaining===0?tr('Đã sở hữu đủ','Complete'): (id==='dynamax'?tr('Mua','Buy'):tr('Quay không trùng','Draw new'))+' · '+api.COST+' Arena';
     btn.disabled=busy||!api.canBuy(id);btn.onclick=async()=>{
      if(busy||!api.canBuy(id))return;
      busy=true;refreshExtra();$('pkmsvv-mega-gacha-pull').disabled=true;
-     try{const result=await api.buy(id);powerResult=result?label+(result.type?' · '+result.type.toUpperCase():'')+' ✓':tr('Không mua được. Điểm không bị trừ.','Purchase failed. Points not charged.');}
+     try{const result=await api.buy(id);powerResult=result?label+(result.dex?' · '+(G.DEX_BY?.[result.dex]?.name||'#'+result.dex):result.type?' · '+result.type.toUpperCase():'')+' ✓':tr('Không mua được. Điểm không bị trừ.','Purchase failed. Points not charged.');}
      finally{busy=false;refresh();}
     };
     row.append(desc,btn);extra.append(row);
    }
-   const note=document.createElement('p');note.textContent=tr('Mỗi lượt Z/Tera nhận một hệ chưa sở hữu. Vật phẩm dùng chung, không tiêu hao.','Each Z/Tera draw grants an unowned type. Items are shared and reusable.');extra.append(note);
+   const note=document.createElement('p');note.textContent=tr('Mỗi lượt Z/Tera nhận một hệ chưa sở hữu; Max Soup mở khóa một loài chưa có, kể cả chưa thu phục. Dùng chung Normal/Shiny, không tiêu hao.','Z/Tera draws grant an unowned type; Max Soup unlocks one new species, even before capture. Shared across Normal/Shiny, reusable.');extra.append(note);
    const result=document.createElement('p');result.setAttribute('role','status');result.textContent=powerResult;extra.append(result);
   }
   const sample=formCatalog().filter(f=>f.stoneKey);
