@@ -163,7 +163,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const focusPower=async dex=>{
    await page.locator('#pkmbx-grid .pkmbx-hub-slot[data-dex="'+dex+'"]').first().click();
    const button=page.locator('[data-box-power="'+dex+'"]');
-   await button.waitFor();assert.equal(await button.isEnabled(),true);await button.click();
+   await button.waitFor();assert.equal(await button.isEnabled(),true);
+   assert.equal(await page.evaluate(()=>{const p=document.querySelector('#pkmbx-profile'),hero=p.querySelector('.pkmbx-hub-hero'),regional=p.querySelector('#pkmbx-regional-collection'),power=p.querySelector('[data-box-power]');return hero.nextElementSibling===regional&&regional.nextElementSibling===power;}),true,'portrait, regional forms, Special Power order');
+   await button.scrollIntoViewIfNeeded();await button.click();
    const dialog=page.locator('[data-power-mode="loadout"][data-power-dex="'+dex+'"]');await dialog.waitFor();
    await checkKinds();
    assert.equal(await page.locator('[data-power-species],[data-power-catalog],[data-power-shop]').count(),0,'PokéBox has equip only');

@@ -403,6 +403,9 @@
   if(topActions)profile.insertBefore(topActions,profile.firstChild);
   // Species-specific loadout is an obvious, permanent action in the owned
   // Pokémon profile, independent of the current Details/Rank/Mastery tab.
+  // Keep the portrait first; regional collection and loadout follow in order.
+  const hero=profile.querySelector('.pkmbx-hub-hero');
+  hero.after(regional);
   const powers=G.PKMSVVSpecialPowerQA;
   if(powers?.open){
    const powerButton=doc.createElement('button');powerButton.type='button';powerButton.className='btn small pkmbx-power-action';powerButton.dataset.boxPower=String(it.dex);powerButton.setAttribute('translate','no');
@@ -412,10 +415,8 @@
    };
    refreshPower();
    powerButton.onclick=()=>{if(currentSave()!==s||focusedItem()?.id!==it.id)return;powers.open({dex:it.dex,shiny:it.shiny,fromBox:true,onChange:refreshPower});};
-   if(topActions)topActions.after(powerButton);else profile.prepend(powerButton);
+   regional.after(powerButton);
   }
-  const regionalAnchor=profile.querySelector('.pkmbx-power-action')||topActions;
-  if(regionalAnchor)regionalAnchor.after(regional);else profile.prepend(regional);
   profile.querySelector('#pkmbx-rank-shortcut').onclick=()=>performRank(it,ready);
   profile.querySelector('#pkmbx-use').onclick=()=>saveAction(()=>{
    if(ready){

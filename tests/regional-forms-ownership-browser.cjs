@@ -60,6 +60,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const collection=page.locator('#pkmbx-regional-collection');
   await collection.waitFor({state:'visible',timeout:10000});
   assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1,'owned regional forms belong to the profile on the right');
+  assert.equal(await page.evaluate(()=>{const h=document.querySelector('#pkmbx-profile .pkmbx-hub-hero'),r=document.querySelector('#pkmbx-regional-collection');return h?.nextElementSibling===r&&(!G.PKMSVVSpecialPowerQA||r.nextElementSibling?.matches('[data-box-power]'));}),true,'regional collection follows portrait and precedes power');
   assert.equal(await page.locator('.pkmbx-hub-left #pkmbx-regional-collection').count(),0,'regional collection cannot consume national-grid height');
   await collection.locator('summary').scrollIntoViewIfNeeded();
   await collection.locator('summary').click();

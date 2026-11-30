@@ -219,7 +219,7 @@ jobs:
       - name: Mega machine tests against the prepared offline bundle
         run: node --test tests/mega-arena-gacha.test.cjs
       # Desktop furniture and narrow-screen shortcut are separate real inputs.
-      - name: Verify power Wiki, PokéBox loadouts and compact regional layout, ordered support rarity, repaired companion art and protected Max Soup
+      - name: Verify power Wiki, portrait-first regional and power controls, ordered support rarity, repaired companion art and protected Max Soup
         run: timeout 240s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ success() && steps.compile.outcome == 'success' }}

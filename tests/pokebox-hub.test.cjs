@@ -608,6 +608,8 @@ test('PokéBox exposes a single prominent Special Power action for the focused P
  assert.match(ui,/powerButton\.dataset\.boxPower=String\(it\.dex\)/);
  assert.match(ui,/powers\.open\(\{dex:it\.dex,shiny:it\.shiny,fromBox:true,onChange:refreshPower\}\)/);
  assert.match(ui,/focusedItem\(\)\?\.id!==it\.id/);
- assert.match(ui,/topActions\.after\(powerButton\)/);
+ assert.match(ui,/hero\.after\(regional\)/);
+ assert.match(ui,/regional\.after\(powerButton\)/);
+ assert.doesNotMatch(ui,/topActions\.after\(powerButton\)/);
  assert.equal((ui.match(/powerButton\.dataset\.boxPower=/g)||[]).length,1);
 });

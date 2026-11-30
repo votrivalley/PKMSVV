@@ -892,7 +892,7 @@
 #pkmsvv-pokebox-overlay .pkmbx-regional-play-controls{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 #pkmsvv-pokebox-overlay .pkmbx-regional-play-controls button{font-size:11px;min-height:32px;padding:4px 6px;white-space:normal}
 
-/* Special Power is a per-Pokémon profile action, not a Lab setting. */
+/* Portrait → compact regional collection → per-Pokémon Special Power. */
 #pkmsvv-pokebox-overlay #pkmbx-profile>.pkmbx-power-action{
  display:block;box-sizing:border-box;width:100%;min-height:36px;margin:0 0 8px;
  border-color:var(--pkmbx-type,#80c8d1);white-space:normal;overflow-wrap:anywhere;
