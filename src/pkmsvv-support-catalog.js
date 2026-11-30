@@ -56,7 +56,7 @@ G.PKMSVVSupportCatalog=(()=>{
   const head=document.createElement('div');head.className='pkmsvv-support-modal-head';
   const title=document.createElement('h2');title.id='pkmsvv-support-heading';
   const x=document.createElement('button');x.type='button';x.className='btn small ghost';
-  x.textContent=t('Đóng','Close');x.addEventListener('click',close);
+  x.textContent=t('Đóng','Close');x.setAttribute('data-back','');x.addEventListener('click',close);
   head.append(title,x);
   const intro=document.createElement('p');intro.id='pkmsvv-support-description';
   const split=document.createElement('div');split.className='pkmsvv-support-layout';

@@ -5,8 +5,9 @@
 .pkmsvv-nav-focus:focus-visible{
  outline:3px solid #ffe06c!important;outline-offset:2px!important;
  box-shadow:0 0 0 2px #081c2c,0 0 13px #ffe06c90!important;
- position:relative;z-index:1
 }
+/* Focus must not move absolute-positioned Research Lab station hitboxes. */
+[data-pkmsvv-pad-edit="1"]{outline:3px dashed #ffe06c!important;outline-offset:3px!important;}
 #pkmsvv-quick-region .pkmsvv-nav-focus{
  outline-color:#fff2a4!important;box-shadow:0 0 0 3px #e9af44,0 0 19px #ffe39cbb!important
 }
@@ -113,3 +114,13 @@ body.pkmsvv-competitive-evo .pkmsvv-evo-panel .pkmsvv-evo-option{
  #pkmsvv-forget-skill .pkmsvv-forget-choice{font-size:10px;padding:22px 4px 5px;min-height:49px}
  #pkmsvv-forget-skill .pkmsvv-forget-icon{display:none}
 }
+
+#pkmsvv-pad-keyboard{position:fixed;inset:0;z-index:2147483600;background:#071923e8;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}
+.pkmsvv-pad-keyboard-panel{width:min(700px,100%);max-height:94dvh;overflow:auto;background:#183643;border:2px solid #9cd7cc;border-radius:12px;padding:12px;color:#f8f8e8}
+.pkmsvv-pad-keyboard-panel h3{margin:0 0 6px;font-size:clamp(13px,2vw,18px)}
+.pkmsvv-pad-keyboard-value{max-height:66px;min-height:25px;overflow:auto;overflow-wrap:anywhere;padding:6px 8px;background:#0a2231;border-radius:5px;color:#fff}
+.pkmsvv-pad-keyboard-keys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:8px 0}
+.pkmsvv-pad-keyboard-keys button{min-width:0;padding:3px;min-height:29px;font-size:13px}
+.pkmsvv-pad-keyboard-actions{display:flex;flex-wrap:wrap;gap:5px}
+.pkmsvv-pad-keyboard-actions button{flex:1 1 auto;min-height:28px;padding:4px 7px}
+@media(max-height:450px){.pkmsvv-pad-keyboard-panel{padding:8px}.pkmsvv-pad-keyboard-keys{grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}.pkmsvv-pad-keyboard-keys button{min-height:24px}.pkmsvv-pad-keyboard-value{max-height:38px}}

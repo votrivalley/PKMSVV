@@ -117,7 +117,7 @@ G.PKMSVVSaveUI=(()=>{
    const buttons=document.createElement('div');
    Object.assign(buttons.style,{display:'flex',gap:'10px',justifyContent:'flex-end',flexWrap:'wrap',marginTop:'20px'});
    const cancel=document.createElement('button');cancel.className='btn';
-   cancel.textContent=L('Hủy','Cancel');
+   cancel.textContent=L('Hủy','Cancel');cancel.setAttribute('data-back','');
    const approve=document.createElement('button');approve.className='btn gold';
    approve.textContent=L('Khôi phục file đã chọn','Restore selected file');
    const finish=approved=>{modal.remove();resolve(approved);};

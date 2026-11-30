@@ -61,7 +61,7 @@ G.PKMSVVStory=(()=>{
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng vội tìm câu trả lời. Hãy nâng niu thứ ngươi tìm được. Quả trứng sẽ theo bước chân ngươi.','Do not rush for answers. Guard what you find. The egg will follow your steps.']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy tiếp tục chiến đấu, thu thập kinh nghiệm. Mỗi bước tiến sẽ giúp sự sống bên trong thức giấc.','Keep fighting and gathering experience. Every step helps the life within awaken.']},
    {art:9,speaker:['Tôi','Me'],text:['Một Pokémon bé nhỏ... Nó đang đi theo mình!','A tiny Pokémon... It is following me!']},
-   {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chúng có thể chữa lành, bảo vệ hoặc cùng ngươi chiến đấu. Ban đầu, ngươi chỉ có thể chăm sóc một bạn đồng hành.','They can heal, shield, or fight beside you. At first, you can care for only one companion.']},
+   {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chúng có thể chữa lành, bảo vệ hoặc cùng ngươi chiến đấu.','They can heal, shield, or fight beside you.']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngay từ đầu, ngươi đã có thể đồng hành cùng tối đa hai Pokémon nở từ trứng. Hãy bảo vệ chúng và để tình bạn lớn lên qua mỗi hành trình.','From the beginning, up to two Pokémon hatched from eggs can accompany you. Protect them and let your bond grow on every journey.']},
    {art:9,speaker:['Tôi','Me'],text:['Lần đầu tiên... mình không chỉ chiến đấu để sống sót một mình.','For the first time... I am not fighting just to survive alone.']}
   ],
@@ -80,7 +80,7 @@ G.PKMSVVStory=(()=>{
   berry:[
    {art:18,speaker:['Tôi','Me'],text:['Giữa khu rừng ký ức... sao những quả Berry lại phát sáng?','Why do these Berries glow in the forest of memories?']},
    {art:18,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Berry giữ lại sự sống. Ngươi có thể mang tối đa hai quả cho mỗi trận chiến.','Berries preserve life. You may take up to two into each battle.']},
-   {art:18,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Trước trận đấu, ngươi có bốn giây để chọn hoặc từ chối. Một quả đã mang đi sẽ được sử dụng hết.','Before each battle, you have four seconds to choose or skip. Equipped berries are consumed.']},
+   {art:18,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Trước trận đấu, ngươi có mười giây để chọn hoặc từ chối. Một quả đã mang đi sẽ được sử dụng hết.','Before each battle, you have ten seconds to choose or skip. Equipped berries are consumed.']},
    {art:19,speaker:['Tôi','Me'],text:['Có thể tìm thêm Berry ở đâu?','Where can I find more Berries?']},
    {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy mở Túi Berry ở trang chính: mua trong cửa hàng hoặc giải cứu Berry khỏi bóng tối.','Open the Berry Bag in the main menu: buy them in the Shop or rescue them from shadows.']},
    {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy sử dụng năm loại Berry khác nhau để hoàn thành thử thách này.','Use five different Berry types to complete this trial.']},
@@ -89,7 +89,7 @@ G.PKMSVVStory=(()=>{
   chapter6:[
    {art:12,speaker:['Tôi','Me'],text:['Một đấu trường xuất hiện. Phía trên là mười chiếc vương miện!','An arena has appeared. Above it hang ten crowns!']},
    {art:12,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi vùng là giải loại trực tiếp mười sáu người. Vòng sơ kết, tứ kết, bán kết và chung kết.','Each region has a sixteen-trainer knockout: round of sixteen, quarterfinals, semifinals and final.']},
-   {art:12,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Vòng đầu chuẩn bị bốn phút, các vòng sau một phút ba mươi giây.','The first preparation lasts four minutes, later rounds ninety seconds.']},
+   {art:12,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Vòng đầu chuẩn bị năm phút, các vòng sau hai phút. Miniboss tiến hóa xuất hiện ở phút thứ tư và một phút trước Chung kết.','The first preparation lasts five minutes, later rounds two minutes. Evolution mini-bosses appear at minute four and one minute before the final.']},
    {art:12,speaker:['Tôi','Me'],text:['Vô địch là có Ấn Chứng ngay sao?','Does winning the tournament grant me the Crown Seal?']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Từng vùng có Champion đứng chờ tại trận quyết định. Chiến thắng mới có Ấn Chứng.','Each region has a Champion in its decisive fight. Win to earn the Crown Seal.']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Nếu chưa giành được Ấn Chứng, hãy luyện tập rồi thách đấu lại.','If you have not earned the Crown Seal, train and challenge the region again.']},
@@ -119,7 +119,10 @@ G.PKMSVVStory=(()=>{
    {art:21,speaker:['Tôi','Me'],text:['Rayquaza... Mega Rayquaza đang hắc hóa! Năng lượng đen kia đang nuốt chửng nó!','Mega Rayquaza is being corrupted! That dark energy is consuming it!']},
    {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mega Rayquaza đã hắc hóa và bay về phía chân trời. Bóng tối bắt đầu tràn vào thế giới Pokémon.','Shadow Mega Rayquaza flies into the horizon. Darkness is spreading across the Pokémon world.']},
    {art:21,speaker:['Tôi','Me'],text:['Một vùng phụ bản mới đang hình thành. Mình phải chuẩn bị để giải cứu Pokémon bị hắc hóa!','A new dungeon is forming. I must prepare to rescue Shadow Pokémon!']},
-   {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Nhưng đây chưa phải hồi kết... Câu chuyện của chúng ta vẫn còn tiếp diễn.','But this is not the end... Our story is still unfolding.']}
+   {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],noRayquazaFlight:true,text:['Nhưng đây chưa phải hồi kết... Câu chuyện của chúng ta vẫn còn tiếp diễn.','But this is not the end... Our story is still unfolding.']},
+   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mèn ơi, vậy mà hai đứa mình đã đi tới tận Tháp Thiên Không rồi đó! Từ hồi ní còn chưa nhớ nổi mình là ai, tới giờ đã vượt qua cả mười Champion. Tui tự hào về ní dữ lắm!','We made it all the way to Sky Pillar! From not even remembering who you were to overcoming all ten Champions. I’m so proud of you!']},
+   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mà Rayquaza còn đang bị bóng tối nuốt chửng. Mấy Pokémon ngoài kia chắc đang chờ mình tới cứu. Lần này coi bộ còn nhiều chuyện khó hơn à nghen...','But darkness still has Rayquaza in its grip. Those Pokémon out there must be waiting for us. Things may get even tougher from here...']},
+   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Nghỉ lấy sức đi ní! Chừng cánh cửa mới mở ra, tui với ní lại lên đường. Câu chuyện của mình chưa hết đâu. Hẹn gặp lại ở chặng phiêu lưu kế tiếp nha!','Get some rest! When the next gate opens, we’ll set off together again. Our story isn’t over. See you on our next adventure!']}
   ],
   reveal:[
    {art:5,speaker:['Tôi','Me'],text:['Mình... đã biến thành một Pokémon?!','I... turned into a Pokémon?!']},
@@ -278,10 +281,12 @@ G.PKMSVVStory=(()=>{
              key==='eyes'?'A lone soul beneath mysterious eyes in the starry sky':
               key==='gate'?'A lone soul facing a glowing portal beneath the stars':
               'An empty celestial gateway awaiting the awakened Pokémon');
-  const rayquazaEscape=mode==='chapter10'&&item.art===21&&item!==chapters.chapter10[chapters.chapter10.length-1];
-  cv.classList.toggle('hidden',mode!=='reveal'&&!rayquazaEscape);
+  const pippiFinal=mode==='chapter10'&&item.pippiFinal===true;
+  const rayquazaEscape=mode==='chapter10'&&item.art===21&&!item.noRayquazaFlight&&!pippiFinal;
+  cv.classList.toggle('hidden',mode!=='reveal'&&!rayquazaEscape&&!pippiFinal);
   cv.classList.toggle('pkmsvv-shadow-rayquaza-flight',rayquazaEscape);
   if(mode==='reveal'&&chosenDex&&G.UI&&G.UI.sprite)G.UI.sprite(cv,chosenDex,{lively:true,scale:3,hero:true});
+  if(pippiFinal&&G.UI?.sprite)G.UI.sprite(cv,35,{lively:true,scale:2,hero:true});
   if(rayquazaEscape&&G.UI?.sprite){
    // Use the ALREADY PACKAGED genuine Mega Rayquaza animation.
    // Dark tint is an in-story possession effect, not an imported Shadow asset.

@@ -489,8 +489,8 @@ G.PKMSVVWiki=(()=>{
   back.textContent=tr('← Phòng nghiên cứu','← Research Lab');back.setAttribute('data-back','');back.onclick=open;
   head.append(h,back);box.append(head);
   const intro=document.createElement('p');intro.className='pkmsvv-pc-hint';
-  intro.textContent=tr('Berry dùng một lần, tối đa 2 quả mỗi trận; chọn trong 4 giây trước trận. Chương 6 cần sử dụng 5 loại khác nhau.',
-  'Berries are single-use: up to two per match, selected in four seconds. Chapter 6 requires five distinct kinds.');
+  intro.textContent=tr('Berry dùng một lần, tối đa 2 quả mỗi trận; chọn trong 10 giây trước trận. Chương 6 cần sử dụng 5 loại khác nhau.',
+  'Berries are single-use: up to two per match, selected in ten seconds. Chapter 6 requires five distinct kinds.');
   box.append(intro);
   const grid=document.createElement('div');grid.className='pkmsvv-pc-berry-list';
   for(const item of G.PKMSVVBerry?.TYPES||[]){

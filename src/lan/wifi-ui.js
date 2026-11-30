@@ -6,7 +6,7 @@
  function panel(title,locked=false){
   dialog?.remove();const root=document.createElement('div');root.className='pkmsvv-wifi-overlay';
   const box=document.createElement('section');box.className='pkmsvv-wifi-panel';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',title);
-  const h=document.createElement('h2');h.textContent=title;const close=document.createElement('button');close.textContent=L('Đóng','Close');close.onclick=()=>root.remove();
+  const h=document.createElement('h2');h.textContent=title;const close=document.createElement('button');close.textContent=L('Đóng','Close');close.setAttribute('data-back','');close.onclick=()=>root.remove();
   const status=document.createElement('p');status.setAttribute('role','status');
   box.append(h);if(!locked)box.append(close);box.append(status);root.append(box);document.body.append(root);dialog=root;
   return {box,status,close:()=>root.remove()};

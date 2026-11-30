@@ -10,14 +10,18 @@
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
-  '#pkmsvv-native-choice','#scr-item','#scr-levelup','#scr-bond','.pkmsvv-evo','#pkmsvv-berry-team-result'
+  '#pkmsvv-native-choice','#scr-item','#scr-levelup','#scr-bond','.pkmsvv-evo','#pkmsvv-berry-team-result',
+  '#pkmsvv-pippi-guide','#scr-pkmsvv-story','#pkmsvv-unified-coop','.pkmsvv-wifi-overlay',
+  '#scr-pkmsvv-save-quick','#pkmsvv-save-restore-preview','#pkmsvv-mega-spin-fx',
+  '.pkmbx-action-backdrop','#pkmsvv-pad-keyboard'
  ];
  const NAV='button:not([disabled]),[role="button"]:not([aria-disabled="true"]),a[href],select:not([disabled]),input:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
  const isEditable=el=>!!el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName||'')||el.isContentEditable);
  const OVERLAYS=SELECTORS.join(',');
  let cachedRoot=null,dirty=true,scanCount=0,cacheEnabled=true;
  let levelCursor=-1,levelSession=null;
- let previousLevelButtons=[false,false,false,false];
+ let previousLevelButtons=[false,false,false,false],padSelect=null;
+ const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  function installLevelPages(){
   const ui=G.RunUI;
   if(!ui||typeof ui.showLevelUp!=='function')return false;
@@ -75,9 +79,10 @@
   // Resolve z-order only when a modal opens/closes, not in every game tick.
   return all.sort((a,b)=>{
    const az=parseInt(getComputedStyle(a).zIndex,10)||0,bz=parseInt(getComputedStyle(b).zIndex,10)||0;
-   if(az!==bz)return az-bz;
+   // The deepest active dialog owns input even if its local z-index is auto.
    if(a.contains(b))return -1;
    if(b.contains(a))return 1;
+   if(az!==bz)return az-bz;
    return a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1;
   }).at(-1)||null;
  }
@@ -126,6 +131,12 @@
  }
  function first(root){
   if(root?.id==='scr-levelup')return levelSelect(root,0);
+  if(root?.id==='scr-pkmsvv-story'){
+   const next=root.querySelector('#pkmsvv-story-next');if(visible(next))return setFocus(next);
+  }
+  if(root?.id==='pkmsvv-save-restore-preview'){
+   const cancel=root.querySelector('[data-back]');if(visible(cancel))return setFocus(cancel);
+  }
   const opts=controls(root);
   const selected=opts.find(x=>x.matches?.('.pkmbx-team-slot.active,.pkmsvv-forget-choice:first-child,.pkmsvv-quick-region-card:not([disabled]),[aria-selected="true"]'));
   const preferred=root.id==='scr-levelup'?
@@ -137,7 +148,7 @@
   const r=el.getBoundingClientRect();
   return {x:r.left+r.width/2,y:r.top+r.height/2};
  }
- function move(direction){
+ function move(direction,fromPad=false){
   const root=active();if(!root)return false;
   if(root.id==='scr-levelup'){
    const step=direction==='down'||direction==='right'?1:-1;
@@ -146,7 +157,7 @@
   const opts=controls(root);if(!opts.length)return false;
   let selected=document.activeElement;
   if(!opts.includes(selected))return first(root);
-  if(isEditable(selected))return false;
+  if(isEditable(selected)&&!fromPad)return false;
   const at=center(selected),vertical=direction==='up'||direction==='down',sign=direction==='right'||direction==='down'?1:-1;
   let next=null,best=Infinity;
   for(const item of opts){
@@ -179,14 +190,66 @@
   const keep=root.querySelector('.pkmsvv-evo-skip');
   if(keep&&visible(keep)){keep.click();return true;}
  }
-  const explicit=root.querySelector('[data-back]:not([disabled]),#pkmbx-close,#pkmbx-dex-close,#pkmbx-upgrade-close,#pkmbx-rank-close,#pkmsvv-quick-region-close,.pkmsvv-pc-close,[data-mega-close],#pkmsvv-champion-close,#pkmsvv-arena-solo-close,#pkmsvv-champion-entry-cancel,#pkmsvv-arena-pvp-pick-exit');
-  if(explicit&&visible(explicit)){explicit.click();return true;}
+  // Prefer a visible explicit back action, never a hidden close underneath another tab.
+  const explicit=[...root.querySelectorAll('[data-back]:not([disabled]),#pkmbx-close,#pkmbx-dex-close,#pkmbx-upgrade-close,#pkmbx-rank-close,#pkmsvv-quick-region-close,.pkmsvv-pc-close,[data-mega-close],#pkmsvv-champion-close,#pkmsvv-arena-solo-close,#pkmsvv-champion-entry-cancel,#pkmsvv-arena-pvp-pick-exit,#pkmsvv-coop-close,#pkmsvv-quick-close,#pkmsvv-story-skip,.pkmsvv-memory-close,[data-confirm-cancel],.pkmsvv-mega-spin-close')].find(visible);
+  if(explicit){explicit.click();return true;}
   if(root.id==='pkmsvv-pokebox-overlay'){G.PKMSVVBoxHubUI?.closeBox?.();return true;}
   if(root.id==='pkmsvv-quick-region'){G.PKMSVVQuickRegion?.close?.();return true;}
   if(root.id==='pkmsvv-wiki-overlay'){G.PKMSVVWiki?.close?.();return true;}
   return false;
  }
- function activate(root){
+ // Standard Gamepad API cannot operate a browser's native dropdown popup.
+ // A enters a local selection session; arrows cycle enabled options; A
+ // commits one change, B restores the prior index without firing callbacks.
+ function endPadSelect(commit){
+  const edit=padSelect;if(!edit)return false;padSelect=null;
+  const el=edit.el;el.removeAttribute?.('data-pkmsvv-pad-edit');
+  if(!el.isConnected)return true;
+  if(!commit)el.selectedIndex=edit.index;
+  else if(el.selectedIndex!==edit.index){
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  return true;
+ }
+ function stepPadSelect(direction){
+  if(!padSelect)return false;
+  const el=padSelect.el,opts=Array.from(el.options||[]);
+  if(!el.isConnected||!visible(el)){endPadSelect(false);return false;}
+  const sign=direction==='down'||direction==='right'?1:-1;
+  for(let n=1;n<=opts.length;n++){
+   const i=(el.selectedIndex+sign*n+opts.length*2)%opts.length;
+   if(!opts[i].disabled&&!opts[i].parentElement?.disabled){el.selectedIndex=i;break;}
+  }
+  return true;
+ }
+ // Text search, nicknames, invitation codes and IP can be entered with a
+ // gamepad. Keep the edit in memory until Done; do not change a save or
+ // submit a form. Clipboard and OS file selection remain native.
+ function openPadKeyboard(input){
+  if(!input||input.readOnly||input.disabled||document.getElementById('pkmsvv-pad-keyboard'))return false;
+  if(input.tagName!=='TEXTAREA'&&!['text','search','url','email','tel'].includes(input.type||'text'))return false;
+  const box=document.createElement('div');box.id='pkmsvv-pad-keyboard';box.setAttribute('translate','no');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  const panel=document.createElement('section'),title=document.createElement('h3'),display=document.createElement('div'),keys=document.createElement('div'),actions=document.createElement('div');
+  panel.className='pkmsvv-pad-keyboard-panel';keys.className='pkmsvv-pad-keyboard-keys';actions.className='pkmsvv-pad-keyboard-actions';display.className='pkmsvv-pad-keyboard-value';
+  title.textContent=input.getAttribute('aria-label')||input.placeholder||tr('Nhập văn bản','Enter text');
+  let value=input.value,upper=false;
+  const limit=input.maxLength>0?input.maxLength:8192;
+  const paint=()=>{display.textContent=value||'…';for(const k of keys.querySelectorAll('[data-char]'))k.textContent=upper?k.dataset.char.toUpperCase():k.dataset.char;};
+  const button=(label,fn,parent)=>{const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=label;b.onclick=fn;parent.append(b);return b;};
+  const finish=commit=>{box.remove();if(!input.isConnected)return;if(commit){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));if(input.isConnected)input.dispatchEvent(new Event('change',{bubbles:true}));}if(input.isConnected)input.focus({preventScroll:true});};
+  for(const char of '1234567890qwertyuiopasdfghjkl_zxcvbnm-./:@?&=+%#'){
+   const b=button(char,()=>{if(value.length<limit)value+=upper?char.toUpperCase():char;paint();},keys);b.dataset.char=char;
+  }
+  button('⇧ Aa',()=>{upper=!upper;paint();},actions);
+  button(tr('Dấu cách','Space'),()=>{if(value.length<limit)value+=' ';paint();},actions);
+  button('⌫',()=>{value=Array.from(value).slice(0,-1).join('');paint();},actions);
+  button(tr('Xóa hết','Clear'),()=>{value='';paint();},actions);
+  const cancel=button(tr('Hủy','Cancel'),()=>finish(false),actions);cancel.dataset.back='1';
+  button(tr('✓ Xong','✓ Done'),()=>finish(true),actions);
+  panel.append(title,display,keys,actions);box.append(panel);document.body.append(box);paint();invalidate();first(box);return true;
+ }
+ function activate(root,fromPad=false){
   if(root?.id==='scr-levelup'){
    const cards=levelCards(root);if(!cards.length)return false;
    const index=levelCursor>=0&&levelCursor<cards.length?levelCursor:0;
@@ -197,7 +260,18 @@
   const current=document.activeElement,opts=controls(root);
   const selected=opts.includes(current)?current:(opts[0]||null);
   if(!selected)return false;
-  if(selected.tagName==='SELECT'||isEditable(selected))return setFocus(selected);
+  if(selected.tagName==='SELECT'&&fromPad){
+   if(padSelect?.el===selected)return endPadSelect(true);
+   endPadSelect(false);padSelect={el:selected,index:selected.selectedIndex};
+   selected.setAttribute('data-pkmsvv-pad-edit','1');
+   G.UI?.toast?.(tr('D-pad chọn · A xác nhận · B hủy','D-pad choose · A confirm · B cancel'),2200);
+   return setFocus(selected);
+  }
+  if(selected.tagName==='INPUT'&&['checkbox','radio','button','submit','file'].includes(selected.type)){selected.click();return true;}
+  if(isEditable(selected)){
+   if(fromPad&&openPadKeyboard(selected))return true;
+   return setFocus(selected);
+  }
   if(root.id==='scr-levelup'&&selected.matches?.('#cards .card')){
    // Use the exact native selection callback, preserving level-up queue and
    // 3-card anti-double-pick logic in Solo, Arena and Co-op.
@@ -323,7 +397,7 @@
   // Held/idle frames keep the cached zero-layout path.
   const owns=active(!(pressedL||pressedR)),inside=!!pokemon?.isConnected&&
    !!owns&&(owns===pokemon||pokemon.contains(owns));
-  if(inside&&typeof G.PKMSVVBoxHubUI?.cycleTab==='function'&&
+  if(inside&&!padSelect&&!owns?.classList?.contains('pkmbx-action-backdrop')&&typeof G.PKMSVVBoxHubUI?.cycleTab==='function'&&
      (pressedL||pressedR)){
     G.PKMSVVBoxHubUI.cycleTab(pressedR?1:-1);
     lastDirection=null;
@@ -380,12 +454,15 @@
   const dir=evo?(pressed(14)?'left':pressed(15)?'right':pressed(12)?'up':pressed(13)?'down':null):
    left?'left':right?'right':up?'up':down?'down':null;
   const now=typeof performance!=='undefined'?performance.now():Date.now();
-  if(dir&&(dir!==lastDirection||now-lastMove>=210)){move(dir);lastMove=now;}
-  lastDirection=dir;
   const root=active(true),a=pressed(confirm),b=pressed(back);
+  if(padSelect&&(!root?.contains(padSelect.el)||document.activeElement!==padSelect.el))endPadSelect(false);
+  if(dir&&(dir!==lastDirection||now-lastMove>=210)){
+   if(!stepPadSelect(dir))move(dir,true);lastMove=now;
+  }
+  lastDirection=dir;
   if(root){
-   if(a&&!prevConfirm)activate(root);
-   if(b&&!prevBack)close(root);
+   if(a&&!prevConfirm)activate(root,true);
+   else if(b&&!prevBack){if(!endPadSelect(false))close(root);}
   }
   prevConfirm=a;prevBack=b;return true;
  }
@@ -443,7 +520,7 @@
     const pads=typeof navigator!=='undefined'&&navigator.getGamepads?.();
     const busy=pads&&[...pads].some(p=>p?.connected&&p.buttons?.some(b=>b.pressed||b.value>.5));
     if(busy)return;
-    releaseGate=false;lastDirection=null;prevBack=false;prevConfirm=false;
+    releaseGate=false;lastDirection=null;prevBack=false;prevConfirm=false;endPadSelect(false);
    }
    return original.apply(this,args);
   };

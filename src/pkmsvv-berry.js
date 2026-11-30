@@ -150,7 +150,7 @@ G.PKMSVVBerry=(()=>{
   }
   root.append(grid);
   root.append(button(tr('🌿 Giải Cứu Berry','🌿 Rescue Berry'),rescue,'rescue'));
-  root.append(button(tr('Đóng','Close'),()=>{clearModal();},'ghost'));
+  const back=button(tr('Đóng','Close'),()=>{clearModal();},'ghost');back.dataset.back='1';root.append(back);
  }
  function openBag(){
   if(choiceOpen||G.Game?.state==='playing')return false;
@@ -213,7 +213,7 @@ G.PKMSVVBerry=(()=>{
     status.textContent=tr('Bóng tối đã lấy mất Berry! Thử lại nhé.','The shadows won this round. Try again!');
    }
    p.append(button(tr('Chơi lại','Play again'),rescue,'primary'));
-   p.append(button(tr('Về túi Berry','Back to Berry Bag'),openBag,'ghost'));
+   const back=button(tr('Về túi Berry','Back to Berry Bag'),openBag,'ghost');back.dataset.back='1';p.append(back);
   }
   function wave(){
    if(finished)return;stamp();board.replaceChildren();
@@ -236,7 +236,7 @@ G.PKMSVVBerry=(()=>{
   }
   wave();
   interval=setInterval(()=>{if(finished)return;remaining--;stamp();if(remaining<=0)finish(false);},1000);
-  p.append(button(tr('Thoát','Exit'),()=>{finished=true;clearClock();openBag();},'ghost'));
+  const back=button(tr('Thoát','Exit'),()=>{finished=true;clearClock();openBag();},'ghost');back.dataset.back='1';p.append(back);
   return true;
  }
  function effectState(pl,id){
@@ -363,7 +363,7 @@ G.PKMSVVBerry=(()=>{
    }else G.Net?.toHost?.(packet);
   };
   panel.append(button(tr('✓ Xác nhận','✓ Confirm'),()=>markReady(false),'primary'));
-  panel.append(button(tr('Không dùng Berry','No Berry'),()=>markReady(true),'ghost'));
+  const skip=button(tr('Không dùng Berry','No Berry'),()=>markReady(true),'ghost');skip.dataset.back='1';panel.append(skip);
   chooseTimer=setInterval(()=>{
    if(token!==turn||!choiceOpen)return;
    seconds=Math.max(0,seconds-1);

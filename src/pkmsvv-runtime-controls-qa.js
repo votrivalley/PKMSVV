@@ -303,7 +303,7 @@
   const levelShown=!!level&&!level.hidden&&
    !level.classList?.contains?.('hidden')&&
    level.getAttribute?.('aria-hidden')!=='true';
-  const editing=open||isEditing()||levelShown;
+  const editing=open||isEditing()||levelShown||!!G.PKMSVVModalNavQA?.active?.(true);
   if(!editing&&speed&&!prevPadSpeed&&canSpeed())setSpeed(!fast);
   if(!editing&&board&&!prevPadRank&&canRanking())toggleRanking();
   // Hold the configured active-skill pad button for 2 seconds. Native quick

@@ -69,12 +69,12 @@
    ['Shouting','Dắt Rotom về khởi động cái máy cũ, rồi giữ máy tới phút 8 nghen. Tụi quái khoái đập máy lắm, đừng có chạy xa rồi để máy ăn đòn!','Escort Rotom to the ruined restorer, then defend it until 8:00. No machine, no win!']
   ],
   arena:[
-   ['Angry','Arena Solo là đấu 1v1. Chọn Pokémon trước trận và chuẩn bị kỹ năng hợp lý, không có ai cứu hộ đâu.','Arena Solo is 1v1. Pick your Pokémon, then show those skills!'],
+   ['Angry','Arena Solo là đấu 1v1. Farm 5 phút, phút thứ 4 có miniboss tiến hóa. Canh giờ rồi chuẩn bị chiêu cho kỹ nghen!','Arena Solo is 1v1. Farm for five minutes; an evolution mini-boss arrives at minute four. Prepare your moves!'],
    ['Joyous','Arena không tạm dừng. Canh hồi chiêu, né đòn và giữ khoảng cách khi máu thấp nha.','No magical pause mid-match. Keep dodging!']
   ],
   champion:[
-   ['Inspired','Champion có vòng 16, tứ kết, bán kết và chung kết. Thắng mới đi tiếp, nên tính đường dài một chút.','Champion! Fight through Round of 16, quarters, semis, and the final!'],
-   ['Determined','Chung kết đối thủ mạnh, còn có Mega. Chuẩn bị Pokémon và kỹ năng né từ trước. Tui cổ vũ được thôi nha!','The finals feature powerful Pokémon and Mega forms. I am cheering, but please do not tag me if you lose!']
+   ['Inspired','Champion có vòng 16, tứ kết, bán kết và chung kết. Farm 5 phút ở vòng đầu, mấy vòng sau chỉ có 2 phút. Thắng mới đi tiếp nghen!','Champion! Five-minute opening prep, then two minutes between the round of 16, quarters, semis, and final.'],
+   ['Determined','Phút thứ 4 và 1 phút trước Chung kết có miniboss tiến hóa đó! Chung kết đối thủ còn có Mega, canh né kỹ nghen. Tui cổ vũ hết mình!','Evolution mini-bosses arrive at minute four and one minute before the final. The final rival has a Mega phase, so dodge carefully. I’m cheering for you!']
   ],
   explore:[
    ['Happy','Lần đầu chọn vùng Khám phá hả? Mỗi vùng có Pokémon khác nhau. Chọn nơi muốn đi rồi vào trận để mở thêm Pokédex.','First Explore run? Pick skills as you level and follow the region map. Pippi has your back!'],
