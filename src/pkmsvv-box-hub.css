@@ -883,8 +883,10 @@
 .pkmbx-regional-owned-card canvas{width:48px;height:48px;image-rendering:pixelated;flex:0 0 48px}
 .pkmbx-regional-owned-card strong,.pkmbx-regional-owned-card small{display:block;overflow-wrap:anywhere;font-size:.85em}
 
-/* Keep the regional collection toggle above the scrollable national grid. */
-#pkmsvv-pokebox-overlay #pkmbx-regional-collection{flex:0 0 auto;margin:4px 0 6px}
+/* Regional collection belongs to the right-hand Pokémon profile only. */
+#pkmsvv-pokebox-overlay #pkmbx-profile>#pkmbx-regional-collection{box-sizing:border-box;width:100%;margin:0 0 8px;padding:4px 7px;background:#173b4c;border-color:#7babb2}
+#pkmsvv-pokebox-overlay #pkmbx-profile>#pkmbx-regional-collection summary{font-size:clamp(11px,1.2vw,14px);line-height:1.35;padding:2px 0;overflow-wrap:anywhere;color:#e1f4f8}
+#pkmsvv-pokebox-overlay #pkmbx-profile .pkmbx-regional-owned-grid{grid-template-columns:minmax(0,1fr);width:100%}
 @media(max-height:480px){#pkmsvv-pokebox-overlay .pkmbx-regional-owned-grid{max-height:105px}}
 
 #pkmsvv-pokebox-overlay .pkmbx-regional-play-controls{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}

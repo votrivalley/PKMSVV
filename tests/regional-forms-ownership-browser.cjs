@@ -59,6 +59,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();});
   const collection=page.locator('#pkmbx-regional-collection');
   await collection.waitFor({state:'visible',timeout:10000});
+  assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1,'owned regional forms belong to the profile on the right');
+  assert.equal(await page.locator('.pkmbx-hub-left #pkmbx-regional-collection').count(),0,'regional collection cannot consume national-grid height');
   await collection.locator('summary').scrollIntoViewIfNeeded();
   await collection.locator('summary').click();
   const cards=collection.locator('[data-regional-owned-form]');
@@ -69,6 +71,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const alola=after.owned.find(x=>x.shiny);
   const beforeUI=await page.evaluate(()=>JSON.stringify(G.DB.save));
   await page.setViewportSize({width:844,height:390});
+  assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1);
   await collection.locator('summary').scrollIntoViewIfNeeded();
   assert.equal(await collection.locator('summary').isVisible(),true);
   assert.equal(await cards.count(),2);

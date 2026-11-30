@@ -114,6 +114,8 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Recover enclosed Pippi skill pixel holes without altering exterior alpha
+        run: node --test tests/pippi-skill-icons-repair.test.cjs
       - name: Compile real offline game
         id: compile
         run: npm run prepare:lan
@@ -217,7 +219,7 @@ jobs:
       - name: Mega machine tests against the prepared offline bundle
         run: node --test tests/mega-arena-gacha.test.cjs
       # Desktop furniture and narrow-screen shortcut are separate real inputs.
-      - name: Verify read-only power Wiki, focused PokéBox loadouts, locked art, shared egg/support station and protected Max Soup
+      - name: Verify power Wiki, PokéBox loadouts and compact regional layout, ordered support rarity, repaired companion art and protected Max Soup
         run: timeout 240s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ success() && steps.compile.outcome == 'success' }}

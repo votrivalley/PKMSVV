@@ -161,7 +161,7 @@ G.PKMSVVSupportCatalog=(()=>{
   const panel=scroller(),before=panel?.scrollTop;
   grid.replaceChildren();
   const list=G.PKMSVVEggs?.SPECIES||[];
-  for(const rank of ['super','rare','common']){
+  for(const rank of ['common','rare','super']){
    const group=list.filter(mon=>rarityKey(mon.dex)===rank);if(!group.length)continue;
    const heading=document.createElement('h3');heading.className='pkmsvv-support-rank '+rank;heading.dataset.supportRank=rank;heading.textContent=t(...rarityLabels[rank])+' · '+group.length;grid.append(heading);
    for(const mon of group){

@@ -381,7 +381,7 @@
 }
 #pkmsvv-wiki-overlay .pkmsvv-pippi-skill-icon{
  display:block;width:62px;height:62px;flex:0 0 62px;
- background-image:url('../images/pippi/skill-icons.png');
+ background-image:url('../images/pippi/skill-icons.png?v=4');
  background-size:500% 100%;background-repeat:no-repeat;
  image-rendering:pixelated;filter:drop-shadow(0 2px 3px #0007);
 }
@@ -405,7 +405,7 @@
  background:var(--pippi-skill-glow);border-color:#fff9dfaa;
  box-shadow:0 0 5px var(--pippi-skill-glow)
 }
-#pkmsvv-wiki-overlay .pkmsvv-pippi-training-row[data-pippi-skill-state="locked"] .pkmsvv-pippi-skill-icon{filter:grayscale(.9) brightness(.63)}
+#pkmsvv-wiki-overlay .pkmsvv-pippi-training-row[data-pippi-skill-state="locked"] .pkmsvv-pippi-skill-icon{filter:grayscale(.9) brightness(.82)}
 #pkmsvv-wiki-overlay .pkmsvv-pippi-training-row[data-pippi-skill-state="max"]{border-color:#ffdf86;box-shadow:0 0 12px #e6b84f45,inset 0 1px #ffffff24}
 #pkmsvv-wiki-overlay .pkmsvv-pippi-training-row:focus-within{outline:2px solid #ffe08c;outline-offset:2px}
 @media(max-width:640px){

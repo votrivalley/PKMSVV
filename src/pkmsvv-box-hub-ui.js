@@ -298,9 +298,14 @@
   const isCurrent=!!(it&&(ready?selected?.id===it.id:
     Number(s?.partner)===it.dex&&!!s?.partnerShiny===!!it.shiny));
   const profile=root.querySelector('#pkmbx-profile');
+  // Preserve the independent regional collection DOM, including its open
+  // state and session-only selection, when the focused national card changes.
+  const regional=profile.querySelector('#pkmbx-regional-collection')||doc.createElement('section');
+  if(!regional.id){regional.id='pkmbx-regional-collection';regional.hidden=true;regional.setAttribute('translate','no');}
+  regional.remove();
   if(!it){
    profile.innerHTML='<p>'+L('Chưa có Pokémon trong kho.','No Pokémon in this box.')+'</p>';
-   return;
+   profile.append(regional);return;
   }
   const nature=Hub.nature(currentSave(),it),ability=Hub.ability(currentSave(),it);
   const abText=abilityName(ability?.id||'');
@@ -409,6 +414,8 @@
    powerButton.onclick=()=>{if(currentSave()!==s||focusedItem()?.id!==it.id)return;powers.open({dex:it.dex,shiny:it.shiny,fromBox:true,onChange:refreshPower});};
    if(topActions)topActions.after(powerButton);else profile.prepend(powerButton);
   }
+  const regionalAnchor=profile.querySelector('.pkmbx-power-action')||topActions;
+  if(regionalAnchor)regionalAnchor.after(regional);else profile.prepend(regional);
   profile.querySelector('#pkmbx-rank-shortcut').onclick=()=>performRank(it,ready);
   profile.querySelector('#pkmbx-use').onclick=()=>saveAction(()=>{
    if(ready){
@@ -601,7 +608,6 @@
    '<div class="pkmbx-box-heading"><strong id="pkmbx-box-label">BOX 1</strong>'+
    '<span id="pkmbx-pagenum">1/1</span></div>'+
    '<button type="button" class="btn small" id="pkmbx-next" aria-label="'+L('Hộp tiếp','Next box')+'">❯</button></nav>'+
-   '<section id="pkmbx-regional-collection" hidden></section>'+
    '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div></div>'+
    '<aside id="pkmbx-profile" class="pkmbx-profile"></aside></div></section>';
   doc.body.appendChild(boxPane);
@@ -935,19 +941,20 @@
  // Read-only QA inventory separate from ordinary Box slots, Rank and Ready6.
  // Never use a regional visual key as an ordinary Box instance or partner.
  function renderRegionalBox(s){
-  const host=boxPane?.querySelector('#pkmbx-regional-collection');
+  const host=boxPane?.querySelector('#pkmbx-profile > #pkmbx-regional-collection');
   if(!host)return;
   const state=regionalOwnedState(s);
-  if(!state){host.hidden=true;host.replaceChildren();return;}
+  const encounters=G.PKMSVVRegionalEncountersQA,count=encounters?.pendingCount?.()||0;
+  const selection=G.PKMSVVRegionalSelectionQA,selected=selection?.current();
+  if(!state||(!state.invalid&&!state.owned.length&&!count&&!selected)){host.hidden=true;host.replaceChildren();return;}
   const wasOpen=host.querySelector('details')?.open===true;
   host.hidden=false;host.replaceChildren();
   const detail=doc.createElement('details');detail.open=wasOpen;host.append(detail);
-  const title=doc.createElement('summary');title.textContent=L('Hình thái vùng đã sở hữu','Owned regional forms')+' ('+state.owned.length+')';detail.append(title);
+  const title=doc.createElement('summary');title.textContent=L('Hình thái vùng','Regional forms')+' ('+state.owned.length+')';detail.append(title);
   const note=doc.createElement('p');note.textContent=state.invalid?
    L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
    L('Chọn hình thái đã sở hữu cho trận Khám phá kế tiếp. Tinh thông riêng, tiến hóa đúng vùng trong trận; chưa có Rank và đội hình riêng.','Select an owned form for the next Explore trial. Separate Mastery and same-region in-run evolution; no separate Rank or team.');
   detail.append(note);
-  const encounters=G.PKMSVVRegionalEncountersQA,count=encounters?.pendingCount?.()||0;
   if(count){
    detail.open=true;
    const warn=doc.createElement('p');warn.textContent=L('⚠ '+count+' hình thái chưa lưu. Đừng tắt game.','⚠ '+count+' unsaved form(s). Keep the game open.');
@@ -955,7 +962,6 @@
    retry.onclick=()=>{encounters.retryPending();renderRegionalBox(currentSave());};detail.append(warn,retry);
   }
   if(state.invalid)return;
-  const selection=G.PKMSVVRegionalSelectionQA,selected=selection?.current();
   if(selected){
    const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.id===selected.formId);
    const notice=doc.createElement('p');notice.dataset.regionalSelection='1';

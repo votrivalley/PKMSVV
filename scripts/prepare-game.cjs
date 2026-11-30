@@ -775,6 +775,8 @@ patch('js/entities/projectile.js',
   fs.mkdirSync(path.dirname(pmdOutput),{recursive:true});
   fs.cpSync(pmdSource,pmdOutput,{recursive:true});
  }
+ // Build the corrected icon atlas from the pinned original, without touching its bytes.
+ execFileSync(process.execPath,[path.join(project,'scripts/repair-pippi-skill-icons.cjs'),path.join(project,'assets','pippi-skill-icons.png'),path.join(game,'images','pippi','skill-icons.png')],{cwd:project,stdio:'inherit'});
  const labFrom=path.join(project,'assets/coop-lab'),labTo=path.join(game,'images/coop-lab');
  if(!fs.existsSync(path.join(labFrom,'room_base.png')))throw Error('Fossil Lab pixel background missing');
  fs.cpSync(labFrom,labTo,{recursive:true});

@@ -159,8 +159,7 @@ for(const prefix of ['game','ai/game']){
  }
  fs.copyFileSync(present(path.join(root,'assets/pippi-pmd/portrait/atlas.png')),
    path.join(imageDir,'portrait/atlas.png'));
- fs.copyFileSync(present(path.join(root,'assets/pippi-skill-icons.png')),
-   path.join(imageDir,'skill-icons.png'));
+ execFileSync(process.execPath,[path.join(root,'scripts/repair-pippi-skill-icons.cjs'),present(path.join(root,'assets/pippi-skill-icons.png')),path.join(imageDir,'skill-icons.png')],{cwd:root,stdio:'inherit'});
  if(fs.statSync(path.join(imageDir,'skill-icons.png')).size>25000)throw Error('Pippi icons too large for mobile QA');
  let html=source(path.relative(root,path.join(dest,'index.html')));
  if(!html.includes('pkmsvv-box-stage3.js'))throw Error('Not the validated Web 2.0 snapshot: '+prefix);

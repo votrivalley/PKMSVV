@@ -156,6 +156,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{G.PKMSVVWiki.close();G.MenuUI.open();});
   await page.locator('#scr-menu [data-go="dex"]').click();
   await page.locator('#pkmsvv-pokebox-overlay').waitFor();
+  assert.equal(await page.locator('#pkmbx-hub-left #pkmbx-regional-collection,.pkmbx-hub-left #pkmbx-regional-collection').count(),0);
+  assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1);
+  const emptyRegional=await page.evaluate(()=>{const api=G.PKMSVVRegionalOwnershipQA;return !!api&&!api.owned(G.DB.save[api.FIELD]).length&&!G.PKMSVVRegionalEncountersQA?.pendingCount?.()&&!G.PKMSVVRegionalSelectionQA?.current?.();});
+  if(emptyRegional)assert.equal(await page.locator('#pkmbx-regional-collection').isVisible(),false);
   const focusPower=async dex=>{
    await page.locator('#pkmbx-grid .pkmbx-hub-slot[data-dex="'+dex+'"]').first().click();
    const button=page.locator('[data-box-power="'+dex+'"]');
@@ -236,8 +240,17 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const rarity=await page.evaluate(()=>{const row=d=>{const cell=document.querySelector('[data-support-dex="'+d+'"]'),badge=cell?.querySelector('.pkmsvv-support-rarity');return {rarity:cell?.dataset.supportRarity,label:badge?.textContent,color:badge?getComputedStyle(badge).backgroundColor:null};};return {mew:row(151),jirachi:row(385),ditto:row(132),munchlax:row(446),groups:[...document.querySelectorAll('[data-support-rank]')].map(x=>x.dataset.supportRank)};});
   assert.equal(rarity.jirachi.rarity,'super');assert.deepEqual(rarity.jirachi,rarity.mew);
   assert.equal(rarity.munchlax.rarity,'rare');assert.deepEqual(rarity.munchlax,rarity.ditto);
-  assert.notEqual(rarity.mew.color,rarity.ditto.color);assert.deepEqual(rarity.groups,['super','rare','common']);
+  assert.notEqual(rarity.mew.color,rarity.ditto.color);assert.deepEqual(rarity.groups,['common','rare','super']);
   console.log('MAX_SOUP_PHASE=support_rarity_pass '+JSON.stringify(rarity));
+  // Real Companion modal on mobile: check repaired image bytes and localized lock labels.
+  await page.evaluate(()=>{G.PKMSVVSupportCatalog.close();G.PKMSVVWiki.pippiCorner();});
+  const icons=page.locator('[data-pippi-skill-icon]');await icons.first().waitFor();assert.equal(await icons.count(),5);
+  const atlas=await page.evaluate(async()=>{const n=document.querySelector('[data-pippi-skill-icon]');const url=getComputedStyle(n).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];if(!url)throw Error('missing icon atlas');const img=new Image();img.src=url;await img.decode();return {w:img.naturalWidth,h:img.naturalHeight,url};});
+  assert.equal(atlas.w,240);assert.equal(atlas.h,48);assert.match(atlas.url,/skill-icons\.png\?v=4/);
+  assert.equal(await page.locator('#pkmsvv-wiki-overlay').getAttribute('translate'),'no');
+  assert.doesNotMatch(await page.locator('.pkmsvv-pippi-training').textContent(),/Locked khóa/);
+  await page.locator('#pkmsvv-wiki-overlay .pkmsvv-pc-panel').screenshot({path:path.join(out,'companion-repaired-icons-mobile.png')});
+  console.log('MAX_SOUP_PHASE=companion_repaired_atlas_pass');
   const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true,unifiedMachine:true,fiveCatalogs:true,lockedArt:true,alignedCards:true,sharedStationTitle:true,researchReadOnly:true,focusedBoxLoadout:true,rarity};
   fs.writeFileSync(path.join(out,'max-soup-native-shop.json'),JSON.stringify(result,null,2));
   console.log('MAX_SOUP_NATIVE_SHOP_PASS='+JSON.stringify(result));

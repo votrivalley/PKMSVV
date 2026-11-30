@@ -147,6 +147,7 @@ G.PKMSVVWiki=(()=>{
   shade.className='pkmsvv-pc-overlay';shade.setAttribute('role','dialog');
   shade.setAttribute('aria-modal','true');
   shade.setAttribute('aria-label',tr('Bạn đồng hành','Companions'));
+  shade.setAttribute('translate','no');shade.lang=G.I18n?.lang==='en'?'en':'vi';
   const box=document.createElement('section');box.className='pkmsvv-pc-panel pkmsvv-pippi-corner';
   const head=document.createElement('header');head.className='pkmsvv-pc-header';
   const title=document.createElement('h2');title.textContent=tr('Bạn đồng hành','Companions');
