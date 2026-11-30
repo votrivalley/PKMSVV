@@ -300,11 +300,11 @@
    const pokemon=menu.querySelector('[data-go="dex"]');
    if(pokemon){
     const sub=pokemon.querySelector('.pkmsvv-menu-copy small, small');
-    if(sub)sub.textContent=L('PokéBox · Pokédex · Nâng cấp','PokéBox · Pokédex · Upgrades');
+    if(sub){const label=L('PokéBox · Pokédex · Nâng cấp','PokéBox · Pokédex · Upgrades');sub.setAttribute('translate','no');if(sub.textContent!==label)sub.textContent=label;}
    }
    const pc=menu.querySelector('#pkmsvv-menu-wiki');
    const pcSub=pc?.querySelector('.pkmsvv-menu-copy small, small');
-   if(pcSub)pcSub.textContent=L('Hóa thạch · Mega · Hỗ trợ · Pippi','Fossils · Mega · Supports · Pippi');
+   if(pcSub){const label=L('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Special Powers · Supports · Pippi');pcSub.setAttribute('translate','no');if(pcSub.textContent!==label)pcSub.textContent=label;}
    // Nâng cấp remains a tab within Pokémon; never remove the real upgrade screen.
    menu.querySelector('[data-go="upgrades"]')?.remove();
   }
@@ -318,13 +318,13 @@
    for(const extra of left.querySelectorAll('.pkmsvv-season-banner'))if(extra!==banner)extra.remove();
    banner.className='pkmsvv-save-banner notranslate';banner.setAttribute('role','note');
    banner.setAttribute('translate','no');banner.lang=isEn()?'en':'vi';
-   banner.textContent=L('💾 Nhớ sao lưu thường xuyên để tránh mất dữ liệu!','💾 Back up regularly to avoid losing your save!');
+   const backupLabel=L('💾 Nhớ sao lưu thường xuyên để tránh mất dữ liệu!','💾 Back up regularly to avoid losing your save!');if(banner.textContent!==backupLabel)banner.textContent=backupLabel;
    left.querySelector('.pkmsvv-offline-save-note')?.remove();
    const event=menu.querySelector('.pkmsvv-v15-event');
    if(event){
     const label=event.querySelector('span'),button=event.querySelector('button');
     const live=!!G.PKMSVVSeason?.nowActive?.();
-    if(label)label.textContent=live?L('Sương Ký Ức · 01–30/11 · 3 cảnh quan ngẫu nhiên','Memory Mist · Nov 1–30 · 3 landscape variants'):L('Chưa có sự kiện mới','No current events');
+    if(label){const expected=live?L('Sương Ký Ức · 01–30/11 · 3 cảnh quan ngẫu nhiên','Memory Mist · Nov 1–30 · 3 landscape variants'):L('Chưa có sự kiện mới','No current events');label.setAttribute('translate','no');if(label.textContent!==expected)label.textContent=expected;}
     if(button)button.hidden=live;
    }
   }

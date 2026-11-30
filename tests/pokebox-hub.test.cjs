@@ -287,7 +287,7 @@ test('Pokémon retains fast Box/Dex/Upgrades; Research Lab replaces only the for
  assert.match(clean,/reorderMainMenu\(menu\)/,'home menu must reorder launchers');
  assert.match(clean,/const order=\[play,pokemon,pc,coop,arena\]/);
  assert.match(clean,/PokéBox · Pokédex · Nâng cấp/,'Pokémon submenu summary must be correct');
- assert.match(clean,/Hóa thạch · Mega · Hỗ trợ · Pippi/,'Research Lab retains former PC utilities');
+ assert.match(clean,/Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi/,'Research Lab retains former PC utilities');
  assert.match(clean,/banner\.setAttribute\('translate','no'\)/,'backup warning must opt out of auto translation');
  assert.match(clean,/Nhớ sao lưu thường xuyên để tránh mất dữ liệu/);
  assert.match(src,/openDex\(\)/);

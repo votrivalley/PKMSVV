@@ -161,3 +161,27 @@ test('power transaction rejects malformed wallet, failed save and profile change
  G.DB.commit=()=>true;assert.equal(await api.buy('zmove',()=>{G.DB.save={...s};return 0;}),null);
  assert.equal(JSON.stringify(s),before);
 });
+
+// Construct the actual production modal against a small detached DOM fixture.
+// This checks the translation opt-out at mount time, not after observers run.
+test('Special Power dialog mounts all five bilingual cards with native translation opted out before attachment',()=>{
+ const mounted=[];
+ const element=tag=>({tagName:tag.toUpperCase(),style:{},dataset:{},attrs:{},children:[],
+  setAttribute(k,v){this.attrs[k]=String(v);},append(...xs){this.children.push(...xs);},remove(){},
+  set textContent(v){this.text=String(v);},get textContent(){return this.text||'';}});
+ const body=element('body');body.append=(...xs)=>{for(const x of xs){if(x.id==='pkmsvv-special-power-overlay'){
+  assert.equal(x.attrs.translate,'no');assert.equal(x.attrs.role,'dialog');mounted.push(x);
+ }body.children.push(x);}};
+ const doc={body,createElement:element,getElementById:()=>null};
+ const s={partner:25,owned:{25:1},pkmsvvChapter7Seen:true,pkmsvvPowerItems:{}};
+ const G={I18n:{lang:'vi'},DB:{save:s},DEX_BY:{25:{name:'Pikachu',types:['electric']}},Game:{state:'ui'}};
+ vm.runInNewContext(src,{G,document:doc,setInterval(){},setTimeout(){},console});
+ const api=G.PKMSVVSpecialPowerQA,walk=x=>[x,...x.children.flatMap(walk)];
+ for(const lang of ['vi','en']){G.I18n.lang=lang;assert.equal(api.open(),true);const root=mounted.at(-1),nodes=walk(root);
+  assert.equal(root.lang,lang);assert.equal(root.attrs['aria-label'],lang==='vi'?'Sức mạnh Đặc biệt':'Special Powers');
+  assert.deepEqual(nodes.filter(x=>x.dataset.powerKind).map(x=>x.dataset.powerKind),['mega','dynamax','gigantamax','zmove','terastal']);
+  const texts=nodes.map(x=>x.textContent).join(' ');
+  assert.match(texts,lang==='vi'?/Khám phá Solo/:/Solo Explore/);
+  if(lang==='en')assert.doesNotMatch(texts,/Khám phá Solo|Hệ Mega hiện tại/);
+ }
+});

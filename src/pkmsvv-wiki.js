@@ -119,7 +119,7 @@ G.PKMSVVWiki=(()=>{
   }
   if(window.__PKMSVV_PIPPI_QA){
    const detail=b.querySelector('.pkmsvv-menu-copy small');
-   if(detail)detail.textContent=tr('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Special Powers · Supports · Pippi');
+   if(detail){const label=tr('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Special Powers · Supports · Pippi');detail.setAttribute('translate','no');if(detail.textContent!==label)detail.textContent=label;}
   }
   b.onclick=e=>{e.preventDefault();e.stopPropagation();open();};
  }

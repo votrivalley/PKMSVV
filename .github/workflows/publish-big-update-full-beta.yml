@@ -217,7 +217,7 @@ jobs:
       - name: Mega machine tests against the prepared offline bundle
         run: node --test tests/mega-arena-gacha.test.cjs
       # Desktop furniture and narrow-screen shortcut are separate real inputs.
-      - name: Real desktop and mobile Research Lab, five powers, resonance and Max Soup Normal/Shiny
+      - name: Real desktop and mobile Research Lab, localized power dialog and Normal/Shiny Max Soup
         run: timeout 190s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ success() && steps.compile.outcome == 'success' }}

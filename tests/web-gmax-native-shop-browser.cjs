@@ -83,9 +83,19 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await resonance.locator('.pkmsvv-fusion-recipe').count(),await page.evaluate(()=>G.PKMSVVFusionPilot.RECIPES.length));
   console.log('MAX_SOUP_PHASE=research_knowledge_pass');
   await page.locator('[data-research-knowledge]').click();
+  // Preserve real pointer input and the native observer stack. These phase
+  // markers distinguish a blocked handler from post-mount renderer starvation.
+  await page.evaluate(()=>{const api=G.PKMSVVSpecialPowerQA,open=api.open;api.open=function(...args){
+   console.log('MAX_SOUP_PHASE=power_open_enter');
+   const result=open.apply(this,args);console.log('MAX_SOUP_PHASE=power_open_return');
+   setTimeout(()=>console.log('MAX_SOUP_PHASE=power_open_task_alive'),0);
+   requestAnimationFrame(()=>console.log('MAX_SOUP_PHASE=power_open_frame_alive'));return result;
+  };});
   await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
   const checkKinds=async()=>assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
   await checkKinds();
+  assert.equal(await page.locator('#pkmsvv-special-power-overlay').getAttribute('translate'),'no');
+  await page.waitForFunction(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(true))),null,{timeout:5000});
   assert.equal(await page.locator('[data-power-shop]').isVisible(),true);console.log('MAX_SOUP_PHASE=research_station_pass');
   // Check both real responsive entry paths, then use the desktop view for
   // pixel previews and the existing landscape view for loadout persistence.

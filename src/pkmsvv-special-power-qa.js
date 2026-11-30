@@ -10,11 +10,11 @@
  */
 G.PKMSVVSpecialPowerQA=(()=>{
  const catalog=Object.freeze([
-  Object.freeze({id:'mega',name:'Mega Evolution',device:'Mega Stone',duration:30,plannedDuration:40,cooldown:200,ready:true,summary:'Hệ Mega hiện tại · giữ nguyên đá và mở khóa'}),
-  Object.freeze({id:'dynamax',name:'Dynamax',device:'Dynamax Band',duration:12,cooldown:80,ready:true,summary:'Khám phá Solo · HP x2, công +40%, giẫm quái và sát thương lan'}),
-  Object.freeze({id:'gigantamax',name:'Gigantamax',device:'Max Soup',duration:12,cooldown:80,ready:true,summary:'Khám phá Solo · dạng G-Max riêng và tuyệt kỹ theo Pokémon'}),
-  Object.freeze({id:'zmove',name:'Z-Power',device:'Z-Crystal',duration:15,cooldown:60,ready:true,summary:'Khám phá Solo · sóng mở đầu, chữ Z xuyên quái, tuyệt chiêu kết thúc'}),
-  Object.freeze({id:'terastal',name:'Terastal',device:'Tera Crystal',duration:30,cooldown:75,ready:true,summary:'Khám phá Solo · kỹ năng theo hệ Tera đã chọn x1,8'})
+  Object.freeze({id:'mega',name:'Mega Evolution',device:'Mega Stone',duration:30,plannedDuration:40,cooldown:200,ready:true,summary:'Hệ Mega hiện tại · giữ nguyên đá và mở khóa',summaryEn:'Existing Mega system · retains stones and unlocks'}),
+  Object.freeze({id:'dynamax',name:'Dynamax',device:'Dynamax Band',duration:12,cooldown:80,ready:true,summary:'Khám phá Solo · HP x2, công +40%, giẫm quái và sát thương lan',summaryEn:'Solo Explore · double HP, +40% attack, crush and splash damage'}),
+  Object.freeze({id:'gigantamax',name:'Gigantamax',device:'Max Soup',duration:12,cooldown:80,ready:true,summary:'Khám phá Solo · dạng G-Max riêng và tuyệt kỹ theo Pokémon',summaryEn:'Solo Explore · distinct G-Max form and species-specific signature move'}),
+  Object.freeze({id:'zmove',name:'Z-Power',device:'Z-Crystal',duration:15,cooldown:60,ready:true,summary:'Khám phá Solo · sóng mở đầu, chữ Z xuyên quái, tuyệt chiêu kết thúc',summaryEn:'Solo Explore · opening wave, piercing Z projectiles and finishing move'}),
+  Object.freeze({id:'terastal',name:'Terastal',device:'Tera Crystal',duration:30,cooldown:75,ready:true,summary:'Khám phá Solo · kỹ năng theo hệ Tera đã chọn x1,8',summaryEn:'Solo Explore · 1.8× damage for moves matching the chosen Tera type'})
  ]);
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  const byId=id=>catalog.find(x=>x.id===id);
@@ -396,7 +396,11 @@ G.PKMSVVSpecialPowerQA=(()=>{
   // The legacy Research Lab stylesheet targets #pkmsvv-wiki-overlay,
   // not every .pkmsvv-pc-overlay. Own the actual viewport geometry here.
   overlay.style.cssText='position:fixed;inset:0;z-index:300001;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box;background:rgba(0,12,22,.78);pointer-events:auto;';
-  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+  // All strings in this dialog are already localized explicitly. Never send the
+   // newly mounted modal or its dynamic aria-labels through native DOM translation.
+   // Set the opt-out BEFORE connecting the subtree to prevent observer re-entry.
+   overlay.setAttribute('translate','no');overlay.lang=G.I18n?.lang==='en'?'en':'vi';
+   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',tr('Sức mạnh Đặc biệt','Special Powers'));
   const panel=document.createElement('section');panel.className='pkmsvv-power-panel';panel.style.cssText='box-sizing:border-box;width:min(760px,100%);max-width:760px;max-height:min(85dvh,calc(100dvh - 12px));overflow:auto;overscroll-behavior:contain;background:#183643;color:#fff;padding:12px;border:2px solid #a2e5db;border-radius:14px;';
   const header=document.createElement('header');header.className='pkmsvv-pc-header';
   const title=document.createElement('h2');title.textContent=tr('SỨC MẠNH ĐẶC BIỆT','SPECIAL POWERS');
@@ -414,7 +418,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   for(const def of catalog){
    const card=document.createElement('div');card.dataset.powerKind=def.id;card.style.cssText='border:1px solid #c4a970;border-radius:12px;padding:12px;background:#183643;display:grid;gap:7px;';
    const name=document.createElement('strong');name.textContent=def.name+' · '+def.device;
-   const desc=document.createElement('span');desc.textContent=def.duration+'s / '+def.cooldown+'s · '+def.summary;
+   const desc=document.createElement('span');desc.textContent=def.duration+'s / '+def.cooldown+'s · '+tr(def.summary,def.summaryEn);
    const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.powerEquip=def.id;
    const allowed=unlocked(s,def.id,dex),typed=def.id==='zmove'||def.id==='terastal',equippedType=chosenType(s,def.id,dex);
    let picker=null;
@@ -431,7 +435,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
     b.disabled=!def.ready||!allowed||active||s?.pkmsvvChapter7Seen!==true||!!G.DB?.guest||busy();
    }
    if(picker)picker.onchange=updateButton;updateButton();
-   b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();if(overlay.isConnected)open(options);}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
+   b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();if(overlay.isConnected)open({...options,dex});}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
    card.append(b);
    if(def.id==='mega'&&!fromBox){const old=document.createElement('button');old.type='button';old.className='btn';old.textContent=tr('Danh mục Mega Evolution','Mega Evolution catalog');old.onclick=()=>{close();G.PKMSVVMegaEntry?.open?.({fromResearchLab:true});};card.append(old);}
    grid.append(card);

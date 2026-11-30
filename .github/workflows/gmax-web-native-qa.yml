@@ -81,7 +81,7 @@ jobs:
         run: npm run prepare:lan
       - name: Mega machine tests against the prepared offline bundle
         run: node --test tests/mega-arena-gacha.test.cjs
-      - name: Native Max Soup machine, real storage rollback, preview and reload
+      - name: Native Research Lab and localized five-power dialog, Max Soup rollback and preview
         run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
