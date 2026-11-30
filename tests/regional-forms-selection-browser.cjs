@@ -23,13 +23,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.Flow.goMenu();G.PKMSVVBoxHubUI.openBox();return {formId:f.id,baseDex:f.baseDex,partner:s.partner,partnerShiny:s.partnerShiny,save:JSON.stringify(s)};
   });
   assert.equal(await page.locator('#pkmbx-regional-collection').isVisible(),false);
-  if(!await page.locator('#pkmbx-regional-extra').isVisible()){
-    // Desktop exposes filters directly; only compact layouts require expansion.
-    await page.locator('#pkmbx-box-filter-toggle').click();
-   }
-   await page.locator('#pkmbx-regional-extra').waitFor({state:'visible'});
-  await page.locator('#pkmbx-regional-extra').click();
-  const card=page.locator('[data-regional-extra-dialog] [data-regional-owned-form="'+before.formId+'"]');
+  assert.equal(await page.locator('#pkmbx-regional-extra').isVisible(),false);
+  await page.locator('#pkmbx-grid [data-regional-base="'+before.baseDex+'"]').click();
+  const card=page.locator('#pkmbx-profile [data-regional-owned-form="'+before.formId+'"]');
   await card.locator('[data-regional-play="shiny"]').click();
   assert.equal(await card.locator('[data-regional-play="shiny"]').getAttribute('aria-pressed'),'true');
   // Menu/Pippi/ledger initialization may legitimately commit asynchronously.
@@ -62,7 +58,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    ok(p.dex===formId&&p.anim.dex===formId&&p.shiny===true&&p.anim.shiny===true&&p.regionalIdentity?.baseDex===baseDex,'Wrong real native player '+p.dex);
    ok(p.baseAtk===f.mon.atk&&p.baseSpd===f.mon.spd&&JSON.stringify(p.mon.types)===JSON.stringify(f.mon.types),'Wrong real form stats');
    ok(p.moves[0]?.id===G.Moves.startFor(p.mon),'Wrong regional starter');
-   ok(G.PKMSVVRegionalSelectionQA.current()===null&&s.partner===partner&&s.partnerShiny===partnerShiny,'Selection persisted or replaced partner');
+   ok(G.PKMSVVRegionalSelectionQA.current()?.formId===formId&&s.partner===partner&&s.partnerShiny===partnerShiny,'Saved form lost or national partner replaced');
    ok(!G.PKMSVVSpecialPowerQA?.canActivate?.(p),'Unapproved special power active');
    // Reuse the actual native combat path, not a fake HP update.
    G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
@@ -80,12 +76,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    ok(noLeak(),'Regional visual key leaked before settlement');
    G.Game.quit();
    ok(G.Game.state==='over'&&noLeak()&&s.partner===partner,'Result settlement leaked regional id or changed partner');
-   return {formId,baseDex,shiny:true,starter:G.Moves.startFor(f.mon),damage:hp-e.hp,normalPartner:partner,selectionConsumed:true,noLeak:true,result:true};
+   return {formId,baseDex,shiny:true,starter:G.Moves.startFor(f.mon),damage:hp-e.hp,normalPartner:partner,selectionRetained:true,noLeak:true,result:true};
   },before);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRegionalSelectionQA,null,{timeout:45000});
   const after=await page.evaluate(()=>({partner:G.DB.save.partner,shiny:G.DB.save.partnerShiny,selected:G.PKMSVVRegionalSelectionQA.current()}));
-  assert.deepEqual(after,{partner:before.partner,shiny:before.partnerShiny,selected:null});assert.deepEqual(errors,[]);
+  assert.deepEqual(after,{partner:before.partner,shiny:before.partnerShiny,selected:{baseDex:before.baseDex,formId:before.formId,shiny:true}});assert.deepEqual(errors,[]);
   result.reload=true;fs.writeFileSync(path.join(out,'regional-selection-native-report.json'),JSON.stringify(result,null,2));
   console.log('REGIONAL_SELECTION_NATIVE_QA_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}

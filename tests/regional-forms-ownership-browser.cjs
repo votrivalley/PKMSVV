@@ -63,27 +63,19 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1,'owned regional forms belong to the profile on the right');
   assert.equal(await page.evaluate(()=>{const h=document.querySelector('#pkmbx-profile .pkmbx-hub-hero'),r=document.querySelector('#pkmbx-regional-collection');return h?.nextElementSibling===r&&(!G.PKMSVVSpecialPowerQA||r.nextElementSibling?.matches('[data-box-power]'));}),true,'regional collection follows portrait and precedes power');
   assert.equal(await page.locator('.pkmbx-hub-left #pkmbx-regional-collection').count(),0,'regional collection cannot consume national-grid height');
-  if(!await page.locator('#pkmbx-regional-extra').isVisible()){
-    // Desktop exposes filters directly; only compact layouts require expansion.
-    await page.locator('#pkmbx-box-filter-toggle').click();
-   }
-   await page.locator('#pkmbx-regional-extra').waitFor({state:'visible'});
-  
-  await page.locator('#pkmbx-regional-extra').click();
-  const orphan=page.locator('[data-regional-extra-dialog]');await orphan.waitFor();
-  const cards=orphan.locator('[data-regional-owned-form]');
+  assert.equal(await page.locator('#pkmbx-regional-extra').isVisible(),false);
+  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'one species slot even without its national form');
+  await page.locator('#pkmbx-grid [data-regional-base="52"]').click();
+  const cards=collection.locator('[data-regional-owned-form]');
   assert.equal(await cards.count(),2);
   assert.equal(await cards.filter({hasText:'Alola'}).getAttribute('data-shiny'),'true');
   assert.equal(await cards.filter({hasText:'Galar'}).getAttribute('data-shiny'),'false');
-  const galar=after.owned.find(x=>!x.shiny);
-  const alola=after.owned.find(x=>x.shiny);
+  const galar=after.owned.find(x=>!x.shiny),alola=after.owned.find(x=>x.shiny);
   const beforeUI=await page.evaluate(()=>JSON.stringify(G.DB.save));
   await page.setViewportSize({width:844,height:390});
-  assert.equal(await page.locator('#pkmbx-profile > #pkmbx-regional-collection').count(),1);
-  assert.equal(await orphan.isVisible(),true);
+  assert.equal(await collection.isVisible(),true);
   assert.equal(await cards.count(),2);
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),beforeUI);
-  await orphan.locator('[data-back]').click();
   // Add a base Pokémon through the existing native grant path in this disposable fixture.
   await page.evaluate(()=>{G.DB.grant(52,'qa');G.DB.commit(true);G.PKMSVVBoxHubUI.closeBox();G.PKMSVVBoxHubUI.openBox();});
   await page.locator('#pkmbx-grid [data-dex="52"]').first().click();
