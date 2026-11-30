@@ -96,3 +96,8 @@
 .pkmsvv-power-gmax-preview>strong,.pkmsvv-power-gmax-preview>p{grid-column:1}
 .pkmsvv-power-gmax-preview>.pkmsvv-power-gmax-art{grid-column:2;grid-row:1/span 3;min-width:0}
 @media(max-width:590px){.pkmsvv-power-gmax-preview{grid-template-columns:minmax(0,1fr)}.pkmsvv-power-gmax-preview>.pkmsvv-power-gmax-art{grid-column:1;grid-row:auto}}
+
+/* Read-only wiki cards align without per-species selection controls. */
+.pkmsvv-power-wiki-grid .pkmsvv-power-requirement{color:#bddade;font-size:clamp(11px,1.2vw,13px);line-height:1.35}
+.pkmsvv-power-wiki-grid [data-power-wiki-count]{color:#ffe4a1;font-weight:700}
+.pkmsvv-power-wiki-grid [data-power-catalog]{margin-top:auto}

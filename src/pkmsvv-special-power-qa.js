@@ -357,7 +357,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   button.onclick=e=>{e.preventDefault();e.stopPropagation();activate();sync();};document.body.append(button);
  }
  function close(){document.getElementById('pkmsvv-special-power-overlay')?.remove();}
- function gmaxPreview(card,dex,s){
+ function gmaxPreview(card,dex,s,initialShiny=false){
   const form=gmaxArt(dex);if(!form)return;
   const progress=gmaxProgress(s),owned=itemOwned(s,'gigantamax:'+dex);
   card.dataset.gmaxOwned=String(owned);
@@ -372,7 +372,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const frame=document.createElement('div');frame.dataset.gmaxPreview=String(dex);frame.setAttribute('role','img');
   frame.style.cssText='position:relative;display:block;width:176px;max-width:100%;height:132px;overflow:hidden;';
   const label=document.createElement('span');label.setAttribute('role','status');
-  let variant=!!(s?.partner===dex&&s.partnerShiny&&gmaxArt(dex,true)),seq=0;
+  let variant=!!(initialShiny&&gmaxArt(dex,true)),seq=0;
   const toggle=document.createElement('button');toggle.type='button';toggle.className='btn small';toggle.dataset.gmaxVariant='';toggle.disabled=!gmaxArt(dex,true);
   function paint(){
    const n=++seq,shiny=variant,meta=G.Sprites.animMeta(form.id,'Idle',shiny);
@@ -472,18 +472,52 @@ G.PKMSVVSpecialPowerQA=(()=>{
   prev.onclick=()=>{if(page>0){page--;render();}};next.onclick=()=>{if(page<last){page++;render();}};
   render();document.body.append(overlay);return true;
  }
- function open(options={}){
-  const s=save(),dex=Number(options.dex??s?.partner),current=selected(s,dex),fromBox=options.fromBox===true;
-  const {overlay,body:panel}=dialog(tr('Sức mạnh Đặc biệt','Special Powers'),fromBox?tr('← PokéBox','← PokéBox'):tr('← Phòng nghiên cứu','← Research Lab'),()=>{if(!fromBox)G.PKMSVVWiki?.open?.();});
-  const hint=document.createElement('p');hint.textContent=(G.DEX_BY?.[dex]?.name||('Pokémon #'+dex))+' · '+tr('Mỗi Pokémon chọn một sức mạnh trước trận. Dynamax, Gigantamax, Z-Power và Terastal chỉ thử nghiệm Khám phá Solo, cần Chương 7.','One power per Pokémon before a run. Dynamax, Gigantamax, Z-Power and Terastal are Chapter 7 Solo Explore trials.');panel.append(hint);
-  const shop=document.createElement('button');shop.type='button';shop.className='btn gold';shop.dataset.powerShop='1';shop.textContent=tr('Quay vật phẩm · Điểm Arena','Draw power items · Arena Points');
-  shop.onclick=()=>{close();G.PKMSVVBoxHubUI?.closeBox?.();G.PKMSVVWiki?.close?.();G.GachaUI?.open?.();G.PKMSVVMegaGacha?.openPower?.(current);};panel.append(shop);
-  if(!fromBox){
-   const picker=document.createElement('select');picker.className='btn';picker.dataset.powerSpecies='1';picker.setAttribute('aria-label',tr('Pokémon đang nghiên cứu','Research Pokémon'));
-   const ids=[...new Set([dex,...Object.keys(s?.owned||{}).map(Number),...Object.keys(s?.shiny||{}).map(Number)])].filter(id=>dexOK(id)&&G.DEX_BY?.[id]&&owns(s,id));
-   for(const id of ids){const opt=document.createElement('option');opt.value=String(id);opt.textContent=G.DEX_BY[id].name;picker.append(opt);}picker.value=String(dex);
-   picker.onchange=()=>{if(s===save()&&overlay.isConnected&&ids.includes(Number(picker.value)))open({...options,dex:Number(picker.value)});};panel.append(picker);
+ // Research is an encyclopedia, never an alternate loadout editor.
+ // Ownership belongs to the global collection, not the active/focused Pokemon.
+ function openResearch(){
+  const s=save();
+  const {overlay,body}=dialog(tr('Sức mạnh Đặc biệt','Special Powers'),tr('← Phòng nghiên cứu','← Research Lab'),()=>G.PKMSVVWiki?.open?.());
+  overlay.dataset.powerMode='research';
+  const hint=document.createElement('p');
+  hint.textContent=tr('Tra cứu cả 5 sức mạnh, điều kiện mở khóa và vật phẩm đã sở hữu. Muốn chọn sức mạnh cho từng Pokémon, vào Pokémon → PokéBox → Sức mạnh Đặc biệt.','Browse all five powers, requirements and collected items. To equip a specific Pokémon, use Pokémon → PokéBox → Special Power.');
+  body.append(hint);
+  const grid=document.createElement('div');grid.className='pkmsvv-power-card-grid pkmsvv-power-wiki-grid';
+  for(const def of catalog){
+   const card=document.createElement('article');card.dataset.powerKind=def.id;card.className='pkmsvv-power-card';
+   const name=document.createElement('div');name.className='pkmsvv-power-card-title';
+   const label=document.createElement('strong');label.textContent=def.name+' · '+def.device;
+   name.append(itemIcon(def.id,null,36),label);
+   const desc=document.createElement('span');
+   desc.textContent=def.duration+'s / '+def.cooldown+'s · '+tr(def.summary,def.summaryEn);
+   const requirement=document.createElement('small');requirement.className='pkmsvv-power-requirement';
+   requirement.textContent=def.id==='mega'?tr('Cần Pokémon tương thích, Mega Stone hoặc điều kiện cốt truyện.','Requires a compatible Pokémon, Mega Stone or story unlock.'):
+    def.id==='dynamax'?tr('Dynamax Band dùng chung cho mọi Pokémon đã sở hữu.','Dynamax Band is shared by all owned Pokémon.'):
+    def.id==='gigantamax'?tr('Cần Dynamax Band và Max Soup đúng loài. Danh mục liệt kê mọi dạng G-Max khả dụng.','Requires Dynamax Band and species-specific Max Soup. The catalog lists all available G-Max forms.'):
+    def.id==='zmove'?tr('Cần Z-Crystal phù hợp hệ Pokémon.','Requires a Z-Crystal matching a Pokémon type.'):
+    tr('Cần Tera Crystal của hệ muốn chọn.','Requires a Tera Crystal for the chosen type.');
+   card.append(name,desc,requirement);
+   if(def.id!=='mega'){
+    const entries=catalogEntries(def.id,s),count=document.createElement('small');count.dataset.powerWikiCount=def.id;
+    count.textContent=tr('Đã sở hữu: ','Owned: ')+entries.filter(e=>e.owned).length+'/'+entries.length;
+    card.append(count);
+   }
+   const index=document.createElement('button');index.type='button';index.className='btn small';index.dataset.powerCatalog=def.id;
+   index.textContent=tr('Danh mục ','Catalog: ')+def.name;
+   index.onclick=()=>openCatalog(def.id,{onBack:()=>openResearch()});card.append(index);grid.append(card);
   }
+  const shop=document.createElement('button');shop.type='button';shop.className='btn gold';shop.dataset.powerShop='1';shop.textContent=tr('Quay vật phẩm · Điểm Arena','Draw power items · Arena Points');
+  shop.onclick=()=>{close();G.PKMSVVWiki?.close?.();G.GachaUI?.open?.();G.PKMSVVMegaGacha?.openPower?.('mega');};
+  body.append(shop,grid);document.body.append(overlay);return true;
+ }
+ function open(options={}){
+  // Legacy callers without an explicit PokéBox context always get the Wiki.
+  if(options.fromBox!==true)return openResearch();
+  const s=save(),dex=Number(options.dex);
+  if(!owns(s,dex))return false;
+  const current=selected(s,dex),monName=G.DEX_BY?.[dex]?.name||('Pokémon #'+dex);
+  const {overlay,body:panel}=dialog(tr('Sức mạnh Đặc biệt','Special Power')+' · '+monName+(options.shiny?' ✨ Shiny':''),tr('← PokéBox','← PokéBox'),options.onBack);
+  overlay.dataset.powerMode='loadout';overlay.dataset.powerDex=String(dex);
+  const hint=document.createElement('p');hint.textContent=tr('Chọn một sức mạnh trước trận. Thiết lập dùng chung cho Normal/Shiny cùng loài. Mở khóa ở Chương 7; Dynamax, Gigantamax, Z-Power và Terastal hiện dùng trong Khám phá Solo.','Choose one power before a run. Normal/Shiny share the species loadout. Chapter 7 required; Dynamax, Gigantamax, Z-Power and Terastal currently work in Solo Explore.');panel.append(hint);
   const grid=document.createElement('div');grid.className='pkmsvv-power-card-grid';
   for(const def of catalog){
    const card=document.createElement('div');card.dataset.powerKind=def.id;card.className='pkmsvv-power-card';
@@ -506,7 +540,6 @@ G.PKMSVVSpecialPowerQA=(()=>{
    if(picker)picker.onchange=updateButton;updateButton();
    b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();if(overlay.isConnected)open({...options,dex});}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
    card.append(b);
-   const index=document.createElement('button');index.type='button';index.className='btn small';index.dataset.powerCatalog=def.id;index.textContent=tr('Danh mục ','Catalog: ')+def.name;index.onclick=()=>openCatalog(def.id,{onBack:()=>open({...options,dex})});card.append(index);
    grid.append(card);
   }
   panel.append(grid);
@@ -515,7 +548,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   if(isGmaxReady(dex)){
    const preview=document.createElement('section');preview.className='pkmsvv-power-gmax-preview';
    const title=document.createElement('strong');title.textContent=tr('Xem trước Gigantamax','Gigantamax preview')+' · '+(G.DEX_BY?.[dex]?.name||('Pokémon #'+dex));preview.append(title);
-   gmaxPreview(preview,dex,s);panel.append(preview);
+   gmaxPreview(preview,dex,s,options.shiny===true);panel.append(preview);
   }
   document.body.append(overlay);return true;
  }
@@ -533,5 +566,5 @@ G.PKMSVVSpecialPowerQA=(()=>{
   G.Game[name]=function(...args){stop(player());return prev.apply(this,args);};
  }
  if(typeof document!=='undefined'){mount();setInterval(sync,250);}
- return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,close,Z_NAMES,itemIcon,catalogEntries,openCatalog};
+ return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,openResearch,close,Z_NAMES,itemIcon,catalogEntries,openCatalog};
 })();

@@ -396,6 +396,19 @@
   // Primary actions belong ABOVE the Pokémon portrait and stats, not below.
   const topActions=profile.querySelector('.pkmbx-hub-buttons');
   if(topActions)profile.insertBefore(topActions,profile.firstChild);
+  // Species-specific loadout is an obvious, permanent action in the owned
+  // Pokémon profile, independent of the current Details/Rank/Mastery tab.
+  const powers=G.PKMSVVSpecialPowerQA;
+  if(powers?.open){
+   const powerButton=doc.createElement('button');powerButton.type='button';powerButton.className='btn small pkmbx-power-action';powerButton.dataset.boxPower=String(it.dex);powerButton.setAttribute('translate','no');
+   const refreshPower=()=>{const unlocked=currentSave()?.pkmsvvChapter7Seen===true,id=powers.selected(currentSave(),it.dex);
+    powerButton.textContent=unlocked?L('Sức mạnh Đặc biệt: ','Special Power: ')+(powers.catalog.find(x=>x.id===id)?.name||'—'):L('🔒 Sức mạnh Đặc biệt · Chương 7','🔒 Special Power · Chapter 7');
+    powerButton.disabled=!unlocked||!!G.DB?.guest;
+   };
+   refreshPower();
+   powerButton.onclick=()=>{if(currentSave()!==s||focusedItem()?.id!==it.id)return;powers.open({dex:it.dex,shiny:it.shiny,fromBox:true,onChange:refreshPower});};
+   if(topActions)topActions.after(powerButton);else profile.prepend(powerButton);
+  }
   profile.querySelector('#pkmbx-rank-shortcut').onclick=()=>performRank(it,ready);
   profile.querySelector('#pkmbx-use').onclick=()=>saveAction(()=>{
    if(ready){
@@ -428,15 +441,6 @@
      (G.Shop?.ITEMS?.blankTm?'<button type="button" class="btn small" data-pkmbx-action="erase">'+L('Xóa TM','Erase TM')+'</button>':'')+'</div>'+
     (feedback?.id===it.id?'<div class="pkmbx-action-feedback" role="status">✓ '+clean(feedback.message)+'</div>':'')+
     '</div>';
-   // QA power loadout belongs to the focused species, not the active partner.
-   const powers=G.PKMSVVSpecialPowerQA;
-   if(powers?.open&&currentSave()?.pkmsvvChapter7Seen===true){
-    const powerButton=doc.createElement('button');powerButton.type='button';powerButton.className='btn small';
-    const refreshPower=()=>{const id=powers.selected(currentSave(),it.dex);powerButton.textContent=L('✧ Sức mạnh: ','✧ Power: ')+(powers.catalog.find(x=>x.id===id)?.name||'—');};
-    refreshPower();powerButton.disabled=!!G.DB?.guest;
-    powerButton.onclick=()=>powers.open({dex:it.dex,fromBox:true,onChange:refreshPower});
-    profile.querySelector('.pkmbx-hub-info')?.append(powerButton);
-   }
    for(const btn of profile.querySelectorAll('[data-pkmbx-action]'))
     btn.onclick=()=>openItemConfirmation(profile,it,ready,btn.dataset.pkmbxAction);
   }

@@ -181,11 +181,25 @@ test('Special Power dialog mounts all five bilingual cards with native translati
   assert.equal(root.lang,lang);assert.equal(root.attrs['aria-label'],lang==='vi'?'Sức mạnh Đặc biệt':'Special Powers');
   assert.deepEqual(nodes.filter(x=>x.dataset.powerKind).map(x=>x.dataset.powerKind),['mega','dynamax','gigantamax','zmove','terastal']);
   assert.deepEqual(nodes.filter(x=>x.dataset.powerCatalog).map(x=>x.dataset.powerCatalog),['mega','dynamax','gigantamax','zmove','terastal']);
+  assert.equal(root.dataset.powerMode,'research');
+  assert.equal(nodes.filter(x=>Object.hasOwn(x.dataset,'powerEquip')||Object.hasOwn(x.dataset,'powerSpecies')).length,0,'Wiki is read-only and species-independent');
   assert.equal(nodes.filter(x=>Object.hasOwn(x.dataset,'gmaxStatus')).length,0,'no incompatible G-Max explanatory row');
   assert.equal(nodes.filter(x=>x.className==='pkmsvv-power-gmax-preview').length,0,'no preview for unavailable art');
   const texts=nodes.map(x=>x.textContent).join(' ');
   assert.match(texts,lang==='vi'?/Khám phá Solo/:/Solo Explore/);
   if(lang==='en')assert.doesNotMatch(texts,/Khám phá Solo|Hệ Mega hiện tại/);
+  const snapshot=JSON.stringify(s),wikiText=texts;
+  s.partner=6;const changedPartner=JSON.stringify(s);
+  assert.equal(api.openResearch(),true);assert.equal(walk(mounted.at(-1)).map(x=>x.textContent).join(' '),wikiText,'Wiki is identical for any active Pokémon');
+  assert.equal(JSON.stringify(s),changedPartner,'viewing Wiki never writes save');s.partner=25;
+  assert.equal(JSON.stringify(s),snapshot);
+  assert.equal(api.open({dex:25,fromBox:true}),true);
+  const loadout=mounted.at(-1),controls=walk(loadout);
+  assert.equal(loadout.dataset.powerMode,'loadout');assert.equal(loadout.dataset.powerDex,'25');
+  assert.equal(controls.filter(x=>Object.hasOwn(x.dataset,'powerEquip')).length,5);
+  assert.equal(controls.filter(x=>Object.hasOwn(x.dataset,'powerCatalog')||Object.hasOwn(x.dataset,'powerSpecies')||Object.hasOwn(x.dataset,'powerShop')).length,0);
+  assert.equal(api.open({dex:999,fromBox:true}),false,'cannot open an unowned species loadout');
+  assert.equal(JSON.stringify(s),snapshot);
  }
 });
 

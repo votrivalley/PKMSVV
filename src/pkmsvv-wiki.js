@@ -1057,7 +1057,7 @@ G.PKMSVVWiki=(()=>{
    switch(kind){
     case 'support':close();G.PKMSVVSupportCatalog?.open?.({fromResearchLab:true});
      G.PKMSVVPippiGuide?.openFeature?.('support');return;
-    case 'mega':close();if(G.PKMSVVSpecialPowerQA?.open)G.PKMSVVSpecialPowerQA.open();else G.PKMSVVMegaEntry?.open?.({fromResearchLab:true});
+    case 'mega':close();if(G.PKMSVVSpecialPowerQA?.openResearch)G.PKMSVVSpecialPowerQA.openResearch();else if(G.PKMSVVSpecialPowerQA?.open)G.PKMSVVSpecialPowerQA.open();else G.PKMSVVMegaEntry?.open?.({fromResearchLab:true});
      G.PKMSVVPippiGuide?.openFeature?.('mega');return;
     case 'berry':berryGuide();return;
     case 'companion':pippiCorner();return;
@@ -1068,7 +1068,7 @@ G.PKMSVVWiki=(()=>{
    {id:'support',x:21,y:75,w:94,h:58,vi:'Ấp trứng & hỗ trợ',en:'Eggs & Supports',
     tip:'Ủa, muốn ấp trứng hay tìm trợ lý Pokémon? Bấm vô đây nha!'},
    {id:'mega',x:224,y:75,w:89,h:54,vi:'Sức mạnh Đặc biệt',en:'Special Powers',
-    tip:'Mega, Dynamax, Gigantamax, Z-Power, Terastal đều ở đây. Chọn một sức mạnh thôi nghen!'},
+    tip:'Tra cứu cả năm sức mạnh ở đây. Muốn trang bị thì vô PokéBox nha!'},
    {id:'berry',x:10,y:150,w:92,h:65,vi:'Berry',en:'Berries',
     tip:'Berry thì ăn được. Còn mẫu cây tiền sử kia? Đừng có hái nấu canh!'},
    // The Pippi sprite identifies the companion pedestal; the egg belongs to Support.

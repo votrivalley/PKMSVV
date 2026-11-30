@@ -602,3 +602,12 @@ test('Blank TM erases only selected individual, consumes one item, clears matchi
  assert.deepEqual(s.ptm[6],['flamethrower']);assert.deepEqual(s.pban[6],['flamethrower']);assert.equal(s.pstart[6],undefined);assert.equal(s.pbind[6][0],null);
  assert.throws(()=>hub.eraseTM(copy.id,'shadow-ball',s));G.PKMSVVProgressionMerge=undefined;
 });
+
+test('PokéBox exposes a single prominent Special Power action for the focused Pokémon, outside Details',()=>{
+ const ui=read('src/pkmsvv-box-hub-ui.js');
+ assert.match(ui,/powerButton\.dataset\.boxPower=String\(it\.dex\)/);
+ assert.match(ui,/powers\.open\(\{dex:it\.dex,shiny:it\.shiny,fromBox:true,onChange:refreshPower\}\)/);
+ assert.match(ui,/focusedItem\(\)\?\.id!==it\.id/);
+ assert.match(ui,/topActions\.after\(powerButton\)/);
+ assert.equal((ui.match(/powerButton\.dataset\.boxPower=/g)||[]).length,1);
+});

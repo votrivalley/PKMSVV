@@ -109,8 +109,8 @@
    ['Joyous','Đủ số quái ghi trên từng quả thì quay lại nhận bạn mới nha. Quà Tranh Trứng hết chỗ chứa thì để dành, nhận sau được. Khác trứng hỗ trợ trong trận đó, đừng có đem luộc nghen!','Return when each egg reaches its own kill target. Egg Rush prizes can wait if storage is full. These eggs are separate from support eggs.']
   ],
   mega:[
-   ['Inspired','Mèn ơi, máy Sức mạnh Đặc biệt có cả Mega Evolution, Dynamax, Gigantamax, Z-Power và Terastal. Chọn Pokémon rồi xem điều kiện nha.','All five powers are here: Mega Evolution, Dynamax, Gigantamax, Z-Power and Terastal. Select an owned Pokémon.'],
-   ['Determined','Từ Chương 7, chọn một sức mạnh trước trận. Quay vật phẩm bằng Điểm Arena; Max Soup cần Dynamax Band trước nghen.','From Chapter 7, select one power before a run. Spend Arena Points for items; Max Soup requires a Dynamax Band.']
+   ['Inspired','Mèn ơi, ở đây tra cứu đủ Mega Evolution, Dynamax, Gigantamax, Z-Power và Terastal, bất kể đang dùng Pokémon nào nha!','Browse all five powers: Mega Evolution, Dynamax, Gigantamax, Z-Power and Terastal, regardless of your current Pokémon.'],
+   ['Determined','Từ Chương 7, vô Pokémon rồi chọn sức mạnh cho từng con trong PokéBox trước trận nghen. Quay vật phẩm bằng Điểm Arena; Max Soup cần Dynamax Band trước đó!','From Chapter 7, choose a power for each Pokémon in its PokéBox profile before a run. Spend Arena Points for items; Max Soup requires a Dynamax Band.']
   ],
   mega_spin:[
    ['Surprised','Mèn ơi, tính quay Mega Stone hả? Một lượt hết 100 Điểm Arena đó. Coi còn bao nhiêu điểm đi, hổng đủ thì đứng nhìn máy thôi nghen!','About to roll a Mega Stone? Each spin costs 100 Arena Points. Check your balance first!'],

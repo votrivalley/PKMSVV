@@ -17,7 +17,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSpecialPowerQA?.gmaxProgress&&!!G.Shop?.transaction&&!!G.PKMSVVMegaGacha,null,{timeout:45000});
   await page.evaluate(()=>{
    const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,pkmsvvChapter9MegaDone:true,pkmsvvPowerItems:{},pkmsvvPowerLoadout:{},arenaGacha:{points:600,pity:7,pulls:4,championPaid:{},trophyPaid:{}}});
-   s.owned={...s.owned,1:{at:1},6:{at:1},25:{at:1}};if(G.DB.commit(true)!==true)throw Error('Fixture save');
+   s.owned={...s.owned,1:{at:1},6:{at:1},25:{at:1}};
+   // QA owns these three species even if the disposable profile was already migrated.
+   if(G.PKMSVVBox?.validBox?.(s)){
+    for(const it of G.PKMSVVBox.listLegacy(s))if(!s.pkmsvvBox.some(x=>x.dex===it.dex&&x.shiny===it.shiny))s.pkmsvvBox.push(it);
+    s.pkmsvvSelectedInstanceId=s.pkmsvvBox.find(x=>x.dex===25&&!x.shiny)?.id;
+   }
+   if(G.DB.commit(true)!==true)throw Error('Fixture save');
    G.Flow.goMenu();G.GachaUI.open();G.PKMSVVMegaGacha.createUI();
   });
   await page.locator('#pkmsvv-gacha-tab-mega').click();
@@ -93,7 +99,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('[data-research-knowledge]').click();
   // Preserve real pointer input and the native observer stack. These phase
   // markers distinguish a blocked handler from post-mount renderer starvation.
-  await page.evaluate(()=>{const api=G.PKMSVVSpecialPowerQA,open=api.open;api.open=function(...args){
+  await page.evaluate(()=>{const api=G.PKMSVVSpecialPowerQA,open=api.openResearch;api.openResearch=function(...args){
    console.log('MAX_SOUP_PHASE=power_open_enter');
    const result=open.apply(this,args);console.log('MAX_SOUP_PHASE=power_open_return');
    setTimeout(()=>console.log('MAX_SOUP_PHASE=power_open_task_alive'),0);
@@ -102,6 +108,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
   const checkKinds=async()=>assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
   await checkKinds();
+  assert.equal(await page.locator('[data-power-mode="research"]').count(),1);
+  assert.equal(await page.locator('[data-power-equip],[data-power-species],[data-gmax-preview]').count(),0,'Research Wiki has no loadout or active-species controls');
   assert.deepEqual(await page.locator('[data-power-catalog]').evaluateAll(xs=>xs.map(x=>x.dataset.powerCatalog)),kinds);
   assert.equal(await page.locator('#pkmsvv-special-power-overlay').getAttribute('translate'),'no');
   // Real catalog clicks and return navigation; all list items derive from the
@@ -137,22 +145,45 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await quick.isVisible(),true);
   assert.equal(await summary.isVisible(),true);
   await quick.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
-  await checkKinds();console.log('MAX_SOUP_PHASE=research_mobile_station_pass');
-  const species=page.locator('[data-power-species]');
-  await species.selectOption('1');
-  await page.waitForFunction(()=>document.querySelector('[data-power-species]')?.value==='1');
+  await checkKinds();
+  assert.equal(await page.locator('[data-power-mode="research"]').count(),1);
+  assert.equal(await page.locator('[data-power-equip],[data-power-species],[data-gmax-preview]').count(),0);
+  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),snapshot);
+  console.log('MAX_SOUP_PHASE=research_mobile_station_pass');
+  // Go through the real Pokémon launcher and focused owned Pokémon card;
+  // never use the old laboratory species selector or call equip directly.
+  await page.locator('#pkmsvv-special-power-overlay [data-back]').click();
+  await page.evaluate(()=>{G.PKMSVVWiki.close();G.MenuUI.open();});
+  await page.locator('#scr-menu [data-go="dex"]').click();
+  await page.locator('#pkmsvv-pokebox-overlay').waitFor();
+  const focusPower=async dex=>{
+   await page.locator('#pkmbx-grid .pkmbx-hub-slot[data-dex="'+dex+'"]').first().click();
+   const button=page.locator('[data-box-power="'+dex+'"]');
+   await button.waitFor();assert.equal(await button.isEnabled(),true);await button.click();
+   const dialog=page.locator('[data-power-mode="loadout"][data-power-dex="'+dex+'"]');await dialog.waitFor();
+   await checkKinds();
+   assert.equal(await page.locator('[data-power-species],[data-power-catalog],[data-power-shop]').count(),0,'PokéBox has equip only');
+  };
+  const backToBox=async()=>{await page.locator('#pkmsvv-special-power-overlay [data-back]').click();assert.equal(await page.locator('#pkmsvv-pokebox-overlay').isVisible(),true);};
+  await focusPower(1);
   assert.equal(await page.locator('[data-gmax-status],[data-gmax-preview]').count(),0,'incompatible species has no extra G-Max line or preview');
   assert.match(await page.locator('[data-power-equip="gigantamax"]').textContent(),/Không có dạng G-Max|No G-Max form/);
-  const align=await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>({top:x.getBoundingClientRect().top,bottom:x.getBoundingClientRect().bottom,button:x.querySelector('[data-power-catalog]').getBoundingClientRect().bottom})));
+  const align=await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>({top:x.getBoundingClientRect().top,bottom:x.getBoundingClientRect().bottom,button:x.querySelector('[data-power-equip]').getBoundingClientRect().bottom})));
   for(const a of align)for(const b of align)if(Math.abs(a.top-b.top)<2){assert.ok(Math.abs(a.bottom-b.bottom)<2,JSON.stringify(align));assert.ok(Math.abs(a.button-b.button)<2,JSON.stringify(align));}
-  await species.selectOption('6');
+  await backToBox();await focusPower(6);
   await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="6"]')?.dataset.ready==='true',null,{timeout:12000});
   assert.equal(await page.locator('[data-gmax-preview="6"] img').evaluate(x=>getComputedStyle(x).filter),'brightness(0)');
   assert.equal(await page.locator('[data-power-kind] [data-gmax-preview]').count(),0,'preview must not stretch one card');
-  await species.selectOption('25');
+  await page.locator('[data-power-equip="dynamax"]').click();
+  await page.waitForFunction(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,6)==='dynamax');
+  assert.equal(await page.evaluate(()=>G.DB.save.partner),25,'equip focused species without changing active Pokémon');
+  assert.equal(await page.evaluate(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,25)),'mega');
+  await backToBox();
+  assert.match(await page.locator('[data-box-power="6"]').textContent(),/Dynamax/);
+  await focusPower(25);
   await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"]')?.dataset.ready==='true',null,{timeout:12000});
   assert.notEqual(await page.locator('[data-gmax-preview="25"] img').evaluate(x=>getComputedStyle(x).filter),'brightness(0)');
-  console.log('MAX_SOUP_PHASE=aligned_cards_and_locked_art_pass');
+  console.log('MAX_SOUP_PHASE=aligned_cards_locked_art_and_focused_loadout_pass');
   await page.setViewportSize({width:1280,height:800});
   const preview=page.locator('[data-gmax-preview="25"]');
   const checkPixels=()=>preview.evaluate(frame=>{
@@ -170,11 +201,18 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.setViewportSize({width:844,height:390});
   await page.locator('[data-power-equip="gigantamax"]').click();
   await page.waitForFunction(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,25)==='gigantamax');
+  await backToBox();assert.match(await page.locator('[data-box-power="25"]').textContent(),/Gigantamax/);
+  // Shop remains a Wiki action, separate from the species loadout.
+  await page.evaluate(()=>{G.PKMSVVBoxHubUI.closeBox();G.MenuUI.open();G.PKMSVVWiki.open();});
+  await page.waitForFunction(()=>document.querySelector('.pkmsvv-research-room')?.dataset.researchArtMode!=='loading-v3');
+  if(await quick.isVisible())await quick.click();else await station.click();
+  assert.equal(await page.locator('[data-power-mode="research"]').count(),1);
   await page.locator('[data-power-shop]').click();
   await page.locator('#pkmsvv-mega-gacha-panel').waitFor({timeout:12000});
+  await chooseKind('gigantamax');
   assert.equal(await page.locator('[data-power-buy="gigantamax"]').isVisible(),true);
   const saved=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,items:G.DB.save.pkmsvvPowerItems,selection:G.DB.save.pkmsvvPowerLoadout,partner:G.DB.save.partner,partnerShiny:G.DB.save.partnerShiny}));
-  assert.equal(saved.points,400);assert.equal(saved.partner,25);assert.equal(saved.partnerShiny,false);
+  assert.equal(saved.points,400);assert.equal(saved.partner,25);assert.equal(saved.partnerShiny,false);assert.equal(saved.selection['6'],'dynamax');assert.equal(saved.selection['25'],'gigantamax');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSpecialPowerQA?.gmaxProgress,null,{timeout:45000});
   const reload=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,items:G.DB.save.pkmsvvPowerItems,selection:G.DB.save.pkmsvvPowerLoadout,partner:G.DB.save.partner,partnerShiny:G.DB.save.partnerShiny}));
@@ -200,7 +238,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(rarity.munchlax.rarity,'rare');assert.deepEqual(rarity.munchlax,rarity.ditto);
   assert.notEqual(rarity.mew.color,rarity.ditto.color);assert.deepEqual(rarity.groups,['super','rare','common']);
   console.log('MAX_SOUP_PHASE=support_rarity_pass '+JSON.stringify(rarity));
-  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true,unifiedMachine:true,fiveCatalogs:true,lockedArt:true,alignedCards:true,sharedStationTitle:true,rarity};
+  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true,unifiedMachine:true,fiveCatalogs:true,lockedArt:true,alignedCards:true,sharedStationTitle:true,researchReadOnly:true,focusedBoxLoadout:true,rarity};
   fs.writeFileSync(path.join(out,'max-soup-native-shop.json'),JSON.stringify(result,null,2));
   console.log('MAX_SOUP_NATIVE_SHOP_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}
