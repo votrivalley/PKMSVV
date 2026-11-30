@@ -7,6 +7,8 @@ test('five editable original machine sprites share an anchor, have distinct art 
   const bytes=fs.readFileSync(path.join(__dirname,'../src/v15/sprites/incubator-level-'+level+'.svg'));
   assert.equal(bytes.toString(),incubatorSprite(level),'committed art matches deterministic source');
   assert.match(bytes.toString(),new RegExp('data-chambers="'+chambers+'"'));
+  assert.match(bytes.toString(),/data-style="research-lab-v2"/);
+  assert.match(bytes.toString(),/#995c36/);assert.match(bytes.toString(),/#cf9955/);assert.match(bytes.toString(),/#466573/);
   hashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
   const {data,info}=await sharp(bytes).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   assert.deepEqual([info.width,info.height,info.channels],[128,88,4]);
@@ -22,4 +24,5 @@ test('build packages all machine art and the UI maps visuals to the validated sa
  assert.match(prep,/incubator-level-/);assert.match(src,/hero\.append\(incubatorArt\(level\),copy\)/);
  assert.match(src,/art\.append\(arrow,incubatorArt\(next\.level,true\)\)/);
  assert.match(src,/n<slots\(i\)/);assert.match(src,/level=levelOf\(i\)/);
+ assert.match(src,/storage\.dataset\.incubatorStorage=/);assert.match(src,/bar\.dataset\.recruitEggProgress=id/);
 });

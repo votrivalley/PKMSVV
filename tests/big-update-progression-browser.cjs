@@ -107,7 +107,13 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   await station.click();
   assert.equal(await catalog.locator('.pkmsvv-support-layout').isVisible(),false);
   assert.equal(await eggs.isVisible(),true);
-  assert.equal(await eggs.locator('progress').first().getAttribute('value'),'500');
+  // The inventory meter and the individual egg's hatch meter are different
+  // elements. Read the exact ready egg; never depend on progress DOM order.
+  const storage=eggs.locator('[data-incubator-storage]'),hatchMeter=eggs.locator('[data-recruit-egg-progress="egg-1"]');
+  assert.equal(await storage.count(),1);
+  assert.equal(Number(await storage.getAttribute('value')),await page.evaluate(()=>Object.keys(G.PKMSVVBigUpdateQA.incubator(G.DB.save).eggs).length));
+  assert.equal(await hatchMeter.getAttribute('max'),'500');
+  assert.equal(await hatchMeter.getAttribute('value'),'500');
   await page.screenshot({path:path.join(OUT,'incubator-ready-desktop.png')});
   await catalog.locator('[data-support-station-tab="support"]').click();
   assert.equal(await eggs.count(),0);

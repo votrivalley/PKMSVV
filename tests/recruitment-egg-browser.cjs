@@ -56,6 +56,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const panel=page.locator('[data-recruit-egg-panel]'),claim=panel.locator('[data-recruit-prizes]');
   const art=panel.locator('[data-incubator-art-level]');
   assert.equal(await art.getAttribute('data-incubator-art-level'),'1');
+  assert.match(await art.getAttribute('src'),/incubator-level-1\.svg\?v=2$/);
   assert.equal(await art.evaluate(async img=>{await img.decode();return img.naturalWidth===128&&img.naturalHeight===88;}),true);
   assert.equal(await panel.locator('[data-incubator-slot]').count(),1);
   assert.equal(await claim.isDisabled(),true);await panel.locator('[data-recruit-egg="egg-1"]').click();
@@ -80,7 +81,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const state=await panel.evaluate(async root=>{
     const img=root.querySelector('[data-incubator-art-level]');await img.decode();
     const canvas=document.createElement('canvas');canvas.width=128;canvas.height=88;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-    return {level:Number(img.dataset.incubatorArtLevel),w:img.naturalWidth,h:img.naturalHeight,slots:root.querySelectorAll('[data-incubator-slot]').length,capacity:root.querySelector('progress').max,transparent:ctx.getImageData(0,0,1,1).data[3]===0};
+    return {level:Number(img.dataset.incubatorArtLevel),w:img.naturalWidth,h:img.naturalHeight,slots:root.querySelectorAll('[data-incubator-slot]').length,capacity:root.querySelector('[data-incubator-storage]').max,transparent:ctx.getImageData(0,0,1,1).data[3]===0};
    });
    assert.deepEqual(state,{level:lv,w:128,h:88,slots:slotCount,capacity:cap,transparent:true});
    levels.push(state);await art.screenshot({path:path.join(out,'incubator-level-'+lv+'.png')});

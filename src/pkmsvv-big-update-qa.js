@@ -736,7 +736,7 @@
  // Independent, offline assets. Reading the level never writes the save.
  function incubatorArt(level,compact=false){
   if(!Number.isInteger(level)||level<1||level>INCUBATOR_LEVELS.length)throw Error('Invalid incubator art level');
-  const img=document.createElement('img');img.src='assets/eggs/incubator-level-'+level+'.svg';
+  const img=document.createElement('img');img.src='assets/eggs/incubator-level-'+level+'.svg?v=2';
   img.alt=L('Máy ấp trứng cấp ','Incubator level ')+level;img.width=128;img.height=88;
   img.dataset.incubatorArtLevel=String(level);
   img.className='pkmsvv-incubator-sprite'+(compact?' compact':'');
@@ -757,7 +757,7 @@
    const copy=document.createElement('div');copy.className='pkmsvv-incubator-copy';
    const heading=document.createElement('strong');heading.textContent=L('Máy ấp trứng · Cấp ','Incubator · Level ')+level+'/5';
    const status=document.createElement('p');status.dataset.incubatorStatus='1';status.textContent=L('Cấp ','Level ')+level+' · '+L('Kho ','Storage ')+entries.length+'/'+capacity(i)+' · '+L('Đang ấp ','Incubating ')+activeCount+'/'+slots(i);
-   const storage=document.createElement('progress');storage.max=capacity(i);storage.value=entries.length;storage.setAttribute('aria-label',L('Dung lượng kho trứng','Egg storage'));
+   const storage=document.createElement('progress');storage.max=capacity(i);storage.value=entries.length;storage.dataset.incubatorStorage='1';storage.setAttribute('aria-label',L('Dung lượng kho trứng','Egg storage'));
    const slotRow=document.createElement('div');slotRow.className='pkmsvv-incubator-slots';slotRow.dataset.incubatorSlotCount=String(slots(i));
    for(let n=0;n<slots(i);n++){
     const id=selected[n],e=id?i.eggs[id]:null,ready=e&&e.kills===goalFor(e);
@@ -783,7 +783,7 @@
     const label=document.createElement('strong');label.textContent=(tier?L('Trứng Baby ','Baby egg ')+L(...tier.name):L('Trứng bí ẩn','Mystery egg'))+' · '+e.kills+'/'+goal;
     if(tier)label.style.color=tier.color;
     const state=document.createElement('small');state.style.cssText='display:block;color:#f8e8ac';state.textContent=ready?L('Sẵn sàng nở','Ready to hatch'):active?L('Đang ấp','Incubating'):L('Chờ ấp','Waiting');
-    const bar=document.createElement('progress');bar.max=goal;bar.value=e.kills;bar.style.cssText='width:100%;accent-color:#e9bf54';bar.setAttribute('aria-label',L('Tiến độ ấp trứng','Egg progress'));
+    const bar=document.createElement('progress');bar.max=goal;bar.value=e.kills;bar.dataset.recruitEggProgress=id;bar.style.cssText='width:100%;accent-color:#e9bf54';bar.setAttribute('aria-label',L('Tiến độ ấp trứng','Egg progress'));
     info.append(label,state,bar);row.append(info);
     const btn=document.createElement('button');btn.className='btn small';btn.type='button';btn.dataset.recruitEgg=id;
     btn.textContent=ready?L('Nở trứng','Hatch'):active?L('Tạm dừng','Pause'):L('Chọn ấp','Incubate');
