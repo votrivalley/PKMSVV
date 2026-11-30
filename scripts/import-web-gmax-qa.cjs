@@ -4,7 +4,8 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm'),sharp=require('sharp');
 const {KNOWN,ACTIONS,geometry}=require('./inspect-web-gmax-ast.cjs');
 const ROOT=path.resolve(__dirname,'..'),PIN='547e78fdb5db2299a4a82253351f40f5cf7cbc121f50e699ade368a845e7b384';
-const core=['Idle','Walk','Attack'],fail=msg=>{throw Error('G-Max Web QA: '+msg);};
+// Web audit proves Reloaded supplies Idle/Walk/Faint (eight actual directions).
+const core=['Idle','Walk','Faint'],fail=msg=>{throw Error('G-Max Web QA: '+msg);};
 const ok=(x,msg)=>{if(!x)fail(msg);};
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 function sourceGeometry(m,shiny,a){
@@ -58,7 +59,9 @@ function plan(report){
   // In this engine a Shiny-only animation cannot exist without the same
   // normal registry key. Reject rather than silently use unrelated art.
   ok(shiny.every(k=>normal.includes(k)),'Shiny-only native action '+m.dex);
-  const trialReady=core.every(k=>common.includes(k));
+  const trialReady=core.every(k=>common.includes(k)&&sourceGeometry(m.metadata,false,k)?.r===8&&sourceGeometry(m.metadata,true,k)?.r===8)&&
+   ['normal','shiny'].every(v=>ACTIONS.every(action=>variants[v].some(x=>x.action===action)||
+    variants[v].some(x=>x.action===native.pkmsvvGmaxAliases[v][action])));
   forms.push({dex:m.dex,spriteId:m.spriteId,normal,shiny,aliases:native.pkmsvvGmaxAliases,trialReady,complete:normal.length===7&&shiny.length===7,native,variants,description:m.description});
  }
  return forms.sort((a,b)=>a.dex-b.dex);
@@ -99,8 +102,10 @@ async function install(report,cache,game){
   }
   const summary=forms.map(({dex,spriteId,normal,shiny,aliases,trialReady,complete,description})=>({dex,spriteId,normal,shiny,aliases,trialReady,complete,description}));
   const catalog={enabled:true,qaOnly:true,version:'c85b135cc1',bundleSHA256:PIN,sourceIdentityConfirmed:report.structure.uniqueFullMapping===true,forms:summary};
-  // Existing actual Wildfire / Volt Crash prototypes are the only live
-  // battle trials enabled here. All 32 forms enter the visual preview QA.
+  // Existing Wildfire / Volt Crash prototypes are the only live battle
+  // trials here. Both use original Idle/Walk/Faint and explicitly
+  // documented source-geometry/Idle fallback for missing attack sheets.
+  // All 32 forms enter the visual preview QA.
   const art=Object.fromEntries(forms.filter(f=>[6,25].includes(f.dex)&&f.trialReady).map(f=>[f.dex,{dex:f.dex,spriteId:f.spriteId,verified:true,qaOnly:true}]));
   const snippet='\n/* ORIGINAL WEB G-MAX EPHEMERAL QA, NOT FOR DISTRIBUTION */\n'+
    'for(const [id,m] of Object.entries('+JSON.stringify(Object.fromEntries(forms.map(f=>[f.spriteId,f.native])))+')){if(G.SPRITE_META[id])throw Error("G-Max visual collision");G.SPRITE_META[id]=m;}\n'+

@@ -58,7 +58,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const trials=[];
   for(const dex of [6,25])for(const shiny of [false,true]){
    const f=inventory.find(x=>x.dex===dex);
-   if(!f.trialReady)continue;
+   assert.equal(f.trialReady,true,'Expected original Idle/Walk/Faint and valid fallback for '+dex);
    const p=await browser.newPage({viewport:{width:1280,height:800}}),errs=[];
    p.on('pageerror',e=>errs.push(String(e)));
    try{
@@ -85,15 +85,45 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const sheet=G.Sprites.sheet(spriteId,'Idle',shiny);let count=0,draw=ctx.drawImage.bind(ctx);
      ctx.drawImage=function(img,...args){ok(img===sheet.img,'Actual battle animator wrong sheet');count++;return draw(img,...args);};
      p.anim.play('Idle');p.anim.draw(ctx,512,600);ok(count===1,'Actual battle renderer did not draw');
-     G.Game.togglePause();api.tick(p,20);ok(api.state(p).remaining===12,'Paused timer advanced');G.Game.togglePause();
-     api.tick(p,12);
+     // Real native cast and projectile collision, not a direct call to
+     // afterHit or fabricated damage. Actual signature proc remains the
+     // existing provisional on-hit 4s prototype, not final Web parity.
+     const clear=()=>{G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);};
+     clear();
+     let spot;
+     for(let y=-720;y<=720&&!spot;y+=40)for(let x=-720;x<=720&&!spot;x+=40)
+      if(G.World.isFree(x,y,120)&&G.World.isFree(x+85,y,20)&&G.World.isFree(x+85,y+48,20)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+85,y)) {spot={x,y};break;}
+     ok(spot,'No native G-Max combat spot');p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.critChance=0;p.invuln=2000;
+     function target(x,y){
+      const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+      const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);
+      e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;
+      ok(e.dex===19&&e.mon?.dex===19,'Target remapped');return e;
+     }
+     const e=target(p.x+85,p.y),other=target(p.x+85,p.y+48),before=e.hp,otherBefore=other.hp;
+     const m=G.Moves.instance(dex===6?'ember':'thunder-shock',1);p.moves=[m];p.slots=[[m]];p.active=0;p.target=e;
+     const dt=1/60;G.Camera.follow(p.x,p.y,dt);G.EnemyMgr.rebuildGrid();G.Combat.tick(dt,p,G.Game.st.time);
+     m.t=10000;
+     for(let i=0;i<120&&api.state(p).gmaxNext<=0;i++){
+      G.Game.st.time+=dt;G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,G.Game.st.time);G.Combat.updateFields(dt);
+     }
+     ok(e.hp<before&&m.dealt>0&&api.state(p).gmaxNext>0,'Native signature not triggered by actual '+m.id);
+     const beforeEffect=e.hp;
+     if(dex===6){
+      ok(!!api.state(p).wildfire,'Wildfire not scheduled');api.tick(p,.1);api.tick(p,1);api.tick(p,1);
+      ok(e.hp<beforeEffect&&api.state(p).wildfire===null,'Native burn ticks missing');
+     }else ok(other.hp<otherBefore,'Volt Crash chain/splash missing');
+     const remaining=api.state(p).remaining;
+     G.Game.togglePause();api.tick(p,20);ok(api.state(p).remaining===remaining,'Paused timer advanced');G.Game.togglePause();
+     const damage=before-e.hp,splash=otherBefore-other.hp;clear();api.tick(p,remaining);
      ok(p.anim===old&&p.maxHp===hp&&Math.abs(p.atkMul-atk)<1e-9&&p.dex===dex&&s.partner===partner&&api.state(p).cooldown===80,'Native restoration failed');
      ok(!s.owned?.[spriteId]&&!s.shiny?.[spriteId],'Visual ID leaked into save');
-     return {dex,shiny,spriteId,activation:true,actualDraw:true,hpPreserved:true,colliderPreserved:true,pause:true,restored:true,cooldown:80};
+     return {dex,shiny,spriteId,activation:true,actualDraw:true,realCast:true,signature:dex===6?'G-Max Wildfire':'G-Max Volt Crash',damage,splash,hpPreserved:true,colliderPreserved:true,pause:true,restored:true,cooldown:80};
     },{dex,shiny,spriteId:f.spriteId});
     assert.deepEqual(errs,[]);trials.push(result);
    }finally{await p.close();}
   }
+  assert.equal(trials.length,4,'All four Normal/Shiny transformation and combat trials required');
   const report={forms:rows.length,variants:rows.length*2,realActions:rows.reduce((n,x)=>n+x.actual,0),fallbackActions:rows.reduce((n,x)=>n+x.fallback,0),paints:rows.reduce((n,x)=>n+x.paints,0),trials,rows,qaOnly:true};
   fs.writeFileSync(path.join(out,'native-gmax-render.json'),JSON.stringify(report,null,2));
   console.log('WEB_GMAX_NATIVE_QA_PASS='+JSON.stringify({...report,rows:undefined}));

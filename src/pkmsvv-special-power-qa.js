@@ -35,9 +35,9 @@ G.PKMSVVSpecialPowerQA=(()=>{
   // The ordinary verified-art gate remains unchanged.
   const trial=a.qaOnly===true&&G.PKMSVV_WEB_GMAX_QA?.enabled===true&&
     G.PKMSVV_WEB_GMAX_QA.forms?.some(f=>f.dex===dex&&f.spriteId===id&&f.trialReady===true);
-  if(!anim||!(trial?['Idle','Walk','Attack']:['Idle','Walk','Attack','Hurt']).every(k=>!!anim[k])||
+  if(!anim||!(trial?['Idle','Walk','Faint']:['Idle','Walk','Attack','Hurt']).every(k=>!!anim[k])||
     (a.qaOnly===true&&!trial)||(shiny&&G.Sprites?.hasShiny?.(id)!==true)||typeof G.Sprites?.Animator!=='function')return null;
-  return {id,def:GMAX[dex]};
+  return {id,def:GMAX[dex],qaOnly:trial};
  }
  const isGmaxReady=dex=>!!gmaxArt(dex);
  const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -139,7 +139,12 @@ G.PKMSVVSpecialPowerQA=(()=>{
   }
   const form=r.id==='gigantamax'?gmaxArt(r.baseDex,!!p.shiny):null;
   let nextAnim=null;
-  if(form){try{nextAnim=new G.Sprites.Animator(form.id,p.anim.scale,!!p.shiny);nextAnim.dir=p.anim.dir||0;}catch(_){return false;}}
+  if(form){try{
+   // Keep the original large art legible without expanding the collider;
+   // apply existing native large-Pokémon visual scaling before the x1.8.
+   const scale=form.qaOnly&&typeof G.Sprites.playerScale==='function'?Math.min(p.anim.scale,G.Sprites.playerScale(form.id)):p.anim.scale;
+   nextAnim=new G.Sprites.Animator(form.id,scale,!!p.shiny);nextAnim.dir=p.anim.dir||0;
+  }catch(_){return false;}}
   if(r.id==='gigantamax'&&!nextAnim)return false;
   r.bonusHp=p.maxHp;
   p.maxHp+=r.bonusHp;p.hp=p.maxHp*fraction;
