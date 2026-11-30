@@ -17,7 +17,7 @@ for(const [id,oldLine,newLine] of [
 ])patch('js/data/moves.js',oldLine,newLine);
 patch('js/systems/combat.js',
  "    G.PKMSVVDash.consume(pl,pick);\n    const m=pick.move;\n    m.t = G.PKMSVVBalance.effectiveCooldown(pl,m);\n    pl.cast(m);\n    if (G.Coop.active) G.Coop.cast(pl,m);\n    m.castAt = performance.now();\n    run(pl,m);\n    return true;",
- "    if(!G.PKMSVVDash.canTarget(pl,pick.move))return false;\n"+
+ "    if(!G.PKMSVVDash.canTarget(pl,pick.move,!Number.isFinite(targetAngle)))return false;\n"+
  "    if (!G.PKMSVVDash.consume(pl,pick)) return false;\n"+
  "    const m=pick.move, previousAim=pl.aim;\n"+
  "    // Input / left stick / touch joystick, else last walking direction;\n"+
@@ -28,7 +28,7 @@ patch('js/systems/combat.js',
  "      pl.cast(m);\n"+
  "      if(G.Coop.active)G.Coop.cast(pl,m); // replicate chosen dash angle in Co-op\n"+
  "      m.castAt=performance.now();\n"+
- "      run(pl,m);\n"+
+ "      if(Number.isFinite(targetAngle)||!G.PKMSVV3DSStage5Combat?.manualFallback?.(pl,m))run(pl,m);\n"+
  "    } finally {pl.aim=previousAim;}\n"+
  "    return true;");
 const combatPath=path.join(base,'js/systems/combat.js');

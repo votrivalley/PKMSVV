@@ -54,6 +54,20 @@ G.PKMSVV3DSStage5Combat=(()=>{
   arr.sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-((b.x-p.x)**2+(b.y-p.y)**2));
   return arr[0]||null;
  }
+ // Deliberate F/X or touch can use Extreme Speed for evasion even
+ // with no hostile in reach. Preserve the original targeted Blitz if one
+ // exists; aimed automatic casts and other target-dependent skills do not
+ // acquire this fallback. No damage, extra invulnerability or teleport.
+ function canManualFallback(p,m){
+  return !!(p&&!p.dead&&m?.id==='extreme-speed'&&m.kind==='blitz'&&!G.Judgment?.active&&
+    (!m.only?.length||m.only.includes(Number(p.mon?.dex)))&&
+    typeof G.PKMSVVDash?.begin==='function'&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+ }
+ function manualFallback(p,m){
+  if(!canManualFallback(p,m)||movementTarget(p,m))return false;
+  G.PKMSVVDash.begin(p,m,Number.isFinite(p.aim)?p.aim:G.PKMSVVDash.direction(p,[0,0]),Math.min(110,reach(m)*.5));
+  return true;
+ }
  function hasMovementTarget(p,m){return !!movementTarget(p,m);}
  function hasBlitzTarget(p,m){return m?.kind==='blitz'&&hasMovementTarget(p,m);}
  function needsTarget(m){return !!m&&['scissor','blitz','leap','boom'].includes(m.kind);}
@@ -200,5 +214,5 @@ G.PKMSVV3DSStage5Combat=(()=>{
   isPortField:f=>isStage5Field(f)||!!old.isPortField?.(f),
   spawn,update,draw
  };
- return {isStage5Field,needsTarget,hasBlitzTarget,hasMovementTarget,reach,spawn,update,draw};
+ return {isStage5Field,needsTarget,hasBlitzTarget,hasMovementTarget,canManualFallback,manualFallback,reach,spawn,update,draw};
 })();

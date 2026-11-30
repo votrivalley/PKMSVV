@@ -9,6 +9,7 @@ G.PKMSVVDash = (() => {
   const LOCK_MS = 650; // two separate dash skills cannot chain invulnerability
   const PROFILES = Object.freeze({
     'quick-attack': { speed: 1260, range: .94, bonus: null },
+    'extreme-speed':{ speed: 1260, range: 1, bonus: null },
     'aerial-ace':  { speed: 1050, range: 1.04, bonus: null },
     'flame-charge':{ speed: 820,  range: 1.00, bonus: null },
     'u-turn':      { speed: 980,  range: 1.00, bonus: 'reposition' }
@@ -51,7 +52,11 @@ G.PKMSVVDash = (() => {
     return true;
   }
   function isActive(m){return ['dash','blitz','leap'].includes(m?.kind);}
-  function canTarget(pl,m){return m?.kind==='dash'||!!G.PKMSVV3DSStage5Combat?.hasMovementTarget?.(pl,m);}
+  function canTarget(pl,m,manual=true){return m?.kind==='dash'||!!G.PKMSVV3DSStage5Combat?.hasMovementTarget?.(pl,m)||(manual&&!!G.PKMSVV3DSStage5Combat?.canManualFallback?.(pl,m));}
+  function inputKey(){
+    const raw=G.PKMSVVPadOrb?.keyboardBindings?.()?.dash||G.Input?.bound?.('dash')||G.Settings?.get?.('keys')?.dash||'keyf';
+    const key=String(raw).toLowerCase().trim();return /^[a-z]$/.test(key)?'key'+key:/^[0-9]$/.test(key)?'digit'+key:key;
+  }
   function preview(pl,eligible=()=>true) {
     if (!pl || !Array.isArray(pl.moves)) return null;
     const moves = pl.moves.filter(isActive);
@@ -80,5 +85,5 @@ G.PKMSVVDash = (() => {
     locks.set(pl,now()+LOCK_MS);
     return true;
   }
-  return {isActive,canTarget,preview,consume,direction,begin,advance,profile,canUse,readyIn,LOCK_MS,PROFILES};
+  return {isActive,canTarget,inputKey,preview,consume,direction,begin,advance,profile,canUse,readyIn,LOCK_MS,PROFILES};
 })();

@@ -1284,7 +1284,9 @@
 
 /* RESEARCH_V3_QA: labels are live UI, never baked into the approved station art. */
 #pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode="approved-v3"] .pkmsvv-research-hotspot-tag{
- min-height:0!important;max-width:none!important;padding:0!important;margin:0!important;
+ min-height:0!important;max-width:calc(100% - 4px)!important;padding:2px 4px!important;margin:0!important;
+ left:var(--pkmsvv-station-center,50%)!important;transform:translateX(-50%)!important;
+ width:max-content!important;height:auto!important;white-space:nowrap!important;
  font-size:clamp(9px,1.3vw,14px)!important;line-height:1.1!important;
 }
 
@@ -1316,7 +1318,7 @@
   flex:none!important;margin:0 auto!important;
  }
  #pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode="approved-v3"] .pkmsvv-research-hotspot-tag{
-  left:50%!important;transform:translateX(-50%)!important;
+  left:var(--pkmsvv-station-center,50%)!important;transform:translateX(-50%)!important;
   width:max-content!important;max-width:100%!important;height:auto!important;
   min-height:13px!important;padding:1px 3px!important;font-size:9px!important;
   white-space:nowrap!important;

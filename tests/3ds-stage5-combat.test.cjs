@@ -6,7 +6,7 @@ const MODULES=[
  'src/pkmsvv-3ds-move-families.js','src/pkmsvv-3ds-combat-families.js',
  'src/pkmsvv-3ds-stage3-moves.js','src/pkmsvv-3ds-combat-stage3.js',
  'src/pkmsvv-3ds-stage4-moves.js','src/pkmsvv-3ds-support-stage4.js',
- 'src/pkmsvv-3ds-stage5-moves.js','src/pkmsvv-3ds-combat-stage5.js'
+ 'src/pkmsvv-3ds-stage5-moves.js','src/pkmsvv-3ds-combat-stage5.js','src/pkmsvv-dash-queue.js'
 ];
 const NATIVE=[
  ['x-scissor','scissor','bug',.75,16.59],
@@ -242,4 +242,28 @@ test('Giratina Shadow Force uses the real category-aware attack exactly once',()
  assert.deepEqual(calls,[['shadow-force','physical']]);
  assert.equal(cast.fields.length,1);assert.equal(cast.fields[0].dmg,cast.m.dmg*3.25);
  assert.equal(cast.m.only[0],487);assert.equal(cast.m.def.dmg,18.48);
+});
+
+test('manual Extreme Speed evades in the input direction without a target, but aimed AUTO and Leap stay target-gated',()=>{
+ const f=fixture(),a=f.G.PKMSVV3DSStage5Combat,q=f.G.PKMSVVDash,m=f.G.Moves.instance('extreme-speed'),p=f.p;
+ p.moves=[m];p.aim=Math.PI/2;p.moveAngle=p.aim;
+ assert.equal(a.hasMovementTarget(p,m),false);
+ assert.equal(q.canTarget(p,m,false),false);
+ const pick=q.preview(p,x=>q.canTarget(p,x,true));assert.equal(pick.ready,true);assert.equal(q.consume(p,pick),true);
+ assert.equal(a.manualFallback(p,m),true);assert.equal(q.advance(p,.1),true);
+ assert.ok(Math.abs(p.x)<1e-6&&p.y>=109&&p.y<=110);assert.equal(f.log.hits.length,0);assert.equal(f.fields.length,0);
+ assert.equal(q.canUse(p),false,'same 650ms activation lock');
+ assert.equal(q.canTarget(p,f.G.Moves.instance('acrobatics')),false);
+ f.G.Judgment={active:true};assert.equal(a.canManualFallback(p,m),false);
+ f.G.Judgment.active=false;f.enemies.push({x:p.x+50,y:p.y,r:10,dead:false});
+ assert.equal(a.hasMovementTarget(p,m),true);assert.equal(a.manualFallback(p,m),false,'targeted Blitz still wins');
+ const blocked=fixture();blocked.p.moves=[m];blocked.G.World.isFree=()=>false;
+ assert.equal(blocked.G.PKMSVV3DSStage5Combat.manualFallback(blocked.p,m),true);
+ blocked.G.PKMSVVDash.advance(blocked.p,.1);assert.equal(blocked.p.x,0);assert.equal(blocked.p.invuln,0);
+});
+test('manual active input respects saved keyboard bindings without changing them',()=>{
+ const f=fixture(),q=f.G.PKMSVVDash;
+ assert.equal(q.inputKey(),'keyf');
+ f.G.Settings={get:()=>({dash:'x'})};assert.equal(q.inputKey(),'keyx');
+ f.G.PKMSVVPadOrb={keyboardBindings:()=>({dash:'KeyJ'})};assert.equal(q.inputKey(),'keyj');
 });

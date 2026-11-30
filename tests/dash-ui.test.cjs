@@ -94,7 +94,7 @@ test('the skill HUD and level-up cards distinguish active dashes from automatic 
  assert.match(levelup,/G\.PKMSVVDash\.isActive\(d\) \? G\.T\('Habilidad activa'\)/);
  assert.match(runui,/G\.PKMSVVDash\.isActive\(m\) \? 'Habilidad activa'/);
  const combat=read('js/systems/combat.js');
- assert.match(combat,/G\.PKMSVVDash\.preview\(pl,m=>G\.PKMSVVDash\.canTarget\(pl,m\)\)/);
+ assert.match(combat,/G\.PKMSVVDash\.preview\(pl,m=>G\.PKMSVVDash\.canTarget\(pl,m,!Number\.isFinite\(targetAngle\)\)\)/);
  assert.match(combat,/G\.PKMSVVDash\.consume\(pl,pick\)/);
 });
 test('dash control captions have both English and Vietnamese UI translations',()=>{

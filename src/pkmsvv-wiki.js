@@ -644,6 +644,23 @@ G.PKMSVVWiki=(()=>{
   status.textContent=tr('Đang tải phòng nghiên cứu…','Loading Research Lab…');
   status.onclick=null;
  }
+ const labSpriteCenters=new Map();
+ function labSpriteCenter(img){
+  const width=img.naturalWidth,height=img.naturalHeight,key=img.currentSrc||img.src;
+  if(labSpriteCenters.has(key))return labSpriteCenters.get(key);
+  let center=width/2;
+  try{
+   const c=document.createElement('canvas');c.width=width;c.height=height;
+   const ctx=c.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(img,0,0);const data=ctx.getImageData(0,0,width,height).data;
+   let lo=width,hi=-1;
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]>=128){
+    if(x<lo)lo=x;if(x>hi)hi=x;
+   }
+   if(hi>=lo)center=(lo+hi+1)/2;
+  }catch(_){/* same-origin PNG failure: use the layer center */}
+  labSpriteCenters.set(key,center);return center;
+ }
  async function renderApprovedLabV3(stage,revision){
   const base='images/coop-lab/research-v3/';
   try{
@@ -720,7 +737,11 @@ G.PKMSVVWiki=(()=>{
      place(button,{x,y,w,h});button.style.zIndex='4';
      button.querySelectorAll('.pkmsvv-research-scene-object').forEach(n=>n.style.setProperty('display','none','important'));
      const tag=button.querySelector('.pkmsvv-research-hotspot-tag');
-     if(tag){Object.assign(tag.style,{position:'absolute',left:(label.x-x)/w*100+'%',top:(label.y-y)/h*100+'%',width:label.w/w*100+'%',height:label.h/h*100+'%',margin:'0',padding:'0',boxSizing:'border-box'});}
+     if(tag){
+      const sprite=images[m.layers.indexOf(part)],center=(part.x+labSpriteCenter(sprite)-x)/w*100+'%';
+      tag.style.setProperty('--pkmsvv-station-center',center);
+      Object.assign(tag.style,{position:'absolute',left:center,top:(label.y-y)/h*100+'%',width:'max-content',height:'auto',margin:'0',padding:'0',boxSizing:'border-box',transform:'translateX(-50%)'});
+     }
     }
     const spot=stage.querySelector('[data-build-slot="'+part.slot+'"]');if(spot)place(spot,part);
    }

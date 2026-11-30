@@ -262,7 +262,7 @@ patch('js/systems/combat.js',
   "    if (m.kind === 'orbit') { orbit(pl, m, dt, now); return; }");
 patch("js/systems/combat.js",
   "  return { tick, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,",
-  "  function manualDash(pl, targetAngle) {\n    if (!pl || pl.dead || G.Game.state !== 'playing') return false;\n    const pick = G.PKMSVVDash.preview(pl,m=>G.PKMSVVDash.canTarget(pl,m));\n    if (!pick || !pick.ready) return false;\n    G.PKMSVVDash.consume(pl,pick);\n    const m=pick.move;\n    m.t = G.PKMSVVBalance.effectiveCooldown(pl,m);\n    pl.cast(m);\n    if (G.Coop.active) G.Coop.cast(pl,m);\n    m.castAt = performance.now();\n    run(pl,m);\n    return true;\n  }\n  return { tick, manualDash, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,");
+  "  function manualDash(pl, targetAngle) {\n    if (!pl || pl.dead || G.Game.state !== 'playing') return false;\n    const pick = G.PKMSVVDash.preview(pl,m=>G.PKMSVVDash.canTarget(pl,m,!Number.isFinite(targetAngle)));\n    if (!pick || !pick.ready) return false;\n    G.PKMSVVDash.consume(pl,pick);\n    const m=pick.move;\n    m.t = G.PKMSVVBalance.effectiveCooldown(pl,m);\n    pl.cast(m);\n    if (G.Coop.active) G.Coop.cast(pl,m);\n    m.castAt = performance.now();\n    run(pl,m);\n    return true;\n  }\n  return { tick, manualDash, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,");
 const dashQueueSrc=fs.readFileSync(path.join(project,'src','pkmsvv-dash-queue.js'),'utf8');
 fs.writeFileSync(path.join(game,'js','systems','pkmsvv-dash-queue.js'),dashQueueSrc,'utf8');
 patch("dev.html",
@@ -271,7 +271,7 @@ patch("dev.html",
 patch('js/game.js',
   "    if (state !== 'playing' || !pl) return;\n    // PKMSVV: all learned abilities autocast, with no manual switching.",
   "    if (state !== 'playing' || !pl) return;\n" +
-  "    if (G.Input.tap('keyf')) G.Combat.manualDash(pl);\n" +
+  "    if (G.Input.tap(G.PKMSVVDash.inputKey()) || G.Input.tap('pkmsvv-active-skill')) G.Combat.manualDash(pl);\n" +
   "    // PKMSVV: all learned abilities autocast, with no manual switching.");
 patch('js/core/gamepad.js',
   "  return {\n    poll, rumble,",
@@ -505,6 +505,7 @@ const freshLabels = [
   ['Habilidad automática','Automatic skill','Kỹ năng tự động'],
   ['Potenciador automático','Automatic buff','Buff tự động'],
   ['Activa','MANUAL','CHỦ ĐỘNG'],
+  ['Sin objetivo','No target','Không có mục tiêu'],
   ['Moverte, activar habilidades especiales y manejar los menús con el mando.',
    'Move, activate special skills and navigate menus with the controller.',
    'Di chuyển, kích hoạt kỹ năng chủ động và điều khiển menu bằng tay cầm.'],

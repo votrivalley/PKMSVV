@@ -85,6 +85,19 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const station=page.locator('[data-research-hotspot="mega"]'),quick=page.locator('[data-research-quick="mega"]');
   const summary=page.locator('[data-research-power-summary]');
   await page.waitForFunction(()=>document.querySelector('.pkmsvv-research-room')?.dataset.researchArtMode!=='loading-v3');
+  async function checkPlaques(){
+   await page.waitForFunction(()=>document.querySelector('.pkmsvv-research-room')?.dataset.researchArtMode==='approved-v3');
+   const centers=await page.locator('.pkmsvv-research-room').evaluate(room=>['support','mega','berry','companion','fossil'].map(id=>{
+    const img=room.querySelector('[data-lab-layer="'+id+'"]'),tag=room.querySelector('[data-research-hotspot="'+id+'"] .pkmsvv-research-hotspot-tag');
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+    const pixels=ctx.getImageData(0,0,c.width,c.height).data;let lo=c.width,hi=-1;
+    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(pixels[(y*c.width+x)*4+3]>=128){lo=Math.min(lo,x);hi=Math.max(hi,x);}
+    const a=img.getBoundingClientRect(),b=tag.getBoundingClientRect();
+    return {id,delta:Math.abs(a.left+(lo+hi+1)/2/c.width*a.width-(b.left+b.width/2))};
+   }));
+   assert.ok(centers.every(v=>v.delta<2.5),JSON.stringify(centers));console.log('MAX_SOUP_PHASE=research_plaque_alignment '+JSON.stringify(centers));
+  }
+  await checkPlaques();
   assert.equal(await station.isVisible(),true);
   assert.equal(await quick.isVisible(),false,'desktop uses the actual furniture, not the mobile shortcut');
   assert.match(await station.textContent(),/Sức mạnh Đặc biệt|Special Powers/);
@@ -142,6 +155,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   // pixel previews and the existing landscape view for loadout persistence.
   await page.locator('#pkmsvv-special-power-overlay [data-back]').click();
   await page.setViewportSize({width:667,height:375});
+  await checkPlaques();
   assert.equal(await quick.isVisible(),true);
   assert.equal(await summary.isVisible(),true);
   await quick.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});

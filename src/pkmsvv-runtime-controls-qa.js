@@ -321,6 +321,7 @@
   prevPadSpeed=speed;prevPadRank=board;
  }
  function dashKey(){
+  if(G.PKMSVVDash?.inputKey)return G.PKMSVVDash.inputKey();
   const raw=G.PKMSVVPadOrb?.keyboardBindings?.()?.dash||
    G.Settings?.get?.('keys')?.dash||'keyf';
   const name=String(raw).toLowerCase().trim();
