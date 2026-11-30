@@ -31,7 +31,7 @@ async function main(){
  }
  // The old decorative chest is baked into the pinned backdrop outside
  // the companion sprite. Create a local, reversible underlay for Basic
- // companion only. Exact crop from the existing teal floor, feathered 8 px.
+ // both tiers. Exact crop from the existing teal floor, feathered 8 px.
  const patch={x:925,y:670,w:146,h:102,sourceX:181,sourceY:666,file:'companion-basic-floor.png'};
  const {data:floor,info:floorInfo}=await sharp(files['backdrop.png']).ensureAlpha().raw().toBuffer({resolveWithObject:true});
  assert.equal(floorInfo.width,1500);assert.equal(floorInfo.height,1049);assert.equal(floorInfo.channels,4);
@@ -56,8 +56,43 @@ async function main(){
  }
  await sharp(supportPixels,{raw:{width:465,height:12,channels:4}}).png().toFile(path.join(target,supportPatch.file));
  assert.deepEqual(await sharp(path.join(target,supportPatch.file)).ensureAlpha().raw().toBuffer(),supportPixels);
+ // The approved advanced companion crop ends through the curved stone
+ // pedestal. Continue only its missing bottom rim, with the pinned last-row
+ // stone colors and a tapered outline/shadow. Keep all original PNG bytes.
+ const rim={x:1081,y:914,w:232,h:24,file:'companion-advanced-rim.png'};
+ const part=m.layers.find(x=>x.id==='companion');
+ assert.deepEqual([part.x,part.y,part.w,part.h],[1011,609,452,305]);
+ const {data:pedestal,info:pedestalInfo}=await sharp(files[part.file]).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ assert.deepEqual([pedestalInfo.width,pedestalInfo.height,pedestalInfo.channels],[452,305,4]);
+ const edge=Buffer.alloc(rim.w*rim.h*4);
+ let opaque=0;
+ for(let x=0;x<rim.w;x++){
+  const sx=x+70,u=(sx-185)/109;
+  if(Math.abs(u)>=1)continue;
+  const height=Math.max(0,Math.round(15*Math.pow(1-u*u,.72)));
+  for(let y=0;y<Math.min(rim.h,height+4);y++){
+   const d=(y*rim.w+x)*4;
+   if(y<height){
+    const src=(304*452+sx)*4;
+    assert.equal(pedestal[src+3],255);
+    let shade=1-.28*y/Math.max(1,height-1);
+    if(y>=height-2)shade*=y===height-1?.55:.72;
+    for(let c=0;c<3;c++)edge[d+c]=Math.round(pedestal[src+c]*shade);
+    edge[d+3]=255;opaque++;
+   }else{
+    edge[d]=4;edge[d+1]=19;edge[d+2]=27;
+    edge[d+3]=Math.round(70*(1-(y-height)/4)*Math.max(0,1-u*u));
+   }
+  }
+ }
+ assert.ok(opaque>1500&&opaque<3500);
+ assert.equal(edge[3],0);assert.equal(edge[(115)*4+3],255);
+ assert.equal(rim.y,part.y+part.h);
+ assert.ok(rim.y+rim.h<=m.labels.find(x=>x.id==='companion').y+m.labels.find(x=>x.id==='companion').h);
+ await sharp(edge,{raw:{width:rim.w,height:rim.h,channels:4}}).png().toFile(path.join(target,rim.file));
+ assert.deepEqual(await sharp(path.join(target,rim.file)).ensureAlpha().raw().toBuffer(),edge);
  const validation=await validate(target);
- fs.writeFileSync(path.join(target,'preview-report.json'),JSON.stringify({status:'PASS',purchaseEnabled:validation.purchaseEnabled,variants:report,validation,basicCompanionUnderlay:patch,basicSupportUnderlay:supportPatch},null,2));
+ fs.writeFileSync(path.join(target,'preview-report.json'),JSON.stringify({status:'PASS',purchaseEnabled:validation.purchaseEnabled,variants:report,validation,companionUnderlay:patch,basicCompanionUnderlay:patch,basicSupportUnderlay:supportPatch,advancedCompanionRim:rim},null,2));
  console.log('V3 Basic and Specialized independent station PNGs PASS');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

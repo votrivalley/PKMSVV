@@ -694,13 +694,19 @@ G.PKMSVVWiki=(()=>{
    })]);
    if(background.naturalWidth!==1500||background.naturalHeight!==1049||
       images.some((img,i)=>img.naturalWidth!==m.layers[i].w||img.naturalHeight!==m.layers[i].h))throw Error('Invalid research sprite dimensions');
-   // Only a successfully loaded Royal companion sprite can hide its old
-   // chest; missing or invalid art preserves the default room.
+   // The old red chest belongs to the background, not to either companion
+   // skin. Apply the same verified floor patch in both preview and equipped
+   // views. The advanced-only rim restores the lower clipped pedestal edge.
    const companionIndex=m.layers.findIndex(p=>p.id==='companion');
-   let underlay=null,supportUnderlay=null;
-   if(choices[companionIndex]?.id==='default'&&choices[companionIndex]?.file==='skins/companion-basic.png'){
-    try{const img=await load('skins/companion-basic-floor.png');if(img.naturalWidth===146&&img.naturalHeight===102)underlay=img;}catch(_){}
-   }
+   const companionAdvanced=choices[companionIndex]?.file==='skins/companion-advanced.png';
+   let underlay=null,supportUnderlay=null,rim=null;
+   const repair=async(file,w,h)=>{
+    const img=await load(file);
+    if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error('Invalid companion art repair '+file);
+    return img;
+   };
+   underlay=await repair('skins/companion-basic-floor.png',146,102);
+   if(companionAdvanced)rim=await repair('skins/companion-advanced-rim.png',232,24);
    const supportIndex=m.layers.findIndex(p=>p.id==='support');
    if(choices[supportIndex]?.id==='default'&&choices[supportIndex]?.file==='skins/support-basic.png'){
     try{const img=await load('skins/support-basic-wall.png');if(img.naturalWidth===465&&img.naturalHeight===12)supportUnderlay=img;}catch(_){}
@@ -709,10 +715,16 @@ G.PKMSVVWiki=(()=>{
    stage.querySelectorAll('.pkmsvv-lab-furniture,.pkmsvv-lab-source-layer,.pkmsvv-lab-station-prop,.pkmsvv-lab-v3-layer,.pkmsvv-lab-v3-underlay').forEach(x=>x.remove());
    const place=(el,p)=>{el.style.left=p.x/1500*100+'%';el.style.top=p.y/1049*100+'%';el.style.width=p.w/1500*100+'%';el.style.height=p.h/1049*100+'%';};
    if(underlay){
-    underlay.className='pkmsvv-lab-v3-underlay';underlay.dataset.labUnderlay='companion_basic';
+    underlay.className='pkmsvv-lab-v3-underlay';underlay.dataset.labUnderlay=companionAdvanced?'companion_advanced':'companion_basic';
     underlay.alt='';underlay.draggable=false;underlay.setAttribute('aria-hidden','true');
     Object.assign(underlay.style,{position:'absolute',objectFit:'fill',pointerEvents:'none',zIndex:'0',maxWidth:'none',margin:'0',padding:'0',border:'0'});
     place(underlay,{x:925,y:670,w:146,h:102});stage.prepend(underlay);
+   }
+   if(rim){
+    rim.className='pkmsvv-lab-v3-underlay';rim.dataset.labUnderlay='companion_rim';
+    rim.alt='';rim.draggable=false;rim.setAttribute('aria-hidden','true');
+    Object.assign(rim.style,{position:'absolute',objectFit:'fill',pointerEvents:'none',zIndex:'0',maxWidth:'none',margin:'0',padding:'0',border:'0'});
+    place(rim,{x:1081,y:914,w:232,h:24});stage.prepend(rim);
    }
    if(supportUnderlay){
     supportUnderlay.className='pkmsvv-lab-v3-underlay';supportUnderlay.dataset.labUnderlay='support_basic';
