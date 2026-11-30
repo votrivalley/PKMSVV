@@ -2,7 +2,7 @@
 /* Phase 2 Mega encyclopedia — read-only, never grants stones, quests or species. */
 G.PKMSVVMegaEntry=(()=>{
  const $=id=>document.getElementById(id),tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
- const PAGE=12;let page=0,filter='all',selected=null,variant='normal',fromResearchLab=false;
+ const PAGE=12;let page=0,filter='all',selected=null,variant='normal',fromResearchLab=false,returnToPower=null;
  const catalog=()=>Array.isArray(G.PKMSVV_MEGA_CATALOG)?G.PKMSVV_MEGA_CATALOG:[];
  // On the isolated Beta, let testers INSPECT every audited Mega form.
  // This does not claim missing sprite art, enable battle transformations,
@@ -40,7 +40,7 @@ G.PKMSVVMegaEntry=(()=>{
   const m=(f?.artReady===true||recoveryPreview(f))&&G.SPRITE_META?.[f.spriteId];
   return !!(m?.a?.Idle&&(mode!=='shiny'||(m.sh&&m.sa?.Idle)));
  };
- const available=()=>fullCatalogQA()?catalog():catalog().filter(f=>hasSprite(f));
+ const available=()=>catalog().filter(f=>hasSprite(f)); // Player catalog always hides missing real art, including Web Beta.
  const list=()=>available().filter(f=>filter==='all'||(filter==='unlocked'?discovered(f):!discovered(f)));
  const art=f=>{
   const ready=hasSprite(f);
@@ -55,12 +55,13 @@ G.PKMSVVMegaEntry=(()=>{
  }
  function scroller(){return $('pkmsvv-mega-phase1')?.querySelector?.('.pkmsvv-mega-phase1-dialog');}
  function close(){
-  const backToLab=fromResearchLab;fromResearchLab=false;
+  const backToLab=fromResearchLab,backToPower=returnToPower;fromResearchLab=false;returnToPower=null;
   const box=$('pkmsvv-mega-phase1');if(box)box.hidden=true;
   // Keep the page beneath the Mega modal from stealing mobile swipe input.
   document.body?.classList?.remove('pkmsvv-mega-modal-open');
   document.documentElement?.classList?.remove('pkmsvv-mega-modal-open');
-  if(backToLab)G.PKMSVVWiki?.open?.();
+  if(backToPower)backToPower();
+  else if(backToLab)G.PKMSVVWiki?.open?.();
   else focusWithoutScroll($('pkmsvv-mega-entry'));
  }
  function ensure(){
@@ -248,12 +249,7 @@ G.PKMSVVMegaEntry=(()=>{
   if(!shown.some(f=>f.key===selected))selected=shown[0]?.key||null;
   const availableArt=available();
   const unlocked=availableArt.filter(discovered).length;
-  const artReady=availableArt.filter(form=>hasSprite(form)).length;
-  $('pkmsvv-mega-count').textContent=fullCatalogQA()?
-   tr('Đã mở: ','Unlocked: ')+unlocked+'/'+availableArt.length+
-    tr(' · Có hình xem trước: ',' · Art preview available: ')+artReady+'/'+availableArt.length:
-   tr('Đã mở: ','Unlocked: ')+unlocked+'/'+availableArt.length+
-    tr(' · Có sprite',' · Sprites available');
+  $('pkmsvv-mega-count').textContent=tr('Đã mở: ','Unlocked: ')+unlocked+'/'+availableArt.length+tr(' · Có sprite',' · Sprites available');
   for(const [mode,label] of [['all',tr('Tất cả','All')],['unlocked',tr('Đã mở','Unlocked')],['locked',tr('Chưa mở','Locked')]]){
    const b=$('pkmsvv-mega-roster')?.querySelector?.('[data-mega-filter="'+mode+'"]');
    if(b){b.textContent=label;b.setAttribute('aria-pressed',String(filter===mode));}
@@ -298,25 +294,15 @@ G.PKMSVVMegaEntry=(()=>{
   $('pkmsvv-mega-next').textContent=tr('Sau ›','Next ›');
   $('pkmsvv-mega-prev').disabled=page===0;$('pkmsvv-mega-next').disabled=page>=last;
   $('pkmsvv-mega-page').textContent=tr('Trang ','Page ')+(page+1)+'/'+(last+1);
-  $('pkmsvv-mega-phase1-note').textContent=fullCatalogQA()?
-   (variant==='shiny'?tr(
-    'BETA QA: Danh mục 96 dạng Mega · Shiny chỉ có hình khi sprite Shiny Mega thực sự sẵn sàng. Dạng thiếu hình sẽ ghi Chờ sprite.',
-    'BETA QA: All 96 Mega forms; Shiny artwork requires genuine ready assets. Missing art is labeled pending.'):
-    tr('BETA QA: Hiển thị đủ 96 dạng Mega trong danh mục. Dạng chưa có sprite chiến đấu chỉ để xem điều kiện, KHÔNG thể biến hình trong trận.',
-    'BETA QA: All 96 catalog entries. Forms without verified sprites are informational only and CANNOT transform in battle.')):
-   (variant==='shiny'?tr(
-    'Chỉ hiện Shiny Mega có sprite thật trong bản này. Cần sở hữu Pokémon Shiny và mở khóa Mega.',
-    'Only verified Shiny Mega sprites in this build are shown. Shiny ownership and Mega unlock are required.') :
-    tr('Chỉ hiện Mega đã có sprite thật trong bản đang chơi. Các Mega chưa có sprite được ẩn tạm, không xóa khỏi save.',
-    'Only Mega forms with real sprites in this build appear. Unreleased forms are hidden, never deleted from saves.'));
+  $('pkmsvv-mega-phase1-note').textContent=variant==='shiny'?tr('Chỉ hiện Shiny Mega có sprite thật.','Only Mega forms with genuine Shiny sprites are shown.'):tr('Chỉ hiện Mega có sprite thật trong bản này. Dạng chưa có sprite được ẩn, không xóa khỏi save.','Only Mega forms with real sprites in this build are shown. Hidden forms are not deleted from saves.');
   if(panel&&Number.isFinite(scrollTop))panel.scrollTop=scrollTop;
  }
  function open(options){
   if(!ensure())return false;
-  fromResearchLab=options?.fromResearchLab===true;
+  fromResearchLab=options?.fromResearchLab===true;returnToPower=typeof options?.returnToPower==='function'?options.returnToPower:null;
   const box=build();
   $('pkmsvv-mega-phase1-title').textContent=tr('Tiến hóa Mega','Mega Evolution');
-  box.querySelector('[data-mega-close]').textContent=fromResearchLab?
+  box.querySelector('[data-mega-close]').textContent=returnToPower?tr('← Sức mạnh Đặc biệt','← Special Powers'):fromResearchLab?
    tr('← Phòng nghiên cứu','← Research Lab'):tr('Đóng','Close');
   render();box.hidden=false;
   // Mobile browsers sometimes retain focus on the underlying Mega-entry

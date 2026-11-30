@@ -109,3 +109,12 @@
   max-width:100%;height:auto!important;
  }
 }
+
+/* Same rarity palette on headings, cards, badge and details. */
+#pkmsvv-support-catalog .pkmsvv-support-rank{grid-column:1/-1;margin:6px 0 1px;padding:5px 8px;border-radius:7px;font-size:13px;font-weight:900;line-height:1.4;text-shadow:none}
+#pkmsvv-support-catalog .pkmsvv-support-rank.super,#pkmsvv-support-catalog .pkmsvv-support-rarity.super{background:#ffdb73!important;color:#533302!important}
+#pkmsvv-support-catalog .pkmsvv-support-rank.rare,#pkmsvv-support-catalog .pkmsvv-support-rarity.rare{background:#ddbfff!important;color:#421877!important}
+#pkmsvv-support-catalog .pkmsvv-support-rank.common,#pkmsvv-support-catalog .pkmsvv-support-rarity.common{background:#acd9d2!important;color:#113847!important}
+#pkmsvv-support-catalog .pkmsvv-support-cell.rarity-super:not(.on):not(:hover){border-color:#dcb962}
+#pkmsvv-support-catalog .pkmsvv-support-cell.rarity-rare:not(.on):not(:hover){border-color:#b99ad9}
+#pkmsvv-support-catalog .pkmsvv-support-cell.rarity-common:not(.on):not(:hover){border-color:#669596}

@@ -43,9 +43,12 @@ G.PKMSVVMegaGacha=(()=>{
  const stoneOwned=(save,key)=>{const v=save?.megaStones?.[key];
   return v===true||v===1||!!(v&&typeof v==='object'&&v.unlocked===true);};
  const formCatalog=()=>Array.isArray(G.PKMSVV_MEGA_CATALOG)?G.PKMSVV_MEGA_CATALOG:[];
+ const drawableForms=()=>formCatalog().filter(f=>!G.PKMSVVMegaEntry?.hasSprite||G.PKMSVVMegaEntry.hasSprite(f,'normal'));
+ let openPowerTab=null;
+ function openPower(id='mega'){createUI();return openPowerTab?.(id)||false;}
  function pool(save,legendary){
   const known=new Set();
-  return formCatalog().filter(f=>{
+  return drawableForms().filter(f=>{
    if(!f?.stoneKey||!!f.storyLocked!==legendary||known.has(f.stoneKey))return false;
    known.add(f.stoneKey);return true;
   });
@@ -163,93 +166,97 @@ G.PKMSVVMegaGacha=(()=>{
   if(!container||!gens)return;
   let busy=false;
   const tabs=document.createElement('div');
-  tabs.id='pkmsvv-mega-gacha-tabs';tabs.className='pkmsvv-mega-gacha-tabs';
+  tabs.id='pkmsvv-mega-gacha-tabs';tabs.className='pkmsvv-mega-gacha-tabs';tabs.setAttribute('translate','no');
   const regular=document.createElement('button'),mega=document.createElement('button');
   for(const el of [regular,mega]){el.type='button';el.className='btn pkmsvv-mega-gacha-tab';}
   regular.id='pkmsvv-gacha-tab-pokemon';regular.textContent='◉ Pokémon';
   mega.id='pkmsvv-gacha-tab-mega';mega.textContent=tr('✧ Sức mạnh Đặc biệt','✧ Special Powers');
   tabs.append(regular,mega);container.insertBefore(tabs,gens);
   const panel=document.createElement('div');panel.id='pkmsvv-mega-gacha-panel';
-  panel.className='pkmsvv-mega-gacha-panel';panel.hidden=true;
+  panel.className='pkmsvv-mega-gacha-panel';panel.hidden=true;panel.setAttribute('translate','no');
   panel.innerHTML='<div class="pkmsvv-mega-gacha-machine">'+
-   '<div class="pkmsvv-mega-gacha-plate">MEGA STONE</div>'+
+   '<div class="pkmsvv-mega-gacha-plate" id="pkmsvv-power-machine-plate"></div>'+
    '<div id="pkmsvv-mega-gacha-preview" class="pkmsvv-mega-gacha-preview" aria-label="Mega Stone"></div>'+
-   '<div class="pkmsvv-mega-gacha-machine-hint">✦ '+tr('Mỗi lần quay, một viên đá!','One stone per pull!')+'</div></div>'+
+   '<div class="pkmsvv-mega-gacha-machine-hint" id="pkmsvv-power-machine-hint"></div></div>'+
    '<div class="pkmsvv-mega-gacha-data"><h3 id="pkmsvv-mega-gacha-heading"></h3>'+
    '<p id="pkmsvv-mega-gacha-balance"></p><p id="pkmsvv-mega-gacha-pity"></p>'+
    '<p id="pkmsvv-mega-gacha-odds"></p>'+
    '<p class="pkmsvv-mega-refund">'+tr('Trùng Mega thường: +50 Điểm Arena · Trùng Mega huyền thoại: +200 Điểm Arena',
     'Normal duplicate: +50 Arena Points · Legendary duplicate: +200 Arena Points')+'</p>'+
    '<button class="btn gold" id="pkmsvv-mega-gacha-pull" type="button" data-sfx="none"></button>'+
+   '<button class="btn small" id="pkmsvv-power-shop-catalog" type="button"></button>'+
    '<div id="pkmsvv-mega-gacha-result" role="status" aria-live="polite"></div>'+
    '<p id="pkmsvv-mega-gacha-note" class="note"></p></div>';
   container.insertBefore(panel,gens);
-  const extra=document.createElement('section');extra.id='pkmsvv-power-gacha-extra';extra.style.cssText='grid-column:1/-1;display:grid;gap:8px;padding:10px;';
-  panel.append(extra);
-  let powerResult='';
-  function refreshExtra(){
-   const api=G.PKMSVVSpecialPowerQA;extra.replaceChildren();if(!api){extra.hidden=true;return;}extra.hidden=false;
-   const title=document.createElement('h3');title.textContent=tr('Vật phẩm Sức mạnh Đặc biệt','Special Power Items');extra.append(title);
-   const progress=api.gmaxProgress?.(G.DB?.save)||{total:0,owned:0,remaining:0,band:false};
-   for(const [id,label,total] of [['dynamax','Dynamax Band',1],['gigantamax','Max Soup',progress.total],['zmove','Z-Crystal',18],['terastal','Tera Crystal',18]]){
-    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
-    const desc=document.createElement('span');const remaining=api.pool(G.DB?.save,id).length;
-    row.dataset.powerItem=id;
-    desc.textContent=label+' · '+(id==='gigantamax'?progress.owned:total-remaining)+'/'+total;
-    const btn=document.createElement('button');btn.type='button';btn.className='btn small gold';btn.dataset.powerBuy=id;
-    btn.textContent=id==='gigantamax'&&!total?tr('Chưa có sprite khả dụng','No available sprites'):
-     id==='gigantamax'&&!progress.band?tr('Cần Dynamax Band','Dynamax Band required'):
-     remaining===0?tr('Đã sở hữu đủ','Complete'): (id==='dynamax'?tr('Mua','Buy'):tr('Quay không trùng','Draw new'))+' · '+api.COST+' Arena';
-    btn.disabled=busy||!api.canBuy(id);btn.onclick=async()=>{
-     if(busy||!api.canBuy(id))return;
-     busy=true;refreshExtra();$('pkmsvv-mega-gacha-pull').disabled=true;
-     try{const result=await api.buy(id);powerResult=result?label+(result.dex?' · '+(G.DEX_BY?.[result.dex]?.name||'#'+result.dex):result.type?' · '+result.type.toUpperCase():'')+' ✓':tr('Không mua được. Điểm không bị trừ.','Purchase failed. Points not charged.');}
-     finally{busy=false;refresh();}
-    };
-    row.append(desc,btn);extra.append(row);
+  let activeKind='mega',receipt=null;
+  const api=()=>G.PKMSVVSpecialPowerQA;
+  const defs=()=>api()?.catalog||[{id:'mega',name:'Mega Evolution',device:'Mega Stone'}];
+  const nav=document.createElement('div');nav.className='pkmsvv-power-gacha-kinds';nav.setAttribute('role','group');nav.setAttribute('aria-label',tr('Chọn loại sức mạnh','Choose power'));
+  panel.prepend(nav);
+  const buttons=new Map();
+  function ensureTabs(){
+   for(const def of defs()){
+    if(buttons.has(def.id))continue;
+    const tab=document.createElement('button');tab.type='button';tab.className='pkmsvv-power-gacha-kind';tab.dataset.powerGachaTab=def.id;
+    const icon=api()?.itemIcon?.(def.id,null,32);if(icon)tab.append(icon);
+    const label=document.createElement('strong');label.textContent=def.name;const sub=document.createElement('small');sub.textContent=def.device;tab.append(label,sub);
+    tab.onclick=()=>{if(!busy){activeKind=def.id;receipt=null;refresh();if(def.id==='mega')G.PKMSVVPippiGuide?.openFeature?.('mega_spin');}};
+    buttons.set(def.id,tab);nav.append(tab);
    }
-   const note=document.createElement('p');note.textContent=tr('Mỗi lượt Z/Tera nhận một hệ chưa sở hữu; Max Soup mở khóa một loài chưa có, kể cả chưa thu phục. Dùng chung Normal/Shiny, không tiêu hao.','Z/Tera draws grant an unowned type; Max Soup unlocks one new species, even before capture. Shared across Normal/Shiny, reusable.');extra.append(note);
-   const result=document.createElement('p');result.setAttribute('role','status');result.textContent=powerResult;extra.append(result);
   }
-  const sample=formCatalog().filter(f=>f.stoneKey);
-  const preview=$('pkmsvv-mega-gacha-preview');
-  for(const f of [sample[0],sample[Math.floor(sample.length/3)],sample[Math.floor(sample.length*2/3)]]){
-   if(!f)continue;
-   const art=stoneIcon(f.stoneKey,64);
-   art.title=f.stone||f.name;
-   preview.append(art);
-  }
-  function show(mode){
-   if(busy)return;
+  function show(mode,kind='mega'){
+   if(busy)return false;
    const isMega=mode==='mega';screen.classList.toggle('pkmsvv-mega-gacha-mode',isMega);
    panel.hidden=!isMega;regular.classList.toggle('on',!isMega);mega.classList.toggle('on',isMega);
    if(isMega){
-    refresh();
-    // On choosing the Mega Stone machine, teach the cost/odds BEFORE a pull.
-    G.PKMSVVPippiGuide?.openFeature?.('mega_spin');
-   }
+    activeKind=defs().some(d=>d.id===kind)?kind:'mega';receipt=null;refresh();
+    if(activeKind==='mega')G.PKMSVVPippiGuide?.openFeature?.('mega_spin');
+   }return true;
   }
+  openPowerTab=kind=>show('mega',kind);
   function refresh(){
    const save=G.DB?.save||{};
-   syncLegacyArena(save);
-   G.PKMSVVStory?.onMegaUnlocked?.();
-   const a=save.arenaGacha||{};
-   $('pkmsvv-mega-gacha-heading').textContent=tr('Máy quay Sức mạnh Đặc biệt','Special Power Machine');
+   syncLegacyArena(save);G.PKMSVVStory?.onMegaUnlocked?.();
+   const a=save.arenaGacha||{},power=api(),def=defs().find(d=>d.id===activeKind)||defs()[0],isMega=activeKind==='mega';
+   ensureTabs();panel.dataset.powerMachine=def.id;
+   for(const [id,tab] of buttons){tab.classList.toggle('on',id===activeKind);tab.disabled=busy;tab.setAttribute('aria-pressed',String(id===activeKind));}
+   $('pkmsvv-power-machine-plate').textContent=def.device.toUpperCase();
+   const preview=$('pkmsvv-mega-gacha-preview');preview.replaceChildren();preview.setAttribute('aria-label',def.device);
+   if(isMega){
+    const sample=drawableForms().filter(f=>f.stoneKey);
+    for(const f of [sample[0],sample[Math.floor(sample.length/3)],sample[Math.floor(sample.length*2/3)]])if(f)preview.append(stoneIcon(f.stoneKey,64));
+   }else if(power){
+    const entries=power.catalogEntries(activeKind,save);
+    const samples=receipt?.id===activeKind?[receipt]:activeKind==='zmove'||activeKind==='terastal'?[entries[1],entries[2],entries[4]].filter(Boolean):[entries[0]||{}];
+    for(const e of samples)preview.append(power.itemIcon(activeKind,e.type,samples.length>1?54:84));
+   }
+   $('pkmsvv-power-machine-hint').textContent=isMega?tr('Mỗi lần quay, một viên đá!','One stone per pull!'):activeKind==='dynamax'?tr('Mua một lần · sử dụng lâu dài','One purchase · reusable'):tr('Mỗi lượt nhận một vật phẩm chưa sở hữu','One new item per draw');
+   $('pkmsvv-mega-gacha-heading').textContent=def.name+' · '+def.device;
    $('pkmsvv-mega-gacha-balance').textContent=tr('✦ Điểm Arena: ','✦ Arena Points: ')+balance(save);
-   $('pkmsvv-mega-gacha-pity').textContent=
-    tr('Bảo hiểm Mega huyền thoại: ','Legendary Mega pity: ')+(Number(a.pity)||0)+'/'+LEGEND_PITY;
-   $('pkmsvv-mega-gacha-odds').textContent=
-    tr('Mega thường 98,5% · Mega huyền thoại 1,5% · Bảo hiểm lượt thứ 30.',
-       'Normal Mega 98.5% · Legendary Mega 1.5% · Guaranteed by pull 30.');
-   const btn=$('pkmsvv-mega-gacha-pull');
-   btn.textContent=tr('🎰 Quay Mega · 100 Điểm Arena','🎰 Mega Spin · 100 Arena Points');
-   btn.disabled=busy||!canPull(save)||!!G.PKMSVVSpecialPowerQA?.busy?.();
-   refreshExtra();
-   $('pkmsvv-mega-gacha-note').textContent=!save.pkmsvvChapter7Seen?
-    tr('🔒 Đánh bại Champion đầu tiên ở Chương 8 để mở máy quay Mega.',
-       '🔒 Defeat your first Champion in Chapter 8 to unlock Mega Gacha.'):
-    tr('Thắng Champion lần đầu từng vùng: +100 điểm. Vô địch Arena: +40 lần đầu / +20 lần sau. Mega huyền thoại vẫn cần mở cốt truyện riêng.',
-       'First Champion win per region: +100. Arena win: +40 first / +20 repeat. Legendary Mega still needs its own storyline.');
+   const pity=$('pkmsvv-mega-gacha-pity'),odds=$('pkmsvv-mega-gacha-odds'),refund=panel.querySelector('.pkmsvv-mega-refund'),btn=$('pkmsvv-mega-gacha-pull'),note=$('pkmsvv-mega-gacha-note'),index=$('pkmsvv-power-shop-catalog');
+   index.textContent=tr('Danh mục ','Catalog: ')+def.name;index.dataset.powerGachaCatalog=def.id;index.disabled=busy;
+   index.onclick=()=>power?.openCatalog?.(def.id,{onBack:()=>{},backText:tr('← Máy quay','← Machine')});
+   pity.hidden=false;odds.hidden=false;refund.hidden=!isMega;
+   if(isMega){
+    delete btn.dataset.powerBuy;
+    pity.textContent=tr('Bảo hiểm Mega huyền thoại: ','Legendary Mega pity: ')+(Number(a.pity)||0)+'/'+LEGEND_PITY;
+    odds.textContent=pool(save,true).length&&pool(save,false).length?tr('Mega thường 98,5% · Mega huyền thoại 1,5% · Bảo hiểm lượt thứ 30.','Normal Mega 98.5% · Legendary Mega 1.5% · Guaranteed by pull 30.'):!pool(save,true).length?tr('Chỉ quay Mega có sprite. Bảo hiểm huyền thoại được giữ khi chưa có dạng khả dụng.','Only Megas with sprites are drawn. Legendary pity is retained until a form is available.'):tr('Chỉ có Mega huyền thoại khả dụng.','Only legendary Megas are available.');
+    btn.textContent=tr('🎰 Quay Mega · 100 Điểm Arena','🎰 Mega Spin · 100 Arena Points');
+    btn.disabled=busy||!canPull(save)||!!power?.busy?.();
+   }else{
+    const entries=power.catalogEntries(activeKind,save),owned=entries.filter(e=>e.owned).length;
+    pity.textContent=tr('Đã sở hữu: ','Owned: ')+owned+'/'+entries.length;
+    odds.textContent=activeKind==='dynamax'?tr('Mở khóa cho mọi Pokémon.','Unlocks for all Pokémon.'):activeKind==='gigantamax'?tr('Cần Dynamax Band · mỗi loài một Max Soup.','Requires Dynamax Band · one Max Soup per species.'):tr('Quay ngẫu nhiên hệ chưa sở hữu · không trùng.','Random unowned type · no duplicates.');
+    btn.dataset.powerBuy=activeKind;
+    btn.textContent=activeKind==='gigantamax'&&!power.itemOwned(save,'dynamax')?tr('Cần Dynamax Band','Dynamax Band required'):entries.length&&owned===entries.length?tr('Đã sở hữu đủ','Complete'): (activeKind==='dynamax'?tr('Mua','Buy'):tr('Quay','Draw'))+' · '+power.COST+' '+tr('Điểm Arena','Arena Points');
+    btn.disabled=busy||!power.canBuy(activeKind,save);
+   }
+   const out=$('pkmsvv-mega-gacha-result');
+   if(!isMega){
+    out.className='pkmsvv-mega-gacha-result';out.replaceChildren();
+    if(receipt?.id===activeKind){const label=document.createElement('strong');label.textContent=def.device+(receipt.dex?' · '+(G.DEX_BY?.[receipt.dex]?.name||'#'+receipt.dex):receipt.type?' · '+receipt.type.toUpperCase():'')+' ✓';out.append(power.itemIcon(activeKind,receipt.type,32),label);}
+   }
+   note.textContent=!save.pkmsvvChapter7Seen?tr('🔒 Đánh bại Champion đầu tiên ở Chương 8 để mở máy Sức mạnh Đặc biệt.','🔒 Defeat your first Champion in Chapter 8 to unlock Special Powers.'):isMega?tr('Chỉ quay đá của Mega có sprite thật. Đá đã sở hữu được giữ nguyên. Mega huyền thoại vẫn cần nhiệm vụ riêng.','Only stones for real Mega sprites are drawn. Existing stones are kept. Legendary Mega still requires its quest.'):tr('Mua bằng Điểm Arena; vật phẩm mở khóa vĩnh viễn, không tiêu hao.','Purchased with Arena Points; permanent reusable unlocks.');
   }
   function revealStone(root,r){
    root.replaceChildren();
@@ -301,7 +308,7 @@ G.PKMSVVMegaGacha=(()=>{
    try{
     if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches&&G.Slots?.play){
      await preloadStoneSheet();
-     const keys=[...new Set(formCatalog().filter(f=>f.stoneKey).map(f=>f.stoneKey))];
+     const keys=[...new Set(drawableForms().filter(f=>f.stoneKey).map(f=>f.stoneKey))];
      await G.Slots.play(canvas,[{rarity:r.legendary?5:3,shiny:false}],{
       mega:{prize:r.stoneKey,keys}
      });
@@ -312,8 +319,14 @@ G.PKMSVVMegaGacha=(()=>{
    stage.classList.toggle('is-legend',!!r.legendary);
    revealStone(result,r);close.hidden=false;close.focus?.();
   }
-  $('pkmsvv-mega-gacha-pull').onclick=()=>{
+  $('pkmsvv-mega-gacha-pull').onclick=async()=>{
    if(busy)return;
+   if(activeKind!=='mega'){
+    const power=api(),kind=activeKind;if(!power?.canBuy(kind))return;
+    busy=true;receipt=null;refresh();
+    try{const r=await power.buy(kind);if(r){receipt=r;G.Audio?.sfx?.('reveal',{rarity:3});}else G.UI?.toast?.(tr('Không mua được. Điểm không bị trừ.','Purchase failed. Points not charged.'));}
+    finally{busy=false;refresh();}return;
+   }
    // Safety net if this screen was opened programmatically without its tab.
    // Never charge Arena Points on the first tutorial click.
    if(G.PKMSVVPippiGuide?.openFeature?.('mega_spin'))return;
@@ -337,5 +350,5 @@ G.PKMSVVMegaGacha=(()=>{
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',createUI,{once:true});
  else createUI();
  return {COST,LEGEND_RATE,LEGEND_PITY,ledger,balance,pool,canPull,pull,
-  grantTournament,grantChampion,syncLegacyArena,preloadStoneSheet,drawStoneSlot,stoneIcon,createUI};
+  grantTournament,grantChampion,syncLegacyArena,preloadStoneSheet,drawStoneSlot,stoneIcon,createUI,openPower};
 })();

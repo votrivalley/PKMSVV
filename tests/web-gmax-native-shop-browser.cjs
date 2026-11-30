@@ -21,10 +21,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.Flow.goMenu();G.GachaUI.open();G.PKMSVVMegaGacha.createUI();
   });
   await page.locator('#pkmsvv-gacha-tab-mega').click();
+  const chooseKind=id=>page.locator('[data-power-gacha-tab="'+id+'"]').click();
+  const kinds=await page.locator('[data-power-gacha-tab]').evaluateAll(xs=>xs.map(x=>x.dataset.powerGachaTab));
+  assert.deepEqual(kinds,['mega','dynamax','gigantamax','zmove','terastal']);
+  for(const kind of kinds){await chooseKind(kind);assert.equal(await page.locator('#pkmsvv-mega-gacha-panel').getAttribute('data-power-machine'),kind);assert.equal(await page.locator('.pkmsvv-mega-gacha-machine').isVisible(),true);assert.ok(await page.locator('[data-power-gacha-tab="'+kind+'"] svg').count());}
   const soup=page.locator('[data-power-buy="gigantamax"]'),band=page.locator('[data-power-buy="dynamax"]');
-  assert.equal(await soup.isDisabled(),true);
-  await band.click();
-  await page.waitForFunction(()=>G.DB.save.pkmsvvPowerItems.dynamax===true&&document.querySelector('[data-power-buy="gigantamax"]')?.disabled===false);
+  await chooseKind('gigantamax');assert.equal(await soup.isDisabled(),true);
+  await chooseKind('dynamax');await band.click();
+  await page.waitForFunction(()=>G.DB.save.pkmsvvPowerItems.dynamax===true&&document.querySelector('[data-power-buy="dynamax"]')?.disabled===true);
+  await chooseKind('gigantamax');assert.equal(await soup.isDisabled(),false);
   const baseline=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,owned:G.PKMSVVSpecialPowerQA.gmaxProgress().owned,pity:G.DB.save.arenaGacha.pity,pulls:G.DB.save.arenaGacha.pulls}));
   assert.equal(baseline.points,500);assert.equal(baseline.owned,0);
   // Force only the actual draw's RNG to choose Pikachu from the live pool.
@@ -94,7 +99,29 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
   const checkKinds=async()=>assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
   await checkKinds();
+  assert.deepEqual(await page.locator('[data-power-catalog]').evaluateAll(xs=>xs.map(x=>x.dataset.powerCatalog)),kinds);
   assert.equal(await page.locator('#pkmsvv-special-power-overlay').getAttribute('translate'),'no');
+  // Real catalog clicks and return navigation; all list items derive from the
+  // same owned item and sprite gates as purchases.
+  const snapshot=await page.evaluate(()=>JSON.stringify(G.DB.save));
+  for(const [kind,count] of [['dynamax',1],['gigantamax',32],['zmove',18],['terastal',18]]){
+   await page.locator('[data-power-catalog="'+kind+'"]').click();
+   await page.locator('[data-power-catalog-kind="'+kind+'"]').waitFor();
+   const expected=await page.evaluate(id=>G.PKMSVVSpecialPowerQA.catalogEntries(id).length,kind);
+   assert.equal(expected,count);
+   const keys=[];
+   for(;;){keys.push(...await page.locator('[data-power-catalog-entry]').evaluateAll(xs=>xs.map(x=>x.dataset.powerCatalogEntry)));const next=page.locator('[data-power-catalog-next]');if(await next.isDisabled()||!(await next.isVisible()))break;await next.click();}
+   assert.equal(new Set(keys).size,count);
+   await page.locator('#pkmsvv-special-power-overlay [data-back]').click();await checkKinds();
+  }
+  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),snapshot);
+  // Verify only real Mega sprites are present, including Shiny filtering.
+  await page.locator('[data-power-catalog="mega"]').click();
+  await page.locator('#pkmsvv-mega-phase1').waitFor();
+  assert.equal(await page.evaluate(()=>G.PKMSVVMegaEntry.available().every(f=>G.PKMSVVMegaEntry.hasSprite(f))),true);
+  assert.equal(await page.locator('#pkmsvv-mega-grid .is-pending-art,#pkmsvv-mega-grid .pkmsvv-mega-no-art').count(),0);
+  await page.locator('#pkmsvv-mega-phase1 [data-mega-close]').click();await checkKinds();
+  console.log('MAX_SOUP_PHASE=all_five_catalogs_pass');
   await page.waitForFunction(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(true))),null,{timeout:5000});
   assert.equal(await page.locator('[data-power-shop]').isVisible(),true);console.log('MAX_SOUP_PHASE=research_station_pass');
   // Check both real responsive entry paths, then use the desktop view for
@@ -131,7 +158,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSpecialPowerQA?.gmaxProgress,null,{timeout:45000});
   const reload=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,items:G.DB.save.pkmsvvPowerItems,selection:G.DB.save.pkmsvvPowerLoadout,partner:G.DB.save.partner,partnerShiny:G.DB.save.partnerShiny}));
   assert.deepEqual(reload,saved);assert.deepEqual(errors,[]);
-  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true};
+  // Support rarity buckets, badge class and actual rendered colors.
+  await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVSupportCatalog.open({fromResearchLab:true});});
+  const rarity=await page.evaluate(()=>{const row=d=>{const cell=document.querySelector('[data-support-dex="'+d+'"]'),badge=cell?.querySelector('.pkmsvv-support-rarity');return {rarity:cell?.dataset.supportRarity,label:badge?.textContent,color:badge?getComputedStyle(badge).backgroundColor:null};};return {mew:row(151),jirachi:row(385),ditto:row(132),munchlax:row(446),groups:[...document.querySelectorAll('[data-support-rank]')].map(x=>x.dataset.supportRank)};});
+  assert.equal(rarity.jirachi.rarity,'super');assert.deepEqual(rarity.jirachi,rarity.mew);
+  assert.equal(rarity.munchlax.rarity,'rare');assert.deepEqual(rarity.munchlax,rarity.ditto);
+  assert.notEqual(rarity.mew.color,rarity.ditto.color);assert.deepEqual(rarity.groups,['super','rare','common']);
+  console.log('MAX_SOUP_PHASE=support_rarity_pass '+JSON.stringify(rarity));
+  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true,unifiedMachine:true,fiveCatalogs:true,rarity};
   fs.writeFileSync(path.join(out,'max-soup-native-shop.json'),JSON.stringify(result,null,2));
   console.log('MAX_SOUP_NATIVE_SHOP_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}

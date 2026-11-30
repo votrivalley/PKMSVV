@@ -170,3 +170,12 @@ test('Built Mega assets are offline and ship with PC, Web and signed Android',t=
  const html=fs.readFileSync(path.join(game,'dev.html'),'utf8');
  assert.match(html,/js\/data\/pkmsvv-mega-item-map\.js/);
 });
+
+test('Mega draw excludes missing real sprites while existing stones and pity remain intact',()=>{
+ const {G,save,gacha}=setup();
+ G.PKMSVVMegaEntry={hasSprite:f=>f.key==='charizardmegax'};
+ save.megaStones.lucarionite=1;save.arenaGacha.pity=29;
+ assert.equal(gacha.pool(save,false).length,1);assert.equal(gacha.pool(save,true).length,0);
+ const r=gacha.pull(save,()=>0);assert.equal(r.stoneKey,'charizarditex');
+ assert.equal(save.megaStones.lucarionite,1);assert.equal(save.arenaGacha.pity,29);
+});

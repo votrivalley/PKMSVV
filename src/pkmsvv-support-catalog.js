@@ -25,7 +25,9 @@ G.PKMSVVSupportCatalog=(()=>{
   guard:['Bảo vệ','Guard','Giảm sát thương nhận trong 5 giây. Hồi chiêu cơ bản 20 giây.','Damage reduction for 5s. Base cooldown 20s.'],
   wish:['Điều ước','Wish','Ngẫu nhiên tăng công vật lý, công đặc biệt, tốc độ hoặc phòng thủ. Thời gian buff bằng hồi chiêu Mew cùng cấp thân thiết và Shiny; không cộng dồn.','Random physical attack, special attack, speed or guard buff. Duration equals Mew cadence at equal friendship/Shiny; no stacking.']
  };
- const rarity=dex=>[151,385].includes(Number(dex))?['Siêu hiếm','Super Rare']:Number(dex)===132?['Hiếm','Rare']:['Thường','Common'];
+ const rarityKey=dex=>[151,385].includes(Number(dex))?'super':[132,446].includes(Number(dex))?'rare':'common';
+ const rarityLabels={super:['Siêu hiếm','Super Rare'],rare:['Hiếm','Rare'],common:['Thường','Common']};
+ const rarity=dex=>rarityLabels[rarityKey(dex)];
  const seen=dex=>G.PKMSVVEggs?.affinityFor?.(dex)>0;
  const shinySeen=dex=>!!G.DB?.save?.pkmsvvSupportShiny?.[dex]&&seen(dex);
  let selected=null,showShiny=false,fromResearchLab=false,stationTab='support';
@@ -78,7 +80,7 @@ G.PKMSVVSupportCatalog=(()=>{
   if(!shinyUnlocked)showShiny=false;
   const title=document.createElement('h3');
   title.textContent=owned?(G.DEX_BY?.[m.dex]?.name||'Pokémon'):'???';
-  const rar=document.createElement('span');rar.className='pkmsvv-support-rarity '+([151,385].includes(m.dex)?'super':m.dex===132?'rare':'common');
+  const rar=document.createElement('span');rar.className='pkmsvv-support-rarity '+rarityKey(m.dex);
   rar.textContent=t(...rarity(m.dex));
   // Use canonical species ID even with an outdated/partial cached role object.
   // Show the actual skill BEFORE the art so short/mobile detail panes do not
@@ -146,7 +148,8 @@ G.PKMSVVSupportCatalog=(()=>{
   selected=dex;showShiny=false;
   const grid=$('pkmsvv-support-entries');
   for(const cell of grid?.children||[]){
-   const active=Number(cell.dataset?.supportDex)===dex;
+   if(!cell.dataset?.supportDex)continue;
+   const active=Number(cell.dataset.supportDex)===dex;
    cell.classList.toggle('on',active);
    cell.setAttribute('aria-pressed',String(active));
   }
@@ -157,14 +160,18 @@ G.PKMSVVSupportCatalog=(()=>{
   const grid=$('pkmsvv-support-entries');if(!grid)return;
   const panel=scroller(),before=panel?.scrollTop;
   grid.replaceChildren();
-  for(const mon of G.PKMSVVEggs?.SPECIES||[]){
+  const list=G.PKMSVVEggs?.SPECIES||[];
+  for(const rank of ['super','rare','common']){
+   const group=list.filter(mon=>rarityKey(mon.dex)===rank);if(!group.length)continue;
+   const heading=document.createElement('h3');heading.className='pkmsvv-support-rank '+rank;heading.dataset.supportRank=rank;heading.textContent=t(...rarityLabels[rank])+' · '+group.length;grid.append(heading);
+   for(const mon of group){
    const owned=seen(mon.dex);
    const cell=document.createElement('button');cell.type='button';cell.dataset.supportDex=String(mon.dex);
-   cell.className='pkmsvv-support-cell'+(owned?'':' locked')+(selected===mon.dex?' on':'');
+   cell.className='pkmsvv-support-cell rarity-'+rarityKey(mon.dex)+(owned?'':' locked')+(selected===mon.dex?' on':'');cell.dataset.supportRarity=rarityKey(mon.dex);
    cell.setAttribute('aria-label',t('Pokémon hỗ trợ','Support Pokémon')+' #'+mon.dex);
    cell.setAttribute('aria-pressed',String(selected===mon.dex));
    const badge=document.createElement('span');
-   badge.className='pkmsvv-support-rarity '+(mon.dex===151?'super':mon.dex===132?'rare':'common');
+   badge.className='pkmsvv-support-rarity '+rarityKey(mon.dex);
    badge.textContent=t(...rarity(mon.dex));
    const sprite=G.UI?.spriteCanvas?.(mon.dex,92,80,{
     scale:2,silhouette:!owned,shadow:owned,shiny:owned&&showShiny&&shinySeen(mon.dex)
@@ -174,6 +181,7 @@ G.PKMSVVSupportCatalog=(()=>{
    cell.append(name,badge);
    cell.addEventListener('click',()=>choose(mon.dex));
    grid.append(cell);
+   }
   }
   if(keep&&panel&&Number.isFinite(before))panel.scrollTop=before;
  }
@@ -220,5 +228,5 @@ G.PKMSVVSupportCatalog=(()=>{
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure,{once:true});
  else ensure();
- return {open,close,ensure,rarity,shinySeen};
+ return {open,close,ensure,rarity,rarityKey,shinySeen};
 })();

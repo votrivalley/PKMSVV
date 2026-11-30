@@ -390,34 +390,101 @@ G.PKMSVVSpecialPowerQA=(()=>{
   toggle.onclick=()=>{variant=!variant;paint();};area.append(frame,label,toggle);card.append(area);
   setTimeout(()=>{if(frame.isConnected)paint();},0);
  }
- function open(options={}){
-  close();const s=save(),dex=Number(options.dex??s?.partner),current=selected(s,dex),fromBox=options.fromBox===true;
+
+ // Compact offline item pictograms, drawn on the same pixel-like 32px grid.
+ // These are original UI symbols, not substitute Pokemon sprite artwork.
+ const TYPE_COLOR=Object.freeze({normal:'#adb2b5',fire:'#f58e47',water:'#54a9ed',grass:'#74ce79',electric:'#f6d84d',ice:'#83d8e4',fighting:'#d56363',poison:'#b478d2',ground:'#cba16b',flying:'#a9b8f8',psychic:'#ef84b4',bug:'#a4bb4e',rock:'#c4b076',ghost:'#927ccc',dragon:'#7a79e9',dark:'#777286',steel:'#a8c7cd',fairy:'#f0a4d1'});
+ const POWER_COLOR=Object.freeze({mega:'#b99ae9',dynamax:'#e96a8e',gigantamax:'#e5a05c',zmove:'#efcd59',terastal:'#8bdeda'});
+ const ICON_PATHS=Object.freeze({
+  mega:'<path fill="#f6e9ff" d="M16 3 28 12 25 24 16 29 7 24 4 12Z"/><path fill="COLOR" d="m16 6 9 7-2 10-7 4-7-4-2-10Z"/><path fill="#fff1a4" d="m16 8 3 6 7 2-7 2-3 7-3-7-7-2 7-2Z"/>',
+  dynamax:'<path fill="#e4e8ed" d="M7 2h18v5h-4v18h4v5H7v-5h4V7H7Z"/><path fill="#465166" d="M9 3h14v5H9zm0 21h14v5H9z"/><path fill="COLOR" d="M4 10h24v12H4z"/><path fill="#a83f62" d="M4 10h24v3H4zm0 10h24v2H4z"/><path fill="#fff" d="m16 11 6 5-6 5-6-5Z"/><path fill="#df486b" d="m16 13 4 3-4 3-4-3Z"/>',
+  gigantamax:'<path fill="#f0d5aa" d="M4 14h24v4l-4 9H8l-4-9Z"/><path fill="#a4523c" d="M4 14h24v4H4z"/><path fill="COLOR" d="M7 11h18l3 3H4Z"/><path fill="#fdf3d7" d="M10 20h12v3H10z"/><path fill="#c84d5b" d="M11 8V5h4V3h3v4h3v4h-3v2h-4v-2h-3Z"/><path fill="#fff3b6" d="M8 28h16v2H8z"/>',
+  zmove:'<path fill="#ffedba" d="m16 2 12 7v14l-12 7-12-7V9Z"/><path fill="COLOR" d="m16 5 9 6v10l-9 6-9-6V11Z"/><path fill="#fff8e3" d="M10 10h12v4l-8 8h8v3H10v-4l8-8h-8Z"/><path fill="#ffffff" opacity=".7" d="m6 10 10-6-4 6Z"/>',
+  terastal:'<path fill="#f0ffff" d="m16 2 7 9 7 6-6 10-8 3-8-3-6-10 7-6Z"/><path fill="COLOR" d="m16 5 5 8 6 5-5 7-6 3-6-3-5-7 6-5Z"/><path fill="#fff" opacity=".62" d="m16 5 5 8-5 4-5-4Z"/><path fill="#406d8a" opacity=".48" d="m16 17 11 1-5 7-6 3Z"/><path fill="#dfffff" d="M15 10h2v8h6v2h-6v6h-2v-6H9v-2h6Z"/>'
+ });
+ function itemIcon(id,type,size=32){
+  const node=document.createElement('span');node.className='pkmsvv-power-item-icon';node.dataset.powerIcon=id;
+  node.style.cssText='display:inline-flex;align-items:center;justify-content:center;width:'+size+'px;height:'+size+'px;flex:none;';
+  const color=TYPE_COLOR[type]||POWER_COLOR[id]||'#8bdeda';
+  node.innerHTML='<svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">'+(ICON_PATHS[id]||ICON_PATHS.mega).replace('COLOR',color)+'</svg>';
+  node.setAttribute('aria-hidden','true');return node;
+ }
+ function catalogEntries(id,s=save()){
+  if(id==='dynamax')return [{key:'dynamax',label:'Dynamax Band',owned:itemOwned(s,'dynamax')}];
+  if(id==='gigantamax')return gmaxProgress(s).eligible.map(dex=>({key:'gigantamax:'+dex,dex,label:G.DEX_BY?.[dex]?.name||'Pokémon #'+dex,move:GMAX[dex]?.name,owned:itemOwned(s,'gigantamax:'+dex)}));
+  if(id==='zmove'||id==='terastal')return Object.keys(Z_NAMES).map(type=>({key:itemKey(id,type),type,label:type[0].toUpperCase()+type.slice(1),move:id==='zmove'?Z_NAMES[type]:null,owned:itemOwned(s,itemKey(id,type))}));
+  return [];
+ }
+ function dialog(titleText,backText,onBack){
+  close();
   const overlay=document.createElement('div');overlay.id='pkmsvv-special-power-overlay';overlay.className='pkmsvv-power-dialog';
-  // The legacy Research Lab stylesheet targets #pkmsvv-wiki-overlay,
-  // not every .pkmsvv-pc-overlay. Own the actual viewport geometry here.
   overlay.style.cssText='position:fixed;inset:0;z-index:300001;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box;background:rgba(0,12,22,.78);pointer-events:auto;';
-  // All strings in this dialog are already localized explicitly. Never send the
-   // newly mounted modal or its dynamic aria-labels through native DOM translation.
-   // Set the opt-out BEFORE connecting the subtree to prevent observer re-entry.
-   overlay.setAttribute('translate','no');overlay.lang=G.I18n?.lang==='en'?'en':'vi';
-   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',tr('Sức mạnh Đặc biệt','Special Powers'));
-  const panel=document.createElement('section');panel.className='pkmsvv-power-panel';panel.style.cssText='box-sizing:border-box;width:min(760px,100%);max-width:760px;max-height:min(85dvh,calc(100dvh - 12px));overflow:auto;overscroll-behavior:contain;background:#183643;color:#fff;padding:12px;border:2px solid #a2e5db;border-radius:14px;';
-  const header=document.createElement('header');header.className='pkmsvv-pc-header';
-  const title=document.createElement('h2');title.textContent=tr('SỨC MẠNH ĐẶC BIỆT','SPECIAL POWERS');
-  const back=document.createElement('button');back.type='button';back.className='btn small';back.setAttribute('data-back','');back.textContent=fromBox?tr('← PokéBox','← PokéBox'):tr('← Phòng nghiên cứu','← Research Lab');back.onclick=()=>{close();if(!fromBox)G.PKMSVVWiki?.open?.();};header.append(title,back);panel.append(header);
+  // All text is explicitly localized. Opt out before mounting any children.
+  overlay.setAttribute('translate','no');overlay.lang=G.I18n?.lang==='en'?'en':'vi';
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',titleText);
+  const panel=document.createElement('section');panel.className='pkmsvv-power-panel';
+  panel.style.cssText='box-sizing:border-box;width:min(880px,100%);max-height:calc(100dvh - 12px);display:flex;flex-direction:column;overflow:hidden;background:#183643;color:#fff;padding:0;border:2px solid #a2e5db;border-radius:14px;';
+  const header=document.createElement('header');header.className='pkmsvv-power-header';
+  const title=document.createElement('h2');title.textContent=titleText;
+  const back=document.createElement('button');back.type='button';back.className='btn small';back.setAttribute('data-back','');back.textContent=backText;back.onclick=()=>{close();onBack?.();};
+  header.append(title,back);
+  const body=document.createElement('div');body.className='pkmsvv-power-body';body.style.cssText='min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;touch-action:pan-y;padding:12px;';
+  panel.append(header,body);overlay.append(panel);return {overlay,body};
+ }
+ function openCatalog(id,{onBack,backText}={}){
+  const def=byId(id);if(!def)return false;
+  if(id==='mega'){
+   close();
+   return G.PKMSVVMegaEntry?.open?.({fromResearchLab:true,returnToPower:onBack})||false;
+  }
+  const {overlay,body}=dialog(def.name+' · '+tr('Danh mục','Catalog'),backText||tr('← Sức mạnh Đặc biệt','← Special Powers'),onBack);
+  overlay.dataset.powerCatalogKind=id;
+  const entries=catalogEntries(id),owned=entries.filter(x=>x.owned).length;
+  const intro=document.createElement('div');intro.className='pkmsvv-power-catalog-intro';
+  const count=document.createElement('strong');count.textContent=def.device+' · '+tr('Đã sở hữu: ','Owned: ')+owned+'/'+entries.length;
+  intro.append(itemIcon(id,null,40),count);body.append(intro);
+  const tip=document.createElement('p');tip.textContent=id==='dynamax'?tr('Mở khóa Dynamax cho mọi Pokémon sở hữu. Không tiêu hao.','Unlocks Dynamax for all owned Pokémon. Reusable.'):
+   id==='gigantamax'?tr('Mỗi Max Soup mở khóa một loài; cần Dynamax Band. Normal/Shiny dùng chung. Chỉ liệt kê dạng có sprite thật.','One Max Soup per species; requires Dynamax Band. Shared across Normal/Shiny. Only real available sprites.'):
+   id==='zmove'?tr('Z-Crystal chỉ tương thích với hệ của Pokémon.','Z-Crystals must match a Pokémon type.'):tr('Tera Crystal cho phép chọn hệ Terastal tương ứng.','Tera Crystals unlock their matching Tera type.');
+  body.append(tip);
+  const grid=document.createElement('div');grid.className='pkmsvv-power-catalog-grid';body.append(grid);
+  const pager=document.createElement('div');pager.className='pkmsvv-power-pager';
+  const prev=document.createElement('button'),next=document.createElement('button'),pageLabel=document.createElement('span');
+  prev.type=next.type='button';prev.className=next.className='btn small';prev.dataset.powerCatalogPrev='1';next.dataset.powerCatalogNext='1';
+  prev.textContent=tr('‹ Trước','‹ Prev');next.textContent=tr('Sau ›','Next ›');pager.append(prev,pageLabel,next);body.append(pager);
+  let page=0;const size=12,last=Math.max(0,Math.ceil(entries.length/size)-1);
+  function render(){
+   grid.replaceChildren();
+   for(const entry of entries.slice(page*size,(page+1)*size)){
+    const card=document.createElement('article');card.className='pkmsvv-power-catalog-cell'+(entry.owned?' is-owned':'');card.dataset.powerCatalogEntry=entry.key;
+    const name=document.createElement('strong');name.textContent=entry.label;
+    if(entry.dex&&G.UI?.spriteCanvas){const form=gmaxArt(entry.dex);const art=form&&G.UI.spriteCanvas(form.id,84,72,{scale:1.5,hero:true,shadow:false});if(art)card.append(art);}
+    else card.append(itemIcon(id,entry.type,46));
+    card.append(name);
+    if(entry.move){const skill=document.createElement('small');skill.textContent=entry.move;card.append(skill);}
+    const badge=document.createElement('span');badge.className='pkmsvv-power-owned';badge.textContent=entry.owned?tr('✓ Đã sở hữu','✓ Owned'):tr('Chưa sở hữu','Not owned');card.append(badge);grid.append(card);
+   }
+   prev.disabled=page===0;next.disabled=page===last;pager.hidden=last===0;pageLabel.textContent=(page+1)+'/'+(last+1);
+  }
+  prev.onclick=()=>{if(page>0){page--;render();}};next.onclick=()=>{if(page<last){page++;render();}};
+  render();document.body.append(overlay);return true;
+ }
+ function open(options={}){
+  const s=save(),dex=Number(options.dex??s?.partner),current=selected(s,dex),fromBox=options.fromBox===true;
+  const {overlay,body:panel}=dialog(tr('Sức mạnh Đặc biệt','Special Powers'),fromBox?tr('← PokéBox','← PokéBox'):tr('← Phòng nghiên cứu','← Research Lab'),()=>{if(!fromBox)G.PKMSVVWiki?.open?.();});
   const hint=document.createElement('p');hint.textContent=(G.DEX_BY?.[dex]?.name||('Pokémon #'+dex))+' · '+tr('Mỗi Pokémon chọn một sức mạnh trước trận. Dynamax, Gigantamax, Z-Power và Terastal chỉ thử nghiệm Khám phá Solo, cần Chương 7.','One power per Pokémon before a run. Dynamax, Gigantamax, Z-Power and Terastal are Chapter 7 Solo Explore trials.');panel.append(hint);
   const shop=document.createElement('button');shop.type='button';shop.className='btn gold';shop.dataset.powerShop='1';shop.textContent=tr('Quay vật phẩm · Điểm Arena','Draw power items · Arena Points');
-  shop.onclick=()=>{close();G.PKMSVVBoxHubUI?.closeBox?.();G.PKMSVVWiki?.close?.();G.GachaUI?.open?.();G.PKMSVVMegaGacha?.createUI?.();document.getElementById('pkmsvv-gacha-tab-mega')?.click();};panel.append(shop);
+  shop.onclick=()=>{close();G.PKMSVVBoxHubUI?.closeBox?.();G.PKMSVVWiki?.close?.();G.GachaUI?.open?.();G.PKMSVVMegaGacha?.openPower?.(current);};panel.append(shop);
   if(!fromBox){
    const picker=document.createElement('select');picker.className='btn';picker.dataset.powerSpecies='1';picker.setAttribute('aria-label',tr('Pokémon đang nghiên cứu','Research Pokémon'));
    const ids=[...new Set([dex,...Object.keys(s?.owned||{}).map(Number),...Object.keys(s?.shiny||{}).map(Number)])].filter(id=>dexOK(id)&&G.DEX_BY?.[id]&&owns(s,id));
    for(const id of ids){const opt=document.createElement('option');opt.value=String(id);opt.textContent=G.DEX_BY[id].name;picker.append(opt);}picker.value=String(dex);
    picker.onchange=()=>{if(s===save()&&overlay.isConnected&&ids.includes(Number(picker.value)))open({...options,dex:Number(picker.value)});};panel.append(picker);
   }
-  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;';
+  const grid=document.createElement('div');grid.className='pkmsvv-power-card-grid';
   for(const def of catalog){
-   const card=document.createElement('div');card.dataset.powerKind=def.id;card.style.cssText='border:1px solid #c4a970;border-radius:12px;padding:12px;background:#183643;display:grid;gap:7px;';
-   const name=document.createElement('strong');name.textContent=def.name+' · '+def.device;
+   const card=document.createElement('div');card.dataset.powerKind=def.id;card.className='pkmsvv-power-card';
+   const name=document.createElement('div');name.className='pkmsvv-power-card-title';const label=document.createElement('strong');label.textContent=def.name+' · '+def.device;name.append(itemIcon(def.id,null,36),label);
    const desc=document.createElement('span');desc.textContent=def.duration+'s / '+def.cooldown+'s · '+tr(def.summary,def.summaryEn);
    const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.powerEquip=def.id;
    const allowed=unlocked(s,def.id,dex),typed=def.id==='zmove'||def.id==='terastal',equippedType=chosenType(s,def.id,dex);
@@ -437,10 +504,10 @@ G.PKMSVVSpecialPowerQA=(()=>{
    if(picker)picker.onchange=updateButton;updateButton();
    b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();if(overlay.isConnected)open({...options,dex});}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
    card.append(b);
-   if(def.id==='mega'&&!fromBox){const old=document.createElement('button');old.type='button';old.className='btn';old.textContent=tr('Danh mục Mega Evolution','Mega Evolution catalog');old.onclick=()=>{close();G.PKMSVVMegaEntry?.open?.({fromResearchLab:true});};card.append(old);}
+   const index=document.createElement('button');index.type='button';index.className='btn small';index.dataset.powerCatalog=def.id;index.textContent=tr('Danh mục ','Catalog: ')+def.name;index.onclick=()=>openCatalog(def.id,{onBack:()=>open({...options,dex})});card.append(index);
    grid.append(card);
   }
-  panel.append(grid);overlay.append(panel);document.body.append(overlay);return true;
+  panel.append(grid);document.body.append(overlay);return true;
  }
  const oldUpdate=G.Player?.prototype?.update;
  if(typeof oldUpdate==='function')G.Player.prototype.update=function(dt){
@@ -456,5 +523,5 @@ G.PKMSVVSpecialPowerQA=(()=>{
   G.Game[name]=function(...args){stop(player());return prev.apply(this,args);};
  }
  if(typeof document!=='undefined'){mount();setInterval(sync,250);}
- return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,close,Z_NAMES};
+ return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,close,Z_NAMES,itemIcon,catalogEntries,openCatalog};
 })();

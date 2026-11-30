@@ -180,8 +180,19 @@ test('Special Power dialog mounts all five bilingual cards with native translati
  for(const lang of ['vi','en']){G.I18n.lang=lang;assert.equal(api.open(),true);const root=mounted.at(-1),nodes=walk(root);
   assert.equal(root.lang,lang);assert.equal(root.attrs['aria-label'],lang==='vi'?'Sức mạnh Đặc biệt':'Special Powers');
   assert.deepEqual(nodes.filter(x=>x.dataset.powerKind).map(x=>x.dataset.powerKind),['mega','dynamax','gigantamax','zmove','terastal']);
+  assert.deepEqual(nodes.filter(x=>x.dataset.powerCatalog).map(x=>x.dataset.powerCatalog),['mega','dynamax','gigantamax','zmove','terastal']);
   const texts=nodes.map(x=>x.textContent).join(' ');
   assert.match(texts,lang==='vi'?/Khám phá Solo/:/Solo Explore/);
   if(lang==='en')assert.doesNotMatch(texts,/Khám phá Solo|Hệ Mega hiện tại/);
  }
+});
+
+test('Power item catalogs show read-only ownership and all type crystals without changing saves',()=>{
+ const {s,api}=fixture(),before=JSON.stringify(s);
+ assert.equal(api.catalogEntries('dynamax',s).length,1);
+ assert.equal(api.catalogEntries('zmove',s).length,18);
+ assert.equal(api.catalogEntries('terastal',s).length,18);
+ assert.equal(api.catalogEntries('zmove',s).filter(e=>e.owned).length,1);
+ assert.equal(api.catalogEntries('terastal',s).filter(e=>e.owned).length,2);
+ assert.equal(JSON.stringify(s),before);
 });
