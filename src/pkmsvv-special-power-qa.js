@@ -379,10 +379,18 @@ G.PKMSVVSpecialPowerQA=(()=>{
    label.textContent=tr('Đang tải sprite…','Loading sprite…');
    const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
    try{
-    await G.Sprites.preload([form.id],8000,shiny);
+    // Preview only needs one Idle sheet. Never preload seven animations
+    // synchronously during construction of a menu. Yield to the browser,
+    // then poll the actual native sheet with a bounded cancellation check.
     if(n!==seq||!canvas.isConnected)return;
     const sheet=G.Sprites.sheet(form.id,'Idle',shiny),meta=G.Sprites.animMeta(form.id,'Idle',shiny);
-    if(!sheet?.ready||sheet.failed||!meta)throw Error('sprite');
+    if(!sheet||!meta)throw Error('sprite');
+    const until=performance.now()+8000;
+    while(!sheet.ready&&!sheet.failed&&performance.now()<until){
+     await new Promise(resolve=>setTimeout(resolve,50));
+     if(n!==seq||!canvas.isConnected)return;
+    }
+    if(!sheet.ready||sheet.failed)throw Error('sprite');
     const scale=Math.min(1.5,160/meta.w,116/meta.h);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(sheet.img,0,0,meta.w,meta.h,Math.round((canvas.width-meta.w*scale)/2),Math.round((canvas.height-meta.h*scale)/2),meta.w*scale,meta.h*scale);
@@ -390,7 +398,9 @@ G.PKMSVVSpecialPowerQA=(()=>{
    }catch(_){if(n===seq&&canvas.isConnected){label.textContent=tr('Không tải được sprite.','Sprite unavailable.');delete canvas.dataset.ready;}}
   }
   toggle.onclick=()=>{variant=!variant;delete canvas.dataset.ready;void paint();};
-  area.append(canvas,label,toggle);card.append(area);void paint();
+  area.append(canvas,label,toggle);card.append(area);
+  // Attach the dialog first; its initial preview cannot block open().
+  requestAnimationFrame(()=>{if(canvas.isConnected)void paint();});
  }
  function open(options={}){
   close();const s=save(),dex=Number(options.dex??s?.partner),current=selected(s,dex),fromBox=options.fromBox===true;

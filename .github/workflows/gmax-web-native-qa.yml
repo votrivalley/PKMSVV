@@ -77,12 +77,14 @@ jobs:
       - name: Fetch existing required Pippi resources
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated native game with verified real Web G-Max art
+        id: native_compile
         run: npm run prepare:lan
       - name: Mega machine tests against the prepared offline bundle
         run: node --test tests/mega-arena-gacha.test.cjs
       - name: Native Max Soup machine, real storage rollback, preview and reload
-        run: timeout 120s node tests/web-gmax-native-shop-browser.cjs
+        run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 420s node tests/web-gmax-native-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

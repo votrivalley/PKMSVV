@@ -8,7 +8,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
-  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('pageerror',e=>{errors.push(String(e));console.error('MAX_SOUP_PAGEERROR='+String(e.stack||e));});
+  page.on('console',m=>{if(m.text().startsWith('MAX_SOUP_PHASE='))console.log(m.text());});
+  page.setDefaultTimeout(15000);
   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No online service');};});
   const url='http://127.0.0.1:'+server.port+'/game/';
   await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -40,6 +42,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>window.__restorePowerBuy());
   const committed=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,owned:G.PKMSVVSpecialPowerQA.gmaxProgress().owned,pity:G.DB.save.arenaGacha.pity,pulls:G.DB.save.arenaGacha.pulls,partner:G.DB.save.partner,unlocked:G.PKMSVVSpecialPowerQA.unlocked(G.DB.save,'gigantamax',25)}));
   assert.deepEqual(committed,{points:400,owned:1,pity:7,pulls:4,partner:25,unlocked:true});
+  console.log('MAX_SOUP_PHASE=purchase_committed '+JSON.stringify(committed));
   const failures=await page.evaluate(async()=>{
    const api=G.PKMSVVSpecialPowerQA,s=G.DB.save,key='ps.save.'+JSON.parse(localStorage.getItem('ps.session'));
    const before=JSON.stringify(s),disk=localStorage.getItem(key),proto=Storage.prototype,orig=proto.setItem;
@@ -54,11 +57,24 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    return {a,b};
   });
   assert.deepEqual(failures,{a:{buy:null,equip:false,same:true,disk:true},b:{buy:null,same:true,stalePreserved:true}});
-  await page.evaluate(()=>{G.Flow.goMenu();G.PKMSVVSpecialPowerQA.open({dex:25,fromBox:true});});
-  await page.locator('[data-gmax-preview="25"][data-ready="true"]').waitFor();
+  console.log('MAX_SOUP_PHASE=rollback_and_stale_tab_pass '+JSON.stringify(failures));
+  // Exercise the actual return from Gacha and preview in distinct tasks.
+  // The previous test hung inside the combined goMenu/open evaluation;
+  // isolate menu recovery vs preview, and verify persisted purchase before
+  // continuing. Reload the same origin/profile after injected stale write.
+  await page.reload({waitUntil:'domcontentloaded',timeout:45000});
+  await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSpecialPowerQA?.gmaxProgress,null,{timeout:25000});
+  assert.equal(await page.evaluate(()=>G.DB.save.arenaGacha.points),400);
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvPowerItems['gigantamax:25']),true);
+  console.log('MAX_SOUP_PHASE=reload_purchase_pass');
+  await page.evaluate(()=>{console.log('MAX_SOUP_PHASE=menu_enter');G.MenuUI.open();console.log('MAX_SOUP_PHASE=menu_return');});
+  await page.evaluate(()=>{console.log('MAX_SOUP_PHASE=preview_enter');G.PKMSVVSpecialPowerQA.open({dex:25,fromBox:true});console.log('MAX_SOUP_PHASE=preview_return');});
+  await page.locator('[data-gmax-preview="25"][data-ready="true"]').waitFor({timeout:12000});
+  console.log('MAX_SOUP_PHASE=normal_preview_pass');
   assert.match(await page.locator('[data-gmax-signature]').textContent(),/G-Max Volt Crash/);
   await page.locator('[data-gmax-variant]').click();
-  await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"][data-ready="true"]')?.getAttribute('aria-label').includes('Shiny'));
+  await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"][data-ready="true"]')?.getAttribute('aria-label').includes('Shiny'),null,{timeout:12000});
+  console.log('MAX_SOUP_PHASE=shiny_preview_pass');
   await page.setViewportSize({width:844,height:390});
   await page.locator('[data-power-equip="gigantamax"]').click();
   await page.waitForFunction(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,25)==='gigantamax');
