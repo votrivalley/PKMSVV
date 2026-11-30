@@ -736,7 +736,7 @@
  // Independent, offline assets. Reading the level never writes the save.
  function incubatorArt(level,compact=false){
   if(!Number.isInteger(level)||level<1||level>INCUBATOR_LEVELS.length)throw Error('Invalid incubator art level');
-  const img=document.createElement('img');img.src='assets/eggs/incubator-level-'+level+'.svg?v='+(level===4?3:2);
+  const img=document.createElement('img');img.src='assets/eggs/incubator-level-'+level+'.svg?v='+(level>=4?3:2);
   img.alt=L('Máy ấp trứng cấp ','Incubator level ')+level;img.width=128;img.height=88;
   img.dataset.incubatorArtLevel=String(level);
   img.className='pkmsvv-incubator-sprite'+(compact?' compact':'');
