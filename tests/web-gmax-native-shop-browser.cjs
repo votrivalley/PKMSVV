@@ -121,9 +121,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
   const checkKinds=async()=>{
    assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
-   assert.deepEqual(await page.locator('[data-power-catalog]').allTextContents(),['Mega Evolution','Dynamax','Gigantamax','Z-Power','Terastal']);
-   const english=await page.evaluate(()=>G.I18n?.lang==='en');
-   assert.equal(await page.locator('[data-power-shop]').textContent(),english?'Draw Powers':'Quay sức mạnh');
+   if(await page.locator('[data-power-mode="research"]').count()){
+    assert.deepEqual(await page.locator('[data-power-catalog]').allTextContents(),['Mega Evolution','Dynamax','Gigantamax','Z-Power','Terastal']);
+    const english=await page.evaluate(()=>G.I18n?.lang==='en');
+    assert.equal(await page.locator('[data-power-shop]').textContent(),english?'Draw Powers':'Quay sức mạnh');
+   }
   };
   await checkKinds();
   assert.equal(await page.locator('[data-power-mode="research"]').count(),1);

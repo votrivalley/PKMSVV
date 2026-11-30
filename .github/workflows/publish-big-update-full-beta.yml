@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/gmax-power-qa-20261127]
     paths: ['.github/workflows/publish-big-update-full-beta.yml']
-    # Release simplified Special Power research labels; preserve changelog 3.0.
+    # Release simplified labels; scope research-only label assertions to research view.
 permissions:
   contents: read
   actions: read
