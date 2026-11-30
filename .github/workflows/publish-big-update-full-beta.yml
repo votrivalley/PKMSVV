@@ -116,7 +116,7 @@ jobs:
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Recover enclosed Pippi skill pixel holes without altering exterior alpha
         run: node --test tests/pippi-skill-icons-repair.test.cjs
-      - name: Validate polished Research Lab incubators, shared palette and transparent pixel grid
+      - name: Validate Research Lab incubators, distinct level-four cabinet and transparent pixel grid
         run: node --test tests/incubator-sprites.test.cjs
       - name: Compile real offline game
         id: compile

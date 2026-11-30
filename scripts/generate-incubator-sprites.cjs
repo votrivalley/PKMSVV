@@ -1,7 +1,68 @@
 'use strict';
 // Votri Valley: original incubators, polished to the Research Lab's warm wood,
 // aged brass and smoky glass palette. Integer pixels, common 128x88 anchor.
+function cabinetSprite(){
+ const W=128,H=88,p=new Array(W*H).fill('');
+ const C={ink:'#352d31',deep:'#49322b',wood:'#75442e',wood2:'#995c36',wood3:'#bc8045',brass:'#cf9955',gold:'#edbb72',shine:'#ffe3a6',glass:'#466573',blue:'#637f89',glint:'#c3d5cd',steel:'#536273',steel2:'#82969b',screen:'#233f43',teal:'#3f6867',dark:'#2b424f',green:'#80b59c',cream:'#f4dfbe',red:'#b85050',warm:'#e6ab61'};
+ const dot=(x,y,c)=>{if(x>=0&&x<W&&y>=0&&y<H)p[y*W+x]=c;};
+ const rect=(x,y,w,h,c)=>{for(let b=y;b<y+h;b++)for(let a=x;a<x+w;a++)dot(a,b,c);};
+ const poly=(pts,c)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){let hit=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [ax,ay]=pts[i],[bx,by]=pts[j];if((ay>y+.5)!==(by>y+.5)&&x+.5<(bx-ax)*(y+.5-ay)/(by-ay)+ax)hit=!hit;}if(hit)dot(x,y,c);}};
+ // Overhead copper pipes and separate pressure reservoir, a distinctly
+ // integrated laboratory cabinet rather than two open bench-top domes.
+ for(const x of [21,99]){
+  rect(x,7,7,16,C.ink);rect(x+1,8,5,14,C.brass);rect(x+1,8,2,12,C.gold);
+  rect(x-3,4,13,6,C.ink);rect(x-2,5,11,4,C.wood3);rect(x-1,5,8,1,C.shine);
+ }
+ rect(29,5,70,7,C.ink);rect(30,6,68,5,C.brass);rect(30,6,68,1,C.gold);
+ for(const x of [34,90]){rect(x,3,5,11,C.ink);rect(x+1,4,3,9,C.gold);}
+ // Roof: stepped brass cornice with an inset instrument block.
+ poly([[8,25],[8,19],[14,12],[47,12],[50,7],[78,7],[81,12],[114,12],[120,19],[120,25]],C.ink);
+ poly([[11,24],[11,19],[16,14],[49,14],[52,9],[76,9],[79,14],[112,14],[117,19],[117,24]],C.brass);
+ rect(17,14,31,2,C.shine);rect(80,14,30,2,C.gold);rect(13,21,102,3,C.wood);
+ rect(51,12,26,10,C.ink);rect(53,13,22,8,C.steel);rect(54,14,20,6,C.screen);
+ for(let i=0;i<4;i++){rect(56+i*4,16,2,2,i===3?C.warm:C.green);dot(56+i*4,16,C.cream);}
+ // Broad solid cabinet body with two framed hatching windows and central
+ // control tower. Keep common wood/brass/glass palette and base anchor.
+ rect(10,24,108,45,C.ink);rect(12,24,104,43,C.wood2);
+ rect(14,26,100,40,C.deep);rect(15,27,98,37,C.teal);
+ for(const x of [12,109]){rect(x,24,7,42,C.brass);rect(x,24,2,40,C.gold);rect(x+5,25,2,40,C.wood);for(const y of [30,48,61]){dot(x+3,y,C.ink);dot(x+3,y-1,C.cream);}}
+ for(const x of [20,77]){
+  // Squared-off glass chamber with a soft arch in the top corners.
+  poly([[x,61],[x,32],[x+3,28],[x+8,26],[x+23,26],[x+28,28],[x+31,32],[x+31,61]],C.ink);
+  poly([[x+2,60],[x+2,33],[x+5,29],[x+9,28],[x+22,28],[x+26,30],[x+29,33],[x+29,60]],C.glass);
+  rect(x+5,35,21,20,C.dark);rect(x+4,34,3,22,C.blue);rect(x+25,35,2,21,C.steel);rect(x+6,31,5,2,C.glint);
+  rect(x+4,34,2,13,C.glint);rect(x+7,33,1,8,C.blue);rect(x+24,32,2,3,C.glint);
+  for(let y=37;y<53;y++)if(y%5===0)dot(x+8,y,C.blue);
+  // Empty amber-lit cradle. Eggs remain actual UI state, not painted props.
+  rect(x+4,54,23,5,C.deep);rect(x+6,55,19,2,C.warm);rect(x+9,55,13,1,C.gold);rect(x+11,57,9,1,C.brass);
+  rect(x+1,60,29,4,C.brass);rect(x+3,60,25,1,C.shine);rect(x+3,63,25,2,C.wood);
+  // brass side hinges and small Poké Ball latches
+  for(const y of [37,49]){rect(x, y,4,5,C.brass);rect(x,y,2,4,C.gold);dot(x+2,y+2,C.ink);}
+  const cx=x+15;poly([[cx-3,57],[cx+3,57],[cx+5,59],[cx+5,63],[cx+3,65],[cx-3,65],[cx-5,63],[cx-5,59]],C.ink);
+  rect(cx-3,58,6,3,C.red);rect(cx-3,62,6,2,C.cream);rect(cx-4,61,8,1,C.ink);rect(cx-1,60,2,3,C.cream);
+ }
+ // Central control tower with a pressure dial, large analogue readout,
+ // two status lamps and a control lever. Strong silhouette at small scales.
+ rect(53,25,22,41,C.ink);rect(55,26,18,39,C.brass);rect(56,27,16,37,C.wood2);rect(57,28,14,2,C.gold);
+ poly([[60,30],[68,30],[71,33],[71,39],[68,42],[60,42],[57,39],[57,33]],C.ink);
+ poly([[61,31],[67,31],[69,34],[69,38],[67,40],[61,40],[59,38],[59,34]],C.cream);
+ rect(63,33,2,5,C.steel);dot(65,33,C.red);dot(66,32,C.red);dot(63,38,C.ink);
+ rect(57,44,14,10,C.ink);rect(58,45,12,8,C.screen);rect(59,50,2,2,C.green);rect(61,48,2,4,C.green);rect(63,49,2,3,C.green);rect(65,46,2,6,C.green);
+ rect(58,56,5,5,C.ink);rect(59,57,3,3,C.green);rect(65,56,5,5,C.ink);rect(66,57,3,3,C.warm);
+ rect(62,62,4,3,C.gold);dot(63,62,C.shine);
+ // Warm furniture plinth and deep teal recessed service drawer.
+ poly([[7,66],[121,66],[121,76],[117,80],[11,80],[7,76]],C.ink);
+ rect(9,67,110,3,C.gold);rect(10,67,108,1,C.shine);rect(10,70,108,6,C.wood2);rect(13,76,102,2,C.deep);
+ for(let x=12;x<116;x++)if(x%7===2)dot(x,73,C.wood3);
+ for(const x of [15,95]){rect(x,70,18,5,C.ink);rect(x+1,71,16,3,C.wood);rect(x+5,71,8,1,C.gold);}
+ rect(43,70,42,6,C.ink);rect(45,71,38,4,C.teal);rect(57,72,14,1,C.gold);
+ for(const x of [13,105]){rect(x,80,10,3,C.ink);rect(x+1,80,8,2,C.wood3);rect(x+2,80,6,1,C.gold);}
+ const runs=[],active=new Map();
+ for(let y=0;y<H;y++){const next=new Map();for(let x=0;x<W;){const c=p[y*W+x];if(!c){x++;continue;}let end=x+1;while(end<W&&p[y*W+end]===c)end++;const key=x+':'+end+':'+c,last=active.get(key),run=last||{x,y,w:end-x,h:0,c};if(!last)runs.push(run);run.h++;next.set(key,run);x=end;}active.clear();for(const [key,r] of next)active.set(key,r);}
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="88" viewBox="0 0 128 88" shape-rendering="crispEdges" data-level="4" data-chambers="2" data-style="research-lab-v2" data-variant="dual-cabinet"><title>Incubator level 4</title>${runs.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.c}"/>`).join('')}</svg>\n`;
+}
 function incubatorSprite(level){
+ if(level===4)return cabinetSprite();
  const cfg=[
   [1,25,78,43,33,51], [1,20,88,48,39,49],
   [2,13,102,38,38,49], [2,9,110,41,43,48], [3,3,122,35,42,48]
