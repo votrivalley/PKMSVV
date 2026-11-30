@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/gmax-power-qa-20261127]
     paths: ['.github/workflows/publish-big-update-full-beta.yml']
-    # Full release retry: validate case-insensitive starter dialogue and responsive regional controls.
+    # Release post-Big-Update regional UX and companion artwork fixes; preserve changelog 3.0.
 permissions:
   contents: read
   actions: read
@@ -233,6 +233,8 @@ jobs:
       # Desktop furniture and narrow-screen shortcut are separate real inputs.
       - name: Verify centered research plaques, power Wiki, portrait-first regional controls, support rarity and protected Max Soup
         run: timeout 240s node tests/web-gmax-native-shop-browser.cjs
+      - name: Companion floor and restored pedestal in native preview, real research and reload
+        run: timeout 100s node tests/research-companion-repair-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ success() && steps.compile.outcome == 'success' }}
         run: timeout 420s node tests/web-gmax-native-browser.cjs

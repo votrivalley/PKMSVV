@@ -65,6 +65,16 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.locator('.pkmbx-hub-left #pkmbx-regional-collection').count(),0,'regional collection cannot consume national-grid height');
   assert.equal(await page.locator('#pkmbx-regional-extra').isVisible(),false);
   assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'one species slot even without its national form');
+  const gen=page.locator('#pkmbx-box-gen');
+  if(!await gen.isVisible())await page.locator('#pkmbx-box-filter-toggle').click();
+  for(const n of ['7','8']){
+   await gen.selectOption(n);
+   assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'owned regional form matches introduction Gen '+n);
+   assert.equal(await page.locator('#pkmbx-grid [data-dex="25"]').count(),0);
+  }
+  await gen.selectOption('9');
+  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),0,'regional form cannot match wrong generation');
+  await gen.selectOption('0');
   await page.locator('#pkmbx-grid [data-regional-base="52"]').click();
   const cards=collection.locator('[data-regional-owned-form]');
   assert.equal(await cards.count(),2);
@@ -78,6 +88,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),beforeUI);
   // Add a base Pokémon through the existing native grant path in this disposable fixture.
   await page.evaluate(()=>{G.DB.grant(52,'qa');G.DB.commit(true);G.PKMSVVBoxHubUI.closeBox();G.PKMSVVBoxHubUI.openBox();});
+  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'owning the original form must not create a duplicate card');
   await page.locator('#pkmbx-grid [data-dex="52"]').first().click();
   await collection.locator('summary').click();assert.equal(await collection.locator('[data-regional-owned-form]').count(),2);
   await page.locator('#pkmbx-grid [data-dex="25"]').first().click();assert.equal(await collection.isVisible(),false);
