@@ -48,6 +48,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const committed=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,owned:G.PKMSVVSpecialPowerQA.gmaxProgress().owned,pity:G.DB.save.arenaGacha.pity,pulls:G.DB.save.arenaGacha.pulls,partner:G.DB.save.partner,unlocked:G.PKMSVVSpecialPowerQA.unlocked(G.DB.save,'gigantamax',25)}));
   assert.deepEqual(committed,{points:400,owned:1,pity:7,pulls:4,partner:25,unlocked:true});
   console.log('MAX_SOUP_PHASE=purchase_committed '+JSON.stringify(committed));
+  await page.waitForFunction(()=>document.getElementById('pkmsvv-mega-gacha-result')?.textContent.includes('Max Soup'));
+  await chooseKind('mega');assert.equal((await page.locator('#pkmsvv-mega-gacha-result').textContent()).trim(),'','a different power must not inherit the last receipt');
+  await chooseKind('gigantamax');assert.equal((await page.locator('#pkmsvv-mega-gacha-result').textContent()).trim(),'');
   const failures=await page.evaluate(async()=>{
    const api=G.PKMSVVSpecialPowerQA,s=G.DB.save,key='ps.save.'+JSON.parse(localStorage.getItem('ps.session'));
    const before=JSON.stringify(s),disk=localStorage.getItem(key),proto=Storage.prototype,orig=proto.setItem;

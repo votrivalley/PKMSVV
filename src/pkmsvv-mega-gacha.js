@@ -188,7 +188,7 @@ G.PKMSVVMegaGacha=(()=>{
    '<div id="pkmsvv-mega-gacha-result" role="status" aria-live="polite"></div>'+
    '<p id="pkmsvv-mega-gacha-note" class="note"></p></div>';
   container.insertBefore(panel,gens);
-  let activeKind='mega',receipt=null;
+  let activeKind='mega',receipt=null,renderedKind=null;
   const api=()=>G.PKMSVVSpecialPowerQA;
   const defs=()=>api()?.catalog||[{id:'mega',name:'Mega Evolution',device:'Mega Stone'}];
   const nav=document.createElement('div');nav.className='pkmsvv-power-gacha-kinds';nav.setAttribute('role','group');nav.setAttribute('aria-label',tr('Chọn loại sức mạnh','Choose power'));
@@ -252,6 +252,9 @@ G.PKMSVVMegaGacha=(()=>{
     btn.disabled=busy||!power.canBuy(activeKind,save);
    }
    const out=$('pkmsvv-mega-gacha-result');
+   // A receipt belongs only to its active machine; never show a Max Soup or
+   // crystal receipt after switching back to Mega (or to any other power).
+   if(renderedKind!==activeKind){out.replaceChildren();out.className='pkmsvv-mega-gacha-result';renderedKind=activeKind;}
    if(!isMega){
     out.className='pkmsvv-mega-gacha-result';out.replaceChildren();
     if(receipt?.id===activeKind){const label=document.createElement('strong');label.textContent=def.device+(receipt.dex?' · '+(G.DEX_BY?.[receipt.dex]?.name||'#'+receipt.dex):receipt.type?' · '+receipt.type.toUpperCase():'')+' ✓';out.append(power.itemIcon(activeKind,receipt.type,32),label);}
