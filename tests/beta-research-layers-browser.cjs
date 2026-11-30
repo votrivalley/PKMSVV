@@ -87,7 +87,7 @@ const {startServer}=require('../lan-server/server.cjs');
   for(const [slot,station] of slots){
    await page.locator('[data-build-slot="'+slot+'"]').click();
    const id=station+'_advanced';
-   const titles={fossil:['Máy phục nguyên','Restoration machine'],support:['Pokémon hỗ trợ','Supports'],mega:['Mega'],berry:['Berry','Berries'],companion:['Bạn đồng hành','Companions']};
+   const titles={fossil:['Máy phục nguyên','Restoration machine'],support:['Máy ấp trứng & hỗ trợ','Egg & support station'],mega:['Mega'],berry:['Berry','Berries'],companion:['Bạn đồng hành','Companions']};
    assert.ok(titles[station].includes((await page.locator('.pkmsvv-build-info h3').textContent()).trim()));
    assert.equal(await page.locator('[data-skin-item]').count(),2);
    assert.equal(await page.locator('[data-skin-item="'+id+'"] [data-skin-state="unowned"]').count(),1);

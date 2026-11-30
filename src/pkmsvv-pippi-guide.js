@@ -26,7 +26,7 @@
   ],
   laboratory:[
    ['Inspired','Tới Phòng nghiên cứu rồi nè! Tui tự phong làm quản lý, ní được quyền bấm máy. Làm hư thì tự sửa nghen, đừng có méc tui!','Welcome to Pippi Royal Research Lab! I am the professor; you are the unpaid intern. Do not ask for my diploma!'],
-   ['Determined','Chạm trực tiếp vào từng máy để mở Hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành hoặc Phục nguyên hóa thạch. Dễ tìm hơn là mò menu đấy.','Pokémon stays separate for fast Box, Dex and Upgrades. This lab holds Supports, Special Powers, Berries, Companions and fossils. Try not to get lost!'],
+   ['Determined','Chạm trực tiếp vào từng máy để mở Ấp trứng & hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành hoặc Phục nguyên hóa thạch. Dễ tìm hơn là mò menu đấy.','Pokémon stays separate for fast Box, Dex and Upgrades. This lab holds eggs & supports, Special Powers, Berries, Companions and fossils. Try not to get lost!'],
    ['Angry','Máy phục nguyên còn khóa. Muốn mở vĩnh viễn, phải thắng Co-op Phòng thí nghiệm thất lạc lần đầu. Hóa thạch nhặt được vẫn giữ nguyên nha.','Finding a Dome Fossil does not instantly revive Kabuto. The machine is locked until your first Lost Laboratory Co-op clear!'],
    ['Joyous','Muốn xem nội thất thì bấm Xây dựng; còn Xu Đồng Đội và vật phẩm thì vào Kho Hậu Cần. Từng chỗ tui chỉ riêng, khỏi học thuộc!','Then replay Co-op for Coins and décor. My ultra-rare golden statue is waiting… flex before me and I deduct style points!']
   ],
@@ -101,7 +101,7 @@
    ['Worried','Shiny là phiên bản ngoại hình riêng nên không tính làm bản trùng để nâng Rank. Đọc điều kiện trước khi bấm nha!','Shiny variants do not count as Rank duplicates. Check requirements first.']
   ],
   support:[
-   ['Happy','Ở đây chọn tối đa hai Pokémon hỗ trợ để hồi máu, buff hoặc khống chế quái. Tui không tính vào hai ô đó đâu nha.','Choose up to two Support Pokémon for healing, buffs and control. Pippi is separate.'],
+   ['Happy','Máy ấp trứng & hỗ trợ có hai mục riêng nha. Pokémon hỗ trợ giúp hồi máu, buff hoặc khống chế quái trong trận; tối đa hai con, không tính tui!','The egg & support station has two tabs. Up to two Support Pokémon assist in combat with healing, buffs and control; Pippi is separate.'],
    ['Determined','Xem khả năng từng con, rồi đưa vào ô hỗ trợ. Chọn cho hợp đội hình đang dùng, đừng gom toàn người đẹp như tui!','Inspect each support and assign it to a slot that complements your team.']
   ],
   incubator:[

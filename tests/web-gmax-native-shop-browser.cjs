@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSpecialPowerQA?.gmaxProgress&&!!G.Shop?.transaction&&!!G.PKMSVVMegaGacha,null,{timeout:45000});
   await page.evaluate(()=>{
    const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,pkmsvvChapter9MegaDone:true,pkmsvvPowerItems:{},pkmsvvPowerLoadout:{},arenaGacha:{points:600,pity:7,pulls:4,championPaid:{},trophyPaid:{}}});
-   s.owned={...s.owned,25:{at:1}};if(G.DB.commit(true)!==true)throw Error('Fixture save');
+   s.owned={...s.owned,1:{at:1},6:{at:1},25:{at:1}};if(G.DB.commit(true)!==true)throw Error('Fixture save');
    G.Flow.goMenu();G.GachaUI.open();G.PKMSVVMegaGacha.createUI();
   });
   await page.locator('#pkmsvv-gacha-tab-mega').click();
@@ -112,9 +112,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.locator('[data-power-catalog-kind="'+kind+'"]').waitFor();
    const expected=await page.evaluate(id=>G.PKMSVVSpecialPowerQA.catalogEntries(id).length,kind);
    assert.equal(expected,count);
-   const keys=[];
-   for(;;){keys.push(...await page.locator('[data-power-catalog-entry]').evaluateAll(xs=>xs.map(x=>x.dataset.powerCatalogEntry)));const next=page.locator('[data-power-catalog-next]');if(await next.isDisabled()||!(await next.isVisible()))break;await next.click();}
-   assert.equal(new Set(keys).size,count);
+   const entries=[];
+   for(;;){entries.push(...await page.locator('[data-power-catalog-entry]').evaluateAll(xs=>xs.map(x=>({key:x.dataset.powerCatalogEntry,owned:x.dataset.powerOwned==='true',locked:x.classList.contains('is-locked'),filter:getComputedStyle(x.querySelector('.pkmsvv-power-catalog-art')).filter}))));
+    const next=page.locator('[data-power-catalog-next]');if(await next.isDisabled()||!(await next.isVisible()))break;await next.click();}
+   assert.equal(new Set(entries.map(x=>x.key)).size,count);
+   assert.ok(entries.every(x=>x.owned?!x.locked&&x.filter!=='brightness(0)':x.locked&&x.filter==='brightness(0)'),JSON.stringify(entries));
+   assert.equal(entries.filter(x=>x.owned).length,['dynamax','gigantamax'].includes(kind)?1:0);
    await page.locator('#pkmsvv-special-power-overlay [data-back]').click();await checkKinds();
   }
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),snapshot);
@@ -135,6 +138,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await summary.isVisible(),true);
   await quick.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
   await checkKinds();console.log('MAX_SOUP_PHASE=research_mobile_station_pass');
+  const species=page.locator('[data-power-species]');
+  await species.selectOption('1');
+  await page.waitForFunction(()=>document.querySelector('[data-power-species]')?.value==='1');
+  assert.equal(await page.locator('[data-gmax-status],[data-gmax-preview]').count(),0,'incompatible species has no extra G-Max line or preview');
+  assert.match(await page.locator('[data-power-equip="gigantamax"]').textContent(),/Không có dạng G-Max|No G-Max form/);
+  const align=await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>({top:x.getBoundingClientRect().top,bottom:x.getBoundingClientRect().bottom,button:x.querySelector('[data-power-catalog]').getBoundingClientRect().bottom})));
+  for(const a of align)for(const b of align)if(Math.abs(a.top-b.top)<2){assert.ok(Math.abs(a.bottom-b.bottom)<2,JSON.stringify(align));assert.ok(Math.abs(a.button-b.button)<2,JSON.stringify(align));}
+  await species.selectOption('6');
+  await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="6"]')?.dataset.ready==='true',null,{timeout:12000});
+  assert.equal(await page.locator('[data-gmax-preview="6"] img').evaluate(x=>getComputedStyle(x).filter),'brightness(0)');
+  assert.equal(await page.locator('[data-power-kind] [data-gmax-preview]').count(),0,'preview must not stretch one card');
+  await species.selectOption('25');
+  await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"]')?.dataset.ready==='true',null,{timeout:12000});
+  assert.notEqual(await page.locator('[data-gmax-preview="25"] img').evaluate(x=>getComputedStyle(x).filter),'brightness(0)');
+  console.log('MAX_SOUP_PHASE=aligned_cards_and_locked_art_pass');
   await page.setViewportSize({width:1280,height:800});
   const preview=page.locator('[data-gmax-preview="25"]');
   const checkPixels=()=>preview.evaluate(frame=>{
@@ -162,13 +180,27 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const reload=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,items:G.DB.save.pkmsvvPowerItems,selection:G.DB.save.pkmsvvPowerLoadout,partner:G.DB.save.partner,partnerShiny:G.DB.save.partnerShiny}));
   assert.deepEqual(reload,saved);assert.deepEqual(errors,[]);
   // Support rarity buckets, badge class and actual rendered colors.
-  await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVSupportCatalog.open({fromResearchLab:true});});
+  await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVWiki.open();});
+  const supportQuick=page.locator('[data-research-quick="support"]'),supportStation=page.locator('[data-research-hotspot="support"]');
+  assert.match(await supportStation.textContent(),/Ấp trứng & hỗ trợ|Eggs & Supports/);
+  assert.match(await supportQuick.textContent(),/Ấp trứng & hỗ trợ|Eggs & Supports/);
+  await page.waitForFunction(()=>document.querySelector('.pkmsvv-research-room')?.dataset.researchArtMode!=='loading-v3');
+  if(await supportQuick.isVisible())await supportQuick.click();else await supportStation.click();
+  const title=page.locator('#pkmsvv-support-heading'),tabs=page.locator('[data-support-station-tab]');
+  assert.match(await title.textContent(),/Máy ấp trứng & hỗ trợ|Egg & support station/);
+  const stationTitle=await title.textContent();
+  assert.equal(await tabs.count(),2);
+  await page.locator('[data-support-station-tab="incubator"]').click();
+  assert.equal(await title.textContent(),stationTitle);
+  await page.locator('[data-support-station-tab="support"]').click();
+  assert.equal(await title.textContent(),stationTitle);
+  console.log('MAX_SOUP_PHASE=shared_support_station_title_pass');
   const rarity=await page.evaluate(()=>{const row=d=>{const cell=document.querySelector('[data-support-dex="'+d+'"]'),badge=cell?.querySelector('.pkmsvv-support-rarity');return {rarity:cell?.dataset.supportRarity,label:badge?.textContent,color:badge?getComputedStyle(badge).backgroundColor:null};};return {mew:row(151),jirachi:row(385),ditto:row(132),munchlax:row(446),groups:[...document.querySelectorAll('[data-support-rank]')].map(x=>x.dataset.supportRank)};});
   assert.equal(rarity.jirachi.rarity,'super');assert.deepEqual(rarity.jirachi,rarity.mew);
   assert.equal(rarity.munchlax.rarity,'rare');assert.deepEqual(rarity.munchlax,rarity.ditto);
   assert.notEqual(rarity.mew.color,rarity.ditto.color);assert.deepEqual(rarity.groups,['super','rare','common']);
   console.log('MAX_SOUP_PHASE=support_rarity_pass '+JSON.stringify(rarity));
-  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true,unifiedMachine:true,fiveCatalogs:true,rarity};
+  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true,unifiedMachine:true,fiveCatalogs:true,lockedArt:true,alignedCards:true,sharedStationTitle:true,rarity};
   fs.writeFileSync(path.join(out,'max-soup-native-shop.json'),JSON.stringify(result,null,2));
   console.log('MAX_SOUP_NATIVE_SHOP_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}

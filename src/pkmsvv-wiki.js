@@ -114,12 +114,12 @@ G.PKMSVVWiki=(()=>{
   // Do not rebuild the same button on every MenuUI.open: Android and PC may
   // scroll-jump when focused descendants are replaced during navigation.
   if(!b.dataset.pkmsvvWikiReady){
-   b.innerHTML='<span class="mi-ico">🔬</span><span class="pkmsvv-menu-copy"><span class="pkmsvv-menu-label">Phòng nghiên cứu</span><small>Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi</small></span>';
+   b.innerHTML='<span class="mi-ico">🔬</span><span class="pkmsvv-menu-copy"><span class="pkmsvv-menu-label">Phòng nghiên cứu</span><small>Hóa thạch · Sức mạnh Đặc biệt · Ấp trứng & hỗ trợ · Pippi</small></span>';
    b.dataset.pkmsvvWikiReady='1';
   }
   if(window.__PKMSVV_PIPPI_QA){
    const detail=b.querySelector('.pkmsvv-menu-copy small');
-   if(detail){const label=tr('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Special Powers · Supports · Pippi');detail.setAttribute('translate','no');if(detail.textContent!==label)detail.textContent=label;}
+   if(detail){const label=tr('Hóa thạch · Sức mạnh Đặc biệt · Ấp trứng & hỗ trợ · Pippi','Fossils · Special Powers · Eggs & Supports · Pippi');detail.setAttribute('translate','no');if(detail.textContent!==label)detail.textContent=label;}
   }
   b.onclick=e=>{e.preventDefault();e.stopPropagation();open();};
  }
@@ -866,7 +866,7 @@ G.PKMSVVWiki=(()=>{
   const v3Station={center:'fossil',shelf_left:'support',shelf_right:'mega',garden:'berry',trophy:'companion'};
   if(skinQA){
    slots=slots.filter(s=>Object.hasOwn(v3Station,s[0]));
-   const namesBySlot={center:['Máy phục nguyên','Restoration machine'],shelf_left:['Pokémon hỗ trợ','Supports'],shelf_right:['Sức mạnh Đặc biệt','Special Powers'],garden:['Berry','Berries'],trophy:['Bạn đồng hành','Companions']};
+   const namesBySlot={center:['Máy phục nguyên','Restoration machine'],shelf_left:['Máy ấp trứng & hỗ trợ','Egg & support station'],shelf_right:['Sức mạnh Đặc biệt','Special Powers'],garden:['Berry','Berries'],trophy:['Bạn đồng hành','Companions']};
    slots=slots.map(s=>[...s.slice(0,5),...namesBySlot[s[0]]]);
    note.textContent=machineRegistry()?tr('Chọn máy để nâng cấp chỉ số toàn đội bằng Xu Đồng Đội. Xem thử ngoại hình miễn phí.','Select a machine to research permanent team stats with Co-op Coins. Preview is free.'):tr('Chọn máy để xem skin, sở hữu và trang bị. Xem thử miễn phí; skin chưa duyệt không thể mua.','Select a station to view skins, ownership and equipment. Preview is free; unapproved skins cannot be purchased.');
   }
@@ -1043,7 +1043,7 @@ G.PKMSVVWiki=(()=>{
   const x=document.createElement('button');x.type='button';x.className='pkmsvv-pc-close';x.textContent=tr('✕ Đóng','✕ Close');x.setAttribute('data-back','');x.onclick=close;
   head.append(title,x);box.append(head);
   const hint=document.createElement('p');hint.className='pkmsvv-pc-hint';
-  hint.textContent=tr('Căn cứ của Pippi · Hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên hóa thạch.','Pippi’s base · Supports, Special Powers, Berries, Companions and Fossil restoration.');box.append(hint);
+  hint.textContent=tr('Căn cứ của Pippi · Ấp trứng & hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên hóa thạch.','Pippi’s base · Eggs & supports, Special Powers, Berries, Companions and Fossil restoration.');box.append(hint);
   // Research Lab is now a DIRECT visual hub. Every click target is a real
   // native button on top of the room illustration, not the old PC card UI.
   const hero=document.createElement('section');hero.className='pkmsvv-research-hero pkmsvv-research-interactive';
@@ -1065,8 +1065,8 @@ G.PKMSVVWiki=(()=>{
    }
   };
   const zones=[
-   {id:'support',x:21,y:75,w:94,h:58,vi:'Pokémon hỗ trợ',en:'Supports',
-    tip:'Ủa, muốn có trợ lý Pokémon? Tui là trưởng phòng nhưng không nhận thêm việc đâu nha!'},
+   {id:'support',x:21,y:75,w:94,h:58,vi:'Ấp trứng & hỗ trợ',en:'Eggs & Supports',
+    tip:'Ủa, muốn ấp trứng hay tìm trợ lý Pokémon? Bấm vô đây nha!'},
    {id:'mega',x:224,y:75,w:89,h:54,vi:'Sức mạnh Đặc biệt',en:'Special Powers',
     tip:'Mega, Dynamax, Gigantamax, Z-Power, Terastal đều ở đây. Chọn một sức mạnh thôi nghen!'},
    {id:'berry',x:10,y:150,w:92,h:65,vi:'Berry',en:'Berries',
@@ -1153,7 +1153,7 @@ G.PKMSVVWiki=(()=>{
    }
    const tag=document.createElement('span');tag.className='pkmsvv-research-hotspot-tag';
    const label=document.createElement('span');label.className='pkmsvv-research-tag-copy';
-   label.textContent=tr(z.vi,z.en);tag.append(label);b.append(tag);
+   label.setAttribute('translate','no');label.textContent=tr(z.vi,z.en);tag.append(label);b.append(tag);
    b.title=tr('Nhấn vào '+z.vi,'Open '+z.en);
    b.addEventListener('mouseenter',()=>{if(G.I18n?.lang!=='en')speech.textContent=z.tip;});
    b.addEventListener('focus',()=>{speech.textContent=tr(z.tip,'Select '+z.en+' to open this research station.');});
@@ -1176,7 +1176,7 @@ G.PKMSVVWiki=(()=>{
   fast.setAttribute('aria-label',tr('Chọn khu nghiên cứu','Research stations'));
   for(const z of zones){
    const btn=document.createElement('button');btn.type='button';
-   btn.className='pkmsvv-research-quick';btn.dataset.researchQuick=z.id;
+   btn.className='pkmsvv-research-quick';btn.dataset.researchQuick=z.id;btn.setAttribute('translate','no');
    const glyph=document.createElement('span');glyph.className='pkmsvv-research-glyph';
    glyph.dataset.researchGlyph=z.id;glyph.setAttribute('aria-hidden','true');
    btn.append(glyph,document.createTextNode(tr(z.vi,z.en)));
@@ -1208,7 +1208,7 @@ G.PKMSVVWiki=(()=>{
    tr('Máy giữa phòng phục nguyên hóa thạch. Nếu nó đang khóa thì qua Co-op làm nhiệm vụ, bấm mãi cũng không mở đâu.','See the central machine? Fossils only. Last time someone tried to cook in it…')
   ];
   lines.push(
-   tr('Hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên nằm ở từng máy. Chạm máy nào là mở đúng mục đó.','Supports, Special Powers, Berries, Companions and Fossils: tap each station directly.'),
+   tr('Ấp trứng & hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên nằm ở từng máy. Chạm máy nào là mở đúng mục đó.','Eggs & supports, Special Powers, Berries, Companions and Fossils: tap each station directly.'),
    tr('Muốn xem hoặc đổi nội thất thì bấm Xây dựng. Món nào chưa mở sẽ có ghi rõ nha.','To replace furniture, use Build. Clicking the wrong thing incurs consultation fees!'),
    tr('PokéBox và Pokédex vẫn ở nút Pokémon ngoài menu. Lỡ đi lạc thì quay ra đó nhé.','PokéBox and Pokédex stay in the separate Pokémon menu. My lab is not a warehouse!'),
    tr('Thấy cái bệ danh dự kia không? Để dành tượng vàng Pippi. Đề nghị không ai tranh chỗ!','See that trophy pedestal? Reserved for golden Pippi. No competitors!')
@@ -1232,9 +1232,9 @@ G.PKMSVVWiki=(()=>{
   const grid=document.createElement('div');grid.className='pkmsvv-pc-grid';
   if(window.__PKMSVV_PIPPI_QA)grid.dataset.pippiQaRevision=window.__PKMSVV_PIPPI_QA;
   grid.hidden=true;grid.setAttribute('aria-hidden','true');box.append(grid);
-  makeCard(grid,{title:tr('Pokémon hỗ trợ','Support Pokémon'),dex:175,
-   desc:tr('Togepi · Xem, chọn và quản lý tối đa 2 Pokémon hỗ trợ.','Togepi · Manage up to two supports.'),
-   action:tr('Mở hỗ trợ','Open Supports'),onClick:()=>G.PKMSVVSupportCatalog?.open?.()});
+  makeCard(grid,{title:tr('Máy ấp trứng & hỗ trợ','Egg & support station'),dex:175,
+   desc:tr('Ấp trứng thu phục và xem Pokémon hỗ trợ.','Incubate recruitment eggs and view support Pokémon.'),
+   action:tr('Mở máy ấp trứng & hỗ trợ','Open eggs & supports'),onClick:()=>invoke('support')});
   makeCard(grid,{title:tr('Sức mạnh Đặc biệt','Special Powers'),dex:megaMewtwoArt(),
    desc:'Mega Evolution · Dynamax · Gigantamax · Z-Power · Terastal',
    action:tr('Mở Sức mạnh Đặc biệt','Open Special Powers'),onClick:()=>invoke('mega')});

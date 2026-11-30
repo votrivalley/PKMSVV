@@ -181,6 +181,8 @@ test('Special Power dialog mounts all five bilingual cards with native translati
   assert.equal(root.lang,lang);assert.equal(root.attrs['aria-label'],lang==='vi'?'Sức mạnh Đặc biệt':'Special Powers');
   assert.deepEqual(nodes.filter(x=>x.dataset.powerKind).map(x=>x.dataset.powerKind),['mega','dynamax','gigantamax','zmove','terastal']);
   assert.deepEqual(nodes.filter(x=>x.dataset.powerCatalog).map(x=>x.dataset.powerCatalog),['mega','dynamax','gigantamax','zmove','terastal']);
+  assert.equal(nodes.filter(x=>Object.hasOwn(x.dataset,'gmaxStatus')).length,0,'no incompatible G-Max explanatory row');
+  assert.equal(nodes.filter(x=>x.className==='pkmsvv-power-gmax-preview').length,0,'no preview for unavailable art');
   const texts=nodes.map(x=>x.textContent).join(' ');
   assert.match(texts,lang==='vi'?/Khám phá Solo/:/Solo Explore/);
   if(lang==='en')assert.doesNotMatch(texts,/Khám phá Solo|Hệ Mega hiện tại/);

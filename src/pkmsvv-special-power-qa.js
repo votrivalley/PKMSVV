@@ -358,16 +358,17 @@ G.PKMSVVSpecialPowerQA=(()=>{
  }
  function close(){document.getElementById('pkmsvv-special-power-overlay')?.remove();}
  function gmaxPreview(card,dex,s){
-  const form=gmaxArt(dex),progress=gmaxProgress(s);
+  const form=gmaxArt(dex);if(!form)return;
+  const progress=gmaxProgress(s),owned=itemOwned(s,'gigantamax:'+dex);
+  card.dataset.gmaxOwned=String(owned);
   const status=document.createElement('p');status.dataset.gmaxStatus='';
   status.style.cssText='margin:0;font-size:12px;line-height:1.4;';
-  status.textContent=!form?tr('Pokémon này chưa có hình thái G-Max khả dụng.','No available G-Max form for this Pokémon.'):
-   !progress.band?tr('Cần Dynamax Band trước.','Dynamax Band required first.'):
-   itemOwned(s,'gigantamax:'+dex)?tr('Đã mở khóa Max Soup · dùng chung Normal/Shiny.','Max Soup unlocked · shared by Normal/Shiny.'):
-   tr('Cần Max Soup của loài này (quay không trùng tại máy Sức mạnh Đặc biệt).','Obtain this species’ Max Soup in Special Power Gacha (no duplicates).');
-  card.append(status);if(!form)return;
+  status.textContent=!progress.band?tr('Cần Dynamax Band trước.','Dynamax Band required first.'):
+   owned?tr('Đã mở khóa Max Soup · dùng chung Normal/Shiny.','Max Soup unlocked · shared by Normal/Shiny.'):
+   tr('Cần Max Soup của loài này.','This species’ Max Soup is required.');
+  card.append(status);
   const move=document.createElement('strong');move.dataset.gmaxSignature='';move.textContent=form.def.name+' · '+tr('mỗi 3 giây','every 3s');card.append(move);
-  const area=document.createElement('div');area.style.cssText='display:grid;justify-items:center;gap:5px;background:#102833;border-radius:8px;padding:6px;';
+  const area=document.createElement('div');area.className='pkmsvv-power-gmax-art';area.style.cssText='display:grid;justify-items:center;gap:5px;background:#102833;border-radius:8px;padding:6px;';
   const frame=document.createElement('div');frame.dataset.gmaxPreview=String(dex);frame.setAttribute('role','img');
   frame.style.cssText='position:relative;display:block;width:176px;max-width:100%;height:132px;overflow:hidden;';
   const label=document.createElement('span');label.setAttribute('role','status');
@@ -456,10 +457,12 @@ G.PKMSVVSpecialPowerQA=(()=>{
   function render(){
    grid.replaceChildren();
    for(const entry of entries.slice(page*size,(page+1)*size)){
-    const card=document.createElement('article');card.className='pkmsvv-power-catalog-cell'+(entry.owned?' is-owned':'');card.dataset.powerCatalogEntry=entry.key;
+    const card=document.createElement('article');card.className='pkmsvv-power-catalog-cell'+(entry.owned?' is-owned':' is-locked');card.dataset.powerCatalogEntry=entry.key;card.dataset.powerOwned=String(entry.owned);
     const name=document.createElement('strong');name.textContent=entry.label;
-    if(entry.dex&&G.UI?.spriteCanvas){const form=gmaxArt(entry.dex);const art=form&&G.UI.spriteCanvas(form.id,84,72,{scale:1.5,hero:true,shadow:false});if(art)card.append(art);}
-    else card.append(itemIcon(id,entry.type,46));
+    let art=null;
+    if(entry.dex&&G.UI?.spriteCanvas){const form=gmaxArt(entry.dex);if(form)art=G.UI.spriteCanvas(form.id,84,72,{scale:1.5,hero:true,shadow:false,silhouette:!entry.owned});}
+    if(!art)art=itemIcon(id,entry.type,46);
+    art.classList.add('pkmsvv-power-catalog-art');card.append(art);
     card.append(name);
     if(entry.move){const skill=document.createElement('small');skill.textContent=entry.move;card.append(skill);}
     const badge=document.createElement('span');badge.className='pkmsvv-power-owned';badge.textContent=entry.owned?tr('✓ Đã sở hữu','✓ Owned'):tr('Chưa sở hữu','Not owned');card.append(badge);grid.append(card);
@@ -490,7 +493,6 @@ G.PKMSVVSpecialPowerQA=(()=>{
    const allowed=unlocked(s,def.id,dex),typed=def.id==='zmove'||def.id==='terastal',equippedType=chosenType(s,def.id,dex);
    let picker=null;
    card.append(name,desc);
-   if(def.id==='gigantamax')gmaxPreview(card,dex,s);
    if(typed&&allowed){
     picker=document.createElement('select');picker.className='btn';picker.setAttribute('aria-label',def.name+' Type');
     for(const type of availableTypes(s,def.id,dex)){const opt=document.createElement('option');opt.value=type;opt.textContent=type.toUpperCase()+(def.id==='zmove'?' · '+Z_NAMES[type]:'');picker.append(opt);}
@@ -498,7 +500,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
    }
    function updateButton(){
     const active=current===def.id&&(!picker||picker.value===equippedType);
-    b.textContent=def.id==='gigantamax'&&!isGmaxReady(dex)?tr('🔒 Chưa có sprite G-Max','🔒 G-Max sprite unavailable'):!def.ready?tr('Đang phát triển','In development'):!allowed?tr('🔒 Cần vật phẩm Arena','🔒 Arena item required'):active?tr('Đang chọn','Selected'):tr('Trang bị','Equip');
+    b.textContent=def.id==='gigantamax'&&!isGmaxReady(dex)?(Object.hasOwn(GMAX,dex)?tr('🔒 Chưa khả dụng','🔒 Unavailable'):tr('🔒 Không có dạng G-Max','🔒 No G-Max form')):!def.ready?tr('Đang phát triển','In development'):!allowed?tr('🔒 Cần vật phẩm Arena','🔒 Arena item required'):active?tr('Đang chọn','Selected'):tr('Trang bị','Equip');
     b.disabled=!def.ready||!allowed||active||s?.pkmsvvChapter7Seen!==true||!!G.DB?.guest||busy();
    }
    if(picker)picker.onchange=updateButton;updateButton();
@@ -507,7 +509,15 @@ G.PKMSVVSpecialPowerQA=(()=>{
    const index=document.createElement('button');index.type='button';index.className='btn small';index.dataset.powerCatalog=def.id;index.textContent=tr('Danh mục ','Catalog: ')+def.name;index.onclick=()=>openCatalog(def.id,{onBack:()=>open({...options,dex})});card.append(index);
    grid.append(card);
   }
-  panel.append(grid);document.body.append(overlay);return true;
+  panel.append(grid);
+  // Keep the five selection cards compact and aligned. The optional real
+  // Gigantamax preview is a separate section, and only exists for eligible species.
+  if(isGmaxReady(dex)){
+   const preview=document.createElement('section');preview.className='pkmsvv-power-gmax-preview';
+   const title=document.createElement('strong');title.textContent=tr('Xem trước Gigantamax','Gigantamax preview')+' · '+(G.DEX_BY?.[dex]?.name||('Pokémon #'+dex));preview.append(title);
+   gmaxPreview(preview,dex,s);panel.append(preview);
+  }
+  document.body.append(overlay);return true;
  }
  const oldUpdate=G.Player?.prototype?.update;
  if(typeof oldUpdate==='function')G.Player.prototype.update=function(dt){

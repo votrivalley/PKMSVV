@@ -192,7 +192,7 @@ G.PKMSVVSupportCatalog=(()=>{
   stationTab=hasIncubator&&kind==='incubator'?'incubator':'support';
   const eggView=stationTab==='incubator';
   tabs.style.display=hasIncubator?'flex':'none';
-  tabs.setAttribute('aria-label',t('Chức năng máy hỗ trợ','Support station functions'));
+  tabs.setAttribute('aria-label',t('Chức năng máy ấp trứng & hỗ trợ','Egg & support station functions'));
   for(const button of tabs.querySelectorAll('[data-support-station-tab]')){
    const on=button.dataset.supportStationTab===stationTab;
    button.textContent=button.dataset.supportStationTab==='incubator'?t('Trứng thu phục','Recruitment eggs'):t('Pokémon hỗ trợ','Support Pokémon');
@@ -202,7 +202,8 @@ G.PKMSVVSupportCatalog=(()=>{
   // Explicit display override prevents existing mobile flex/grid rules from showing the wrong panel.
   intro.hidden=eggView;intro.style.display=eggView?'none':'';
   layout.hidden=eggView;layout.style.display=eggView?'none':'';
-  $('pkmsvv-support-heading').textContent=eggView?t('Máy ấp trứng thu phục','Recruitment egg incubator'):t('✦ Pokémon hỗ trợ','✦ Support Pokémon');
+  // The station has one shared name; switching tabs changes content only.
+  $('pkmsvv-support-heading').textContent=hasIncubator?t('Máy ấp trứng & hỗ trợ','Egg & support station'):t('✦ Pokémon hỗ trợ','✦ Support Pokémon');
   G.PKMSVVBigUpdateQA?.renderIncubator(scroller(),eggView);
   if(!eggView){renderGrid();renderDetails();}
   const panel=scroller();if(panel)panel.scrollTop=0;
@@ -216,7 +217,6 @@ G.PKMSVVSupportCatalog=(()=>{
   const entry=$('pkmsvv-support-entry');if(entry)entry.textContent=t('✦ Pokémon hỗ trợ','✦ Support Pokémon');
   const closer=wrap.querySelector('.pkmsvv-support-modal-head button');
   if(closer)closer.textContent=fromResearchLab?t('← Phòng nghiên cứu','← Research Lab'):t('Đóng','Close');
-  $('pkmsvv-support-heading').textContent=t('✦ Pokémon hỗ trợ','✦ Support Pokémon');
   $('pkmsvv-support-description').textContent=t(
    'Khám phá Pokémon hỗ trợ bằng cách ấp trứng. Pokémon chưa khám phá sẽ ẩn màu; khi tìm được Shiny mới mở lựa chọn Thường / Shiny.',
    'Discover companions by hatching eggs. Undiscovered Pokémon stay silhouetted; Normal / Shiny is available only after discovering a Shiny.');

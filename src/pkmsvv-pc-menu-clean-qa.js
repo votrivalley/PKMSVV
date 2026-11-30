@@ -217,13 +217,14 @@
   if(!label){label=d.createElement('span');label.className='pkmsvv-menu-label';copy.prepend(label);}
   if(label.textContent!==title)label.textContent=title;
   const subtitles={
-   pc:L('Hóa thạch · Mega · Hỗ trợ · Pippi','Fossils · Mega · Supports · Pippi'),
+   pc:L('Hóa thạch · Sức mạnh Đặc biệt · Ấp trứng & hỗ trợ · Pippi','Fossils · Special Powers · Eggs & Supports · Pippi'),
    coop:L('Co-op LAN · cùng Wi-Fi','Co-op LAN · same Wi-Fi'),
    arena:L('Hoàn thành Chương 6 để mở Arena','Complete Chapter 6 to unlock Arena')
   };
   let small=copy.querySelector('small')||button.querySelector(':scope > small');
   if(!small){small=d.createElement('small');}
   if(small.parentElement!==copy)copy.appendChild(small);
+  if(type==='pc')small.setAttribute('translate','no');
   if((type==='pc'||type==='coop')&&small.textContent!==subtitles[type])small.textContent=subtitles[type];
   else if(!small.textContent.trim()&&!button.classList.contains('locked'))small.textContent='';
   else if(!small.textContent.trim())small.textContent=subtitles[type];
@@ -304,7 +305,7 @@
    }
    const pc=menu.querySelector('#pkmsvv-menu-wiki');
    const pcSub=pc?.querySelector('.pkmsvv-menu-copy small, small');
-   if(pcSub){const label=L('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Special Powers · Supports · Pippi');pcSub.setAttribute('translate','no');if(pcSub.textContent!==label)pcSub.textContent=label;}
+   if(pcSub){const label=L('Hóa thạch · Sức mạnh Đặc biệt · Ấp trứng & hỗ trợ · Pippi','Fossils · Special Powers · Eggs & Supports · Pippi');pcSub.setAttribute('translate','no');if(pcSub.textContent!==label)pcSub.textContent=label;}
    // Nâng cấp remains a tab within Pokémon; never remove the real upgrade screen.
    menu.querySelector('[data-go="upgrades"]')?.remove();
   }
