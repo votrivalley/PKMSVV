@@ -65,6 +65,9 @@ G.PKMSVVEvo = (() => {
     if (pl.bosses > pl.pkmEvoBossSeen) {
       const n = pl.bosses - pl.pkmEvoBossSeen;
       pl.pkmEvoShards += n;
+      if(liveChoiceMode()&&(G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active)){
+        pl.pkmEvoLiveLevelSeen=-1;pl.pkmEvoSkipLevel=-1;
+      }
       G.Spawner.say('PKMSVV: +' + n + ' Mảnh Tiến Hóa! Mở khóa đá và trao đổi.', 3, true);
     }
     pl.pkmEvoBossSeen = pl.bosses;

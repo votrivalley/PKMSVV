@@ -118,8 +118,8 @@ test('Ten distinct regional map rules and post-campaign random map gate',()=>{
 test('Ten Champions, sixteen entrants, 4m opener and 1m30 later preparation',()=>{
  const {lib}=setup();
  assert.equal(lib.REGIONS.length,10);
- assert.equal(lib.PREP_SECONDS,90);
- assert.equal(lib.FIRST_PREP_SECONDS,240);
+ assert.equal(lib.PREP_SECONDS,120);
+ assert.equal(lib.FIRST_PREP_SECONDS,300);
  assert.equal(lib.FIGHT_SECONDS,120);
  assert.equal(lib.CHAMPION_PHASE_SECONDS,180);
  assert.equal(lib.DUEL_COUNTDOWN,3);
@@ -398,44 +398,30 @@ test('Nine regional Champion brackets contain only native-generation Pokemon; fi
  assert.equal(lib.displayRegion('Votri Valley'),'Tháp Thiên Không','legacy Crown Seal key has neutral visible name');
  assert.equal(lib.regionChampion(7).dex,823,'Galar should not use Gen 1 Gengar');
 });
-test('Champion opens after 4m with bosses at 1m30 and 3m; later rounds at 1m30',()=>{
- const {G,lib,get}=setup(),alerts=[];
+test('Champion opens at 5m, then 2m; real evolution bosses at minute 4 and one minute before final',()=>{
+ const {G,lib,get}=setup(),alerts=[],added=[];
+ const add=G.EnemyMgr.add;G.EnemyMgr.add=function(e){added.push(e);return add.call(this,e);};
  G.UI.toast=(message)=>alerts.push(message);
- assert.equal(lib.start(),true);
- assert.equal(lib.prepSeconds(),240);
+ assert.equal(lib.start(),true);assert.equal(lib.prepSeconds(),300);
  G.Enemies={BOSSES:[{dex:25,name:'Pikachu',hp:300},{dex:6,name:'Charizard',hp:600}],bossScale(){return {hp:1,dmg:1,spd:1}}};
- lib.update(89);assert.equal(lib.stage,'prep');
- lib.update(1);assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,1);
- lib.update(89);assert.equal(lib.stage,'prep');
- lib.update(1);assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,2);
- lib.update(0);
- assert.equal(lib.stage,'prep');
- assert.equal(G.World.arena,null,'opening farms on ordinary map');
- lib.update(1);
- assert.equal(lib.stage,'prep');
- assert.equal(G.World.arena,null,'opponent preview does not leave regular farming world');
- assert.equal(get('pkmsvv-champion-preview').hidden,false);
- assert.ok(alerts.some(m=>m.includes('Đối thủ xuất hiện')));
- lib.update(45);
- assert.ok(alerts.some(m=>m.includes('15 giây')));
- lib.update(15);
- assert.equal(lib.stage,'countdown');
- assert.equal(get('pkmsvv-champion-preview').hidden,true);
- assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,2,'no rival during countdown');
- lib.update(3);assert.equal(lib.stage,'fight');
- G.EnemyMgr.last.dead=true;lib.update(.1);
- assert.equal(lib.round,1);assert.equal(lib.stage,'prep');
- assert.equal(G.World.arena,null,'winner exits duel to ordinary farming map');
- assert.equal(lib.prepSeconds(),90);
- lib.update(59.9);
- assert.equal(G.World.arena,null);
- lib.update(.1);
- assert.equal(G.World.arena,null,'later preview stays on regular map too');
- lib.update(15);
- assert.ok(alerts.filter(m=>m.includes('15 giây')).length>=2);
- lib.update(15);
- assert.equal(lib.stage,'countdown');
- lib.update(3);assert.equal(lib.stage,'fight');
+ lib.update(239);assert.equal(added.filter(e=>e._pkmsvvChampionPrepBoss).length,0);
+ lib.update(1);assert.equal(added.filter(e=>e._pkmsvvChampionPrepBoss).length,1);
+ const first=G.EnemyMgr.last;assert.equal(first._pkmsvvChampionPrepBoss,1);assert.equal(first.boss,true);
+ assert.equal(get('pkmsvv-champion-preview').hidden,false);assert.equal(G.World.arena,null);
+ lib.update(45);assert.ok(alerts.some(m=>m.includes('15 giây')));
+ lib.update(15);assert.equal(lib.stage,'countdown');assert.equal(get('pkmsvv-champion-preview').hidden,true);
+ assert.equal(G.EnemyMgr.last,first);lib.update(3);assert.equal(lib.stage,'fight');
+ for(let r=1;r<=3;r++){
+  G.EnemyMgr.last.dead=true;lib.update(.1);
+  assert.equal(lib.round,r);assert.equal(lib.stage,'prep');assert.equal(lib.prepSeconds(),120);assert.equal(G.World.arena,null);
+  lib.update(59);assert.equal(added.filter(e=>e._pkmsvvChampionPrepBoss).length,1);
+  lib.update(1);assert.equal(added.filter(e=>e._pkmsvvChampionPrepBoss).length,r===3?2:1);
+  if(r===3){assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,2);assert.equal(G.EnemyMgr.last.boss,true);}
+  lib.update(30);assert.equal(lib.stage,'prep');assert.equal(G.World.arena,null);
+  lib.update(15);assert.ok(alerts.some(m=>m.includes('15 giây')));
+  lib.update(15);assert.equal(lib.stage,'countdown');lib.update(3);assert.equal(lib.stage,'fight');
+ }
+ assert.equal(added.filter(e=>e._pkmsvvChampionPrepBoss).length,2);
 });
 
 

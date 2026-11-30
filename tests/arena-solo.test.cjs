@@ -45,7 +45,7 @@ test('Solo Arena chooses exactly one of six Ready Team slots, not unready owned 
  assert.equal(lib.start(()=>0),true);
  assert.equal(lib.chosenInstance,'ready-6-normal','unready partner must not be auto-injected');
  assert.equal(lib.chosen,6);
- lib.update(570);lib.update(20);
+ lib.update(270);lib.update(20);
  const cards=dom.get('pkmsvv-arena-solo-picks').children;
  assert.equal(cards.length,3,'only Ready slots in the actual 10-second picker');
  assert.deepEqual(cards.map(x=>x.dataset.readyId),save.qaReady.map(x=>x.id));
@@ -65,18 +65,18 @@ test('Solo Arena cannot start without a Ready Team; random owned Pokémon never 
  assert.equal(h.lib.active,false);
  assert.ok(h.msgs.some(s=>/PokéBox/.test(s)));
 });
-test('Arena Solo has random 10–15 min prep and warns 30s before duel',()=>{
+test('Arena Solo has fixed five-minute prep and warns 30s before duel',()=>{
  const h=setup(),{lib}=h;
- assert.equal(lib.PREP_MIN,600);assert.equal(lib.PREP_MAX,900);
+ assert.equal(lib.PREP_MIN,300);assert.equal(lib.PREP_MAX,300);
  assert.equal(lib.WARN,30);assert.equal(lib.SELECT,10);
- assert.equal(lib.start(()=>0),true);assert.equal(lib.prepTotal,600);
+ assert.equal(lib.start(()=>0),true);assert.equal(lib.prepTotal,300);
  assert.notEqual(lib.chosen,lib.rival);
- lib.update(570);assert.equal(lib.stage,'warn');
+ lib.update(270);assert.equal(lib.stage,'warn');
  lib.update(20);assert.equal(lib.stage,'select');
 });
 test('Solo has a real timed selection/VS transition and 320 HP duel normalization',()=>{
  const h=setup(),{lib,G}=h;
- lib.start(()=>0);lib.update(570);lib.update(20);lib.update(10);
+ lib.start(()=>0);lib.update(270);lib.update(20);lib.update(10);
  assert.equal(lib.stage,'intro');lib.update(3);
  assert.equal(lib.stage,'fight');
  assert.equal(h.player.maxHp,320);assert.equal(G.EnemyMgr.last.maxHp,288);assert.equal(lib.aiFactor,.9);
@@ -85,7 +85,7 @@ test('Solo has a real timed selection/VS transition and 320 HP duel normalizatio
 });
 test('Actual enemy kill decides Solo win; a lobby exit cannot grant rewards',()=>{
  const h=setup(),{lib,G}=h;
- lib.start(()=>0);lib.update(570);lib.update(20);lib.update(10);lib.update(3);
+ lib.start(()=>0);lib.update(270);lib.update(20);lib.update(10);lib.update(3);
  assert.equal(lib.active,true);
  G.EnemyMgr.last.dead=true;lib.update(.1);
  assert.equal(lib.active,false);assert.equal(G.Flow.returned,1);
@@ -99,7 +99,7 @@ test('LAN Co-op is never treated as PvP and Chapter 6 is a strict Solo gate',()=
 });
 test('Ring shrinks after 150 seconds and no Pokémon duplication is allowed',()=>{
  const h=setup(),{lib,G}=h;
- lib.start(()=>0);lib.update(570);lib.update(20);lib.update(10);lib.update(3);
+ lib.start(()=>0);lib.update(270);lib.update(20);lib.update(10);lib.update(3);
  lib.update(181);assert.equal(G.World.arena.r,18);
  assert.notEqual(lib.chosen,lib.rival);
 });
@@ -108,14 +108,14 @@ test('Solo freezes enemies during Pokémon pick so a 10-second modal cannot kill
  const h=setup(),{G,lib}=h;
  let count=0;const old=G.EnemyMgr.clear;
  G.EnemyMgr.clear=function(){count++;return old.call(this)};
- lib.start(()=>0);lib.update(570);lib.update(20);
+ lib.start(()=>0);lib.update(270);lib.update(20);
  assert.equal(lib.stage,'select');assert.equal(count,1);
  assert.ok(h.player.invuln>=12);
 });
 
 test('Solo center 3-2-1 really blocks rival spawn until the countdown ends',()=>{
  const {G,lib,dom}=setup();
- lib.start(()=>0);lib.update(570);lib.update(20);lib.update(10);
+ lib.start(()=>0);lib.update(270);lib.update(20);lib.update(10);
  assert.equal(lib.stage,'intro');
  assert.equal(dom.get('pkmsvv-arena-solo-countdown').textContent,'3');
  assert.equal(G.EnemyMgr.last,undefined);
@@ -156,9 +156,20 @@ test('isolated Solo adaptive duel keeps trained build and gives the real enemy m
  vm.runInNewContext(read('src/pkmsvv-combat-tactics-qa.js'),{G});
  lib.start(()=>0);
  Object.assign(player,{maxHp:500,hp:450,baseAtk:1.7,atkMul:3,baseSpd:145,spdMul:1.2,cdMul:.5,moves:Array.from({length:8},(_,i)=>({id:'skill'+i,kind:'beam',lvl:5,dmg:45,cd:2}))});
- lib.update(570);lib.update(20);lib.update(10);lib.update(3);
+ lib.update(270);lib.update(20);lib.update(10);lib.update(3);
  const e=G.EnemyMgr.last;
  assert.equal(player.maxHp,500);assert.equal(player.atkMul,3);assert.equal(player.cdMul,.5);
  assert.equal(e.pkmsvvArenaBuild.attacks,8);assert.ok(e.maxHp>player.maxHp*2);assert.equal(e.pkmsvvArenaBuild.style,'press');
  assert.ok(e.dmg>11);assert.equal(e.pkmsvvArenaBuild.dmg,e.dmg);
+});
+
+test('Solo has one minute-four mini-boss and retains evolution of the same trained Ready slot',()=>{
+ const {G,lib,player}=setup();G.Enemies={BOSSES:[{dex:25,hp:300}],bossScale:()=>({hp:1,spd:1,dmg:1})};
+ const actors=[],add=G.EnemyMgr.add;G.EnemyMgr.add=function(e){actors.push(e);return add.call(this,e);};
+ lib.start(()=>0);lib.update(239);assert.equal(actors.length,0);
+ lib.update(1);assert.equal(actors.length,1);assert.equal(actors[0]._pkmsvvSoloPrepBoss,true);
+ lib.update(30);assert.equal(actors.length,1);assert.equal(lib.stage,'warn');
+ player.dex=26;player.mon={dex:26};player.pkmEvoHistory=[{from:25,to:26}];
+ lib.update(20);lib.update(10);assert.equal(lib.stage,'intro');assert.equal(player.dex,26);
+ lib.update(3);assert.equal(lib.stage,'fight');assert.equal(actors.length,2);
 });

@@ -5,14 +5,14 @@
  * do NOT mislabel an Enemy AI as a connected human.
  */
 G.PKMSVVArenaSolo=(()=>{
- const PREP_MIN=600,PREP_MAX=900,WARN=30,SELECT=10,INTRO=3,DUEL_LIMIT=240,SHRINK_FROM=150;
+ const PREP_MIN=300,PREP_MAX=300,MINIBOSS_AT=240,WARN=30,SELECT=10,INTRO=3,DUEL_LIMIT=240,SHRINK_FROM=150;
  const $=id=>document.getElementById(id);
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  const pool=[6,25,94,149,212,260,282,445,448,475,530,658,768,778,870,998];
  // Use built-in neutral biomes; no unlicensed third-party map assets.
  const DUEL_TYPES=['normal','fighting','psychic','steel','rock','ghost'];
  const FARM_SPAWN_MULT=2,FARM_XP_MULT=2;
- let startingOwnRun=false,fightCue=0;
+ let startingOwnRun=false,fightCue=0,prepBossSpawned=false,trainedInstance=null;
  let active=false,stage='idle',prepTotal=0,elapsed=0,opponent=null,target=null,selected=null,selectedInstanceId=null,selectedShiny=false,enemyDex=null,lastSecond=-1,shrunk=0,duelType='normal',aiFactor=1;
  const canEnter=()=>!!(G.PKMSVVStory?.arenaUnlocked?.()&&!G.Coop?.active);
  function owned(){
@@ -70,8 +70,8 @@ G.PKMSVVArenaSolo=(()=>{
   $('pkmsvv-arena-solo-invite').hidden=false;
   $('pkmsvv-arena-solo-confirm').hidden=true;
   $('pkmsvv-arena-solo-info').textContent=tr(
-   G.PKMSVVCombatTacticsQA?.arenaStats?'Random AI cân theo chỉ số và bộ kỹ năng sau farm. Chuẩn bị 10–15 phút, cảnh báo 30 giây, chọn Pokémon 10 giây.':'Chọn Random AI (90–120% chỉ số của bạn) hoặc Mời người chơi qua Wi-Fi. AI: chuẩn bị 10–15 phút, cảnh báo 30 giây, chọn Pokémon 10 giây.',
-   G.PKMSVVCombatTacticsQA?.arenaStats?'Random AI matches your trained stats and moves after farming. Prepare 10–15 min; 30s warning, 10s pick.':'Choose Random AI (90–120% of your stats) or Invite a real player via Wi-Fi. AI: 10–15-minute preparation, 30-second warning and 10-second Pokémon pick.');
+   G.PKMSVVCombatTacticsQA?.arenaStats?'Random AI cân theo chỉ số và bộ kỹ năng sau farm. Chuẩn bị 5 phút, miniboss ở phút 4, cảnh báo 30 giây, chọn Pokémon 10 giây.':'Chọn Random AI (90–120% chỉ số của bạn) hoặc Mời người chơi qua Wi-Fi. AI: chuẩn bị 5 phút, miniboss ở phút 4, cảnh báo 30 giây, chọn Pokémon 10 giây.',
+   G.PKMSVVCombatTacticsQA?.arenaStats?'Random AI matches your trained stats and moves after farming. Prepare 5 min; mini-boss at minute 4; 30s warning, 10s pick.':'Choose Random AI (90–120% of your stats) or Invite a real player via Wi-Fi. AI: 5-minute preparation, mini-boss at minute 4, 30-second warning and 10-second Pokémon pick.');
   $('pkmsvv-arena-solo-picks').replaceChildren();
   $('pkmsvv-arena-solo-vs').textContent=tr('Đối thủ AI sẽ được bốc ngẫu nhiên.','AI opponent is chosen at random.');
   return true;
@@ -85,7 +85,7 @@ G.PKMSVVArenaSolo=(()=>{
  function hideCountView(){const el=$('pkmsvv-arena-solo-countdown');if(el)el.hidden=true;}
  function reset(){
   active=false;stage='idle';target=null;opponent=null;lastSecond=-1;fightCue=0;
-  selectedInstanceId=null;selectedShiny=false;
+  selectedInstanceId=null;selectedShiny=false;prepBossSpawned=false;trainedInstance=null;
   hideCountView();
   G.World?.setArena?.(null);
   const hud=$('pkmsvv-arena-solo-hud');if(hud)hud.hidden=true;
@@ -119,13 +119,14 @@ G.PKMSVVArenaSolo=(()=>{
   enemyDex=chooseEnemy(pool,random);
   prepTotal=Math.round(PREP_MIN+Math.max(0,Math.min(1,random()))*(PREP_MAX-PREP_MIN));
   aiFactor=.9+Math.max(0,Math.min(1,Number(random())||0))*.3;
-  elapsed=0;lastSecond=-1;active=true;stage='prep';target=null;
+  elapsed=0;lastSecond=-1;active=true;stage='prep';target=null;prepBossSpawned=false;trainedInstance=null;
   startingOwnRun=true;
   try{G.Game.startRun(null);}finally{startingOwnRun=false;}
   // Arena must inherit the account's permanent 3–8 Skill Awakening capacity.
   // Native room setup and evolution must never reset a fully awakened Pokémon
   // to the default three slots. Do not create free moves or change old saves.
   const fighter=G.Game?.player,skillSave=G.DB?.save;
+  if(fighter&&Number(fighter.dex)===selected&&!!fighter.shiny===selectedShiny)trainedInstance=selectedInstanceId;
   const unlocked=Number(G.PKMSVVSkillTrack?.progress?.(skillSave,fighter?.kills)?.count);
   if(fighter&&Number.isFinite(unlocked)&&unlocked>=3&&unlocked<=8)
    fighter.maxMoves=Math.max(Number(fighter.maxMoves)||3,unlocked);
@@ -133,6 +134,18 @@ G.PKMSVVArenaSolo=(()=>{
   frame().hidden=true;hud();
   G.UI?.toast?.(tr('Solo 1v1: quái ×2 và EXP ×2 khi farm trước trận!',
    'Solo 1v1: 2x monsters and 2x EXP during preparation!'),3800);
+  return true;
+ }
+ function spawnPrepBoss(){
+  if(prepBossSpawned||!active||!['prep','warn'].includes(stage))return false;
+  const p=G.Game?.player,def=G.Enemies?.BOSSES?.[0];
+  if(!p||!def||!G.Enemy||!G.EnemyMgr?.add)return false;
+  const spot=[[180,-80],[-180,-80],[0,200],[0,-200],[140,140],[-140,140]].find(([dx,dy])=>!G.World?.isFree||G.World.isFree(p.x+dx,p.y+dy,25,true));
+  if(!spot)return false;
+  const boss=new G.Enemy(def,p.x+spot[0],p.y+spot[1],G.Enemies.bossScale?.(elapsed)||{hp:1,spd:1,dmg:1},true);
+  boss._pkmsvvSoloPrepBoss=true;boss.hp=boss.maxHp=Math.max(450,Number(boss.maxHp)||0);
+  G.EnemyMgr.add(boss);prepBossSpawned=true;
+  G.Spawner?.say?.(tr('Miniboss tiến hóa đã xuất hiện!','Evolution mini-boss appeared!'),3);
   return true;
  }
  function selection(){
@@ -179,8 +192,12 @@ G.PKMSVVArenaSolo=(()=>{
   }
  }
  function normalize(p){
-  const dex=selected,mon=G.DEX_BY?.[dex],oldMon=p.mon,oldDex=p.dex;
-  if(mon&&(p.dex!==dex||p.shiny!==selectedShiny)){
+  // The same trained individual keeps its real in-run evolution.
+  let evolved=selected;
+  if(trainedInstance===selectedInstanceId)for(const route of p.pkmEvoHistory||[])if(route.from===evolved)evolved=route.to;
+  const keepEvolution=trainedInstance===selectedInstanceId&&evolved!==selected&&evolved===p.dex;
+  const dex=keepEvolution?p.dex:selected,mon=G.DEX_BY?.[dex],oldMon=p.mon,oldDex=p.dex;
+  if(!keepEvolution&&mon&&(p.dex!==dex||p.shiny!==selectedShiny)){
    p.dex=dex;p.mon=mon;p.shiny=selectedShiny;
    const scale=G.Sprites?.playerScale?.(dex)||1;
    if(G.Sprites?.Animator){p.scale=scale;p.anim=new G.Sprites.Animator(dex,scale,p.shiny);}
@@ -273,6 +290,7 @@ G.PKMSVVArenaSolo=(()=>{
      Math.max(0,Math.ceil(INTRO-elapsed))+'s';
    }else if(stage==='fight')h.textContent='⚔ SOLO VS AI · '+Math.max(0,Math.ceil(DUEL_LIMIT-elapsed))+'s';
   }
+  if((stage==='prep'||stage==='warn')&&elapsed>=MINIBOSS_AT&&!prepBossSpawned)spawnPrepBoss();
   if(stage==='prep'){if(elapsed>=prepTotal-WARN)stage='warn';return;}
   if(stage==='warn'){
    // Warning lasts until the last 10s; keep farming real monsters.
@@ -339,7 +357,7 @@ G.PKMSVVArenaSolo=(()=>{
  guardSession(G.Flow,'goMenu',function(previous,args){
   if(active)reset();return previous.apply(this,args);
  });
- return {PREP_MIN,PREP_MAX,WARN,SELECT,INTRO,DUEL_LIMIT,SHRINK_FROM,
+ return {PREP_MIN,PREP_MAX,MINIBOSS_AT,WARN,SELECT,INTRO,DUEL_LIMIT,SHRINK_FROM,
   open,start,abort,finish,owned,preferredReady,selectReady,chooseEnemy,selection,beginDuel,balanceAi,update,
   get active(){return active},get stage(){return stage},get prepTotal(){return prepTotal},
   get chosen(){return selected},get chosenInstance(){return selectedInstanceId},get chosenShiny(){return selectedShiny},get rival(){return enemyDex},get aiFactor(){return aiFactor}};

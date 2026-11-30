@@ -46,11 +46,16 @@ G.PKMSVV3DSStage5Combat=(()=>{
    }
  }
  const movementEnemy=e=>!!e&&!e.dead&&!e.arceus&&!e.remote&&!e.friendly&&!e.pkmsvvFriendly&&!e.isSupport&&Number.isFinite(e.x)&&Number.isFinite(e.y);
+ function movementCandidates(p,range){
+  const raw=G.EnemyMgr?.all?.();
+  const list=Array.isArray(raw)?raw:(raw instanceof Map||raw instanceof Set)?Array.from(raw.values()):enemies(p.x,p.y,range);
+  return list.filter(e=>movementEnemy(e)&&Math.hypot(e.x-p.x,e.y-p.y)<=range);
+ }
  function movementTarget(p,m){
   if(!p||p.dead||!m||!['blitz','leap'].includes(m.kind))return null;
   if(m.only?.length&&!m.only.includes(Number(p.mon?.dex)))return null;
   const range=reach(m);
-  const arr=enemies(p.x,p.y,range).filter(e=>movementEnemy(e)&&Math.hypot(e.x-p.x,e.y-p.y)<=range);
+  const arr=movementCandidates(p,range);
   arr.sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-((b.x-p.x)**2+(b.y-p.y)**2));
   return arr[0]||null;
  }
@@ -134,8 +139,8 @@ G.PKMSVV3DSStage5Combat=(()=>{
    f.next=Math.max(.01,f.next+.08);
    if(f.ghost)return true; // Native ghost field does not teleport or damage.
    let tg=null,closest=Infinity;
-   for(const e of enemies(p.x,p.y,reach(m))){
-     if(!movementEnemy(e)||f.done.has(e))continue;
+   for(const e of movementCandidates(p,reach(m))){
+     if(f.done.has(e))continue;
      const d=(e.x-p.x)**2+(e.y-p.y)**2;
      if(d<closest){closest=d;tg=e;}
    }

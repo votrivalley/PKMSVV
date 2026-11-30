@@ -1,7 +1,7 @@
 'use strict';
 /* Crown Arena — real SOLO boss combat with a 16-entrant knockout bracket.
  * The other seven matches in round 1 are simulated, never paid as human wins.
- * Opening round: 4m with 90s/180s bosses; next rounds: 90s total.
+ * Opening round: 5m, mini-boss at 4m; next rounds 2m, final mini-boss at 1m.
  * No LAN >10, no fake Mega sprite, no invented Champion victory.
  */
 G.PKMSVVChampionArena=(()=>{
@@ -33,8 +33,8 @@ G.PKMSVVChampionArena=(()=>{
   const dex=G.DEX_BY?.[sub[0]]?sub[0]:v[1];
   return {dex,name:dex===sub[0]?sub[1]:v[2],spriteId:null,temporary:dex!==v[1]};
  }
- const PREP_SECONDS=90,FIRST_PREP_SECONDS=240,FIGHT_SECONDS=120;
- const FIRST_FARM_BOSS_TIMES=[90,180];
+ const PREP_SECONDS=120,FIRST_PREP_SECONDS=300,FIGHT_SECONDS=120;
+ const FIRST_FARM_BOSS_TIMES=[240],FINAL_FARM_BOSS_TIMES=[60];
  const CHAMPION_PHASE_SECONDS=180;
  const FIRST_PREVIEW_SECONDS=60,NEXT_PREVIEW_SECONDS=30,WARN_SECONDS=15;
  const clock=secs=>{const n=Math.max(0,Math.ceil(secs));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};
@@ -214,6 +214,7 @@ G.PKMSVVChampionArena=(()=>{
  const playerOpponent=()=>{const at=bracket.findIndex(p=>p.id==='you');
   return at<0?null:bracket[at%2===0?at+1:at-1];};
  const prepSeconds=()=>round===0?FIRST_PREP_SECONDS:PREP_SECONDS;
+ const farmBossTimes=()=>round===0?FIRST_FARM_BOSS_TIMES:round===3?FINAL_FARM_BOSS_TIMES:[];
  const previewSeconds=()=>round===0?FIRST_PREVIEW_SECONDS:NEXT_PREVIEW_SECONDS;
  function nextOpponent(){
   const c=REGIONS[region];
@@ -328,10 +329,10 @@ G.PKMSVVChampionArena=(()=>{
  function updatePanel(){
   const o=panel(),led=G.DB?.save?.arenas?.pkmChampion||{trophies:{},seals:{}};
   $('pkmsvv-champion-info').textContent=mode==='story'?tr(
-   'Hành Trình Vương Miện: vòng đầu 4 phút; các vòng sau 90 giây. Cả 10 Champion chuyển pha Mega ở 50% HP: hồi đầy HP ×2, sát thương ×2, đánh nhanh hơn. Nếu thiếu sprite Mega sẽ có hào quang pha 2.',
-   'Crown Journey: 4-minute opener, then 90-second preparations. All 10 Champions switch to a Mega phase at 50% HP: full doubled HP and double damage. Missing Mega art uses a Phase-2 aura.'):
-   tr('Giải Champion hậu truyện: 15 AI tinh nhuệ, sức mạnh cân bằng theo Pokémon người chơi. Tranh Top 1!',
-   'Post-game Champion League: 15 elite rivals matched to your Pokémon. Compete for Top 1!');
+   'Hành Trình Vương Miện: vòng đầu 5 phút; các vòng sau 2 phút. Miniboss ở phút 4 và 1 phút trước Chung kết. Cả 10 Champion chuyển pha Mega ở 50% HP: hồi đầy HP ×2, sát thương ×2, đánh nhanh hơn. Nếu thiếu sprite Mega sẽ có hào quang pha 2.',
+   'Crown Journey: 5-minute opener, then 2-minute preparations. Mini-boss at minute 4 and one minute before the final. All 10 Champions switch to a Mega phase at 50% HP: full doubled HP and double damage. Missing Mega art uses a Phase-2 aura.'):
+   tr('Giải Champion hậu truyện: 15 AI tinh nhuệ. Vòng đầu 5 phút, các vòng sau 2 phút; miniboss phút 4 và trước Chung kết 1 phút. Tranh Top 1!',
+   'Post-game Champion League: 15 elite rivals. 5-minute opener, then 2-minute preparations; mini-boss at minute 4 and one minute before the final. Compete for Top 1!');
   const leagueTab=$('pkmsvv-arena-mode-league');leagueTab.disabled=!storyCompleted();
   leagueTab.classList?.toggle?.('gold',mode==='league');
   $('pkmsvv-arena-mode-champion').classList?.toggle?.('gold',mode==='story');
@@ -927,8 +928,9 @@ G.PKMSVVChampionArena=(()=>{
   const ready=$('pkmsvv-arena-ready-float');if(ready){ready.hidden=true;ready.disabled=true;}
   const preview=$('pkmsvv-champion-preview');if(preview)preview.hidden=true;
   const message=round===0?
-   tr('4 phút chuẩn bị, boss phút 1:30 và 3:00; xem đối thủ phút cuối.','4-minute prep, bosses at 1:30 and 3:00; preview final minute.'):
-   tr('1 phút 30 giây chuẩn bị, xem đối thủ trong 30 giây cuối.','90-second prep, preview in final 30 seconds.');
+   tr('5 phút chuẩn bị, miniboss tiến hóa ở phút 4; xem đối thủ phút cuối.','5-minute prep, evolution mini-boss at minute 4; preview final minute.'):
+   round===3?tr('2 phút chuẩn bị · miniboss tiến hóa trước Chung kết 1 phút.','2-minute prep · evolution mini-boss one minute before the final.'):
+   tr('2 phút chuẩn bị, xem đối thủ trong 30 giây cuối.','2-minute prep, preview in final 30 seconds.');
   G.UI?.toast?.(message+tr(' Quái ×2 · EXP ×2.',' 2x mobs · 2x EXP.'),2800);
  }
  function revealUpcoming(){
@@ -946,12 +948,12 @@ G.PKMSVVChampionArena=(()=>{
   box.append(name);box.hidden=false;
   G.UI?.toast?.(tr('Đối thủ xuất hiện: ','Opponent revealed: ')+opponent.name+' · '+clock(prepSeconds()-elapsed),3000);
  }
- // First preparation includes two actual bosses. All later preparations are 90s.
+ // Real boss kills grant ordinary evolution shards, never a free reward.
  function spawnPrepBoss(){
-  if(!active||stage!=='prep'||round!==0)return false;
+  if(!active||stage!=='prep'||![0,3].includes(round))return false;
   const pl=G.Game?.player,defs=G.Enemies?.BOSSES;
   if(!pl||!Array.isArray(defs)||!defs.length||!G.Enemy||!G.EnemyMgr?.add)return false;
-  const wave=prepBossStage,source=defs[Math.min(wave-1,defs.length-1)];
+  const wave=round===3?2:1,source=defs[Math.min(wave-1,defs.length-1)];
   if(!source)return false;
   const pool=farmSpecies(),dex=pool.length?pool[(region+wave*3)%pool.length]:Number(source.dex);
   const def=Number.isInteger(dex)&&G.DEX_BY?.[dex]?
@@ -964,7 +966,7 @@ G.PKMSVVChampionArena=(()=>{
   if(Number.isFinite(boss.dmg))boss.dmg*=balance.dmg;
   if(Number.isFinite(boss.spd))boss.spd*=balance.spd;
   G.EnemyMgr.add(boss);
-  G.Spawner?.say?.('🏆 '+tr('BOSS CHUẨN BỊ','PREP BOSS')+' '+wave+'/2',3);
+  G.Spawner?.say?.('🏆 '+tr('MINIBOSS TIẾN HÓA','EVOLUTION MINI-BOSS')+' '+wave+'/2',3);
   return true;
  }
  function settle(rank,cup=false){
@@ -1123,8 +1125,10 @@ G.PKMSVVChampionArena=(()=>{
    return;
   }
   if(stage==='prep'){
-   while(round===0&&prepBossStage<FIRST_FARM_BOSS_TIMES.length&&elapsed>=FIRST_FARM_BOSS_TIMES[prepBossStage]){
-    prepBossStage++;spawnPrepBoss();
+   const milestones=farmBossTimes();
+   while(prepBossStage<milestones.length&&elapsed>=milestones[prepBossStage]){
+    if(!spawnPrepBoss())break;
+    prepBossStage++;
    }
    const remaining=prepSeconds()-elapsed;
    if(!previewSeen&&remaining<=previewSeconds())revealUpcoming();

@@ -125,7 +125,7 @@ jobs:
         id: boot
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 60s node tests/big-update-boot-browser.cjs
-      - name: Native support inventory and Jirachi timed buffs
+      - name: Native collection and hatch of all seven new supports, Jirachi timed buffs
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 90s node tests/support-expansion-browser.cjs
       - name: Native Shop and Mega purchase failure, stale tab and reload
@@ -161,7 +161,7 @@ jobs:
       - name: Native bot evasion, real rescue, status display and eight-move horde sample
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 120s node tests/combat-tactics-browser.cjs
-      - name: Native Arena F/X and remapped input, targetless Extreme Speed evasion
+      - name: Native Arena F/X remapped input, targetless evasion and targeted Blitz damage
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 100s node tests/active-skill-input-browser.cjs
       - name: Native offline Arena rival projectile footwork and stun
@@ -170,7 +170,7 @@ jobs:
       - name: Native Arena five-build stationary and tactical combat matrix
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 420s node tests/combat-tactics-arena-balance-browser.cjs
-      - name: Native Champion four-round balance and scripted Mega barrier
+      - name: Native Champion four-round balance with new prep timing and scripted Mega barrier
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 420s node tests/combat-tactics-champion-balance-browser.cjs
       - name: Native Galar 15m and Eternamax 30m real two-phase combat

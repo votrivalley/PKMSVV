@@ -64,10 +64,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{
    window.__dashReady();const p=G.Game.player;
    const e=G.EnemyMgr.add(new G.Enemy({dex:19,hp:50000,spd:0,dmg:1,xp:0,behavior:'chase'},p.x+60,p.y,{hp:1,spd:1,dmg:1},false));
-   if(!e)throw Error('Native enemy unavailable');e.spd=0;window.__dashVictim=e;window.__dashVictimHp=e.hp;
+   if(!e)throw Error('Native enemy unavailable');e.spd=0;G.EnemyMgr.rebuildGrid?.();window.__dashVictim=e;window.__dashVictimHp=e.hp;
   });
+  await page.waitForFunction(()=>G.PKMSVV3DSStage5Combat.hasMovementTarget(G.Game.player,G.Game.player.moves[0]),null,{timeout:5000});
   await page.keyboard.press('j');
-  await page.waitForFunction(()=>window.__dashVictim.hp<window.__dashVictimHp,null,{timeout:5000});
+  await page.waitForFunction(()=>window.__dashVictim.hp<window.__dashVictimHp,null,{timeout:5000}).catch(async err=>{throw Error('Targeted Blitz diagnostic '+JSON.stringify(await page.evaluate(()=>({state:G.Game.state,skill:G.Game.player.moves[0].id,kind:G.Game.player.moves[0].kind,cd:G.Game.player.moves[0].t,player:[G.Game.player.x,G.Game.player.y],victim:[window.__dashVictim.x,window.__dashVictim.y,window.__dashVictim.hp,window.__dashVictim.dead],native:G.PKMSVV3DSMoveFamilies.isNativeMove('extreme-speed'),target:G.PKMSVV3DSStage5Combat.hasMovementTarget(G.Game.player,G.Game.player.moves[0])})))+' page errors '+JSON.stringify(errors)+' '+err.message);});
   assert.deepEqual(errors,[]);console.log('ARENA_ACTIVE_SKILL_F_X_PASS='+JSON.stringify({keyboard,controller:true,remappedKeyboard:true,targetedBlitz:true,stage:await page.evaluate(()=>G.PKMSVVArenaSolo.stage)}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

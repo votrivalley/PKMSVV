@@ -7,6 +7,11 @@ G.EggRush=(()=>{
  const eggShinyChance=dex=>([151,132,385].includes(dex))?.10:.03;
  const ordinary=()=>G.PKMSVVEggs?.ordinarySpecies?.()||EGG_SPECIES;
  const wishReady=()=>G.PKMSVVEggs?.supportReady?.(385)===true;
+ function liveSupportSpecies(roll){
+  const rare=wishReady()?.04:0;
+  if(roll<rare)return 385;
+  const pool=ordinary();return pool[Math.min(pool.length-1,Math.max(0,Math.floor((roll-rare)/(1-rare)*pool.length)))];
+ }
  function sealedSpecies(roll){
   if(roll<.04)return 151;if(roll<.12)return 132;
   const start=wishReady()?.16:.12;if(roll<start)return 385;
@@ -33,7 +38,7 @@ G.EggRush=(()=>{
   if(active||supportMode){
    // Egg Rush contains only sealed eggs until the finale: don't preload
    // eight unrelated support animation sets during competitive gameplay.
-   G.Sprites?.preload?.(active?roster.map(x=>x.dex):[...ordinary(),...roster.map(x=>x.dex)],7500);
+   G.Sprites?.preload?.(active?roster.map(x=>x.dex):[...ordinary(),...(wishReady()?[385]:[]),...roster.map(x=>x.dex)],7500);
    roster.forEach(m=>{transition[m.uid]={anim:new G.Sprites.Animator(m.dex,.32,false),rank:roster.findIndex(x=>x.uid===m.uid)};});
   }
  }
@@ -128,8 +133,7 @@ G.EggRush=(()=>{
   // Do NOT derive competitive odds from the publicly shared room seed;
   // other clients must not be able to predict a rare egg mid-match.
   const roll=active?Math.random():rand(n.id*413);
-  const pool=ordinary();
-  const dex=active?sealedSpecies(roll):pool[Math.floor(roll*pool.length)];
+  const dex=active?sealedSpecies(roll):liveSupportSpecies(roll);
   // Shiny is an independent Host-only roll: no friendship, affinity,
   // Shiny Charm, save progression or legacy egg species multipliers.
   if(active)secretEggs.set(n.id,{dex,shiny:Math.random()<eggShinyChance(dex)});
