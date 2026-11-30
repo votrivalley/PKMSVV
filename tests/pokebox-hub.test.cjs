@@ -604,7 +604,7 @@ test('Blank TM erases only selected individual, consumes one item, clears matchi
 });
 
 test('PokéBox exposes a single prominent Special Power action for the focused Pokémon, outside Details',()=>{
- const ui=read('src/pkmsvv-box-hub-ui.js');
+ const ui=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-box-hub-ui.js'),'utf8');
  assert.match(ui,/powerButton\.dataset\.boxPower=String\(it\.dex\)/);
  assert.match(ui,/powers\.open\(\{dex:it\.dex,shiny:it\.shiny,fromBox:true,onChange:refreshPower\}\)/);
  assert.match(ui,/focusedItem\(\)\?\.id!==it\.id/);
