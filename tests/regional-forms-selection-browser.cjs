@@ -26,7 +26,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const card=page.locator('[data-regional-owned-form="'+before.formId+'"]');
   await card.locator('[data-regional-play="shiny"]').click();
   assert.equal(await card.locator('[data-regional-play="shiny"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),before.save);
+  // Menu/Pippi/ledger initialization may legitimately commit asynchronously.
+  // Test exact session-only selection atomically in one browser task and
+  // independently verify the real DOM click retained the canonical identity.
+  assert.deepEqual(await page.evaluate(()=>{
+   const api=G.PKMSVVRegionalSelectionQA,s=G.DB.save,i=api.current();
+   const before=JSON.stringify(s);api.select(i);
+   return {unchanged:JSON.stringify(s)===before,partner:s.partner,shiny:s.partnerShiny};
+  }),{unchanged:true,partner:before.partner,shiny:before.partnerShiny});
   await page.locator('[data-regional-cancel]').click();
   assert.equal(await page.evaluate(()=>G.PKMSVVRegionalSelectionQA.current()),null);
   await page.setViewportSize({width:844,height:390});

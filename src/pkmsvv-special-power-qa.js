@@ -29,9 +29,14 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const a=G.PKMSVV_GMAX_ART?.[dex],id=Number(a?.spriteId);
   if(a?.verified!==true||a.dex!==dex||!Number.isInteger(id)||id<=1025||
     (G.PKMSVV_MEGA_CATALOG||[]).some(f=>f.spriteId===id))return null;
-  const anim=G.SPRITE_META?.[id]?.a;
-  if(!anim||!['Idle','Walk','Attack','Hurt'].every(k=>!!anim[k])||
-    (shiny&&G.Sprites?.hasShiny?.(id)!==true)||typeof G.Sprites?.Animator!=='function')return null;
+  const m=G.SPRITE_META?.[id],anim=m?.a;
+  // Missing distinct Hurt is legitimate only in the explicitly isolated
+  // Web-art fixture, where the importer records every real action and alias.
+  // The ordinary verified-art gate remains unchanged.
+  const trial=a.qaOnly===true&&G.PKMSVV_WEB_GMAX_QA?.enabled===true&&
+    G.PKMSVV_WEB_GMAX_QA.forms?.some(f=>f.dex===dex&&f.spriteId===id&&f.trialReady===true);
+  if(!anim||!(trial?['Idle','Walk','Attack']:['Idle','Walk','Attack','Hurt']).every(k=>!!anim[k])||
+    (a.qaOnly===true&&!trial)||(shiny&&G.Sprites?.hasShiny?.(id)!==true)||typeof G.Sprites?.Animator!=='function')return null;
   return {id,def:GMAX[dex]};
  }
  const isGmaxReady=dex=>!!gmaxArt(dex);

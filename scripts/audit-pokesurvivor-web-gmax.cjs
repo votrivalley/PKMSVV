@@ -1,7 +1,9 @@
 'use strict';
 // Read-only audit of public release metadata. No account, source execution,
 // protected endpoint, game bundle import or third-party asset redistribution.
-const fs=require('node:fs'),crypto=require('node:crypto');
+const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
+const CACHE=path.resolve('vendor/gmax-web-qa-cache');
+const PIN='547e78fdb5db2299a4a82253351f40f5cf7cbc121f50e699ade368a845e7b384';
 const {inspectAst,pngSize,assetTasks,ACTIONS,publicPaths}=require('./inspect-web-gmax-ast.cjs');
 const ORIGIN='https://pokesurvivor.com';
 const MAX=25*1024*1024;
@@ -49,7 +51,12 @@ async function verifyAssets(tasks){
    const chunks=[];let size=0;
    for await(const chunk of res.body){size+=chunk.length;if(size>8*1024*1024)throw Error('PNG too large');chunks.push(Buffer.from(chunk));}
    const b=Buffer.concat(chunks),p=pngSize(b);
-   return {...row,...p,bytes:size,sha256:sha256(b),rows:g.r,frames:g.n,ok:!!p&&p.width===g.w*g.n&&p.height===g.h*g.r};
+   const ok=!!p&&p.width===g.w*g.n&&p.height===g.h*g.r;
+   if(ok&&process.env.PKMSVV_WEB_GMAX_QA==='1'){
+    const dest=path.join(CACHE,String(t.spriteId),t.shiny?'s':'',t.action+'.png');
+    fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,b,{flag:'wx'});
+   }
+   return {...row,...p,bytes:size,sha256:sha256(b),rows:g.r,frames:g.n,expectedWidth:g.w*g.n,expectedHeight:g.h*g.r,ok};
   }catch(e){return {...row,ok:false,error:String(e)};}
  }
  // First verify Idle for every exact variant. If none match, do not
@@ -76,6 +83,11 @@ async function main(){
   // Acorn parses static data only. No eval, VM execution or browser session.
   const acorn=require('acorn');
   const ast=acorn.parse(b.body,{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
+  if(process.env.PKMSVV_WEB_GMAX_QA==='1'){
+   if(b.sha256!==PIN||report.version?.data?.v!=='c85b135cc1')throw Error('Public Web QA pin changed: review new release before importing');
+   if(fs.existsSync(CACHE))throw Error('Use a clean ephemeral sprite cache');
+   fs.mkdirSync(CACHE,{recursive:true});
+  }
   report.structure=inspectAst(ast);
   // Public Pokédex HTML can corroborate actual filenames even when the
   // current client bundle obfuscates all string literals.
@@ -93,6 +105,15 @@ async function main(){
    const core=shiny=>['Idle','Walk','Attack','Hurt'].every(a=>checks.some(x=>x.shiny===shiny&&x.action===a&&x.ok));
    return {dex:m.dex,spriteId:m.spriteId,normal:count(false),shiny:count(true),normalCore:core(false),shinyCore:core(true),normalAll:count(false)===ACTIONS.length,shinyAll:count(true)===ACTIONS.length};
   });
+  report.actionDiagnostics=Object.fromEntries(ACTIONS.map(action=>{
+   const rows=report.assetChecks.filter(x=>x.action===action);
+   const reasons={};
+   for(const x of rows.filter(x=>!x.ok)){
+    const k=x.error||'dimension mismatch '+x.width+'x'+x.height+' vs '+x.expectedWidth+'x'+x.expectedHeight;
+    reasons[k]=(reasons[k]||0)+1;
+   }
+   return [action,{checked:rows.length,ok:rows.filter(x=>x.ok).length,rows:[...new Set(rows.filter(x=>x.ok).map(x=>x.rows))],failures:reasons}];
+  }));
   report.sourceReady=report.structure.uniqueFullMapping;
   report.structuralAssetsReady=report.coverage.length===32&&report.coverage.every(x=>x.normalCore);
   // Public availability is not permission, and PNG geometry is not a
@@ -109,7 +130,7 @@ async function main(){
   mapping:report.structure?.mapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),
   candidates:report.structure?.candidateMapping?.map(m=>({dex:m.dex,spriteId:m.spriteId,description:m.description})),
   coverageMode:report.coverageMode,coverage:report.coverage,
-  assetChecks:report.assetChecks?.length,sourceReady:report.sourceReady,structuralAssetsReady:report.structuralAssetsReady,assetReady:report.assetReady,error:report.error}));
+  assetChecks:report.assetChecks?.length,actionDiagnostics:report.actionDiagnostics,sourceReady:report.sourceReady,structuralAssetsReady:report.structuralAssetsReady,assetReady:report.assetReady,error:report.error}));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={bundleUrls,inspect};

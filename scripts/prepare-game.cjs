@@ -1127,6 +1127,18 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
  patch('js/game.js','    for (let i = 1; i < Math.min(2,perks.startMoves); i++) {',
   '    if(regionalTrial)pl.banned=new Set();\n    for (let i = 1; i < Math.min(2,perks.startMoves); i++) {');
 }
+// G-Max original Web art is strictly ephemeral and isolated. The importer
+// validates the pinned public version, exact owner/visual IDs, every hash,
+// decoded row and fallback before modifying the native sprite registry.
+if(process.env.PKMSVV_WEB_GMAX_QA==='1'){
+ if(process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_BETA_176_SKILLS_QA!=='1')
+  throw Error('G-Max Web art requires isolated Big Update QA');
+ execFileSync(process.execPath,[path.join(project,'scripts','import-web-gmax-qa.cjs')],{cwd:project,stdio:'inherit'});
+ patch('js/core/sprites.js',"    if (has(m, anim, shiny)) return anim;",
+  "    if (has(m, anim, shiny)) return anim;\n"+
+  "    const fallback=m.pkmsvvGmaxAliases?.[shiny?'shiny':'normal']?.[anim];\n"+
+  "    if(fallback&&has(m,fallback,shiny))return fallback;");
+}
 // Windows and Android remain strictly offline-first: do NOT inject the external
 // browser Online mode switch. The existing native save identity remains unchanged.
 // Invoke the installed minifier directly: npx.cmd + shell splits Windows paths

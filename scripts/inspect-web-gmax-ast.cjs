@@ -64,7 +64,7 @@ function spriteMeta(m){
  if(!m||!geometry(m.a?.Idle))return null;
  const a={},sa={};
  for(const k of ACTIONS){const g=geometry(m.a[k]),s=geometry(m.sa?.[k]);if(g)a[k]=g;if(s)sa[k]=s;}
- return {a,sh:m.sh===true||m.sh===1,sm:Array.isArray(m.sm)?m.sm.filter(x=>ACTIONS.includes(x)):[],sa};
+ return {a,sh:m.sh===true||m.sh===1,sm:Array.isArray(m.sm)?m.sm.filter(x=>ACTIONS.includes(x)):[],sa,s:numeric(m.s)?m.s:1,hv:m.hv===true||m.hv===1};
 }
 function inspectAst(ast){
  let meta=new Map(),metaTable=null;

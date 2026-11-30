@@ -1,0 +1,74 @@
+name: Original Web G-Max — isolated real sprite and native gameplay QA
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths:
+      - 'scripts/audit-pokesurvivor-web-gmax.cjs'
+      - 'scripts/inspect-web-gmax-ast.cjs'
+      - 'scripts/import-web-gmax-qa.cjs'
+      - 'scripts/prepare-game.cjs'
+      - 'src/pkmsvv-special-power-qa.js'
+      - 'tests/web-gmax-native*.cjs'
+      - '.github/workflows/gmax-web-native-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact pinned native Web base
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          for mirror in https://github.com/ovolee37/pokesurvivor-ayn-thor.git https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then break; fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+      - name: Install native build dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Exact import plan, fallback and pixel validation units
+        run: node --test tests/web-gmax-native.test.cjs tests/special-power-qa.test.cjs
+      - name: Fetch only matched original Web candidate sheets into ephemeral cache
+        run: node scripts/audit-pokesurvivor-web-gmax.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
+      - name: Fetch existing required Pippi resources
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Compile isolated native game with verified real Web G-Max art
+        run: npm run prepare:lan
+      - name: Real native animation renders and local transformation trials
+        run: timeout 240s node tests/web-gmax-native-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gmax-web-native-numeric-evidence
+          path: |
+            dist/gmax-web-native-qa/*.json
+            dist/pokesurvivor-web-gmax-audit/report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove all ephemeral source art, cache and compiled game
+        if: always()
+        run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor dist/lan dist/web
