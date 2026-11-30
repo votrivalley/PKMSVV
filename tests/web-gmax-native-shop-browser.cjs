@@ -67,27 +67,38 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>G.DB.save.arenaGacha.points),400);
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvPowerItems['gigantamax:25']),true);
   console.log('MAX_SOUP_PHASE=reload_purchase_pass');
-  await page.evaluate(()=>{console.log('MAX_SOUP_PHASE=menu_enter');G.MenuUI.open();console.log('MAX_SOUP_PHASE=menu_return');});
-  await page.evaluate(()=>{console.log('MAX_SOUP_PHASE=preview_enter');G.PKMSVVSpecialPowerQA.open({dex:25,fromBox:true});console.log('MAX_SOUP_PHASE=preview_return');});
-  try{
-   await page.locator('[data-gmax-preview="25"][data-ready="true"]').waitFor({timeout:12000});
-  }catch(e){
-   console.error('MAX_SOUP_PREVIEW_DIAGNOSTICS='+JSON.stringify(await page.evaluate(()=>{
-    const c=document.querySelector('[data-gmax-preview="25"]'),o=document.querySelector('#pkmsvv-special-power-overlay'),a=G.PKMSVVSpecialPowerQA.gmaxArt(25);
-    const rect=x=>x?{width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,display:getComputedStyle(x).display,visibility:getComputedStyle(x).visibility}:null;
-    return {art:a,canvas:c?.outerHTML,overlay:rect(o),preview:rect(c),status:document.querySelector('[data-gmax-status]')?.textContent,partner:G.DB.save.partner,normalSheet:a?{ready:G.Sprites.sheet(a.id,'Idle')?.ready,failed:G.Sprites.sheet(a.id,'Idle')?.failed}:null};
-   })));throw e;
-  }
-  assert.equal(await page.locator('[data-gmax-preview="25"]').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false;}),true,'No visible native pixels');
-  console.log('MAX_SOUP_PHASE=normal_preview_pass');
-  assert.match(await page.locator('[data-gmax-signature]').textContent(),/G-Max Volt Crash/);
-  await page.locator('[data-gmax-variant]').click();
-  await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"][data-ready="true"]')?.getAttribute('aria-label').includes('Shiny'),null,{timeout:12000});
-  assert.equal(await page.locator('[data-gmax-preview="25"]').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false;}),true,'No visible Shiny pixels');
-  console.log('MAX_SOUP_PHASE=shiny_preview_pass');
+  await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVWiki.open();});
+  const station=page.locator('[data-research-quick="mega"]');
+  assert.match(await station.textContent(),/Sức mạnh Đặc biệt|Special Powers/);
+  assert.match(await page.locator('[data-research-power-summary]').textContent(),/Mega Evolution.*Dynamax.*Gigantamax.*Z-Power.*Terastal/);
+  await page.locator('[data-research-knowledge]').click();
+  const resonance=page.locator('[data-pkmsvv-knowledge="resonance"]');
+  assert.match(await resonance.locator('button').textContent(),/Cộng hưởng kỹ năng|Skill Resonance/);
+  await resonance.locator('button').click();assert.equal(await resonance.locator('img,.pkmsvv-fusion-icon').count(),0);
+  assert.equal(await resonance.locator('.pkmsvv-fusion-recipe').count(),await page.evaluate(()=>G.PKMSVVFusionPilot.RECIPES.length));
+  console.log('MAX_SOUP_PHASE=research_knowledge_pass');
+  await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
+  assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
+  assert.equal(await page.locator('[data-power-shop]').isVisible(),true);console.log('MAX_SOUP_PHASE=research_station_pass');
+  const preview=page.locator('[data-gmax-preview="25"]');
+  const checkPixels=()=>preview.evaluate(frame=>{
+   const img=frame.querySelector('img');if(!img?.complete||!img.naturalWidth)return false;
+   const meta=G.Sprites.animMeta(150025,'Idle',img.src.includes('/s/'));
+   const c=document.createElement('canvas');c.width=meta.w;c.height=meta.h;
+   const ctx=c.getContext('2d');ctx.drawImage(img,0,0,meta.w,meta.h,0,0,meta.w,meta.h);
+   const d=ctx.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i])return true;return false;
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"]')?.dataset.ready==='true',null,{timeout:12000});
+  assert.match(await preview.locator('img').getAttribute('src'),/150025\/Idle\.png$/);assert.equal(await checkPixels(),true);
+  assert.match(await page.locator('[data-gmax-signature]').textContent(),/G-Max Volt Crash/);console.log('MAX_SOUP_PHASE=normal_preview_pass');
+  await page.locator('[data-gmax-variant]').click();await page.waitForFunction(()=>document.querySelector('[data-gmax-preview="25"][data-ready="true"]')?.getAttribute('aria-label').includes('Shiny'),null,{timeout:12000});
+  assert.match(await preview.locator('img').getAttribute('src'),/150025\/s\/Idle\.png$/);assert.equal(await checkPixels(),true);console.log('MAX_SOUP_PHASE=shiny_preview_pass');
   await page.setViewportSize({width:844,height:390});
   await page.locator('[data-power-equip="gigantamax"]').click();
   await page.waitForFunction(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,25)==='gigantamax');
+  await page.locator('[data-power-shop]').click();
+  await page.locator('#pkmsvv-mega-gacha-panel').waitFor({timeout:12000});
+  assert.equal(await page.locator('[data-power-buy="gigantamax"]').isVisible(),true);
   const saved=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,items:G.DB.save.pkmsvvPowerItems,selection:G.DB.save.pkmsvvPowerLoadout,partner:G.DB.save.partner,partnerShiny:G.DB.save.partnerShiny}));
   assert.equal(saved.points,400);assert.equal(saved.partner,25);assert.equal(saved.partnerShiny,false);
   await page.reload({waitUntil:'domcontentloaded'});

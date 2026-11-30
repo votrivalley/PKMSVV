@@ -26,7 +26,7 @@
   ],
   laboratory:[
    ['Inspired','Tới Phòng nghiên cứu rồi nè! Tui tự phong làm quản lý, ní được quyền bấm máy. Làm hư thì tự sửa nghen, đừng có méc tui!','Welcome to Pippi Royal Research Lab! I am the professor; you are the unpaid intern. Do not ask for my diploma!'],
-   ['Determined','Chạm trực tiếp vào từng máy để mở Hỗ trợ, Mega, Berry, Bạn đồng hành hoặc Phục nguyên hóa thạch. Dễ tìm hơn là mò menu đấy.','Pokémon stays separate for fast Box, Dex and Upgrades. This lab holds Supports, Mega, Berries, Companions and fossils. Try not to get lost!'],
+   ['Determined','Chạm trực tiếp vào từng máy để mở Hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành hoặc Phục nguyên hóa thạch. Dễ tìm hơn là mò menu đấy.','Pokémon stays separate for fast Box, Dex and Upgrades. This lab holds Supports, Special Powers, Berries, Companions and fossils. Try not to get lost!'],
    ['Angry','Máy phục nguyên còn khóa. Muốn mở vĩnh viễn, phải thắng Co-op Phòng thí nghiệm thất lạc lần đầu. Hóa thạch nhặt được vẫn giữ nguyên nha.','Finding a Dome Fossil does not instantly revive Kabuto. The machine is locked until your first Lost Laboratory Co-op clear!'],
    ['Joyous','Muốn xem nội thất thì bấm Xây dựng; còn Xu Đồng Đội và vật phẩm thì vào Kho Hậu Cần. Từng chỗ tui chỉ riêng, khỏi học thuộc!','Then replay Co-op for Coins and décor. My ultra-rare golden statue is waiting… flex before me and I deduct style points!']
   ],
@@ -109,8 +109,8 @@
    ['Joyous','Đủ số quái ghi trên từng quả thì quay lại nhận bạn mới nha. Quà Tranh Trứng hết chỗ chứa thì để dành, nhận sau được. Khác trứng hỗ trợ trong trận đó, đừng có đem luộc nghen!','Return when each egg reaches its own kill target. Egg Rush prizes can wait if storage is full. These eggs are separate from support eggs.']
   ],
   mega:[
-   ['Inspired','Đây là khu Mega. Chọn Pokémon để xem dạng Mega và điều kiện mở khóa. Chưa đủ điều kiện thì cứ xem trước nha.','Select Pokémon to inspect Mega forms and unlock conditions.'],
-   ['Determined','Mở được Mega rồi thì dùng nút Mega trong trận. Canh hồi chiêu để dùng lúc gặp đám quái khó, đừng vừa sáng nút đã bấm!','Once unlocked, use the Mega control in battle and plan around its cooldown.']
+   ['Inspired','Mèn ơi, máy Sức mạnh Đặc biệt có cả Mega Evolution, Dynamax, Gigantamax, Z-Power và Terastal. Chọn Pokémon rồi xem điều kiện nha.','All five powers are here: Mega Evolution, Dynamax, Gigantamax, Z-Power and Terastal. Select an owned Pokémon.'],
+   ['Determined','Từ Chương 7, chọn một sức mạnh trước trận. Quay vật phẩm bằng Điểm Arena; Max Soup cần Dynamax Band trước nghen.','From Chapter 7, select one power before a run. Spend Arena Points for items; Max Soup requires a Dynamax Band.']
   ],
   mega_spin:[
    ['Surprised','Mèn ơi, tính quay Mega Stone hả? Một lượt hết 100 Điểm Arena đó. Coi còn bao nhiêu điểm đi, hổng đủ thì đứng nhìn máy thôi nghen!','About to roll a Mega Stone? Each spin costs 100 Arena Points. Check your balance first!'],
@@ -140,7 +140,7 @@
   ],
   knowledge:[
    ['Inspired','Đây là Kiến thức. Thức tỉnh kỹ năng mở thêm ô vĩnh viễn qua các mốc chơi, chứ không tự tặng chiêu mới đâu nha.','Skill Awakening unlocks permanent slots through milestones, not free moves.'],
-   ['Determined','Fusion cần hai chiêu gốc đạt MAX và mỗi trận chỉ làm một lần. Mystery Orb cũng có mục tra cứu riêng đó.','Fusion needs two maxed source moves and is limited to once per run. Mystery Orb has its own guide.']
+   ['Determined','Cộng hưởng cần hai chiêu gốc đạt MAX, giữ cả hai và chọn một cộng hưởng mỗi trận Khám phá Solo. Mystery Orb cũng có mục tra cứu riêng đó.','Skill Resonance retains both MAX moves; one resonance per Solo Explore run. Mystery Orb has its own guide.']
   ],
   recruitment:[
    ['Surprised','Muốn Chiêu mộ loài nào thì trước hết phải đánh bại nó trong Khám phá để ghi vào Pokédex. Chưa gặp thì chưa quay ra đâu.','Defeat a species in Explore to register it before recruiting.'],

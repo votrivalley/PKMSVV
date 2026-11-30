@@ -234,7 +234,7 @@ G.PKMSVVMegaGacha=(()=>{
    syncLegacyArena(save);
    G.PKMSVVStory?.onMegaUnlocked?.();
    const a=save.arenaGacha||{};
-   $('pkmsvv-mega-gacha-heading').textContent=tr('Máy quay Mega Stone','Mega Stone Machine');
+   $('pkmsvv-mega-gacha-heading').textContent=tr('Máy quay Sức mạnh Đặc biệt','Special Power Machine');
    $('pkmsvv-mega-gacha-balance').textContent=tr('✦ Điểm Arena: ','✦ Arena Points: ')+balance(save);
    $('pkmsvv-mega-gacha-pity').textContent=
     tr('Bảo hiểm Mega huyền thoại: ','Legendary Mega pity: ')+(Number(a.pity)||0)+'/'+LEGEND_PITY;

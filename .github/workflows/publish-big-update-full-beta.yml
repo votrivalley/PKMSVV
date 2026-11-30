@@ -1,4 +1,4 @@
-name: Publish complete Big Update to existing Web Beta
+name: Publish complete Big Update to existing Web Beta — research and powers UX
 on:
   push:
     branches: [feature/gmax-power-qa-20261127]
@@ -216,8 +216,8 @@ jobs:
         run: timeout 160s node tests/regional-forms-progression-browser.cjs
       - name: Mega machine tests against the prepared offline bundle
         run: node --test tests/mega-arena-gacha.test.cjs
-      - name: Native Max Soup machine, real storage rollback, preview and reload
-        run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
+      - name: Real Research Lab, five powers, resonance guide and Max Soup Normal/Shiny
+        run: timeout 190s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ success() && steps.compile.outcome == 'success' }}
         run: timeout 420s node tests/web-gmax-native-browser.cjs

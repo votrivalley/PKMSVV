@@ -9,7 +9,7 @@
  const SELECTORS=[
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
-  '#pkmsvv-mega-phase1','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
+  '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
   '#pkmsvv-native-choice','#scr-item','#scr-levelup','#scr-bond','.pkmsvv-evo','#pkmsvv-berry-team-result'
  ];
  const NAV='button:not([disabled]),[role="button"]:not([aria-disabled="true"]),a[href],select:not([disabled]),input:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
@@ -297,6 +297,7 @@
    }
    lastRoot=root;return;
   }
+  if(root.id==='pkmsvv-special-power-overlay'){lastRoot=root;return;}
   const current=document.activeElement;
   if(root!==lastRoot||!root.contains(current)||!visible(current))first(root);
   lastRoot=root;
@@ -400,6 +401,7 @@
    const wrapped=function(...args){
     const root=active();
     if(root){
+     if(root.id==='pkmsvv-special-power-overlay')return true;
      const current=document.activeElement;
      if(current&&root.contains(current)&&visible(current))return true;
      return first(root);

@@ -114,12 +114,12 @@ G.PKMSVVWiki=(()=>{
   // Do not rebuild the same button on every MenuUI.open: Android and PC may
   // scroll-jump when focused descendants are replaced during navigation.
   if(!b.dataset.pkmsvvWikiReady){
-   b.innerHTML='<span class="mi-ico">🔬</span><span class="pkmsvv-menu-copy"><span class="pkmsvv-menu-label">Phòng nghiên cứu</span><small>Hóa thạch · Mega · Hỗ trợ · Pippi</small></span>';
+   b.innerHTML='<span class="mi-ico">🔬</span><span class="pkmsvv-menu-copy"><span class="pkmsvv-menu-label">Phòng nghiên cứu</span><small>Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi</small></span>';
    b.dataset.pkmsvvWikiReady='1';
   }
   if(window.__PKMSVV_PIPPI_QA){
    const detail=b.querySelector('.pkmsvv-menu-copy small');
-   if(detail)detail.textContent=tr('Hóa thạch · Mega · Hỗ trợ · Pippi','Fossils · Mega · Supports · Pippi');
+   if(detail)detail.textContent=tr('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Mega · Supports · Pippi');
   }
   b.onclick=e=>{e.preventDefault();e.stopPropagation();open();};
  }
@@ -866,7 +866,7 @@ G.PKMSVVWiki=(()=>{
   const v3Station={center:'fossil',shelf_left:'support',shelf_right:'mega',garden:'berry',trophy:'companion'};
   if(skinQA){
    slots=slots.filter(s=>Object.hasOwn(v3Station,s[0]));
-   const namesBySlot={center:['Máy phục nguyên','Restoration machine'],shelf_left:['Pokémon hỗ trợ','Supports'],shelf_right:['Mega','Mega'],garden:['Berry','Berries'],trophy:['Bạn đồng hành','Companions']};
+   const namesBySlot={center:['Máy phục nguyên','Restoration machine'],shelf_left:['Pokémon hỗ trợ','Supports'],shelf_right:['Sức mạnh Đặc biệt','Special Powers'],garden:['Berry','Berries'],trophy:['Bạn đồng hành','Companions']};
    slots=slots.map(s=>[...s.slice(0,5),...namesBySlot[s[0]]]);
    note.textContent=machineRegistry()?tr('Chọn máy để nâng cấp chỉ số toàn đội bằng Xu Đồng Đội. Xem thử ngoại hình miễn phí.','Select a machine to research permanent team stats with Co-op Coins. Preview is free.'):tr('Chọn máy để xem skin, sở hữu và trang bị. Xem thử miễn phí; skin chưa duyệt không thể mua.','Select a station to view skins, ownership and equipment. Preview is free; unapproved skins cannot be purchased.');
   }
@@ -1043,7 +1043,7 @@ G.PKMSVVWiki=(()=>{
   const x=document.createElement('button');x.type='button';x.className='pkmsvv-pc-close';x.textContent=tr('✕ Đóng','✕ Close');x.setAttribute('data-back','');x.onclick=close;
   head.append(title,x);box.append(head);
   const hint=document.createElement('p');hint.className='pkmsvv-pc-hint';
-  hint.textContent=tr('Căn cứ của Pippi · Hỗ trợ, Mega, Berry, Bạn đồng hành và Phục nguyên hóa thạch.','Pippi’s base · Supports, Mega, Berries, Companions and Fossil restoration.');box.append(hint);
+  hint.textContent=tr('Căn cứ của Pippi · Hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên hóa thạch.','Pippi’s base · Supports, Special Powers, Berries, Companions and Fossil restoration.');box.append(hint);
   // Research Lab is now a DIRECT visual hub. Every click target is a real
   // native button on top of the room illustration, not the old PC card UI.
   const hero=document.createElement('section');hero.className='pkmsvv-research-hero pkmsvv-research-interactive';
@@ -1067,8 +1067,8 @@ G.PKMSVVWiki=(()=>{
   const zones=[
    {id:'support',x:21,y:75,w:94,h:58,vi:'Pokémon hỗ trợ',en:'Supports',
     tip:'Ủa, muốn có trợ lý Pokémon? Tui là trưởng phòng nhưng không nhận thêm việc đâu nha!'},
-   {id:'mega',x:224,y:75,w:89,h:54,vi:'Mega',en:'Mega',
-    tip:'Mega thì mạnh đó. Nhưng nhớ nha: biến hình không chữa được tật bấm loạn nút!'},
+   {id:'mega',x:224,y:75,w:89,h:54,vi:'Sức mạnh Đặc biệt',en:'Special Powers',
+    tip:'Mega, Dynamax, Gigantamax, Z-Power, Terastal đều ở đây. Chọn một sức mạnh thôi nghen!'},
    {id:'berry',x:10,y:150,w:92,h:65,vi:'Berry',en:'Berries',
     tip:'Berry thì ăn được. Còn mẫu cây tiền sử kia? Đừng có hái nấu canh!'},
    // The Pippi sprite identifies the companion pedestal; the egg belongs to Support.
@@ -1182,6 +1182,8 @@ G.PKMSVVWiki=(()=>{
    btn.append(glyph,document.createTextNode(tr(z.vi,z.en)));
    btn.onclick=()=>invoke(z.id);fast.append(btn);
   }
+  const powers=document.createElement('p');powers.dataset.researchPowerSummary='1';powers.style.cssText='margin:5px 0;text-align:center;font-size:12px;line-height:1.4;color:#e0edff;grid-column:1/-1;';
+  powers.textContent='Mega Evolution · Dynamax · Gigantamax · Z-Power · Terastal';fast.append(powers);
   const companion=document.createElement('div');companion.className='pkmsvv-research-pippi';
   const face=document.createElement('div');face.className='pkmsvv-research-pippi-head';
   const portrait=document.createElement('img');portrait.src='images/pippi/portrait/Happy.png';
@@ -1206,7 +1208,7 @@ G.PKMSVVWiki=(()=>{
    tr('Máy giữa phòng phục nguyên hóa thạch. Nếu nó đang khóa thì qua Co-op làm nhiệm vụ, bấm mãi cũng không mở đâu.','See the central machine? Fossils only. Last time someone tried to cook in it…')
   ];
   lines.push(
-   tr('Hỗ trợ, Mega, Berry, Bạn đồng hành và Phục nguyên nằm ở từng máy. Chạm máy nào là mở đúng mục đó.','Supports, Mega, Berries, Companions and Fossils: tap each station directly.'),
+   tr('Hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên nằm ở từng máy. Chạm máy nào là mở đúng mục đó.','Supports, Special Powers, Berries, Companions and Fossils: tap each station directly.'),
    tr('Muốn xem hoặc đổi nội thất thì bấm Xây dựng. Món nào chưa mở sẽ có ghi rõ nha.','To replace furniture, use Build. Clicking the wrong thing incurs consultation fees!'),
    tr('PokéBox và Pokédex vẫn ở nút Pokémon ngoài menu. Lỡ đi lạc thì quay ra đó nhé.','PokéBox and Pokédex stay in the separate Pokémon menu. My lab is not a warehouse!'),
    tr('Thấy cái bệ danh dự kia không? Để dành tượng vàng Pippi. Đề nghị không ai tranh chỗ!','See that trophy pedestal? Reserved for golden Pippi. No competitors!')
@@ -1233,9 +1235,9 @@ G.PKMSVVWiki=(()=>{
   makeCard(grid,{title:tr('Pokémon hỗ trợ','Support Pokémon'),dex:175,
    desc:tr('Togepi · Xem, chọn và quản lý tối đa 2 Pokémon hỗ trợ.','Togepi · Manage up to two supports.'),
    action:tr('Mở hỗ trợ','Open Supports'),onClick:()=>G.PKMSVVSupportCatalog?.open?.()});
-  makeCard(grid,{title:tr('Tiến Hóa Mega','Mega Evolution'),dex:megaMewtwoArt(),
-   desc:tr('Mega Mewtwo · Xem các dạng Mega và điều kiện mở khóa.','Mega Mewtwo · Review forms and unlock requirements.'),
-   action:tr('Mở Mega','Open Mega'),onClick:()=>G.PKMSVVMegaEntry?.open?.()});
+  makeCard(grid,{title:tr('Sức mạnh Đặc biệt','Special Powers'),dex:megaMewtwoArt(),
+   desc:'Mega Evolution · Dynamax · Gigantamax · Z-Power · Terastal',
+   action:tr('Mở Sức mạnh Đặc biệt','Open Special Powers'),onClick:()=>invoke('mega')});
   makeCard(grid,{title:'Berry',dex:420,
    desc:tr('Cherubi · Tra cứu công dụng 10 loại Berry.','Cherubi · Learn the effects of all ten Berries.'),
    action:tr('Xem cẩm nang','View guide'),onClick:berryGuide});
@@ -1255,8 +1257,8 @@ G.PKMSVVWiki=(()=>{
    [tr('Thức tỉnh kỹ năng','Skill Awakening'),
     tr('Bắt đầu với 3 ô kỹ năng. Mở thêm 5 ô vĩnh viễn bằng cách hạ tổng 50, 100, 200 quái và đạt tổng 10, 20 cấp Nâng cấp. Tiến độ cộng dồn qua nhiều trận và áp dụng cho MỌI Pokémon. Khi lên cấp trong trận, bạn chọn chiêu để học/nâng cấp; mở ô không tự tặng chiêu.',
        'Start with 3 move slots. Permanently unlock 5 more by defeating 50, 100 and 200 enemies in total and earning 10 and 20 combined Upgrade ranks. Progress carries across runs for ALL Pokémon. Choose moves on level-up; unlocking a slot does not grant a free move.')],
-   [tr('✨ Fusion — Dung hợp kỹ năng','✨ Fusion — Skill Fusion'),
-    tr('Cả hai chiêu gốc phải đạt MAX. Fusion nay là cộng hưởng: giữ nguyên hai chiêu và chọn một phản ứng mỗi trận Khám phá Solo. Dấu tồn tại 5 giây; phản ứng hồi 3 giây. Bond từ Khe Nứt là cơ chế riêng.',
+   [tr('Cộng hưởng kỹ năng','Skill Resonance'),
+    tr('Cả hai chiêu gốc phải đạt MAX. Giữ nguyên hai chiêu và chọn một cộng hưởng mỗi trận Khám phá Solo. Dấu tồn tại 5 giây; phản ứng hồi 3 giây. Bond từ Khe Nứt là cơ chế riêng.',
        'Train both source moves to MAX and choose one resonance per Solo Explore run. Both moves remain. Marks last 5 seconds; reactions have a 3-second cooldown. Rift Bonds are separate.')],
    [tr('Mystery Orb','Mystery Orb'),null]
   ];
@@ -1285,7 +1287,7 @@ G.PKMSVVWiki=(()=>{
       p.append(list);
      }
     }
-    if(name.includes('Fusion')){
+    if(name===tr('Cộng hưởng kỹ năng','Skill Resonance')){detail.dataset.pkmsvvKnowledge='resonance';
      const recipes=document.createElement('div');recipes.className='pkmsvv-fusion-recipes';
      for(const formula of G.PKMSVVFusionPilot?.RECIPES||[]){
       const row=document.createElement('div');row.className='pkmsvv-fusion-recipe';
@@ -1295,7 +1297,7 @@ G.PKMSVVWiki=(()=>{
       result.textContent='▶ '+tr(formula.vi,formula.en)+' · MAX + MAX';row.append(result);
       const effect=document.createElement('p');effect.className='pkmsvv-fusion-benefit';
       effect.textContent=tr(formula.viEffect||'',formula.enEffect||'')||
-       tr('Hiệu ứng tùy theo kỹ năng Fusion.','Effect depends on the Fusion skill.');
+       tr('Hiệu ứng tùy theo cộng hưởng.','Effect depends on the resonance.');
       row.append(effect);recipes.append(row);
      }
      p.append(recipes);
