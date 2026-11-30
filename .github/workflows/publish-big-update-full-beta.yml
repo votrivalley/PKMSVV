@@ -116,6 +116,8 @@ jobs:
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Recover enclosed Pippi skill pixel holes without altering exterior alpha
         run: node --test tests/pippi-skill-icons-repair.test.cjs
+      - name: Validate five original incubator sprites, transparent pixel grid and installed source
+        run: node --test tests/incubator-sprites.test.cjs
       - name: Compile real offline game
         id: compile
         run: npm run prepare:lan
@@ -129,9 +131,9 @@ jobs:
       - name: Native Shop and Mega purchase failure, stale tab and reload
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 100s node tests/p0-transactions-browser.cjs
-      - name: Native Recruitment 100 pulls, atomic failure and prize overflow
+      - name: Native Recruitment 100 pulls, protected prizes and all five incubator sprites
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
-        run: timeout 100s node tests/recruitment-egg-browser.cjs
+        run: timeout 150s node tests/recruitment-egg-browser.cjs
       - name: Native Blank TM shop, individual deletion, merge and Wisdom card
         if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.boot.outcome == 'success' }}
         run: timeout 100s node tests/blank-tm-browser.cjs

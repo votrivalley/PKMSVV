@@ -54,13 +54,48 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('[data-research-hotspot="support"]').click();
   await page.locator('[data-support-station-tab="incubator"]').click();
   const panel=page.locator('[data-recruit-egg-panel]'),claim=panel.locator('[data-recruit-prizes]');
+  const art=panel.locator('[data-incubator-art-level]');
+  assert.equal(await art.getAttribute('data-incubator-art-level'),'1');
+  assert.equal(await art.evaluate(async img=>{await img.decode();return img.naturalWidth===128&&img.naturalHeight===88;}),true);
+  assert.equal(await panel.locator('[data-incubator-slot]').count(),1);
   assert.equal(await claim.isDisabled(),true);await panel.locator('[data-recruit-egg="egg-1"]').click();
   await page.waitForFunction(()=>G.DB.save.pkmsvvIncubator.hatched['egg-1']===19);
   await claim.click();await page.waitForFunction(()=>G.PKMSVVBigUpdateQA.gachaStatus().pending===0);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.gachaStatus,null,{timeout:40000});
   const persisted=await page.evaluate(()=>({tickets:G.DB.save.tickets,status:G.PKMSVVBigUpdateQA.gachaStatus(),milestones:Object.values(G.DB.save.pkmsvvIncubator.eggs).filter(e=>e.from==='gacha-baby').map(e=>e.gachaMilestone),boxes:G.DB.save.pkmsvvBox.length}));
   assert.deepEqual(persisted.status,{total:211,progress:11,goal:100,pending:0,earned:2});assert.deepEqual(persisted.milestones,[100,200]);assert.ok(persisted.tickets.t1>=second.tickets.t1);assert.ok(persisted.tickets.t10>=second.tickets.t10);assert.equal(persisted.boxes,second.boxes+1);assert.deepEqual(errors,[]);
-  const result={first,failed,second,persisted};fs.writeFileSync(path.join(out,'recruitment-egg.json'),JSON.stringify(result,null,2));console.log('NATIVE_RECRUITMENT_EGG_PASS='+JSON.stringify({first:first.status,second:second.status,persisted}));
+  // Disposable browser profile: verify the real persisted upgrade path and
+  // every installed machine image; the egg queue must remain byte-identical.
+  await page.evaluate(()=>{const s=G.DB.save;s.pkmsvvCoopLab={...s.pkmsvvCoopLab,machineUnlocked:true,coopCoins:1200};if(!G.DB.commit(true))throw Error('QA wallet commit');G.Flow.goMenu();G.PKMSVVWiki.open();});
+  await page.locator('[data-research-hotspot="support"]').click();
+  await page.locator('[data-support-station-tab="incubator"]').click();
+  const levels=[];
+  for(const [lv,cap,slotCount,cost] of [[1,6,1,0],[2,8,1,120],[3,10,2,240],[4,12,2,360],[5,15,3,480]]){
+   if(lv>1){
+    const next=await page.evaluate(({lv,cost})=>{const api=G.PKMSVVBigUpdateQA,s=G.DB.save,eggs=JSON.stringify(s.pkmsvvIncubator.eggs),coins=s.pkmsvvCoopLab.coopCoins;
+     const r=api.upgradeIncubator(lv-1);api.renderIncubator(document.querySelector('#pkmsvv-support-catalog .pkmsvv-support-modal'),true);
+     return {level:r.level,price:coins-s.pkmsvvCoopLab.coopCoins,eggsUnchanged:eggs===JSON.stringify(s.pkmsvvIncubator.eggs)};},{lv,cost});
+    assert.deepEqual(next,{level:lv,price:cost,eggsUnchanged:true});
+   }
+   const state=await panel.evaluate(async root=>{
+    const img=root.querySelector('[data-incubator-art-level]');await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=128;canvas.height=88;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    return {level:Number(img.dataset.incubatorArtLevel),w:img.naturalWidth,h:img.naturalHeight,slots:root.querySelectorAll('[data-incubator-slot]').length,capacity:root.querySelector('progress').max,transparent:ctx.getImageData(0,0,1,1).data[3]===0};
+   });
+   assert.deepEqual(state,{level:lv,w:128,h:88,slots:slotCount,capacity:cap,transparent:true});
+   levels.push(state);await art.screenshot({path:path.join(out,'incubator-level-'+lv+'.png')});
+  }
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvCoopLab.coopCoins),0);
+  await page.setViewportSize({width:844,height:390});
+  await panel.locator('[data-incubator-art-level="5"]').scrollIntoViewIfNeeded();
+  const overflow=await panel.evaluate(root=>root.scrollWidth>root.clientWidth+2);assert.equal(overflow,false);
+  await page.screenshot({path:path.join(out,'incubator-level-5-mobile.png')});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save?.pkmsvvIncubator?.level===5&&!!G.PKMSVVBigUpdateQA,null,{timeout:40000});
+  assert.equal(await page.evaluate(()=>G.PKMSVVBigUpdateQA.capacity(G.DB.save.pkmsvvIncubator)),15);
+  assert.deepEqual(errors,[]);
+  console.log('INCUBATOR_ART_LEVELS_PASS='+JSON.stringify(levels));
+  const result={first,failed,second,persisted,levels};fs.writeFileSync(path.join(out,'recruitment-egg.json'),JSON.stringify(result,null,2));console.log('NATIVE_RECRUITMENT_EGG_PASS='+JSON.stringify({first:first.status,second:second.status,persisted}));
  }finally{await browser.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
 function GOALS(){return [500,750,1000];}

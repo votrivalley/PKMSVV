@@ -733,17 +733,40 @@
   const localNote=document.createElement('small');localNote.textContent=L('Tùy chọn lưu trên thiết bị này. Hào quang không ảnh hưởng chiến đấu; chỉ hiện ở Khám phá solo.','Preferences stay on this device. Aura is visual only, visible in solo Explore.');controls.append(localNote);
   el.append(h,p,bar,note,rewards,controls);host.append(el);
  }
+ // Independent, offline assets. Reading the level never writes the save.
+ function incubatorArt(level,compact=false){
+  if(!Number.isInteger(level)||level<1||level>INCUBATOR_LEVELS.length)throw Error('Invalid incubator art level');
+  const img=document.createElement('img');img.src='assets/eggs/incubator-level-'+level+'.svg';
+  img.alt=L('Máy ấp trứng cấp ','Incubator level ')+level;img.width=128;img.height=88;
+  img.dataset.incubatorArtLevel=String(level);
+  img.className='pkmsvv-incubator-sprite'+(compact?' compact':'');
+  img.style.cssText=compact?'width:92px;height:auto;max-width:100%;image-rendering:pixelated;object-fit:contain;':'width:clamp(116px,25vw,224px);height:auto;max-width:100%;image-rendering:pixelated;object-fit:contain;';
+  return img;
+ }
  function renderIncubator(frame,fromLab){
   if(!frame)return;
   frame.querySelector('[data-recruit-egg-panel]')?.remove();
   if(!fromLab)return;
-  const panel=document.createElement('section');panel.dataset.recruitEggPanel='1';panel.style.cssText='padding:14px;margin:10px 0;border:1px solid #a89661;border-radius:9px;background:#213949;color:#fff2cf;overflow-wrap:anywhere';
-  const heading=document.createElement('strong');heading.textContent=L('Trứng thu phục · Máy ấp','Recruitment eggs · Incubator');panel.append(heading);
-  const info=document.createElement('p');info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá hoặc Sống Sót Co-op để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore or Survival Co-op; selected slots progress in parallel. Upgrade in Build Mode.');panel.append(info);
+  const panel=document.createElement('section');panel.dataset.recruitEggPanel='1';panel.setAttribute('translate','no');panel.lang=G.I18n?.lang==='en'?'en':'vi';panel.style.cssText='display:grid;gap:10px;padding:12px;margin:8px 0;border:1px solid #a89661;border-radius:9px;background:#213949;color:#fff2cf;overflow-wrap:anywhere';
+  const hero=document.createElement('div');hero.className='pkmsvv-incubator-hero';panel.append(hero);
+  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá hoặc Sống Sót Co-op để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore or Survival Co-op; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
   const say=msg=>G.UI?.toast?.(msg,3000);
   try{
    const i=incubator(save()),entries=Object.entries(i.eggs),selected=activeIds(i),pending=prizeCount(i);
-   const status=document.createElement('p');status.dataset.incubatorStatus='1';status.textContent=L('Cấp ','Level ')+levelOf(i)+' · '+L('Kho ','Storage ')+entries.length+'/'+capacity(i)+' · '+L('Đang ấp ','Incubating ')+selected.filter(id=>i.eggs[id].kills<goalFor(i.eggs[id])).length+'/'+slots(i);panel.append(status);
+   const level=levelOf(i),activeCount=selected.filter(id=>i.eggs[id].kills<goalFor(i.eggs[id])).length;
+   const copy=document.createElement('div');copy.className='pkmsvv-incubator-copy';
+   const heading=document.createElement('strong');heading.textContent=L('Máy ấp trứng · Cấp ','Incubator · Level ')+level+'/5';
+   const status=document.createElement('p');status.dataset.incubatorStatus='1';status.textContent=L('Cấp ','Level ')+level+' · '+L('Kho ','Storage ')+entries.length+'/'+capacity(i)+' · '+L('Đang ấp ','Incubating ')+activeCount+'/'+slots(i);
+   const storage=document.createElement('progress');storage.max=capacity(i);storage.value=entries.length;storage.setAttribute('aria-label',L('Dung lượng kho trứng','Egg storage'));
+   const slotRow=document.createElement('div');slotRow.className='pkmsvv-incubator-slots';slotRow.dataset.incubatorSlotCount=String(slots(i));
+   for(let n=0;n<slots(i);n++){
+    const id=selected[n],e=id?i.eggs[id]:null,ready=e&&e.kills===goalFor(e);
+    const slot=document.createElement('div');slot.className='pkmsvv-incubator-slot';slot.dataset.incubatorSlot=String(n+1);slot.dataset.occupied=String(!!e);
+    const art=document.createElement('img');art.src='assets/eggs/'+(ready?'egg_crack.svg':'egg_follow.svg');art.alt='';art.width=22;art.height=25;art.style.imageRendering='pixelated';
+    if(!e)art.style.filter='brightness(0)';slot.append(art);
+    const label=document.createElement('small');label.textContent=e?(ready?L('Sẵn sàng','Ready'):e.kills+'/'+goalFor(e)):L('Trống','Empty');slot.append(label);slotRow.append(slot);
+   }
+   copy.append(heading,status,storage,slotRow);hero.append(incubatorArt(level),copy);
    if(pending){
     const reward=document.createElement('button');reward.type='button';reward.className='btn small';reward.dataset.recruitPrizes='1';
     reward.textContent=L('Nhận trứng thưởng đang chờ: ','Claim pending prize eggs: ')+pending;
@@ -751,7 +774,7 @@
     reward.onclick=()=>{if(!reward.isConnected)return;try{const r=claimPrizes();say(L('Đã nhận ','Received ')+r.awarded+' '+L('trứng','eggs'));renderIncubator(frame,true);}catch(err){say(String(err.message||err));}};
     panel.append(reward);
    }
-   if(!entries.length){const p=document.createElement('small');p.textContent=L('Chưa có trứng thu phục.','No recruitment eggs yet.');panel.append(p);}
+   if(!entries.length){const p=document.createElement('p');p.className='pkmsvv-incubator-empty';p.textContent=L('Chưa có trứng thu phục.','No recruitment eggs yet.');panel.append(p);}
    for(const [id,e] of entries){
     const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #647c8b;padding:8px 0';
     const info=document.createElement('div');info.style.cssText='flex:1 1 150px;min-width:0';
@@ -768,7 +791,7 @@
     btn.onclick=()=>{if(!btn.isConnected)return;try{if(ready){const r=hatch(id);say(L('Đã nhận ','Received ')+(r.shiny?'✨ Shiny ':'')+(G.DEX_BY?.[r.dex]?.name||r.dex));}else activateEgg(id);renderIncubator(frame,true);}catch(err){say(String(err.message||err));}};
     row.append(btn);panel.append(row);
    }
-   const count=document.createElement('small');count.textContent=entries.length+'/'+capacity(i)+' · '+L('Đã nở: ','Hatched: ')+Object.keys(i.hatched).length;panel.append(count);
+   const count=document.createElement('small');count.className='pkmsvv-incubator-footer';count.textContent=L('Đã nở: ','Hatched: ')+Object.keys(i.hatched).length;panel.append(count);
   }catch(err){const note=document.createElement('small');note.textContent=L('Dữ liệu máy ấp không hợp lệ; không ghi đè save.','Invalid incubator data; save preserved.');panel.append(note);}
   frame.append(panel);
  }
@@ -783,7 +806,11 @@
    btn.disabled=!next||!menuOnly()||!!G.DB?.guest||wallet?.machineUnlocked!==true||!Number.isSafeInteger(wallet.coopCoins)||wallet.coopCoins<next.cost;
    btn.textContent=next?L('Nâng · ','Upgrade · ')+next.cost+' '+L('Xu Đồng Đội','Co-op Coins'):'MAX';
    btn.onclick=()=>{if(!btn.isConnected||btn.disabled||s!==save())return;btn.disabled=true;try{upgradeIncubator(current,s);G.UI?.refreshCoins?.();G.UI?.toast?.(L('Đã nâng máy ấp!','Incubator upgraded!'),2200);}catch(err){G.UI?.toast?.(String(err.message||err),3000);}refresh?.();};
-   row.append(label,desc,btn);frame.append(row);
+   const art=document.createElement('div');art.className='pkmsvv-incubator-upgrade-art';
+   art.append(incubatorArt(current,true));
+   if(next){const arrow=document.createElement('span');arrow.textContent='→';arrow.setAttribute('aria-hidden','true');art.append(arrow,incubatorArt(next.level,true));}
+   row.setAttribute('translate','no');
+   row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
  G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,SHINY_RATE,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});

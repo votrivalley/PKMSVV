@@ -1335,3 +1335,9 @@
  grid-column:2;grid-row:2;min-width:80px;
 }
 #pkmsvv-wiki-overlay [data-skin-state="equipped"]{color:#a9f0c4!important}
+
+#pkmsvv-wiki-overlay [data-incubator-upgrade] .pkmsvv-incubator-upgrade-art{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;
+ border-top:1px solid #74969b;padding-top:5px;
+}
+#pkmsvv-wiki-overlay [data-incubator-upgrade] .pkmsvv-incubator-upgrade-art>img{max-width:42%}

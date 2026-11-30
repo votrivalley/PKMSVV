@@ -14,7 +14,7 @@ fs.copyFileSync(path.join(root,'src','pkmsvv-support-catalog.js'),path.join(game
 fs.copyFileSync(path.join(root,'src','v15','egg-sprites.js'),path.join(game,'js','systems','pkmsvv-egg-sprites.js'));
 const artFolder=path.join(game,'assets','eggs');
 fs.mkdirSync(artFolder,{recursive:true});
-for(const file of ['egg_follow.svg','egg_crack.svg','egg_nest.svg'])
+for(const file of ['egg_follow.svg','egg_crack.svg','egg_nest.svg',...Array.from({length:5},(_,i)=>'incubator-level-'+(i+1)+'.svg')])
  fs.copyFileSync(path.join(root,'src','v15','sprites',file),path.join(artFolder,file));
 patch('dev.html','<script defer src="js/ui/menu.js"></script>',
  '<script defer src="js/ui/menu.js"></script>\n<script defer src="js/ui/pkmsvv-support-catalog.js"></script>');

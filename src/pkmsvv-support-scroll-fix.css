@@ -118,3 +118,19 @@
 #pkmsvv-support-catalog .pkmsvv-support-cell.rarity-super:not(.on):not(:hover){border-color:#dcb962}
 #pkmsvv-support-catalog .pkmsvv-support-cell.rarity-rare:not(.on):not(:hover){border-color:#b99ad9}
 #pkmsvv-support-catalog .pkmsvv-support-cell.rarity-common:not(.on):not(:hover){border-color:#669596}
+
+/* Incubator art V1: compact machine overview, one slot indicator per real slot. */
+[data-recruit-egg-panel] .pkmsvv-incubator-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;padding:8px;border:1px solid #597d88;border-radius:10px;background:linear-gradient(140deg,#132d3b,#294653);min-width:0}
+[data-recruit-egg-panel] .pkmsvv-incubator-copy{flex:1 1 190px;display:grid;gap:5px;min-width:0}
+[data-recruit-egg-panel] .pkmsvv-incubator-copy>strong{font-size:clamp(14px,1.8vw,20px);color:#ffe4a1}
+[data-recruit-egg-panel] .pkmsvv-incubator-copy p{margin:0;font-size:clamp(11px,1.4vw,15px);line-height:1.4}
+[data-recruit-egg-panel] .pkmsvv-incubator-copy>progress{width:100%;height:8px;accent-color:#e9bf54}
+[data-recruit-egg-panel] .pkmsvv-incubator-slots{display:flex;gap:6px;flex-wrap:wrap}
+[data-recruit-egg-panel] .pkmsvv-incubator-slot{min-width:58px;flex:1 1 58px;display:flex;align-items:center;justify-content:center;gap:5px;padding:4px;background:#2c5662;border:1px solid #83b5b0;border-radius:6px}
+[data-recruit-egg-panel] .pkmsvv-incubator-slot[data-occupied="false"]{background:#1c3946;border-color:#58727f}
+[data-recruit-egg-panel] .pkmsvv-incubator-slot small{font-size:11px;line-height:1.2;color:#d0e5e9}
+[data-recruit-egg-panel] .pkmsvv-incubator-help-details{border:1px solid #557580;border-radius:6px;padding:7px;color:#f4e6c3;font-size:clamp(11px,1.25vw,14px)}
+[data-recruit-egg-panel] .pkmsvv-incubator-help-details summary{cursor:pointer;font-weight:700}
+[data-recruit-egg-panel] .pkmsvv-incubator-help{margin:6px 0 0;line-height:1.45;color:#d5e8e9}
+[data-recruit-egg-panel] .pkmsvv-incubator-empty{margin:0;padding:10px;text-align:center;color:#c9e3e7;border:1px dashed #648b94;border-radius:7px}
+[data-recruit-egg-panel] .pkmsvv-incubator-footer{display:block;text-align:right;color:#d5e8e9}
