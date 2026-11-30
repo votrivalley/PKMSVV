@@ -530,9 +530,10 @@ test('Wiki describes five resonance groups without custom Fusion icons and repla
  }
  assert.doesNotMatch(wiki,/formula\.id\+'\.webp'|assets\/fusion-icons/);
  assert.match(wiki,/formula\.viPair/);
- assert.match(wiki,/giữ nguyên hai chiêu/);
+ assert.match(wiki,/giữ nguyên hai chiêu/i);
  assert.match(compiled,/PKMSVVFusionPilot/);
  assert.match(wiki,/formula\.viEffect/);
+ assert.match(wiki,/hero\.append\(room,fast,powers,toolbar,companion\)/,'all five power names must remain visible when the mobile shortcut row is hidden');
  assert.match(wiki,/pkmsvv-fusion-benefit/);
  assert.match(wiki,/pkmsvv-fusion-recipe-grid|pkmsvv-fusion-recipes/);
  for(const id of ['fire-wind','water-electric','ice-physical','poison-grass','ghost-psychic']){

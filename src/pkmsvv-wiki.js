@@ -119,7 +119,7 @@ G.PKMSVVWiki=(()=>{
   }
   if(window.__PKMSVV_PIPPI_QA){
    const detail=b.querySelector('.pkmsvv-menu-copy small');
-   if(detail)detail.textContent=tr('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Mega · Supports · Pippi');
+   if(detail)detail.textContent=tr('Hóa thạch · Sức mạnh Đặc biệt · Hỗ trợ · Pippi','Fossils · Special Powers · Supports · Pippi');
   }
   b.onclick=e=>{e.preventDefault();e.stopPropagation();open();};
  }
@@ -1182,8 +1182,8 @@ G.PKMSVVWiki=(()=>{
    btn.append(glyph,document.createTextNode(tr(z.vi,z.en)));
    btn.onclick=()=>invoke(z.id);fast.append(btn);
   }
-  const powers=document.createElement('p');powers.dataset.researchPowerSummary='1';powers.style.cssText='margin:5px 0;text-align:center;font-size:12px;line-height:1.4;color:#e0edff;grid-column:1/-1;';
-  powers.textContent='Mega Evolution · Dynamax · Gigantamax · Z-Power · Terastal';fast.append(powers);
+  const powers=document.createElement('p');powers.dataset.researchPowerSummary='1';powers.style.cssText='margin:5px 0;text-align:center;font-size:12px;line-height:1.4;color:#e0edff;';
+  powers.textContent='Mega Evolution · Dynamax · Gigantamax · Z-Power · Terastal';
   const companion=document.createElement('div');companion.className='pkmsvv-research-pippi';
   const face=document.createElement('div');face.className='pkmsvv-research-pippi-head';
   const portrait=document.createElement('img');portrait.src='images/pippi/portrait/Happy.png';
@@ -1228,7 +1228,7 @@ G.PKMSVVWiki=(()=>{
   status.textContent=unlocked?tr('Máy phục nguyên: ĐÃ MỞ','Restoration: UNLOCKED'):
    tr('Máy phục nguyên: KHÓA · cần Co-op hóa thạch lần đầu','Restoration: LOCKED · first Fossil Co-op required');
   companion.append(face,speech,actions,status);
-  hero.append(room,fast,toolbar,companion);box.append(hero);
+  hero.append(room,fast,powers,toolbar,companion);box.append(hero);
   const grid=document.createElement('div');grid.className='pkmsvv-pc-grid';
   if(window.__PKMSVV_PIPPI_QA)grid.dataset.pippiQaRevision=window.__PKMSVV_PIPPI_QA;
   grid.hidden=true;grid.setAttribute('aria-hidden','true');box.append(grid);

@@ -68,18 +68,34 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvPowerItems['gigantamax:25']),true);
   console.log('MAX_SOUP_PHASE=reload_purchase_pass');
   await page.evaluate(()=>{G.MenuUI.open();G.PKMSVVWiki.open();});
-  const station=page.locator('[data-research-quick="mega"]');
+  const station=page.locator('[data-research-hotspot="mega"]'),quick=page.locator('[data-research-quick="mega"]');
+  const summary=page.locator('[data-research-power-summary]');
+  await page.waitForFunction(()=>document.querySelector('.pkmsvv-research-room')?.dataset.researchArtMode!=='loading-v3');
+  assert.equal(await station.isVisible(),true);
+  assert.equal(await quick.isVisible(),false,'desktop uses the actual furniture, not the mobile shortcut');
   assert.match(await station.textContent(),/Sức mạnh Đặc biệt|Special Powers/);
-  assert.match(await page.locator('[data-research-power-summary]').textContent(),/Mega Evolution.*Dynamax.*Gigantamax.*Z-Power.*Terastal/);
+  assert.equal(await summary.isVisible(),true,'the five-power summary must not be inside the hidden mobile shortcut row');
+  assert.match(await summary.textContent(),/Mega Evolution.*Dynamax.*Gigantamax.*Z-Power.*Terastal/);
   await page.locator('[data-research-knowledge]').click();
   const resonance=page.locator('[data-pkmsvv-knowledge="resonance"]');
   assert.match(await resonance.locator('button').textContent(),/Cộng hưởng kỹ năng|Skill Resonance/);
   await resonance.locator('button').click();assert.equal(await resonance.locator('img,.pkmsvv-fusion-icon').count(),0);
   assert.equal(await resonance.locator('.pkmsvv-fusion-recipe').count(),await page.evaluate(()=>G.PKMSVVFusionPilot.RECIPES.length));
   console.log('MAX_SOUP_PHASE=research_knowledge_pass');
+  await page.locator('[data-research-knowledge]').click();
   await station.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
-  assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
+  const checkKinds=async()=>assert.deepEqual(await page.locator('[data-power-kind]').evaluateAll(xs=>xs.map(x=>x.dataset.powerKind)),['mega','dynamax','gigantamax','zmove','terastal']);
+  await checkKinds();
   assert.equal(await page.locator('[data-power-shop]').isVisible(),true);console.log('MAX_SOUP_PHASE=research_station_pass');
+  // Check both real responsive entry paths, then use the desktop view for
+  // pixel previews and the existing landscape view for loadout persistence.
+  await page.locator('#pkmsvv-special-power-overlay [data-back]').click();
+  await page.setViewportSize({width:667,height:375});
+  assert.equal(await quick.isVisible(),true);
+  assert.equal(await summary.isVisible(),true);
+  await quick.click();await page.locator('#pkmsvv-special-power-overlay').waitFor({timeout:12000});
+  await checkKinds();console.log('MAX_SOUP_PHASE=research_mobile_station_pass');
+  await page.setViewportSize({width:1280,height:800});
   const preview=page.locator('[data-gmax-preview="25"]');
   const checkPixels=()=>preview.evaluate(frame=>{
    const img=frame.querySelector('img');if(!img?.complete||!img.naturalWidth)return false;
@@ -105,7 +121,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSpecialPowerQA?.gmaxProgress,null,{timeout:45000});
   const reload=await page.evaluate(()=>({points:G.DB.save.arenaGacha.points,items:G.DB.save.pkmsvvPowerItems,selection:G.DB.save.pkmsvvPowerLoadout,partner:G.DB.save.partner,partnerShiny:G.DB.save.partnerShiny}));
   assert.deepEqual(reload,saved);assert.deepEqual(errors,[]);
-  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,mobileEquip:true};
+  const result={baseline,committed,failures,saved,reload,normalPreview:true,shinyPreview:true,desktopStation:true,mobileStation:true,mobileEquip:true};
   fs.writeFileSync(path.join(out,'max-soup-native-shop.json'),JSON.stringify(result,null,2));
   console.log('MAX_SOUP_NATIVE_SHOP_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}
