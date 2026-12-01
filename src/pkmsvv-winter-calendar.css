@@ -1,0 +1,18 @@
+#pkmsvv-winter-calendar{position:fixed;inset:0;z-index:12500;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(8,25,35,.76);box-sizing:border-box;color:#f5fffa;text-shadow:none}
+#pkmsvv-winter-calendar .pkmsvv-winter-panel{width:min(720px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:#183c46;border:2px solid #b8e9d4;border-radius:15px;padding:16px;box-sizing:border-box;overscroll-behavior:contain}
+#pkmsvv-winter-calendar header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#183c46;z-index:1}
+#pkmsvv-winter-calendar h2{font-size:21px;margin:0;color:#ffdf9f}
+#pkmsvv-winter-calendar p{margin:8px 0;font:600 13px/1.45 system-ui,sans-serif}
+#pkmsvv-winter-calendar .pkmsvv-winter-note{color:#c3f7da;min-height:19px}
+#pkmsvv-winter-calendar .pkmsvv-winter-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#pkmsvv-winter-calendar .pkmsvv-winter-gift{min-width:0;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;padding:8px 3px;background:#28665b;color:#fff4d8;border:1px solid #a7dcc7;border-radius:8px;cursor:pointer;font-family:system-ui,sans-serif;min-height:72px}
+#pkmsvv-winter-calendar .pkmsvv-winter-gift strong{font-size:20px}
+#pkmsvv-winter-calendar .pkmsvv-winter-gift span{font-size:11px}
+#pkmsvv-winter-calendar .pkmsvv-winter-gift small{font-size:10px}
+#pkmsvv-winter-calendar .pkmsvv-winter-gift.is-claimed{background:#294b4b;color:#b8e8ce}
+#pkmsvv-winter-calendar .pkmsvv-winter-gift.is-locked{background:#273e4b;color:#a6b6bd;border-color:#657c82}
+#pkmsvv-winter-calendar button:disabled{cursor:default}
+#pkmsvv-winter-calendar button:focus-visible,#pkmsvv-winter-calendar .pkmsvv-nav-focus{outline:3px solid #ffe29d;outline-offset:-3px}
+#pkmsvv-winter-calendar-entry{margin:3px auto 6px;flex:0 0 auto}
+@media(max-width:520px){#pkmsvv-winter-calendar .pkmsvv-winter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:430px){#pkmsvv-winter-calendar .pkmsvv-winter-panel{padding:9px}#pkmsvv-winter-calendar h2{font-size:16px}#pkmsvv-winter-calendar .pkmsvv-winter-gift{min-height:53px;padding:4px 2px;gap:1px}#pkmsvv-winter-calendar .pkmsvv-winter-gift strong{font-size:15px}#pkmsvv-winter-calendar p{font-size:11px;margin:4px 0}}

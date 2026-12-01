@@ -145,3 +145,14 @@ test('manual restore refuses to overwrite the only good save when pre-restore ba
  assert.equal(window.PKMSVVSaveGuardian.restoreSnapshot('previous',true).ok,false);
  assert.deepEqual(JSON.parse(data.get(SAVE)),initial);
 });
+
+test('Guardian recovery preview refuses lost or replaced winter gift receipt while allowing spent balances',()=>{
+ const {guardian:g}=setup(),a=save(),b=structuredClone(a);
+ a.pkmsvvWinterCalendar2026={1:'a'.repeat(32)};b.pkmsvvWinterCalendar2026={1:'a'.repeat(32),2:'b'.repeat(32)};b.coins=1;
+ assert.equal(g.compare(JSON.stringify(a),JSON.stringify(b)).risk,false);
+ assert.equal(g.compare(JSON.stringify(b),JSON.stringify(a)).risk,true);
+ b.pkmsvvWinterCalendar2026={1:'c'.repeat(32)};
+ assert.equal(g.compare(JSON.stringify(a),JSON.stringify(b)).risk,true);
+ b.pkmsvvWinterCalendar2026={99:'c'.repeat(32)};
+ assert.equal(g.compare(JSON.stringify(a),JSON.stringify(b)).risk,true);
+});

@@ -4,6 +4,11 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'src/pkmsvv-season-event.js'
+      - 'src/pkmsvv-winter-calendar.*'
+      - 'src/pkmsvv-progression-merge.js'
+      - 'src/cloudflare/save-guardian.js'
+      - 'src/pkmsvv-modal-navigation-qa.js'
+      - 'tests/winter-calendar*.cjs'
       - 'scripts/patch-season-event.cjs'
       - 'tests/season-event.test.cjs'
       - 'tests/december-season-native-browser.cjs'
@@ -59,13 +64,15 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Seasonal policy and rendering budget regressions
-        run: node --test tests/season-event.test.cjs
+        run: node --test tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated offline game
         run: npm run prepare:lan
       - name: Native desktop and touch winter scene and quality controls
         run: timeout 150s node tests/december-season-native-browser.cjs
+      - name: Native calendar, catch-up, failed storage, two real tabs and reload
+        run: timeout 150s node tests/winter-calendar-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -198,7 +198,26 @@
   }
   for(const k of Object.keys(items(older)||{}))if(!own(items(newer),k)||items(newer)[k]!==true)conflict();
  }
+ // Unique one-time calendar receipts travel with the native currency ledger.
+ // Divergent same-day grants or a missing old receipt must not be merged:
+ // the native ledger can add contributions from two independent devices.
+ function winterClaims(raw){
+  if(raw===undefined)return {};
+  if(!obj(raw))conflict();
+  const seen=new Set();
+  for(const [k,v] of Object.entries(raw)){
+   if(!/^(?:[1-9]|1[0-9]|2[0-4])$/.test(k)||typeof v!=='string'||!/^[a-f0-9]{32}$/.test(v)||seen.has(v))conflict();
+   seen.add(v);
+  }
+  return raw;
+ }
+ function checkWinter(newer,older){
+  const a=winterClaims(newer?.pkmsvvWinterCalendar2026),b=winterClaims(older?.pkmsvvWinterCalendar2026);
+  if(Object.entries(b).some(([k,v])=>a[k]!==v))conflict();
+  return newer?.pkmsvvWinterCalendar2026===undefined?undefined:copy(a);
+ }
  function apply(merged,newer,older){
+  const winter=checkWinter(newer,older);
   checkPowerUnlocks(newer,older);
   const a=newer?.pkmsvvIncubator,b=older?.pkmsvvIncubator;
   validate(a);validate(b);
@@ -219,6 +238,7 @@
   if(m!==undefined)merged.pkmsvvMastery=m;
   if(e!==undefined)merged.pkmsvvEggEvolutions=e;
   if(eggs!==undefined)merged.pkmsvvIncubator=copy(eggs);
+  if(winter!==undefined)merged.pkmsvvWinterCalendar2026=winter;
   return merged;
  }
  const api={apply,recordTM,eraseTM,tmJournal};if(typeof module!=='undefined'&&module.exports)module.exports=api;

@@ -144,6 +144,22 @@
   const masteryLost=keys(m0).filter(k=>(m1[k]??0)<m0[k]);
   return {invalid:false,loss:lost.length>0||masteryLost.length>0,before:before.size,after:after.size,lost,gained,masteryLost,m0,m1};
  }
+ function winterReceipts(raw){
+  if(raw===undefined)return {};
+  if(!record(raw))return null;
+  const seen=new Set();
+  for(const [k,v] of Object.entries(raw)){
+   if(!/^(?:[1-9]|1[0-9]|2[0-4])$/.test(k)||typeof v!=='string'||!/^[a-f0-9]{32}$/.test(v)||seen.has(v))return null;
+   seen.add(v);
+  }
+  return raw;
+ }
+ function winterDelta(a,b){
+  const old=winterReceipts(a.pkmsvvWinterCalendar2026),next=winterReceipts(b.pkmsvvWinterCalendar2026);
+  if(!old||!next)return {invalid:true,loss:true,before:1,after:0,lost:[],gained:[]};
+  const lost=Object.keys(old).filter(k=>next[k]!==old[k]),gained=Object.keys(next).filter(k=>!Object.hasOwn(old,k));
+  return {invalid:false,loss:lost.length>0,before:keys(old).length,after:keys(next).length,lost,gained};
+ }
  const regress=(oldText,next)=>{
   const a=score(oldText),b=score(next);
   if(!a||!b)return true;
@@ -184,7 +200,7 @@
    if(next||keys(currentCoop).length<128||!Object.values(currentCoop).every(v=>Number(v?.at)>=Number(prior?.at)))return true;
   }
   if(!learnedRetained(older,newer))return true;
-  if(regionalDelta(older,newer).loss)return true;
+  if(regionalDelta(older,newer).loss||winterDelta(older,newer).loss)return true;
   // Removing an entire inventory field is a schema/data-loss regression,
   // unlike ordinary consumption that can reduce individual item counts.
   for(const name of ['bag','tms'])
@@ -259,6 +275,8 @@
    if(regional.lost.length||regional.gained.length)permanent.push({name:'Lịch sử thu phục hình thái vùng',before:regional.before,after:regional.after,change:regional.lost.length?'loss':'gain',lost:regional.lost.slice(0,12),gained:regional.gained.slice(0,12)});
    for(const id of new Set([...keys(regional.m0),...keys(regional.m1)]))note('Tinh thông hình thái #'+id,qty(regional.m0[id]),qty(regional.m1[id]));
   }
+  const winter=winterDelta(a,b);
+  if(winter.invalid||winter.loss||winter.gained.length)permanent.push({name:'Lịch quà Giáng sinh 2026',before:winter.before,after:winter.after,change:winter.loss?'loss':'gain',lost:winter.lost,gained:winter.gained});
   if(incubatorLoss(a,b))permanent.push({name:'Tiến độ ấp trứng',before:1,after:0,change:'loss'});
   if(!retained(a.pkmsvvEggEvolutions,b.pkmsvvEggEvolutions))permanent.push({name:'Tiến hóa mở Chiêu mộ',before:1,after:0,change:'loss'});
   const risk=permanent.some(x=>x.change==='loss');

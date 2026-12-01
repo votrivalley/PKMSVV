@@ -13,6 +13,14 @@ function patch(file,from,to){
 }
 const anchor='<script defer src="js/ui/pkmsvv-bond-fusion.js"></script>';
 patch('dev.html',anchor,anchor+'\n<script defer src="'+mod+'"></script>');
+if(process.env.PKMSVV_DECEMBER_EVENT_QA==='1'){
+ if(process.env.PKMSVV_BIG_UPDATE_QA!=='1')throw Error('Calendar QA requires progression merge and native transactions');
+ const cal='js/ui/pkmsvv-winter-calendar.js';
+ fs.copyFileSync(path.join(root,'src/pkmsvv-winter-calendar.js'),path.join(base,cal));
+ const a='<script defer src="'+mod+'"></script>';
+ patch('dev.html',a,a+'\n<script defer src="'+cal+'"></script>');
+ fs.appendFileSync(path.join(base,'css/style.css'),'\n'+fs.readFileSync(path.join(root,'src/pkmsvv-winter-calendar.css'),'utf8'));
+}
 patch('js/game.js',
  '    G.World.reset(coop ? coop.seed : Math.floor(Math.random() * 1e6));',
  "    const pkmsvvSeasonSeed=coop?coop.seed:Math.floor(Math.random()*1e6);\n"+

@@ -94,3 +94,12 @@ test('paid power unlock cannot disappear into a newer pre-purchase Arena wallet'
  assert.deepEqual(apply(JSON.parse(JSON.stringify(second)),second,after),second);
  assert.throws(()=>apply({}, {pkmsvvPowerItems:{dynamax:true,'gigantamax:25':true}},second),/PROGRESSION_CONFLICT/);
 });
+
+test('Winter calendar merge refuses stale and independent reward receipts',()=>{
+ const a={pkmsvvWinterCalendar2026:{1:'a'.repeat(32)}},b={pkmsvvWinterCalendar2026:{1:'a'.repeat(32),2:'b'.repeat(32)}};
+ assert.deepEqual(apply({},b,a).pkmsvvWinterCalendar2026,b.pkmsvvWinterCalendar2026);
+ assert.throws(()=>apply({},a,b),/PROGRESSION_CONFLICT/);
+ assert.throws(()=>apply({},a,{pkmsvvWinterCalendar2026:{1:'c'.repeat(32)}}),/PROGRESSION_CONFLICT/);
+ assert.throws(()=>apply({}, {pkmsvvWinterCalendar2026:{25:'d'.repeat(32)}}, {}),/PROGRESSION_CONFLICT/);
+ assert.throws(()=>apply({}, {pkmsvvWinterCalendar2026:{1:'a'.repeat(32),2:'a'.repeat(32)}}, {}),/PROGRESSION_CONFLICT/);
+});
