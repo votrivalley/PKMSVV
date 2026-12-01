@@ -40,15 +40,21 @@
   try{localStorage.setItem(themeKey,id);}catch(_){/* session remains usable */}
   apply(stage,m);return true;
  }
- let picker=null,launcher=null;
+ let picker=null,launcher=null,covered=null;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  function closePicker(focus=true){
-  if(picker){picker.remove();picker=null;G.PKMSVVModalNavQA?.invalidate?.();}
+  if(picker){picker.remove();picker=null;}
+  if(covered){
+   const {owner,inert,hidden}=covered;covered=null;owner.inert=inert;
+   if(hidden===null)owner.removeAttribute('aria-hidden');else owner.setAttribute('aria-hidden',hidden);
+  }
+  G.PKMSVVModalNavQA?.invalidate?.();
   if(focus&&launcher?.isConnected)launcher.focus({preventScroll:true});
   launcher=null;
  }
  function openPicker(stage,button){
   if(!stage?.isConnected||stage.dataset.researchArtMode!=='approved-v3'||!manifests.has(stage))return false;
+  const owner=stage.closest('#pkmsvv-wiki-overlay');if(!owner)return false;
   closePicker(false);launcher=button;
   const state=themeState(),root=document.createElement('div');picker=root;
   root.id='pkmsvv-lab-background-picker';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',tr('Đổi nền','Choose background'));
@@ -69,7 +75,13 @@
    b.append(thumb,name,note);b.onclick=()=>{if(setTheme(stage,id))closePicker();};grid.append(b);
   }
   panel.append(grid);root.append(panel);root.onclick=e=>{if(e.target===root)closePicker();};
-  document.body.append(root);G.PKMSVVModalNavQA?.invalidate?.();(grid.querySelector('[aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});return true;
+  document.body.append(root);
+  // The picker is a sibling of the z=20000 research dialog. Hide the
+  // underlying dialog from controller/keyboard focus without changing layout.
+  covered={owner,inert:owner.inert,hidden:owner.getAttribute('aria-hidden')};
+  owner.inert=true;owner.setAttribute('aria-hidden','true');
+  G.PKMSVVModalNavQA?.invalidate?.();
+  (grid.querySelector('[aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});return true;
  }
  function mountThemeButton(stage,header,before){
   const b=document.createElement('button');b.type='button';b.className='pkmsvv-pc-close pkmsvv-lab-theme-launch';b.dataset.researchBackdrop='1';

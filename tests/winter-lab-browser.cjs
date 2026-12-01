@@ -82,16 +82,41 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     // locked full theme, exact save unchanged and persisted device preference.
     if(width===1280||width===844){
      const launch=page.locator('[data-research-backdrop]');
-     await launch.click();const chooser=page.locator('#pkmsvv-lab-background-picker');
-     await chooser.waitFor({state:'visible'});
+     const activate=locator=>width<900?locator.tap():locator.click();
+     const chooser=page.locator('#pkmsvv-lab-background-picker');
+     const openChooser=async()=>{
+      await activate(launch);await chooser.waitFor({state:'visible'});
+      const input=await chooser.evaluate(root=>{
+       const lab=document.getElementById('pkmsvv-wiki-overlay'),btn=root.querySelector('[data-lab-theme-option="classic"]'),r=btn.getBoundingClientRect();
+       return {top:Number(getComputedStyle(root).zIndex)>Number(getComputedStyle(lab).zIndex),
+        hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===btn,
+        inert:lab.inert,hidden:lab.getAttribute('aria-hidden'),nav:G.PKMSVVModalNavQA.active()?.id};
+      });
+      assert.deepEqual(input,{top:true,hit:true,inert:true,hidden:'true',nav:'pkmsvv-lab-background-picker'});
+     };
+     await openChooser();
      assert.equal(await chooser.locator('[data-lab-theme-option="full"]').isDisabled(),true);
      await page.screenshot({path:path.join(out,'research-background-picker-'+width+'x'+height+'.png')});
+     // Test Escape on desktop and the actual standard Gamepad API B path
+     // using a temporary synthetic device (no physical controller attached).
+     if(width===1280)await page.keyboard.press('Escape');
+     else await page.evaluate(()=>{
+      const desc=Object.getOwnPropertyDescriptor(navigator,'getGamepads'),index=G.PKMSVVPadOrb?.bindings?.()?.back??1;
+      let down=false;
+      try{
+       Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{connected:true,axes:[0,0],buttons:Array.from({length:17},(_,i)=>({pressed:down&&i===index,value:down&&i===index?1:0}))}]});
+       G.PKMSVVModalNavQA.pollModal();down=true;G.PKMSVVModalNavQA.pollModal();down=false;G.PKMSVVModalNavQA.pollModal();
+      }finally{if(desc)Object.defineProperty(navigator,'getGamepads',desc);else delete navigator.getGamepads;}
+     });
+     await chooser.waitFor({state:'detached'});
+     assert.equal(await page.locator('#pkmsvv-wiki-overlay').evaluate(el=>el.inert||el.getAttribute('aria-hidden')==='true'),false);
+     await openChooser();
      const saveBefore=await page.evaluate(()=>JSON.stringify(G.DB.save));
-     await chooser.locator('[data-lab-theme-option="classic"]').click();
+     await activate(chooser.locator('[data-lab-theme-option="classic"]'));
      assert.equal(await room.getAttribute('data-lab-theme'),'classic');
      assert.equal(await room.locator('[data-winter-skin]').count(),5);
      assert.equal(await room.locator('.pkmsvv-lab-winter-backdrop').count(),0);
-     await launch.click();await chooser.locator('[data-lab-theme-option="winter"]').click();
+     await openChooser();await activate(chooser.locator('[data-lab-theme-option="winter"]'));
      assert.equal(await room.getAttribute('data-lab-theme'),'winter');
      assert.equal(await page.evaluate(()=>localStorage.getItem(G.PKMSVVWinterLab.themeKey)),'winter');
      assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),saveBefore);
@@ -107,13 +132,23 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
        return api.maxedCount(s,m)===5;
       });
       assert.equal(maxed,true,'Real rank registry must recognize all five maxed stations');
-      await launch.click();assert.equal(await chooser.locator('[data-lab-theme-option="full"]').isDisabled(),false);
-      await chooser.locator('[data-lab-theme-option="full"]').click();
+      await openChooser();assert.equal(await chooser.locator('[data-lab-theme-option="full"]').isDisabled(),false);
+      await activate(chooser.locator('[data-lab-theme-option="full"]'));
       assert.equal(await room.getAttribute('data-lab-theme'),'full');
       await room.locator('.pkmsvv-lab-full-backdrop').evaluate(img=>img.decode());
       assert.equal(await room.locator('[data-winter-skin]').count(),5);
+      await page.waitForFunction(()=>[...document.querySelectorAll('[data-winter-skin]')].every(i=>i.complete&&i.naturalWidth>0));
+      await page.screenshot({path:path.join(out,'research-full-background-seasonal-1280x920.png')});
+      // Full is a permanent year-round background, not a second winter theme.
+      // Reopen the actual room with real upgraded art after season expiry.
+      await page.evaluate(()=>{window.__winterLabDate=Date.parse('2027-01-07T00:00:00Z');G.PKMSVVWiki.open();});
+      await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.labTheme==='full'&&e.querySelectorAll('[data-winter-skin]').length===0&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-full-backdrop')].every(i=>i.complete&&i.naturalWidth>0);});
+      assert.equal(await room.locator('.pkmsvv-lab-v3-layer[data-lab-skin$="_advanced"]').count(),5);
       await page.screenshot({path:path.join(out,'research-full-background-1280x920.png')});
-      await launch.click();await chooser.locator('[data-lab-theme-option="winter"]').click();
+      await openChooser();assert.equal(await chooser.locator('[data-lab-theme-option="winter"]').isDisabled(),true);
+      await activate(chooser.locator('[data-lab-theme-option="classic"]'));
+      await page.waitForFunction(()=>document.querySelector('.pkmsvv-research-room')?.dataset.labTheme==='classic');
+      await page.screenshot({path:path.join(out,'research-classic-background-maxed-1280x920.png')});
      }
     }
     // Actual viewport resize on the same live room: no reopening to hide

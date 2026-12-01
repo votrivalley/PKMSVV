@@ -1359,7 +1359,7 @@
  flex:0 0 auto;min-height:44px;white-space:nowrap;color:#ffebba;
 }
 #pkmsvv-lab-background-picker{
- position:fixed;inset:0;z-index:19999;display:grid;place-items:center;
+ position:fixed;inset:0;z-index:20001;display:grid;place-items:center;
  background:#071820dc;padding:10px;box-sizing:border-box;color:#f8eed8;
 }
 #pkmsvv-lab-background-picker>section{
