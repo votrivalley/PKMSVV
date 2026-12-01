@@ -143,10 +143,7 @@ function apply(root){
  // Damage fit notes and weighting still use live transformed stats.
  patch('js/systems/levelup.js','G.Moves.poolFor(pl.mon).filter(id =>',
   'G.Moves.poolFor(G.PKMSVVEngineP0.learnsetMon(pl)).filter(id =>');
- // Only after the real activation has succeeded, use the verified ability
- // from the Mega catalogue. The existing unlock and art checks stay intact.
- patch('js/ui/pkmsvv-mega-phase3.js','  G.FX?.ring?.(p.x,p.y,15,100,',
-  '  G.PKMSVVEngineP0.beginMegaWeather(p,f);\n  G.FX?.ring?.(p.x,p.y,15,100,');
+ // Mega weather now lives in the actual controller as an optional pilot hook.
  // No gameplay movement flags while a real opacity range owns a key.
  patch('js/core/input.js','    const c = code(e);\n    if (!down.has(c)) pressed.add(c);',
   "    const c = code(e);\n    if(e.target?.matches?.('input[data-p0-opacity-role]')&&['arrowleft','arrowright','arrowup','arrowdown','home','end','pageup','pagedown','tab'].includes(c))return;\n    if (!down.has(c)) pressed.add(c);");

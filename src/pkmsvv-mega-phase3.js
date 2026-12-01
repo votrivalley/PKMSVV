@@ -193,6 +193,9 @@ G.PKMSVVMegaPhase3=(()=>{
   p._megaRemaining=DURATION;p._megaActive=true;p._pkmsvvMegaAuraClock=0;p._pkmsvvMegaAuraColor=AURA[f.key]||'#d4a0ff';
   p._megaEnergy=0;p._megaKillsSeen=Number(p.kills)||0;p._megaBossesSeen=Number(p.bosses)||0;
   appearance(p,f.spriteId);p._megaFormSprite=f.spriteId;if(!p._megaPhase3Backup.recoveryKey)netMega(p,f.spriteId);
+  // Optional December engine pilot. No weather or unlock policy change in
+  // ordinary builds; hook runs only after a successful native activation.
+  G.PKMSVVEngineP0?.beginMegaWeather?.(p,f);
   G.FX?.ring?.(p.x,p.y,15,100,'#b49aff',.9,8);
   G.Audio?.sfx?.('shinyGet');
   G.UI?.toast?.('MEGA '+(G.DEX_BY?.[p.dex]?.name||'POKÉMON').toUpperCase()+'! 30 giây · Hồi chiêu -30%'+(f.qa4dir?' · QA sprite 4 hướng':''));

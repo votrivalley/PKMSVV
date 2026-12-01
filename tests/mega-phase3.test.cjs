@@ -319,3 +319,36 @@ test('Power lifecycle regression: Phase3 pause/choice/hold and cooldown freeze, 
 test('Power lifecycle regression: active special power forbids a second Mega controller even with charge',()=>{
  const {lib,pl}=setup();pl._pkmsvvSpecialPowerActive='terastal';assert.equal(lib.canActivate(pl),false);assert.equal(lib.activate(pl),false);
 });
+
+test('Engine P0 weather lifecycle uses real Mega controller with catalog Sand Stream, without unlocking art',()=>{
+ const {G,s,pl,lib,forms,coop}=setup(),calls=[],settings={};
+ const entry=JSON.parse(read('data/mega-source-catalog.json')).forms.find(f=>f.showdownKey==='tyranitarmega');
+ assert.equal(entry.megaAbility,'Sand Stream');
+ // Deliberately mocked sprite metadata: this tests controller/authority,
+ // not proof of installed Tyranitar animation or availability in the HUD.
+ const f={dex:entry.dex,key:entry.showdownKey,stoneKey:'tyranitarite',spriteId:10248,artReady:true,storyLocked:false,sharedStone:false,stats:entry.megaStats,ability:entry.megaAbility};
+ forms.push(f);G.SPRITE_META[f.spriteId]={a:{Idle:{}}};G.DEX_BY[248]={name:'Tyranitar'};
+ G.Settings={get:k=>settings[k],set:(k,v)=>{settings[k]=v;}};
+ G.Weather={force:(kind,duration)=>calls.push([kind,duration])};
+ vm.runInNewContext(read('src/pkmsvv-engine-p0.js'),{G});
+ Object.assign(pl,{dex:248,mon:{dex:248,pa:134,sa:95,atk:134,df:110,sd:100,spd:61,types:['rock','dark']},baseAtk:134,baseSpd:61,_megaEnergy:100});
+ s.owned[248]={at:1};s.megaStones.tyranitarite=1;
+ assert.equal(lib.isBattleReady(f),false,'Fixture must not bypass HUD release policy');
+ delete s.megaStones.tyranitarite;
+ assert.equal(lib.activate(pl),false);assert.deepEqual(calls,[]);
+ s.megaStones.tyranitarite=1;
+ assert.equal(lib.activate(pl),true);assert.deepEqual(calls,[['sand',30]]);
+ assert.equal(lib.activate(pl),false);assert.equal(calls.length,1);
+ lib.tick(pl,30);assert.equal(pl._megaActive,false);assert.equal(pl._megaCooldownRemaining,200);
+ pl._megaEnergy=100;assert.equal(lib.activate(pl),false);assert.equal(calls.length,1);
+ lib.tick(pl,200);pl._megaEnergy=100;assert.equal(lib.activate(pl),true);
+ assert.deepEqual(calls,[['sand',30],['sand',30]]);
+ lib.tick(pl,30);lib.tick(pl,200);pl._megaEnergy=100;
+ coop(true);assert.equal(lib.activate(pl),true,'Guest Mega itself retains existing behavior');
+ assert.equal(calls.length,2,'Guest cannot independently alter weather');
+ lib.tick(pl,30);lib.tick(pl,200);pl._megaEnergy=100;
+ G.Coop.isHost=true;const broadcast=[];G.Coop.broadcast=e=>broadcast.push(Array.from(e));
+ assert.equal(lib.activate(pl),true);
+ assert.deepEqual(calls,[['sand',30],['sand',30],['sand',30]]);
+ assert.deepEqual(broadcast.filter(e=>e[0]==='wx'),[['wx','sand',30]]);
+});

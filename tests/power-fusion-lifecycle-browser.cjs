@@ -71,8 +71,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       const cast=chance=>{Math.random=()=>chance;m.t=0;G.Combat.tick(dt,p,G.Game.st.time);return state();};
       try{
        const miss=cast(.99),first=cast(0);
-       cast(0);cast(0);const capped=cast(0);
-       return {desc:G.Moves.BY_ID['silver-wind'].desc,miss,first,capped,boost:m.boost};
+       // Native Player.addBuff deliberately does not stack any auto-cast
+       // buff. Simulate elapsed buff time before a second real cast and
+       // require the refresh, not an unapproved threefold stat increase.
+       p.buffs.atk.t=2;p.buffs.spd.t=2;
+       const refreshed=cast(0);
+       cast(0);const repeated=cast(0);
+       return {desc:G.Moves.BY_ID['silver-wind'].desc,miss,first,refreshed,repeated,boost:m.boost};
       }finally{
        Math.random=()=>.5;
        for(const k of ['atk','spd'])Object.assign(p.buffs[k],{n:0,t:0,amount:0});
@@ -172,7 +177,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     }
     const a=row.active,b=row.base;
     if(a.camera){const c=a.camera;assert.ok(c.invisible&&c.visible&&c.sameActor&&c.transformed&&c.start>c.outside&&c.outside>c.inside,JSON.stringify(c));}
-    if(row.silver){const z=row.silver;assert.equal(z.boost,.15);assert.ok(z.desc.includes('8%')&&z.desc.includes('3 cộng dồn'));for(const k of ['atk','spd']){assert.equal(z.miss[k].n,0);assert.deepEqual(z.first[k],{n:1,t:6,amount:.08});assert.deepEqual(z.capped[k],{n:3,t:6,amount:.08});}}
+    if(row.silver){const z=row.silver;assert.equal(z.boost,.15);assert.ok(z.desc.includes('8%')&&z.desc.includes('không cộng dồn'));for(const k of ['atk','spd']){assert.equal(z.miss[k].n,0);for(const row of [z.first,z.refreshed,z.repeated])assert.deepEqual(row[k],{n:1,t:6,amount:.08});}}
     const factor=power==='dynamax'?1.4:power==='terastal'?1.8:a.during.wind/a.before.wind;
     assert.ok(Math.abs(a.first.input/b.first.input-factor)<=Math.max(.07,factor*.07),'Power and Fusion must not double multiply '+power);
     if(power==='mega'){assert.equal(a.during.anim,10006);assert.equal(a.after.megaCooldown,200);assert.ok(Math.abs(a.during.cd/a.before.cd-.7)<1e-8);}

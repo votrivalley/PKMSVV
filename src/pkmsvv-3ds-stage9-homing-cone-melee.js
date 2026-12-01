@@ -52,7 +52,7 @@ G.PKMSVV3DSStage9Moves=(()=>{
    desc:'Quạt bão tuyết làm chậm kẻ địch trên đường.'},
   {id:'silver-wind',name:'Silver Wind',type:'bug',kind:'cone',cat:'special',cd:.75,dmg:10.60,
    speed:320,count:8,pierce:1,life:.5,size:6,arc:1.1,boost:.15,
-   desc:'Gió bạc tỏa thành chùm đạn. Mỗi lần tung chiêu có 15% cơ hội tăng 8% Attack và Speed trong 6 giây, tối đa 3 cộng dồn.'},
+   desc:'Gió bạc tỏa thành chùm đạn. Mỗi lần tung chiêu có 15% cơ hội tăng 8% Attack và Speed trong 6 giây. Kích hoạt lại làm mới thời gian, không cộng dồn.'},
   {id:'crunch',name:'Crunch',type:'dark',kind:'melee',cat:'physical',cd:1,dmg:16.74,
    radius:63,arc:1.38,knock:60,shred:4,
    desc:'Cắn xé kẻ địch, khiến mục tiêu chịu thêm 25% sát thương trong 4 giây.'},

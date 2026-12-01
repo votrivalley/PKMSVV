@@ -71,6 +71,33 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   assert.deepEqual(errors,[]);
   const retryReload=await page.evaluate(()=>({mastery:G.DB.save.pkmsvvMastery?.[25],egg:G.DB.save.pkmsvvIncubator?.eggs?.['egg-1']?.kills}));
   assert.deepEqual(retryReload,{mastery:11,egg:47});
-  const result={baseline,first,failed,saved,reloaded,retryInitial,retryReload};fs.writeFileSync(path.join(OUT,'p0-transactions.json'),JSON.stringify(result,null,2));console.log('P0_TRANSACTION_NATIVE_PASS='+JSON.stringify(result));
+  // Two actual pages in the same browser context, sharing the same origin
+  // storage. A stale in-memory run must not overwrite a newer tab's save.
+  const other=await page.context().newPage();other.on('pageerror',e=>errors.push(String(e)));
+  let tabs;
+  try{
+   await other.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+   await other.goto(url,{waitUntil:'domcontentloaded'});
+   await other.waitForFunction(()=>G.DB?.save?.pkmsvvMastery?.[25]===11&&!!G.Shop?.transaction,null,{timeout:40000});
+   const fresh=await other.evaluate(()=>{
+    const s=G.DB.save,key='ps.save.'+JSON.parse(localStorage.getItem('ps.session'));
+    s.pkmsvvMastery[25]=21;
+    if(G.DB.commit(true)!==true)throw Error('Second real tab could not save');
+    return {mastery:s.pkmsvvMastery[25],disk:localStorage.getItem(key)};
+   });
+   const stale=await page.evaluate(()=>{
+    const s=G.DB.save,key='ps.save.'+JSON.parse(localStorage.getItem('ps.session'));
+    const old=s.pkmsvvMastery?.[25];
+    s.pkmsvvMastery[25]=12;
+    return {old,ok:G.DB.commit('run'),retained:s.pkmsvvMastery[25],disk:localStorage.getItem(key)};
+   });
+   assert.equal(fresh.mastery,21);assert.equal(stale.old,11);assert.equal(stale.ok,false);
+   assert.equal(stale.retained,12);assert.equal(stale.disk,fresh.disk);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>G.DB?.save?.pkmsvvMastery?.[25]===21,null,{timeout:40000});
+   tabs={winner:21,staleRejected:true,staleMemoryPreserved:12,reloaded:21};
+  }finally{await other.close();}
+  assert.deepEqual(errors,[]);
+  const result={baseline,first,failed,saved,reloaded,retryInitial,retryReload,tabs};fs.writeFileSync(path.join(OUT,'p0-transactions.json'),JSON.stringify(result,null,2));console.log('P0_TRANSACTION_NATIVE_PASS='+JSON.stringify(result));
  }finally{await browser.close();await server.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
