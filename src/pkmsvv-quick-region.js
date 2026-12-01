@@ -381,6 +381,8 @@
   if(elapsed===null)return false;
   if(elapsed>=SEAL_SECONDS&&!run.badgeBoss)spawnRegionBoss(run,false);
   if(run.badgeBoss?.dead)tryEarnSeal();
+  // Optional native seasonal encounter; its retirement deadline precedes the final boss.
+  G.PKMSVVWinterBoss?.tick?.(run,elapsed);
   // The 30-minute boss only starts AFTER the first boss has been defeated.
   // Prevent two giant bosses occupying the field simultaneously.
   if(run.badgeClaimed&&elapsed>=FINAL_BOSS_SECONDS&&!run.finalBoss)
@@ -410,6 +412,7 @@
   changing=true;
   try{
    const previous=previousBiome;
+   G.PKMSVVWinterBoss?.end?.(current);
    current=null;armed=null;previousBiome=null;preRunPending=false;
    showRegionBadge(-1);
    if(Number.isFinite(previous)&&typeof G.World?.setBiome==='function')
@@ -600,7 +603,7 @@
   if(!def||typeof def!=='object'||index<0||index>=REGION_COUNT)return def;
   // The explicitly summoned 15-minute mascot must never get transformed
   // into random tier wildlife, even if it has a lower/higher rarity.
-  if(def.pkmsvvExploreBoss||isBossGuardian(def))return def;
+  if(def.pkmsvvExploreBoss||isBossGuardian(def)||G.PKMSVVWinterBoss?.allowsDefinition?.(def,index))return def;
   const dex=Number(def.dex);
   if(!Number.isInteger(dex))return def;
   // Native Rift selects a legendary independently of the regional wildlife.
@@ -647,7 +650,7 @@
   if(!enemy||typeof enemy!=='object'||kantoBalanced.has(enemy)||
    regionIndex()!==0||G.Coop?.active||getChampion()?.active||
    enemy.dead||enemy.remote||enemy.boss||enemy.elite||enemy.isBoss||
-   enemy.pkmsvvExploreBoss||enemy.pkmsvvBossGuard||
+   enemy.pkmsvvExploreBoss||enemy.pkmsvvBossGuard||G.PKMSVVWinterBoss?.isActor?.(enemy,0)||
    enemy.pkmsvvFriendly||enemy.friendly||enemy.isPlayer||enemy.isSupport||
    !Number.isInteger(Number(enemy.dex??enemy.def?.dex)))return false;
   const t=Math.max(0,Number(elapsed)||0);
@@ -667,7 +670,7 @@
  }
 
  function enforceLiveEnemy(enemy,index){
-  if(!enemy||enemy.dead||enemy.remote||enemy.pkmsvvExploreBoss||enemy.def?.pkmsvvExploreBoss||
+  if(!enemy||enemy.dead||enemy.remote||enemy.pkmsvvExploreBoss||enemy.def?.pkmsvvExploreBoss||G.PKMSVVWinterBoss?.isActor?.(enemy,index)||
    index<0||index>=REGION_COUNT)return false;
   // A real Region is strict for ALL hostile wildlife and bosses. Do not
   // exempt named bosses of other generations during normal exploration.
