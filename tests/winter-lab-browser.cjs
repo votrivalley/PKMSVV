@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      G.Flow.goMenu();document.querySelector('#pkmsvv-menu-wiki').click();
     });
     const room=page.locator('.pkmsvv-research-room');
-    await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.researchArtMode==='approved-v3'&&e.dataset.winterLab==='winter-lights-2026'&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&e.querySelectorAll('.pkmsvv-lab-winter-part').length===10&&e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length===1&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop')].every(i=>i.complete&&i.naturalWidth>0);},null,{timeout:25000});
+    await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.researchArtMode==='approved-v3'&&e.dataset.winterLab==='winter-lights-2026'&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&e.querySelectorAll('[data-winter-skin]').length===5&&e.querySelectorAll('.pkmsvv-lab-winter-part').length===10&&e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length===1&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop')].every(i=>i.complete&&i.naturalWidth>0);},null,{timeout:25000});
     const geometry=await room.evaluate(async e=>{
      const api=G.PKMSVVWinterLab,m=await fetch('images/coop-lab/research-v3/manifest.json').then(r=>r.json());
      const bound=n=>{const b=n.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
@@ -33,8 +33,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       const t=bound(b),tag=bound(b.querySelector('.pkmsvv-research-hotspot-tag')),copy=bound(b.querySelector('.pkmsvv-research-tag-copy'));
       const hit=document.elementFromPoint(t.left+t.width/2,t.top+t.height/2)?.closest('[data-research-hotspot]')===b;
       return {id:b.dataset.researchHotspot,rect:t,label:tag,text:copy,hit};
-     }),sprites:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].map(i=>({id:i.dataset.labLayer,skin:i.dataset.labSkin,src:i.getAttribute('src'),rect:bound(i)}))});
+     }),sprites:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].map(i=>({id:i.dataset.labLayer,skin:i.dataset.labSkin,src:i.getAttribute('src'),winter:i.dataset.winterSkin||null,rect:bound(i)}))});
      api.layout(e);const beforeSave=JSON.stringify(G.DB.save),decorated=snapshot();
+     const skinsReady=[...e.querySelectorAll('[data-winter-skin]')].every(n=>{const p=m.layers.find(x=>x.id===n.dataset.winterSkin);return p&&n.complete&&n.naturalWidth===p.w&&n.naturalHeight===p.h;});
      const parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')].map(n=>({id:n.dataset.winterPart,rect:bound(n),pointer:getComputedStyle(n).pointerEvents,visible:getComputedStyle(n).visibility==='visible',placement:n.dataset.winterPlacement,aria:n.getAttribute('aria-hidden'),ready:n.complete&&n.naturalWidth>0}));
      const plate=e.querySelector('.pkmsvv-lab-winter-backdrop');
      const plateInfo={rect:bound(plate),ready:plate.complete&&plate.naturalWidth===1500&&plate.naturalHeight===1049,pointer:getComputedStyle(plate).pointerEvents,z:getComputedStyle(plate).zIndex,aria:plate.getAttribute('aria-hidden'),first:e.firstElementChild===plate,underSkins:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].every(n=>Number(getComputedStyle(n).zIndex)>Number(getComputedStyle(plate).zIndex))};
@@ -43,13 +44,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');
      G.Settings.set('quality','low');api.apply(e,m);api.apply(e,m);
      const lowCount=e.querySelectorAll('.pkmsvv-lab-winter-part').length;
-     return {decorated,classic,parts,plateInfo,plateOff,lowPlateCount:e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length,inactive,off,lowCount,saveSame:beforeSave===JSON.stringify(G.DB.save)};
+     const lowSkins=e.querySelectorAll('[data-winter-skin]').length;
+     return {decorated,classic,parts,plateInfo,plateOff,skinsReady,lowSkins,lowPlateCount:e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length,inactive,off,lowCount,saveSame:beforeSave===JSON.stringify(G.DB.save)};
     });
     // Preserve useful diagnostics even if the first viewport fails.
     fs.writeFileSync(path.join(out,'research-winter-geometry-'+width+'x'+height+'.json'),JSON.stringify(geometry,null,2));
     console.log('WINTER_LAB_GEOMETRY='+JSON.stringify({width,height,room:geometry.decorated.room,hotspots:geometry.decorated.hotspots,parts:geometry.parts.map(p=>({id:p.id,rect:p.rect,visible:p.visible,placement:p.placement}))}));
     const g=geometry.decorated,inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
-    assert.deepEqual(g,geometry.classic,'Decor must never change room, sprite, label or hit geometry');
+    const layoutOnly=state=>({...state,sprites:state.sprites.map(({src,winter,...rest})=>rest)});
+    assert.deepEqual(layoutOnly(g),layoutOnly(geometry.classic),'Event skin must never change station geometry, selected ownership or hitbox');
+    assert.equal(geometry.skinsReady,true);assert.equal(geometry.lowSkins,5);
+    for(const skin of g.sprites){
+     const old=geometry.classic.sprites.find(x=>x.id===skin.id);assert.equal(old.winter,null);
+     if(skin.id==='crest'){assert.equal(skin.src,old.src);continue;}
+     assert.equal(skin.winter,skin.id);assert.ok(skin.src.endsWith('/'+skin.id+'-winter-2026.png'));assert.notEqual(skin.src,old.src);
+    }
     assert.ok(g.room.left>=0&&g.room.right<=width+1,'Horizontal room crop');
     assert.ok(g.room.top>=g.header.bottom-1&&g.room.bottom<=Math.min(height,g.panel.bottom)+1,'Room crop '+JSON.stringify(g));
     assert.ok(Math.abs(g.room.width/g.room.height-1500/1049)<.045,'Room aspect ratio');
@@ -67,7 +76,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.ok(Math.abs(plate.rect.width-g.room.width)<=8&&Math.abs(plate.rect.height-g.room.height)<=8,'Seasonal plate size changed');
     assert.equal(geometry.plateOff,0);assert.equal(geometry.lowPlateCount,1);
     assert.equal(geometry.inactive,false);assert.equal(geometry.off,0);assert.equal(geometry.lowCount,10);assert.equal(geometry.saveSame,true);
-    await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop')].every(i=>i.complete&&i.naturalWidth>0));
+    await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop,[data-winter-skin]')].every(i=>i.complete&&i.naturalWidth>0));
     await page.screenshot({path:path.join(out,'research-winter-'+width+'x'+height+'.png')});
     // Actual viewport resize on the same live room: no reopening to hide
     // stale positions; observer must relayout independently.

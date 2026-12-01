@@ -7,6 +7,8 @@
  'use strict';
  const W=1500,H=1049;
  const backdrop=Object.freeze({asset:'winter-room-plate',w:W,h:H});
+ const skins=Object.freeze(['support','fossil','mega','berry','companion']);
+ const skinBase='images/coop-lab/winter-2026/';
  // All coordinates are within the original room and clear of live labels.
  // Shared SVG files are independently replaceable and contain no text.
  const parts=Object.freeze([
@@ -49,7 +51,18 @@
   }
   return null;
  }
- const observers=new WeakMap();
+ const observers=new WeakMap(),swaps=new WeakMap();
+ function restoreSkin(img){
+  const old=swaps.get(img);if(!old)return;
+  img.removeEventListener('error',old.error);swaps.delete(img);delete img.dataset.winterSkin;
+  img.setAttribute('src',old.src);
+ }
+ function swapSkin(img,id){
+  const old={src:img.getAttribute('src'),error:null};
+  old.error=()=>restoreSkin(img);swaps.set(img,old);
+  img.addEventListener('error',old.error,{once:true});
+  img.dataset.winterSkin=id;img.src=skinBase+id+'-winter-2026.png';
+ }
  function layout(stage){
   if(!stage?.isConnected)return;
   const bounds=stage.getBoundingClientRect();
@@ -77,14 +90,26 @@
   if(!stage)return;
   observers.get(stage)?.disconnect();
   observers.delete(stage);
-  stage.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop').forEach(n=>n.remove());
+  stage.querySelectorAll('[data-winter-skin]').forEach(restoreSkin);
+  stage.querySelectorAll('[data-winter-hidden-rim]').forEach(n=>{n.hidden=false;n.style.removeProperty('display');delete n.dataset.winterHiddenRim;});
+  stage.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop,.pkmsvv-lab-winter-support-repair').forEach(n=>n.remove());
   delete stage.dataset.winterLab;
  }
  function apply(stage,manifest){
   clear(stage);
   if(typeof G==='undefined'||G.PKMSVV_DECEMBER_EVENT_QA!==true||
    G.PKMSVVSeason?.currentSeason?.()?.id!=='winter-lights-2026'||
-   !stage?.isConnected||stage.dataset.researchArtMode!=='approved-v3'||!validate(manifest))return false;
+   !stage?.isConnected||stage.classList.contains('pkmsvv-build-stage')||stage.dataset.researchArtMode!=='approved-v3'||!validate(manifest))return false;
+  const stations=skins.map(id=>stage.querySelector('.pkmsvv-lab-v3-layer[data-lab-layer="'+id+'"]'));
+  if(stations.some(n=>!n))return false;
+  for(let i=0;i<skins.length;i++)swapSkin(stations[i],skins[i]);
+  // The seasonal silhouette is based on Basic artwork; keep the native
+  // Basic floor repairs, not an equipped Advanced-only pedestal extension.
+  for(const n of stage.querySelectorAll('[data-lab-underlay="companion_rim"]')){n.dataset.winterHiddenRim='1';n.hidden=true;n.style.display='none';}
+  if(!stage.querySelector('[data-lab-underlay="support_basic"]')){
+   const repair=document.createElement('img');repair.className='pkmsvv-lab-winter-support-repair';repair.src='images/coop-lab/research-v3/skins/support-basic-wall.png';repair.alt='';repair.setAttribute('aria-hidden','true');repair.draggable=false;
+   Object.assign(repair.style,{position:'absolute',left:64/W*100+'%',top:350/H*100+'%',width:465/W*100+'%',height:12/H*100+'%',objectFit:'fill',pointerEvents:'none',zIndex:'0',maxWidth:'none',margin:'0',padding:'0',border:'0'});stage.prepend(repair);
+  }
   // The plate is a sibling, never a filter on station artwork or a replacement
   // for the classic background. Prepend before z0 station underlays and z1 skins.
   const plate=document.createElement('img');
@@ -114,7 +139,7 @@
   }
   return true;
  }
- const api={backdrop,parts,validate,selectPlacement,layout,apply,clear};
+ const api={backdrop,skins,parts,validate,selectPlacement,layout,apply,clear};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined'&&G.PKMSVV_DECEMBER_EVENT_QA===true)G.PKMSVVWinterLab=api;
 })();

@@ -27,7 +27,7 @@ test('real regional proof earns one pending reward, claims once with native egg 
 test('full incubator defers reward without losing the entitlement',()=>{
  const f=setup(),{s,G,api}=f;for(let j=1;j<=6;j++)s.pkmsvvIncubator.eggs['egg-'+j]={dex:16,kills:0,region:0,from:'region-boss'};s.pkmsvvIncubator.serial=6;
  finish(f);assert.equal(api.winterStatus(),'pending');G.Game.state='ui';assert.equal(api.claimWinterEgg(),null);
- assert.equal(api.winterStatus(),'pending');s.pkmsvvIncubator.eggs['egg-1'].kills=500;G.DEX_BY[16]={rarity:1};G.SPRITE_META[16]={a:{Idle:{},Walk:{}}};api.hatch('egg-1');
+ assert.equal(api.winterStatus(),'pending');s.pkmsvvIncubator.eggs['egg-1'].kills=500;G.DEX_BY[16]={rarity:1};G.SPRITE_META[16]={a:{Idle:{},Walk:{}}};G.PKMSVVDexDefeats={unlocked:(_,id)=>id===16};api.hatch('egg-1');
  assert.ok(api.claimWinterEgg());assert.equal(api.winterStatus(),'claimed');
 });
 test('wrong season, mode, final boss, region, local profile and short run never earn winter egg',()=>{

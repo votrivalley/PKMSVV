@@ -31,3 +31,11 @@ test('Seasonal scene plate is the exact V3 room size and uses local static artwo
  assert.doesNotMatch(raw,/<script|<foreignObject|<text|href=|<animate/i);
  assert.match(raw,/rugWeave/);
 });
+
+test('five dedicated event skins are independent from the original crest and purchased skin IDs',()=>{
+ assert.deepEqual(api.skins,['support','fossil','mega','berry','companion']);
+ for(const id of api.skins)assert.ok(manifest.layers.some(x=>x.id===id));
+ const source=fs.readFileSync(path.join(__dirname,'../scripts/build-winter-machine-skins.cjs'),'utf8');
+ assert.match(source,/id\+'-winter-2026\.png'/);
+ assert.match(source,/changed\/opaque/);
+});

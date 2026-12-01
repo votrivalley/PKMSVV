@@ -37,6 +37,7 @@ for(const file of ['lan-connect.html','lan-connect.js'])
  fs.cpSync(lab,path.join(images,'coop-lab'),{recursive:true});
  if(process.env.PKMSVV_FOSSIL_NATIVE_QA==='1'){
   if(fs.existsSync(v3))execFileSync(process.execPath,[path.join(root,'scripts/build-research-v3-skins.cjs'),path.join(images,'coop-lab','research-v3','skins')],{cwd:root,stdio:'inherit'});
+  if(process.env.PKMSVV_DECEMBER_EVENT_QA==='1')execFileSync(process.execPath,[path.join(root,'scripts/build-winter-machine-skins.cjs'),path.join(images,'coop-lab','winter-2026')],{cwd:root,stdio:'inherit'});
   const layers=path.join(images,'coop-lab','source-cutouts-qa');
   execFileSync(process.execPath,[path.join(root,'scripts/extract-research-layers.cjs'),layers],
    {cwd:root,stdio:'inherit'});
