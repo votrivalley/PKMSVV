@@ -63,3 +63,45 @@ test('Canvas seasonal draw is capped, respects world camera and does not change 
  assert.match(patch,/hostPacket/);
  assert.match(read('scripts/prepare-game.cjs'),/patch-season-event\.cjs/);
 });
+test('December is opt-in, UTC boundary and host stamp survive a date change',()=>{
+ const {G,api}=setup(),dec=Date.parse('2026-12-01T00:00:00Z'),end=Date.parse('2027-01-07T00:00:00Z');
+ assert.equal(api.nowActive(dec),false);
+ G.PKMSVV_DECEMBER_EVENT_QA=true;
+ assert.equal(api.nowActive(dec-1),true);
+ assert.equal(api.currentSeason(dec-1).id,'mist-memory-2026');
+ assert.equal(api.currentSeason(dec).id,'winter-lights-2026');
+ assert.equal(api.nowActive(end-1),true);assert.equal(api.nowActive(end),false);
+ for(const seed of [0,1,42,845771]){
+  const packet=api.hostPacket(seed,'coop',dec);
+  const c=setup();c.G.PKMSVV_DECEMBER_EVENT_QA=true;
+  const one=api.begin({...packet,seed,mode:'coop',utc:dec});
+  const two=c.api.begin({...packet,seed,mode:'coop',utc:end});
+  assert.deepEqual(JSON.parse(JSON.stringify(one)),JSON.parse(JSON.stringify(two)));
+  assert.equal(one.visualOnly,true);
+  c.G.PKMSVV_DECEMBER_EVENT_QA=false;
+  assert.equal(c.api.begin({...packet,seed,mode:'coop',utc:dec}).active,false);
+ }
+ assert.equal(api.begin({seed:1,mode:'coop',seasonId:'unknown',utc:dec}).active,false);
+ assert.equal(api.begin({seed:1,mode:'solo',seasonId:null,utc:dec}).active,false);
+ const seen=new Set(Array.from({length:180},(_,seed)=>api.skinFor(seed,api.WINTER.id).id));assert.equal(seen.size,3);
+});
+test('Winter decor follows actual graphics quality and calm; zero gameplay or save mutations',()=>{
+ const {G,api}=setup(),dec=Date.parse('2026-12-15T00:00:00Z'),before=JSON.stringify(G.DB.save);
+ G.PKMSVV_DECEMBER_EVENT_QA=true;let fx=2,calm=false,off=false;
+ G.Settings={get fx(){return fx},get:k=>k==='calm'?calm:k==='pkmsvvWinterDecor'?!off:undefined};
+ G.Game={st:{time:20}};
+ const draw=()=>{const rows=[],ctx={canvas:{width:1920,height:1080},save(){},restore(){},fillRect(...a){rows.push(a)}};
+  api.draw(ctx,{scale:1,left:()=>0,top:()=>0});return rows;};
+ api.begin({seed:42,mode:'solo',utc:dec,weatherState:'frost-stars'});
+ assert.equal(api.visualBudget(),32);const high=draw();assert.ok(high.length>0&&high.length<=32*5);
+ fx=1;assert.equal(api.visualBudget(),16);assert.ok(draw().length<=16*5);
+ fx=0;assert.deepEqual(draw(),[]);
+ fx=2;off=true;assert.deepEqual(draw(),[]);off=false;
+ calm=true;const quiet=draw();G.Game.st.time=80;assert.deepEqual(draw(),quiet);
+ G.Rift={inArena:true};assert.deepEqual(draw(),[]);G.Rift.inArena=false;
+ G.PKMSVVBerryRescue={active:true};assert.deepEqual(draw(),[]);G.PKMSVVBerryRescue.active=false;
+ for(const mode of ['royale','eggrush','berry','berryeasy','champion','arena-solo','arena-pvp']){
+  assert.equal(api.hostPacket(42,mode,dec).seasonId,null);assert.equal(api.begin({seed:42,mode,utc:dec}).active,false);
+ }
+ assert.equal(JSON.stringify(G.DB.save),before);
+});

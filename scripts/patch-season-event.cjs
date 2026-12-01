@@ -3,6 +3,9 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),base=path.join(root,'vendor/pokesurvivor');
 const mod='js/ui/pkmsvv-season-event.js';
 fs.copyFileSync(path.join(root,'src/pkmsvv-season-event.js'),path.join(base,mod));
+if(process.env.PKMSVV_DECEMBER_EVENT_QA==='1'){
+ fs.writeFileSync(path.join(base,mod),'G.PKMSVV_DECEMBER_EVENT_QA=true;\n'+fs.readFileSync(path.join(base,mod),'utf8'));
+}
 function patch(file,from,to){
  const p=path.join(base,file),s=fs.readFileSync(p,'utf8').replace(/\r\n/g,'\n');
  if(s.split(from).length!==2)throw Error('Season pilot patch drift: '+file+': '+from.slice(0,105));
