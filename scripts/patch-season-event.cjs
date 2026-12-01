@@ -15,10 +15,11 @@ const anchor='<script defer src="js/ui/pkmsvv-bond-fusion.js"></script>';
 patch('dev.html',anchor,anchor+'\n<script defer src="'+mod+'"></script>');
 if(process.env.PKMSVV_DECEMBER_EVENT_QA==='1'){
  if(process.env.PKMSVV_BIG_UPDATE_QA!=='1')throw Error('Calendar QA requires progression merge and native transactions');
- const cal='js/ui/pkmsvv-winter-calendar.js';
+ const cal='js/ui/pkmsvv-winter-calendar.js',lab='js/ui/pkmsvv-winter-lab.js';
+ fs.copyFileSync(path.join(root,'src/pkmsvv-winter-lab.js'),path.join(base,lab));
  fs.copyFileSync(path.join(root,'src/pkmsvv-winter-calendar.js'),path.join(base,cal));
  const a='<script defer src="'+mod+'"></script>';
- patch('dev.html',a,a+'\n<script defer src="'+cal+'"></script>');
+ patch('dev.html',a,a+'\n<script defer src="'+cal+'"></script>\n<script defer src="'+lab+'"></script>');
  fs.appendFileSync(path.join(base,'css/style.css'),'\n'+fs.readFileSync(path.join(root,'src/pkmsvv-winter-calendar.css'),'utf8'));
 }
 patch('js/game.js',

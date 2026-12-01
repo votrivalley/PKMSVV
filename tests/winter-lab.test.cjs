@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const api=require('../src/pkmsvv-winter-lab.js'),manifest=require('../assets/coop-lab/research-v3/manifest.json');
+test('Winter lab uses actual room dimensions, independent bounded layers and leaves labels free',()=>{
+ assert.equal(api.validate(manifest),true);assert.equal(api.parts.length,10);
+ assert.equal(api.validate({...manifest,canvas:{width:1920,height:1080}}),false);
+ for(const p of api.parts){
+  const file=path.join(__dirname,'../assets/coop-lab/winter-2026',p.asset+'.svg');
+  const raw=fs.readFileSync(file,'utf8');
+  assert.match(raw,/<svg /);assert.doesNotMatch(raw,/<script|<foreignObject|<text|href=/i);
+  assert.ok(raw.includes('width="'+p.w+'" height="'+p.h+'"'));
+ }
+ const bad=structuredClone(manifest);Object.assign(bad.labels[0],api.parts[0]);assert.equal(api.validate(bad),false);
+});

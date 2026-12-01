@@ -760,6 +760,8 @@ G.PKMSVVWiki=(()=>{
    stage.querySelector('.pkmsvv-lab-v3-loading')?.remove();
    stage.removeAttribute('aria-busy');
    stage.dataset.researchArtMode='approved-v3';
+   // Optional seasonal decor is independent from the approved furniture.
+   try{G.PKMSVVWinterLab?.apply(stage,m);}catch(_){G.PKMSVVWinterLab?.clear(stage);}
   }catch(error){
    if(stage.dataset.labRenderRevision!==revision||!stage.isConnected)return;
    // Fail closed: a broken asset must not pretend that all stations are upgraded.
@@ -782,6 +784,7 @@ G.PKMSVVWiki=(()=>{
  }
  function renderFurnitureLayers(stage){
   if(!stage)return;
+  G.PKMSVVWinterLab?.clear(stage);
   stage.querySelectorAll('.pkmsvv-lab-furniture,.pkmsvv-lab-source-layer,.pkmsvv-lab-station-prop,.pkmsvv-lab-v3-layer,.pkmsvv-lab-v3-underlay').forEach(x=>x.remove());
   const modular=modularLabPreview();
   const revision=String((Number(stage.dataset.labRenderRevision)||0)+1);

@@ -1,0 +1,71 @@
+'use strict';
+// Real compiled research room. Compare geometry with and without decorations,
+// validate the full scene and real hit targets on desktop and narrow screens.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const out=path.resolve('dist/december-season-qa');fs.mkdirSync(out,{recursive:true});
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
+ let browser;const reports=[];
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  const sizes=[[1280,920],[844,390],[667,375],[640,360],[568,320],[390,844]];
+  for(const [width,height] of sizes){
+   const context=await browser.newContext({viewport:{width,height},hasTouch:width<900,isMobile:width<900});
+   const page=await context.newPage(),errors=[],failed=[];
+   page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400&&r.url().includes('/winter-2026/'))failed.push(r.url());});
+   try{
+    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;const now=Date.now.bind(Date);window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');Date.now=()=>window.__winterLabDate;});
+    await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVWinterLab&&!!window.PKMSVVStationSkinEconomy,null,{timeout:40000});
+    await page.evaluate(()=>{
+     const s=G.DB.save;Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true,pkmsvvChapter7Seen:true});
+     s.owned={...s.owned,25:{at:1}};
+     if(G.DB.commit(true)!==true)throw Error('Disposable QA save failed');
+     G.Flow.goMenu();document.querySelector('#pkmsvv-menu-wiki').click();
+    });
+    const room=page.locator('.pkmsvv-research-room');
+    await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.researchArtMode==='approved-v3'&&e.dataset.winterLab==='winter-lights-2026'&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&e.querySelectorAll('.pkmsvv-lab-winter-part').length===10&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-winter-part')].every(i=>i.complete&&i.naturalWidth>0);},null,{timeout:25000});
+    const geometry=await room.evaluate(async e=>{
+     const api=G.PKMSVVWinterLab,m=await fetch('images/coop-lab/research-v3/manifest.json').then(r=>r.json());
+     const bound=n=>{const b=n.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
+     const snapshot=()=>({room:bound(e),panel:bound(e.closest('.pkmsvv-research-panel')),header:bound(e.closest('.pkmsvv-research-panel').querySelector('.pkmsvv-pc-header')),hotspots:[...e.querySelectorAll('[data-research-hotspot]')].map(b=>{
+      const t=bound(b),tag=bound(b.querySelector('.pkmsvv-research-hotspot-tag'));
+      const hit=document.elementFromPoint(t.left+t.width/2,t.top+t.height/2)?.closest('[data-research-hotspot]')===b;
+      return {id:b.dataset.researchHotspot,rect:t,label:tag,hit};
+     }),sprites:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].map(i=>({id:i.dataset.labLayer,skin:i.dataset.labSkin,src:i.getAttribute('src'),rect:bound(i)}))});
+     const beforeSave=JSON.stringify(G.DB.save),decorated=snapshot();
+     const parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')].map(n=>({id:n.dataset.winterPart,rect:bound(n),pointer:getComputedStyle(n).pointerEvents,aria:n.getAttribute('aria-hidden'),ready:n.complete&&n.naturalWidth>0}));
+     window.__winterLabDate=Date.parse('2027-01-07T00:00:00Z');
+     const inactive=api.apply(e,m),off=e.querySelectorAll('.pkmsvv-lab-winter-part').length,classic=snapshot();
+     window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');
+     G.Settings.set('quality','low');api.apply(e,m);api.apply(e,m);
+     const lowCount=e.querySelectorAll('.pkmsvv-lab-winter-part').length;
+     return {decorated,classic,parts,inactive,off,lowCount,saveSame:beforeSave===JSON.stringify(G.DB.save)};
+    });
+    const g=geometry.decorated,inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
+    assert.deepEqual(g,geometry.classic,'Decor must never change room, sprite, label or hit geometry');
+    assert.ok(g.room.left>=0&&g.room.right<=width+1,'Horizontal room crop');
+    assert.ok(g.room.top>=g.header.bottom-1&&g.room.bottom<=Math.min(height,g.panel.bottom)+1,'Room crop '+JSON.stringify(g));
+    assert.ok(Math.abs(g.room.width/g.room.height-1500/1049)<.045,'Room aspect ratio');
+    assert.equal(g.hotspots.length,5);
+    for(const h of g.hotspots){
+     assert.ok(h.hit&&h.rect.width>=44&&h.rect.height>=44,'Untappable station '+JSON.stringify(h));
+     assert.ok(inside(h.label,g.room),'Cropped station label '+JSON.stringify(h));
+    }
+    for(const p of geometry.parts){
+     assert.ok(p.ready&&p.pointer==='none'&&p.aria==='true'&&inside(p.rect,g.room),'Invalid decor '+JSON.stringify(p));
+     for(const h of g.hotspots)assert.ok(p.rect.right<=h.label.left+1||p.rect.left>=h.label.right-1||p.rect.bottom<=h.label.top+1||p.rect.top>=h.label.bottom-1,'Decor intersects label '+p.id+'/'+h.id);
+    }
+    assert.equal(geometry.inactive,false);assert.equal(geometry.off,0);assert.equal(geometry.lowCount,10);assert.equal(geometry.saveSame,true);
+    await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part')].every(i=>i.complete&&i.naturalWidth>0));
+    await page.screenshot({path:path.join(out,'research-winter-'+width+'x'+height+'.png')});
+    assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+    reports.push({width,height,...geometry});
+    fs.writeFileSync(path.join(out,'winter-lab-report.json'),JSON.stringify(reports,null,2));
+   }catch(e){await page.screenshot({path:path.join(out,'research-winter-failure-'+width+'x'+height+'.png'),timeout:5000}).catch(()=>{});throw e;}
+   finally{await context.close();}
+  }
+  console.log('WINTER_LAB_NATIVE_PASS='+JSON.stringify(reports.map(x=>({width:x.width,height:x.height,decor:x.parts.length,room:x.decorated.room,hitTargets:x.decorated.hotspots.length,saveSame:x.saveSame,off:x.off}))));
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -4,6 +4,10 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'src/pkmsvv-season-event.js'
+      - 'src/pkmsvv-winter-lab.js'
+      - 'src/pkmsvv-wiki.js'
+      - 'assets/coop-lab/winter-2026/**'
+      - 'tests/winter-lab*.cjs'
       - 'src/pkmsvv-winter-calendar.*'
       - 'src/pkmsvv-progression-merge.js'
       - 'src/cloudflare/save-guardian.js'
@@ -64,7 +68,7 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Seasonal policy and rendering budget regressions
-        run: node --test tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
+        run: node --test tests/winter-lab.test.cjs tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated offline game
@@ -73,6 +77,8 @@ jobs:
         run: timeout 150s node tests/december-season-native-browser.cjs
       - name: Native calendar, catch-up, failed storage, two real tabs and reload
         run: timeout 150s node tests/winter-calendar-browser.cjs
+      - name: Real V3 winter research room no-crop, input and event-off regression
+        run: timeout 180s node tests/winter-lab-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
