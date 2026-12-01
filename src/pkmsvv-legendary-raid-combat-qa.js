@@ -42,7 +42,27 @@
   if(!Number.isFinite(amount)||amount<=0)return 0;
   return phase<3?Math.min(amount,Math.max(1,hp-phaseHp(max,phase)+Math.max(0,shield||0))):amount;
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,phaseHp,boundedDamage};
+ // Per-Raid ledger, keyed by actor identity instead of species.
+ function createDamageBook(actors){
+  const rows=new Map(actors.map((actor,index)=>[actor,{dex:actor.dex,name:String(actor.mon?.name||actor.dex),ally:index!==0,moves:new Map()}]));
+  function record(actor,move,before,after){
+   const row=rows.get(actor),id=move?.id;
+   if(!row||typeof id!=='string'||!id||id.length>96||!Number.isFinite(before)||!Number.isFinite(after)||before<=0)return false;
+   const damage=Math.max(0,before-Math.max(0,after));
+   if(!damage)return false;
+   let entry=row.moves.get(id);
+   if(!entry){if(row.moves.size>=256)return false;entry={id,name:String(move.name||id),damage:0,hits:0};row.moves.set(id,entry);}
+   entry.damage+=damage;entry.hits++;return true;
+  }
+  function snapshot(){
+   return Array.from(rows.values(),row=>{
+    const moves=Array.from(row.moves.values(),m=>({...m})).sort((a,b)=>b.damage-a.damage||a.id.localeCompare(b.id));
+    return {dex:row.dex,name:row.name,ally:row.ally,total:moves.reduce((sum,m)=>sum+m.damage,0),moves};
+   });
+  }
+  return {record,snapshot};
+ }
+ if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,phaseHp,boundedDamage,createDamageBook};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  let run=null,last=null,pending=null;
@@ -64,6 +84,12 @@
   G.EnemyMgr?.clear?.();G.Pickups?.clear?.();G.Projectiles?.clear?.();G.Combat?.clearFields?.();G.Hazards?.clear?.();
  }
  function valid(s){return !!s&&s===run&&s.profile===G.DB?.save&&s.player===G.Game?.player;}
+ // Called just after native Enemy.hurt, before other on-hit effects.
+ function recordSkillHit(actor,enemy,move,before){
+  const s=run;
+  if(!valid(s)||s.boss!==enemy||s.ending||!s.damageBook)return false;
+  return s.damageBook.record(actor,move,before,enemy.hp);
+ }
  function cleanup(s){
   if(s!==run)return;
   G.PKMSVVRaidPartyQA?.stop();run=null;document.getElementById('pkmsvv-raid-practice-hud')?.remove();
@@ -100,7 +126,7 @@
   queueMicrotask(()=>{
    if(s!==run)return;
    const earned=s.reward===true&&reason==='win'&&valid(s)&&s.phase===3&&s.boss?.dead===true&&s.boss.hp<=0&&!s.player.dead&&s.elapsed<LIMIT;
-   const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,party:s.party,allies:G.PKMSVVRaidPartyQA?.info()||[],rewardedMode:s.reward===true,reward:null,rewardPending:false};
+   const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,party:s.party,allies:G.PKMSVVRaidPartyQA?.info()||[],skillStats:s.damageBook?.snapshot()||[],rewardedMode:s.reward===true,reward:null,rewardPending:false};
    // The private run owner is the only caller. All conditions are checked
    // again by planClear at actual settlement, after victory, before commit.
    const request=earned?Object.freeze({dex:s.dex,variant:s.variant,reason:'win',...s.draw}):null;
@@ -251,6 +277,7 @@
    if(G.EnemyMgr.get(e.id)!==e)throw Error('Native Raid actor not registered');
    G.Sprites?.preload?.([dex],8000,variant==='shiny');
    if(s.party&&!G.PKMSVVRaidPartyQA.start(s.player,e))throw Error('Native Raid party failed to spawn');
+   s.damageBook=createDamageBook([s.player,...(G.PKMSVVRaidPartyQA?.actors()||[])]);
    makeHUD(s);paint(s);return true;
   }catch(err){
    console.warn('[Raid practice] startup failed',err);cleanup(s);
@@ -302,5 +329,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

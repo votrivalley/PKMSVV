@@ -18,10 +18,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.locator('#pkmsvv-legendary-raid-entry').click();
    await hub.locator('[data-raid-dex="150"]').click();
    await hub.locator('[data-raid-party="team"]:not([disabled])').click();
-   await hub.locator(reward?'[data-raid-rewarded]:not([disabled])':'[data-raid-practice]:not([disabled])').click();
-   await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.status()?.partySize===4,null,{timeout:15000});
-   return await page.evaluate(()=>{
+   const startButton=hub.locator(reward?'[data-raid-rewarded]:not([disabled])':'[data-raid-practice]:not([disabled])');
+   await startButton.waitFor();
+   // Start and disable hero attacks in the same task before any game frame.
+   return await startButton.evaluate(el=>{
+    el.click();
+    if(G.Game.state!=='playing'||G.PKMSVVLegendaryRaidCombatQA.status()?.partySize!==4)throw Error('Raid did not start synchronously');
     const p=G.Game.player;p.maxHp=100000;p.hp=p.maxHp;p.moves=[];p.slots=[];
+    if(p.dmgDealt!==0||G.Projectiles.all().some(q=>q.friendly&&q.owner===p))throw Error('Hero attacked before isolation fixture');
     const a=G.PKMSVVLegendaryRaidCombatQA.status(),b=G.EnemyMgr.get(a.bossId);
     return {status:a,bossHp:b.hp,coop:G.Coop.active,roster:G.PKMSVVRaidPartyQA.info(),everyone:G.Game.everyone().length,native:G.PKMSVVRaidPartyQA.actors().every(p=>p instanceof G.Player)};
    });
@@ -48,6 +52,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>G.Game.quit());await hub.locator('[data-raid-result="quit"]').waitFor({timeout:10000});
   const clean=await page.evaluate(()=>({actors:G.PKMSVVRaidPartyQA.actors().length,active:G.PKMSVVLegendaryRaidCombatQA.active,save:JSON.stringify(G.DB.save),bosses:G.EnemyMgr.all().length}));
   assert.equal(clean.actors,0);assert.equal(clean.active,false);assert.equal(clean.bosses,0);assert.equal(clean.save,pre);
+  const skillStats=await page.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.result().skillStats);
+  assert.equal(skillStats.length,4);assert.equal(skillStats[0].total,0);
+  assert.ok(skillStats.slice(1).some(a=>a.total>0&&a.moves.some(m=>m.damage>0&&m.hits>0)));
+  assert.ok(skillStats.reduce((sum,a)=>sum+a.total,0)<=initial.bossHp);
+  assert.equal(await hub.locator('[data-raid-skill-actor]').count(),4);
+  assert.ok(await hub.locator('[data-raid-skill-move]').count()>0);
+  await page.screenshot({path:path.join(out,'raid-party-skill-summary.png')});
   await page.keyboard.press('Escape');
   const rewarded=await open(true);assert.equal(rewarded.status.rewardedMode,true);
   // QA time-compressed actual boss hit path. Keep AI alive and active,
@@ -61,6 +72,6 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await hub.locator('[data-raid-result="win"]').waitFor({timeout:10000});
   const result=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,actors:G.PKMSVVRaidPartyQA.actors().length}));
   assert.equal(result.result.party,true);assert.equal(result.result.reward.award.dex,150);assert.equal(result.owned.from,'legendary-raid');assert.equal(result.actors,0);assert.equal(result.result.allies.length,3);
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'raid-party-report.json'),JSON.stringify({initial,after,impact,result},null,2));console.log('RAID_PARTY_NATIVE_PASS='+JSON.stringify({initial,after,impact,result}));
+  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'raid-party-report.json'),JSON.stringify({initial,after,impact,skillStats,result},null,2));console.log('RAID_PARTY_NATIVE_PASS='+JSON.stringify({initial,after,impact,skillStats,result}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

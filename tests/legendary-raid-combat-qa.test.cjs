@@ -28,3 +28,17 @@ test('Rayquaza has its own Dragon arena profile, separate stats and telegraphed 
  assert.deepEqual(dragonPattern(1,false,e,p,30),[]);
  assert.deepEqual(dragonPattern(3,false,e,{x:NaN,y:0},30),[]);
 });
+
+test('Raid damage ledger uses actual HP loss, isolates actors and returns detached sorted results',()=>{
+ const {createDamageBook}=require('../src/pkmsvv-legendary-raid-combat-qa.js');
+ const hero={dex:3,mon:{name:'Venusaur'}},ally={dex:3,mon:{name:'Venusaur'}},foreign={dex:3},a={id:'a',name:'Vine Whip'},b={id:'b',name:'Tackle'};
+ const book=createDamageBook([hero,ally]);
+ assert.equal(book.record(hero,a,100,60),true);assert.equal(book.record(hero,a,60,50),true);
+ assert.equal(book.record(hero,b,50,40),true);assert.equal(book.record(ally,a,15,-200),true);
+ assert.equal(book.record(ally,a,15,15),false);assert.equal(book.record(ally,a,15,30),false);
+ assert.equal(book.record(foreign,a,100,0),false);assert.equal(book.record(hero,a,NaN,0),false);assert.equal(book.record(hero,null,30,0),false);
+ const snap=book.snapshot();assert.deepEqual(snap.map(r=>[r.ally,r.total]),[[false,60],[true,15]]);
+ assert.deepEqual(snap[0].moves.map(m=>[m.id,m.damage,m.hits]),[['a',50,2],['b',10,1]]);
+ snap[0].moves[0].damage=0;assert.equal(book.snapshot()[0].moves[0].damage,50);
+ assert.equal(createDamageBook([hero]).snapshot()[0].total,0);
+});

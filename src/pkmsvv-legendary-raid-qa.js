@@ -115,6 +115,26 @@
    const reward=result.reward;
    const label=result.rewardPending?tr('Lưu thưởng thất bại. Thử lưu lại, không quay lại tỷ lệ.','Reward save failed. Retry the same roll.'):result.rewardDiscarded?tr('Đã bỏ thưởng chưa lưu','Unsaved reward discarded'):reward?.award?tr('Đã nhận ','Received ')+G.DEX_BY[reward.award.dex].name+(reward.award.shiny?' Shiny':''):reward&&!reward.unchanged?tr('Tiến độ Shiny: ','Shiny progress: ')+reward.clears+'/15':tr('Không nhận thưởng','No reward');
    p.textContent=(G.DEX_BY[result.dex]?.name||'Raid')+(result.variant==='shiny'?' Shiny':'')+' · '+(result.reason==='win'?tr('Chiến thắng','Victory'):result.reason==='timeout'?tr('Hết thời gian','Time expired'):result.reason==='lost'?tr('Thất bại','Defeat'):tr('Đã rời trận','Abandoned'))+' · '+Math.floor(result.seconds)+'s · '+label;panel.append(p);
+   if(Array.isArray(result.skillStats)&&result.skillStats.length){
+    const stats=document.createElement('section');stats.className='pkmsvv-raid-skill-stats';stats.dataset.raidSkillStats='1';
+    const title=document.createElement('h3');title.textContent=tr('Thống kê kỹ năng','Skill damage');stats.append(title);
+    const note=document.createElement('small');note.textContent=tr('HP boss mất do đòn kỹ năng ghi nhận. Không tính lá chắn, sát thương dư, độc/thiêu đốt theo thời gian hoặc nguồn chưa xác định.','Boss HP lost to recorded skill hits. Excludes shields, overkill, poison/burn ticks and unattributed sources.');stats.append(note);
+    const fmt=new Intl.NumberFormat(G.I18n?.lang==='en'?'en':'vi',{maximumFractionDigits:1});
+    for(const [i,actor] of result.skillStats.entries()){
+     const group=document.createElement('div');group.dataset.raidSkillActor=String(i);
+     const header=document.createElement('strong');header.textContent=actor.name+' · '+(actor.ally?'AI':tr('Bạn','You'))+' · '+fmt.format(actor.total);group.append(header);
+     if(!actor.moves.length){const empty=document.createElement('small');empty.textContent=tr('Chưa gây sát thương bằng kỹ năng','No recorded skill damage');group.append(empty);}
+     for(const move of actor.moves){
+      const row=document.createElement('div');row.className='pkmsvv-raid-skill-row';row.dataset.raidSkillMove=move.id;
+      const name=document.createElement('span');name.textContent=G.T?.(move.name,'move')||move.name;
+      const damage=document.createElement('span');damage.textContent=fmt.format(move.damage)+' · '+move.hits+' '+tr('lượt trúng','hits');
+      const bar=document.createElement('progress');bar.max=Math.max(1,actor.total);bar.value=move.damage;
+      row.append(name,damage,bar);group.append(row);
+     }
+     stats.append(group);
+    }
+    panel.append(stats);
+   }
    if(result.rewardPending){
     const retry=button(tr('Lưu thưởng lại','Retry reward save'),()=>{G.PKMSVVLegendaryRaidCombatQA.retryAward();render();},'btn gold');retry.dataset.raidRetry='1';
     const discard=button(tr('Bỏ thưởng chưa lưu','Discard unsaved reward'),()=>{if(globalThis.confirm(tr('Bỏ thưởng của trận này?','Discard the reward for this battle?'))){G.PKMSVVLegendaryRaidCombatQA.discardAward();render();}},'btn ghost');
