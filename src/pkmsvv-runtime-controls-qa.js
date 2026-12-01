@@ -102,7 +102,7 @@
  }
  function ensureSettings(){
   const root=byId('scr-settings'),body=byId('set-body');if(!root||!body||root.classList.contains('hidden'))return;
-  if(body.querySelector('#pkmsvv-settings-autopick'))return;
+  if(body.querySelector('#pkmsvv-support-settings,#pkmsvv-settings-autopick'))return;
   const row=document.createElement('label');row.className='set-row pkmsvv-qa-auto-option';
   const name=document.createElement('span');
   name.textContent=L('Tự chọn không hiện popup khi cả 8 kỹ năng đã MAX','Auto-pick without popup after all 8 moves reach MAX');

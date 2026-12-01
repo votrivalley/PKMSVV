@@ -1170,6 +1170,20 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
  patch('js/game.js','  function endRun(dead = true) {',
   "  function endRun(dead = true) {\n    if(G.PKMSVVLegendaryRaidCombatQA?.interceptEnd?.(dead))return;");
 }
+// Voluntary creator support is a native Settings tab in shared Web/PC/
+// Android source, not the old upstream SupportUI or a separate overlay.
+fs.copyFileSync(path.join(project,'src','pkmsvv-support-settings.js'),path.join(game,'js','ui','pkmsvv-support-settings.js'));
+fs.appendFileSync(path.join(game,'css','style.css'),'\n'+fs.readFileSync(path.join(project,'src','pkmsvv-support-settings.css'),'utf8')+'\n','utf8');
+patch('dev.html','<script defer src="js/ui/settings-ui.js"></script>',
+ '<script defer src="js/ui/pkmsvv-support-settings.js"></script>\n<script defer src="js/ui/settings-ui.js"></script>');
+patch('dev.html','<button class="gen-tab" data-t="acc">Cuenta</button>',
+ '<button class="gen-tab" data-t="acc">Cuenta</button>\n      <button class="gen-tab" data-t="donate" translate="no">Ủng hộ</button>');
+patch('js/ui/settings-ui.js',
+ "    document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });",
+ "    document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });\n    document.querySelector('#set-tabs [data-t=\"donate\"]').textContent=G.PKMSVVSupportSettings.locale(G.I18n.lang).tab;");
+patch('js/ui/settings-ui.js',
+ "    } else if (tab === 'acc') {\n      renderAccount(box);",
+ "    } else if (tab === 'donate') {\n      G.PKMSVVSupportSettings.render(box,G.I18n.lang);\n      return;\n    } else if (tab === 'acc') {\n      renderAccount(box);");
 // Validate real, already-patched move sources in their actual dev.html order.
 // Do not wait for every unrelated browser test to time out on a boot failure.
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1')

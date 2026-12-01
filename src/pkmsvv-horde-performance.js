@@ -157,6 +157,7 @@ G.PKMSVVHordePerformance=(()=>{
   const root=document.getElementById('scr-settings');
   const body=document.getElementById('set-body');
   if(!root||!body||root.hidden||root.classList?.contains('hidden'))return false;
+  if(body.querySelector('#pkmsvv-support-settings'))return false;
   if(document.getElementById('pkmsvv-fx-quality')){updateSelect();return true;}
   const row=document.createElement('label');
   row.className='set-row pkmsvv-fx-setting';
