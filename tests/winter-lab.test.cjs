@@ -23,3 +23,11 @@ test('Live-label placement moves Berry holly and refuses overlap rather than cov
  assert.equal(api.selectPlacement(p,[{x:0,y:0,w:1500,h:1049}],12),null);
  assert.deepEqual(api.selectPlacement(p,[],12),p);
 });
+
+test('Seasonal scene plate is the exact V3 room size and uses local static artwork',()=>{
+ assert.deepEqual(api.backdrop,{asset:'winter-room-plate',w:1500,h:1049});
+ const raw=fs.readFileSync(path.join(__dirname,'../assets/coop-lab/winter-2026',api.backdrop.asset+'.svg'),'utf8');
+ assert.match(raw,/<svg [^>]*width="1500" height="1049" viewBox="0 0 1500 1049"/);
+ assert.doesNotMatch(raw,/<script|<foreignObject|<text|href=|<animate/i);
+ assert.match(raw,/rugWeave/);
+});

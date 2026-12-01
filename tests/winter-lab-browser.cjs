@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      G.Flow.goMenu();document.querySelector('#pkmsvv-menu-wiki').click();
     });
     const room=page.locator('.pkmsvv-research-room');
-    await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.researchArtMode==='approved-v3'&&e.dataset.winterLab==='winter-lights-2026'&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&e.querySelectorAll('.pkmsvv-lab-winter-part').length===10&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-winter-part')].every(i=>i.complete&&i.naturalWidth>0);},null,{timeout:25000});
+    await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.researchArtMode==='approved-v3'&&e.dataset.winterLab==='winter-lights-2026'&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&e.querySelectorAll('.pkmsvv-lab-winter-part').length===10&&e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length===1&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop')].every(i=>i.complete&&i.naturalWidth>0);},null,{timeout:25000});
     const geometry=await room.evaluate(async e=>{
      const api=G.PKMSVVWinterLab,m=await fetch('images/coop-lab/research-v3/manifest.json').then(r=>r.json());
      const bound=n=>{const b=n.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
@@ -36,12 +36,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      }),sprites:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].map(i=>({id:i.dataset.labLayer,skin:i.dataset.labSkin,src:i.getAttribute('src'),rect:bound(i)}))});
      api.layout(e);const beforeSave=JSON.stringify(G.DB.save),decorated=snapshot();
      const parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')].map(n=>({id:n.dataset.winterPart,rect:bound(n),pointer:getComputedStyle(n).pointerEvents,visible:getComputedStyle(n).visibility==='visible',placement:n.dataset.winterPlacement,aria:n.getAttribute('aria-hidden'),ready:n.complete&&n.naturalWidth>0}));
+     const plate=e.querySelector('.pkmsvv-lab-winter-backdrop');
+     const plateInfo={rect:bound(plate),ready:plate.complete&&plate.naturalWidth===1500&&plate.naturalHeight===1049,pointer:getComputedStyle(plate).pointerEvents,z:getComputedStyle(plate).zIndex,aria:plate.getAttribute('aria-hidden'),first:e.firstElementChild===plate,underSkins:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].every(n=>Number(getComputedStyle(n).zIndex)>Number(getComputedStyle(plate).zIndex))};
      window.__winterLabDate=Date.parse('2027-01-07T00:00:00Z');
-     const inactive=api.apply(e,m),off=e.querySelectorAll('.pkmsvv-lab-winter-part').length,classic=snapshot();
+     const inactive=api.apply(e,m),off=e.querySelectorAll('.pkmsvv-lab-winter-part').length,plateOff=e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length,classic=snapshot();
      window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');
      G.Settings.set('quality','low');api.apply(e,m);api.apply(e,m);
      const lowCount=e.querySelectorAll('.pkmsvv-lab-winter-part').length;
-     return {decorated,classic,parts,inactive,off,lowCount,saveSame:beforeSave===JSON.stringify(G.DB.save)};
+     return {decorated,classic,parts,plateInfo,plateOff,lowPlateCount:e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length,inactive,off,lowCount,saveSame:beforeSave===JSON.stringify(G.DB.save)};
     });
     // Preserve useful diagnostics even if the first viewport fails.
     fs.writeFileSync(path.join(out,'research-winter-geometry-'+width+'x'+height+'.json'),JSON.stringify(geometry,null,2));
@@ -60,8 +62,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      assert.ok(p.ready&&p.visible&&p.pointer==='none'&&p.aria==='true'&&inside(p.rect,g.room),'Invalid decor '+JSON.stringify(p));
      for(const h of g.hotspots)assert.ok(p.rect.right<=h.label.left+1||p.rect.left>=h.label.right-1||p.rect.bottom<=h.label.top+1||p.rect.top>=h.label.bottom-1,'Decor intersects label '+p.id+'/'+h.id+' '+JSON.stringify({decor:p.rect,label:h.label}));
     }
+    const plate=geometry.plateInfo;
+    assert.ok(plate.ready&&plate.pointer==='none'&&plate.aria==='true'&&plate.first&&plate.underSkins&&plate.z==='0'&&inside(plate.rect,g.room),'Invalid seasonal backdrop '+JSON.stringify(plate));
+    assert.ok(Math.abs(plate.rect.width-g.room.width)<=8&&Math.abs(plate.rect.height-g.room.height)<=8,'Seasonal plate size changed');
+    assert.equal(geometry.plateOff,0);assert.equal(geometry.lowPlateCount,1);
     assert.equal(geometry.inactive,false);assert.equal(geometry.off,0);assert.equal(geometry.lowCount,10);assert.equal(geometry.saveSame,true);
-    await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part')].every(i=>i.complete&&i.naturalWidth>0));
+    await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop')].every(i=>i.complete&&i.naturalWidth>0));
     await page.screenshot({path:path.join(out,'research-winter-'+width+'x'+height+'.png')});
     // Actual viewport resize on the same live room: no reopening to hide
     // stale positions; observer must relayout independently.

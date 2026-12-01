@@ -1,10 +1,12 @@
 /* Christmas decor for the actual modular V3 lab, not a flattened concept.
  * Coordinate system is the verified 1500x1049 room manifest. No save,
- * station, wallet, hit area, backdrop, or aspect-ratio changes.
+ * station, wallet, hit area, original backdrop, or aspect-ratio changes.
+ * A transparent seasonal plate sits below the original modular furniture.
  */
 (function(){
  'use strict';
  const W=1500,H=1049;
+ const backdrop=Object.freeze({asset:'winter-room-plate',w:W,h:H});
  // All coordinates are within the original room and clear of live labels.
  // Shared SVG files are independently replaceable and contain no text.
  const parts=Object.freeze([
@@ -75,7 +77,7 @@
   if(!stage)return;
   observers.get(stage)?.disconnect();
   observers.delete(stage);
-  stage.querySelectorAll('.pkmsvv-lab-winter-part').forEach(n=>n.remove());
+  stage.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop').forEach(n=>n.remove());
   delete stage.dataset.winterLab;
  }
  function apply(stage,manifest){
@@ -83,6 +85,14 @@
   if(typeof G==='undefined'||G.PKMSVV_DECEMBER_EVENT_QA!==true||
    G.PKMSVVSeason?.currentSeason?.()?.id!=='winter-lights-2026'||
    !stage?.isConnected||stage.dataset.researchArtMode!=='approved-v3'||!validate(manifest))return false;
+  // The plate is a sibling, never a filter on station artwork or a replacement
+  // for the classic background. Prepend before z0 station underlays and z1 skins.
+  const plate=document.createElement('img');
+  plate.className='pkmsvv-lab-winter-backdrop';plate.dataset.winterBackdrop=backdrop.asset;
+  plate.src='images/coop-lab/winter-2026/'+backdrop.asset+'.svg';plate.alt='';
+  plate.draggable=false;plate.setAttribute('aria-hidden','true');
+  Object.assign(plate.style,{position:'absolute',left:'0',top:'0',width:'100%',height:'100%',objectFit:'fill',pointerEvents:'none',userSelect:'none',zIndex:'0',maxWidth:'none',minWidth:'0',padding:'0',margin:'0',border:'0'});
+  plate.addEventListener('error',()=>plate.remove(),{once:true});stage.prepend(plate);
   for(const p of parts){
    const img=document.createElement('img');
    img.className='pkmsvv-lab-winter-part';img.dataset.winterPart=p.id;
@@ -104,7 +114,7 @@
   }
   return true;
  }
- const api={parts,validate,selectPlacement,layout,apply,clear};
+ const api={backdrop,parts,validate,selectPlacement,layout,apply,clear};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined'&&G.PKMSVV_DECEMBER_EVENT_QA===true)G.PKMSVVWinterLab=api;
 })();
