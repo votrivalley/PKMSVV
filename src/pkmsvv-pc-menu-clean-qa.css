@@ -1343,3 +1343,13 @@
  border-top:1px solid #74969b;padding-top:5px;
 }
 #pkmsvv-wiki-overlay [data-incubator-upgrade] .pkmsvv-incubator-upgrade-art>img{max-width:42%}
+
+/* V3 label fit: keep the live translated text inside its plaque at small
+ * scales; do not rely on a fixed source-image label rectangle. Applied to
+ * normal and winter rooms alike; no change to machine hit areas. */
+#pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode="approved-v3"] .pkmsvv-research-hotspot-tag{
+ white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode="approved-v3"] .pkmsvv-research-tag-copy{
+ min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}

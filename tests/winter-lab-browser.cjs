@@ -30,12 +30,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const api=G.PKMSVVWinterLab,m=await fetch('images/coop-lab/research-v3/manifest.json').then(r=>r.json());
      const bound=n=>{const b=n.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
      const snapshot=()=>({room:bound(e),panel:bound(e.closest('.pkmsvv-research-panel')),header:bound(e.closest('.pkmsvv-research-panel').querySelector('.pkmsvv-pc-header')),hotspots:[...e.querySelectorAll('[data-research-hotspot]')].map(b=>{
-      const t=bound(b),tag=bound(b.querySelector('.pkmsvv-research-hotspot-tag'));
+      const t=bound(b),tag=bound(b.querySelector('.pkmsvv-research-hotspot-tag')),copy=bound(b.querySelector('.pkmsvv-research-tag-copy'));
       const hit=document.elementFromPoint(t.left+t.width/2,t.top+t.height/2)?.closest('[data-research-hotspot]')===b;
-      return {id:b.dataset.researchHotspot,rect:t,label:tag,hit};
+      return {id:b.dataset.researchHotspot,rect:t,label:tag,text:copy,hit};
      }),sprites:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].map(i=>({id:i.dataset.labLayer,skin:i.dataset.labSkin,src:i.getAttribute('src'),rect:bound(i)}))});
-     const beforeSave=JSON.stringify(G.DB.save),decorated=snapshot();
-     const parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')].map(n=>({id:n.dataset.winterPart,rect:bound(n),pointer:getComputedStyle(n).pointerEvents,aria:n.getAttribute('aria-hidden'),ready:n.complete&&n.naturalWidth>0}));
+     api.layout(e);const beforeSave=JSON.stringify(G.DB.save),decorated=snapshot();
+     const parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')].map(n=>({id:n.dataset.winterPart,rect:bound(n),pointer:getComputedStyle(n).pointerEvents,visible:getComputedStyle(n).visibility==='visible',placement:n.dataset.winterPlacement,aria:n.getAttribute('aria-hidden'),ready:n.complete&&n.naturalWidth>0}));
      window.__winterLabDate=Date.parse('2027-01-07T00:00:00Z');
      const inactive=api.apply(e,m),off=e.querySelectorAll('.pkmsvv-lab-winter-part').length,classic=snapshot();
      window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');
@@ -43,6 +43,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const lowCount=e.querySelectorAll('.pkmsvv-lab-winter-part').length;
      return {decorated,classic,parts,inactive,off,lowCount,saveSame:beforeSave===JSON.stringify(G.DB.save)};
     });
+    // Preserve useful diagnostics even if the first viewport fails.
+    fs.writeFileSync(path.join(out,'research-winter-geometry-'+width+'x'+height+'.json'),JSON.stringify(geometry,null,2));
+    console.log('WINTER_LAB_GEOMETRY='+JSON.stringify({width,height,room:geometry.decorated.room,hotspots:geometry.decorated.hotspots,parts:geometry.parts.map(p=>({id:p.id,rect:p.rect,visible:p.visible,placement:p.placement}))}));
     const g=geometry.decorated,inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
     assert.deepEqual(g,geometry.classic,'Decor must never change room, sprite, label or hit geometry');
     assert.ok(g.room.left>=0&&g.room.right<=width+1,'Horizontal room crop');
@@ -51,15 +54,25 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.equal(g.hotspots.length,5);
     for(const h of g.hotspots){
      assert.ok(h.hit&&h.rect.width>=44&&h.rect.height>=44,'Untappable station '+JSON.stringify(h));
-     assert.ok(inside(h.label,g.room),'Cropped station label '+JSON.stringify(h));
+     assert.ok(inside(h.label,g.room)&&inside(h.text,h.label),'Cropped station label/text '+JSON.stringify(h));
     }
     for(const p of geometry.parts){
-     assert.ok(p.ready&&p.pointer==='none'&&p.aria==='true'&&inside(p.rect,g.room),'Invalid decor '+JSON.stringify(p));
-     for(const h of g.hotspots)assert.ok(p.rect.right<=h.label.left+1||p.rect.left>=h.label.right-1||p.rect.bottom<=h.label.top+1||p.rect.top>=h.label.bottom-1,'Decor intersects label '+p.id+'/'+h.id);
+     assert.ok(p.ready&&p.visible&&p.pointer==='none'&&p.aria==='true'&&inside(p.rect,g.room),'Invalid decor '+JSON.stringify(p));
+     for(const h of g.hotspots)assert.ok(p.rect.right<=h.label.left+1||p.rect.left>=h.label.right-1||p.rect.bottom<=h.label.top+1||p.rect.top>=h.label.bottom-1,'Decor intersects label '+p.id+'/'+h.id+' '+JSON.stringify({decor:p.rect,label:h.label}));
     }
     assert.equal(geometry.inactive,false);assert.equal(geometry.off,0);assert.equal(geometry.lowCount,10);assert.equal(geometry.saveSame,true);
     await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part')].every(i=>i.complete&&i.naturalWidth>0));
     await page.screenshot({path:path.join(out,'research-winter-'+width+'x'+height+'.png')});
+    // Actual viewport resize on the same live room: no reopening to hide
+    // stale positions; observer must relayout independently.
+    if(width===844&&height===390){
+     await page.setViewportSize({width:640,height:360});
+     await page.waitForFunction(()=>{
+      const e=document.querySelector('.pkmsvv-research-room'),b=e.getBoundingClientRect(),parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')],labels=[...e.querySelectorAll('.pkmsvv-research-hotspot-tag')].map(n=>n.getBoundingClientRect());
+      return parts.length===10&&parts.every(n=>{const p=n.getBoundingClientRect();return getComputedStyle(n).visibility==='visible'&&p.left>=b.left&&p.right<=b.right&&p.top>=b.top&&p.bottom<=b.bottom&&labels.every(h=>p.right<=h.left+1||p.left>=h.right-1||p.bottom<=h.top+1||p.top>=h.bottom-1);});
+     },null,{timeout:10000});
+     await page.screenshot({path:path.join(out,'research-winter-live-resize.png')});
+    }
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
     reports.push({width,height,...geometry});
     fs.writeFileSync(path.join(out,'winter-lab-report.json'),JSON.stringify(reports,null,2));

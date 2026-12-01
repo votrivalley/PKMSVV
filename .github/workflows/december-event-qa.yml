@@ -6,6 +6,7 @@ on:
       - 'src/pkmsvv-season-event.js'
       - 'src/pkmsvv-winter-lab.js'
       - 'src/pkmsvv-wiki.js'
+      - 'src/pkmsvv-pc-menu-clean-qa.css'
       - 'assets/coop-lab/winter-2026/**'
       - 'tests/winter-lab*.cjs'
       - 'src/pkmsvv-winter-calendar.*'

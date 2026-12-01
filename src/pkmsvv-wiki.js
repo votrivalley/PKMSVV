@@ -5,7 +5,7 @@ G.PKMSVVWiki=(()=>{
  'use strict';
  const $=id=>document.getElementById(id);
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
- function close(){const el=$('pkmsvv-wiki-overlay');el?.remove?.();}
+ function close(){const el=$('pkmsvv-wiki-overlay');el?.querySelectorAll('.pkmsvv-research-room,.pkmsvv-build-stage').forEach(stage=>G.PKMSVVWinterLab?.clear(stage));el?.remove?.();}
  function megaMewtwoArt(){
   const f=(G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===150&&
    f.artReady&&G.SPRITE_META?.[f.spriteId]?.a?.Idle&&/mewtwo/i.test(f.key||''));

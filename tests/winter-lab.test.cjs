@@ -12,3 +12,14 @@ test('Winter lab uses actual room dimensions, independent bounded layers and lea
  }
  const bad=structuredClone(manifest);Object.assign(bad.labels[0],api.parts[0]);assert.equal(api.validate(bad),false);
 });
+
+test('Live-label placement moves Berry holly and refuses overlap rather than covering UI',()=>{
+ const p=api.parts.find(p=>p.id==='berry-holly');
+ const occupied=[{x:20,y:655,w:250,h:110}];
+ const chosen=api.selectPlacement(p,occupied,12);
+ assert.ok(chosen);assert.notDeepEqual(chosen,p);
+ assert.ok(chosen.x>=12&&chosen.y>=12&&chosen.x+chosen.w<=1488&&chosen.y+chosen.h<=1037);
+ assert.ok(chosen.x+chosen.w<=occupied[0].x-12||chosen.x>=occupied[0].x+occupied[0].w+12||chosen.y+chosen.h<=occupied[0].y-12||chosen.y>=occupied[0].y+occupied[0].h+12);
+ assert.equal(api.selectPlacement(p,[{x:0,y:0,w:1500,h:1049}],12),null);
+ assert.deepEqual(api.selectPlacement(p,[],12),p);
+});
