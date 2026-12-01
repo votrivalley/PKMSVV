@@ -81,12 +81,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      });
      assert.equal(ended.state,'ui');assert.equal(ended.stats.lastTrim?.reason,'menu');assert.equal(ended.projectiles,0);assert.equal(ended.fields,0);
      assert.ok(ended.vfx.entries<=ended.vfx.cap);
+     const trim=ended.stats.lastTrim;
+     assert.ok(trim.after<=Math.max(trim.budget,trim.unavoidable),'Menu retains too many settled inactive sheets: '+JSON.stringify(trim));
      rows.push({mobile,run,start,exits,ended});
      assert.deepEqual(errors,[]);assert.deepEqual(serious,[]);
     }
    }finally{await page.evaluate(()=>clearInterval(window.__p0Keeper)).catch(()=>{});await context.close();}
   }
   fs.writeFileSync(path.join(out,'repeat-rift-runs.json'),JSON.stringify(rows,null,2));
-  console.log('ENGINE_P0_REPEAT_RIFT_PASS='+JSON.stringify({runs:rows.length,rifts:rows.reduce((n,r)=>n+r.exits.length,0),contexts:['desktop','touch landscape'],rows:rows.map(r=>({mobile:r.mobile,run:r.run,start:r.start.stats.sheets,end:r.ended.stats.sheets,evicted:r.ended.stats.evicted}))}));
+  console.log('ENGINE_P0_REPEAT_RIFT_PASS='+JSON.stringify({runs:rows.length,rifts:rows.reduce((n,r)=>n+r.exits.length,0),contexts:['desktop','touch landscape'],rows:rows.map(r=>({mobile:r.mobile,run:r.run,start:r.start.stats.sheets,end:r.ended.stats.sheets,evicted:r.ended.stats.evicted,menuTrim:r.ended.stats.lastTrim}))}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

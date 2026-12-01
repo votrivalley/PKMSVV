@@ -29,8 +29,8 @@ function apply(root){
  '    }',
  '    return {sheets:sheets.size,ready,pending,failed,estimatedDecodedBytes,evicted,lastTrim:lastTrim&&{...lastTrim}};',
  '  }',
- '  function pruneIdle(now,target,keep){',
- '    const old=[...sheets].filter(([k,s])=>(s.ready||s.failed)&&now-s.at>IDLE_MS&&!keep.has(Number(k.split("/")[0]))).sort((a,b)=>a[1].at-b[1].at);',
+ '  function pruneIdle(now,target,keep,minAge=IDLE_MS){',
+ '    const old=[...sheets].filter(([k,s])=>(s.ready||s.failed)&&now-s.at>=minAge&&!keep.has(Number(k.split("/")[0]))).sort((a,b)=>a[1].at-b[1].at);',
  '    let dropped=0;',
  '    for(const [k,s] of old.slice(0,Math.max(0,sheets.size-target))){',
  '      // Do not blank an Image that an independent menu/preview still holds.',
@@ -43,8 +43,14 @@ function apply(root){
  '  function trimScene(reason,actors=[]){',
  '    const keep=new Set();',
  '    for(const a of actors){for(const id of [a?.dex,a?.anim?.dex])if(Number.isInteger(id))keep.add(id);}',
- '    const before=cacheStats(),dropped=pruneIdle(Date.now(),0,keep),after=cacheStats();',
- '    lastTrim={reason,dropped,before:before.sheets,after:after.sheets,keptSpecies:keep.size};',
+ '    const before=cacheStats(),now=Date.now(),idleDropped=pruneIdle(now,0,keep);',
+ '    // At menu exit, all combat actors have been released. Evict additional',
+ '    // settled LRU entries above the existing soft budget; leave pending',
+ '    // loads and active menu species untouched. Never invalidate Image.src.',
+ '    const pressureDropped=reason==="menu"?pruneIdle(now,MAX_SHEETS,keep,0):0;',
+ '    const unavoidable=[...sheets].filter(([k,s])=>(!s.ready&&!s.failed)||keep.has(Number(k.split("/")[0]))).length;',
+ '    const after=cacheStats();',
+ '    lastTrim={reason,dropped:idleDropped+pressureDropped,pressureDropped,before:before.sheets,after:after.sheets,keptSpecies:keep.size,budget:MAX_SHEETS,unavoidable};',
  '    return {...lastTrim};',
  '  }'].join('\n');
  patch('js/core/sprites.js',oldEvict,newEvict);
@@ -141,6 +147,9 @@ function apply(root){
  // from the Mega catalogue. The existing unlock and art checks stay intact.
  patch('js/ui/pkmsvv-mega-phase3.js','  G.FX?.ring?.(p.x,p.y,15,100,',
   '  G.PKMSVVEngineP0.beginMegaWeather(p,f);\n  G.FX?.ring?.(p.x,p.y,15,100,');
+ // No gameplay movement flags while a real opacity range owns a key.
+ patch('js/core/input.js','    const c = code(e);\n    if (!down.has(c)) pressed.add(c);',
+  "    const c = code(e);\n    if(e.target?.matches?.('input[data-p0-opacity-role]')&&['arrowleft','arrowright','arrowup','arrowdown','home','end','pageup','pagedown','tab'].includes(c))return;\n    if (!down.has(c)) pressed.add(c);");
  // The native graphics tab rebuilds on navigation; mount only there, after wire.
  patch('js/ui/settings-ui.js','    wire(box);','    wire(box);\n    if(tab==="gfx")G.PKMSVVEngineP0.mount(box);');
  const runtime=path.join(__dirname,'../src/pkmsvv-engine-p0.js');

@@ -150,3 +150,32 @@ test('Guardian permits only newly receipted Blank TM removal, rejects unrelated 
  const c=structuredClone(b);c.ptm[25].push('surf');recordTM(c,{dex:25,move:'surf',instance:null,legacy:true,action:'teach'});
  const lost=structuredClone(c);lost.ptm[25]=['quickattack'];assert.equal(g.regress(JSON.stringify(c),JSON.stringify(lost)),true);
 });
+
+test('Guardian preserves exact regional capture receipts and Mastery, not the equipped form or currency',()=>{
+ const a=save(),entry={receipt:'regional:qa-run:1',baseDex:52,formId:500052,shiny:false};
+ a.pkmsvvRegionalOwnershipQA={schema:1,entries:[entry]};
+ a.pkmsvvRegionalMasteryQA={500052:60};
+ a.pkmsvvRegionalPartner={baseDex:52,formId:500052,shiny:false,partner:25,partnerShiny:false};
+ const h=run(a),g=h.guardian;
+ const next=structuredClone(a);next.coins=100;delete next.pkmsvvRegionalPartner;
+ next.pkmsvvRegionalOwnershipQA.entries.unshift({receipt:'regional:qa-run:2',baseDex:52,formId:600052,shiny:true});
+ next.pkmsvvRegionalMasteryQA[500052]=61;
+ assert.equal(g.regress(JSON.stringify(a),JSON.stringify(next)),false);
+ assert.equal(g.compare(JSON.stringify(a),JSON.stringify(next)).risk,false);
+ h.storage.set(K,JSON.stringify(next));assert.equal(g.snapshot('new-regional-receipt'),true);
+ for(const edit of [
+  s=>delete s.pkmsvvRegionalOwnershipQA,
+  s=>s.pkmsvvRegionalOwnershipQA.entries[1].shiny=true,
+  s=>s.pkmsvvRegionalOwnershipQA.entries[0].receipt=entry.receipt,
+  s=>s.pkmsvvRegionalOwnershipQA.schema=2,
+  s=>s.pkmsvvRegionalMasteryQA[500052]=59,
+  s=>delete s.pkmsvvRegionalMasteryQA
+ ]){
+  const stale=structuredClone(next);edit(stale);
+  assert.equal(g.regress(JSON.stringify(next),JSON.stringify(stale)),true);
+  assert.equal(g.compare(JSON.stringify(next),JSON.stringify(stale)).risk,true);
+  h.storage.set(K,JSON.stringify(stale));assert.equal(g.snapshot('stale-tab-fixture'),false);
+  assert.deepEqual(h.read(LATEST),next);
+  assert.deepEqual(h.read(K),stale,'Guardian must not silently replace valid active save');
+ }
+});

@@ -81,12 +81,22 @@ G.PKMSVVEngineP0=(()=>{
    const input=document.createElement('input');input.type='range';input.min=role==='enemy'?'25':'0';input.max='100';input.step='5';input.value=String(values[role]);input.dataset.p0OpacityRole=role;
    input.setAttribute('aria-label',tr(vi,eng));input.style.maxWidth='45%';
    const out=document.createElement('span');out.textContent=values[role]+'%';out.style.minWidth='3.5em';
-   // Native Input prevents default arrow/Tab actions at window level.
-   // The focused range owns these keys; let the browser perform its real
-   // range change and emit input. Do not intercept escape or gamepad events.
+   // Some host/browser input handlers suppress native range defaults.
+   // Handle the focused slider's keys explicitly, once, through the same
+   // input event as touch and Pad.slide. Tab/Escape keep native navigation.
    input.addEventListener('keydown',e=>{
-    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown','Tab'].includes(e.key))e.stopPropagation();
-   });
+    const key=e.key,min=Number(input.min),max=Number(input.max),step=Number(input.step);
+    const delta={ArrowLeft:-step,ArrowDown:-step,ArrowRight:step,ArrowUp:step,PageDown:-10,PageUp:10};
+    if(key!=='Home'&&key!=='End'&&!Object.hasOwn(delta,key))return;
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    e.preventDefault();e.stopPropagation();
+    const next=key==='Home'?min:key==='End'?max:Math.max(min,Math.min(max,Number(input.value)+delta[key]));
+    if(next!==Number(input.value)){
+     input.value=String(next);
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+     input.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+   },true);
    input.addEventListener('input',()=>{out.textContent=set(role,Number(input.value))+'%';});
    controls.push({role,input,out});row.append(label,input,out);panel.append(row);
   }

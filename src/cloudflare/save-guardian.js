@@ -112,6 +112,38 @@
     championSeals:keys(arena.seals).filter(k=>earned(arena.seals[k])).length};
   }catch(_){return null;}
  };
+ // Regional receipt history and per-form Mastery are permanent.
+ // Validate the bounded existing schema independently of the game runtime:
+ // Guardian may run before regional assets/modules are loaded. Do not guess
+ // forms or modify current save/receipts, even when a stale write is detected.
+ function regionalReceipts(raw){
+  if(raw===undefined)return new Map();
+  if(!record(raw)||raw.schema!==1||Object.keys(raw).length!==2||!Array.isArray(raw.entries)||raw.entries.length>2048)return null;
+  const result=new Map();
+  for(const e of raw.entries){
+   if(!record(e)||Object.keys(e).length!==4||typeof e.receipt!=='string'||!/^regional:[A-Za-z0-9_-]{1,64}:[1-9][0-9]{0,8}$/.test(e.receipt)||
+     !Number.isSafeInteger(e.baseDex)||e.baseDex<1||!Number.isSafeInteger(e.formId)||e.formId<1||
+     typeof e.shiny!=='boolean'||result.has(e.receipt))return null;
+   result.set(e.receipt,e.baseDex+':'+e.formId+':'+(e.shiny?'s':'n'));
+  }
+  return result;
+ }
+ function regionalMastery(raw){
+  if(raw===undefined)return {};
+  if(!record(raw)||keys(raw).length>2048)return null;
+  for(const [k,v] of Object.entries(raw))
+   if(!/^[1-9][0-9]*$/.test(k)||!Number.isSafeInteger(v)||v<0||v>1000000)return null;
+  return raw;
+ }
+ function regionalDelta(a,b){
+  const before=regionalReceipts(a.pkmsvvRegionalOwnershipQA),after=regionalReceipts(b.pkmsvvRegionalOwnershipQA);
+  const m0=regionalMastery(a.pkmsvvRegionalMasteryQA),m1=regionalMastery(b.pkmsvvRegionalMasteryQA);
+  if(!before||!after||!m0||!m1)return {invalid:true,loss:true};
+  const lost=[...before].filter(([id,identity])=>after.get(id)!==identity).map(([id])=>id);
+  const gained=[...after].filter(([id])=>!before.has(id)).map(([id])=>id);
+  const masteryLost=keys(m0).filter(k=>(m1[k]??0)<m0[k]);
+  return {invalid:false,loss:lost.length>0||masteryLost.length>0,before:before.size,after:after.size,lost,gained,masteryLost,m0,m1};
+ }
  const regress=(oldText,next)=>{
   const a=score(oldText),b=score(next);
   if(!a||!b)return true;
@@ -152,6 +184,7 @@
    if(next||keys(currentCoop).length<128||!Object.values(currentCoop).every(v=>Number(v?.at)>=Number(prior?.at)))return true;
   }
   if(!learnedRetained(older,newer))return true;
+  if(regionalDelta(older,newer).loss)return true;
   // Removing an entire inventory field is a schema/data-loss regression,
   // unlike ordinary consumption that can reduce individual item counts.
   for(const name of ['bag','tms'])
@@ -220,6 +253,12 @@
   for(const id of new Set([...keys(a.pkmsvvResearchRanks),...keys(b.pkmsvvResearchRanks)]))note('Nghiên cứu '+id,qty(a.pkmsvvResearchRanks?.[id]),qty(b.pkmsvvResearchRanks?.[id]));
   for(const id of new Set([...keys(a.pkmsvvMastery),...keys(b.pkmsvvMastery)]))
    note('Tinh thông #'+id,qty(a.pkmsvvMastery?.[id]),qty(b.pkmsvvMastery?.[id]));
+  const regional=regionalDelta(a,b);
+  if(regional.invalid)permanent.push({name:'Dữ liệu hình thái vùng không hợp lệ',before:1,after:0,change:'loss'});
+  else{
+   if(regional.lost.length||regional.gained.length)permanent.push({name:'Lịch sử thu phục hình thái vùng',before:regional.before,after:regional.after,change:regional.lost.length?'loss':'gain',lost:regional.lost.slice(0,12),gained:regional.gained.slice(0,12)});
+   for(const id of new Set([...keys(regional.m0),...keys(regional.m1)]))note('Tinh thông hình thái #'+id,qty(regional.m0[id]),qty(regional.m1[id]));
+  }
   if(incubatorLoss(a,b))permanent.push({name:'Tiến độ ấp trứng',before:1,after:0,change:'loss'});
   if(!retained(a.pkmsvvEggEvolutions,b.pkmsvvEggEvolutions))permanent.push({name:'Tiến hóa mở Chiêu mộ',before:1,after:0,change:'loss'});
   const risk=permanent.some(x=>x.change==='loss');

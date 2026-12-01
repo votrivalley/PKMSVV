@@ -20,10 +20,22 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   }
   assert.deepEqual(await page.evaluate(()=>G.PKMSVVEngineP0.values),{self:35,ally:45,enemy:25});
   // A real keyboard input changes the slider, not a direct state write.
-  await input.focus();await input.press('ArrowRight');
-  assert.equal(await page.evaluate(()=>G.PKMSVVEngineP0.values.self),40);
-  await input.press('ArrowLeft');
-  assert.equal(await page.evaluate(()=>G.PKMSVVEngineP0.values.self),35);
+  await input.scrollIntoViewIfNeeded();await input.focus();
+  assert.equal(await input.evaluate(el=>document.activeElement===el),true,'Real slider must be focused');
+  await page.keyboard.press('ArrowRight');
+  const right=await page.evaluate(()=>G.PKMSVVEngineP0.values.self);
+  await page.keyboard.press('ArrowLeft');
+  const left=await page.evaluate(()=>G.PKMSVVEngineP0.values.self);
+  // Run independent canvas assertions even if keyboard fails; then report
+  // both results and fail this test. Restore the known fixture via real input.
+  const keyboard={right,left};
+  await input.fill('35');
+  await page.locator('[data-p0-opacity-role="enemy"]').focus();
+  await page.keyboard.press('Home');
+  keyboard.hostileFloor=await page.evaluate(()=>G.PKMSVVEngineP0.values.enemy);
+  await page.keyboard.press('End');
+  keyboard.hostileMax=await page.evaluate(()=>G.PKMSVVEngineP0.values.enemy);
+  await page.locator('[data-p0-opacity-role="enemy"]').fill('25');
   await page.screenshot({path:path.join(out,'opacity-settings.png')});
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.PKMSVVEngineP0&&!!G.DB?.save);
@@ -76,7 +88,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   for(const row of data.samples){assert.ok(row.full.count>0,row.kind);if(row.kind==='warning')assert.deepEqual(row.hidden,row.full);else assert.equal(row.hidden.count,0,row.kind);}
   for(const [full,reduced] of [[data.enemyFull,data.enemyReduced],[data.allyFull,data.allyReduced]])assert.ok(reduced.alpha>0&&reduced.alpha<full.alpha);
   assert.deepEqual(errors,[]);
+  data.keyboard=keyboard;
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(data,null,2));
+  console.log('ENGINE_P0_RENDER_AND_KEYBOARD='+JSON.stringify(data));
+  assert.deepEqual(keyboard,{right:40,left:35,hostileFloor:25,hostileMax:100});
   console.log('ENGINE_P0_NATIVE_PASS='+JSON.stringify(data));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
