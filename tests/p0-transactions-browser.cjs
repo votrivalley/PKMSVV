@@ -9,7 +9,8 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
  const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
  const errors=[];
  try{
-  const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(String(e)));
+  const context=await browser.newContext({viewport:{width:1280,height:800}});
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
   const url='http://127.0.0.1:'+server.port+'/game/';
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
@@ -73,7 +74,7 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   assert.deepEqual(retryReload,{mastery:11,egg:47});
   // Two actual pages in the same browser context, sharing the same origin
   // storage. A stale in-memory run must not overwrite a newer tab's save.
-  const other=await page.context().newPage();other.on('pageerror',e=>errors.push(String(e)));
+  const other=await context.newPage();other.on('pageerror',e=>errors.push(String(e)));
   let tabs;
   try{
    await other.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});

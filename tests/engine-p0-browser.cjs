@@ -84,6 +84,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const kept=G.Sprites.sheet(25,'Idle')===handles[0],reloaded=G.Sprites.sheet(1,'Idle')!==handles[1];
    const retainedImage=handles[1].img.naturalWidth>0;
    await G.Sprites.preload([1],8000);
+   // Actual decoded sheets under a deliberately tiny soft-byte budget.
+   const oldPressure=G.Sprites.sheet(1,'Idle'),activePressure=G.Sprites.sheet(25,'Idle'),recentPressure=G.Sprites.sheet(4,'Idle');
+   oldPressure.at=activePressure.at=Date.now()-11000;
+   const pressure=G.Sprites.trimPressure([{dex:25}],0);
+   const pressureKept=G.Sprites.sheet(25,'Idle')===activePressure;
+   const pressureRecent=G.Sprites.sheet(4,'Idle')===recentPressure;
+   const pressureExternal=oldPressure.img.naturalWidth>0;
+   const pressureReloaded=G.Sprites.sheet(1,'Idle')!==oldPressure;
+   await G.Sprites.preload([1],8000);
    // Check real drawing path without mutating live simulation or save.
    const ctx=document.createElement('canvas').getContext('2d'),draws=[];
    const orig=G.VFX.draw;G.VFX.draw=function(c,shape,pal,x,y,o){draws.push(o.alpha);return orig.apply(this,arguments);};
@@ -113,9 +122,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const enemyFull=render('beam','enemy',100),enemyReduced=render('beam','enemy',25);
    const allyFull=render('slash','ally',100),allyReduced=render('slash','ally',45);
    G.FX.clear();api.set('self',35);api.set('ally',45);api.set('enemy',25);
-   return {before,trim,after,kept,reloaded,retainedImage,draws,oldCount:old.length,newCount:G.Projectiles.count,vfx:G.VFX.cacheStats(),samples,enemyFull,enemyReduced,allyFull,allyReduced};
+   return {before,trim,after,kept,reloaded,retainedImage,pressure,pressureKept,pressureRecent,pressureExternal,pressureReloaded,draws,oldCount:old.length,newCount:G.Projectiles.count,vfx:G.VFX.cacheStats(),samples,enemyFull,enemyReduced,allyFull,allyReduced};
   });
   assert.ok(data.trim.dropped>=1);assert.ok(data.after.sheets<data.before.sheets);assert.equal(data.kept,true);assert.equal(data.reloaded,true);assert.equal(data.retainedImage,true);
+  assert.ok(data.pressure.dropped>=1);assert.ok(data.pressure.after<data.pressure.before);assert.ok(data.pressure.after>data.pressure.budget);assert.equal(data.pressureKept,true);assert.equal(data.pressureRecent,true);assert.equal(data.pressureExternal,true);assert.equal(data.pressureReloaded,true);
   assert.ok(data.draws.includes(.25));assert.equal(data.oldCount,data.newCount);assert.ok(data.vfx.entries<=data.vfx.cap);
   for(const row of data.samples){assert.ok(row.full.count>0,row.kind);if(row.kind==='warning')assert.deepEqual(row.hidden,row.full);else assert.equal(row.hidden.count,0,row.kind);}
   for(const [full,reduced] of [[data.enemyFull,data.enemyReduced],[data.allyFull,data.allyReduced]])assert.ok(reduced.alpha>0&&reduced.alpha<full.alpha);

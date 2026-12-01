@@ -4,6 +4,7 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'tests/engine-p0-soak-browser.cjs'
+      - 'scripts/patch-engine-p0.cjs'
       - '.github/workflows/engine-p0-soak-qa.yml'
   workflow_dispatch:
 permissions:
