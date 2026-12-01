@@ -58,6 +58,7 @@ on:
       - 'tests/mega-phase3.test.cjs'
       - 'tests/mega-lucario.test.cjs'
       - 'tests/power-fusion-lifecycle-browser.cjs'
+      - 'src/pkmsvv-3ds-stage9-homing-cone-melee.js'
       - 'tests/special-power-*.cjs'
       - 'src/pkmsvv-homing-qa.js'
       - 'tests/homing-qa*.cjs'

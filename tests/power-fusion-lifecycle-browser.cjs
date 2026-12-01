@@ -46,6 +46,39 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      for(let y=-480;y<=480&&!spot;y+=40)for(let x=-480;x<=480;x+=40)
       if(G.World.isFree(x,y,125)&&G.World.isFree(x+85,y+55,22)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+85,y+55)){spot={x,y};break;}
      if(!spot)throw Error('No Fusion sample spot');
+     // The real native EnemyMgr update must keep simulating actors even
+     // while camera visibility suppresses their animation. Move only the
+     // camera in this controlled test; the production camera is unchanged.
+     function cameraTrial(){
+      clear();const e=target(p.x+85,p.y+55);e.spd=90;
+      const cam=G.Camera,old={x:cam.x,y:cam.y},dist=()=>Math.hypot(e.x-p.x,e.y-p.y);
+      try{
+       cam.x=p.x+cam.w*2+300;cam.y=p.y;
+       const invisible=!cam.sees(e.x,e.y,120),start=dist();
+       for(let i=0;i<15;i++)G.EnemyMgr.update(dt,[p]);
+       const outside=dist();cam.x=p.x;cam.y=p.y;
+       const visible=cam.sees(e.x,e.y,120);
+       for(let i=0;i<15;i++)G.EnemyMgr.update(dt,[p]);
+       return {invisible,visible,start,outside,inside:dist(),sameActor:G.EnemyMgr.get(e.id)===e,transformed:!!p._pkmsvvSpecialPowerActive};
+      }finally{cam.x=old.x;cam.y=old.y;clear();}
+     }
+     function silverTrial(){
+      clear();p.x=spot.x;p.y=spot.y;p.hp=p.maxHp;p.dead=false;p.invuln=2000;
+      const e=target(p.x+85,p.y+55),m=G.Moves.instance('silver-wind',1);
+      p.moves=[m];p.slots=[[m]];p.active=0;p.target=e;p.aim=0;p.manualAim=false;
+      for(const k of ['atk','spd'])Object.assign(p.buffs[k],{n:0,t:0,amount:0});
+      const state=()=>Object.fromEntries(['atk','spd'].map(k=>[k,{n:p.buffs[k].n,t:p.buffs[k].t,amount:p.buffs[k].amount}]));
+      const cast=chance=>{Math.random=()=>chance;m.t=0;G.Combat.tick(dt,p,G.Game.st.time);return state();};
+      try{
+       const miss=cast(.99),first=cast(0);
+       cast(0);cast(0);const capped=cast(0);
+       return {desc:G.Moves.BY_ID['silver-wind'].desc,miss,first,capped,boost:m.boost};
+      }finally{
+       Math.random=()=>.5;
+       for(const k of ['atk','spd'])Object.assign(p.buffs[k],{n:0,t:0,amount:0});
+       clear();p.target=null;
+      }
+     }
      function sample(active){
       clear();p.x=spot.x;p.y=spot.y;p.hp=p.maxHp;p.dead=false;p.invuln=2000;p.critChance=0;p.item=null;p.power=null;p.manualAim=false;
       p.aim=0;p.moveAngle=0;p._megaEnergy=100;
@@ -68,6 +101,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
        if(G.Game.state!=='playing')throw Error('Power resume failed');
       }
       const during={atk:p.baseAtk,spd:p.baseSpd,cd:p.cdMul,hp:p.maxHp,anim:p.anim.dex,fire:p.atkFor(a),wind:p.atkFor(b)};
+      const camera=active&&power==='dynamax'&&G.PKMSVVEngineP0?cameraTrial():null;
       let learnset=null;
       if(G.PKMSVVEngineP0){
        const pool=G.Moves.poolFor,observed=[];
@@ -111,16 +145,17 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       const immediateCount=procs.length;
       if(active){if(power==='mega')mega.tick(p,30);else sp.tick(p,power==='dynamax'?12:30);}
       const after={atk:p.baseAtk,spd:p.baseSpd,cd:p.cdMul,hp:p.maxHp,anim:p.anim.dex,active:!!p._megaActive||!!p._pkmsvvSpecialPowerActive,megaCooldown:p._megaCooldownRemaining??0,powerCooldown:sp.state(p)?.cooldown??0};
-      return {active,before,during,after,learnset,first,firstCount,immediateCount,primaryDamage:firstHp-primary.hp,moves:p.moves.map(m=>m.id),sameMoves:p.moves[0]===a&&p.moves[1]===b,slots:p.slots.length};
+      return {active,before,during,after,learnset,camera,first,firstCount,immediateCount,primaryDamage:firstHp-primary.hp,moves:p.moves.map(m=>m.id),sameMoves:p.moves[0]===a&&p.moves[1]===b,slots:p.slots.length};
      }
      try{
+      const silver=power==='dynamax'&&G.PKMSVVEngineP0?silverTrial():null;
       const base=sample(false),active=sample(true);
       // Cleanup on run exit is real Game.toUI; both power controllers and
       // Fusion own the registered wrappers.
       G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
       if(!p._pkmsvvFusionUsed)throw Error('Expected real Fusion before exit');
       G.Game.toUI();
-      return {power,base,active,exit:{state:G.Game.state,mega:!!p._megaActive,special:!!p._pkmsvvSpecialPowerActive,fusion:!!p._pkmsvvFusionUsed}};
+      return {power,base,active,silver,exit:{state:G.Game.state,mega:!!p._megaActive,special:!!p._pkmsvvSpecialPowerActive,fusion:!!p._pkmsvvFusionUsed}};
      }finally{fusion.afterHit=oldHit;Math.random=oldRandom;G.Game.st.time=oldTime;}
     },power);
     results.push(row);
@@ -136,6 +171,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      if(r.learnset)assert.deepEqual(r.learnset.observed,r.learnset.original,'Temporary power changed native LevelUp learnset');
     }
     const a=row.active,b=row.base;
+    if(a.camera){const c=a.camera;assert.ok(c.invisible&&c.visible&&c.sameActor&&c.transformed&&c.start>c.outside&&c.outside>c.inside,JSON.stringify(c));}
+    if(row.silver){const z=row.silver;assert.equal(z.boost,.15);assert.ok(z.desc.includes('8%')&&z.desc.includes('3 cộng dồn'));for(const k of ['atk','spd']){assert.equal(z.miss[k].n,0);assert.deepEqual(z.first[k],{n:1,t:6,amount:.08});assert.deepEqual(z.capped[k],{n:3,t:6,amount:.08});}}
     const factor=power==='dynamax'?1.4:power==='terastal'?1.8:a.during.wind/a.before.wind;
     assert.ok(Math.abs(a.first.input/b.first.input-factor)<=Math.max(.07,factor*.07),'Power and Fusion must not double multiply '+power);
     if(power==='mega'){assert.equal(a.during.anim,10006);assert.equal(a.after.megaCooldown,200);assert.ok(Math.abs(a.during.cd/a.before.cd-.7)<1e-8);}

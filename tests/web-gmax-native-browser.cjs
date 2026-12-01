@@ -100,6 +100,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;
       ok(e.dex===7&&e.mon?.dex===7,'Target remapped');return e;
      }
+     let cameraTrial=null;
+     if(dex===25&&!shiny){
+      const mover=target(p.x+85,p.y);mover.spd=90;
+      const cam=G.Camera,old={x:cam.x,y:cam.y},dist=()=>Math.hypot(mover.x-p.x,mover.y-p.y);
+      try{
+       cam.x=p.x+cam.w*2+300;cam.y=p.y;
+       const invisible=!cam.sees(mover.x,mover.y,120),start=dist();
+       for(let i=0;i<15;i++)G.EnemyMgr.update(1/60,[p]);
+       const outside=dist();cam.x=p.x;cam.y=p.y;
+       const visible=cam.sees(mover.x,mover.y,120);
+       for(let i=0;i<15;i++)G.EnemyMgr.update(1/60,[p]);
+       cameraTrial={invisible,visible,start,outside,inside:dist(),sameActor:G.EnemyMgr.get(mover.id)===mover,active:api.state(p).active};
+       ok(invisible&&visible&&cameraTrial.sameActor&&cameraTrial.active&&start>outside&&outside>cameraTrial.inside,'G-Max actor simulation stopped outside camera '+JSON.stringify(cameraTrial));
+      }finally{cam.x=old.x;cam.y=old.y;clear();}
+     }
      const e=target(p.x+85,p.y),other=target(p.x+85,p.y+48),before=e.hp,otherBefore=other.hp;
      const waves=G.PKMSVVWebGmaxWavesQA,def=waves.catalog[dex];ok(def&&waves.state(p)?.count===0,'Missing actual wave state');
      // Use a native Squirtle target for every type (no type immunities).
@@ -132,7 +147,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const finalHp=e.hp;api.tick(p,1);ok(e.hp===finalHp,'Late wave after restoration');clear();
      ok(p.anim===old&&p.maxHp===hp&&Math.abs(p.atkMul-atk)<1e-9&&p.dex===dex&&s.partner===partner&&api.state(p).cooldown===79,'Native restoration failed');
      ok(!s.owned?.[spriteId]&&!s.shiny?.[spriteId],'Visual ID leaked into save');
-     return {dex,shiny,spriteId,activation:true,actualDraw:true,signature:def.name,effect:def.effect,waves:4,reports,damage,splash,hpPreserved:true,colliderPreserved:true,pause:true,restored:true,cooldown:80};
+     return {dex,shiny,spriteId,activation:true,actualDraw:true,cameraTrial,signature:def.name,effect:def.effect,waves:4,reports,damage,splash,hpPreserved:true,colliderPreserved:true,pause:true,restored:true,cooldown:80};
     },{dex,shiny,spriteId:f.spriteId});
     assert.deepEqual(errs,[]);trials.push(result);
    }finally{await p.close();}

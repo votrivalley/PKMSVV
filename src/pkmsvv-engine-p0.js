@@ -79,7 +79,7 @@ G.PKMSVVEngineP0=(()=>{
    const row=document.createElement('label');row.className='set-row';row.style.flexWrap='wrap';
    const label=document.createElement('span');label.className='grow';label.textContent=tr(vi,eng);
    const input=document.createElement('input');input.type='range';input.min=role==='enemy'?'25':'0';input.max='100';input.step='5';input.value=String(values[role]);input.dataset.p0OpacityRole=role;
-   input.setAttribute('aria-label',tr(vi,eng));input.style.maxWidth='45%';
+   input.tabIndex=0;input.setAttribute('aria-label',tr(vi,eng));input.style.maxWidth='45%';
    const out=document.createElement('span');out.textContent=values[role]+'%';out.style.minWidth='3.5em';
    // Some host/browser input handlers suppress native range defaults.
    // Handle the focused slider's keys explicitly, once, through the same

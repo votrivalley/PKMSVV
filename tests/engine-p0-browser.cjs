@@ -9,10 +9,24 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
-  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+  await page.addInitScript(()=>{
+   window.__pkmsvvPippiGuideQABypass=true;
+   window.__p0Pad={connected:true,id:'QA Xbox controller',index:0,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+   Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__p0PadActive?[window.__p0Pad]:[]});
+  });
   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVEngineP0&&!!G.Sprites?.trimScene,null,{timeout:45000});
-  await page.evaluate(()=>G.SettingsUI.open('gfx'));
+  // Start from a completed disposable profile, not a Settings overlay
+  // forcibly opened while asynchronous first-run story owns keyboard focus.
+  await page.evaluate(()=>{
+   const s=G.DB.save;Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+   s.owned={...s.owned,25:{at:1}};
+   if(G.DB.commit(true)!==true)throw Error('Cannot seed disposable Settings profile');
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save?.partner===25&&G.UI?.isOpen('scr-menu')&&!!G.PKMSVVEngineP0,null,{timeout:40000});
+  await page.locator('#btn-settings').click();
+  await page.locator('#set-tabs [data-t="gfx"]').click();
   const input=page.locator('[data-p0-opacity-role="self"]');await input.waitFor();
   for(const [role,v] of [['self','35'],['ally','45'],['enemy','25']]){
    const el=page.locator('[data-p0-opacity-role="'+role+'"]');
@@ -21,14 +35,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.deepEqual(await page.evaluate(()=>G.PKMSVVEngineP0.values),{self:35,ally:45,enemy:25});
   // A real keyboard input changes the slider, not a direct state write.
   await input.scrollIntoViewIfNeeded();await input.focus();
-  assert.equal(await input.evaluate(el=>document.activeElement===el),true,'Real slider must be focused');
+  const focus=await input.evaluate(el=>({focused:document.activeElement===el,active:document.activeElement?.outerHTML?.slice(0,300),inert:!!el.closest('[inert]'),visible:el.getClientRects().length>0,tabIndex:el.tabIndex,screens:[...document.querySelectorAll('.scr:not(.hidden)')].map(x=>x.id)}));
+  console.log('ENGINE_P0_RANGE_FOCUS='+JSON.stringify(focus));
   await page.keyboard.press('ArrowRight');
   const right=await page.evaluate(()=>G.PKMSVVEngineP0.values.self);
   await page.keyboard.press('ArrowLeft');
   const left=await page.evaluate(()=>G.PKMSVVEngineP0.values.self);
   // Run independent canvas assertions even if keyboard fails; then report
   // both results and fail this test. Restore the known fixture via real input.
-  const keyboard={right,left};
+  const keyboard={focused:focus.focused,right,left};
   await input.fill('35');
   await page.locator('[data-p0-opacity-role="enemy"]').focus();
   await page.keyboard.press('Home');
@@ -36,6 +51,23 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.keyboard.press('End');
   keyboard.hostileMax=await page.evaluate(()=>G.PKMSVVEngineP0.values.enemy);
   await page.locator('[data-p0-opacity-role="enemy"]').fill('25');
+  // Native gamepad polling with an emulated standard Xbox device; no direct
+  // opacity setter in this fixture. Real hardware is still a manual QA item.
+  const pad=await page.evaluate(()=>{
+   G.Settings.set('gamepad',true);window.__p0PadActive=true;
+   G.Pad.poll(1/60);
+   const el=document.querySelector('[data-p0-opacity-role="ally"]');
+   const selected=G.Pad.focusElement(el);
+   const tap=i=>{
+    window.__p0Pad.buttons[i]={pressed:true,value:1};G.Pad.poll(1/60);
+    window.__p0Pad.buttons[i]={pressed:false,value:0};G.Pad.poll(1/60);
+    return G.PKMSVVEngineP0.values.ally;
+   };
+   const right=tap(15),left=tap(14);
+   window.__p0PadActive=false;G.Pad.poll(1/60);
+   return {selected,right,left};
+  });
+  await page.locator('[data-p0-opacity-role="ally"]').fill('45');
   await page.screenshot({path:path.join(out,'opacity-settings.png')});
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.PKMSVVEngineP0&&!!G.DB?.save);
@@ -88,10 +120,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   for(const row of data.samples){assert.ok(row.full.count>0,row.kind);if(row.kind==='warning')assert.deepEqual(row.hidden,row.full);else assert.equal(row.hidden.count,0,row.kind);}
   for(const [full,reduced] of [[data.enemyFull,data.enemyReduced],[data.allyFull,data.allyReduced]])assert.ok(reduced.alpha>0&&reduced.alpha<full.alpha);
   assert.deepEqual(errors,[]);
-  data.keyboard=keyboard;
+  data.keyboard=keyboard;data.pad=pad;
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(data,null,2));
   console.log('ENGINE_P0_RENDER_AND_KEYBOARD='+JSON.stringify(data));
-  assert.deepEqual(keyboard,{right:40,left:35,hostileFloor:25,hostileMax:100});
+  assert.deepEqual(keyboard,{focused:true,right:40,left:35,hostileFloor:25,hostileMax:100});
+  assert.deepEqual(pad,{selected:true,right:50,left:45});
   console.log('ENGINE_P0_NATIVE_PASS='+JSON.stringify(data));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
