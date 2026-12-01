@@ -1,7 +1,7 @@
 'use strict';
 // Real-clock engine endurance, not a balance/playthrough or a VRAM claim.
-// The only combat interventions are player invulnerability and controlled
-// boss finish after observation. No debugTime, fake RAF, mocked engine,
+// The only combat interventions are fixture-only player survival protection
+// and controlled boss finish after observation. No debugTime, fake RAF, mocked engine,
 // forced progression grants or disabled natural spawns.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  const out=path.resolve('dist/engine-p0-soak');fs.mkdirSync(out,{recursive:true});
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  let browser,context;const samples=[],errors=[],serious=[],bosses=[],started=Date.now();
- function report(status,extra={}){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status,samples,bosses,errors,serious,wallSeconds:(Date.now()-started)/1000,fixture:'native clock x1.5, invulnerable player, automatic choices, controlled timed-boss finish',...extra},null,2));}
+ function report(status,extra={}){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status,samples,bosses,errors,serious,wallSeconds:(Date.now()-started)/1000,fixture:'native clock x1.5, fixture player hurt guard and HP refill, automatic choices, controlled timed-boss finish',...extra},null,2));}
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   context=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
@@ -29,9 +29,28 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{
    G.Settings.set('quality','auto');
    G.PKMSVVEngineP0.set('self',70);G.PKMSVVEngineP0.set('ally',35);
+   // Some native hazards explicitly reset invuln immediately before hurt().
+   // A periodic invuln alone cannot guarantee an engine endurance run.
+   // Guard just the disposable Player instance, leaving enemy damage,
+   // hazard updates, movement, particles and timers on their native paths.
+   const protectedPlayers=new WeakSet();
    window.__soakKeeper=setInterval(()=>{
     try{
-     const p=G.Game?.player;if(p&&!p.dead)p.invuln=Math.max(p.invuln||0,2000);
+     const p=G.Game?.player;
+     if(p&&!p.dead){
+      if(!protectedPlayers.has(p)){
+       const hurt=p.hurt;
+       if(typeof hurt!=='function')throw Error('Native hurt missing');
+       p.hurt=function(...args){
+        this.invuln=Math.max(this.invuln||0,2000);
+        return hurt.apply(this,args);
+       };
+       protectedPlayers.add(p);
+      }
+      // Direct environmental chip damage still executes. Replenish this
+      // fixture's HP rather than changing weather or status mechanics.
+      p.hp=p.maxHp;p.invuln=Math.max(p.invuln||0,2000);
+     }
      [...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();
      if(G.Game?.state==='levelup'&&G.UI?.isOpen?.('scr-levelup'))G.RunUI.pick(0);
      if(G.UI?.isOpen?.('scr-bond'))G.RunUI.pickBond(0);
