@@ -156,3 +156,14 @@ test('Guardian recovery preview refuses lost or replaced winter gift receipt whi
  b.pkmsvvWinterCalendar2026={99:'c'.repeat(32)};
  assert.equal(g.compare(JSON.stringify(a),JSON.stringify(b)).risk,true);
 });
+
+test('Guardian detects missing Raid receipt and Shiny pity history without treating legal spending as loss',()=>{
+ const {guardian:g}=setup(),a=save();a.pkmsvvChapter10Done=true;a.owned[150]={at:1};
+ a.pkmsvvLegendaryRaidV1={150:{normal:'a'.repeat(32),hunts:[]}};
+ const b=structuredClone(a);b.pkmsvvLegendaryRaidV1[150].hunts.push({id:'b'.repeat(32),won:false});b.coins=1;
+ assert.equal(g.regress(JSON.stringify(a),JSON.stringify(b)),false);
+ assert.equal(g.regress(JSON.stringify(b),JSON.stringify(a)),true);
+ assert.equal(g.compare(JSON.stringify(b),JSON.stringify(a)).risk,true);
+ const c=structuredClone(b);c.pkmsvvLegendaryRaidV1[150].hunts[0].won=true;
+ assert.equal(g.compare(JSON.stringify(b),JSON.stringify(c)).risk,true);
+});

@@ -171,6 +171,40 @@
   const lost=Object.keys(old).filter(k=>next[k]!==old[k]),gained=Object.keys(next).filter(k=>!Object.hasOwn(old,k));
   return {invalid:false,loss:lost.length>0,before:keys(old).length,after:keys(next).length,lost,gained};
  }
+ function raidLedger(s){
+  const raw=s?.pkmsvvLegendaryRaidV1;
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+  if(Object.keys(raw).length&&s.pkmsvvChapter10Done!==true)return null;
+  const ids=new Set(),valid=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
+  for(const [d,row] of Object.entries(raw)){
+   if(!['150','384'].includes(d)||!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==2||
+      !(row.normal===null||valid(row.normal))||!Array.isArray(row.hunts)||row.hunts.length>15||
+      (row.normal&&ids.has(row.normal))||((row.normal||row.hunts.length)&&!s.owned?.[d]))return null;
+   if(row.normal)ids.add(row.normal);
+   for(let i=0;i<row.hunts.length;i++){
+    const h=row.hunts[i];
+    if(!h||typeof h!=='object'||Array.isArray(h)||Object.keys(h).length!==2||!valid(h.id)||ids.has(h.id)||
+       typeof h.won!=='boolean'||(h.won&&(i!==row.hunts.length-1||!s.shiny?.[d]))||(i===14&&!h.won))return null;
+    ids.add(h.id);
+   }
+  }
+  return raw;
+ }
+ function raidRetains(a,b){
+  if(!a||!b)return false;
+  for(const [d,old] of Object.entries(b)){
+   const row=a[d];
+   if(!row||(old.normal!==null&&row.normal!==old.normal)||row.hunts.length<old.hunts.length||
+      old.hunts.some((h,i)=>row.hunts[i].id!==h.id||row.hunts[i].won!==h.won))return false;
+  }
+  return true;
+ }
+ function raidDelta(a,b){
+  const x=raidLedger(a),y=raidLedger(b);
+  const count=o=>Object.values(o||{}).reduce((n,r)=>n+(r.normal?1:0)+r.hunts.length,0);
+  return {before:count(x),after:count(y),loss:!raidRetains(y,x)};
+ }
  const regress=(oldText,next)=>{
   const a=score(oldText),b=score(next);
   if(!a||!b)return true;
@@ -178,6 +212,7 @@
    'berryWins','items','championSeals'])
    if(b[key]<a[key])return true;
   const older=JSON.parse(oldText),newer=JSON.parse(next);
+  if(raidDelta(older,newer).loss)return true;
   // A swapped collection entry with the same count is still lost progress.
   for(const path of ['owned','shiny','itemsFound','evoMoves','ach','legends'])
    if(!keys(older[path]).every(k=>Object.hasOwn(newer[path]||{},k)))return true;
@@ -288,6 +323,8 @@
   }
   const winter=winterDelta(a,b);
   if(winter.invalid||winter.loss||winter.gained.length)permanent.push({name:'Lịch quà Giáng sinh 2026',before:winter.before,after:winter.after,change:winter.loss?'loss':'gain',lost:winter.lost,gained:winter.gained});
+  const raid=raidDelta(a,b);
+  if(raid.loss||raid.before!==raid.after)permanent.push({name:'Lịch sử Raid và bảo hiểm Shiny',before:raid.before,after:raid.after,change:raid.loss?'loss':'gain'});
   if(incubatorLoss(a,b))permanent.push({name:'Tiến độ ấp trứng',before:1,after:0,change:'loss'});
   if(!retained(a.pkmsvvEggEvolutions,b.pkmsvvEggEvolutions))permanent.push({name:'Tiến hóa mở Chiêu mộ',before:1,after:0,change:'loss'});
   const risk=permanent.some(x=>x.change==='loss');

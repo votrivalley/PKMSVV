@@ -30,8 +30,17 @@
   }
   return raw;
  }
+ function validateProfile(save){
+  const log=validate(save?.[KEY]);
+  if(Object.keys(log).length&&save?.pkmsvvChapter10Done!==true)bad();
+  for(const [d,row] of Object.entries(log)){
+   if((row.normal||row.hunts.length)&&!save?.owned?.[d])bad();
+   if(row.hunts.some(h=>h.won)&&!save?.shiny?.[d])bad();
+  }
+  return log;
+ }
  function history(save,dex){
-  const row=validate(save?.[KEY])[dex];
+  const row=validateProfile(save)[dex];
   return row||{normal:null,hunts:[]};
  }
  function progress(save,dex){
@@ -47,7 +56,7 @@
  // Returns a new draft and grant intent. Original save is never mutated.
  function planClear(save,{dex,variant,reason,receipt,roll}={}){
   if(save?.pkmsvvChapter10Done!==true||!DEXES.includes(dex)||!['normal','shiny'].includes(variant)||reason!=='win'||!validId(receipt))return null;
-  const log=validate(save[KEY]);
+  const log=validateProfile(save);
   if(contains(log,receipt))return null;
   const prev=history(save,dex);
   if(prev.normal&&!save.owned?.[dex]||prev.hunts.some(h=>h.won)&&!save.shiny?.[dex])bad();
@@ -75,7 +84,30 @@
   }
   return true;
  }
- const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,progress,planClear,retains});
+ // Convert an already validated award plan into native collection rows and
+ // receipt in a single existing Shop.transaction. No extra currency or
+ // direct DB.commit; rollback and Guardian are owned by that transaction.
+ function settle(save,request,db,shop){
+  if(!db||db.save!==save||db.guest||db.mode!=='local'||typeof shop?.transaction!=='function')return null;
+  try{
+   const plan=planClear(save,request);
+   if(!plan)return {ok:true,award:null,clears:progress(save,request.dex)?.clears||0,unchanged:true};
+   return shop.transaction('legendary-raid-clear',draft=>{
+    if(draft!==save||db.save!==save)return null;
+    const current=planClear(draft,request);
+    if(!current)return null;
+    if(current.grant){
+     const {dex,shiny,from}=current.grant;
+     if(shiny){if(db.grantShiny(dex,from)!==true)return null;}
+     else{if(draft.owned?.[dex])return null;db.grant(dex,from);}
+     if(!draft.owned?.[dex]||(shiny&&!draft.shiny?.[dex]))return null;
+    }
+    draft[KEY]=current.ledger;validateProfile(draft);
+    return {ok:true,award:current.grant,clears:current.clears,guaranteed:current.guaranteed,unchanged:false};
+   },save);
+  }catch(_){return null;}
+ }
+ const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,validateProfile,progress,planClear,retains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined')G.PKMSVVLegendaryRaidRewardsQA=api;
 })();

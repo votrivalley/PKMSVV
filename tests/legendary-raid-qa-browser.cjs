@@ -76,6 +76,48 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(result.result.reason,outcome);
    await page.keyboard.press('Escape');assert.equal(await hub.count(),0);
   }
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'legendary-raid-catalog.json'),JSON.stringify({gate,results},null,2));console.log('LEGENDARY_RAID_HUB_AND_PRACTICE_PASS='+JSON.stringify({gate,results}));
+  // Rewarded route: first ordinary Mewtwo ownership, then guaranteed
+  // Shiny on fixture's 15th clear. Use actual actor combat and native grant,
+  // not direct calls to settle. No live user profile is involved.
+  const openRewarded=async variant=>{
+   await page.locator('#pkmsvv-legendary-raid-entry').click();
+   const hub=page.locator('#pkmsvv-legendary-raid-hub');
+   await hub.locator('[data-raid-variant="'+variant+'"]:not([disabled])').click();
+   await hub.locator('[data-raid-rewarded]:not([disabled])').click();
+   await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.status()?.bossId,null,{timeout:10000});
+   await page.evaluate(()=>{const p=G.Game.player;p.maxHp=100000;p.hp=p.maxHp;p.moves=[];p.slots=[];});
+  };
+  const win=async()=>{
+   for(let phase=1;phase<=3;phase++){
+    await page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId);e.hurt(999999);});
+    if(phase<3)await page.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0,null,{timeout:10000});
+   }
+   await page.locator('[data-raid-result="win"]').waitFor({timeout:10000});
+  };
+  await page.evaluate(()=>{const s=G.DB.save;delete s.owned[150];delete s.shiny[150];delete s.pkmsvvLegendaryRaidV1;G.DB.commit(true);G.Flow.goMenu();});
+  await openRewarded('normal');await win();
+  const normal=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[150],shiny:G.DB.save.shiny[150]||null,ledger:G.DB.save.pkmsvvLegendaryRaidV1}));
+  assert.equal(normal.owned.from,'legendary-raid');assert.equal(normal.shiny,null);assert.equal(normal.result.reward.award.shiny,false);assert.match(normal.ledger[150].normal,/^[a-f0-9]{32}$/);
+  await page.locator('[data-raid-variant="normal"]').click();assert.equal(await page.locator('[data-raid-rewarded]').isDisabled(),true);
+  await page.keyboard.press('Escape');
+  // Controlled QA fixture of 14 legitimate-shaped unsuccessful receipts,
+  // with existing ownership; actual fifteenth battle is still required.
+  await page.evaluate(()=>{G.DB.save.pkmsvvLegendaryRaidV1[150].hunts=Array.from({length:14},(_,i)=>({id:(i+1).toString(16).padStart(32,'0'),won:false}));G.DB.commit(true);});
+  await openRewarded('shiny');
+  // Fail the next native storage write without changing RNG or the actor.
+  await page.evaluate(()=>{window.__raidCommit=G.DB.commit;G.DB.commit=()=>false;});
+  await win();
+  const failed=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),shiny:!!G.DB.save.shiny[150],clears:G.DB.save.pkmsvvLegendaryRaidV1[150].hunts.length}));
+  assert.equal(failed.result.rewardPending,true);assert.equal(failed.shiny,false);assert.equal(failed.clears,14);
+  await page.evaluate(()=>{G.DB.commit=window.__raidCommit;delete window.__raidCommit;});
+  await page.locator('[data-raid-retry]').click();
+  await page.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.award?.shiny===true,null,{timeout:10000});
+  const shiny=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),shiny:G.DB.save.shiny[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,retry:G.PKMSVVLegendaryRaidCombatQA.retryAward()}));
+  assert.equal(shiny.shiny.from,'legendary-raid');assert.equal(shiny.result.reward.guaranteed,true);assert.equal(shiny.ledger[150].hunts.length,15);assert.equal(shiny.ledger[150].hunts.at(-1).won,true);assert.equal(shiny.retry,false);
+  await page.screenshot({path:path.join(out,'raid-mewtwo-shiny-reward.png')});
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
+  const reload=await page.evaluate(()=>({owned:G.DB.save.owned[150],shiny:G.DB.save.shiny[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,progress:G.PKMSVVLegendaryRaidRewardsQA.progress(G.DB.save,150)}));
+  assert.equal(reload.owned.from,'legendary-raid');assert.equal(reload.shiny.from,'legendary-raid');assert.deepEqual(reload.ledger,shiny.ledger);assert.equal(reload.progress.collected,true);
+  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'legendary-raid-catalog.json'),JSON.stringify({gate,results,normal,failed,shiny,reload},null,2));console.log('LEGENDARY_RAID_HUB_AND_PRACTICE_PASS='+JSON.stringify({gate,results,normal,failed,shiny,reload}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

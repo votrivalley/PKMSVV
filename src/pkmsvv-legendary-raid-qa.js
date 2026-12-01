@@ -1,5 +1,5 @@
 /* Postgame Raid/Hunter hub, QA only. Verified species/variant eligibility.
- * Mewtwo solo combat practice is available; durable rewards remain disabled. */
+ * Mewtwo solo has practice and an isolated rewarded QA route. */
 (function(){
  'use strict';
  const PILOT=Object.freeze([150,384]),ACTIONS=Object.freeze(['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']);
@@ -80,11 +80,14 @@
    tabs.append(normal,shiny);const note=document.createElement('p');
    note.textContent=loading?tr('Đang xác minh tài nguyên...','Verifying sprites...'):!chosen.normal?tr('Thiếu tài nguyên chiến đấu.','Combat assets unavailable.'):chosen.progress==='normal'?tr('Cần sở hữu bản thường để mở Săn Shiny.','Own the Normal Pokémon to unlock Shiny Hunter.'):!chosen.shiny?tr('Chưa đủ sprite Shiny.','Shiny assets incomplete.'):chosen.collected?tr('Đã hoàn tất bộ sưu tập loài này.','This species collection is complete.'):tr('Đủ điều kiện săn Shiny.','Eligible for Shiny Hunter.');
    desc.append(label,tabs,note);
-   const policy=G.PKMSVVLegendaryRaidRewardsQA?.progress(G.DB.save,selected);
+   let policy=null;
+   try{policy=G.PKMSVVLegendaryRaidRewardsQA?.progress(G.DB.save,selected);}catch(_){
+    note.textContent=tr('Dữ liệu Raid bị lỗi. Hãy dùng Save Guardian để khôi phục.','Invalid Raid history. Use Save Guardian to recover.');
+   }
    if(policy&&chosen.hunt&&!policy.collected){
     const info=document.createElement('small');
     info.dataset.raidPityPreview='1';
-    info.textContent=tr('Dự kiến: '+Math.round(policy.rate*100)+'% Shiny mỗi lần thắng, bảo đảm ở lần '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (chưa phát thưởng QA).','Proposed: '+Math.round(policy.rate*100)+'% Shiny per win, guaranteed by clear '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (QA rewards disabled).');
+    info.textContent=tr('Dự kiến: '+Math.round(policy.rate*100)+'% Shiny mỗi lần thắng, bảo đảm ở lần '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (thông số QA).','Proposed: '+Math.round(policy.rate*100)+'% Shiny per win, guaranteed by clear '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (QA balance).');
     desc.append(info);
    }
    const combat=G.PKMSVVLegendaryRaidCombatQA;
@@ -92,12 +95,24 @@
     if(combat?.canStart(selected,variant))combat.start(selected,variant);
    },'btn gold');
    practice.dataset.raidPractice='1';practice.disabled=!combat?.canStart(selected,variant);
-   desc.append(practice);detail.append(view,desc);
+   const reward=button(tr('Raid nhận thưởng · QA','Rewarded Raid · QA'),()=>{
+    if(combat?.canStart(selected,variant,true))combat.start(selected,variant,true);
+   },'btn gold');
+   reward.dataset.raidRewarded='1';reward.disabled=!combat?.canStart(selected,variant,true);
+   desc.append(practice,reward);detail.append(view,desc);
   }
-  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo Solo 3 phase, tối đa 8 phút. Rayquaza chỉ xem trước. Chưa có AI/LAN và chưa phát thưởng.','QA · Three-phase Mewtwo solo, up to 8 minutes. Rayquaza preview only. No AI/LAN or rewards yet.');panel.append(preview);
+  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo Solo 3 phase, tối đa 8 phút. Thưởng thử nghiệm lưu thật trong hồ sơ QA. Rayquaza chỉ xem trước, chưa có AI/LAN.','QA · Three-phase Mewtwo solo, up to 8 minutes. Test rewards persist in the QA profile. Rayquaza preview only; no AI/LAN yet.');panel.append(preview);
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;
-   p.textContent=(result.reason==='win'?tr('Thắng trận thử nghiệm','Practice victory'):result.reason==='timeout'?tr('Hết thời gian','Time expired'):result.reason==='lost'?tr('Thất bại','Defeat'):tr('Đã rời trận','Practice abandoned'))+' · '+Math.floor(result.seconds)+'s · '+tr('Không phát thưởng QA','No QA rewards');panel.append(p);}
+   const reward=result.reward;
+   const label=result.rewardPending?tr('Lưu thưởng thất bại. Thử lưu lại, không quay lại tỷ lệ.','Reward save failed. Retry the same roll.'):result.rewardDiscarded?tr('Đã bỏ thưởng chưa lưu','Unsaved reward discarded'):reward?.award?tr('Đã nhận ','Received ')+G.DEX_BY[reward.award.dex].name+(reward.award.shiny?' Shiny':''):reward&&!reward.unchanged?tr('Tiến độ Shiny: ','Shiny progress: ')+reward.clears+'/15':tr('Không nhận thưởng','No reward');
+   p.textContent=(result.reason==='win'?tr('Chiến thắng','Victory'):result.reason==='timeout'?tr('Hết thời gian','Time expired'):result.reason==='lost'?tr('Thất bại','Defeat'):tr('Đã rời trận','Abandoned'))+' · '+Math.floor(result.seconds)+'s · '+label;panel.append(p);
+   if(result.rewardPending){
+    const retry=button(tr('Lưu thưởng lại','Retry reward save'),()=>{G.PKMSVVLegendaryRaidCombatQA.retryAward();render();},'btn gold');retry.dataset.raidRetry='1';
+    const discard=button(tr('Bỏ thưởng chưa lưu','Discard unsaved reward'),()=>{if(globalThis.confirm(tr('Bỏ thưởng của trận này?','Discard the reward for this battle?'))){G.PKMSVVLegendaryRaidCombatQA.discardAward();render();}},'btn ghost');
+    panel.append(retry,discard);
+   }
+  }
   G.PKMSVVModalNavQA?.invalidate?.();
   (panel.querySelector('[data-raid-dex][aria-pressed="true"]')||back).focus({preventScroll:true});
  }

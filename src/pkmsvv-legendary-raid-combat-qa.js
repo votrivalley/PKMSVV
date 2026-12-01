@@ -1,6 +1,6 @@
 /* Isolated native Mewtwo combat pilot. Uses actual Game/Enemy/Combat/Hazards.
- * No permanent rewards, collection grant, pity, normal run settlement or AI
- * yet; source-level endRun guard is installed only in QA build. */
+ * Separate practice and rewarded QA routes; no ordinary Survival settlement or AI.
+ * Source-level endRun guard is installed only in QA build. */
 (function(){
  'use strict';
  const LIMIT=480,LOCK=1.25,FLOORS=Object.freeze([.65,.30,0]);
@@ -16,13 +16,19 @@
  if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,phaseHp,boundedDamage};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
- let run=null,last=null;
+ let run=null,last=null,pending=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);
- function canStart(dex,variant){
+ function canStart(dex,variant,reward=false){
   if(run||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||dex!==150||!Object.hasOwn(PROFILES,variant))return false;
   const s=G.DB.save,c=G.PKMSVVLegendaryRaidQA.catalog().find(x=>x.dex===dex);
-  return !!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||c.hunt));
+  if(!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||c.hunt)))return false;
+  if(reward===true){
+   if(pending||!globalThis.crypto?.getRandomValues||!G.Shop?.transaction||!G.PKMSVVLegendaryRaidRewardsQA)return false;
+   try{G.PKMSVVLegendaryRaidRewardsQA.validateProfile(s);}catch(_){return false;}
+   return variant==='normal'?c.progress==='normal':c.progress==='hunt';
+  }
+  return reward===false;
  }
  function clearCombat(){
   G.EnemyMgr?.clear?.();G.Pickups?.clear?.();G.Projectiles?.clear?.();G.Combat?.clearFields?.();G.Hazards?.clear?.();
@@ -34,6 +40,28 @@
   clearCombat();G.World?.setArena?.(null);
   if(Number.isFinite(s.biome))G.World?.setBiome?.(s.biome,true);
  }
+ function secureDraw(){
+  const bytes=globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const roll=globalThis.crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+  return {receipt:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),roll};
+ }
+ function saveAward(s,request){
+  if(G.DB?.save!==s||G.DB.guest||G.DB.mode!=='local')return null;
+  return G.PKMSVVLegendaryRaidRewardsQA?.settle(s,request,G.DB,G.Shop)||null;
+ }
+ // Retry the SAME pre-rolled receipt after a local save error. No reroll,
+ // no duplicate award, no new rewarded battle while a receipt is pending.
+ function retryAward(){
+  if(run||!pending||!idleMenu()||G.DB.save!==pending.profile)return false;
+  const result=saveAward(pending.profile,pending.request);
+  if(!result)return false;
+  last=Object.freeze({...pending.result,reward:result,rewardPending:false});pending=null;return true;
+ }
+ function discardAward(){
+  if(run||!pending||!idleMenu())return false;
+  last=Object.freeze({...pending.result,rewardPending:false,rewardDiscarded:true});
+  pending=null;return true;
+ }
  function finish(s,reason){
   if(!valid(s)||s.ending)return false;
   s.ending=true;
@@ -41,8 +69,19 @@
   // until cleanup, so native death/quit callbacks never pay survival loot.
   queueMicrotask(()=>{
    if(s!==run)return;
-   last=Object.freeze({dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase});
-   cleanup(s);G.Game?.toUI?.();G.Flow?.goMenu?.();
+   const earned=s.reward===true&&reason==='win'&&valid(s)&&s.phase===3&&s.boss?.dead===true&&s.boss.hp<=0&&!s.player.dead&&s.elapsed<LIMIT;
+   const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,rewardedMode:s.reward===true,reward:null,rewardPending:false};
+   // The private run owner is the only caller. All conditions are checked
+   // again by planClear at actual settlement, after victory, before commit.
+   const request=earned?Object.freeze({dex:s.dex,variant:s.variant,reason:'win',...s.draw}):null;
+   cleanup(s);G.Game?.toUI?.();
+   if(request){
+    const reward=saveAward(s.profile,request);
+    if(reward)outcome.reward=reward;
+    else{outcome.rewardPending=true;pending={profile:s.profile,request,result:{...outcome}};}
+   }
+   last=Object.freeze(outcome);
+   G.Flow?.goMenu?.();
    void G.PKMSVVLegendaryRaidQA.open();
   });
   return true;
@@ -132,9 +171,11 @@
    const old=e[key];if(typeof old==='function')e[key]=function(t,...args){return old.call(this,Math.min(cap,t),...args);};
   }
  }
- function start(dex,variant){
-  if(!canStart(dex,variant))return false;
-  const s={dex,variant,profile:G.DB.save,stats:PROFILES[variant],phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
+ function start(dex,variant,reward=false){
+  if(!canStart(dex,variant,reward))return false;
+  let draw=null;
+  if(reward===true)try{draw=secureDraw();}catch(_){return false;}
+  const s={dex,variant,reward,draw,profile:G.DB.save,stats:PROFILES[variant],phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
   run=s;last=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;
@@ -154,8 +195,15 @@
    G.Game?.toUI?.();G.Flow?.goMenu?.();return false;
   }
  }
- function status(){const s=run;return s?{dex:s.dex,variant:s.variant,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending}:null;}
+ function status(){const s=run;return s?{dex:s.dex,variant:s.variant,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending,rewardedMode:s.reward===true}:null;}
  function wrap(obj,key,fn){const old=obj?.[key];if(typeof old==='function')obj[key]=function(...args){return fn.call(this,old,args);};}
+ // Native upgradesOf lazily writes an empty species upgrade bag. Raid must
+ // only read the existing bag, so return a detached snapshot while active.
+ wrap(G.DB,'upgradesOf',function(old,args){
+  if(!run)return old.apply(this,args);
+  const prior=G.DB.save?.pupg?.[args[0]];
+  return prior&&typeof prior==='object'?JSON.parse(JSON.stringify(prior)):{};
+ });
  // Disable only ambient Survival systems during this isolated arena.
  for(const obj of [G.Spawner,G.Events,G.Rift,G.Judgment,G.Interact,G.PKMSVV14,G.Orbs])
   wrap(obj,'update',function(old,args){return run?undefined:old.apply(this,args);});
@@ -185,5 +233,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,canStart,start,interceptEnd,status,result:()=>last,get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,canStart,start,interceptEnd,status,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

@@ -229,7 +229,38 @@
   if(Object.entries(b).some(([k,v])=>a[k]!==v))conflict();
   return newer?.pkmsvvWinterCalendar2026===undefined?undefined:copy(a);
  }
+ function raidLedger(s){
+  const raw=s?.pkmsvvLegendaryRaidV1;
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+  if(Object.keys(raw).length&&s.pkmsvvChapter10Done!==true)return null;
+  const ids=new Set(),valid=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
+  for(const [d,row] of Object.entries(raw)){
+   if(!['150','384'].includes(d)||!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==2||
+      !(row.normal===null||valid(row.normal))||!Array.isArray(row.hunts)||row.hunts.length>15||
+      (row.normal&&ids.has(row.normal))||((row.normal||row.hunts.length)&&!s.owned?.[d]))return null;
+   if(row.normal)ids.add(row.normal);
+   for(let i=0;i<row.hunts.length;i++){
+    const h=row.hunts[i];
+    if(!h||typeof h!=='object'||Array.isArray(h)||Object.keys(h).length!==2||!valid(h.id)||ids.has(h.id)||
+       typeof h.won!=='boolean'||(h.won&&(i!==row.hunts.length-1||!s.shiny?.[d]))||(i===14&&!h.won))return null;
+    ids.add(h.id);
+   }
+  }
+  return raw;
+ }
+ function raidRetains(a,b){
+  if(!a||!b)return false;
+  for(const [d,old] of Object.entries(b)){
+   const row=a[d];
+   if(!row||(old.normal!==null&&row.normal!==old.normal)||row.hunts.length<old.hunts.length||
+      old.hunts.some((h,i)=>row.hunts[i].id!==h.id||row.hunts[i].won!==h.won))return false;
+  }
+  return true;
+ }
  function apply(merged,newer,older){
+  const raid=raidLedger(newer),priorRaid=raidLedger(older);
+  if(!raidRetains(raid,priorRaid))conflict();
   const winter=checkWinter(newer,older);
   checkPowerUnlocks(newer,older);
   const a=newer?.pkmsvvIncubator,b=older?.pkmsvvIncubator;
@@ -252,6 +283,7 @@
   if(e!==undefined)merged.pkmsvvEggEvolutions=e;
   if(eggs!==undefined)merged.pkmsvvIncubator=copy(eggs);
   if(winter!==undefined)merged.pkmsvvWinterCalendar2026=winter;
+  if(newer?.pkmsvvLegendaryRaidV1!==undefined)merged.pkmsvvLegendaryRaidV1=copy(raid);
   return merged;
  }
  const api={apply,recordTM,eraseTM,tmJournal};if(typeof module!=='undefined'&&module.exports)module.exports=api;

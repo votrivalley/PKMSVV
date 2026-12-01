@@ -38,3 +38,18 @@ test('existing lawful ownership qualifies, divergent histories and corrupt recei
  assert.throws(()=>R.validate({150:{normal:null,hunts:Array.from({length:15},(_,i)=>({id:id(i+1),won:false}))}}),/Invalid/);
  s.shiny[150]={at:1};assert.equal(clear(s,150,'shiny',4,.01),null);
 });
+
+test('native transactional grant intent rolls back collection and receipt on failed commit',()=>{
+ const s=profile();
+ let fails=true,commits=0;
+ const db={save:s,guest:false,mode:'local',grant(d,from){s.owned[d]={at:1,from};},grantShiny(d,from){if(s.shiny[d])return false;s.shiny[d]={at:1,from};return true;}};
+ const shop={transaction(kind,fn,draft){assert.equal(kind,'legendary-raid-clear');assert.equal(draft,s);const before=JSON.parse(JSON.stringify(s));try{const result=fn(s);if(!result||fails)throw Error('storage');commits++;return result;}catch(_){for(const k of Object.keys(s))delete s[k];Object.assign(s,before);return null;}}};
+ const q={dex:150,variant:'normal',reason:'win',receipt:id(30),roll:.9},before=JSON.stringify(s);
+ assert.equal(R.settle(s,q,db,shop),null);assert.equal(JSON.stringify(s),before);
+ fails=false;const win=R.settle(s,q,db,shop);assert.equal(win.award.dex,150);assert.equal(commits,1);
+ assert.equal(R.settle(s,q,db,shop).unchanged,true);assert.equal(commits,1);
+ const shiny={dex:150,variant:'shiny',reason:'win',receipt:id(31),roll:0};
+ const got=R.settle(s,shiny,db,shop);assert.equal(got.award.shiny,true);assert.equal(commits,2);
+ assert.equal(R.settle(s,shiny,db,shop).unchanged,true);assert.equal(commits,2);
+ const lost={...shiny,receipt:id(32),reason:'lost'};assert.equal(R.settle(s,lost,db,shop).unchanged,true);
+});

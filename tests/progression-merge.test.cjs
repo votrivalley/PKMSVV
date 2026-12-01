@@ -103,3 +103,14 @@ test('Winter calendar merge refuses stale and independent reward receipts',()=>{
  assert.throws(()=>apply({}, {pkmsvvWinterCalendar2026:{25:'d'.repeat(32)}}, {}),/PROGRESSION_CONFLICT/);
  assert.throws(()=>apply({}, {pkmsvvWinterCalendar2026:{1:'a'.repeat(32),2:'a'.repeat(32)}}, {}),/PROGRESSION_CONFLICT/);
 });
+
+test('Raid receipts merge only compatible complete profiles; no additive pity or orphan grant',()=>{
+ const base={pkmsvvChapter10Done:true,owned:{150:{at:1}},shiny:{},pkmsvvLegendaryRaidV1:{150:{normal:'a'.repeat(32),hunts:[]}}};
+ const advanced=structuredClone(base);advanced.pkmsvvLegendaryRaidV1[150].hunts.push({id:'b'.repeat(32),won:false});
+ assert.deepEqual(apply({},advanced,base).pkmsvvLegendaryRaidV1,advanced.pkmsvvLegendaryRaidV1);
+ assert.throws(()=>apply({},base,advanced),/PROGRESSION_CONFLICT/);
+ const branch=structuredClone(advanced);branch.pkmsvvLegendaryRaidV1[150].hunts[0].id='c'.repeat(32);
+ assert.throws(()=>apply({},branch,advanced),/PROGRESSION_CONFLICT/);
+ const orphan=structuredClone(advanced);orphan.pkmsvvLegendaryRaidV1[150].hunts[0].won=true;
+ assert.throws(()=>apply({},orphan,base),/PROGRESSION_CONFLICT/);
+});
