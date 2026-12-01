@@ -8,6 +8,10 @@ on:
       - 'tests/story-progression.test.cjs'
       - 'tests/controller-story-sweep-browser.cjs'
       - 'src/pkmsvv-legendary-raid-qa.*'
+      - 'src/pkmsvv-legendary-raid-combat-qa.js'
+      - 'src/pkmsvv-berry.js'
+      - 'scripts/prepare-game.cjs'
+      - 'tests/legendary-raid-combat-qa.test.cjs'
       - 'tests/legendary-raid-qa*.cjs'
       - 'src/pkmsvv-pippi.js'
       - 'src/pkmsvv-big-update-qa.js'
@@ -87,7 +91,7 @@ jobs:
       - name: Seasonal policy and rendering budget regressions
         run: node --test tests/winter-boss-encounter.test.cjs tests/winter-boss-mission.test.cjs tests/winter-pippi.test.cjs tests/winter-lab.test.cjs tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
       - name: Story finale and postgame gate regression
-        run: node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs tests/legendary-raid-qa.test.cjs
+        run: node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs tests/legendary-raid-qa.test.cjs tests/legendary-raid-combat-qa.test.cjs
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated offline game
@@ -112,9 +116,9 @@ jobs:
       - name: Real gamepad finale and postgame unlock regression
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 110s node tests/controller-story-sweep-browser.cjs
-      - name: Native postgame Raid catalogue and actual Normal Shiny art preview
+      - name: Native postgame Raid catalogue, real Normal/Shiny combat and no-reward exit
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: timeout 110s node tests/legendary-raid-qa-browser.cjs
+        run: timeout 170s node tests/legendary-raid-qa-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

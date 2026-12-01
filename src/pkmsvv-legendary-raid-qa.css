@@ -13,3 +13,8 @@
 .pkmsvv-raid-tabs button:disabled{opacity:.55}
 .pkmsvv-raid-qa-note{font-size:12px!important;color:#f4d98f;border-top:1px solid #52657a;padding-top:6px}
 @media (max-height:490px){.pkmsvv-raid-panel{gap:5px!important;padding:8px!important}.pkmsvv-raid-species{flex-direction:row;flex-wrap:wrap;justify-content:center}.pkmsvv-raid-species canvas{width:76px;height:62px}.pkmsvv-raid-detail canvas{width:108px;height:86px}}
+
+#pkmsvv-raid-practice-hud{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;display:grid;gap:3px;box-sizing:border-box;width:min(360px,52vw);background:#18233be8;border:1px solid #cab2f6;border-radius:8px;padding:6px 10px;text-align:center;color:#f6efff;font-size:13px}
+#pkmsvv-raid-practice-hud progress{width:100%;height:10px;accent-color:#b38af8}
+#pkmsvv-raid-practice-hud small{font-size:11px;color:#e4dbf9}
+@media(max-height:430px){#pkmsvv-raid-practice-hud{top:3px;padding:3px 7px;gap:1px;font-size:11px}#pkmsvv-raid-practice-hud progress{height:7px}}

@@ -1162,6 +1162,14 @@ patch('tools/build.js',
 // December resource/graphics pilot remains isolated until matching native QA.
 if(process.env.PKMSVV_ENGINE_P0_QA==='1')
  execFileSync(process.execPath,[path.join(project,'scripts','patch-engine-p0.cjs'),game],{cwd:project,stdio:'inherit'});
+// Isolated postgame combat practice must not enter normal survival settlement
+// even from the native pause button's closure-local quitRun().
+if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
+ if(process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_LAN_BUILD!=='1')
+  throw Error('Raid combat practice is restricted to isolated LAN QA');
+ patch('js/game.js','  function endRun(dead = true) {',
+  "  function endRun(dead = true) {\n    if(G.PKMSVVLegendaryRaidCombatQA?.interceptEnd?.(dead))return;");
+}
 // Validate real, already-patched move sources in their actual dev.html order.
 // Do not wait for every unrelated browser test to time out on a boot failure.
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1')

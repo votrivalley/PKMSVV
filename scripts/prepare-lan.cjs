@@ -84,7 +84,7 @@ for(const file of ['lan-connect.html','lan-connect.js'])
   if(process.env.PKMSVV_BIG_UPDATE_QA==='1')javascripts.push('pkmsvv-big-update-qa.js','pkmsvv-eternamax-qa.js','pkmsvv-combat-balance-qa.js','pkmsvv-combat-tactics-qa.js');
   if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
    if(process.env.PKMSVV_BIG_UPDATE_QA!=='1')throw Error('Legendary Raid requires postgame progression policy');
-   javascripts.push('pkmsvv-legendary-raid-qa.js');
+   javascripts.push('pkmsvv-legendary-raid-qa.js','pkmsvv-legendary-raid-combat-qa.js');
   }
   const stylesheets=[
    'pkmsvv-box-stage1.css','pkmsvv-box-stage2.css','pkmsvv-box-stage3.css',

@@ -441,6 +441,9 @@ G.PKMSVVBerry=(()=>{
    G.Game.startRun=function(...args){
     const ctx=this;
     hideHud();
+    // Raid practice is a separate isolated arena; never consume a Berry
+    // or defer its synchronous native start into the usual Explore picker.
+    if(G.PKMSVVLegendaryRaidCombatQA?.active)return start.apply(ctx,args);
     // Solo starts AFTER the 4-second pre-match choice, before monsters spawn.
     // Champion's launch must initialize its farm arena synchronously; the
     // tournament separately prompts again before each actual duel.

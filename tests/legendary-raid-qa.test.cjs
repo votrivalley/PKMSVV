@@ -3,6 +3,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),{PILOT,ACTI
 const meta={a:Object.fromEntries(ACTIONS.map(a=>[a,{}])),sh:true,sm:[]};
 test('pilot is restricted to actual two candidates; Shiny requires independent complete metadata and files',()=>{
  assert.deepEqual(PILOT,[150,384]);assert.equal(sheets(meta),true);assert.equal(sheets(meta,true),true);
+ assert.equal(sheets({...meta,sh:1},true),true,'pinned upstream encodes sh as numeric 1');
+ assert.equal(sheets({...meta,sh:0},true),false);assert.equal(sheets({...meta,sh:'1'},true),false);
  assert.equal(sheets({...meta,sh:false},true),false);
  assert.equal(sheets({...meta,sm:['Faint']},true),false);
  const both={normal:true,shiny:true};
