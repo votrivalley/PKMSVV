@@ -20,6 +20,7 @@ on:
       - 'tests/winter-calendar*.cjs'
       - 'scripts/patch-season-event.cjs'
       - 'scripts/build-winter-machine-skins.cjs'
+      - 'scripts/build-research-background-previews.cjs'
       - 'scripts/prepare-lan.cjs'
       - 'tests/season-event.test.cjs'
       - 'tests/december-season-native-browser.cjs'
@@ -85,6 +86,9 @@ jobs:
           mkdir -p dist/december-season-qa/machine-skins
           cp dist/lan/game/images/coop-lab/winter-2026/*-winter-2026.png dist/december-season-qa/machine-skins/
           cp dist/lan/game/images/coop-lab/winter-2026/machine-skin-report.json dist/december-season-qa/machine-skins/
+          mkdir -p dist/december-season-qa/background-previews
+          cp dist/lan/game/images/coop-lab/winter-2026/background-*-preview.png dist/december-season-qa/background-previews/
+          cp dist/lan/game/images/coop-lab/winter-2026/background-preview-report.json dist/december-season-qa/background-previews/
       - name: Native desktop and touch winter scene and quality controls
         run: timeout 150s node tests/december-season-native-browser.cjs
       - name: Native calendar, catch-up, failed storage, two real tabs and reload

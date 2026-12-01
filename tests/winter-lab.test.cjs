@@ -57,3 +57,10 @@ test('background is independent of seasonal machine skins and requires five genu
  assert.match(raw,/width="1500" height="1049" viewBox="0 0 1500 1049"/);
  assert.doesNotMatch(raw,/<script|<foreignObject|<text|href=|<animate/i);
 });
+
+test('background preview shares only actual room ambiance and verified legacy furniture patches',()=>{
+ const {ambientIds,repairs}=require('../scripts/build-research-background-previews.cjs');
+ assert.deepEqual(ambientIds,['wall-lights','wall-left-wreath','wall-right-wreath','floor-tree','floor-gifts']);
+ assert.ok(ambientIds.every(id=>api.parts.some(p=>p.id===id)));
+ assert.deepEqual(repairs.map(p=>[p.file,p.left,p.top,p.width,p.height]),[['companion-basic-floor.png',925,670,146,102],['support-basic-wall.png',64,350,465,12]]);
+});

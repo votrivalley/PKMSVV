@@ -96,6 +96,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      };
      await openChooser();
      assert.equal(await chooser.locator('[data-lab-theme-option="full"]').isDisabled(),true);
+     // Decode all three real composed thumbnails; no raw backdrop fallback.
+     const thumbs=await chooser.locator('.pkmsvv-lab-background-thumb').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{
+      await img.decode();const r=img.getBoundingClientRect();
+      return {id:img.dataset.theme,src:img.getAttribute('src'),w:img.naturalWidth,h:img.naturalHeight,ratio:r.width/r.height};
+     })));
+     assert.equal(thumbs.length,3);
+     for(const thumb of thumbs){assert.equal(thumb.w,600);assert.equal(thumb.h,420);assert.ok(thumb.src.endsWith('/background-'+thumb.id+'-preview.png'));assert.ok(Math.abs(thumb.ratio-600/420)<.06);}
+     assert.equal(new Set(thumbs.map(t=>t.src)).size,3);
      await page.screenshot({path:path.join(out,'research-background-picker-'+width+'x'+height+'.png')});
      // Test Escape on desktop and the actual standard Gamepad API B path
      // using a temporary synthetic device (no physical controller attached).

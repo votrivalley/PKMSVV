@@ -68,7 +68,8 @@
    const available=resolveTheme(id,state.count,state.winter)===id;
    const b=document.createElement('button');b.type='button';b.dataset.labThemeOption=id;b.disabled=!available;
    b.setAttribute('aria-pressed',String(state.selected===id));
-   const thumb=document.createElement('span');thumb.className='pkmsvv-lab-background-thumb';thumb.dataset.theme=id;thumb.setAttribute('aria-hidden','true');
+   const thumb=document.createElement('img');thumb.className='pkmsvv-lab-background-thumb';thumb.dataset.theme=id;thumb.setAttribute('aria-hidden','true');
+   thumb.src=skinBase+'background-'+id+'-preview.png';thumb.alt='';thumb.draggable=false;thumb.width=600;thumb.height=420;
    const name=document.createElement('strong');name.textContent=labels[id]+(state.selected===id?' ✓':'');
    const note=document.createElement('small');
    note.textContent=id==='classic'?tr('Luôn mở','Always available'):id==='full'?tr('Máy đạt MAX: ','Maxed machines: ')+state.count+'/5':state.winter?tr('Đang diễn ra','Event active'):tr('Chỉ mở khi có sự kiện','Seasonal event only');

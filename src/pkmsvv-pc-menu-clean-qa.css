@@ -1377,9 +1377,10 @@
 #pkmsvv-lab-background-picker [data-lab-theme-option]:disabled{opacity:.56;cursor:not-allowed}
 #pkmsvv-lab-background-picker strong{font-size:13px;overflow-wrap:anywhere}
 #pkmsvv-lab-background-picker small{font-size:11px;color:#dce7d7;line-height:1.3}
-.pkmsvv-lab-background-thumb{display:block;width:100%;aspect-ratio:1500/1049;border-radius:5px;background-image:url('../images/coop-lab/research-v3/backdrop.png');background-size:100% 100%;background-repeat:no-repeat}
-.pkmsvv-lab-background-thumb[data-theme="full"]{background-image:url('../images/coop-lab/winter-2026/full-room-plate.svg'),url('../images/coop-lab/research-v3/backdrop.png')}
-.pkmsvv-lab-background-thumb[data-theme="winter"]{background-image:url('../images/coop-lab/winter-2026/winter-room-plate.svg'),url('../images/coop-lab/research-v3/backdrop.png')}
+.pkmsvv-lab-background-thumb{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:600/420;object-fit:contain;border-radius:5px;background:#132e38}
+#pkmsvv-lab-background-picker [data-lab-theme-option]:disabled .pkmsvv-lab-background-thumb{opacity:1}
+#pkmsvv-lab-background-picker [data-lab-theme-option]:disabled{opacity:1;border-color:#726958}
+#pkmsvv-lab-background-picker [data-lab-theme-option]:disabled strong,#pkmsvv-lab-background-picker [data-lab-theme-option]:disabled small{opacity:.65}
 @media(max-width:400px) and (orientation:portrait){
  #pkmsvv-wiki-overlay .pkmsvv-research-panel .pkmsvv-lab-theme-launch{padding:5px 8px!important;font-size:12px!important}
  #pkmsvv-lab-background-picker .pkmsvv-lab-background-options{grid-template-columns:1fr}
