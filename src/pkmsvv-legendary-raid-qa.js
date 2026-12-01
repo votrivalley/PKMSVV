@@ -80,6 +80,13 @@
    tabs.append(normal,shiny);const note=document.createElement('p');
    note.textContent=loading?tr('Đang xác minh tài nguyên...','Verifying sprites...'):!chosen.normal?tr('Thiếu tài nguyên chiến đấu.','Combat assets unavailable.'):chosen.progress==='normal'?tr('Cần sở hữu bản thường để mở Săn Shiny.','Own the Normal Pokémon to unlock Shiny Hunter.'):!chosen.shiny?tr('Chưa đủ sprite Shiny.','Shiny assets incomplete.'):chosen.collected?tr('Đã hoàn tất bộ sưu tập loài này.','This species collection is complete.'):tr('Đủ điều kiện săn Shiny.','Eligible for Shiny Hunter.');
    desc.append(label,tabs,note);
+   const policy=G.PKMSVVLegendaryRaidRewardsQA?.progress(G.DB.save,selected);
+   if(policy&&chosen.hunt&&!policy.collected){
+    const info=document.createElement('small');
+    info.dataset.raidPityPreview='1';
+    info.textContent=tr('Dự kiến: '+Math.round(policy.rate*100)+'% Shiny mỗi lần thắng, bảo đảm ở lần '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (chưa phát thưởng QA).','Proposed: '+Math.round(policy.rate*100)+'% Shiny per win, guaranteed by clear '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (QA rewards disabled).');
+    desc.append(info);
+   }
    const combat=G.PKMSVVLegendaryRaidCombatQA;
    const practice=button(tr('Thử chiến đấu Solo','Solo combat practice'),()=>{
     if(combat?.canStart(selected,variant))combat.start(selected,variant);

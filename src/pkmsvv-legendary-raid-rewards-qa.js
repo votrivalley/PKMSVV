@@ -1,0 +1,81 @@
+/* Pure, bounded Raid reward protocol. QA planning only: never writes G.DB,
+ * invokes native grants, consumes currency or trusts a remote result packet.
+ * Each successful hunt appends a unique receipt until that species is won.
+ * No repeat normal/Shiny awards, no arbitrary unbounded run log. */
+(function(){
+ 'use strict';
+ const DEXES=Object.freeze([150,384]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1';
+ const object=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+ const copy=o=>JSON.parse(JSON.stringify(o));
+ const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+ const bad=()=>{throw Error('Invalid or conflicting Legendary Raid receipts');};
+ // All history is bounded by 1 Normal + 15 Shiny clear receipts per pilot
+ // species. Failed and abandoned matches never consume a receipt slot.
+ function validate(raw){
+  if(raw===undefined)return {};
+  if(!object(raw))bad();
+  const seen=new Set();
+  for(const [dex,row] of Object.entries(raw)){
+   if(!DEXES.map(String).includes(dex)||!object(row)||Object.keys(row).length!==2||
+      !(row.normal===null||validId(row.normal))||!Array.isArray(row.hunts)||row.hunts.length>GUARANTEE||
+      (row.normal&&seen.has(row.normal)))bad();
+   if(row.normal)seen.add(row.normal);
+   for(let i=0;i<row.hunts.length;i++){
+    const h=row.hunts[i];
+    if(!object(h)||Object.keys(h).length!==2||!validId(h.id)||seen.has(h.id)||typeof h.won!=='boolean'||
+      (h.won&&i!==row.hunts.length-1)||(i===GUARANTEE-1&&!h.won))bad();
+    seen.add(h.id);
+   }
+  }
+  return raw;
+ }
+ function history(save,dex){
+  const row=validate(save?.[KEY])[dex];
+  return row||{normal:null,hunts:[]};
+ }
+ function progress(save,dex){
+  if(!DEXES.includes(dex))return null;
+  const row=history(save,dex),collected=!!save?.shiny?.[dex]||row.hunts.some(h=>h.won);
+  return {clears:row.hunts.length,guarantee:GUARANTEE,rate:RATE,collected,nextGuaranteed:!collected&&row.hunts.length===GUARANTEE-1};
+ }
+ function contains(log,id){
+  return Object.values(log).some(row=>row.normal===id||row.hunts.some(h=>h.id===id));
+ }
+ // settlement inputs must be supplied by the actual trusted local battle
+ // owner in a later integration. This function alone is NOT proof of victory.
+ // Returns a new draft and grant intent. Original save is never mutated.
+ function planClear(save,{dex,variant,reason,receipt,roll}={}){
+  if(save?.pkmsvvChapter10Done!==true||!DEXES.includes(dex)||!['normal','shiny'].includes(variant)||reason!=='win'||!validId(receipt))return null;
+  const log=validate(save[KEY]);
+  if(contains(log,receipt))return null;
+  const prev=history(save,dex);
+  if(prev.normal&&!save.owned?.[dex]||prev.hunts.some(h=>h.won)&&!save.shiny?.[dex])bad();
+  if(variant==='normal'&&(save.owned?.[dex]||prev.normal))return null;
+  if(variant==='shiny'&&(!save.owned?.[dex]||save.shiny?.[dex]||prev.hunts.some(h=>h.won)||prev.hunts.length>=GUARANTEE||
+     !Number.isFinite(roll)||roll<0||roll>=1))return null;
+  const next=copy(log),row=next[dex]||(next[dex]={normal:null,hunts:[]});
+  let grant=null;
+  if(variant==='normal'){row.normal=receipt;grant={dex,shiny:false,from:'legendary-raid'};}
+  else{
+   const won=row.hunts.length+1>=GUARANTEE||roll<RATE;
+   row.hunts.push({id:receipt,won});
+   if(won)grant={dex,shiny:true,from:'legendary-raid'};
+  }
+  validate(next);
+  return {ledger:next,grant,clears:row.hunts.length,guaranteed:variant==='shiny'&&row.hunts.length===GUARANTEE};
+ }
+ // Histories must be compatible prefixes. Never add two device counters
+ // or select the more favorable random result from divergent receipts.
+ function retains(newer,older){
+  const a=validate(newer),b=validate(older);
+  for(const [d,old] of Object.entries(b)){
+   const row=a[d];if(!row||old.normal!==null&&row.normal!==old.normal||row.hunts.length<old.hunts.length)return false;
+   if(old.hunts.some((h,i)=>row.hunts[i].id!==h.id||row.hunts[i].won!==h.won))return false;
+  }
+  return true;
+ }
+ const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,progress,planClear,retains});
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ if(typeof G!=='undefined')G.PKMSVVLegendaryRaidRewardsQA=api;
+})();

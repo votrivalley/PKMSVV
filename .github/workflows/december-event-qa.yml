@@ -9,6 +9,9 @@ on:
       - 'tests/controller-story-sweep-browser.cjs'
       - 'src/pkmsvv-legendary-raid-qa.*'
       - 'src/pkmsvv-legendary-raid-combat-qa.js'
+      - 'src/pkmsvv-legendary-raid-rewards-qa.js'
+      - 'src/v14/orbs.js'
+      - 'tests/legendary-raid-rewards-qa.test.cjs'
       - 'src/pkmsvv-berry.js'
       - 'scripts/prepare-game.cjs'
       - 'tests/legendary-raid-combat-qa.test.cjs'
@@ -91,7 +94,7 @@ jobs:
       - name: Seasonal policy and rendering budget regressions
         run: node --test tests/winter-boss-encounter.test.cjs tests/winter-boss-mission.test.cjs tests/winter-pippi.test.cjs tests/winter-lab.test.cjs tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
       - name: Story finale and postgame gate regression
-        run: node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs tests/legendary-raid-qa.test.cjs tests/legendary-raid-combat-qa.test.cjs
+        run: node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs tests/legendary-raid-qa.test.cjs tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated offline game

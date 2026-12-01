@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),R=require('../src/pkmsvv-legendary-raid-rewards-qa.js');
+const id=n=>n.toString(16).padStart(32,'0');
+const profile=()=>({pkmsvvChapter10Done:true,owned:{},shiny:{}});
+const clear=(s,dex,variant,n,roll=.99,reason='win')=>R.planClear(s,{dex,variant,reason,receipt:id(n),roll});
+function apply(s,p){assert.ok(p);s[R.KEY]=p.ledger;if(p.grant)s[p.grant.shiny?'shiny':'owned'][p.grant.dex]={at:1,from:p.grant.from};}
+test('first Normal clear guarantees exactly that species, but only after Chapter 10 and a real success intent',()=>{
+ const s=profile(),before=JSON.stringify(s);s.pkmsvvChapter10Done=false;
+ assert.equal(clear(s,150,'normal',1),null);s.pkmsvvChapter10Done=true;
+ assert.equal(clear(s,150,'shiny',1),null);assert.equal(clear(s,150,'normal',1,.01,'quit'),null);
+ assert.equal(clear(s,151,'normal',1),null);assert.equal(JSON.stringify(s),before);
+ const p=clear(s,150,'normal',1);assert.deepEqual(p.grant,{dex:150,shiny:false,from:'legendary-raid'});
+ assert.equal(JSON.stringify(s),before);apply(s,p);
+ assert.equal(clear(s,150,'normal',2),null);assert.equal(clear(s,384,'normal',1),null);
+ assert.equal(clear(s,384,'shiny',2),null);
+ assert.equal(R.progress(s,150).clears,0);
+});
+test('5 percent success, species-specific guarantee at 15 wins, failures and duplicates do not progress',()=>{
+ const s=profile();s.owned={150:{at:1},384:{at:1}};
+ for(let n=1;n<=14;n++){
+  const p=clear(s,150,'shiny',n);assert.equal(p.grant,null);apply(s,p);
+  assert.equal(clear(s,150,'shiny',n),null);
+ }
+ assert.equal(R.progress(s,150).nextGuaranteed,true);assert.equal(R.progress(s,384).clears,0);
+ assert.equal(clear(s,150,'shiny',15,.99,'lost'),null);
+ const p=clear(s,150,'shiny',15);assert.equal(p.guaranteed,true);assert.equal(p.grant.shiny,true);apply(s,p);
+ assert.equal(R.progress(s,150).collected,true);assert.equal(clear(s,150,'shiny',16,.01),null);
+ const ray=clear(s,384,'shiny',16,.049);assert.deepEqual(ray.grant,{dex:384,shiny:true,from:'legendary-raid'});
+});
+test('existing lawful ownership qualifies, divergent histories and corrupt receipts are rejected',()=>{
+ const s=profile();s.owned[150]={at:1};
+ const first=clear(s,150,'shiny',1,.05);assert.equal(first.grant,null);apply(s,first);
+ const old=JSON.parse(JSON.stringify(s[R.KEY]));apply(s,clear(s,150,'shiny',2));
+ assert.equal(R.retains(s[R.KEY],old),true);assert.equal(R.retains(old,s[R.KEY]),false);
+ const branch=profile();branch.owned[150]={at:1};apply(branch,clear(branch,150,'shiny',3));
+ assert.equal(R.retains(s[R.KEY],branch[R.KEY]),false);
+ assert.throws(()=>R.validate({150:{normal:id(1),hunts:[{id:id(1),won:false}]}}),/Invalid/);
+ assert.throws(()=>R.validate({150:{normal:null,hunts:Array.from({length:15},(_,i)=>({id:id(i+1),won:false}))}}),/Invalid/);
+ s.shiny[150]={at:1};assert.equal(clear(s,150,'shiny',4,.01),null);
+});

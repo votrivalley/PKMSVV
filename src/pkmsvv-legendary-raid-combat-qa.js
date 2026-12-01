@@ -157,8 +157,13 @@
  function status(){const s=run;return s?{dex:s.dex,variant:s.variant,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending}:null;}
  function wrap(obj,key,fn){const old=obj?.[key];if(typeof old==='function')obj[key]=function(...args){return fn.call(this,old,args);};}
  // Disable only ambient Survival systems during this isolated arena.
- for(const obj of [G.Spawner,G.Events,G.Rift,G.Judgment,G.Interact])
+ for(const obj of [G.Spawner,G.Events,G.Rift,G.Judgment,G.Interact,G.PKMSVV14,G.Orbs])
   wrap(obj,'update',function(old,args){return run?undefined:old.apply(this,args);});
+ // Block every native pickup source and collection tick in reward-free
+ // practice, including loot from destructible terrain. This is deliberately
+ // limited to the active Raid, not an account-level toggle.
+ for(const key of ['drop','dropXp','dropFirstOrb','update'])
+  wrap(G.Pickups,key,function(old,args){return run?(key==='dropFirstOrb'?false:undefined):old.apply(this,args);});
  for(const key of ['kill','event','checkAch'])
   wrap(G.Progress,key,function(old,args){return run?undefined:old.apply(this,args);});
  wrap(G.Ranking,'runStarted',function(old,args){return run?undefined:old.apply(this,args);});

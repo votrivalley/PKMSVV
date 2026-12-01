@@ -32,8 +32,10 @@ G.Orbs=(()=>{
  }
  const queue=p=>p.orbs||(p.orbs=[]);
  const hasEightSkills=p=>!!(p&&p.slots&&p.maxMoves>=8&&p.slots.length>=8);
- const ready=p=>!!p; // Orb collection/use no longer requires maxed-out moves.
- const eligible=p=>!!p;
+ // Raid uses a distinct reward policy. In all other modes retain the
+ // original immediate, FIFO Orb rules, including multiplayer.
+ const eligible=p=>!!p&&!G.PKMSVVLegendaryRaidCombatQA?.active;
+ const ready=eligible;
  function canTake(p,id){return !!BY[id]&&eligible(p)&&queue(p).length<MAX;}
  function add(p,id){if(!canTake(p,id))return false;queue(p).push(id);return true;}
  function take(p,id){const q=queue(p);if(q[0]!==id)return false;q.shift();return true;}
@@ -113,6 +115,7 @@ G.Orbs=(()=>{
   return true;
  }
  function update(dt,pl){
+  if(G.PKMSVVLegendaryRaidCombatQA?.active)return;
   cd=Math.max(0,cd-dt);
   // Every participant can receive an Orb from the very start. In Co-op
   // only the host drops it; spawn is counted toward the shared 10-drop cap.

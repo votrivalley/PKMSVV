@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),before,'read-only preview cannot mutate save');
   await page.setViewportSize({width:1280,height:800});
   const results=[];
-  for(const variant of ['normal','shiny']){
+  for(const [variant,outcome] of [['normal','win'],['shiny','win'],['shiny','quit']]){
    await page.locator('#pkmsvv-legendary-raid-entry').click();
    const hub=page.locator('#pkmsvv-legendary-raid-hub');
    await hub.locator('[data-raid-variant="'+variant+'"]:not([disabled])').click();
@@ -46,9 +46,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const a=G.PKMSVVLegendaryRaidCombatQA,s=a.status(),e=G.EnemyMgr.get(s.bossId),p=G.Game.player;
     // Disposable synthetic health buffer; actual actor/hit routines intact.
     p.maxHp=100000;p.hp=p.maxHp;p.moves=[];p.slots=[];
-    return {state:s,dex:e.dex,hp:e.hp,shiny:e.shiny,animShiny:e.anim.shiny,region:G.PKMSVVQuickRegion.active};
+    const orbBefore=JSON.stringify(G.DB.save);const orbReady=G.Orbs.ready(p),orbEligible=G.Orbs.eligible(p),orbGot=G.Orbs.got(p,'focus');G.Orbs.update(.1,p);
+    return {state:s,dex:e.dex,hp:e.hp,shiny:e.shiny,animShiny:e.anim.shiny,region:G.PKMSVVQuickRegion.active,orbs:{ready:orbReady,eligible:orbEligible,got:orbGot,queued:(p.orbs||[]).length,unchanged:orbBefore===JSON.stringify(G.DB.save)}};
    });
-   assert.equal(initial.dex,150);assert.equal(initial.hp,variant==='normal'?4800:7200);assert.equal(initial.shiny,variant==='shiny');assert.equal(initial.animShiny,variant==='shiny');assert.equal(initial.region,false);
+   assert.equal(initial.dex,150);assert.equal(initial.hp,variant==='normal'?4800:7200);assert.equal(initial.shiny,variant==='shiny');assert.equal(initial.animShiny,variant==='shiny');assert.equal(initial.region,false);assert.deepEqual(initial.orbs,{ready:false,eligible:false,got:false,queued:0,unchanged:true});
    const hit=async()=>page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,s=a.status(),e=G.EnemyMgr.get(s.bossId);e.hurt(999999);return {phase:a.status().phase,hp:e.hp,dead:e.dead};});
    const p2=await hit();assert.equal(p2.phase,2);assert.equal(p2.hp,Math.round(initial.hp*.65));assert.equal(p2.dead,false);
    const blocked=await hit();assert.deepEqual(blocked,p2);
@@ -59,7 +60,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const hazards=await page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId);G.Hazards.clear();e.bossInit();e.bossStart('beam',G.Game.player);return G.Hazards.all.length;});
    assert.ok(hazards>0);
    await page.screenshot({path:path.join(out,'raid-mewtwo-'+variant+'-phase3.png')});
-   if(variant==='normal'){
+   if(outcome==='win'){
     await page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId);e.hurt(999999);});
     await hub.locator('[data-raid-result="win"]').waitFor({timeout:10000});
    }else{
@@ -67,8 +68,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await hub.locator('[data-raid-result="quit"]').waitFor({timeout:10000});
    }
    const result=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),active:G.PKMSVVLegendaryRaidCombatQA.active,save:JSON.stringify(G.DB.save),bosses:G.EnemyMgr.all().length}));
-   assert.equal(result.active,false);assert.equal(result.bosses,0);assert.equal(result.save,pre,'practice must not change save or grant Shiny');
+   assert.equal(result.active,false);assert.equal(result.bosses,0);const p0=JSON.parse(pre),p1=JSON.parse(result.save),diff=[...new Set([...Object.keys(p0),...Object.keys(p1)])].filter(k=>JSON.stringify(p0[k])!==JSON.stringify(p1[k])).map(k=>({key:k,before:p0[k],after:p1[k]}));
+   if(diff.length){fs.writeFileSync(path.join(out,'raid-save-mutation.json'),JSON.stringify({variant,outcome,diff},null,2));}
+   assert.deepEqual(diff,[],'practice must not change save or grant Shiny');
+   assert.equal(await page.evaluate(()=>G.Orbs.ready(G.Game.player)),true,'ordinary Orb eligibility restored after Raid');
    results.push({initial,p2,p3,hazards,result:result.result});
+   assert.equal(result.result.reason,outcome);
    await page.keyboard.press('Escape');assert.equal(await hub.count(),0);
   }
   assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'legendary-raid-catalog.json'),JSON.stringify({gate,results},null,2));console.log('LEGENDARY_RAID_HUB_AND_PRACTICE_PASS='+JSON.stringify({gate,results}));
