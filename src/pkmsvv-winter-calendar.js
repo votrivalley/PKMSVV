@@ -66,6 +66,15 @@
   const note=document.createElement('p');note.className='pkmsvv-winter-note';note.setAttribute('aria-live','polite');
   note.textContent=message||(!claims?tr('Dữ liệu lịch quà không hợp lệ. Hãy giữ bản sao save.','Invalid calendar data. Keep a save backup.'):!limit?tr('Sự kiện đã kết thúc hoặc chưa bắt đầu.','Event is not active.'):!eligible()?tr('Chỉ nhận quà trên hồ sơ offline chính, ngoài trận.','Claim on the main offline profile, outside a run.'):tr('Đã nhận '+Object.keys(claims).length+'/24 ngày.','Claimed '+Object.keys(claims).length+'/24 days.'));
   panel.append(note);
+  // Seasonal challenge is separate from login gifts; earned egg remains in
+  // the native incubator even after the calendar expires.
+  const mission=document.createElement('p');mission.dataset.winterMission='boss15';
+  mission.style.cssText='border:1px solid #d9b86a;border-radius:8px;padding:8px;color:#ffe7ad';
+  let state='locked';
+  try{state=G.PKMSVVBigUpdateQA?.winterStatus?.()||'locked';}catch(_){state='invalid';}
+  mission.textContent=tr('❄ Thử thách mùa đông: Hạ Boss vùng phút 15 trong Khám phá Solo, rồi kết thúc trận. Thưởng 1 trứng Baby (một lần).','❄ Winter challenge: Defeat the 15-minute regional boss in Solo Explore, then finish the run. Reward: 1 Baby egg (once).')+' · '+
+   (state==='claimed'?tr('Đã nhận','Claimed'):state==='pending'?tr('Hoàn thành · Nhận tại máy ấp','Complete · Claim at incubator'):state==='invalid'?tr('Cần kiểm tra save','Check save'):tr('Chưa hoàn thành','Incomplete'));
+  panel.append(mission);
   const grid=document.createElement('div');grid.className='pkmsvv-winter-grid';panel.append(grid);
   for(let day=1;day<=24;day++){
    const gift=reward(day),done=!!claims&&own(claims,day),locked=day>limit,btn=document.createElement('button');

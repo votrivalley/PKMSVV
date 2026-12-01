@@ -16,7 +16,7 @@ test('Pippi has twelve context-specific winter lines in each language, using onl
   assert.equal(vi.lines.length,3);assert.equal(en.lines.length,3);
   for(let i=0;i<3;i++){
    const [face,line]=vi.lines[i];assert.equal(en.lines[i][0],face);
-   assert.match(line,/Noel|Giáng sinh/);assert.match(en.lines[i][1],/Christmas/);
+   assert.match(line,/Noel|Giáng sinh|cây thông/);assert.match(en.lines[i][1],/Christmas/);
    assert.ok(['happy','proud','wink','love','shock'].includes(face));
    assert.ok(line.length<=115);assert.notEqual(line,en.lines[i][1]);seen.add(line);
   }

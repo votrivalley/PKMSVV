@@ -79,6 +79,17 @@
     else if(!dex||!b.owned?.[dex])return true;
    }
   }
+  if(old.winter2026||next.winter2026){
+   const w=old.winter2026,n=next.winter2026;
+   if(!record(n)||Object.keys(n).length!==2||typeof n.proof!=='string'||!/^[a-f0-9]{32}$/.test(n.proof)||
+      (w&&(n.proof!==w.proof||(w.egg!==null&&n.egg!==w.egg))))return true;
+   if(n.egg!==null){
+    const e=next.eggs?.[n.egg],dex=next.hatched?.[n.egg],baby=[172,173,174,175,236,238,239,240,298,360,406,433,438,439,440,446,447,458,848];
+    if(typeof n.egg!=='string'||!/^egg-[1-9][0-9]*$/.test(n.egg))return true;
+    if(e){if(e.from!=='winter-baby'||!baby.includes(Number(e.dex)))return true;}
+    else if(!baby.includes(Number(dex))||!b.owned?.[dex])return true;
+   }
+  }
   if(old.gacha||next.gacha){
    const p=old.gacha||{pulls:0,claimed:[]},n=next.gacha;
    if(!record(n)||!Number.isSafeInteger(n.pulls)||n.pulls<p.pulls||!Array.isArray(n.claimed)||!Array.isArray(p.claimed)||

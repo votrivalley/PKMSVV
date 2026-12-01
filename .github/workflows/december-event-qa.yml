@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/pkmsvv-season-event.js'
       - 'src/pkmsvv-pippi.js'
+      - 'src/pkmsvv-big-update-qa.js'
+      - 'tests/winter-boss-mission.test.cjs'
       - 'tests/winter-pippi.test.cjs'
       - 'src/pkmsvv-winter-lab.js'
       - 'src/pkmsvv-wiki.js'
@@ -71,7 +73,7 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
       - name: Seasonal policy and rendering budget regressions
-        run: node --test tests/winter-pippi.test.cjs tests/winter-lab.test.cjs tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
+        run: node --test tests/winter-boss-mission.test.cjs tests/winter-pippi.test.cjs tests/winter-lab.test.cjs tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
       - name: Fetch required existing Clefairy assets
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
       - name: Compile isolated offline game

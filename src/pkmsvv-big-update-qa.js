@@ -114,7 +114,19 @@
     claimed.add(id);
    }
   }
+  if(raw.winter2026!==undefined){
+   const w=raw.winter2026;
+   if(!isObj(w)||Object.keys(w).length!==2||typeof w.proof!=='string'||!/^[a-f0-9]{32}$/.test(w.proof)||
+      !(w.egg===null||validId(w.egg)))throw Error('Invalid winter mission receipt');
+   if(w.egg!==null){
+    if(claimed.has(w.egg)||(!own(raw.eggs,w.egg)&&!own(raw.hatched,w.egg))||
+       (own(raw.eggs,w.egg)&&(raw.eggs[w.egg].from!=='winter-baby'||!isEggOnly(raw.eggs[w.egg].dex)))||
+       (own(raw.hatched,w.egg)&&!isEggOnly(raw.hatched[w.egg])))throw Error('Invalid winter egg receipt');
+    claimed.add(w.egg);
+   }
+  }
   for(const [id,e] of Object.entries(raw.eggs)){
+   if(e.from==='winter-baby'&&raw.winter2026?.egg!==id)throw Error('Unlinked winter egg');
    if(e.prize!==undefined&&(!claimed.has(id)||e.from!=='egg-rush-baby'))throw Error('Unlinked rank prize');
    if((e.from==='gacha-baby'||e.gachaMilestone!==undefined)&&(!raw.gacha?.claimed.includes(id)||e.from!=='gacha-baby'))throw Error('Unlinked recruitment milestone');
   }
@@ -326,7 +338,14 @@
   const r=p&&runs.get(p);
   if(!r||r.settled||p!==G.Game?.player||r.region!==region||competitive()||!boss?.dead||
     !Number.isFinite(boss.hp)||boss.hp>0||!boss.pkmsvvExploreBoss&&!boss.def?.pkmsvvExploreBoss)return false;
-  r.badge=true;return true;
+  r.badge=true;
+  // Only the native 15-minute regional actor, stamped winter solo Explore.
+  const stamp=G.PKMSVVSeason?.state?.();
+  if(G.PKMSVV_DECEMBER_EVENT_QA===true&&G.DB?.mode==='local'&&!G.DB?.guest&&r.profile===save()&&
+     stamp?.active===true&&stamp.mode==='solo'&&stamp.seasonId==='winter-lights-2026'&&
+     boss.pkmsvvExploreFinal===false&&boss.pkmsvvExploreRegion===region&&!boss.remote&&
+     !G.Rift?.inArena&&!G.Judgment?.active)r.winterBadge=true;
+  return true;
  }
  function registerRift(p,arena,boss){
   const r=p&&(runs.get(p)||coopRuns.get(p)),co=!!(r&&coopRuns.get(p)===r);
@@ -514,6 +533,24 @@
    return {committed,egg:committed===false?null:id};
   }catch(err){if(id){if(had)s.pkmsvvIncubator=before;else delete s.pkmsvvIncubator;}throw err;}
  }
+ // Earn a permanent, unclaimed entitlement in the normal endRun save. A
+ // full incubator never discards a completed winter mission.
+ function winterStatus(s=save()){
+  const w=incubator(s).winter2026;
+  return w?(w.egg===null?'pending':'claimed'):'locked';
+ }
+ function claimWinterEgg(s=save()){
+  if(G.PKMSVV_DECEMBER_EVENT_QA!==true||G.DB?.mode!=='local'||G.DB?.guest||
+     !s||s!==save()||!menuOnly()||typeof G.Shop?.transaction!=='function')return null;
+  return G.Shop.transaction('winter-boss-egg',d=>{
+   const i=copy(incubator(d)),w=i.winter2026;
+   if(!w||w.egg!==null||Object.keys(i.eggs).length>=capacity(i))return false;
+   const pool=EGG_ONLY.filter(id=>babyEligible(d,id,i));if(!pool.length)return false;
+   const egg=createEgg(i,pickBaby(d,pool),9,'winter-baby');if(!egg)return false;
+   w.egg=egg;d.pkmsvvIncubator=i;incubator(d);
+   return {ok:true,egg};
+  })||null;
+ }
  function settle(s,p,time,coop){
   if(coop)return settleCoop(s,p,time);
   const r=p&&runs.get(p);
@@ -546,7 +583,14 @@
      riftReward=createEgg(next,dex,r.region,isEggOnly(dex)?'rift-baby':'rift');
     }
    }
-   if(reward||riftReward||progress)s.pkmsvvIncubator=next;
+   let winterEarned=false;
+   if(r.winterBadge===true&&time>=900&&G.PKMSVV_DECEMBER_EVENT_QA===true&&G.DB?.mode==='local'&&!next.winter2026){
+    try{
+     const proof=Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+     next.winter2026={proof,egg:null};winterEarned=true;
+    }catch(_){console.warn('[Winter mission] secure receipt unavailable');}
+   }
+   if(reward||riftReward||progress||winterEarned)s.pkmsvvIncubator=next;
   }catch(err){console.warn('[Big Update incubator] unchanged',err);}
   // Original native endRun owns the save commit, so no extra result commit.
   return {dex:r.dex,points,progress,reward,riftReward};
@@ -767,6 +811,13 @@
     const label=document.createElement('small');label.textContent=e?(ready?L('Sẵn sàng','Ready'):e.kills+'/'+goalFor(e)):L('Trống','Empty');slot.append(label);slotRow.append(slot);
    }
    copy.append(heading,status,storage,slotRow);hero.append(incubatorArt(level),copy);
+   if(G.PKMSVV_DECEMBER_EVENT_QA===true&&i.winter2026){
+    const winter=document.createElement('button');winter.type='button';winter.className='btn small gold';winter.dataset.winterEggClaim='1';
+    winter.textContent=i.winter2026.egg===null?L('🎄 Nhận trứng Baby Giáng sinh','🎄 Claim Christmas Baby egg'):L('✓ Đã nhận trứng Giáng sinh','✓ Christmas egg claimed');
+    winter.disabled=i.winter2026.egg!==null||G.DB?.mode!=='local'||!!G.DB?.guest||!menuOnly()||entries.length>=capacity(i);
+    winter.onclick=()=>{if(!winter.isConnected||winter.disabled)return;try{const r=claimWinterEgg();say(r?L('Đã nhận trứng Giáng sinh!','Christmas egg received!'):L('Chưa nhận được. Kiểm tra kho trứng và save.','Could not claim. Check egg storage and save.'));renderIncubator(frame,true);}catch(err){say(String(err.message||err));}};
+    panel.append(winter);
+   }
    if(pending){
     const reward=document.createElement('button');reward.type='button';reward.className='btn small';reward.dataset.recruitPrizes='1';
     reward.textContent=L('Nhận trứng thưởng đang chờ: ','Claim pending prize eggs: ')+pending;
@@ -813,5 +864,5 @@
    row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,SHINY_RATE,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,SHINY_RATE,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);

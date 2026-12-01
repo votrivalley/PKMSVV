@@ -73,7 +73,18 @@
     claimed.add(k);
    }
   }
+  if(i.winter2026!==undefined){
+   const w=i.winter2026;
+   if(!obj(w)||Object.keys(w).length!==2||typeof w.proof!=='string'||!/^[a-f0-9]{32}$/.test(w.proof)||!(w.egg===null||id(w.egg)))conflict();
+   if(w.egg!==null){
+    if(claimed.has(w.egg)||(!own(i.eggs,w.egg)&&!own(i.hatched,w.egg))||
+       (own(i.eggs,w.egg)&&(i.eggs[w.egg].from!=='winter-baby'||!babies.includes(Number(i.eggs[w.egg].dex))))||
+       (own(i.hatched,w.egg)&&!babies.includes(Number(i.hatched[w.egg]))))conflict();
+    claimed.add(w.egg);
+   }
+  }
   for(const [k,e] of Object.entries(i.eggs)){
+   if(e.from==='winter-baby'&&i.winter2026?.egg!==k)conflict();
    if(e.prize!==undefined&&(!claimed.has(k)||e.from!=='egg-rush-baby'))conflict();
    if((e.from==='gacha-baby'||e.gachaMilestone!==undefined)&&(!i.gacha?.claimed.includes(k)||e.from!=='gacha-baby'||!babies.includes(Number(e.dex))))conflict();
   }
@@ -84,6 +95,8 @@
    const n=next.prizes?.[k];
    if(!n||n.count!==p.count||p.claimed.some((id,j)=>n.claimed[j]!==id))return false;
   }
+  if(old.winter2026&&(!next.winter2026||next.winter2026.proof!==old.winter2026.proof||
+     (old.winter2026.egg!==null&&next.winter2026.egg!==old.winter2026.egg)))return false;
   if(old.gacha&&(!next.gacha||next.gacha.pulls<old.gacha.pulls||old.gacha.claimed.some((id,j)=>next.gacha.claimed[j]!==id)))return false;
   for(const [id,d] of Object.entries(old.hatched))if(Number(next.hatched[id])!==Number(d))return false;
   for(const [id,e] of Object.entries(old.eggs)){
