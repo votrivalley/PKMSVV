@@ -111,7 +111,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
        const outside=dist();cam.x=p.x;cam.y=p.y;
        const visible=cam.sees(mover.x,mover.y,120);
        for(let i=0;i<15;i++)G.EnemyMgr.update(1/60,[p]);
-       cameraTrial={invisible,visible,start,outside,inside:dist(),sameActor:G.EnemyMgr.get(mover.id)===mover,active:api.state(p).active};
+       cameraTrial={invisible,visible,start,outside,inside:dist(),sameActor:G.EnemyMgr.get(mover.id)===mover,active:p._pkmsvvSpecialPowerActive==='gigantamax'&&api.state(p).remaining>0};
        ok(invisible&&visible&&cameraTrial.sameActor&&cameraTrial.active&&start>outside&&outside>cameraTrial.inside,'G-Max actor simulation stopped outside camera '+JSON.stringify(cameraTrial));
       }finally{cam.x=old.x;cam.y=old.y;clear();}
      }
