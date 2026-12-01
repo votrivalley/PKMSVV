@@ -1,0 +1,15 @@
+#pkmsvv-legendary-raid-hub{position:fixed;inset:0;z-index:36020;background:#061525e8;color:#eaf4ff;display:grid;place-items:center;padding:10px;box-sizing:border-box}
+#pkmsvv-legendary-raid-hub .pkmsvv-raid-panel{box-sizing:border-box;width:min(720px,100%);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border:2px solid #b9a26c;background:#152b40;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pkmsvv-raid-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:1;background:#152b40}
+.pkmsvv-raid-panel h2{font-size:clamp(16px,3.5vw,24px);margin:0;color:#ffe8a8}
+.pkmsvv-raid-panel p{margin:0;line-height:1.35;font-size:13px}
+.pkmsvv-raid-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pkmsvv-raid-species{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px;border:1px solid #58748d;background:#1e3a51;color:#eff7ff;border-radius:10px;min-width:0}
+.pkmsvv-raid-species[aria-pressed=true],.pkmsvv-raid-tabs button[aria-pressed=true]{border-color:#ffdc83;box-shadow:0 0 0 2px #b89b47 inset}
+.pkmsvv-raid-species canvas,.pkmsvv-raid-detail canvas{max-width:100%;object-fit:contain;image-rendering:pixelated}
+.pkmsvv-raid-detail{display:flex;align-items:center;gap:12px;background:#102338;border-radius:8px;padding:8px}
+.pkmsvv-raid-detail>div{flex:1;min-width:0;display:grid;gap:8px}
+.pkmsvv-raid-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.pkmsvv-raid-tabs button:disabled{opacity:.55}
+.pkmsvv-raid-qa-note{font-size:12px!important;color:#f4d98f;border-top:1px solid #52657a;padding-top:6px}
+@media (max-height:490px){.pkmsvv-raid-panel{gap:5px!important;padding:8px!important}.pkmsvv-raid-species{flex-direction:row;flex-wrap:wrap;justify-content:center}.pkmsvv-raid-species canvas{width:76px;height:62px}.pkmsvv-raid-detail canvas{width:108px;height:86px}}

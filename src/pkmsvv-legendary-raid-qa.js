@@ -1,0 +1,109 @@
+/* Postgame Raid/Hunter hub, QA only. First vertical slice: read-only
+ * species eligibility + verified compiled normal/shiny sheets.
+ * Deliberately no battle launcher or rewards until combat settlement exists. */
+(function(){
+ 'use strict';
+ const PILOT=Object.freeze([150,384]),ACTIONS=Object.freeze(['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']);
+ function sheets(meta,shiny=false){
+  return !!meta&&(!shiny||meta.sh===true)&&ACTIONS.every(a=>!!meta.a?.[a]&&(!shiny||!meta.sm?.includes(a)));
+ }
+ function plan(dex,progress,meta,assets){
+  if(!PILOT.includes(dex)||progress==='locked-story'||progress==='unavailable')return null;
+  const normal=sheets(meta)&&assets?.normal===true,shiny=sheets(meta,true)&&assets?.shiny===true;
+  return {dex,progress,normal,shiny,hunt:normal&&shiny&&(progress==='hunt'||progress==='collected'),collected:progress==='collected'};
+ }
+ if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan};
+ if(typeof document==='undefined'||typeof G==='undefined'||!G.PKMSVVStory?.legendaryRaidProgress)return;
+ const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
+ const verified=new Map();
+ let root=null,selected=150,variant='normal',serial=0;
+ const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
+ const unlocked=()=>!G.DB?.guest&&G.PKMSVVStory.endgameUnlocked();
+ function catalog(){
+  if(!unlocked())return [];
+  return PILOT.map(d=>plan(d,G.PKMSVVStory.legendaryRaidProgress(d),G.SPRITE_META?.[d],verified.get(d))).filter(Boolean);
+ }
+ async function verify(dex){
+  if(!PILOT.includes(dex))return null;
+  const meta=G.SPRITE_META?.[dex];
+  const check=async shiny=>{
+   if(!sheets(meta,shiny))return false;
+   try{
+    await Promise.all(ACTIONS.map(async a=>{
+     const i=new Image();i.src='assets/pokemon/'+dex+'/'+(shiny?'s/':'')+a+'.png';
+     await i.decode();
+     if(!i.naturalWidth||!i.naturalHeight)throw Error('Missing decoded sprite');
+    }));return true;
+   }catch(_){return false;}
+  };
+  const [normal,shiny]=await Promise.all([check(false),check(true)]);
+  const result=Object.freeze({normal,shiny});verified.set(dex,result);return result;
+ }
+ function button(label,fn,cls='btn small'){
+  const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.setAttribute('translate','no');b.onclick=fn;return b;
+ }
+ function close(){
+  serial++;
+  if(root){root.remove();root=null;G.PKMSVVModalNavQA?.invalidate?.();}
+  document.getElementById(entryId)?.focus?.({preventScroll:true});
+ }
+ function render(loading=false){
+  if(!root)return;
+  if(!menu()||!unlocked()){close();return;}
+  const choices=catalog(),chosen=choices.find(c=>c.dex===selected)||choices[0];
+  if(chosen){selected=chosen.dex;if(!chosen.hunt)variant='normal';}
+  root.replaceChildren();
+  const panel=document.createElement('section');panel.className='pkmsvv-raid-panel';root.append(panel);
+  const head=document.createElement('header'),h=document.createElement('h2'),back=button(tr('Đóng','Close'),close,'btn small ghost');
+  h.textContent=tr('Thử thách Huyền thoại','Legendary Raid');back.dataset.back='1';head.append(h,back);panel.append(head);
+  const intro=document.createElement('p');intro.textContent=tr('Endgame sau Chương 10 · Thắng Raid thường, rồi săn Shiny của đúng Pokémon đã sở hữu.','Postgame after Chapter 10 · Clear Normal Raid, then hunt the Shiny of that species.');panel.append(intro);
+  const cards=document.createElement('div');cards.className='pkmsvv-raid-roster';panel.append(cards);
+  for(const c of choices){
+   const b=button('',()=>{selected=c.dex;variant='normal';render();},'pkmsvv-raid-species');
+   b.dataset.raidDex=String(c.dex);b.setAttribute('aria-pressed',String(c.dex===selected));
+   const cv=document.createElement('canvas');cv.width=128;cv.height=104;
+   if(c.normal)G.UI.sprite(cv,c.dex,{scale:2,lively:true,shiny:false});
+   const name=document.createElement('strong');name.textContent=G.DEX_BY[c.dex].name;
+   const status=document.createElement('small');status.textContent=c.progress==='normal'?tr('Chưa sở hữu','Not owned'):c.progress==='collected'?tr('Đã có Shiny','Shiny collected'):tr('Đã có bản thường','Normal owned');
+   b.append(cv,name,status);cards.append(b);
+  }
+  if(chosen){
+   const detail=document.createElement('div');detail.className='pkmsvv-raid-detail';panel.append(detail);
+   const view=document.createElement('canvas');view.width=180;view.height=144;view.dataset.raidPreview=variant;
+   if(chosen.normal&&(variant==='normal'||chosen.hunt))G.UI.sprite(view,selected,{scale:2.5,lively:true,shiny:variant==='shiny'});
+   const desc=document.createElement('div'),label=document.createElement('strong');label.textContent=G.DEX_BY[selected].name+(variant==='shiny'?' · Shiny':'');
+   const tabs=document.createElement('div');tabs.className='pkmsvv-raid-tabs';
+   const normal=button(tr('Raid thường','Normal Raid'),()=>{variant='normal';render();});
+   normal.dataset.raidVariant='normal';normal.setAttribute('aria-pressed',String(variant==='normal'));normal.disabled=!chosen.normal;
+   const shiny=button(tr('Săn Shiny','Shiny Hunter'),()=>{if(chosen.hunt){variant='shiny';render();}});
+   shiny.dataset.raidVariant='shiny';shiny.setAttribute('aria-pressed',String(variant==='shiny'));shiny.disabled=!chosen.hunt;
+   tabs.append(normal,shiny);const note=document.createElement('p');
+   note.textContent=loading?tr('Đang xác minh tài nguyên...','Verifying sprites...'):!chosen.normal?tr('Thiếu tài nguyên chiến đấu.','Combat assets unavailable.'):chosen.progress==='normal'?tr('Cần sở hữu bản thường để mở Săn Shiny.','Own the Normal Pokémon to unlock Shiny Hunter.'):!chosen.shiny?tr('Chưa đủ sprite Shiny.','Shiny assets incomplete.'):chosen.collected?tr('Đã hoàn tất bộ sưu tập loài này.','This species collection is complete.'):tr('Đủ điều kiện săn Shiny.','Eligible for Shiny Hunter.');
+   desc.append(label,tabs,note);detail.append(view,desc);
+  }
+  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Xem trước sảnh Raid. Chưa mở trận, chưa nhận thưởng.','QA PREVIEW · Raid lobby only. No combat or rewards yet.');panel.append(preview);
+  G.PKMSVVModalNavQA?.invalidate?.();
+  (panel.querySelector('[data-raid-dex][aria-pressed="true"]')||back).focus({preventScroll:true});
+ }
+ async function open(){
+  if(!menu()||!unlocked())return false;
+  if(root)return true;
+  root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('translate','no');document.body.append(root);
+  selected=150;variant='normal';const turn=++serial;render(true);
+  await Promise.all(PILOT.map(verify));
+  if(root&&turn===serial)render();
+  return true;
+ }
+ function mount(){
+  const list=document.querySelector('#scr-menu .menu-right .menu-list');
+  let b=document.getElementById(entryId);
+  if(!list||!unlocked()){b?.remove();return;}
+  if(!b){b=button('',()=>{void open();},'menu-item');b.id=entryId;list.append(b);}
+  b.textContent=tr('⚔ Thử thách Huyền thoại','⚔ Legendary Raid');
+ }
+ const old=G.MenuUI?.open;
+ if(typeof old==='function')G.MenuUI.open=function(...args){const r=old.apply(this,args);mount();return r;};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+ G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,open,close,mount});
+})();

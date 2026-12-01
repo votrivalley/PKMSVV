@@ -39,7 +39,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const rooms=['support','mega','berry','companion','fossil'];
    for(const name of rooms)ensure(nav.controls(root()).some(b=>b.dataset.researchHotspot===name||b.dataset.researchQuick===name),'unreachable station '+name);
    const station=document.querySelector('[data-research-hotspot="support"]');nav.setFocus(station);
-   press(0);ensure(is('pkmsvv-support-catalog'),'A support');press(1);ensure(is('pkmsvv-wiki-overlay'),'B support to Lab');press(1);checks.push('All five Lab stations / support back');
+   press(0);ensure(is('pkmsvv-support-catalog'),'A support');press(1);ensure(is('pkmsvv-wiki-overlay'),'B support to Lab');press(1);
+   ensure(!document.getElementById('pkmsvv-wiki-overlay')&&!document.getElementById('pkmsvv-lab-background-picker'),'B must close Lab, not open background chooser');checks.push('All five Lab stations / support back / real Lab close');
    window.PKMSVVCoop.open('coop');ensure(is('pkmsvv-unified-coop'),'Co-op modal');
    focus('#pkmsvv-coop-close');press(13);
    ensure(root().contains(document.activeElement)&&document.activeElement.id!=='pkmsvv-coop-close','D-pad modal movement');
@@ -58,7 +59,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    checks.push('Restore B safe cancel');
    G.PKMSVVStory.memories();ensure(root()?.classList.contains('pkmsvv-memory-chooser'),'Memories root');
    focus('.pkmsvv-memory-chooser [data-chapter="chapter10"]');press(0);
-   ensure(is('scr-pkmsvv-story'),'Chapter 10 story root');
+   ensure(is('scr-pkmsvv-story'),'Chapter 10 story root '+JSON.stringify({active:root()?.id||root()?.className,storyOpen:G.UI.isOpen('scr-pkmsvv-story'),seals:G.PKMSVVStory.championSealCount(),rayquaza:G.DB.save.pkmsvvRayquazaDefeated,done:G.DB.save.pkmsvvChapter10Done,remainingOverlays:[...document.querySelectorAll('#pkmsvv-wiki-overlay,#pkmsvv-lab-background-picker,.pkmsvv-memory-chooser')].map(e=>e.id||e.className)}));
     ensure(G.PKMSVVStory.endgameUnlocked()===false,'postgame opened before ending');
    const lines=[];
    for(let i=0;i<24&&G.UI.isOpen('scr-pkmsvv-story');i++){
@@ -81,8 +82,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     if(root()?.classList.contains('pkmsvv-memory-chooser'))press(1);
     ensure(JSON.parse(completedSave).tickets.t10===G.DB.save.tickets.t10,'story replay duplicated chapter ticket');
     checks.push('Chapter 10 real ending / 2 Pippi lines / actual unlock / no replay reward');
-   return {checks,epilogue};
+   return {checks,epilogue,chapter10Done:G.DB.save.pkmsvvChapter10Done};
   });
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVStory?.endgameUnlocked,null,{timeout:40000});
+  assert.equal(await page.evaluate(()=>G.PKMSVVStory.endgameUnlocked()),true,'postgame gate must survive reload');
   assert.deepEqual(errors,[]);console.log('CONTROLLER_STORY_SWEEP_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

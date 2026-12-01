@@ -85,7 +85,7 @@
   (grid.querySelector('[aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});return true;
  }
  function mountThemeButton(stage,header,before){
-  const b=document.createElement('button');b.type='button';b.className='pkmsvv-pc-close pkmsvv-lab-theme-launch';b.dataset.researchBackdrop='1';
+  const b=document.createElement('button');b.type='button';b.className='btn small gold pkmsvv-lab-theme-launch';b.dataset.researchBackdrop='1';b.setAttribute('translate','no');
   b.textContent=tr('Đổi nền','Background');b.disabled=true;b.onclick=()=>openPicker(stage,b);
   header.insertBefore(b,before);return b;
  }

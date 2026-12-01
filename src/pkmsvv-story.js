@@ -341,7 +341,7 @@ G.PKMSVVStory=(()=>{
   chosenDex=starter;
   const script=type==='prologue'&&replay?[...chapters.prologue,...chapters.reveal]:chapters[type];
   lines=script.filter(item=>!((item.pikachuOnly&&starter!==25)||(item.legacyOnly&&starter===25)));
-  G.UI.chrome(false);G.UI.show('scr-pkmsvv-story');
+  G.UI.chrome(false);G.UI.show('scr-pkmsvv-story');G.PKMSVVModalNavQA?.invalidate?.();
   // Preload once; optional offline fallbacks remain available.
   for(const name of ['eyes','gate','reveal','chapter1-echo','chapter1-fragments','chapter2-orbs','chapter2-shadow','chapter3-nest','chapter3-hatch','chapter5-gate','chapter5-trials','chapter6-arena','chapter6-champion','chapter7-seal','chapter7-mega','chapter6-berry-grove','chapter6-berry-rescue']){const preload=new Image();preload.src='assets/story/'+name+'.webp';}
   draw();
@@ -618,7 +618,7 @@ G.PKMSVVStory=(()=>{
   if((s.pkmsvvChapter5Seen&&allMultiplayerCompleted(s)&&s.pkmsvvBerryChapterDone)||s.pkmsvvChapter6Seen)available.push('chapter6');
   if(arenaUnlocked(s))available.push('championTen');
   if(firstMegaUnlocked(s)||s.pkmsvvChapter9MegaDone)available.push('chapter7');
-  if(s.pkmsvvRayquazaDefeated||s.pkmsvvChapter10Done)available.push('chapter10');
+  if(endgameUnlocked(s)||(s.pkmsvvRayquazaDefeated&&tenChampionCompleted(s)))available.push('chapter10');
   // Show all ten story chapters and their gates, including a brand-new save.
   // A quick Back/Next or an Android back event must not stack two selectors.
   if(document.querySelector('.pkmsvv-memory-chooser'))return;
@@ -699,7 +699,9 @@ G.PKMSVVStory=(()=>{
    else if(chapter==='chapter6'&&!G.DB?.save?.pkmsvvChapter6Seen)chapter6(()=>G.Flow.goMenu());
    else if(chapter==='championTen'&&!G.DB?.save?.pkmsvvChapter8IntroSeen)chapter8(()=>G.Flow.goMenu());
    else if(chapter==='chapter7'&&!G.DB?.save?.pkmsvvChapter9MegaSeen)chapter7(()=>G.Flow.goMenu());
-   else if(chapter==='chapter10'&&!G.DB?.save?.pkmsvvChapter10Seen)chapter10(()=>G.Flow.goMenu());
+   else if(chapter==='chapter10'&&!endgameUnlocked()){
+    if(!chapter10(()=>G.Flow.goMenu())){memoryReplayActive=false;G.Flow.goMenu();memories();}
+   }
    else replay(chapter);
   };});
   choices.querySelectorAll('[data-close]').forEach(el=>{el.onclick=()=>closeChooser();});

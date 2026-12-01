@@ -1356,7 +1356,7 @@
 
 /* A separate background selector; never a sixth hotspot on the room art. */
 #pkmsvv-wiki-overlay .pkmsvv-research-panel .pkmsvv-lab-theme-launch{
- flex:0 0 auto;min-height:44px;white-space:nowrap;color:#163847!important;
+ flex:0 0 auto;min-height:44px;white-space:nowrap;color:#163847!important;padding:6px 12px;border-radius:8px;font-weight:800;
 }
 #pkmsvv-lab-background-picker{
  position:fixed;inset:0;z-index:20001;display:grid;place-items:center;

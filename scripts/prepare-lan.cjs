@@ -82,6 +82,10 @@ for(const file of ['lan-connect.html','lan-connect.js'])
    'pkmsvv-sky-tower-world-qa.js','pkmsvv-special-power-qa.js'
   ];
   if(process.env.PKMSVV_BIG_UPDATE_QA==='1')javascripts.push('pkmsvv-big-update-qa.js','pkmsvv-eternamax-qa.js','pkmsvv-combat-balance-qa.js','pkmsvv-combat-tactics-qa.js');
+  if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
+   if(process.env.PKMSVV_BIG_UPDATE_QA!=='1')throw Error('Legendary Raid requires postgame progression policy');
+   javascripts.push('pkmsvv-legendary-raid-qa.js');
+  }
   const stylesheets=[
    'pkmsvv-box-stage1.css','pkmsvv-box-stage2.css','pkmsvv-box-stage3.css',
    'pkmsvv-box-hub.css','pkmsvv-v20-ui-qa.css','pkmsvv-quick-region.css',
@@ -91,6 +95,7 @@ for(const file of ['lan-connect.html','lan-connect.js'])
    // build, with a targeted override after native item modal styles.
    'pkmsvv-held-item-layout-qa.css'
   ];
+  if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1')stylesheets.push('pkmsvv-legendary-raid-qa.css');
   const revision=/^[a-f0-9]{40}$/i.test(String(process.env.GITHUB_SHA||''))?
    process.env.GITHUB_SHA.slice(0,12):crypto.createHash('sha256').update(
     fs.readFileSync(path.join(root,'src/pkmsvv-box-hub-ui.js'))+
