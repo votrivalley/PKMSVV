@@ -6,8 +6,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  const ready=async()=>{
-   await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVQuickRegion.selectedRegion===0&&!G.Game.player?.dead&&!document.querySelector('.pkmsvv-evo:not([hidden])')&&!G.UI.isOpen('scr-levelup')&&!G.UI.isOpen('scr-item')&&!G.UI.isOpen('scr-bond'),null,{timeout:15000});
+  const ready=async(label='combat')=>{
+   await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVQuickRegion.selectedRegion===0&&!G.Game.player?.dead&&!document.querySelector('.pkmsvv-evo:not([hidden])')&&!G.UI.isOpen('scr-levelup')&&!G.UI.isOpen('scr-item')&&!G.UI.isOpen('scr-bond'),null,{timeout:15000}).catch(async err=>{
+    const diagnostic=await page.evaluate(()=>({state:G.Game.state,time:G.Game.st.time,region:G.PKMSVVQuickRegion.selectedRegion,player:{hp:G.Game.player?.hp,maxHp:G.Game.player?.maxHp,dead:G.Game.player?.dead},winter:G.PKMSVVWinterBoss.status(),rift:G.Rift.inArena,judgment:G.Judgment.active,screens:[...document.querySelectorAll('.scr:not(.hidden)')].filter(x=>x.getClientRects().length).map(x=>({id:x.id,cls:x.className,text:x.textContent.slice(0,160)}))}));
+    fs.writeFileSync(path.join(out,'winter-boss-blocker.json'),JSON.stringify({label,diagnostic,errors},null,2));await page.screenshot({path:path.join(out,'winter-boss-blocker.png')});
+    throw Error(label+' '+JSON.stringify(diagnostic)+' '+err.message);
+   });
   };
   const phaseView=async(phase)=>{
    await ready();
@@ -35,6 +39,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVQuickRegion.selectedRegion===0,null,{timeout:30000});
   const first=await page.evaluate(()=>{
    const q=G.PKMSVVQuickRegion,api=G.PKMSVVWinterBoss,p=G.Game.player;
+   // QA-only health buffer for a level-one hero at artificially advanced time.
+   // Native hazards deliberately clear invulnerability. Keep actual hurt
+   // and collision logic, but avoid fixture death. Never alter game balance.
+   p.maxHp=100000;p.hp=p.maxHp;
    G.Game.debugTime(902);q.updateRegionBoss();
    const b=q.regionalBoss;if(!b)throw Error('Missing 15m boss');
    b.hurt(b.hp+b.shield+999999);G.EnemyMgr.update(.016,p);
@@ -67,11 +75,28 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.deepEqual(phase3.guardIds,[]);assert.equal(third.status.phase,3);assert.equal(third.hp,12600);assert.equal(third.dead,false);assert.deepEqual(third.scouts,[225,225]);
   await phaseView(3);
   const cast=await page.evaluate(()=>{
-   const e=window.__winterBoss,p=G.Game.player;e.bossInit();e.bossStart('beam',p);e.bossStart('beam',p);e.bossStart('beam',p);
+   const e=window.__winterBoss,p=G.Game.player;
+   G.Hazards.clear();e.bossInit();e.bossStart('beam',p);
+   if(!G.Hazards.all.some(h=>h.pkmsvvWinterOwner===e.id&&h.type==='ice'&&h.delay>=1.1)){
+    G.Hazards.clear();e.bossInit();e.bossStart('beam',p);
+   }
    return G.Hazards.all.filter(h=>h.pkmsvvWinterOwner===e.id&&!h.hit).map(h=>({kind:h.kind,delay:h.delay,type:h.type}));
   });assert.ok(cast.some(h=>h.type==='ice'&&h.delay>=1.1));
   await page.screenshot({path:path.join(out,'winter-boss-telegraph.png')});
-  await ready();
+  const impact=await page.evaluate(()=>{
+   const e=window.__winterBoss,p=G.Game.player;
+   G.Hazards.clear();e.bossInit();e.bossStart('beam',p);
+   if(!G.Hazards.all.some(h=>h.pkmsvvWinterOwner===e.id&&h.type==='ice'&&h.delay>=1.1)){
+    G.Hazards.clear();e.bossInit();e.bossStart('beam',p);
+   }
+   const h=G.Hazards.all.find(h=>h.pkmsvvWinterOwner===e.id&&h.type==='ice'&&h.delay>=1.1);
+   if(!h)throw Error('Missing real winter signature');
+   const prior={x:p.x,y:p.y};p.x=h.kind==='zone'?h.x:h.x+Math.cos(h.angle)*75;p.y=h.kind==='zone'?h.y:h.y+Math.sin(h.angle)*75;
+   p.hp=p.maxHp;const hp=p.hp;G.Hazards.update(h.delay+.01);
+   const result={kind:h.kind,hit:h.hit,damage:hp-p.hp,dead:p.dead};p.x=prior.x;p.y=prior.y;return result;
+  });
+  assert.equal(impact.hit,true);assert.ok(impact.damage>0,JSON.stringify(impact));assert.equal(impact.dead,false);
+  await ready('before Snow King death');
   const final=await page.evaluate(()=>{
    const e=window.__winterBoss,api=G.PKMSVVWinterBoss,q=G.PKMSVVQuickRegion,p=G.Game.player;
    // Record calls to the real native pickup function; still execute it.
@@ -82,13 +107,30 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    return {...result,state:G.Game.state};
   });
   assert.equal(final.dead,true);assert.equal(final.status.completed,true);assert.equal(final.tickets,2);assert.equal(final.bossDelta,1);assert.equal(final.finalBefore,false);
-  await ready();
+  await ready('after Snow King death');
   await page.evaluate(()=>{G.Game.debugTime(1803);G.PKMSVVQuickRegion.updateRegionBoss();});
   await page.waitForFunction(()=>!!G.PKMSVVQuickRegion.finalBoss,null,{timeout:12000}).catch(async err=>{
    throw Error('Regional final not spawned after resuming native choices: '+JSON.stringify(await page.evaluate(()=>({state:G.Game.state,time:G.Game.st.time,region:G.PKMSVVQuickRegion.selectedRegion,rift:G.Rift.inArena,judgment:G.Judgment.active,dead:G.Game.player.dead,hp:G.Game.player.hp,winter:G.PKMSVVWinterBoss.status(),evo:!!document.querySelector('.pkmsvv-evo')})))+' '+err.message);
   });
   const regional=await page.evaluate(()=>{const q=G.PKMSVVQuickRegion,b=q.finalBoss;return {dex:b.dex,id:b.id,final:b.pkmsvvExploreFinal,activeWinter:G.PKMSVVWinterBoss.status(),winterActors:G.EnemyMgr.all().filter(e=>e.pkmsvvWinterActor&&!e.dead).length};});
   assert.equal(regional.dex,150);assert.notEqual(regional.id,first.status.id);assert.equal(regional.final,true);assert.equal(regional.winterActors,0);
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'winter-boss-encounter.json'),JSON.stringify({assets,first,phase2,phase3:third,cast,final,regional},null,2));console.log('WINTER_BOSS_NATIVE_PASS='+JSON.stringify({first,phase2,phase3:third,cast,final,regional}));
+  // Native victory settlement, real Research Lab incubator claim, reload.
+  await ready('before regional final death');
+  await page.evaluate(()=>{const b=G.PKMSVVQuickRegion.finalBoss;b.hurt(b.hp+b.shield+99999999);});
+  await page.waitForFunction(()=>G.Game.state==='over',null,{timeout:15000});
+  const earned=await page.evaluate(()=>({state:G.PKMSVVBigUpdateQA.winterStatus(),proof:G.DB.save.pkmsvvIncubator?.winter2026?.proof,egg:G.DB.save.pkmsvvIncubator?.winter2026?.egg}));
+  assert.equal(earned.state,'pending');assert.match(earned.proof,/^[a-f0-9]{32}$/);assert.equal(earned.egg,null);
+  await page.evaluate(()=>{clearInterval(window.__keep);G.Flow.goMenu();G.PKMSVVWiki.open();});
+  await page.locator('[data-research-hotspot="support"]').click();
+  await page.locator('[data-support-station-tab="incubator"]').click();
+  const claim=page.locator('[data-winter-egg-claim]');assert.equal(await claim.isDisabled(),false);await claim.click();
+  await page.waitForFunction(()=>G.PKMSVVBigUpdateQA.winterStatus()==='claimed',null,{timeout:10000});
+  const receipt=await page.evaluate(()=>{const i=G.DB.save.pkmsvvIncubator,w=i.winter2026,e=i.eggs[w.egg];return {proof:w.proof,egg:w.egg,dex:e?.dex,from:e?.from,baby:G.PKMSVVBigUpdateQA.isEggOnly(e?.dex),duplicate:G.PKMSVVBigUpdateQA.claimWinterEgg()};});
+  assert.equal(receipt.proof,earned.proof);assert.equal(receipt.from,'winter-baby');assert.equal(receipt.baby,true);assert.equal(receipt.duplicate,null);
+  await page.screenshot({path:path.join(out,'winter-baby-claimed.png')});
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.winterStatus,null,{timeout:40000});
+  const reloaded=await page.evaluate(()=>({state:G.PKMSVVBigUpdateQA.winterStatus(),receipt:G.DB.save.pkmsvvIncubator?.winter2026}));
+  assert.equal(reloaded.state,'claimed');assert.equal(reloaded.receipt.proof,receipt.proof);assert.equal(reloaded.receipt.egg,receipt.egg);
+  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'winter-boss-encounter.json'),JSON.stringify({assets,first,phase2,phase3:third,cast,impact,final,regional,earned,receipt,reloaded},null,2));console.log('WINTER_BOSS_NATIVE_PASS='+JSON.stringify({first,phase2,phase3:third,cast,impact,final,regional,earned,receipt,reloaded}));
  }finally{await browser?.close();await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

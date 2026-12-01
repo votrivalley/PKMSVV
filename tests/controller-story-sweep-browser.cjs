@@ -59,6 +59,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.PKMSVVStory.memories();ensure(root()?.classList.contains('pkmsvv-memory-chooser'),'Memories root');
    focus('.pkmsvv-memory-chooser [data-chapter="chapter10"]');press(0);
    ensure(is('scr-pkmsvv-story'),'Chapter 10 story root');
+    ensure(G.PKMSVVStory.endgameUnlocked()===false,'postgame opened before ending');
    const lines=[];
    for(let i=0;i<24&&G.UI.isOpen('scr-pkmsvv-story');i++){
     const label=document.getElementById('pkmsvv-story-line'),speaker=document.getElementById('pkmsvv-story-speaker').textContent,content=label.getAttribute('aria-label');
@@ -66,11 +67,20 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     focus('#pkmsvv-story-next');press(0);
    }
    const epilogue=lines.filter(x=>x.speaker==='Pippi');
-   ensure(epilogue.length===3&&/chặng phiêu lưu kế tiếp|next adventure/.test(epilogue.at(-1).content),'missing epilogue '+JSON.stringify(lines));
+   ensure(epilogue.length===2&&/Shiny/.test(epilogue.at(-1).content),'missing epilogue '+JSON.stringify(lines));
+    ensure(lines.some(x=>x.speaker==='Arceus'),'missing memory reveal');
+    ensure(lines.some(x=>/HẾT — Chương 10|THE END — Chapter 10/.test(x.content)),'missing final ending');
    ensure(!G.UI.isOpen('scr-pkmsvv-story'),'A completes story');
    if(root()?.classList.contains('pkmsvv-memory-chooser'))press(1);
    ensure(!document.querySelector('.pkmsvv-memory-chooser'),'B Memories');
-   checks.push('Chapter 10 real story / 3 Pippi lines / Memories');
+   ensure(G.DB.save.pkmsvvChapter10Done===true&&G.PKMSVVStory.endgameUnlocked(),'postgame gate not earned');
+    const completedSave=JSON.stringify(G.DB.save);
+    G.PKMSVVStory.memories();focus('.pkmsvv-memory-chooser [data-chapter="chapter10"]');press(0);
+    for(let i=0;i<24&&G.UI.isOpen('scr-pkmsvv-story');i++){focus('#pkmsvv-story-next');press(0);}
+    ensure(!G.UI.isOpen('scr-pkmsvv-story')&&G.PKMSVVStory.endgameUnlocked(),'replay did not finish');
+    if(root()?.classList.contains('pkmsvv-memory-chooser'))press(1);
+    ensure(JSON.parse(completedSave).tickets.t10===G.DB.save.tickets.t10,'story replay duplicated chapter ticket');
+    checks.push('Chapter 10 real ending / 2 Pippi lines / actual unlock / no replay reward');
    return {checks,epilogue};
   });
   assert.deepEqual(errors,[]);console.log('CONTROLLER_STORY_SWEEP_PASS='+JSON.stringify(result));
