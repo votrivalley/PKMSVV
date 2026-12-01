@@ -166,6 +166,28 @@ function apply(root){
   'const alpha=(G.PKMSVVHordePerformance?.allyAlpha?.(1)??1)*G.PKMSVVEngineP0.visualAlpha(G.PKMSVVEngineP0.ownerRole(p));');
  patch('js/ui/pkmsvv-bond-fusion.js','ringColor(r.color),.45,4);G.FX?.burst?.(e.x,e.y,r.color,8,100);',
   'ringColor(r.color,p),.45,4);G.PKMSVVEngineP0.withOwner(p,()=>G.FX?.burst?.(e.x,e.y,r.color,8,100));');
+ // Player-owned 3DS fields are drawn through independent adapters that
+ // assign their own absolute globalAlpha. Scope each identified decoration
+ // individually; keep Substitute silhouettes and shared warning rings intact.
+ const portDecorations={
+  'pkmsvv-3ds-combat-families.js':['0.22','0.82','0.36','0.87','0.55','fade*0.32','fade*0.7','fade*0.16'],
+  'pkmsvv-3ds-combat-stage3.js':['k','.22'],
+  'pkmsvv-3ds-combat-stage5.js':['.32'],
+  'pkmsvv-3ds-charge-stage8.js':['.2+.55*progress'],
+  'pkmsvv-3ds-combat-stage10.js':['alpha','.85']
+ };
+ for(const [file,values] of Object.entries(portDecorations)){
+  const rel='js/systems/'+file;
+  for(const v of values)patch(rel,'ctx.globalAlpha='+v+';','ctx.globalAlpha=('+v+')*G.PKMSVVEngineP0.fieldAlpha(f);');
+ }
+ // Delayed port field ticks (including charge's real beam callback) emit
+ // native particles after the initial cast scope has ended. Propagate the
+ // explicitly friendly field's owner only for this synchronous update.
+ // The scope never modifies gameplay callbacks, warning rings or damage text.
+ patch('js/systems/combat.js','const finished=G.PKMSVV3DSCombatFX.update(f,dt,{',
+  'const finished=G.PKMSVVEngineP0.withOwner(f.owner,()=>G.PKMSVV3DSCombatFX.update(f,dt,{');
+ patch('js/systems/combat.js','beam:(owner,m)=>beam(owner,m)\n        });',
+  'beam:(owner,m)=>beam(owner,m)\n        }));');
  // Preserve a species' real learnset during a temporary Mega type change.
  // Damage fit notes and weighting still use live transformed stats.
  patch('js/systems/levelup.js','G.Moves.poolFor(pl.mon).filter(id =>',

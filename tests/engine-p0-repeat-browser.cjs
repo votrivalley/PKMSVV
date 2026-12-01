@@ -50,6 +50,41 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       return {fresh:p!==prior,time:G.Game.st.time,stats:G.Sprites.cacheStats()};
      });
      assert.equal(start.fresh,true);assert.ok(start.time<8,JSON.stringify(start));assert.equal(start.stats.lastTrim?.reason,'run-start');
+     // Exercise the compiled 3DS Canvas adapters with isolated visual field
+     // records owned by the actual native player; no damage, casts or save writes.
+     // All families retain visible art for an unknown solo owner and 0%
+     // hides only the explicitly self-owned decorative pixels.
+     let portOpacity=null;
+     if(!mobile&&run===0){
+      portOpacity=await page.evaluate(()=>{
+       const p=G.Game.player,api=G.PKMSVVEngineP0,prev=api.values;
+       const c=document.createElement('canvas');c.width=256;c.height=192;
+       const ctx=c.getContext('2d'),unknown={x:p.x,y:p.y,r:p.r};
+       const kinds=['tremor','wave','vortex','quake','cross','storm','leap','charge','stun'];
+       const prefix=k=>k==='leap'?'pkmsvv3ds5-':k==='charge'?'pkmsvv3ds8-':k==='stun'?'pkmsvv3ds10-':'pkmsvv3ds-';
+       function render(k,owner,amount){
+        api.set('self',amount);
+        ctx.clearRect(0,0,256,192);ctx.save();
+        const f={kind:prefix(k)+k,owner,m:{kind:k,type:'water'},col:'#fff',x:96,y:96,r:30,w:48,t:.4,life:1,at:.8,delay:.45,ca:1,sa:0};
+        if(k==='charge')ctx.translate(96-owner.x,96-owner.y);
+        try{
+         if(!G.PKMSVV3DSCombatFX.isPortField(f))throw Error('Missing compiled field '+k);
+         G.PKMSVV3DSCombatFX.draw(ctx,f,.5);
+        }finally{ctx.restore();}
+        const bytes=ctx.getImageData(0,0,256,192).data;
+        let count=0,alpha=0;for(let i=3;i<bytes.length;i+=4)if(bytes[i]){count++;alpha+=bytes[i];}
+        return {count,alpha};
+       }
+       try{return kinds.map(k=>({kind:k,full:render(k,p,100),hidden:render(k,p,0),unknown:render(k,unknown,0)}));}
+       finally{api.set('self',prev.self);}
+      });
+      for(const r of portOpacity){
+       assert.ok(r.full.count>0,'No baseline 3DS pixels '+r.kind);
+       assert.equal(r.hidden.count,0,'Self-owned 3DS pixels remain '+r.kind);
+       assert.deepEqual(r.unknown,r.full,'Unknown owner must remain visible '+r.kind);
+      }
+      console.log('ENGINE_P0_PORT_OPACITY_PASS='+JSON.stringify(portOpacity));
+     }
      const exits=[];
      for(const type of ['electric','fire']){
       const entry=await page.evaluate(async type=>{
@@ -83,7 +118,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      assert.ok(ended.vfx.entries<=ended.vfx.cap);
      const trim=ended.stats.lastTrim;
      assert.ok(trim.after<=Math.max(trim.budget,trim.unavoidable),'Menu retains too many settled inactive sheets: '+JSON.stringify(trim));
-     rows.push({mobile,run,start,exits,ended});
+     rows.push({mobile,run,start,portOpacity,exits,ended});
      assert.deepEqual(errors,[]);assert.deepEqual(serious,[]);
     }
    }finally{await page.evaluate(()=>clearInterval(window.__p0Keeper)).catch(()=>{});await context.close();}
