@@ -78,6 +78,44 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.equal(geometry.inactive,false);assert.equal(geometry.off,0);assert.equal(geometry.lowCount,10);assert.equal(geometry.saveSame,true);
     await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop,[data-winter-skin]')].every(i=>i.complete&&i.naturalWidth>0));
     await page.screenshot({path:path.join(out,'research-winter-'+width+'x'+height+'.png')});
+    // Background chooser: real clicks, independent seasonal machine sources,
+    // locked full theme, exact save unchanged and persisted device preference.
+    if(width===1280||width===844){
+     const launch=page.locator('[data-research-backdrop]');
+     await launch.click();const chooser=page.locator('#pkmsvv-lab-background-picker');
+     await chooser.waitFor({state:'visible'});
+     assert.equal(await chooser.locator('[data-lab-theme-option="full"]').isDisabled(),true);
+     await page.screenshot({path:path.join(out,'research-background-picker-'+width+'x'+height+'.png')});
+     const saveBefore=await page.evaluate(()=>JSON.stringify(G.DB.save));
+     await chooser.locator('[data-lab-theme-option="classic"]').click();
+     assert.equal(await room.getAttribute('data-lab-theme'),'classic');
+     assert.equal(await room.locator('[data-winter-skin]').count(),5);
+     assert.equal(await room.locator('.pkmsvv-lab-winter-backdrop').count(),0);
+     await launch.click();await chooser.locator('[data-lab-theme-option="winter"]').click();
+     assert.equal(await room.getAttribute('data-lab-theme'),'winter');
+     assert.equal(await page.evaluate(()=>localStorage.getItem(G.PKMSVVWinterLab.themeKey)),'winter');
+     assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),saveBefore);
+     await page.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop,[data-winter-skin]')].every(i=>i.complete&&i.naturalWidth>0));
+     // Isolated real registry status uses existing effective rank definitions.
+     if(width===1280){
+      const maxed=await page.evaluate(()=>{
+       const s=G.DB.save,m=window.PKMSVVResearchMachines,api=G.PKMSVVWinterLab;
+       if(!m?.status)return false;
+       s.pkmsvvCoopLab={...s.pkmsvvCoopLab,machineUnlocked:true};
+       const ranks={};for(const id of api.skins)for(const row of m.status(s,id).stats)ranks[row.id]=row.max;
+       s.pkmsvvResearchRanks=ranks;
+       return api.maxedCount(s,m)===5;
+      });
+      assert.equal(maxed,true,'Real rank registry must recognize all five maxed stations');
+      await launch.click();assert.equal(await chooser.locator('[data-lab-theme-option="full"]').isDisabled(),false);
+      await chooser.locator('[data-lab-theme-option="full"]').click();
+      assert.equal(await room.getAttribute('data-lab-theme'),'full');
+      await room.locator('.pkmsvv-lab-full-backdrop').evaluate(img=>img.decode());
+      assert.equal(await room.locator('[data-winter-skin]').count(),5);
+      await page.screenshot({path:path.join(out,'research-full-background-1280x920.png')});
+      await launch.click();await chooser.locator('[data-lab-theme-option="winter"]').click();
+     }
+    }
     // Actual viewport resize on the same live room: no reopening to hide
     // stale positions; observer must relayout independently.
     if(width===844&&height===390){

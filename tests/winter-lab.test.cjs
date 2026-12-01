@@ -39,3 +39,21 @@ test('five dedicated event skins are independent from the original crest and pur
  assert.match(source,/id\+'-winter-2026\.png'/);
  assert.match(source,/changed\/opaque/);
 });
+
+test('background is independent of seasonal machine skins and requires five genuinely maxed machines',()=>{
+ assert.deepEqual(api.themes,['classic','full','winter']);
+ const save={},machine={status:(_,id)=>({unlocked:true,stats:[{level:id==='mega'?4:5,max:5}]})};
+ assert.equal(api.maxedCount(save,machine),4);
+ assert.equal(api.resolveTheme('full',4,true),'classic');
+ assert.equal(api.resolveTheme('full',5,false),'full');
+ assert.equal(api.resolveTheme('winter',0,true),'winter');
+ assert.equal(api.resolveTheme('winter',5,false),'classic');
+ assert.equal(api.resolveTheme('classic',5,true),'classic');
+ assert.equal(api.resolveTheme(null,0,true),'winter');
+ assert.equal(api.resolveTheme(null,5,false),'classic');
+ assert.equal(api.maxedCount(save,{status:()=>({unlocked:true,stats:[]})}),0);
+ assert.equal(api.maxedCount(save,{status:()=>({unlocked:false,stats:[{level:5,max:5}]})}),0);
+ const raw=fs.readFileSync(path.join(__dirname,'../assets/coop-lab/winter-2026/full-room-plate.svg'),'utf8');
+ assert.match(raw,/width="1500" height="1049" viewBox="0 0 1500 1049"/);
+ assert.doesNotMatch(raw,/<script|<foreignObject|<text|href=|<animate/i);
+});

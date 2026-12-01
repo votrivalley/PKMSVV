@@ -9,6 +9,82 @@
  const backdrop=Object.freeze({asset:'winter-room-plate',w:W,h:H});
  const skins=Object.freeze(['support','fossil','mega','berry','companion']);
  const skinBase='images/coop-lab/winter-2026/';
+ const themeKey='pkmsvv.research.backdrop.v1',themes=Object.freeze(['classic','full','winter']);
+ const manifests=new WeakMap();
+ function maxedCount(save,machine){
+  if(!save||typeof machine?.status!=='function')return 0;
+  return skins.filter(id=>{
+   try{
+    const view=machine.status(save,id);
+    return view?.unlocked===true&&Array.isArray(view.stats)&&view.stats.length>0&&view.stats.every(r=>Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.max)&&r.max>0&&r.level>=r.max);
+   }catch(_){return false;}
+  }).length;
+ }
+ function resolveTheme(preference,count,winter){
+  if(!themes.includes(preference))return winter?'winter':'classic';
+  if(preference==='winter'&&!winter||preference==='full'&&count!==skins.length)return 'classic';
+  return preference;
+ }
+ const winterActive=()=>typeof G!=='undefined'&&G.PKMSVVSeason?.currentSeason?.()?.id==='winter-lights-2026';
+ const preference=()=>{try{return localStorage.getItem(themeKey);}catch(_){return null;}};
+ let sessionChoice=null;
+ function themeState(){
+  const count=maxedCount(G.DB?.save,globalThis.PKMSVVResearchMachines);
+  const winter=winterActive(),pref=sessionChoice??preference();
+  return {count,winter,selected:resolveTheme(pref,count,winter)};
+ }
+ function setTheme(stage,id){
+  const m=manifests.get(stage),state=themeState();
+  if(!m||!stage?.isConnected||stage.dataset.researchArtMode!=='approved-v3'||!themes.includes(id)||resolveTheme(id,state.count,state.winter)!==id)return false;
+  sessionChoice=id;
+  try{localStorage.setItem(themeKey,id);}catch(_){/* session remains usable */}
+  apply(stage,m);return true;
+ }
+ let picker=null,launcher=null;
+ const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ function closePicker(focus=true){
+  if(picker){picker.remove();picker=null;G.PKMSVVModalNavQA?.invalidate?.();}
+  if(focus&&launcher?.isConnected)launcher.focus({preventScroll:true});
+  launcher=null;
+ }
+ function openPicker(stage,button){
+  if(!stage?.isConnected||stage.dataset.researchArtMode!=='approved-v3'||!manifests.has(stage))return false;
+  closePicker(false);launcher=button;
+  const state=themeState(),root=document.createElement('div');picker=root;
+  root.id='pkmsvv-lab-background-picker';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',tr('Đổi nền','Choose background'));
+  const panel=document.createElement('section'),head=document.createElement('header'),title=document.createElement('h3'),back=document.createElement('button');
+  title.textContent=tr('Đổi nền','Choose background');back.type='button';back.className='pkmsvv-pc-close';back.dataset.back='1';back.textContent=tr('Đóng','Close');back.onclick=()=>closePicker();
+  head.append(title,back);panel.append(head);
+  const intro=document.createElement('p');intro.textContent=tr('Chỉ đổi nền tổng, không đổi cấp máy hay skin đang dùng.','Change the room background only, not machine ranks or equipped skins.');panel.append(intro);
+  const grid=document.createElement('div');grid.className='pkmsvv-lab-background-options';
+  const labels={classic:tr('Cơ bản','Basic'),full:tr('Full · Phòng Hoàng gia','Full · Royal lab'),winter:tr('Noel · Giới hạn','Christmas · Limited')};
+  for(const id of themes){
+   const available=resolveTheme(id,state.count,state.winter)===id;
+   const b=document.createElement('button');b.type='button';b.dataset.labThemeOption=id;b.disabled=!available;
+   b.setAttribute('aria-pressed',String(state.selected===id));
+   const thumb=document.createElement('span');thumb.className='pkmsvv-lab-background-thumb';thumb.dataset.theme=id;thumb.setAttribute('aria-hidden','true');
+   const name=document.createElement('strong');name.textContent=labels[id]+(state.selected===id?' ✓':'');
+   const note=document.createElement('small');
+   note.textContent=id==='classic'?tr('Luôn mở','Always available'):id==='full'?tr('Máy đạt MAX: ','Maxed machines: ')+state.count+'/5':state.winter?tr('Đang diễn ra','Event active'):tr('Chỉ mở khi có sự kiện','Seasonal event only');
+   b.append(thumb,name,note);b.onclick=()=>{if(setTheme(stage,id))closePicker();};grid.append(b);
+  }
+  panel.append(grid);root.append(panel);root.onclick=e=>{if(e.target===root)closePicker();};
+  document.body.append(root);G.PKMSVVModalNavQA?.invalidate?.();(grid.querySelector('[aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});return true;
+ }
+ function mountThemeButton(stage,header,before){
+  const b=document.createElement('button');b.type='button';b.className='pkmsvv-pc-close pkmsvv-lab-theme-launch';b.dataset.researchBackdrop='1';
+  b.textContent=tr('Đổi nền','Background');b.disabled=true;b.onclick=()=>openPicker(stage,b);
+  header.insertBefore(b,before);return b;
+ }
+ function setLauncher(stage,ready){
+  const b=stage.closest('.pkmsvv-research-panel')?.querySelector('[data-research-backdrop]');
+  if(b)b.disabled=!ready;
+ }
+ function addFullPlate(stage){
+  const plate=document.createElement('img');plate.className='pkmsvv-lab-full-backdrop';plate.src=skinBase+'full-room-plate.svg';plate.alt='';plate.draggable=false;plate.setAttribute('aria-hidden','true');
+  Object.assign(plate.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'fill',pointerEvents:'none',zIndex:'0',maxWidth:'none',margin:'0',padding:'0',border:'0'});
+  plate.addEventListener('error',()=>{plate.remove();if(stage.dataset.labTheme==='full')stage.dataset.labTheme='classic';},{once:true});stage.prepend(plate);
+ }
  // All coordinates are within the original room and clear of live labels.
  // Shared SVG files are independently replaceable and contain no text.
  const parts=Object.freeze([
@@ -92,14 +168,17 @@
   observers.delete(stage);
   stage.querySelectorAll('[data-winter-skin]').forEach(restoreSkin);
   stage.querySelectorAll('[data-winter-hidden-rim]').forEach(n=>{n.hidden=false;n.style.removeProperty('display');delete n.dataset.winterHiddenRim;});
-  stage.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop,.pkmsvv-lab-winter-support-repair').forEach(n=>n.remove());
-  delete stage.dataset.winterLab;
+  stage.querySelectorAll('.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop,.pkmsvv-lab-winter-support-repair,.pkmsvv-lab-full-backdrop').forEach(n=>n.remove());
+  delete stage.dataset.winterLab;delete stage.dataset.labTheme;
  }
  function apply(stage,manifest){
   clear(stage);
   if(typeof G==='undefined'||G.PKMSVV_DECEMBER_EVENT_QA!==true||
-   G.PKMSVVSeason?.currentSeason?.()?.id!=='winter-lights-2026'||
    !stage?.isConnected||stage.classList.contains('pkmsvv-build-stage')||stage.dataset.researchArtMode!=='approved-v3'||!validate(manifest))return false;
+  manifests.set(stage,manifest);setLauncher(stage,true);
+  const theme=themeState();stage.dataset.labTheme=theme.selected;
+  if(theme.selected==='full')addFullPlate(stage);
+  if(!theme.winter)return theme.selected==='full';
   const stations=skins.map(id=>stage.querySelector('.pkmsvv-lab-v3-layer[data-lab-layer="'+id+'"]'));
   if(stations.some(n=>!n))return false;
   for(let i=0;i<skins.length;i++)swapSkin(stations[i],skins[i]);
@@ -110,6 +189,8 @@
    const repair=document.createElement('img');repair.className='pkmsvv-lab-winter-support-repair';repair.src='images/coop-lab/research-v3/skins/support-basic-wall.png';repair.alt='';repair.setAttribute('aria-hidden','true');repair.draggable=false;
    Object.assign(repair.style,{position:'absolute',left:64/W*100+'%',top:350/H*100+'%',width:465/W*100+'%',height:12/H*100+'%',objectFit:'fill',pointerEvents:'none',zIndex:'0',maxWidth:'none',margin:'0',padding:'0',border:'0'});stage.prepend(repair);
   }
+  stage.dataset.winterLab='winter-lights-2026';
+  if(theme.selected!=='winter')return true;
   // The plate is a sibling, never a filter on station artwork or a replacement
   // for the classic background. Prepend before z0 station underlays and z1 skins.
   const plate=document.createElement('img');
@@ -139,7 +220,7 @@
   }
   return true;
  }
- const api={backdrop,skins,parts,validate,selectPlacement,layout,apply,clear};
+ const api={backdrop,skins,parts,themes,themeKey,maxedCount,resolveTheme,themeState,setTheme,openPicker,closePicker,mountThemeButton,validate,selectPlacement,layout,apply,clear};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined'&&G.PKMSVV_DECEMBER_EVENT_QA===true)G.PKMSVVWinterLab=api;
 })();
