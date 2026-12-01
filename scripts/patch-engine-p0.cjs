@@ -188,6 +188,11 @@ function apply(root){
   'const finished=G.PKMSVVEngineP0.withOwner(f.owner,()=>G.PKMSVV3DSCombatFX.update(f,dt,{');
  patch('js/systems/combat.js','beam:(owner,m)=>beam(owner,m)\n        });',
   'beam:(owner,m)=>beam(owner,m)\n        }));');
+ // Native Hazards are hostile attack notices, including network-replayed
+ // hazards and Judgment. Only post-warning detonation particles/beams inherit
+ // enemy opacity; draw(), impact rings, collision, damage and audio unchanged.
+ patch('js/systems/hazards.js','        detonate(h);',
+  "        G.PKMSVVEngineP0.withRole('enemy',()=>detonate(h));");
  // Preserve a species' real learnset during a temporary Mega type change.
  // Damage fit notes and weighting still use live transformed stats.
  patch('js/systems/levelup.js','G.Moves.poolFor(pl.mon).filter(id =>',

@@ -121,14 +121,56 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
    const enemyFull=render('beam','enemy',100),enemyReduced=render('beam','enemy',25);
    const allyFull=render('slash','ally',100),allyReduced=render('slash','ally',45);
+   // Native hazard timing and ground warnings: test the actual add/update/draw
+   // paths well outside the disposable player's position, without networking.
+   // At t=0 the warning does not blink, making equality deterministic.
+   function hazard(kind,amount){
+    const offset=32768;
+    const h={kind:kind==='beam'?'beam':'zone',x:offset+48,y:offset+100,
+      r:30,angle:0,len:135,w:18,delay:.5,dmg:1,type:'normal',color:'#ff4444'};
+    if(kind==='pillar')h.vis='pillar';
+    api.set('enemy',amount);G.Hazards.clear();G.FX.clear();
+    const obj=G.Hazards.add(h,true);
+    const events=[],originalBeam=G.FX.beam,originalBurst=G.FX.burst;
+    G.FX.beam=function(...args){events.push(['beam',api.activeRole]);return originalBeam.apply(this,args);};
+    G.FX.burst=function(...args){events.push(['burst',api.activeRole]);return originalBurst.apply(this,args);};
+    c.clearRect(0,0,256,192);
+    let warning,impact,hitBefore,hitAfter,cleared;
+    try{
+     c.save();c.translate(-offset,-offset);
+     try{G.Hazards.draw(c);}finally{c.restore();}
+     warning=pixels();hitBefore=obj.hit;
+     G.Hazards.update(.5);
+     hitAfter=obj.hit;
+     c.clearRect(0,0,256,192);c.save();c.translate(-offset,-offset);
+     try{G.FX.draw(c);}finally{c.restore();}
+     impact=pixels();
+     G.Hazards.update(.31);cleared=G.Hazards.count===0;
+    }finally{
+     G.FX.beam=originalBeam;G.FX.burst=originalBurst;
+     G.Hazards.clear();G.FX.clear();
+    }
+    return {warning,impact,events,hitBefore,hitAfter,cleared,roleAfter:api.activeRole};
+   }
+   const hazards=['beam','zone','pillar'].map(kind=>({kind,full:hazard(kind,100),reduced:hazard(kind,25)}));
    G.FX.clear();api.set('self',35);api.set('ally',45);api.set('enemy',25);
-   return {before,trim,after,kept,reloaded,retainedImage,pressure,pressureKept,pressureRecent,pressureExternal,pressureReloaded,draws,oldCount:old.length,newCount:G.Projectiles.count,vfx:G.VFX.cacheStats(),samples,enemyFull,enemyReduced,allyFull,allyReduced};
+   return {before,trim,after,kept,reloaded,retainedImage,pressure,pressureKept,pressureRecent,pressureExternal,pressureReloaded,draws,oldCount:old.length,newCount:G.Projectiles.count,vfx:G.VFX.cacheStats(),samples,enemyFull,enemyReduced,allyFull,allyReduced,hazards};
   });
   assert.ok(data.trim.dropped>=1);assert.ok(data.after.sheets<data.before.sheets);assert.equal(data.kept,true);assert.equal(data.reloaded,true);assert.equal(data.retainedImage,true);
   assert.ok(data.pressure.dropped>=1);assert.ok(data.pressure.after<data.pressure.before);assert.ok(data.pressure.after>data.pressure.budget);assert.equal(data.pressureKept,true);assert.equal(data.pressureRecent,true);assert.equal(data.pressureExternal,true);assert.equal(data.pressureReloaded,true);
   assert.ok(data.draws.includes(.25));assert.equal(data.oldCount,data.newCount);assert.ok(data.vfx.entries<=data.vfx.cap);
   for(const row of data.samples){assert.ok(row.full.count>0,row.kind);if(row.kind==='warning')assert.deepEqual(row.hidden,row.full);else assert.equal(row.hidden.count,0,row.kind);}
   for(const [full,reduced] of [[data.enemyFull,data.enemyReduced],[data.allyFull,data.allyReduced]])assert.ok(reduced.alpha>0&&reduced.alpha<full.alpha);
+  for(const {kind,full,reduced} of data.hazards){
+   assert.ok(full.warning.count>0,kind);
+   assert.deepEqual(reduced.warning,full.warning,'Danger telegraph changed '+kind);
+   for(const row of [full,reduced]){
+    assert.equal(row.hitBefore,false);assert.equal(row.hitAfter,true);assert.equal(row.cleared,true);assert.equal(row.roleAfter,null);
+    assert.ok(row.events.length>0);assert.ok(row.events.every(e=>e[1]==='enemy'),'Missing hostile visual role '+kind);
+    assert.ok(row.impact.count>0,'Invisible impact '+kind);
+   }
+   if(kind==='beam')assert.ok(reduced.impact.alpha<full.impact.alpha,'Beam impact did not fade');
+  }
   assert.deepEqual(errors,[]);
   data.keyboard=keyboard;data.pad=pad;
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(data,null,2));
