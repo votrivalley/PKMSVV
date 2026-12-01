@@ -59,7 +59,7 @@
   const state=themeState(),root=document.createElement('div');picker=root;
   root.id='pkmsvv-lab-background-picker';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',tr('Đổi nền','Choose background'));
   const panel=document.createElement('section'),head=document.createElement('header'),title=document.createElement('h3'),back=document.createElement('button');
-  title.textContent=tr('Đổi nền','Choose background');back.type='button';back.className='pkmsvv-pc-close';back.dataset.back='1';back.textContent=tr('Đóng','Close');back.onclick=()=>closePicker();
+  title.textContent=tr('Đổi nền','Choose background');back.type='button';back.className='pkmsvv-pc-close';back.dataset.back='1';back.setAttribute('translate','no');back.textContent=tr('Đóng','Close');back.onclick=()=>closePicker();
   head.append(title,back);panel.append(head);
   const intro=document.createElement('p');intro.textContent=tr('Chỉ đổi nền tổng, không đổi cấp máy hay skin đang dùng.','Change the room background only, not machine ranks or equipped skins.');panel.append(intro);
   const grid=document.createElement('div');grid.className='pkmsvv-lab-background-options';

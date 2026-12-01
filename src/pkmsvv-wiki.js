@@ -1077,7 +1077,7 @@ G.PKMSVVWiki=(()=>{
   const head=document.createElement('header');head.className='pkmsvv-pc-header';
   const title=document.createElement('h2');
   title.textContent=tr('🔬 PHÒNG NGHIÊN CỨU','🔬 RESEARCH LAB');
-  const x=document.createElement('button');x.type='button';x.className='pkmsvv-pc-close';x.textContent=tr('✕ Đóng','✕ Close');x.setAttribute('data-back','');x.onclick=close;
+  const x=document.createElement('button');x.type='button';x.className='pkmsvv-pc-close';x.setAttribute('translate','no');x.textContent=tr('✕ Đóng','✕ Close');x.setAttribute('data-back','');x.onclick=close;
   head.append(title,x);box.append(head);
   const hint=document.createElement('p');hint.className='pkmsvv-pc-hint';
   hint.textContent=tr('Căn cứ của Pippi · Ấp trứng & hỗ trợ, Sức mạnh Đặc biệt, Berry, Bạn đồng hành và Phục nguyên hóa thạch.','Pippi’s base · Eggs & supports, Special Powers, Berries, Companions and Fossil restoration.');box.append(hint);
