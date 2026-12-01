@@ -53,13 +53,23 @@ function apply(root){
  patch('js/game.js','    G.Audio.music(G.BIOME_MUSIC[0]);',
   "    G.Sprites.trimScene('run-start',G.Game.everyone());\n    G.Audio.music(G.BIOME_MUSIC[0]);");
  patch('js/game.js','      wanderers = CAST.map(dex => spawn(dex, true));\n    }\n\n    return { init, render, restore };',
-  "      wanderers = CAST.map(dex => spawn(dex, true));\n      G.Sprites.trimScene('menu',wanderers);\n    }\n\n    return { init, render, restore };");
+  "      G.Hazards.clear(); G.Rift.reset(); G.Weather.clear(); G.EnemyMgr.clearStashP0();\n      wanderers = CAST.map(dex => spawn(dex, true));\n      G.Sprites.trimScene('menu',wanderers);\n    }\n\n    return { init, render, restore };");
  patch('js/systems/rift.js','    if (pl.bonds > 0) G.Game.offerBond();',
   "    G.Sprites.trimScene('rift-exit',[...G.Game.everyone(),...G.EnemyMgr.all()]);\n    if (pl.bonds > 0) G.Game.offerBond();");
- // Once the result screen is left, the expired run no longer owns any
- // combat scene resources. Keep settlement and the results display intact.
- patch('js/game.js',"state = 'ui'; if (cv) cv.style.cursor = ''; Backdrop.restore();",
-  "const ended=state==='over'; state = 'ui'; if(ended&&!G.Coop.active){G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.FX.clear();G.Pickups.clear();G.EnemyMgr.clear();G.Rift.reset();} if (cv) cv.style.cursor = ''; Backdrop.restore();");
+ // Backdrop.restore is already the actual exit to menu and clears live
+ // combat objects. Clear the abandoned Rift's parked actors there too,
+ // without changing toUI's exact anchor consumed by later Web patches.
+ patch('js/entities/enemy.js','    let stashed = null;',
+  '    let stashed = null;\n    function clearStashP0(){stashed=null;}');
+ // Expose the narrow reset independently of clear(), which may be used
+ // inside live Rift transitions. Avoid erasing the active parked map.
+ {
+  const file=path.join(root,'js/entities/enemy.js');
+  const source=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+  const candidate=source.match(/return\s*\{\s*clear,\s*all,/g);
+  if(candidate?.length!==1)throw Error('EnemyMgr return anchor drift');
+  fs.writeFileSync(file,source.replace(candidate[0],candidate[0]+' clearStashP0,'));
+ }
  // In a guest fight only, bound visual-clock lead to the latest confirmed
  // host time. Host simulation, result countdown and older sessions unchanged.
  patch('js/systems/rift.js','    arena.t += dt;',
@@ -123,6 +133,14 @@ function apply(root){
   'const alpha=(G.PKMSVVHordePerformance?.allyAlpha?.(1)??1)*G.PKMSVVEngineP0.visualAlpha(G.PKMSVVEngineP0.ownerRole(p));');
  patch('js/ui/pkmsvv-bond-fusion.js','ringColor(r.color),.45,4);G.FX?.burst?.(e.x,e.y,r.color,8,100);',
   'ringColor(r.color,p),.45,4);G.PKMSVVEngineP0.withOwner(p,()=>G.FX?.burst?.(e.x,e.y,r.color,8,100));');
+ // Preserve a species' real learnset during a temporary Mega type change.
+ // Damage fit notes and weighting still use live transformed stats.
+ patch('js/systems/levelup.js','G.Moves.poolFor(pl.mon).filter(id =>',
+  'G.Moves.poolFor(G.PKMSVVEngineP0.learnsetMon(pl)).filter(id =>');
+ // Only after the real activation has succeeded, use the verified ability
+ // from the Mega catalogue. The existing unlock and art checks stay intact.
+ patch('js/ui/pkmsvv-mega-phase3.js','  G.FX?.ring?.(p.x,p.y,15,100,',
+  '  G.PKMSVVEngineP0.beginMegaWeather(p,f);\n  G.FX?.ring?.(p.x,p.y,15,100,');
  // The native graphics tab rebuilds on navigation; mount only there, after wire.
  patch('js/ui/settings-ui.js','    wire(box);','    wire(box);\n    if(tab==="gfx")G.PKMSVVEngineP0.mount(box);');
  const runtime=path.join(__dirname,'../src/pkmsvv-engine-p0.js');

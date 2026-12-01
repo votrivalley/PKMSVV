@@ -48,6 +48,26 @@ G.PKMSVVEngineP0=(()=>{
  function withOwner(owner,fn){return withRole(ownerRole(owner),fn);}
  function withProjectile(p,fn){return withRole(projectileRole(p),fn);}
 
+ // Never substitute a national species for an owned regional form.
+ // Use the exact native pre-Mega backup only for an unchanged species.
+ function learnsetMon(p){
+  const old=p?._megaPhase3Backup;
+  return p?._megaActive&&old?.mon&&old.dex===p.dex?old.mon:p?.mon;
+ }
+ const MEGA_WEATHER=Object.freeze({'Drought':'sun','Drizzle':'rain','Sand Stream':'sand','Snow Warning':'snow'});
+ function beginMegaWeather(p,f){
+  const kind=Object.hasOwn(MEGA_WEATHER,f?.ability)?MEGA_WEATHER[f.ability]:null;
+  if(!kind||!p?._megaActive||p.dead||p.remote||Number(p.dex)!==Number(f.dex)||
+    G.Game?.state!=='playing'||competitive()||typeof G.Weather?.force!=='function')return false;
+  // Guest activation requires a separately authenticated host approval.
+  // Never let a guest unilaterally change shared weather.
+  if(G.Coop?.active&&!G.Coop.isHost)return false;
+  if(p!==G.Game?.player&&!(G.Coop?.isHost&&p.lanBot))return false;
+  const duration=30;
+  G.Weather.force(kind,duration);
+  if(G.Coop?.isHost)G.Coop.broadcast?.(['wx',kind,duration]);
+  return true;
+ }
  function mount(box){
   if(!box||box.querySelector('[data-p0-opacity]'))return;
   const en=G.I18n?.lang==='en',tr=(vi,eng)=>en?eng:vi;
@@ -75,5 +95,5 @@ G.PKMSVVEngineP0=(()=>{
   panel.append(b);box.append(panel);
  }
  load();
- return {opacity,projectileAlpha,fieldAlpha,visualAlpha,ownerRole,withRole,withOwner,withProjectile,set,reset,mount,get activeRole(){return activeRole;},get values(){return {...values};}};
+ return {opacity,projectileAlpha,fieldAlpha,visualAlpha,ownerRole,withRole,withOwner,withProjectile,learnsetMon,beginMegaWeather,set,reset,mount,get activeRole(){return activeRole;},get values(){return {...values};}};
 })();

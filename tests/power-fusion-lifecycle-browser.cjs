@@ -56,6 +56,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       // Use two real cooldown-driven projectiles for the ordered reaction.
       p.moves=[a,b];p.slots=[[a],[b]];p.active=0;p.statsTaken={atk:1};
       const before={atk:p.baseAtk,spd:p.baseSpd,cd:p.cdMul,hp:p.maxHp,anim:p.anim.dex,fire:p.atkFor(a),wind:p.atkFor(b)};
+      const originalPool=G.Moves.poolFor(p.mon).slice().sort();
       if(active){
        if(!(power==='mega'?mega.activate(p):sp.activate(p)))throw Error('Activation failed '+power);
        const remaining=power==='mega'?p._megaRemaining:sp.state(p).remaining;
@@ -67,6 +68,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
        if(G.Game.state!=='playing')throw Error('Power resume failed');
       }
       const during={atk:p.baseAtk,spd:p.baseSpd,cd:p.cdMul,hp:p.maxHp,anim:p.anim.dex,fire:p.atkFor(a),wind:p.atkFor(b)};
+      let learnset=null;
+      if(G.PKMSVVEngineP0){
+       const pool=G.Moves.poolFor,observed=[];
+       G.Moves.poolFor=function(mon){const ids=pool.call(this,mon);observed.push(ids.slice().sort());return ids;};
+       try{G.LevelUp.offer(p,3);}finally{G.Moves.poolFor=pool;}
+       if(!observed.length)throw Error('Native LevelUp learnset path not reached');
+       learnset={original:originalPool,observed:observed[0],live:pool(p.mon).slice().sort(),types:p.mon.types.slice()};
+      }
       const primary=target(p.x+75,p.y),secondary=target(p.x+85,p.y+55);
       const procs=[],hits=[];
       const card=fusion.levelFusionCard(p);if(card?.key!=='pkmsvv:resonance:fire-wind'||!card.apply(p))throw Error('Actual Fusion card unavailable');
@@ -102,7 +111,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       const immediateCount=procs.length;
       if(active){if(power==='mega')mega.tick(p,30);else sp.tick(p,power==='dynamax'?12:30);}
       const after={atk:p.baseAtk,spd:p.baseSpd,cd:p.cdMul,hp:p.maxHp,anim:p.anim.dex,active:!!p._megaActive||!!p._pkmsvvSpecialPowerActive,megaCooldown:p._megaCooldownRemaining??0,powerCooldown:sp.state(p)?.cooldown??0};
-      return {active,before,during,after,first,firstCount,immediateCount,primaryDamage:firstHp-primary.hp,moves:p.moves.map(m=>m.id),sameMoves:p.moves[0]===a&&p.moves[1]===b,slots:p.slots.length};
+      return {active,before,during,after,learnset,first,firstCount,immediateCount,primaryDamage:firstHp-primary.hp,moves:p.moves.map(m=>m.id),sameMoves:p.moves[0]===a&&p.moves[1]===b,slots:p.slots.length};
      }
      try{
       const base=sample(false),active=sample(true);
@@ -124,6 +133,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      assert.equal(r.sameMoves,true);assert.equal(r.slots,2);assert.deepEqual(r.moves,['ember','air-slash']);
      for(const k of ['atk','spd','cd','hp','anim'])assert.ok(Math.abs(r.after[k]-r.before[k])<1e-7,'Power cleanup '+power+' '+k);
      assert.equal(r.after.active,false);
+     if(r.learnset)assert.deepEqual(r.learnset.observed,r.learnset.original,'Temporary power changed native LevelUp learnset');
     }
     const a=row.active,b=row.base;
     const factor=power==='dynamax'?1.4:power==='terastal'?1.8:a.during.wind/a.before.wind;

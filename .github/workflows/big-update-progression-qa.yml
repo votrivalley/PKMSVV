@@ -171,10 +171,10 @@ jobs:
         id: compile
         run: npm run prepare:lan
       - name: Native resource cache and attack opacity pilot
-        if: ${{ success() && steps.compile.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 100s node tests/engine-p0-browser.cjs
       - name: Repeated native Explore and Rift exit stress on desktop and touch landscape
-        if: ${{ success() && steps.compile.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 210s node tests/engine-p0-repeat-browser.cjs
       - name: Native boot and exact installed signature registry
         id: boot

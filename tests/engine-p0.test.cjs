@@ -40,3 +40,28 @@ test('scoped cosmetic emission keeps role through nesting and restores after thr
  assert.equal(api.activeRole,null);assert.equal(api.fieldAlpha({owner:player}),0);assert.equal(api.fieldAlpha({owner:ally}),.35);assert.equal(api.fieldAlpha({}),1);
  G.PKMSVVChampionArena={active:true};assert.equal(api.visualAlpha('self'),1);assert.equal(api.fieldAlpha({owner:player}),1);
 });
+
+test('temporary Mega types never expand the base learnset, regional identity and genuine evolution remain intact',()=>{
+ const {api}=setup();
+ const base={dex:6,types:['fire','flying']},changed={dex:6,types:['fire','dragon']};
+ const p={dex:6,mon:changed,_megaActive:true,_megaPhase3Backup:{dex:6,mon:base}};
+ assert.equal(api.learnsetMon(p),base);
+ p.dex=7;p.mon={dex:7,types:['water']};assert.equal(api.learnsetMon(p),p.mon);
+ p._megaActive=false;p.regionalIdentity={formId:999};assert.equal(api.learnsetMon(p),p.mon);
+});
+test('weather ability starts on every accepted Mega activation; unknown abilities, guests and competition are excluded',()=>{
+ const {G,api,player}=setup(),calls=[],packets=[];
+ G.Game.state='playing';G.Coop.active=false;G.Weather={force:(k,t)=>calls.push([k,t])};
+ Object.assign(player,{dex:248,_megaActive:true});
+ const f={dex:248,ability:'Sand Stream'};
+ assert.equal(api.beginMegaWeather(player,f),true);
+ player._megaActive=false;assert.equal(api.beginMegaWeather(player,f),false);
+ player._megaActive=true;assert.equal(api.beginMegaWeather(player,f),true);
+ assert.deepEqual(calls,[['sand',30],['sand',30]]);
+ assert.equal(api.beginMegaWeather(player,{dex:248,ability:'Delta Stream'}),false);
+ G.Coop.active=true;assert.equal(api.beginMegaWeather(player,f),false);
+ G.Coop.isHost=true;G.Coop.broadcast=e=>packets.push(Array.from(e));assert.equal(api.beginMegaWeather(player,f),true);
+ assert.deepEqual(packets,[['wx','sand',30]]);
+ G.Royale={active:true};assert.equal(api.beginMegaWeather(player,f),false);
+ assert.equal(calls.length,3);
+});
