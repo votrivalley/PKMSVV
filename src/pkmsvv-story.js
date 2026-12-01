@@ -1,4 +1,4 @@
-/* PKMSVV Chapters 1-10: Ch6 Berry, 7 Arena, 8 Champion discovery, 9 first Mega, 10 Rayquaza after ten seals. Bonus Shadow reserved. */
+/* PKMSVV Chapters 1-10: Ch6 Berry, 7 Arena, 8 Champion discovery, 9 first Mega, 10 Rayquaza and the main-story finale. Postgame uses the existing Chapter 10 completion gate. */
 G.PKMSVVStory=(()=>{
  const $=id=>document.getElementById(id),en=()=>G.I18n&&G.I18n.lang==='en';
  const tr=(vi,eng)=>en()?eng:vi;
@@ -121,15 +121,15 @@ G.PKMSVVStory=(()=>{
    {art:15,speaker:['Tôi','Me'],text:['Vậy đây mới chỉ là khởi đầu... mình sẽ tìm đủ những mảnh sức mạnh ấy!','So this is only the beginning... I will gather those fragments of power!']}
   ],
   chapter10:[
-   {art:20,speaker:['Tôi','Me'],text:['Mười Ấn Chứng Vương Miện đã hội tụ. Bầu trời bất ngờ tối sầm...','All ten Crown Seals converge. The sky suddenly darkens...']},
-   {art:20,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngươi đã vượt qua thử thách Rayquaza. Nhưng đây không phải kết thúc.','You have survived Rayquaza. But this is not the end.']},
-   {art:21,speaker:['Tôi','Me'],text:['Rayquaza... Mega Rayquaza đang hắc hóa! Năng lượng đen kia đang nuốt chửng nó!','Mega Rayquaza is being corrupted! That dark energy is consuming it!']},
-   {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mega Rayquaza đã hắc hóa và bay về phía chân trời. Bóng tối bắt đầu tràn vào thế giới Pokémon.','Shadow Mega Rayquaza flies into the horizon. Darkness is spreading across the Pokémon world.']},
-   {art:21,speaker:['Tôi','Me'],text:['Một vùng phụ bản mới đang hình thành. Mình phải chuẩn bị để giải cứu Pokémon bị hắc hóa!','A new dungeon is forming. I must prepare to rescue Shadow Pokémon!']},
-   {art:21,speaker:['Giọng nói bí ẩn','Mysterious voice'],noRayquazaFlight:true,text:['Nhưng đây chưa phải hồi kết... Câu chuyện của chúng ta vẫn còn tiếp diễn.','But this is not the end... Our story is still unfolding.']},
-   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mèn ơi, từ ngày gặp ní còn chưa nhớ nổi mình là ai, giờ hai đứa đã vượt qua cả mười Champion, tới tận Tháp Thiên Không. Tui tự hào về ní dữ lắm! Hóa ra gặp được ní là chuyện hên nhất của tui.','From meeting you with no memories to overcoming all ten Champions and reaching Sky Pillar. I’m so proud of you! Meeting you was the luckiest thing that happened to me.']},
-   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Mà Rayquaza còn đang bị bóng tối nuốt chửng. Mấy Pokémon ngoài kia chắc đang chờ mình tới cứu. Lần này coi bộ còn nhiều chuyện khó hơn à nghen...','But darkness still has Rayquaza in its grip. Those Pokémon out there must be waiting for us. Things may get even tougher from here...']},
-   {art:21,speaker:['Pippi','Pippi'],pippiFinal:true,text:['Nghỉ lấy sức đi ní! Chừng cánh cửa mới mở ra, tui với ní lại lên đường. Câu chuyện của mình chưa hết đâu. Hẹn gặp lại ở chặng phiêu lưu kế tiếp nha!','Get some rest! When the next gate opens, we’ll set off together again. Our story isn’t over. See you on our next adventure!']}
+   {art:20,speaker:['Tôi','Me'],text:['Mười Ấn Chứng Vương Miện đã hội tụ. Rayquaza đã ngừng tấn công... nhưng bóng tối vẫn bao phủ Tháp Thiên Không.','All ten Crown Seals converge. Rayquaza has stopped attacking, but darkness still hangs over Sky Pillar.']},
+   {art:21,noRayquazaFlight:true,speaker:['Tôi','Me'],text:['Rayquaza! Nghe mình nói nè! Những ký ức này không phải xiềng xích. Hãy để chúng trở về nơi chúng thuộc về!','Rayquaza! Listen to me! These memories are not chains. Let them return to where they belong!']},
+   {art:21,noRayquazaFlight:true,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngươi đã giải phóng những ký ức bị mắc kẹt. Bóng tối đang tan, Rayquaza đã được tự do.','You have freed the trapped memories. The darkness is fading, and Rayquaza is free.']},
+   {art:4,speaker:['Arceus','Arceus'],text:['Ta là Arceus, giọng nói đã dẫn ngươi qua cánh cổng. Ngươi là một linh hồn từ thế giới khác, được trao cơ hội sống thêm một lần trong hình hài Pokémon.','I am Arceus, the voice that led you through the gate. You are a soul from another world, given a second life as a Pokémon.']},
+   {art:4,speaker:['Arceus','Arceus'],text:['Ký ức đã trở về. Ngươi không cần tiếp tục chứng minh mình xứng đáng tồn tại ở đây. Từ nay, con đường ấy thuộc về ngươi.','Your memories have returned. You no longer need to prove that you belong here. From now on, the path is yours.']},
+   {art:5,speaker:['Tôi','Me'],text:['Mình đã từng có một cuộc đời khác. Nhưng những điều quý giá nhất ở thế giới này... chính là những người bạn mình đã gặp. Mình muốn ở lại.','I once had another life. But the most precious things in this world are the friends I have met. I want to stay.']},
+   {art:5,pippiFinal:true,speaker:['Pippi','Pippi'],text:['Mèn ơi, hồi đó tui nhận lộn ní với em họ, vậy mà hai đứa đi tới tận đây. Tui tìm được em họ rồi nghen, mà ní vẫn là bạn thân của tui, khỏi có tính đường trốn!','Oh my stars, I mistook you for my cousin, and look how far we have come. I found my cousin, by the way. You are still my best friend, so no running off!']},
+   {art:5,pippiFinal:true,speaker:['Pippi','Pippi'],text:['Từ nay mình đi chơi vì mình thích, chớ đâu còn phải chạy theo ký ức nữa. Muốn thách đấu Pokémon Huyền Thoại hay kiếm bạn Shiny thì tui đi với ní nghen!','From now on, we travel because we want to, not because we are chasing lost memories. If you want to challenge Legendary Pokémon or find Shiny friends, I am coming along!']},
+   {art:4,speaker:['Tôi','Me'],text:['Cuộc chuyển sinh của mình đã có câu trả lời. Cảm ơn vì đã đồng hành. HẾT — Chương 10.','My rebirth has found its answer. Thank you for sharing this journey. THE END — Chapter 10.']}
   ],
   reveal:[
    {art:5,speaker:['Tôi','Me'],text:['Mình... đã biến thành một Pokémon?!','I... turned into a Pokémon?!']},
@@ -305,7 +305,7 @@ G.PKMSVVStory=(()=>{
    const mega=(G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.key==='rayquazamega'&&f.artReady);
    G.UI.sprite(cv,mega?.spriteId||384,{lively:true,scale:2,hero:true});
   }
-  $('pkmsvv-story-chapter').textContent=mode==='chapter10'?tr('CHƯƠNG 10 · BẦU TRỜI HẮC HÓA','CHAPTER 10 · SHADOWED SKY'):
+  $('pkmsvv-story-chapter').textContent=mode==='chapter10'?tr('CHƯƠNG 10 · HỒI KẾT CHUYỂN SINH','CHAPTER 10 · REBIRTH FINALE'):
     mode==='chapter7'?tr('CHƯƠNG 9 · SỨC MẠNH MEGA','CHAPTER 9 · MEGA AWAKENING'):
     mode==='championTen'?tr('CHƯƠNG 8 · BÍ MẬT CHAMPION','CHAPTER 8 · THE CHAMPIONS'):
     mode==='chapter6'?tr('CHƯƠNG 7 · ĐẤU TRƯỜNG VƯƠNG MIỆN','CHAPTER 7 · CROWN ARENA'):
@@ -433,6 +433,20 @@ G.PKMSVVStory=(()=>{
   return CHAMPION_REGIONS.filter(region=>seals[region]===true).length;
  }
  function tenChampionCompleted(save=G.DB?.save){return championSealCount(save)===CHAMPION_REGIONS.length;}
+ // The completed chapter is the canonical earned entitlement, including old
+ // saves. Ten seals, Rayquaza victory, viewing/replaying, and pending flags
+ // alone must never unlock postgame. No new save key or retroactive grant.
+ function endgameUnlocked(save=G.DB?.save){return save?.pkmsvvChapter10Done===true;}
+ // Shared postgame progression policy for the upcoming Raid/Hunter runtime.
+ // Species ownership is independent of discovery, battle forms and rank.
+ // This is NOT a grant, a launch API or a claim that sprites are ready.
+ function legendaryRaidProgress(dex,save=G.DB?.save){
+  if(!endgameUnlocked(save))return 'locked-story';
+  if(!Number.isSafeInteger(dex)||dex<1||dex>1025||G.DEX_BY?.[dex]?.leg!==true||
+   G.PKMSVVBigUpdateQA?.isEggOnly?.(dex))return 'unavailable';
+  if(!save?.owned?.[dex])return 'normal';
+  return save?.shiny?.[dex]?'collected':'hunt';
+ }
  function earnedChampion(save=G.DB?.save){
   return Object.values(save?.arenas?.pkmChampion?.seals||{}).some(v=>v===true);
  }
@@ -540,7 +554,8 @@ G.PKMSVVStory=(()=>{
   if(!tenChampionCompleted(save)||!save?.pkmsvvRayquazaDefeated){done?.(false);return false;}
   play('chapter10',()=>{
    save.pkmsvvChapter10Seen=true;save.pkmsvvChapter10Done=true;save.pkmsvvChapter10Pending=false;
-   save.pkmsvvShadowBonusTeased=true;
+   // Retain any historical Shadow flag in old saves, but no new story hook.
+   // Optional new content is postgame, not an unfinished Chapter 11.
    G.DB.commit(true);syncChapterPurpleRewards();done?.(true);
   });return true;
  }
@@ -619,7 +634,7 @@ G.PKMSVVStory=(()=>{
    chapter6:tr('Chương 7 · Đấu Trường Vương Miện','Chapter 7 · Crown Arena'),
    championTen:tr('Chương 8 · Bí Mật Champion','Chapter 8 · The Champions'),
    chapter7:tr('Chương 9 · Sức Mạnh Mega','Chapter 9 · Mega Awakening'),
-   chapter10:tr('Chương 10 · Bầu Trời Hắc Hóa','Chapter 10 · Shadowed Sky')};
+   chapter10:tr('Chương 10 · Hồi Kết Chuyển Sinh','Chapter 10 · Rebirth Finale')};
   // Android landscape can be shorter than the list of ten chapters.
   // Keep Exit visible and scroll ONLY the chapter grid, not the game behind it.
   choices.setAttribute('aria-modal','true');
@@ -702,5 +717,5 @@ G.PKMSVVStory=(()=>{
    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();skipStory();}
   },true);
  }
- return {init,prologue,reveal,replay,memories,chapterUnlockHints,syncChapterPurpleRewards,chapter1,chapter2,chapter3,chapter5,berryChapter,chapter6,chapter7,chapter8,chapter10,onChampionSeal,onMegaUnlocked,firstMegaUnlocked,championSealCount,tenChampionCompleted,multiplayerProgress,allMultiplayerCompleted,recordMultiplayerCompletion,arenaUnlocked,earnedChampion,megaUnlocked,markChapter1,markChapter2,markChapter3,chapter1Pending,chapter2Pending,chapter3Pending};
+ return {init,prologue,reveal,replay,memories,chapterUnlockHints,syncChapterPurpleRewards,chapter1,chapter2,chapter3,chapter5,berryChapter,chapter6,chapter7,chapter8,chapter10,onChampionSeal,onMegaUnlocked,firstMegaUnlocked,championSealCount,tenChampionCompleted,endgameUnlocked,legendaryRaidProgress,multiplayerProgress,allMultiplayerCompleted,recordMultiplayerCompletion,arenaUnlocked,earnedChampion,megaUnlocked,markChapter1,markChapter2,markChapter3,chapter1Pending,chapter2Pending,chapter3Pending};
 })();

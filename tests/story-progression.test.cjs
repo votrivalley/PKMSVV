@@ -100,14 +100,19 @@ test('Chapter 8 introduces Champion, one seal unlocks Mega, first actual Mega co
  assert.equal(save.pkmsvvChapter10Pending,true);
  assert.notEqual(save.pkmsvvChapter10Done,true,'ten seals only unlock the boss');
 });
-test('Chapter 10 Rayquaza sky battle is real gameplay, Shadow exchange is future-only',()=>{
+test('Chapter 10 Rayquaza sky battle remains real gameplay and the main story has a final ending',()=>{
  const runtime=read('src/pkmsvv-champion-arena.js'),story=read('src/pkmsvv-story.js');
  assert.match(runtime,/function startSky\(/);
  assert.match(runtime,/target=G\.EnemyMgr\.add\(new G\.Enemy\(/);
  assert.match(runtime,/if\(stage==='sky'&&target\?\.dead\)\{finishSky\(true\)/);
  assert.match(story,/chapter10:\[/);
  assert.match(story,/pkmsvvRayquazaDefeated/);
- assert.match(story,/pkmsvvShadowBonusTeased/);
+ assert.match(story,/HẾT — Chương 10/);
+ assert.match(story,/Ta là Arceus/);
+ assert.match(story,/function endgameUnlocked/);
+ assert.doesNotMatch(story,/save\.pkmsvvShadowBonusTeased\s*=\s*true/);
+ const ending=story.slice(story.indexOf('  chapter10:['),story.indexOf('  reveal:['));
+ assert.doesNotMatch(ending,/chưa phải hồi kết|Câu chuyện của mình chưa hết|chặng phiêu lưu kế tiếp|Shadow Mega Rayquaza flies/);
 });
 test('Old earned cups retain Arena entitlement; old story flags do not fabricate completed modes',()=>{
  const {api,save}=setup({pkmsvvChapter6Seen:true,pkmsvvMultiplayerDone:{}});
@@ -229,4 +234,24 @@ test('Arena shows Chapter 6 gate instead of Chapter 5 tasks; Memories and run re
  assert.match(patch,/pkmsvvActiveMode=coop\?/);
  assert.match(patch,/completed:!pkmsvvWasManualExit/);
  assert.match(patch,/pkmsvvWasManualExit&&time<60/);
+});
+
+test('Raid and Shiny Hunter share the actual Chapter 10 completion gate and per-species ownership',()=>{
+ const {G,save,api}=setup({pkmsvvRayquazaDefeated:true,pkmsvvChapter10Seen:true,pkmsvvChapter10Pending:true,owned:{150:{at:1}},shiny:{}});
+ G.DEX_BY={150:{leg:true},249:{leg:true},25:{leg:false},385:{leg:true}};
+ G.PKMSVVBigUpdateQA={isEggOnly:dex=>dex===385};
+ const original=JSON.stringify(save);
+ assert.equal(api.endgameUnlocked(),false);assert.equal(api.legendaryRaidProgress(150),'locked-story');
+ assert.equal(JSON.stringify(save),original,'read-only eligibility');
+ save.pkmsvvChapter10Done='true';assert.equal(api.endgameUnlocked(),false);
+ save.pkmsvvChapter10Done=true;assert.equal(api.endgameUnlocked(),true);
+ assert.equal(api.legendaryRaidProgress(150),'hunt');
+ assert.equal(api.legendaryRaidProgress(249),'normal');
+ assert.equal(api.legendaryRaidProgress(25),'unavailable');
+ assert.equal(api.legendaryRaidProgress(385),'unavailable','preserve egg-only special species policy');
+ assert.equal(api.legendaryRaidProgress(90890),'unavailable','no synthetic rendering key');
+ save.shiny[150]={at:2};assert.equal(api.legendaryRaidProgress(150),'collected');
+ assert.equal(api.legendaryRaidProgress(249),'normal','one Legendary does not unlock another species hunt');
+ const old={pkmsvvChapter10Done:true,owned:{249:{at:3}},shiny:{}};
+ assert.equal(api.endgameUnlocked(old),true);assert.equal(api.legendaryRaidProgress(249,old),'hunt');
 });
