@@ -130,6 +130,42 @@
    ['wink','Có vé! Đừng quay ra Rattata rồi quay qua nhìn tui nha!']]
  };
 
+ // December ambient speech replaces existing event variants, not their timing.
+ // Do not replace story intro, tutorial, boss, danger, shield, bond or revival.
+ // Each tuple uses an existing expression; no seasonal portrait fetch.
+ const WINTER_LINES=Object.freeze({
+  cheer:[
+   ['happy','Mèn ơi, Noel mà đánh sung dữ! Xong trận về ngắm cây thông nghen!','Christmas and you are still fighting like a champ! Let’s see the tree after this!'],
+   ['proud','Đánh ngon dữ thần! Noel này tui chỉ xin một món quà: ní đừng nằm sân.','Nice work! All I want for Christmas is for you to stay on your feet.'],
+   ['wink','Tụi mình đi chơi Noel mà thành đi dọn quái luôn rồi! Cũng vui ha!','Our Christmas outing turned into a monster hunt! Still fun, though!']
+  ],
+  tease:[
+   ['wink','Ê ní, đứng ngắm Noel đủ chưa? Quái nó tới xin quà kìa, chạy coi!','Done admiring Christmas? Those monsters want presents. Move!'],
+   ['happy','Mèn đét ơi, tính đứng làm cây thông luôn hả? Né chút coi!','Are you trying to become a Christmas tree? Move out of the way!'],
+   ['proud','Đừng đứng một chỗ lâu nghen. Noel chớ quái có nghỉ lễ đâu!','Keep moving. It may be Christmas, but monsters don’t take holidays!']
+  ],
+  heal:[
+   ['love','Hồi máu cho ní rồi đó! Noel này hai đứa phải về nhà nguyên vẹn nghen.','All healed up! We’re both getting home in one piece this Christmas.'],
+   ['wink','U là trời, quà Noel là bình máu chớ hổng phải thêm một cú đấm! Né đi ní!','Your Christmas gift is healing, not another punch! Dodge!'],
+   ['happy','Tui hồi máu xong rồi. Giữ sức nha, còn về ăn mừng Giáng sinh nữa!','Healed you up! Save some strength for the Christmas party!']
+  ],
+  chest:[
+   ['shock','Mèn ơi, rương kìa! Tưởng quà Noel, mà nhớ chọn đồ hợp build nghen!','A chest! Like a Christmas present. Pick what suits your build!'],
+   ['wink','Mở rương vui như mở quà Noel ha! Coi công dụng món đồ trước khi chọn nha.','Opening a chest is like opening Christmas gifts! Check the item before choosing.'],
+   ['proud','Rương nè! Noel cũng phải lựa đồ cho khôn, nghe cố vấn Pippi nghen.','A chest! Even at Christmas, pick wisely. Trust your advisor Pippi!']
+  ]
+ });
+ function speechPool(G,event,english=false){
+  const classic={key:event,lines:LINES[event]||LINES.intro};
+  const seasonal=Object.prototype.hasOwnProperty.call(WINTER_LINES,event)?WINTER_LINES[event]:null;
+  if(!seasonal||G?.PKMSVV_DECEMBER_EVENT_QA!==true||!eligible(G)||
+   G.Rift?.inArena||G.Judgment?.active||G.PKMSVVBerryRescue?.active)return classic;
+  // Read the native run stamp, NOT the calendar clock mid-battle.
+  const stamp=G.PKMSVVSeason?.state?.();
+  if(stamp?.active!==true||stamp.mode!=='solo'||stamp.seasonId!=='winter-lights-2026')return classic;
+  return {key:'winter:'+event,lines:seasonal.map(([face,vi,en])=>[face,english?en:vi])};
+ }
+
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number.isFinite(+n)?+n:min));
  const rank=xp=>{let lv=1;for(let i=1;i<RANK_XP.length;i++)if(xp>=RANK_XP[i])lv=i+1;return lv;};
  function data(save){
@@ -1071,11 +1107,11 @@
     worldEmote.hidden=false;
    }
    mark('emote-exit');
-   const lines=LINES[event]||LINES.intro;
-   // Shuffle without replacement of the immediately previous variant.
-   const previous=run?.lastLineByEvent?.[event]??-1;
+   const {key,lines}=speechPool(G,event,language());
+   // Shuffle without replacement; winter and classic variants have separate history.
+   const previous=run?.lastLineByEvent?.[key]??-1;
    const position=lines.length===1?0:(previous+1+Math.floor(Math.random()*(lines.length-1)))%lines.length;
-   if(run)run.lastLineByEvent[event]=position;
+   if(run)run.lastLineByEvent[key]=position;
    const [face,message]=lines[position];
    mark('create-ui-enter');
    const el=getUI();if(!el)return;
@@ -1128,6 +1164,7 @@
    }
    portrait.dataset.emotion=face;
    el.dataset.event=event;
+   el.dataset.speechPool=key;
    portrait.classList.toggle('mega',face==='mega');
    el.querySelector('.pippi-line').textContent=message;
    const bondLine=el.querySelector('.pippi-bond');
@@ -1380,5 +1417,5 @@
   }
   return api;
  }
- return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,endEffects,finish,tryRevive,faceSVG,install};
+ return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
 });

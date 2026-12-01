@@ -50,7 +50,27 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     for(const v of row.variants){assert.ok(v.high>0,v.id);assert.ok(v.mid>0&&v.mid<=v.high,v.id);assert.equal(v.low,0,v.id);}
     assert.equal(row.weatherUnchanged,true);assert.equal(row.saveUnchanged,true);assert.equal(row.fixture.visualOnly,true);assert.deepEqual(errors,[]);
     await page.screenshot({path:path.join(out,mobile?'winter-touch.png':'winter-desktop.png')});
-    reports.push({mobile,...row});
+    // Check the existing native companion's deferred renderer in the same
+    // compiled Explore run. No synthetic Pippi DOM or extra speech timer.
+    await page.waitForFunction(()=>G.PKMSVVPippi?.run&&G.Game?.state==='playing'&&!G.PKMSVVPippi.visual.blocked,null,{timeout:20000});
+    await page.evaluate(()=>{
+     window.__pkmsvvPippiTickDisabled=true; // isolate deliberate render probes
+     G.PKMSVVPippi.show('cheer',true);
+    });
+    await page.waitForFunction(()=>{const e=document.querySelector('#pkmsvv-pippi');return e&&!e.hidden&&e.dataset.event==='cheer'&&e.dataset.speechPool==='winter:cheer';},null,{timeout:5000});
+    const first=await page.locator('#pkmsvv-pippi .pippi-line').textContent();
+    assert.match(first,/Noel|Giáng sinh|Christmas/);
+    await page.screenshot({path:path.join(out,mobile?'pippi-winter-touch.png':'pippi-winter-desktop.png')});
+    await page.evaluate(()=>G.PKMSVVPippi.show('cheer',true));
+    await page.waitForFunction(old=>document.querySelector('#pkmsvv-pippi .pippi-line')?.textContent!==old,first,{timeout:5000});
+    const second=await page.locator('#pkmsvv-pippi .pippi-line').textContent();
+    assert.match(second,/Noel|Giáng sinh|Christmas/);assert.notEqual(first,second);
+    await page.evaluate(()=>{G.PKMSVVSeason.begin({seed:1,mode:'solo',seasonId:null});G.PKMSVVPippi.show('cheer',true);});
+    await page.waitForFunction(()=>document.querySelector('#pkmsvv-pippi')?.dataset.speechPool==='cheer',null,{timeout:5000});
+    const classic=await page.locator('#pkmsvv-pippi .pippi-line').textContent();
+    assert.doesNotMatch(classic,/Noel|Giáng sinh|Christmas/);
+    assert.deepEqual(errors,[]);
+    reports.push({mobile,...row,pippi:{first,second,classic,noRepeat:first!==second}});
    }finally{await context.close();}
   }
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(reports,null,2));console.log('DECEMBER_SEASON_NATIVE_PASS='+JSON.stringify(reports));
