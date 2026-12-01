@@ -1,4 +1,4 @@
-/* Isolated native Mewtwo combat pilot. Uses actual Game/Enemy/Combat/Hazards.
+/* Isolated native Mewtwo and Rayquaza combat pilot. Uses actual Game/Enemy/Combat/Hazards.
  * Separate practice and rewarded QA routes; no ordinary Survival settlement or AI.
  * Source-level endRun guard is installed only in QA build. */
 (function(){
@@ -8,19 +8,48 @@
   normal:Object.freeze({hp:4800,dmg:26,spd:92}),
   shiny:Object.freeze({hp:7200,dmg:34,spd:101})
  });
+ // Fixed pilot roster. Each boss has its own arena and combat profile;
+ // identical phase gates and receipt policy avoid species-specific exploits.
+ const BOSSES=Object.freeze({
+  150:Object.freeze({dex:150,name:'Mewtwo',type:'psychic',behavior:'ranged',profiles:PROFILES}),
+  384:Object.freeze({dex:384,name:'Rayquaza',type:'dragon',behavior:'charger',profiles:Object.freeze({
+   normal:Object.freeze({hp:6000,dmg:30,spd:104}),
+   shiny:Object.freeze({hp:9000,dmg:39,spd:115})
+  })})
+ });
+ function bossProfile(dex,variant){
+  if(!Number.isSafeInteger(dex)||!Object.hasOwn(BOSSES,dex)||!Object.hasOwn(PROFILES,variant))return null;
+  const b=BOSSES[dex];return {...b,...b.profiles[variant]};
+ }
+ // Real hazard geometry for Rayquaza's distinctive phase 2/3 signature.
+ // All positions are frozen at cast start; no homing instant damage. Gaps
+ // between zones/beams and >=1.15s warning leave a dodge route.
+ function dragonPattern(phase,shiny,boss,target,damage){
+  if(![2,3].includes(phase)||!Number.isFinite(damage)||damage<=0||
+     ![boss?.x,boss?.y,target?.x,target?.y].every(Number.isFinite))return [];
+  const angle=Math.atan2(target.y-boss.y,target.x-boss.x);
+  const color='#bfa3ff',common={type:'dragon',color,pkmsvvRaidSignature:phase===2?'draco-meteor':'dragon-ascent'};
+  if(phase===2){
+   // A line of three/five fixed impact points, staggered warning times.
+   const offsets=shiny?[-144,-72,0,72,144]:[-95,0,95];
+   return offsets.map((d,i)=>({...common,kind:'zone',x:target.x-Math.sin(angle)*d,y:target.y+Math.cos(angle)*d,r:shiny?38:42,delay:1.2+Math.abs(i-(offsets.length-1)/2)*.18,dmg:damage*1.05,vis:'pillar'}));
+  }
+  const count=shiny?5:3;
+  return Array.from({length:count},(_,i)=>({...common,kind:'beam',x:boss.x,y:boss.y,angle:angle+(i-(count-1)/2)*.46,len:440,w:shiny?33:30,delay:1.15,dmg:damage*1.17}));
+ }
  const phaseHp=(max,phase)=>Math.round(max*(FLOORS[phase-1]??0));
  function boundedDamage(amount,hp,max,phase,shield=0){
   if(!Number.isFinite(amount)||amount<=0)return 0;
   return phase<3?Math.min(amount,Math.max(1,hp-phaseHp(max,phase)+Math.max(0,shield||0))):amount;
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,phaseHp,boundedDamage};
+ if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,phaseHp,boundedDamage};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  let run=null,last=null,pending=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);
  function canStart(dex,variant,reward=false){
-  if(run||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||dex!==150||!Object.hasOwn(PROFILES,variant))return false;
+  if(run||pending||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||!bossProfile(dex,variant))return false;
   const s=G.DB.save,c=G.PKMSVVLegendaryRaidQA.catalog().find(x=>x.dex===dex);
   if(!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||c.hunt)))return false;
   if(reward===true){
@@ -96,7 +125,7 @@
   if(!bar)return;
   const remaining=Math.max(0,Math.ceil(LIMIT-s.elapsed)),p=s.phase;
   const hp=Math.max(0,Math.ceil(s.boss?.hp||0)),max=s.boss?.maxHp||1;
-  bar.querySelector('strong').textContent='Mewtwo'+(s.variant==='shiny'?' Shiny':'')+' · '+tr('Giai đoạn ','Phase ')+p+'/3';
+  bar.querySelector('strong').textContent=s.stats.name+(s.variant==='shiny'?' Shiny':'')+' · '+tr('Giai đoạn ','Phase ')+p+'/3';
   bar.querySelector('small').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' · '+(s.lock>0?tr('Chuyển phase','Transition'):hp.toLocaleString()+' / '+max.toLocaleString()+' HP');
   bar.querySelector('progress').value=hp/max;
  }
@@ -113,17 +142,17 @@
   if(e.ai){e.ai.cast=null;e.ai.cd=1.6;e.ai.fury=s.phase===3;}
   if(s.phase===2){
    e.dmg=s.stats.dmg*1.08;
-   G.Spawner?.say?.(tr('Giai đoạn 2 · Vực Tâm Linh! Né các vùng Psychic!','Phase 2 · Psychic Domain! Dodge the psychic zones!'),3,true);
+   G.Spawner?.say?.(s.dex===384?tr('Giai đoạn 2 · Draco Meteor! Né những điểm thiên thạch rơi!','Phase 2 · Draco Meteor! Dodge the impact zones!'):tr('Giai đoạn 2 · Vực Tâm Linh! Né các vùng Psychic!','Phase 2 · Psychic Domain! Dodge the psychic zones!'),3,true);
   }else{
    e.spd=s.stats.spd*1.12;e.dmg=s.stats.dmg*1.22;
-   G.Spawner?.say?.(tr('Giai đoạn 3 · Cuồng Nộ! Cẩn thận chùm tia!','Phase 3 · Fury! Watch the beam fan!'),3,true);
+   G.Spawner?.say?.(s.dex===384?tr('Giai đoạn 3 · Dragon Ascent! Cẩn thận chùm tia Rồng!','Phase 3 · Dragon Ascent! Watch the dragon beams!'):tr('Giai đoạn 3 · Cuồng Nộ! Cẩn thận chùm tia!','Phase 3 · Fury! Watch the beam fan!'),3,true);
   }
   G.FX?.ring?.(e.x,e.y,12,150,'#c9a4ff',.8,5);
   paint(s);return true;
  }
  function installActor(s,e){
   const originalHurt=e.hurt,originalUpdate=e.update,originalStart=e.bossStart,originalEnd=e.bossEnd;
-  e.pkmsvvRaidPractice=true;e.atkType='psychic';e.name='Mewtwo'+(s.variant==='shiny'?' Shiny':'');
+  e.pkmsvvRaidPractice=true;e.atkType=s.stats.type;e.name=s.stats.name+(s.variant==='shiny'?' Shiny':'');
   // Keep true Shiny identity and actual native sprite animator, but NEVER
   // call the ordinary shiny death grant. Practice is not a capture route.
   if(s.variant==='shiny'){e.shiny=true;e.anim=new G.Sprites.Animator(e.dex,e.scale,true);}
@@ -152,10 +181,26 @@
    if(!this.dead&&s.phase<3&&this.hp<=phaseHp(this.maxHp,s.phase))shift(s,this);
    return out;
   };
-  let casts=0;
+  let casts=0,lastCastPhase=0;
   e.bossStart=function(id,pl){
    if(!valid(s)||s.ending||s.lock>0)return;
+   // Every new phase starts with its signature, then alternates with
+   // the native boss moves. No carry-over parity from the previous phase.
+   if(lastCastPhase!==s.phase){lastCastPhase=s.phase;casts=0;}
    casts++;
+   if(s.dex===384){
+    if(s.phase===1)return originalStart.call(this,casts%2===1?'dash':'beam',pl);
+    if(casts%2===1){
+     const hazards=dragonPattern(s.phase,s.variant==='shiny',this,pl,this.shotDmg());
+     if(hazards.length&&this.ai){
+      const wind=Math.max(...hazards.map(h=>h.delay));
+      this.ai.cast={id:'pkmsvv-raid-dragon',t:0,wind,after:.35,ang:Math.atan2(pl.y-this.y,pl.x-this.x)};
+      for(const hazard of hazards)this.hazard(hazard);
+      this.anim.play('Charge',{speed:1.1});return;
+     }
+    }
+    return originalStart.call(this,s.phase===2?'leap':'dash',pl);
+   }
    // Real native telegraphs and hit/collision resolution; phase 2 alternates
    // zone rain, phase 3 alternates enraged native beam fan.
    if(s.phase===2&&casts%2===1)id='rain';
@@ -175,17 +220,17 @@
   if(!canStart(dex,variant,reward))return false;
   let draw=null;
   if(reward===true)try{draw=secureDraw();}catch(_){return false;}
-  const s={dex,variant,reward,draw,profile:G.DB.save,stats:PROFILES[variant],phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
+  const s={dex,variant,reward,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
   run=s;last=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;
    if(!s.player||G.Game.state!=='playing')throw Error('Native Raid start was deferred');
-   G.World?.setArena?.({tx:0,ty:0,r:22,type:'psychic'});
-   if(G.Tiles?.arenaBiome)G.World.setBiome?.(G.Tiles.arenaBiome('psychic'),true);
+   G.World?.setArena?.({tx:0,ty:0,r:22,type:s.stats.type});
+   if(G.Tiles?.arenaBiome)G.World.setBiome?.(G.Tiles.arenaBiome(s.stats.type),true);
    s.player.x=0;s.player.y=100;s.player.invuln=Math.max(3,s.player.invuln||0);
    clearCombat();
-   const e=new G.Enemy({dex,name:'Mewtwo',hp:s.stats.hp,spd:s.stats.spd,dmg:s.stats.dmg,xp:0,behavior:'ranged',shotDmg:s.stats.dmg},s.player.x+195,s.player.y-100,{hp:1,spd:1,dmg:1},true);
-   if(e.dex!==150||e.remote)throw Error('Wrong native Raid actor');
+   const e=new G.Enemy({dex,name:s.stats.name,hp:s.stats.hp,spd:s.stats.spd,dmg:s.stats.dmg,xp:0,behavior:s.stats.behavior,shotDmg:s.stats.dmg},s.player.x+195,s.player.y-100,{hp:1,spd:1,dmg:1},true);
+   if(e.dex!==dex||e.remote)throw Error('Wrong native Raid actor');
    s.boss=e;installActor(s,e);G.EnemyMgr.add(e);
    if(G.EnemyMgr.get(e.id)!==e)throw Error('Native Raid actor not registered');
    G.Sprites?.preload?.([dex],8000,variant==='shiny');
@@ -203,6 +248,13 @@
   if(!run)return old.apply(this,args);
   const prior=G.DB.save?.pupg?.[args[0]];
   return prior&&typeof prior==='object'?JSON.parse(JSON.stringify(prior)):{};
+ });
+ // Native kill accounting calls refresh() even for a practice boss.
+ // Never unlock permanent skill marks or commit an account upgrade from a
+ // Raid; a 49/50-kill profile is covered by the new native regression.
+ wrap(G.PKMSVVSkillTrack,'refresh',function(old,args){
+  if(!run)return old.apply(this,args);
+  return G.PKMSVVSkillTrack.progress(args[0],0);
  });
  // Disable only ambient Survival systems during this isolated arena.
  for(const obj of [G.Spawner,G.Events,G.Rift,G.Judgment,G.Interact,G.PKMSVV14,G.Orbs])
@@ -233,5 +285,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,canStart,start,interceptEnd,status,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

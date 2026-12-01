@@ -35,9 +35,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),before,'read-only preview cannot mutate save');
   await page.setViewportSize({width:1280,height:800});
   const results=[];
-  for(const [variant,outcome] of [['normal','win'],['shiny','win'],['shiny','quit']]){
+  // Native EnemyMgr kill accounting must not unlock account slot #4
+  // at the exact 49 -> 50 threshold inside isolated Raid practice.
+  await page.evaluate(()=>{G.DB.save.stats.totalKills=49;G.DB.save.pkmsvvSkillMarks={};});
+  for(const [dex,variant,outcome] of [[150,'normal','win'],[150,'shiny','win'],[150,'shiny','quit'],[384,'normal','win'],[384,'shiny','win'],[384,'shiny','quit']]){
+   if(dex===384)await page.evaluate(()=>{G.DB.save.owned[384]={at:1};});
    await page.locator('#pkmsvv-legendary-raid-entry').click();
    const hub=page.locator('#pkmsvv-legendary-raid-hub');
+   await hub.locator('[data-raid-dex="'+dex+'"]').click();
    await hub.locator('[data-raid-variant="'+variant+'"]:not([disabled])').click();
    const pre=await page.evaluate(()=>JSON.stringify(G.DB.save));
    await hub.locator('[data-raid-practice]:not([disabled])').click();
@@ -47,19 +52,35 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     // Disposable synthetic health buffer; actual actor/hit routines intact.
     p.maxHp=100000;p.hp=p.maxHp;p.moves=[];p.slots=[];
     const orbBefore=JSON.stringify(G.DB.save);const orbReady=G.Orbs.ready(p),orbEligible=G.Orbs.eligible(p),orbGot=G.Orbs.got(p,'focus');G.Orbs.update(.1,p);
-    return {state:s,dex:e.dex,hp:e.hp,shiny:e.shiny,animShiny:e.anim.shiny,region:G.PKMSVVQuickRegion.active,orbs:{ready:orbReady,eligible:orbEligible,got:orbGot,queued:(p.orbs||[]).length,unchanged:orbBefore===JSON.stringify(G.DB.save)}};
+    return {state:s,dex:e.dex,type:e.atkType,biome:G.World.biome,expectedBiome:G.Tiles.arenaBiome(e.atkType),hp:e.hp,shiny:e.shiny,animShiny:e.anim.shiny,region:G.PKMSVVQuickRegion.active,orbs:{ready:orbReady,eligible:orbEligible,got:orbGot,queued:(p.orbs||[]).length,unchanged:orbBefore===JSON.stringify(G.DB.save)}};
    });
-   assert.equal(initial.dex,150);assert.equal(initial.hp,variant==='normal'?4800:7200);assert.equal(initial.shiny,variant==='shiny');assert.equal(initial.animShiny,variant==='shiny');assert.equal(initial.region,false);assert.deepEqual(initial.orbs,{ready:false,eligible:false,got:false,queued:0,unchanged:true});
+   const expectedHp=dex===150?(variant==='normal'?4800:7200):(variant==='normal'?6000:9000);
+   assert.equal(initial.dex,dex);assert.equal(initial.type,dex===150?'psychic':'dragon');assert.equal(initial.biome,initial.expectedBiome);
+   assert.equal(initial.hp,expectedHp);assert.equal(initial.shiny,variant==='shiny');assert.equal(initial.animShiny,variant==='shiny');assert.equal(initial.region,false);assert.deepEqual(initial.orbs,{ready:false,eligible:false,got:false,queued:0,unchanged:true});
    const hit=async()=>page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,s=a.status(),e=G.EnemyMgr.get(s.bossId);e.hurt(999999);return {phase:a.status().phase,hp:e.hp,dead:e.dead};});
    const p2=await hit();assert.equal(p2.phase,2);assert.equal(p2.hp,Math.round(initial.hp*.65));assert.equal(p2.dead,false);
    const blocked=await hit();assert.deepEqual(blocked,p2);
    await page.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0,null,{timeout:10000});
-   await page.screenshot({path:path.join(out,'raid-mewtwo-'+variant+'-phase2.png')});
+   const species=dex===150?'mewtwo':'rayquaza';
+   if(dex===384){
+    const meteor=await page.evaluate(()=>{
+     const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId),p=G.Game.player;
+     G.Hazards.clear();e.bossInit();e.bossStart('beam',p);
+     return G.Hazards.all.map(h=>({kind:h.kind,type:h.type,signature:h.pkmsvvRaidSignature,delay:h.delay}));
+    });
+    assert.equal(meteor.length,variant==='shiny'?5:3);
+    assert.ok(meteor.every(h=>h.kind==='zone'&&h.type==='dragon'&&h.signature==='draco-meteor'&&h.delay>=1.2));
+   }
+   await page.screenshot({path:path.join(out,'raid-'+species+'-'+variant+'-phase2.png')});
    const p3=await hit();assert.equal(p3.phase,3);assert.equal(p3.hp,Math.round(initial.hp*.30));assert.equal(p3.dead,false);
    await page.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0,null,{timeout:10000});
-   const hazards=await page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId);G.Hazards.clear();e.bossInit();e.bossStart('beam',G.Game.player);return G.Hazards.all.length;});
-   assert.ok(hazards>0);
-   await page.screenshot({path:path.join(out,'raid-mewtwo-'+variant+'-phase3.png')});
+   const cast=await page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId);G.Hazards.clear();e.bossInit();e.bossStart('beam',G.Game.player);return G.Hazards.all.map(h=>({kind:h.kind,type:h.type,signature:h.pkmsvvRaidSignature,delay:h.delay}));});
+   const hazards=cast.length;assert.ok(hazards>0);
+   if(dex===384){
+    assert.equal(hazards,variant==='shiny'?5:3);
+    assert.ok(cast.every(h=>h.kind==='beam'&&h.type==='dragon'&&h.signature==='dragon-ascent'&&h.delay>=1.15));
+   }
+   await page.screenshot({path:path.join(out,'raid-'+species+'-'+variant+'-phase3.png')});
    if(outcome==='win'){
     await page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(a.status().bossId);e.hurt(999999);});
     await hub.locator('[data-raid-result="win"]').waitFor({timeout:10000});
@@ -72,16 +93,17 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(diff.length){fs.writeFileSync(path.join(out,'raid-save-mutation.json'),JSON.stringify({variant,outcome,diff},null,2));}
    assert.deepEqual(diff,[],'practice must not change save or grant Shiny');
    assert.equal(await page.evaluate(()=>G.Orbs.ready(G.Game.player)),true,'ordinary Orb eligibility restored after Raid');
-   results.push({initial,p2,p3,hazards,result:result.result});
+   results.push({initial,p2,p3,hazards,cast,result:result.result});
    assert.equal(result.result.reason,outcome);
    await page.keyboard.press('Escape');assert.equal(await hub.count(),0);
   }
   // Rewarded route: first ordinary Mewtwo ownership, then guaranteed
   // Shiny on fixture's 15th clear. Use actual actor combat and native grant,
   // not direct calls to settle. No live user profile is involved.
-  const openRewarded=async variant=>{
+  const openRewarded=async (variant,dex=150)=>{
    await page.locator('#pkmsvv-legendary-raid-entry').click();
    const hub=page.locator('#pkmsvv-legendary-raid-hub');
+   await hub.locator('[data-raid-dex="'+dex+'"]').click();
    await hub.locator('[data-raid-variant="'+variant+'"]:not([disabled])').click();
    await hub.locator('[data-raid-rewarded]:not([disabled])').click();
    await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.status()?.bossId,null,{timeout:10000});
@@ -118,6 +140,23 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
   const reload=await page.evaluate(()=>({owned:G.DB.save.owned[150],shiny:G.DB.save.shiny[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,progress:G.PKMSVVLegendaryRaidRewardsQA.progress(G.DB.save,150)}));
   assert.equal(reload.owned.from,'legendary-raid');assert.equal(reload.shiny.from,'legendary-raid');assert.deepEqual(reload.ledger,shiny.ledger);assert.equal(reload.progress.collected,true);
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'legendary-raid-catalog.json'),JSON.stringify({gate,results,normal,failed,shiny,reload},null,2));console.log('LEGENDARY_RAID_HUB_AND_PRACTICE_PASS='+JSON.stringify({gate,results,normal,failed,shiny,reload}));
+  // Rayquaza must grant only Rayquaza, preserve Mewtwo history and
+  // unlock only Rayquaza Shiny. Clear fixture's preexisting Normal.
+  await page.evaluate(()=>{delete G.DB.save.owned[384];delete G.DB.save.shiny[384];G.DB.commit(true);G.Flow.goMenu();});
+  await openRewarded('normal',384);await win();
+  const ray=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[384],ledger:G.DB.save.pkmsvvLegendaryRaidV1,progress:G.PKMSVVLegendaryRaidRewardsQA.progress(G.DB.save,384)}));
+  assert.equal(ray.owned.from,'legendary-raid');assert.equal(ray.result.reward.award.dex,384);assert.equal(ray.result.reward.award.shiny,false);assert.equal(ray.progress.clears,0);
+  assert.deepEqual(ray.ledger[150],shiny.ledger[150]);assert.match(ray.ledger[384].normal,/^[a-f0-9]{32}$/);
+  assert.equal(await page.locator('[data-raid-variant="shiny"]').isDisabled(),false);
+  await page.screenshot({path:path.join(out,'raid-rayquaza-normal-reward.png')});await page.keyboard.press('Escape');
+  const beforeQuit=await page.evaluate(()=>JSON.stringify(G.DB.save));
+  await openRewarded('shiny',384);await page.evaluate(()=>G.Game.quit());
+  await page.locator('[data-raid-result="quit"]').waitFor({timeout:10000});
+  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),beforeQuit,'abandoned rewarded Rayquaza Shiny cannot progress pity');
+  await page.screenshot({path:path.join(out,'raid-rayquaza-shiny-quit.png')});
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
+  const rayReload=await page.evaluate(()=>({ledger:G.DB.save.pkmsvvLegendaryRaidV1,owned:G.DB.save.owned[384],shiny:G.DB.save.shiny[384]||null}));
+  assert.equal(rayReload.owned.from,'legendary-raid');assert.equal(rayReload.shiny,null);assert.deepEqual(rayReload.ledger,ray.ledger);
+  assert.deepEqual(errors,[]);const report={gate,results,normal,failed,shiny,reload,ray,rayReload};fs.writeFileSync(path.join(out,'legendary-raid-catalog.json'),JSON.stringify(report,null,2));console.log('LEGENDARY_RAID_HUB_AND_PRACTICE_PASS='+JSON.stringify(report));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

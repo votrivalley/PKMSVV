@@ -130,7 +130,7 @@ jobs:
         run: timeout 90s node tests/support-settings-browser.cjs
       - name: Native postgame Raid catalogue, real Normal/Shiny combat and no-reward exit
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: timeout 170s node tests/legendary-raid-qa-browser.cjs
+        run: timeout 220s node tests/legendary-raid-qa-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
