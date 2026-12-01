@@ -16,7 +16,7 @@
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
  const verified=new Map();
- let root=null,selected=150,variant='normal',serial=0;
+ let root=null,selected=150,variant='normal',serial=0,party=false;
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const unlocked=()=>!G.DB?.guest&&G.PKMSVVStory.endgameUnlocked();
  function catalog(){
@@ -90,18 +90,26 @@
     info.textContent=tr('Dự kiến: '+Math.round(policy.rate*100)+'% Shiny mỗi lần thắng, bảo đảm ở lần '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (thông số QA).','Proposed: '+Math.round(policy.rate*100)+'% Shiny per win, guaranteed by clear '+policy.guarantee+' · '+policy.clears+'/'+policy.guarantee+' (QA balance).');
     desc.append(info);
    }
-   const combat=G.PKMSVVLegendaryRaidCombatQA;
-   const practice=button(tr('Thử chiến đấu Solo','Solo combat practice'),()=>{
-    if(combat?.canStart(selected,variant))combat.start(selected,variant);
+   const combat=G.PKMSVVLegendaryRaidCombatQA,team=G.PKMSVVRaidPartyQA;
+   if(!team?.available())party=false;
+   const partyTabs=document.createElement('div');partyTabs.className='pkmsvv-raid-tabs';
+   for(const [value,label] of [[false,tr('Solo','Solo')],[true,tr('Đội 4 · 3 AI','Team of 4 · 3 AI')]]){
+    const b=button(label,()=>{party=value;render();});b.dataset.raidParty=value?'team':'solo';
+    b.setAttribute('aria-pressed',String(party===value));b.disabled=value&&!team?.available();partyTabs.append(b);
+   }
+   desc.append(partyTabs);
+   if(party){const line=document.createElement('small');line.textContent=tr('Venusaur · Charizard · Blastoise. Boss +60% HP. Bạn gục là thua.','Venusaur · Charizard · Blastoise. Boss +60% HP. Your defeat ends the run.');desc.append(line);}
+   const practice=button(tr('Thử chiến đấu','Combat practice'),()=>{
+    if(combat?.canStart(selected,variant,false,party))combat.start(selected,variant,false,party);
    },'btn gold');
-   practice.dataset.raidPractice='1';practice.disabled=!combat?.canStart(selected,variant);
+   practice.dataset.raidPractice='1';practice.disabled=!combat?.canStart(selected,variant,false,party);
    const reward=button(tr('Raid nhận thưởng · QA','Rewarded Raid · QA'),()=>{
-    if(combat?.canStart(selected,variant,true))combat.start(selected,variant,true);
+    if(combat?.canStart(selected,variant,true,party))combat.start(selected,variant,true,party);
    },'btn gold');
-   reward.dataset.raidRewarded='1';reward.disabled=!combat?.canStart(selected,variant,true);
+   reward.dataset.raidRewarded='1';reward.disabled=!combat?.canStart(selected,variant,true,party);
    desc.append(practice,reward);detail.append(view,desc);
   }
-  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo và Rayquaza Solo, 3 phase, tối đa 8 phút. Thưởng thử nghiệm lưu thật trong hồ sơ QA. Chưa có AI/LAN.','QA · Mewtwo and Rayquaza solo, three phases, up to 8 minutes. Test rewards persist in the QA profile. No AI/LAN yet.');panel.append(preview);
+  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo và Rayquaza, 3 phase, 8 phút. Solo hoặc đội 4 với AI. Thưởng lưu thật trong hồ sơ QA. LAN chưa mở.','QA · Mewtwo and Rayquaza, three phases, 8 minutes. Solo or four-member AI party. Test rewards persist in the QA profile. LAN not available yet.');panel.append(preview);
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;
    const reward=result.reward;
@@ -121,8 +129,8 @@
   if(root)return true;
   root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('translate','no');document.body.append(root);
   const last=G.PKMSVVLegendaryRaidCombatQA?.result?.();
-  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';const turn=++serial;render(true);
-  await Promise.all(PILOT.map(verify));
+  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;render(true);
+  await Promise.all([...PILOT.map(verify),G.PKMSVVRaidPartyQA?.verify()]);
   if(root&&turn===serial)render();
   return true;
  }

@@ -1,5 +1,5 @@
 /* Isolated native Mewtwo and Rayquaza combat pilot. Uses actual Game/Enemy/Combat/Hazards.
- * Separate practice and rewarded QA routes; no ordinary Survival settlement or AI.
+ * Separate practice/reward routes and optional three native local AI allies.
  * Source-level endRun guard is installed only in QA build. */
 (function(){
  'use strict';
@@ -48,7 +48,8 @@
  let run=null,last=null,pending=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);
- function canStart(dex,variant,reward=false){
+ function canStart(dex,variant,reward=false,party=false){
+  if(typeof party!=='boolean'||party&&!G.PKMSVVRaidPartyQA?.available())return false;
   if(run||pending||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||!bossProfile(dex,variant))return false;
   const s=G.DB.save,c=G.PKMSVVLegendaryRaidQA.catalog().find(x=>x.dex===dex);
   if(!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||c.hunt)))return false;
@@ -65,7 +66,7 @@
  function valid(s){return !!s&&s===run&&s.profile===G.DB?.save&&s.player===G.Game?.player;}
  function cleanup(s){
   if(s!==run)return;
-  run=null;document.getElementById('pkmsvv-raid-practice-hud')?.remove();
+  G.PKMSVVRaidPartyQA?.stop();run=null;document.getElementById('pkmsvv-raid-practice-hud')?.remove();
   clearCombat();G.World?.setArena?.(null);
   if(Number.isFinite(s.biome))G.World?.setBiome?.(s.biome,true);
  }
@@ -99,7 +100,7 @@
   queueMicrotask(()=>{
    if(s!==run)return;
    const earned=s.reward===true&&reason==='win'&&valid(s)&&s.phase===3&&s.boss?.dead===true&&s.boss.hp<=0&&!s.player.dead&&s.elapsed<LIMIT;
-   const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,rewardedMode:s.reward===true,reward:null,rewardPending:false};
+   const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,party:s.party,allies:G.PKMSVVRaidPartyQA?.info()||[],rewardedMode:s.reward===true,reward:null,rewardPending:false};
    // The private run owner is the only caller. All conditions are checked
    // again by planClear at actual settlement, after victory, before commit.
    const request=earned?Object.freeze({dex:s.dex,variant:s.variant,reason:'win',...s.draw}):null;
@@ -128,10 +129,24 @@
   bar.querySelector('strong').textContent=s.stats.name+(s.variant==='shiny'?' Shiny':'')+' · '+tr('Giai đoạn ','Phase ')+p+'/3';
   bar.querySelector('small').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' · '+(s.lock>0?tr('Chuyển phase','Transition'):hp.toLocaleString()+' / '+max.toLocaleString()+' HP');
   bar.querySelector('progress').value=hp/max;
+  const team=bar.querySelector('[data-raid-ally-hud]');
+  if(team){for(const [i,ally] of (G.PKMSVVRaidPartyQA?.info()||[]).entries()){
+   const row=team.children[i];if(!row)continue;
+   row.querySelector('span').textContent=ally.name+' · '+(ally.dead?tr('Gục','Down'):Math.ceil(ally.hp)+'/'+ally.maxHp);
+   row.querySelector('progress').value=Math.max(0,ally.hp/ally.maxHp);
+  }}
  }
- function makeHUD(){
+ function makeHUD(s){
   const bar=document.createElement('div');bar.id='pkmsvv-raid-practice-hud';bar.setAttribute('translate','no');
-  bar.innerHTML='<strong></strong><progress max="1" value="1"></progress><small></small>';document.body.append(bar);
+  bar.innerHTML='<strong></strong><progress max="1" value="1"></progress><small></small>';
+  if(s.party){
+   const team=document.createElement('div');team.dataset.raidAllyHud='1';
+   for(const _ of G.PKMSVVRaidPartyQA.info()){
+    const row=document.createElement('div');row.innerHTML='<span></span><progress max="1" value="1"></progress>';team.append(row);
+   }
+   bar.append(team);
+  }
+  document.body.append(bar);
  }
  function shift(s,e){
   if(!valid(s)||e!==s.boss||s.phase>=3||s.lock>0)return false;
@@ -216,11 +231,11 @@
    const old=e[key];if(typeof old==='function')e[key]=function(t,...args){return old.call(this,Math.min(cap,t),...args);};
   }
  }
- function start(dex,variant,reward=false){
-  if(!canStart(dex,variant,reward))return false;
+ function start(dex,variant,reward=false,party=false){
+  if(!canStart(dex,variant,reward,party))return false;
   let draw=null;
   if(reward===true)try{draw=secureDraw();}catch(_){return false;}
-  const s={dex,variant,reward,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
+  const s={dex,variant,reward,party,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
   run=s;last=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;
@@ -229,18 +244,20 @@
    if(G.Tiles?.arenaBiome)G.World.setBiome?.(G.Tiles.arenaBiome(s.stats.type),true);
    s.player.x=0;s.player.y=100;s.player.invuln=Math.max(3,s.player.invuln||0);
    clearCombat();
-   const e=new G.Enemy({dex,name:s.stats.name,hp:s.stats.hp,spd:s.stats.spd,dmg:s.stats.dmg,xp:0,behavior:s.stats.behavior,shotDmg:s.stats.dmg},s.player.x+195,s.player.y-100,{hp:1,spd:1,dmg:1},true);
+   const hp=G.PKMSVVRaidPartyQA?.scaledHp(s.stats.hp,s.party)||s.stats.hp;
+   const e=new G.Enemy({dex,name:s.stats.name,hp,spd:s.stats.spd,dmg:s.stats.dmg,xp:0,behavior:s.stats.behavior,shotDmg:s.stats.dmg},s.player.x+195,s.player.y-100,{hp:1,spd:1,dmg:1},true);
    if(e.dex!==dex||e.remote)throw Error('Wrong native Raid actor');
    s.boss=e;installActor(s,e);G.EnemyMgr.add(e);
    if(G.EnemyMgr.get(e.id)!==e)throw Error('Native Raid actor not registered');
    G.Sprites?.preload?.([dex],8000,variant==='shiny');
-   makeHUD();paint(s);return true;
+   if(s.party&&!G.PKMSVVRaidPartyQA.start(s.player,e))throw Error('Native Raid party failed to spawn');
+   makeHUD(s);paint(s);return true;
   }catch(err){
    console.warn('[Raid practice] startup failed',err);cleanup(s);
    G.Game?.toUI?.();G.Flow?.goMenu?.();return false;
   }
  }
- function status(){const s=run;return s?{dex:s.dex,variant:s.variant,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending,rewardedMode:s.reward===true}:null;}
+ function status(){const s=run;return s?{dex:s.dex,variant:s.variant,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending,party:s.party,partySize:1+(G.PKMSVVRaidPartyQA?.actors().length||0),rewardedMode:s.reward===true}:null;}
  function wrap(obj,key,fn){const old=obj?.[key];if(typeof old==='function')obj[key]=function(...args){return fn.call(this,old,args);};}
  // Native upgradesOf lazily writes an empty species upgrade bag. Raid must
  // only read the existing bag, so return a detached snapshot while active.

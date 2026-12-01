@@ -18,3 +18,8 @@
 #pkmsvv-raid-practice-hud progress{width:100%;height:10px;accent-color:#b38af8}
 #pkmsvv-raid-practice-hud small{font-size:11px;color:#e4dbf9}
 @media(max-height:430px){#pkmsvv-raid-practice-hud{top:3px;padding:3px 7px;gap:1px;font-size:11px}#pkmsvv-raid-practice-hud progress{height:7px}}
+
+#pkmsvv-raid-practice-hud [data-raid-ally-hud]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-top:3px;border-top:1px solid #625f8d}
+#pkmsvv-raid-practice-hud [data-raid-ally-hud]>div{display:grid;min-width:0;gap:2px}
+#pkmsvv-raid-practice-hud [data-raid-ally-hud] span{font-size:9px;overflow-wrap:anywhere;line-height:1.2}
+#pkmsvv-raid-practice-hud [data-raid-ally-hud] progress{height:5px;accent-color:#85e3aa}

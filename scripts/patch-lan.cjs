@@ -165,4 +165,23 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1')
   '    resumeFlush(){if(active){if(host)flushAll();else flushClient(true);}},\n    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,');
 // Only competitive Sống Còn and Tranh Trứng use personal tickets and last-hit Shiny.
 require('./patch-competitive-rewards.cjs');
+// Local Raid allies reuse the real LAN Player steering, ownership and
+// collision paths. Do not enter a fake G.Coop room just to add three actors.
+if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
+ once('js/game.js','function everyone() { return G.Coop.active ? G.Coop.players() : [pl]; }',
+  'function everyone() { return G.Coop.active ? G.Coop.players() : [pl,...(G.PKMSVVRaidPartyQA?.actors()||[])]; }');
+ once('js/game.js','    if(coop&&G.Coop.isHost)G.LanAI.update(dt,time);',
+  '    if(coop&&G.Coop.isHost)G.LanAI.update(dt,time);\n    if(!coop)G.PKMSVVRaidPartyQA?.move(dt);');
+ once('js/game.js','    G.Combat.tick(dt, pl, time);',
+  '    G.Combat.tick(dt, pl, time);\n    if(!coop)G.PKMSVVRaidPartyQA?.tick(dt,time);');
+ once('js/game.js','    drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]);',
+  '    drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl,...(G.PKMSVVRaidPartyQA?.actors()||[])]);');
+ once('js/systems/combat.js','const victim=[pl,...(G.Coop.isHost?G.Coop.puppets().filter(o=>o.lanBot):[])]',
+  'const victim=[pl,...(G.Coop.isHost?G.Coop.puppets().filter(o=>o.lanBot):[]),...(G.PKMSVVRaidPartyQA?.actors()||[])]');
+ once('js/systems/combat.js','for(const actor of [pl,...(G.Coop.isHost?G.Coop.puppets().filter(o=>o.lanBot):[])]){',
+  'for(const actor of [pl,...(G.Coop.isHost?G.Coop.puppets().filter(o=>o.lanBot):[]),...(G.PKMSVVRaidPartyQA?.actors()||[])]){');
+ once('js/systems/hazards.js','const players=[G.Game.player,...(G.Coop.isHost?G.Coop.puppets().filter(p=>p.lanBot):[])];',
+  'const players=[G.Game.player,...(G.Coop.isHost?G.Coop.puppets().filter(p=>p.lanBot):[]),...(G.PKMSVVRaidPartyQA?.actors()||[])];');
+ console.log('PKMSVV_RAID_PARTY_NATIVE_HOOKS_INSTALLED');
+}
 console.log('PKMSVV LAN: local signalling and frame relay installed.');
