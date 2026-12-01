@@ -75,6 +75,10 @@
   mission.textContent=tr('❄ Thử thách mùa đông: Hạ Boss vùng phút 15 trong Khám phá Solo, rồi kết thúc trận. Thưởng 1 trứng Baby (một lần).','❄ Winter challenge: Defeat the 15-minute regional boss in Solo Explore, then finish the run. Reward: 1 Baby egg (once).')+' · '+
    (state==='claimed'?tr('Đã nhận','Claimed'):state==='pending'?tr('Hoàn thành · Nhận tại máy ấp','Complete · Claim at incubator'):state==='invalid'?tr('Cần kiểm tra save','Check save'):tr('Chưa hoàn thành','Incomplete'));
   panel.append(mission);
+  const boss=document.createElement('p');boss.dataset.winterEncounter='snow-king';
+  boss.style.cssText='border:1px solid #84c9ef;border-radius:8px;padding:8px;color:#d9f3ff;line-height:1.5';
+  boss.textContent=tr('Vua Tuyết Abomasnow: Hạ Boss vùng phút 15, đợi từ phút 20 trong Khám phá Solo. Ba giai đoạn, khiên Snorunt và Bão Tuyết. Hạ trước 29:30 để nhặt 2 vé chiêu mộ thưởng thêm. Boss vùng phút 30 vẫn xuất hiện bình thường.','Snow King Abomasnow: Defeat the 15-minute regional boss, then look for the encounter from minute 20 in Solo Explore. Three phases, Snorunt shield and Blizzard. Win before 29:30 to collect 2 bonus tickets. The regular 30-minute boss remains unchanged.');
+  if(G.PKMSVVWinterBoss)panel.append(boss);
   const grid=document.createElement('div');grid.className='pkmsvv-winter-grid';panel.append(grid);
   for(let day=1;day<=24;day++){
    const gift=reward(day),done=!!claims&&own(claims,day),locked=day>limit,btn=document.createElement('button');

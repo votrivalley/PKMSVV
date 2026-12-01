@@ -5,7 +5,7 @@ function fixture(){
  let id=0;const actors=new Map(),drops=[],hazards=[],removed=[];
  class Enemy{
   constructor(def,x,y,sc,boss){Object.assign(this,{id:++id,def,dex:def.dex,x,y,boss,dead:false,hp:def.hp,maxHp:def.hp,dmg:def.dmg,spd:def.spd,anim:{play(){}},ai:{},shield:0});}
-  hurt(d){this.hp-=d;if(this.hp<=0)this.die();}
+  hurt(d){this.lastDamage=d;this.hp-=d;if(this.hp<=0)this.die();}
   die(){if(this.dead)return;this.dead=true;drops.push({id:this.id,kind:'native'});}
   update(){}
   bossInit(){this.ai={};}
@@ -26,7 +26,7 @@ test('exact gated spawn; overkill cannot skip phases; bounded shield and summons
  const boss=actors.get(api.status().id),original=boss.maxHp;
  assert.equal(boss.dex,460);assert.equal(api.isActor(boss,0),true);
  assert.equal(api.tick(run,1201),true);assert.equal(actors.size,1);
- boss.hurt(999999);assert.equal(boss.hp,Math.round(original*.65));assert.equal(boss.dead,false);
+ boss.hurt(999999);assert.equal(boss.hp,Math.round(original*.65));assert.equal(boss.lastDamage,14700);assert.equal(boss.dead,false);
  assert.equal(api.status().phase,2);assert.equal(api.status().guards.length,3);
  boss.update(1.3);boss.hurt(999999);assert.equal(api.status().phase,2);
  for(const id of api.status().guards)actors.get(id).hurt(999999);

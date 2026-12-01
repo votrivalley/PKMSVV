@@ -116,6 +116,13 @@
  wrap('hurt',function(prev,args){
   const s=bossState(this);if(!s||!owns(s)||this.dead)return prev.apply(this,args);
   if(locked(s))return;
+  // Cap only the phase-crossing portion of a real hit. Do not report
+  // impossible overflow damage to the native DPS-based boss AI.
+  if(s.phase<3&&Number.isFinite(Number(args[0]))){
+   const floor=Math.round(this.maxHp*threshold(s));
+   const cap=Math.max(1,this.hp-floor+Math.max(0,Number(this.shield)||0));
+   args[0]=Math.min(Number(args[0]),cap);
+  }
   const result=prev.apply(this,args);
   if(s.phase<3&&!this.dead&&this.hp<=Math.round(this.maxHp*threshold(s)))shift(this,s);
   return result;

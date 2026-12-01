@@ -125,8 +125,8 @@ G.PKMSVVSeason=(()=>{
    const bottom=left.querySelector('.pkmsvv-v15-bottom');
    if(bottom)left.insertBefore(badge,bottom);else left.append(badge);}
   badge.textContent=cfg.id===WINTER.id?
-   tr('❄ GIÁNG SINH · Ánh Đèn Mùa Đông · 01/12–06/01 (UTC) · Trang trí thuần hình ảnh; đồ họa thấp sẽ tắt tuyết',
-      '❄ CHRISTMAS · Winter Lights · Dec 1–Jan 6 (UTC) · Visual decor only; low graphics disables snow'):
+   tr('❄ GIÁNG SINH · Ánh Đèn Mùa Đông · 01/12–06/01 (UTC) · Lịch quà, thử thách và Vua Tuyết · Đồ họa thấp tắt tuyết',
+      '❄ CHRISTMAS · Winter Lights · Dec 1–Jan 6 (UTC) · Gifts, challenge and Snow King · Low graphics disables snow'):
    tr('✨ SỰ KIỆN · Sương Ký Ức (01–30/11) · 3 cảnh quan ngẫu nhiên theo seed · không cộng chỉ số',
       '✨ SEASON · Memory Mist (Nov 1–30) · 3 seed-based landscapes · no stat boosts');
  }
