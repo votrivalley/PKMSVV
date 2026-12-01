@@ -38,11 +38,12 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   const actual=await host.evaluate(()=>{
    G.Game.player.moves=[];G.Game.player.slots=[];
    const send=G.Net.send,peer=G.Social.room.members.find(m=>m.uid!==G.Social.uid).uid;
-   window.__riftDrop={arena:0,ne:0,old:null,peer};
+   window.__riftDrop={arena:0,ne:0,old:null,peer,holdClock:false,heldClock:0};
    G.Net.send=function(to,msg){
     if(to===peer&&msg?.k==='f'&&msg.pkmsvvRiftSync?.fight){
      if(!window.__riftDrop.old)window.__riftDrop.old=JSON.parse(JSON.stringify(msg));
      const ev=(msg.ev||[]).filter(x=>{if(['arena','ne'].includes(x[0])){window.__riftDrop[x[0]]++;return false;}return true;});
+     if(window.__riftDrop.holdClock){window.__riftDrop.heldClock++;return send.call(this,to,{...msg,ev,pkmsvvRiftSync:{...msg.pkmsvvRiftSync,fight:null}});}
      return send.call(this,to,{...msg,ev});
     }
     return send.call(this,to,msg);
@@ -68,6 +69,24 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
    return Math.ceil(e.hp);
   });
   await guest.waitForFunction(({id,hurt})=>G.EnemyMgr.get(id)===window.__riftRepairedBoss&&G.EnemyMgr.get(id).hp===hurt,{id:actual.id,hurt},{timeout:12000});
+  // Real WebRTC transport with selected authoritative fight snapshots
+  // withheld; other native frame data still flows. Only the opt-in P0
+  // clock hook should limit the guest's display lead.
+  let clock=null;
+  if(await guest.evaluate(()=>!!G.PKMSVVEngineP0)){
+   const start=await host.evaluate(()=>{window.__riftDrop.holdClock=true;return G.Rift.arena.t;});
+   const first=await guest.evaluate(()=>G.PKMSVVCoopRiftResync.status().hostElapsed);
+   await host.waitForFunction(t=>G.Rift.arena?.t>t+1.4,start,{timeout:12000});
+   const stalled=await guest.evaluate(()=>({t:G.Rift.arena.t,confirmed:G.PKMSVVCoopRiftResync.status().hostElapsed}));
+   const held=await host.evaluate(()=>({t:G.Rift.arena.t,packets:window.__riftDrop.heldClock}));
+   assert.ok(held.packets>0);assert.ok(stalled.t<=stalled.confirmed+.50001);
+   assert.ok(stalled.confirmed>=first&&stalled.confirmed<held.t-.6,JSON.stringify({stalled,held}));
+   await host.evaluate(()=>{window.__riftDrop.holdClock=false;});
+   await guest.waitForFunction(t=>G.PKMSVVCoopRiftResync.status().hostElapsed>t+.5,stalled.confirmed,{timeout:12000});
+   const resumed=await guest.evaluate(()=>({t:G.Rift.arena.t,confirmed:G.PKMSVVCoopRiftResync.status().hostElapsed}));
+   assert.ok(resumed.t>=resumed.confirmed&&resumed.t<=resumed.confirmed+.50001);
+   clock={start,first,stalled,held,resumed};
+  }
   const dropped=await host.evaluate(()=>{
    const d=window.__riftDrop;if(!d.old)throw Error('Missing real host frame');
    // Replay the real previously captured old frame through the actual link.
@@ -86,7 +105,7 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   }
   assert.equal(after[1].status.entries,1);assert.equal(after[1].status.bosses,1);assert.deepEqual(errors,[]);
   await guest.screenshot({path:path.join(OUT,'rift-guest-recovered.png')});
-  const report={actual,repaired,hurt,dropped,before,after};
+  const report={actual,repaired,hurt,dropped,before,after,clock};
   fs.writeFileSync(path.join(OUT,'rift-resync.json'),JSON.stringify(report,null,2));
   console.log('NATIVE_COOP_RIFT_RESYNC_PASS='+JSON.stringify(report));
  }finally{await browser.close();for(const site of sites)await site.close();}

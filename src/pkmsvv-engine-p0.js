@@ -61,6 +61,12 @@ G.PKMSVVEngineP0=(()=>{
    const input=document.createElement('input');input.type='range';input.min=role==='enemy'?'25':'0';input.max='100';input.step='5';input.value=String(values[role]);input.dataset.p0OpacityRole=role;
    input.setAttribute('aria-label',tr(vi,eng));input.style.maxWidth='45%';
    const out=document.createElement('span');out.textContent=values[role]+'%';out.style.minWidth='3.5em';
+   // Native Input prevents default arrow/Tab actions at window level.
+   // The focused range owns these keys; let the browser perform its real
+   // range change and emit input. Do not intercept escape or gamepad events.
+   input.addEventListener('keydown',e=>{
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown','Tab'].includes(e.key))e.stopPropagation();
+   });
    input.addEventListener('input',()=>{out.textContent=set(role,Number(input.value))+'%';});
    controls.push({role,input,out});row.append(label,input,out);panel.append(row);
   }

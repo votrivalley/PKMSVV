@@ -56,6 +56,14 @@ function apply(root){
   "      wanderers = CAST.map(dex => spawn(dex, true));\n      G.Sprites.trimScene('menu',wanderers);\n    }\n\n    return { init, render, restore };");
  patch('js/systems/rift.js','    if (pl.bonds > 0) G.Game.offerBond();',
   "    G.Sprites.trimScene('rift-exit',[...G.Game.everyone(),...G.EnemyMgr.all()]);\n    if (pl.bonds > 0) G.Game.offerBond();");
+ // Once the result screen is left, the expired run no longer owns any
+ // combat scene resources. Keep settlement and the results display intact.
+ patch('js/game.js',"state = 'ui'; if (cv) cv.style.cursor = ''; Backdrop.restore();",
+  "const ended=state==='over'; state = 'ui'; if(ended&&!G.Coop.active){G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.FX.clear();G.Pickups.clear();G.EnemyMgr.clear();G.Rift.reset();} if (cv) cv.style.cursor = ''; Backdrop.restore();");
+ // In a guest fight only, bound visual-clock lead to the latest confirmed
+ // host time. Host simulation, result countdown and older sessions unchanged.
+ patch('js/systems/rift.js','    arena.t += dt;',
+  '    arena.t = G.PKMSVVCoopRiftResync?.advanceClock?.(arena,dt) ?? (arena.t+dt);');
  // Bounded generated VFX canvas cache. Existing shape/palette code unchanged.
  patch('js/entities/vfx.js','  const cache = new Map();','  const cache = new Map(), CACHE_CAP=256;\n  let cacheEvicted=0;');
  patch('js/entities/vfx.js','    if (cv) return cv;','    if (cv) { cache.delete(k); cache.set(k,cv); return cv; }');

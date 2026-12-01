@@ -104,3 +104,24 @@ test('Co-op source hooks compose in Web build order with and without Rift QA',()
   new vm.Script(code); // resulting native JS must parse
  }
 });
+
+test('guest display clock has bounded lead during missing host snapshots and resumes from a fresh frame',()=>{
+ const h=fixture(),f=h.packet();assert.equal(h.api.accept(f),true);assert.equal(h.api.apply(f),true);
+ const a=h.G.Rift.arena;
+ for(let i=0;i<180;i++)a.t=h.api.advanceClock(a,1/60);
+ assert.ok(Math.abs(a.t-13.5)<1e-8);
+ const missing=h.packet(2,{fight:null});assert.equal(h.api.accept(missing),true);assert.equal(h.api.apply(missing),false);
+ a.t=h.api.advanceClock(a,1);assert.equal(a.t,13.5);
+ const fresh=h.packet(3);fresh.pkmsvvRiftSync.fight.t=17;
+ assert.equal(h.api.accept(fresh),true);assert.equal(h.api.apply(fresh),true);assert.equal(a.t,17);assert.equal(h.api.status().hostElapsed,17);
+ assert.equal(h.api.accept(f),false);assert.equal(h.api.apply(f),false);assert.equal(a.t,17);
+ a.phase='won';assert.equal(h.api.advanceClock(a,2),19);
+ h.api.end();assert.equal(h.api.advanceClock(a,2),19);
+ const host=fixture(true);assert.equal(host.api.advanceClock({...arena,phase:'fight',t:7},2),9);
+});
+test('initial guest entry before a confirmed snapshot has only a short visual lead',()=>{
+ const h=fixture();h.G.Rift.onEvent(['arena',arena]);const a=h.G.Rift.arena;
+ for(let i=0;i<120;i++)a.t=h.api.advanceClock(a,1/60);
+ assert.ok(Math.abs(a.t-.5)<1e-8);
+ const f=h.packet();assert.equal(h.api.accept(f),true);assert.equal(h.api.apply(f),true);assert.equal(a.t,13);
+});

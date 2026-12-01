@@ -4,7 +4,7 @@
  */
 G.PKMSVVCoopRiftResync=(()=>{
  'use strict';
- const VERSION=1,MAX_SEEN=64;
+ const VERSION=1,MAX_SEEN=64,MAX_CLOCK_LEAD=.5;
  let session=null;
  const room=()=>G.Social?.room;
  const integer=Number.isSafeInteger,finite=Number.isFinite;
@@ -24,7 +24,7 @@ G.PKMSVVCoopRiftResync=(()=>{
   if(!G.LanBus||!r||r.open!==false||r.mode!=='coop'||cfg?.mode!=='coop'||cfg.host!==r.host||!integer(r.matchSerial)||r.matchSerial<1||
      !integer(cfg.seed)||cfg.seed<0||!me||!r.members?.some(m=>m.uid===me&&!m.bot)||!!host!==(me===r.host))return false;
   session={room:r.id,host:r.host,serial:r.matchSerial,seed:cfg.seed,local:me,isHost:!!host,seq:0,lastSeq:0,
-   seen:new Set(),rejected:0,entries:0,bosses:0,updates:0};
+   seen:new Set(),rejected:0,entries:0,bosses:0,updates:0,clock:null};
   return true;
  }
  function end(){session=null;}
@@ -87,14 +87,26 @@ G.PKMSVVCoopRiftResync=(()=>{
    if(!e||e.remote!==true||e.id!==b.id||e.dex!==b.dex)return false;
    s.bosses++;
   }
-  a.bossId=b.id;a.t=t;
+  a.bossId=b.id;a.t=t;s.clock={key:key(c),t};
   e.legend=true;e.flying=false;e.hp=b.hp;e.maxHp=b.maxHp;
   if(e.net){e.net.x=b.x;e.net.y=b.y;e.net.age=0;}
   s.updates++;
   return true;
  }
- function status(){
-  const s=session;return s?{room:s.room,host:s.host,serial:s.serial,seed:s.seed,isHost:s.isHost,seq:s.seq,lastSeq:s.lastSeq,rejected:s.rejected,entries:s.entries,bosses:s.bosses,updates:s.updates}:null;
+ // Called only by the opt-in P0 native arena tick. The guest may animate
+ // between frames, but must not count down seconds while host time is absent.
+ // Never infer win/loss or affect host, post-fight, solo or legacy sessions.
+ function advanceClock(a,dt){
+  const next=a.t+dt,s=session;
+  if(!s||s.isHost||!same(s)||!G.Coop?.active||G.Coop.isHost||a.phase!=='fight'||
+     !finite(a.t)||!finite(dt)||dt<0)return next;
+  const c=config(a);
+  if(!c)return next;
+  if(s.clock?.key!==key(c))return Math.min(next,.5);
+  return Math.max(s.clock.t,Math.min(next,s.clock.t+MAX_CLOCK_LEAD));
  }
- return Object.freeze({begin,end,stamp,accept,allowArenaEvent,apply,status});
+ function status(){
+  const s=session;return s?{room:s.room,host:s.host,serial:s.serial,seed:s.seed,isHost:s.isHost,seq:s.seq,lastSeq:s.lastSeq,rejected:s.rejected,entries:s.entries,bosses:s.bosses,updates:s.updates,hostElapsed:s.clock?.t??null}:null;
+ }
+ return Object.freeze({begin,end,stamp,accept,allowArenaEvent,apply,advanceClock,status});
 })();
