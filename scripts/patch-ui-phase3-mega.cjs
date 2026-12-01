@@ -10,6 +10,10 @@ const anchor='<script defer src="js/ui/pkmsvv-mega-entry.js"></script>';
 patch('dev.html',anchor,anchor+'\n<script defer src="js/ui/pkmsvv-mega-phase3.js"></script>');
 fs.copyFileSync(path.join(root,'src','pkmsvv-mega-phase3.js'),
  path.join(game,'js','ui','pkmsvv-mega-phase3.js'));
+if(process.env.PKMSVV_MEGA_WEATHER_BATTLE_QA==='1'){
+ if(process.env.PKMSVV_ENGINE_P0_QA!=='1'||process.env.PKMSVV_MEGA_SPRITE_PACK!=='1')throw Error('Weather battle QA requires engine pilot and exact full SpriteCollab pack');
+ fs.appendFileSync(path.join(game,'js','ui','pkmsvv-mega-phase3.js'),'\nG.PKMSVV_MEGA_WEATHER_BATTLE_QA=true;\n');
+}
 // Credit actual solo combat hits even though Enemy is not exported on G.
 // No damage, hitboxes or multiplayer authority are modified.
 patch('js/entities/enemy.js',

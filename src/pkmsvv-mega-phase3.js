@@ -67,8 +67,22 @@ G.PKMSVVMegaPhase3=(()=>{
     ['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].every(k=>m?.a?.[k]?.r===8)&&
     (!p.shiny||(m.sh===true&&['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].every(k=>m.sa?.[k]?.r===8)&&G.Sprites?.hasShiny?.(f.spriteId)===true)));
  }
+ // Explicit Solo weather-art pilot, never part of a public build. The
+ // full SpriteCollab pack already contains normal Tyranitar. Unlike a
+ // fabricated fixture this requires the exact imported pack and all actions.
+ function weatherPilotBattle(f,p=G.Game?.player){
+  if(G.PKMSVV_MEGA_WEATHER_BATTLE_QA!==true||!G.PKMSVVEngineP0||
+   f?.key!=='tyranitarmega'||f.dex!==248||f.spriteId!==10248||f.ability!=='Sand Stream'||!f.artReady||
+   !p||p!==G.Game?.player||p.dex!==248||p.dead||p.remote||p.lanBot||p.shiny||
+   G.Game?.state!=='playing'||G.PKMSVVQuickRegion?.active!==true||G.Coop?.active||
+   G.Royale?.active||G.EggRush?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active)return false;
+  const pack=G.PKMSVV_MEGA_READY?.find(x=>x.dex===248&&x.spriteId===10248&&
+   x.source==='sprite/0248/0001'&&x.imported===true&&x.assetOnly===true&&x.qaRequired===true);
+  const a=G.SPRITE_META?.[10248]?.a;
+  return !!pack&&['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].every(k=>a?.[k]?.r>=8&&a[k].n>0);
+ }
  function isBattleReady(f){
-  if(recoveryBattle(f))return isUnlocked(f);
+  if(recoveryBattle(f)||weatherPilotBattle(f))return isUnlocked(f);
   // Mega Lucario is already bundled on all three platforms, but was
   // accidentally excluded from Co-op because it is not in CHAMPIONS.
   return !!(f&&(f.storyLocked||f.key==='lucariomega'||CHAMPIONS.some(c=>c.key===f.key))&&f.artReady&&
@@ -94,6 +108,7 @@ G.PKMSVVMegaPhase3=(()=>{
  // Ratio normalization uses the original species' official base stats.
  const BASE=Object.freeze({
   charizardmegax:{atk:84,def:78,spa:109,spd:85,spe:100},
+  tyranitarmega:{atk:134,def:110,spa:95,spd:100,spe:61},
   excadrillmega:{atk:135,def:60,spa:50,spd:65,spe:88},
   // Verified base Lucario stats: the shared Phase 3 engine owns Co-op Mega,
   // while the legacy MegaLucario button remains the Solo-only controller.
@@ -122,7 +137,7 @@ G.PKMSVVMegaPhase3=(()=>{
   const f=formFor(p);
   return !!(p&&f&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
    !(p._megaCooldownRemaining>0)&&energy(p)>=ENERGY_MAX&&
-   (ai?G.Coop?.isHost&&p.lanBot:isUnlocked(f)));
+   (ai?G.Coop?.isHost&&p.lanBot:(isUnlocked(f)&&(!G.PKMSVVEngineP0||isBattleReady(f)))));
  }
  function netMega(p,sprite){
   if(!G.Coop?.active||!p?.uid)return;
@@ -342,5 +357,5 @@ G.PKMSVVMegaPhase3=(()=>{
  setInterval(sync,250);
  return {CHAMPIONS,STONE_CHANCE,DURATION,REUSE_COOLDOWN,CD_FACTOR,ENERGY_MAX,
   HIT_ENERGY,KILL_ENERGY,BOSS_ENERGY,rewardStone,isUnlocked,isBattleReady,
-  stoneOwned,privateQaPreview,recoveryCandidate,recoveryBattle,progress,formFor,energy,addEnergy,onEnemyHurt,eligible,canActivate,activate,tryActivate,stop,tick,sync,remoteMega};
+  stoneOwned,privateQaPreview,recoveryCandidate,recoveryBattle,weatherPilotBattle,progress,formFor,energy,addEnergy,onEnemyHurt,eligible,canActivate,activate,tryActivate,stop,tick,sync,remoteMega};
 })();
