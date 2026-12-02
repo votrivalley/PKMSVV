@@ -34,11 +34,40 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const initial=await open();
   assert.equal(initial.bossHp,7680);assert.equal(initial.coop,false);assert.equal(initial.everyone,4);assert.equal(initial.native,true);
   assert.deepEqual(initial.roster.map(x=>x.dex),[3,6,9]);assert.ok(initial.roster.every(x=>x.move&&!x.dead));
-  // Actual game frames must show movement AND native damage credited to
-  // an ally, while the controlled hero has no moves. No direct damage probe.
-  await page.waitForFunction(()=>G.PKMSVVRaidPartyQA.info().some(p=>p.damage>0),null,{timeout:25000});
-  const after=await page.evaluate(()=>({actors:G.PKMSVVRaidPartyQA.info(),hp:G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId).hp,heroDamage:G.Game.player.dmgDealt}));
+  // Legacy dmgDealt increments even for invulnerability/shield-blocked hits.
+  // Wait for effective native skill damage AND HP loss AND real movement,
+  // all on the same uninterrupted run; do not poke Enemy.hurt here.
+  const inspect=()=>page.evaluate(()=>{
+   const raid=G.PKMSVVLegendaryRaidCombatQA,status=raid.status(),boss=status&&G.EnemyMgr.get(status.bossId);
+   return {status,actors:G.PKMSVVRaidPartyQA.info(),hp:boss?.hp,maxHp:boss?.maxHp,shield:boss?.shield,invuln:boss?.invuln,heroDamage:G.Game.player?.dmgDealt,skillStats:raid.liveSkillStats()};
+  });
+  try{
+   await page.waitForFunction(({bossHp,roster})=>{
+    const raid=G.PKMSVVLegendaryRaidCombatQA,status=raid.status(),boss=status&&G.EnemyMgr.get(status.bossId);
+    if(!boss||boss.hp>=bossHp)return false;
+    return G.PKMSVVRaidPartyQA.info().some((p,i)=>Math.hypot(p.x-roster[i].x,p.y-roster[i].y)>4)&&
+     raid.liveSkillStats().slice(1).some(a=>a.total>0&&a.moves.some(m=>m.hits>0&&m.damage>0));
+   },{bossHp:initial.bossHp,roster:initial.roster},{timeout:30000});
+  }catch(err){
+   const diagnostic=await inspect();
+   fs.writeFileSync(path.join(out,'raid-party-live-failure.json'),JSON.stringify({initial,diagnostic,errors},null,2));
+   console.error('RAID_PARTY_LIVE_FAILURE='+JSON.stringify({initial,diagnostic,errors}));
+   throw err;
+  }
+  const after=await inspect();
+  console.log('RAID_PARTY_EFFECTIVE_HIT='+JSON.stringify(after));
   assert.ok(after.hp<initial.bossHp);assert.ok(after.actors.some((p,i)=>Math.hypot(p.x-initial.roster[i].x,p.y-initial.roster[i].y)>4));assert.equal(after.heroDamage,0);
+  assert.equal(after.skillStats.length,4);assert.equal(after.skillStats[0].total,0);
+  assert.ok(after.skillStats.slice(1).some(a=>a.total>0&&a.moves.some(m=>m.hits>0&&m.damage>0)));
+  assert.ok(after.skillStats.reduce((sum,a)=>sum+a.total,0)<=initial.bossHp);
+  assert.ok(after.skillStats.slice(1).every((a,i)=>a.dex===initial.roster[i].dex));
+  // Live rows are detached: callers cannot change the authoritative ledger.
+  const detached=await page.evaluate(()=>{
+   const raid=G.PKMSVVLegendaryRaidCombatQA,rows=raid.liveSkillStats(),row=rows.find(r=>r.ally&&r.moves.length);
+   const amount=row.moves[0].damage;row.moves[0].damage=-1;row.total=-1;
+   return raid.liveSkillStats().some(r=>r.ally&&r.dex===row.dex&&r.moves.some(m=>m.id===row.moves[0].id&&m.damage>=amount));
+  });
+  assert.equal(detached,true);
   await page.screenshot({path:path.join(out,'raid-party-live-combat.png')});
   const impact=await page.evaluate(()=>{
    const ally=G.PKMSVVRaidPartyQA.actors().find(p=>!p.dead);

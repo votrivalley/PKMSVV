@@ -90,6 +90,8 @@
   if(!valid(s)||s.boss!==enemy||s.ending||!s.damageBook)return false;
   return s.damageBook.record(actor,move,before,enemy.hp);
  }
+ // Read-only, detached live ledger for native QA; never grants rewards.
+ function liveSkillStats(){return valid(run)&&run.damageBook?run.damageBook.snapshot():[];}
  function cleanup(s){
   if(s!==run)return;
   G.PKMSVVRaidPartyQA?.stop();run=null;document.getElementById('pkmsvv-raid-practice-hud')?.remove();
@@ -329,5 +331,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();
