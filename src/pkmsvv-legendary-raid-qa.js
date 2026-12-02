@@ -17,7 +17,7 @@
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
  const verified=new Map();
  let root=null,selected=150,variant='normal',serial=0,party=false;
- let lobbyView=false,lobbyBusy=false,lobbyCode='',lobbyError='',lobbyPick='',lobbyFocus='';
+ let lobbyView=false,lobbyBusy=false,lobbyCode='',lobbyError='',lobbyFocus='';
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const unlocked=()=>!G.DB?.guest&&G.PKMSVVStory.endgameUnlocked();
  function catalog(){
@@ -58,6 +58,35 @@
   catch(err){lobbyError=err.message;}
   finally{lobbyBusy=false;if(lobbyView)render();}
  }
+ // Remote ready/join/leave updates must not replace a focused native
+ // select or interrupt its in-progress gamepad selection.
+ function syncLobbyRoom(section,room){
+  const title=section.querySelector('[data-raid-lobby-title]');
+  const list=section.querySelector('[data-raid-lobby-members]');
+  if(title)title.textContent=G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':'')+' · '+room.members.length+'/4';
+  if(list){
+   const rows=room.members.map((m,i)=>{
+    const row=document.createElement('li');
+    const role=m.uid===room.host?'Host':tr('Người chơi ','Player ')+(i+1);
+    row.textContent=role+(m.uid===room.uid?tr(' (Bạn)',' (You)'):'')+' · '+pickName(m)+(m.shiny?' ✨':'')+' · '+(m.ready?tr('Sẵn sàng','Ready'):tr('Đang chọn','Choosing'));
+    return row;
+   });
+   list.replaceChildren(...rows);
+  }
+  const self=room.members.find(m=>m.uid===room.uid);
+  const picker=section.querySelector('[data-raid-lobby-control="pick"]');
+  if(picker&&self&&!picker.hasAttribute('data-pkmsvv-pad-edit')){
+   const key=pickKey(self);
+   if(picker.value!==key&&Array.from(picker.options).some(o=>o.value===key))picker.value=key;
+  }
+  const ready=section.querySelector('[data-raid-lobby-control="ready"]');
+  if(ready){
+   ready.textContent=self?.ready?tr('Hủy sẵn sàng','Cancel ready'):tr('Sẵn sàng','Ready');
+   ready.disabled=lobbyBusy||!self||!picker?.value;
+  }
+  const start=section.querySelector('[data-raid-lobby-control="start"]');
+  if(start)start.disabled=lobbyBusy||room.host!==room.uid||room.members.length<2||room.members.some(p=>!p.ready);
+ }
  function renderLobby(panel,lan,combat,back,heading){
   const room=lan.lobby();
   heading.textContent=tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA');
@@ -84,34 +113,33 @@
    action('create',tr('Tạo phòng','Create room'),()=>lan.create(selected,variant,true,false,true),!combat?.canStart(selected,variant,false,false));
    const join=action('join',tr('Vào phòng','Join room'),submit,!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim()));
   }else{
-   const title=document.createElement('p');
-   title.textContent=G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':'')+' · '+room.members.length+'/4';
-   section.prepend(title);
+   section.dataset.raidRoom=room.id;
+   section.dataset.raidOpen=room.open?'1':'0';
+   const title=document.createElement('p');title.dataset.raidLobbyTitle='1';section.prepend(title);
    const code=document.createElement('input');code.type='text';code.value=room.id;code.readOnly=true;
    field(code,tr('Mã phòng để chia sẻ','Room code to share'),'share');
    const list=document.createElement('ul');list.dataset.raidLobbyMembers='1';section.insertBefore(list,actions);
-   for(const [i,m] of room.members.entries()){
-    const row=document.createElement('li');
-    const role=m.uid===room.host?'Host':tr('Người chơi ','Player ')+(i+1);
-    row.textContent=role+(m.uid===room.uid?tr(' (Bạn)',' (You)'):'')+' · '+pickName(m)+(m.shiny?' ✨':'')+' · '+(m.ready?tr('Sẵn sàng','Ready'):tr('Đang chọn','Choosing'));
-    list.append(row);
-   }
    const self=room.members.find(m=>m.uid===room.uid);
    if(room.open&&self){
     const picks=lan.choices(),picker=document.createElement('select');
     for(const pick of picks)picker.add(new Option(pick.name+(pick.shiny?' ✨ Shiny':''),pickKey(pick)));
     const choice=()=>picks.find(p=>pickKey(p)===picker.value);
-    picker.value=picks.some(p=>pickKey(p)===lobbyPick)?lobbyPick:pickKey(self);
+    picker.value=pickKey(self);
     if(picker.selectedIndex<0)picker.selectedIndex=0;
     field(picker,tr('Pokémon ra trận','Pokémon to bring'),'pick');
     picker.onchange=()=>{
-     lobbyPick=picker.value;
-     if(choice())void lobbyAction(()=>lan.setReady(choice(),false));
+     const picked=choice();
+     if(picked)void lobbyAction(()=>lan.setReady(picked,false));
     };
-    action('ready',self.ready?tr('Hủy sẵn sàng','Cancel ready'):tr('Sẵn sàng','Ready'),()=>lan.setReady(choice(),!self.ready),!choice());
+    action('ready',self.ready?tr('Hủy sẵn sàng','Cancel ready'):tr('Sẵn sàng','Ready'),()=>{
+     const latest=lan.lobby(),member=latest?.members.find(m=>m.uid===latest.uid);
+     if(!member||!choice())throw Error(tr('Lựa chọn Raid không còn hợp lệ.','Raid selection is no longer valid.'));
+     return lan.setReady(choice(),!member.ready);
+    },!choice());
     if(room.host===room.uid)action('start',tr('Bắt đầu Raid','Start Raid'),()=>lan.lock(),room.members.length<2||room.members.some(p=>!p.ready));
    }
-   action('leave',tr('Rời phòng','Leave room'),()=>{lobbyPick='';return lan.leave();});
+   action('leave',tr('Rời phòng','Leave room'),()=>lan.leave());
+   syncLobbyRoom(section,room);
   }
   const status=document.createElement('p');status.setAttribute('role','status');status.dataset.raidLobbyStatus='1';
   status.textContent=lobbyError||(lobbyBusy?tr('Đang kết nối…','Connecting…'):lan.status().error||'');section.append(status);
@@ -248,5 +276,12 @@
  if(typeof old==='function')G.MenuUI.open=function(...args){const r=old.apply(this,args);mount();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,open,close,mount,refreshResult(){if(root)render();},
-  refreshLobby(){if(root&&lobbyView&&!lobbyBusy)render();}});
+  refreshLobby(){
+   if(!root||!lobbyView||lobbyBusy)return;
+   const room=G.PKMSVVRaidLanQA?.lobby(),section=root.querySelector('.pkmsvv-raid-lobby');
+   if(room?.open&&section?.dataset.raidRoom===room.id&&section.dataset.raidOpen==='1'){
+    syncLobbyRoom(section,room);return;
+   }
+   render();
+  }});
 })();

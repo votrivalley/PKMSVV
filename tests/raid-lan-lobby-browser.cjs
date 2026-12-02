@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const errors=[],pages=[];
   const regional=process.env.PKMSVV_REGIONAL_FORMS_QA==='1';
-  for(const dex of [25,9]){
+  for(const dex of [25,9,3,4]){
    const context=await browser.newContext({viewport:dex===25?{width:1280,height:800}:{width:844,height:390},hasTouch:dex===9});
    const page=await context.newPage();pages.push(page);
    page.on('pageerror',e=>errors.push(String(e)));
@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    },{dex,regional});
    await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);
   }
-  const [host,guest]=pages;
+  const [host,guest,third,fourth]=pages;
   const original=await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save))));
   const ctl=(p,id)=>p.locator('[data-raid-lobby-control="'+id+'"]');
   await host.locator('#pkmsvv-legendary-raid-entry').press('Enter');
@@ -48,36 +48,86 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members[1]?.dex!==9);
   await ctl(guest,'ready').tap();
 
-  await ctl(host,'pick').selectOption('6:0:0');
-  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members[0]?.dex===6);
-  assert.equal(await ctl(host,'start').isDisabled(),true);
   await host.bringToFront();
   await host.evaluate(()=>{G.Settings.set('gamepad',true);window.__raidPadEnabled=true;});
   const press=async n=>host.evaluate(n=>{
    window.__raidPad.buttons[n]={pressed:true,value:1};G.Pad.poll(.016);
    window.__raidPad.buttons[n]={pressed:false,value:0};G.Pad.poll(.016);
   },n);
-  await ctl(host,'ready').focus();
-  await press(0);
+  const joinFrom=async p=>{
+   await p.locator('#pkmsvv-legendary-raid-entry').press('Enter');
+   await p.locator('[data-raid-lobby-entry]').press('Enter');
+   await ctl(p,'code').fill(code);
+   await ctl(p,'join').press('Enter');
+   await ctl(p,'pick').waitFor();
+  };
+  await ctl(host,'ready').focus();await press(0);
   await host.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.every(m=>m.ready));
+  assert.equal(await ctl(host,'start').isDisabled(),false);
+  const editCharizard=async()=>{
+   await ctl(host,'pick').focus();await press(0);
+   assert.equal(await ctl(host,'pick').getAttribute('data-pkmsvv-pad-edit'),'1');
+   const steps=await ctl(host,'pick').evaluate(el=>{
+    const target=Array.from(el.options).findIndex(o=>o.value==='6:0:0');
+    if(target<0)throw Error('Missing owned Charizard');
+    return (target-el.selectedIndex+el.options.length)%el.options.length;
+   });
+   assert.ok(steps>0);
+   for(let i=0;i<steps;i++)await press(13);
+   assert.equal(await ctl(host,'pick').inputValue(),'6:0:0');
+  };
+  // A remote join must not remove the actual focused native select.
+  await editCharizard();
+  await host.evaluate(()=>{window.__raidEditedPicker=document.querySelector('[data-raid-lobby-control="pick"]');});
+  await joinFrom(third);
+  await host.bringToFront();
+  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.length===3&&document.querySelectorAll('[data-raid-lobby-members] li').length===3);
+  assert.equal(await host.evaluate(()=>window.__raidEditedPicker===document.querySelector('[data-raid-lobby-control="pick"]')),true);
+  assert.equal(await ctl(host,'pick').inputValue(),'6:0:0');
+  assert.equal(await ctl(host,'pick').getAttribute('data-pkmsvv-pad-edit'),'1');
+  assert.equal(await ctl(host,'start').isDisabled(),true);
+  await press(1);
+  assert.equal(await ctl(host,'pick').inputValue(),'25:0:0');
+  assert.equal(await ctl(host,'pick').getAttribute('data-pkmsvv-pad-edit'),null);
+  assert.equal(await host.evaluate(()=>G.PKMSVVRaidLanQA.lobby().members[0].ready),true);
+  await editCharizard();await press(0);
+  await host.waitForFunction(()=>{const m=G.PKMSVVRaidLanQA.lobby()?.members[0];return m?.dex===6&&!m.ready;});
+  assert.equal(await ctl(host,'start').isDisabled(),true);
+  await ctl(third,'ready').press('Enter');
+  await joinFrom(fourth);
+  await host.bringToFront();
+  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.length===4);
+  assert.equal(await ctl(host,'start').isDisabled(),true);
+  await ctl(fourth,'ready').press('Enter');
+  await host.bringToFront();
+  await ctl(host,'ready').focus();await press(0);
+  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.length===4&&G.PKMSVVRaidLanQA.lobby().members.every(m=>m.ready));
   await ctl(host,'start').focus();
   await press(1);
   await host.locator('[data-raid-lobby-entry]').waitFor();
   assert.equal(await host.evaluate(()=>G.Game.state),'ui');
   await host.locator('[data-raid-lobby-entry]').press('Enter');
   await ctl(host,'start').press('Enter');
-  for(const page of pages)await page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVRaidLanQA.status().seq>0);
+  await Promise.all(pages.map(page=>page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVRaidLanQA.status().seq>0)));
   assert.equal(await host.evaluate(()=>G.Game.player.dex),6);
   assert.equal(await guest.evaluate(()=>G.Game.player.dex),regional?500037:25);
-  const roster=await guest.evaluate(()=>G.PKMSVVRaidLanQA.status().frame.team.map(({dex,shiny,formId})=>({dex,shiny,...(formId?{formId}: {})})));
-  assert.deepEqual(roster,[{dex:6,shiny:false},regional?{dex:37,shiny:true,formId:500037}:{dex:25,shiny:false}]);
+  assert.equal(await third.evaluate(()=>G.Game.player.dex),3);
+  assert.equal(await fourth.evaluate(()=>G.Game.player.dex),4);
+  const rosters=await Promise.all(pages.map(page=>page.evaluate(()=>G.PKMSVVRaidLanQA.status().frame.team.map(({uid,dex,shiny,formId})=>({uid,dex,shiny,...(formId?{formId}: {})})))));
+  const expected=[{dex:6,shiny:false},regional?{dex:37,shiny:true,formId:500037}:{dex:25,shiny:false},{dex:3,shiny:false},{dex:4,shiny:false}];
+  for(const roster of rosters){
+   assert.equal(new Set(roster.map(m=>m.uid)).size,4);
+   assert.deepEqual(roster.map(({uid,...m})=>m).sort((a,b)=>a.dex-b.dex),[...expected].sort((a,b)=>a.dex-b.dex));
+  }
+  const roster=rosters[0];
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),original);
   await host.evaluate(()=>G.Game.quit());
-  for(const page of pages)await page.locator('[data-raid-result="quit"]').waitFor();
+  await Promise.all(pages.map(page=>page.locator('[data-raid-result="quit"]').waitFor()));
+  assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),original);
   await host.locator('[data-raid-lobby-entry]').press('Enter');
   await ctl(host,'leave').press('Enter');
   await ctl(host,'create').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('RAID_LAN_LOBBY_NATIVE_PASS='+JSON.stringify({regional,roster,keyboard:true,touch:true,gamepad:true}));
+  console.log('RAID_LAN_LOBBY_NATIVE_PASS='+JSON.stringify({regional,roster,keyboard:true,touch:true,gamepad:true,gamepadPickCancel:true,remoteJoinDuringPick:true,players:4}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

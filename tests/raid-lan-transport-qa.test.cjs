@@ -51,6 +51,34 @@ test('lobby locks only after both trainers confirm and clears readiness when a p
   assert.equal((await guest.req('raidReady',{...sent,ready:false})).ok,false);
  });
 });
+test('four-player ready lobby rejects fifth, checks leave/rejoin and freezes the exact roster',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),a=await connect(),b=await connect(),c=await connect(),extra=await connect();
+  const room=(await host.req('create',{...config,raidPlay:true,raidLobby:true})).result;
+  const join={id:room.id,raidProtocol:1,raidPlay:true,raidLobby:true};
+  const ready={dex:25,shiny:false,ready:true,raidKit:{move:'thunder-shock',nature:'hardy',ability:'static'}};
+  for(const p of [a,b,c])assert.equal((await p.req('join',join)).ok,true);
+  assert.equal((await extra.req('join',join)).ok,false);
+  for(const p of [host,a,b])assert.equal((await p.req('raidReady',ready)).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,false);
+  assert.equal((await c.req('raidReady',ready)).ok,true);
+  assert.equal((await c.req('leave')).ok,true);
+  const joined=await extra.req('join',join);
+  assert.equal(joined.ok,true);
+  assert.equal(joined.result.members.length,4);
+  assert.equal(!!joined.result.members.find(m=>m.uid===extra.uid).ready,false);
+  assert.equal(joined.result.members.some(m=>m.uid===c.uid),false);
+  assert.equal((await host.req('open',{open:false})).ok,false);
+  assert.equal((await extra.req('raidReady',{dex:37,formId:500037,shiny:true,ready:true})).ok,true);
+  assert.equal((await a.req('open',{open:false})).ok,false);
+  assert.equal((await host.req('open',{open:false})).ok,true);
+  await host.req('hello');
+  const locked=host.messages.filter(m=>m.t==='room'&&m.room.id===room.id&&!m.room.open).at(-1).room;
+  assert.deepEqual(locked.raidMatch.roster,[host.uid,a.uid,b.uid,extra.uid]);
+  assert.equal((await extra.req('raidReady',ready)).ok,false);
+  assert.equal((await c.req('join',join)).ok,false);
+ });
+});
 test('Raid transport is off by default and does not replace normal Co-op',async()=>{
  await fixture(false,async connect=>{
   const host=await connect(),guest=await connect();
