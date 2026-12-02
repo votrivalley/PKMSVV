@@ -57,10 +57,10 @@ G.Mons = (() => {
    * El Pokémon con su naturaleza aplicada (una copia: G.DEX_BY no se toca).
    * pa/sa: daño de sus ataques físicos/especiales · df/sd: defensas · spd: velocidad.
    */
-  function monFor(dex) {
+  function monFor(dex, nature = null) {
     const base = G.DEX_BY[dex];
     if (!base) return base;
-    const n = natureOf(dex), m = Object.assign({}, base);
+    const n = nature || natureOf(dex), m = Object.assign({}, base);
     if (n.up) m[n.up] = base[n.up] * 1.1;
     if (n.down) m[n.down] = base[n.down] * 0.9;
     m.atk = Math.max(m.pa, m.sa);

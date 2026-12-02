@@ -25,7 +25,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRaidLanQA,null,{timeout:40000});
    await page.evaluate(dex=>{
     const s=G.DB.save;Object.assign(s,{partner:dex,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
-    s.owned={...s.owned,25:{at:1},[dex]:{at:1}};G.DB.commit(true);G.Flow.goMenu();
+    s.owned={...s.owned,25:{at:1},[dex]:{at:1}};
+    if(dex===9){
+     s.pupg={...s.pupg,9:{start:1}};s.pstart={...s.pstart,9:'ice-beam'};
+     s.ptm={...s.ptm,9:['ice-beam']};s.pnat={...s.pnat,9:['modest',1]};s.pabil={...s.pabil,9:[2,1]};
+     if(G.startMoveOf(9)!=='ice-beam')throw Error('Selected starter TM unavailable');
+    }
+    G.DB.commit(true);G.Flow.goMenu();
    },dex);
    await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:10000});
   }
@@ -39,9 +45,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    // Temporary health buffers for this disposable QA scene only.
    hero.maxHp=100000;hero.hp=hero.maxHp;hero.moves=[];hero.slots=[];
    peer.maxHp=100000;peer.hp=peer.maxHp;
-   return {uid:peer.uid,dex:peer.dex,native:peer instanceof G.Player,x:peer.x,y:peer.y,bossId:boss.id,maxHp:boss.maxHp};
+   return {uid:peer.uid,dex:peer.dex,native:peer instanceof G.Player,x:peer.x,y:peer.y,bossId:boss.id,maxHp:boss.maxHp,
+    move:peer.moves[0]?.id,nature:peer.mon.nature,ability:peer.abilId,saMultiplier:peer.mon.sa/G.DEX_BY[9].sa};
   });
   assert.equal(initial.native,true);assert.equal(initial.dex,9);assert.equal(initial.maxHp,5760);
+  assert.equal(initial.move,'ice-beam');assert.equal(initial.nature,'modest');assert.equal(initial.ability,'rain-dish');
+  assert.ok(Math.abs(initial.saMultiplier-1.1)<1e-9);
   await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.Game.player?.dex===9&&G.PKMSVVRaidPartyQA.actors().length===1,null,{timeout:15000});
   await guest.bringToFront();
   await guest.keyboard.down('d');
@@ -51,7 +60,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     return p&&Math.hypot(p.x-q.x,p.y-q.y)>5&&G.PKMSVVRaidPartyQA.info()[0]?.inputSeq>0;
    },initial,{timeout:12000});
   }finally{await guest.keyboard.up('d');}
-  await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.liveSkillStats().some(r=>r.peer&&r.total>0&&r.moves.some(m=>m.id==='water-gun'&&m.hits>0)),null,{timeout:25000});
+  await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.liveSkillStats().some(r=>r.peer&&r.total>0&&r.moves.some(m=>m.id==='ice-beam'&&m.hits>0)),null,{timeout:25000});
   const hit=await host.evaluate(()=>({skills:G.PKMSVVLegendaryRaidCombatQA.liveSkillStats(),peer:G.PKMSVVRaidPartyQA.info()[0],state:G.PKMSVVLegendaryRaidCombatQA.lanSnapshot()}));
   assert.ok(hit.state.hp<initial.maxHp);
   const attributed=hit.skills.find(r=>r.peer);assert.equal(attributed.uid,initial.uid);assert.ok(attributed.total>0);

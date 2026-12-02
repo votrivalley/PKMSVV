@@ -94,20 +94,31 @@
    new Set(members.map(m=>m?.uid)).size===members.length&&members.some(m=>m?.uid===uid)&&
    members.every(m=>typeof m?.uid==='string'&&m.uid&&m.bot!==true&&G.DEX_BY?.[m.dex]&&typeof m.shiny==='boolean');
  }
+ function peerKit(m){
+  const base=G.DEX_BY[m.dex],starter=G.baseStartOf(m.dex);
+  if(!m.raidKit)return {mon:base,move:starter,ability:G.Mons.slots(m.dex)[0]||''};
+  const {move,nature,ability}=m.raidKit,def=G.Moves.BY_ID[move],n=G.NATURE_BY[nature];
+  const slots=G.Mons.slots(m.dex).filter(Boolean);
+  const natural=['normal',...base.types].some(type=>G.Moves.POOL[type]?.includes(move));
+  const legal=move===starter||def?.kind!=='buff'&&(natural||G.TM_OF(m.dex).includes(move));
+  if(!def||!legal||def.only?.length&&!def.only.includes(m.dex)||!Object.hasOwn(G.NATURE_BY,nature)||
+     (slots.length?!slots.includes(ability):ability!==''))throw Error('Invalid native Raid peer kit');
+  return {mon:G.Mons.monFor(m.dex,n),move,ability};
+ }
  function startPeers(human,boss,members,uid,mirror=false){
   stop();if(!human||!boss||G.Coop?.active||!peerRoster(members,uid))return false;
   try{
+   const self=members.find(m=>m.uid===uid);
+   if(human.dex!==self.dex||human.shiny!==self.shiny)throw Error('Raid player selection changed');
    human.uid=uid;human.reviveT=0;human.revLabel=G.I18n?.lang==='en'?'Stay nearby to rescue':'Đứng cạnh để cứu';
    for(const m of members.filter(m=>m.uid!==uid)){
-    const mon=G.DEX_BY[m.dex],p=new G.Player(mon,{},m.shiny);
+    const {mon,move,ability}=peerKit(m),p=new G.Player(mon,{},m.shiny);
     p.remote=true;p.lanBot=!mirror;p.pkmsvvRaidPeer=true;p.uid=m.uid;p.tag=String(m.name||mon.name).slice(0,24);
     p.tagColor='#83d7ff';p.lanBotAxis=[0,0];p.reviveT=0;p.revLabel=human.revLabel;
     if(!mirror){
-     const move=G.baseStartOf(m.dex);
      p.maxMoves=Math.max(1,p.maxMoves);
      if(!move||!p.addMove(move)||!p.moves.some(x=>x.id===move))throw Error('Native peer move unavailable');
-     const ability=G.Mons?.abilityOf?.(m.dex);
-     if(ability?.id&&typeof p.setAbility==='function')p.setAbility(ability.id);
+     if(ability)p.setAbility(ability);
      const point=spawnPoint(p,human,entries.length);if(!point)throw Error('No legal Raid peer spawn');
      p.x=point.x;p.y=point.y;p.invuln=1.5;
     }

@@ -113,9 +113,16 @@ test('play pilot relays only scoped input from real guests and validates native 
   const room=(await host.req('create',{...config,raidPlay:true})).result;
   assert.equal(room.raidPlay,true);
   assert.equal((await guest.req('join',{id:room.id,raidProtocol:1})).ok,false);
-  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,dex:9})).ok,true);
+  const join={id:room.id,raidProtocol:1,raidPlay:true,dex:9};
+  const raidKit={move:'ice-beam',nature:'modest',ability:'rain-dish'};
+  for(const invalid of [{...raidKit,damage:99},{...raidKit,move:'x'.repeat(49)},{...raidKit,nature:null}]){
+   assert.equal((await guest.req('join',{...join,raidKit:invalid})).ok,false);
+  }
+  assert.equal((await guest.req('join',{...join,raidKit})).ok,true);
   await host.req('open',{open:false});await host.req('hello');
   const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
+  assert.deepEqual(locked.members.find(m=>m.uid===guest.uid).raidKit,raidKit);
+  assert.equal((await guest.req('update',{dex:6,raidKit})).ok,false);
   const input={k:'pkmsvv-raid-input-v1',...scope,seq:1,ax:1,ay:0};
   assert.equal((await guest.req('raidInput',{input})).ok,false,'no boss frame yet');
   const frame={k:kind,...scope,host:host.uid,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};

@@ -14,7 +14,16 @@
  function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant&&(r.raidPlay===true)===s.play;}
  function gate(dex,variant){return combat.canStart(dex,variant,false,false);}
  async function verify(dex,variant){await G.PKMSVVLegendaryRaidQA.verify(dex);if(!gate(dex,variant))throw Error('Raid asset or postgame gate rejected');}
- function ownMember(){const save=G.DB.save;return {raidProtocol:1,dex:save.partner,shiny:!!save.partnerShiny&&!!G.DB.ownsShiny?.(save.partner)};}
+ function ownMember(play){
+  const save=G.DB.save,dex=save.partner;
+  const raidKit=play?{move:G.startMoveOf(dex),nature:G.Mons.natureOf(dex).id,ability:G.Mons.abilityOf(dex).id}:null;
+  return {raidProtocol:1,dex,shiny:!!save.partnerShiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex),...(raidKit?{raidKit}: {})};
+ }
+ function ownSelection(lan){
+  const member=lan.members.find(m=>m.uid===lan.uid),pick=ownMember(true);
+  return member?.dex===pick.dex&&member.shiny===pick.shiny&&
+   (!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
+ }
  function showRecovery(on){
   document.getElementById('pkmsvv-raid-recovering')?.remove();
   if(!on)return;
@@ -88,6 +97,7 @@
  }
  function consume(from,d,award){
   const s=session;if(!s||s.isHost||from!==s.host||!same(room,s)||!current()||!validate(d,s))return false;
+  if(s.seq===0&&s.play&&!ownSelection(s.lan)){fail('Raid player selection changed');return false;}
   const ok=s.seq===0?(!d.terminal&&combat.startLanView(d,s.play?s.lan:null)):combat.applyLanView(d);
   if(!ok){fail('Native Raid guest view refused host state');return false;}
   s.seq=d.seq;s.frame={...d};s.terminal=d.terminal;
@@ -142,6 +152,7 @@
   session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null};
   if(session.play){
    const s=session;
+   if(!ownSelection(s.lan)){fail('Raid player selection changed');return;}
    s.lan.award=new Promise(resolve=>{s.resolveAward=resolve;});
   }
   if(session.isHost){
@@ -168,13 +179,13 @@
  async function create(dex,variant,play=false){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;recoverCount=0;await verify(dex,variant);await bus.connect();
-  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,...ownMember()});
+  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,...ownMember(play===true)});
   ready=true;return room.id;
  }
  async function join(id){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;recoverCount=0;await bus.connect();
-  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,...ownMember()});
+  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,...ownMember(true)});
   ticket=typeof raidResumeToken==='string'&&/^[0-9a-f]{64}$/.test(raidResumeToken)?raidResumeToken:null;room=joined;
   try{
    if(room.mode!=='raid'||!room.open)throw Error('Not an open Raid room');
