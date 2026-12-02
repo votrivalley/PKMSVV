@@ -39,3 +39,9 @@ test('immunity, deduplication, bounded catch-up, mode change and death fail clos
  G.Coop={active:true};assert.equal(api.tick(p,1),false);assert.equal(api.state(p),null);
  G.Coop.active=false;api.begin(p,6);p.dead=true;assert.equal(api.tick(p,3),false);assert.equal(api.state(p),null);
 });
+
+test('reviewed December 1 source labels replace provisional adapters for three owners',()=>{
+ assert.equal(catalog[818].type,'water');assert.equal(catalog[818].effect,'chain');
+ assert.equal(catalog[841].type,'grass');assert.equal(catalog[841].effect,'poison');
+ assert.equal(catalog[849].type,'electric');assert.equal(catalog[849].effect,'chain');
+});
