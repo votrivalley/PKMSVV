@@ -12,6 +12,8 @@ on:
       - 'src/pkmsvv-raid-party-qa.js'
       - 'scripts/patch-lan.cjs'
       - 'tests/raid-party-qa*.cjs'
+      - 'tests/raid-lan-transport-qa.test.cjs'
+      - 'lan-server/server.cjs'
       - 'src/pkmsvv-legendary-raid-rewards-qa.js'
       - 'src/v14/orbs.js'
       - 'tests/legendary-raid-rewards-qa.test.cjs'
@@ -102,6 +104,8 @@ jobs:
         run: node --test tests/winter-boss-encounter.test.cjs tests/winter-boss-mission.test.cjs tests/winter-pippi.test.cjs tests/winter-lab.test.cjs tests/season-event.test.cjs tests/winter-calendar.test.cjs tests/progression-merge.test.cjs tests/web-save-guardian-v2.test.cjs
       - name: Story finale and postgame gate regression
         run: node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs tests/legendary-raid-qa.test.cjs tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs
+      - name: Opt-in LAN Raid room and host-only state over actual local WebSockets
+        run: node --test tests/raid-lan-transport-qa.test.cjs
       - name: Voluntary support tab clipboard and fallback units
         run: node --test tests/support-settings.test.cjs
       - name: Fetch required existing Clefairy assets
