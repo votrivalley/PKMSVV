@@ -11,7 +11,16 @@ once('dev.html','<script defer src="js/net/social.js"></script>',
 // scripts:begin/end. Put the target marker INSIDE a compiled source file.
 write('js/net/lan-bus.js',"window.PKMSVV_LOCAL_UI_MODE='lan';\n"+
  (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'')+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('wifi-ui.js'));
-// Avoid redrawing the animated menu at 120/144/240 Hz on gaming displays.
+// Use the existing real WebSocket transport as an isolated QA sidecar.
+ // Ordinary standalone AI and direct Wi-Fi continue using their own bus.
+ if(process.env.PKMSVV_RAID_LAN_QA==='1'){
+  const source=readLan('lan-bus.js'),anchor='G.LanBus=(()=>{';
+  if(source.split(anchor).length!==2)throw Error('Raid QA socket factory anchor drift');
+  fs.appendFileSync(path.join(game,'js/net/lan-bus.js'),
+   "\nif(new URLSearchParams(location.search).get('pkmsvvRaidLanQA')==='1'){\n"+
+   source.replace(anchor,'G.PKMSVVRaidSocketQA=(()=>{')+"\n}\n");
+ }
+ // Avoid redrawing the animated menu at 120/144/240 Hz on gaming displays.
 // Keep gameplay/network ticking at up to 60 Hz; this changes no game rules.
 once('js/game.js',
  '  function loop(ts) {\n    requestAnimationFrame(loop);',

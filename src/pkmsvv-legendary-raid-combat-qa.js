@@ -65,7 +65,7 @@
  if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,phaseHp,boundedDamage,createDamageBook};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
- let run=null,last=null,pending=null;
+ let run=null,last=null,pending=null,lastLanSnapshot=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);
  function canStart(dex,variant,reward=false,party=false){
@@ -92,6 +92,44 @@
  }
  // Read-only, detached live ledger for native QA; never grants rewards.
  function liveSkillStats(){return valid(run)&&run.damageBook?run.damageBook.snapshot():[];}
+ // Read-only host state of the actual native actor; never settlement proof.
+ function nativeSnapshot(s,terminal=null){
+  const e=s?.boss;
+  if(!valid(s)||s.mirror||!e||e.remote||(!terminal&&(e.dead||e.hp<=0||s.elapsed>=LIMIT)))return null;
+  return {dex:s.dex,variant:s.variant,bossId:e.id,hp:Math.max(0,e.hp),maxHp:e.maxHp,
+   phase:s.phase,x:e.x,y:e.y,lock:s.lock,elapsed:Math.min(LIMIT,s.elapsed),terminal};
+ }
+ function lanSnapshot(){return run?nativeSnapshot(run):lastLanSnapshot&&{...lastLanSnapshot};}
+ // Guest view uses a genuine remote Enemy actor, not another autonomous
+ // boss. No hit, status, local win calculation or reward can reach it.
+ function applyLanView(frame){
+  const s=run,e=s?.boss;
+  if(!valid(s)||!s.mirror||!e?.remote||s.ending||!frame||frame.dex!==s.dex||frame.variant!==s.variant||
+     frame.bossId!==e.id||frame.maxHp!==e.maxHp||frame.seq<=s.mirrorSeq||frame.phase<s.phase||
+     frame.hp>e.hp||frame.elapsed<s.elapsed)return false;
+  s.mirrorSeq=frame.seq;s.phase=frame.phase;s.lock=frame.lock;s.elapsed=frame.elapsed;
+  e.hp=frame.hp;e.x=frame.x;e.y=frame.y;
+  Object.assign(e.net,{x:frame.x,y:frame.y,vx:0,vy:0,age:0});
+  paint(s);
+  if(frame.terminal)finish(s,frame.terminal);
+  return true;
+ }
+ function startLanView(frame){
+  if(!frame||frame.terminal||!start(frame.dex,frame.variant,false,false))return false;
+  const s=run;
+  try{
+   s.mirror=true;s.mirrorSeq=0;
+   G.EnemyMgr.clear();
+   const e=G.EnemyMgr.addRemote({id:frame.bossId,dex:frame.dex,hp:frame.maxHp,x:frame.x,y:frame.y,
+    boss:true,shiny:frame.variant==='shiny',dmg:0,beh:s.stats.behavior});
+   if(!e||!e.remote||e.id!==frame.bossId||e.dex!==frame.dex)throw Error('Native Raid remote actor failed');
+   s.boss=e;e.pkmsvvRaidPractice=true;e.pkmsvvRaidMirror=true;e.atkType=s.stats.type;
+   for(const key of ['hurt','die','applyBurn','applyPoison','applySlow','applyStun','applySleep'])e[key]=()=>{};
+   s.player.moves=[];s.player.slots=[];G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
+   if(!applyLanView(frame))throw Error('Initial Raid view rejected');
+   return true;
+  }catch(err){console.warn('[Raid LAN view]',err);cleanup(s);G.Game.toUI();G.Flow.goMenu();return false;}
+ }
  function cleanup(s){
   if(s!==run)return;
   G.PKMSVVRaidPartyQA?.stop();run=null;document.getElementById('pkmsvv-raid-practice-hud')?.remove();
@@ -132,6 +170,7 @@
    // The private run owner is the only caller. All conditions are checked
    // again by planClear at actual settlement, after victory, before commit.
    const request=earned?Object.freeze({dex:s.dex,variant:s.variant,reason:'win',...s.draw}):null;
+   lastLanSnapshot=nativeSnapshot(s,reason);
    cleanup(s);G.Game?.toUI?.();
    if(request){
     const reward=saveAward(s.profile,request);
@@ -264,7 +303,7 @@
   let draw=null;
   if(reward===true)try{draw=secureDraw();}catch(_){return false;}
   const s={dex,variant,reward,party,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
-  run=s;last=null;G.PKMSVVLegendaryRaidQA.close();
+  run=s;last=null;lastLanSnapshot=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;
    if(!s.player||G.Game.state!=='playing')throw Error('Native Raid start was deferred');
@@ -316,9 +355,10 @@
  wrap(G,'onShinyCaught',function(old,args){return run?undefined:old.apply(this,args);});
  wrap(G.PKMSVVEvo,'tick',function(old,args){return run?undefined:old.apply(this,args);});
  wrap(G.World,'setBiome',function(old,args){return run?.boss?undefined:old.apply(this,args);});
+ for(const key of ['tick','resolve'])wrap(G.Combat,key,function(old,args){return run?.mirror?undefined:old.apply(this,args);});
  wrap(G.EnemyMgr,'update',function(old,args){
   const out=old.apply(this,args),s=run,dt=Number(args[0]);
-  if(!valid(s)||s.ending||!s.boss||G.Game.state!=='playing')return out;
+  if(!valid(s)||s.ending||!s.boss||G.Game.state!=='playing'||s.mirror)return out;
   if(s.player.dead){finish(s,'lost');return out;}
   if(s.boss.dead&&s.boss.hp<=0&&s.phase===3){finish(s,'win');return out;}
   if(Number.isFinite(dt)&&dt>0)s.elapsed+=dt;
@@ -331,5 +371,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();
