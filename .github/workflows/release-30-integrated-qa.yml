@@ -391,14 +391,31 @@ jobs:
           site="$RUNNER_TEMP/rollback-30/site"
           jq -e --arg sha "$BACKUP_COMMIT" '.qaCommit==$sha and .production==false and .previewBranch=="beta"' "$site/build-info.json"
           files=(build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png)
+          # Follow HTTPS redirects just as the previously successful Beta
+          # publication verifier did. Require nonempty HTTP 200 and exact
+          # bytes; diagnostics must distinguish a redirect from a changed site.
+          mismatches=0
           for base in "$BETA_URL" "$DEPLOYMENT_URL"; do
+            origin_ok=yes
             for rel in "${files[@]}"; do
               test -s "$site/$rel"
-              curl --fail --silent --show-error --retry 2 --max-time 40 -H 'Cache-Control: no-cache' "$base/$rel?rollback-audit=$GITHUB_SHA" -o "$RUNNER_TEMP/rollback-30/live-file"
-              cmp "$RUNNER_TEMP/rollback-30/live-file" "$site/$rel"
+              live="$RUNNER_TEMP/rollback-30/live-file"
+              rm -f "$live"
+              if ! meta=$(curl --fail --silent --show-error --location --max-redirs 5 --proto '=https' --proto-redir '=https' --retry 2 --max-time 40 -H 'Cache-Control: no-cache' "$base/$rel?rollback-audit=$GITHUB_SHA" -o "$live" --write-out '%{http_code} %{size_download} %{num_redirects}'); then
+                echo "::error::Live request failed: $base/$rel"
+                origin_ok=no; mismatches=$((mismatches+1)); continue
+              fi
+              echo "ROLLBACK_HTTP $base/$rel status_bytes_redirects=$meta"
+              if [[ "$meta" != "200 "* ]] || [ ! -s "$live" ] || ! cmp -s "$live" "$site/$rel"; then
+                echo "::error::Exact live byte mismatch: $base/$rel"
+                sha256sum "$site/$rel"
+                if [ -f "$live" ]; then sha256sum "$live"; fi
+                origin_ok=no; mismatches=$((mismatches+1)); continue
+              fi
             done
-            echo "ROLLBACK_REFERENCE_BYTES_MATCH=$base"
+            if [ "$origin_ok" = yes ]; then echo "ROLLBACK_REFERENCE_BYTES_MATCH=$base"; fi
           done
+          test "$mismatches" -eq 0 || { echo "::error::$mismatches reference mismatches; no release authorized"; exit 1; }
           mkdir -p dist/release-30-rollback-qa
           node - <<'NODE'
           const fs=require('fs'),path=require('path'),crypto=require('crypto');

@@ -33,3 +33,6 @@ Date: 2026-12-03 ICT. This is a private QA source checkpoint, not a public distr
 3. Android: only use permanent-signed in-place update; check install without uninstall, save retained, landscape, touch menus, back/resume, Solo Raid and offline AI. Do not expect Android standalone to host the Node transport.
 4. Steam Deck: exercise gamepad via actual browser/desktop setup, L/R selection and F/X mapped skills/powers, menus, resume and a 30-minute Explore run. No claims of native Steam Deck binary.
 5. Existing Beta: before any authorized promotion, verify live alias and exact backup, retention, and rollback procedure. If live SHA differs, stop and identify a fresh exact backup. Do not use outdated full-Beta publish workflow as a substitute for 3.0.
+
+## Rollback audit #8 follow-up
+Backup archive digest and ZIP integrity verified in run 46956245869. Live comparison failed because the first downloaded response was empty; cause not yet confirmed. The read-only verifier is being corrected to follow bounded HTTPS redirects and log every status and byte comparison. Live identity/rollback gate remains OPEN. All RC1 build evidence unchanged.
