@@ -186,9 +186,14 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
  once('js/systems/combat.js',
   "    e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));",
   "    const raidDirectBefore=e.pkmsvvRaidPractice&&!ghost?e.hp:null;\n    e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));\n    if(raidDirectBefore!==null)G.PKMSVVLegendaryRaidCombatQA?.recordSkillHit(pl,e,m,raidDirectBefore);");
- once('js/systems/combat.js',
-  "        e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,\n               crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);",
-  "        const raidProjectileBefore=e.pkmsvvRaidPractice&&!p.ghost?e.hp:null;\n        e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,\n               crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);\n        if(raidProjectileBefore!==null)G.PKMSVVLegendaryRaidCombatQA?.recordSkillHit(p.owner??pl,e,p.src,raidProjectileBefore);");
+ // Competitive attribution is installed above and leaves four spaces
+ // before the projectile hurt call. Anchor on the native call itself,
+ // preserving the prior attribution and remaining insensitive to indent.
+ {
+  const hit="e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,\n               crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);";
+  once('js/systems/combat.js',hit,
+   "const raidProjectileBefore=e.pkmsvvRaidPractice&&!p.ghost?e.hp:null;\n        "+hit+"\n        if(raidProjectileBefore!==null)G.PKMSVVLegendaryRaidCombatQA?.recordSkillHit(p.owner??pl,e,p.src,raidProjectileBefore);");
+ }
  console.log('PKMSVV_RAID_PARTY_NATIVE_HOOKS_INSTALLED');
 }
 console.log('PKMSVV LAN: local signalling and frame relay installed.');
