@@ -25,7 +25,7 @@ permissions:
   contents: read
 jobs:
   native:
-    if: ${{ !contains(github.event.head_commit.message || '', '[package-30-qa]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[package-30-qa]') && !contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -353,3 +353,68 @@ jobs:
       - name: Remove all ephemeral game and binary outputs
         if: always()
         run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game dist/lan-windows mobile/www android
+
+  rollback_audit:
+    if: ${{ contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      BETA_URL: https://beta.pkmsvv-web.pages.dev
+      DEPLOYMENT_URL: https://cdb2089f.pkmsvv-web.pages.dev
+      BACKUP_RUN: '46472177750'
+      BACKUP_ID: '15405265763'
+      BACKUP_COMMIT: dff61bbb4c0024b80667ef34f74e8f0249975d63
+      BACKUP_DIGEST: sha256:4ce1615b454f8829f8821752707e4d57a7155da247bff3adc6edc54d57f5737d
+      BACKUP_NAME: PKMSVV-Big-Update-Full-Verified-Beta
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify existing successful backup identity and retrieve archive read-only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN" | jq -e --arg sha "$BACKUP_COMMIT" '.conclusion=="success" and .head_sha==$sha'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and .workflow_run.head_sha==$sha'
+          mkdir -p "$RUNNER_TEMP/rollback-30"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID/zip" > "$RUNNER_TEMP/rollback-30/archive.zip"
+          echo "${BACKUP_DIGEST#sha256:}  $RUNNER_TEMP/rollback-30/archive.zip" | sha256sum --check
+          unzip -tq "$RUNNER_TEMP/rollback-30/archive.zip"
+          unzip -q "$RUNNER_TEMP/rollback-30/archive.zip" -d "$RUNNER_TEMP/rollback-30/site"
+      - name: Match live Beta and its recorded immutable deployment to the exact saved archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/rollback-30/site"
+          jq -e --arg sha "$BACKUP_COMMIT" '.qaCommit==$sha and .production==false and .previewBranch=="beta"' "$site/build-info.json"
+          files=(build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png)
+          for base in "$BETA_URL" "$DEPLOYMENT_URL"; do
+            for rel in "${files[@]}"; do
+              test -s "$site/$rel"
+              curl --fail --silent --show-error --retry 2 --max-time 40 -H 'Cache-Control: no-cache' "$base/$rel?rollback-audit=$GITHUB_SHA" -o "$RUNNER_TEMP/rollback-30/live-file"
+              cmp "$RUNNER_TEMP/rollback-30/live-file" "$site/$rel"
+            done
+            echo "ROLLBACK_REFERENCE_BYTES_MATCH=$base"
+          done
+          mkdir -p dist/release-30-rollback-qa
+          node - <<'NODE'
+          const fs=require('fs'),path=require('path'),crypto=require('crypto');
+          const site=path.join(process.env.RUNNER_TEMP,'rollback-30/site');
+          function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
+          const files=walk(site),digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+          const report={qaOnly:true,deployAttempted:false,commit:process.env.GITHUB_SHA,backupCommit:process.env.BACKUP_COMMIT,backupRun:Number(process.env.BACKUP_RUN),backupArtifact:Number(process.env.BACKUP_ID),archiveDigest:process.env.BACKUP_DIGEST,files:files.length,bytes:files.reduce((n,p)=>n+fs.statSync(p).size,0),matchedOrigins:[process.env.BETA_URL,process.env.DEPLOYMENT_URL],matchedFilesPerOrigin:9,appSha256:digest(path.join(site,'game/js/app.min.js')),verifiedAt:new Date().toISOString(),note:'Read-only byte comparison; no actual rollback deployment attempted. Recheck current live and backup retention before authorized release.'};
+          fs.writeFileSync('dist/release-30-rollback-qa/report.json',JSON.stringify(report,null,2)+'\n');console.log('RELEASE_30_ROLLBACK_AUDIT_PASS='+JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: PKMSVV-3.0-rollback-audit-report-only
+          path: dist/release-30-rollback-qa/report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove temporary old game archive and payload
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/rollback-30"
