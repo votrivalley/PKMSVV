@@ -17,7 +17,39 @@
   const angle=a+(d>range*.83&&d<range*1.17?(index===1?-.22:.22):0);
   return {x:boss.x+Math.cos(angle)*range,y:boss.y+Math.sin(angle)*range};
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={ROSTER,PARTY_HP,scaledHp,goalFor};
+const RAID_UPGRADE_CAPS=Object.freeze({
+ pokemon:Object.freeze({hp:10,atk:10,spd:8,cd:8,def:8,regen:5,crit:10,moves:1}),
+ global:Object.freeze({power:10,rapid:8,vital:8,guard:8,area:5,duration:5,crit:6,opening:1})
+});
+function readRaidUpgradeRanks(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==2)return null;
+ const out={};
+ for(const group of ['pokemon','global']){
+  if(!Object.hasOwn(raw,group))return null;
+  const values=raw[group],caps=RAID_UPGRADE_CAPS[group];
+  if(!values||typeof values!=='object'||Array.isArray(values)||Object.keys(values).length>Object.keys(caps).length)return null;
+  const ranks={};
+  for(const [key,value] of Object.entries(values)){
+   if(!Object.hasOwn(caps,key)||!Number.isSafeInteger(value)||value<0||value>caps[key])return null;
+  }
+  for(const key of Object.keys(caps))if(values[key]>0)ranks[key]=values[key];
+  out[group]=Object.freeze(ranks);
+ }
+ return Object.freeze(out);
+}
+ function sameUpgrades(a,b){
+  const empty={pokemon:{},global:{}};
+  const x=readRaidUpgradeRanks(a===undefined?empty:a),y=readRaidUpgradeRanks(b===undefined?empty:b);
+  return !!x&&!!y&&JSON.stringify(x)===JSON.stringify(y);
+ }
+ function packUpgrades(personal,global){
+  const clean=(raw,caps)=>Object.fromEntries(Object.keys(caps).flatMap(key=>{
+   const n=Number(raw?.[key]),v=Number.isFinite(n)?Math.max(0,Math.min(caps[key],Math.floor(n))):0;
+   return v?[[key,v]]:[];
+  }));
+  return readRaidUpgradeRanks({pokemon:clean(personal,RAID_UPGRADE_CAPS.pokemon),global:clean(global,RAID_UPGRADE_CAPS.global)});
+ }
+ if(typeof module!=='undefined'&&module.exports)module.exports={ROSTER,PARTY_HP,scaledHp,goalFor,RAID_UPGRADE_CAPS,readRaidUpgradeRanks,sameUpgrades,packUpgrades};
  if(typeof G==='undefined'||typeof document==='undefined')return;
  let entries=[],session=null,ready=false,checking=null;
  const assets=['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint'];
@@ -104,10 +136,35 @@
   if(!Object.hasOwn(G.PKMSVVSpecialPowerQA?.Z_NAMES||{},m.raidPowerType))return false;
   return m.raidPower==='terastal'||G.DEX_BY[m.dex].types.includes(m.raidPowerType);
  }
+ function ownUpgrades(save,dex){
+  return packUpgrades(save?.pupg?.[dex],G.GlobalPower.effectiveLevels(save));
+ }
+ function nativePerks(m){
+  if(m.formId)return {};
+  const ranks=readRaidUpgradeRanks(m.raidUpgrades===undefined?{pokemon:{},global:{}}:m.raidUpgrades);
+  if(!ranks)throw Error('Invalid frozen Raid upgrade levels');
+  return G.GlobalPower.combine(G.Upgrades.perks(ranks.pokemon),ranks.global);
+ }
+ function validUpgrades(m){
+  return m.raidUpgrades===undefined||!m.formId&&!!readRaidUpgradeRanks(m.raidUpgrades);
+ }
+ function addOpening(p,perks){
+  // Equal rule for Host and guest: a second NATURAL attack, from actual
+  // native pool, never the Host account's TM list, bans or fixed slots.
+  p.banned=new Set();
+  if(perks.startMoves>=2){
+   const pool=G.Moves.poolFor(p.mon,true).filter(id=>{
+    const d=G.Moves.BY_ID[id];
+    return d&&d.kind!=='buff'&&!p.hasMove(id)&&(!d.only?.length||d.only.includes(p.dex));
+   });
+   if(pool.length)p.addMove(G.U.pick(pool));
+  }
+  p.setActive(0);
+ }
  function peerRoster(members,uid){
   return Array.isArray(members)&&members.length>=2&&members.length<=4&&
    new Set(members.map(m=>m?.uid)).size===members.length&&members.some(m=>m?.uid===uid)&&
-   members.every(m=>typeof m?.uid==='string'&&m.uid&&m.bot!==true&&G.DEX_BY?.[m.dex]&&typeof m.shiny==='boolean'&&validPower(m));
+   members.every(m=>typeof m?.uid==='string'&&m.uid&&m.bot!==true&&G.DEX_BY?.[m.dex]&&typeof m.shiny==='boolean'&&validPower(m)&&validUpgrades(m));
  }
  function peerKit(m){
   const base=G.DEX_BY[m.dex],starter=G.baseStartOf(m.dex);
@@ -136,7 +193,8 @@
    human.uid=uid;human.reviveT=0;human.revLabel=G.I18n?.lang==='en'?'Stay nearby to rescue':'Đứng cạnh để cứu';
    for(const m of members.filter(m=>m.uid!==uid)){
     const kit=m.formId?null:peerKit(m);
-    const p=kit?new G.Player(kit.mon,{},m.shiny):G.PKMSVVRegionalActorsQA?.createPlayer({baseDex:m.dex,formId:m.formId,shiny:m.shiny});
+    const perks=kit&&!mirror?nativePerks(m):{};
+    const p=kit?new G.Player(kit.mon,perks,m.shiny):G.PKMSVVRegionalActorsQA?.createPlayer({baseDex:m.dex,formId:m.formId,shiny:m.shiny});
     if(!p||!matchesPick(p,m))throw Error('Invalid native Raid peer identity');
     const mon=p.mon,move=kit?kit.move:G.Moves.startFor(mon);
     p.remote=true;p.lanBot=!mirror;p.pkmsvvRaidPeer=true;p.uid=m.uid;p.tag=String(m.name||mon.name).slice(0,24);
@@ -145,6 +203,7 @@
      p.maxMoves=Math.max(1,p.maxMoves);
      if(!move||!p.addMove(move)||!p.moves.some(x=>x.id===move))throw Error('Native peer move unavailable');
      if(kit?.ability)p.setAbility(kit.ability);
+     if(kit)addOpening(p,perks);
      const point=spawnPoint(p,human,entries.length);if(!point)throw Error('No legal Raid peer spawn');
      p.x=point.x;p.y=point.y;p.invuln=1.5;
     }
@@ -385,5 +444,5 @@
   }
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,selectedForm,powerLoadout,powerType,mirrorPower,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,selectedForm,powerLoadout,powerType,mirrorPower,ownUpgrades,nativePerks,sameUpgrades,addOpening,stop,actors,move,tick,info});
 })();

@@ -406,3 +406,25 @@ test('frozen transformations use known owners and never arbitrary sprite ids',as
   }
  });
 });
+
+test('Raid upgrade ranks are bounded, frozen and never allow raw stats, economy or retired revives',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect();
+  const room=(await host.req('create',{...config,raidPlay:true,raidLobby:true,dex:25})).result;
+  const join={id:room.id,raidProtocol:1,raidPlay:true,raidLobby:true,dex:9};
+  const rank={pokemon:{hp:10,atk:7,cd:2,moves:1},global:{power:3,vital:8,area:5,duration:4,opening:1}};
+  for(const bad of [null,[],{pokemon:{hp:11},global:{}},{pokemon:{atk:1.1},global:{}},{pokemon:{atk:'1'},global:{}},{pokemon:{hp:-1},global:{}},{pokemon:{},global:{revive:1}},{pokemon:{},global:{swift:1}},{pokemon:{},global:{power:11}},{pokemon:{atkMul:50},global:{}},{...rank,coins:1000},JSON.parse('{"pokemon":{"__proto__":1},"global":{}}')])
+   assert.equal((await guest.req('join',{...join,raidUpgrades:bad})).ok,false);
+  assert.equal((await guest.req('join',{...join,raidUpgrades:rank})).ok,true);
+  const sent={dex:9,shiny:false,ready:true,raidKit:{move:'ice-beam',nature:'modest',ability:'rain-dish'}};
+  assert.equal((await guest.req('raidReady',{...sent,raidUpgrades:{pokemon:{hp:99},global:{}}})).ok,false);
+  assert.equal((await guest.req('raidReady',{dex:37,formId:500037,shiny:false,ready:true,raidUpgrades:rank})).ok,false);
+  assert.equal((await host.req('raidReady',{dex:25,shiny:false,ready:true,raidKit:{move:'thunder-shock',nature:'hardy',ability:'static'},raidUpgrades:{pokemon:{hp:1},global:{power:1}}})).ok,true);
+  assert.equal((await guest.req('raidReady',{...sent,raidUpgrades:rank})).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,true);
+  await host.req('hello');const locked=host.messages.filter(m=>m.t==='room'&&!m.room.open).at(-1).room;
+  assert.deepEqual(locked.members.find(m=>m.uid===guest.uid).raidUpgrades,rank);
+  assert.deepEqual(locked.members.find(m=>m.uid===host.uid).raidUpgrades,{pokemon:{hp:1},global:{power:1}});
+  assert.equal((await guest.req('raidReady',{...sent,raidUpgrades:{pokemon:{},global:{}}})).ok,false);
+ });
+});

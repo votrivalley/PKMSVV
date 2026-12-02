@@ -1174,7 +1174,26 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
   "  function endRun(dead = true) {\n    if(G.PKMSVVLegendaryRaidCombatQA?.interceptEnd?.(dead))return;");
  if(process.env.PKMSVV_RAID_LAN_QA==='1'){
   patch('js/game.js','    const mon = G.Mons.monFor(save.partner);',
-   '    const raidPick=G.PKMSVVLegendaryRaidCombatQA?.lobbyLoadout();\n    const mon = G.Mons.monFor(raidPick&&!raidPick.formId?raidPick.dex:save.partner);');
+   '    const raidPick=G.PKMSVVLegendaryRaidCombatQA?.lobbyLoadout();\n    const mon = G.Mons.monFor(raidPick&&!raidPick.formId?raidPick.dex:save.partner,raidPick?.raidKit?G.NATURE_BY[raidPick.raidKit.nature]:null);');
+  // Same bounded rank packet for both Host and guest. No local account
+  // lookup for a remote actor; regional form policy remains unchanged.
+  if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
+   patch('js/game.js','    const perks = regionalRaid?{}:G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));',
+    '    const perks = raidPick?G.PKMSVVRaidPartyQA.nativePerks(raidPick):regionalRaid?{}:G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
+   patch('js/game.js','    if(!regionalRaid)pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
+    '    if(!regionalRaid)pl.setAbility(raidPick?.raidKit?.ability??G.Mons.abilityOf(mon.dex).id);');
+   patch('js/game.js','    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));',
+    '    if(raidPick)pl.bind={};\\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):(raidPick?.raidKit?.move||G.startMoveOf(mon.dex)));'.replace('\\n','\n'));
+  }else{
+   patch('js/game.js','    const perks = G.GlobalPower.combine(G.Upgrades.perks(G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));',
+    '    const perks = raidPick?G.PKMSVVRaidPartyQA.nativePerks(raidPick):G.GlobalPower.combine(G.Upgrades.perks(G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
+   patch('js/game.js','    pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
+    '    pl.setAbility(raidPick?.raidKit?.ability??G.Mons.abilityOf(mon.dex).id);');
+   patch('js/game.js','    pl.addMove(G.startMoveOf(mon.dex));',
+    '    if(raidPick)pl.bind={};\n    pl.addMove(raidPick?.raidKit?.move||G.startMoveOf(mon.dex));');
+  }
+  patch('js/game.js','    for (let i = 1; i < Math.min(2,perks.startMoves); i++) {',
+   '    if(raidPick&&!raidPick.formId)G.PKMSVVRaidPartyQA.addOpening(pl,perks);\n    else for (let i = 1; i < Math.min(2,perks.startMoves); i++) {');
   patch('js/game.js','new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex))',
    'new G.Player(mon, perks, raidPick ? raidPick.shiny : !!save.partnerShiny && G.DB.ownsShiny(mon.dex))');
  }

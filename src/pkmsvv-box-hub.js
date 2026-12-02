@@ -283,7 +283,9 @@
   };
   mons.monFor=function(dex,...args){
    const result=originalMonFor.call(this,dex,...args),x=activeForDex(dex);
-   if(!result||!x)return result;
+   // Native Raid roster supplies each actor's own explicit Nature. Do not
+   // replace it using the selected individual in the local Host save.
+   if(G.PKMSVVLegendaryRaidCombatQA?.lanActive?.()||!result||!x)return result;
    const n=nature(save(),x),old=originalNature.call(this,dex);
    if(!n||!old)return result;
    // Stage 2 has already applied Rank to the clone. Change only Nature's

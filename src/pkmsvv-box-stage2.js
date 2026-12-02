@@ -370,6 +370,9 @@
   const original=mons.monFor;
   mons.monFor=function(dex,...args){
    const result=original.call(this,dex,...args),s=db?.save,x=selected(s);
+   // Raid LAN keeps the existing multiplayer Rank policy. In particular a
+   // same-species remote native actor must not borrow Host's Solo Rank.
+   if(typeof G!=='undefined'&&G.PKMSVVLegendaryRaidCombatQA?.lanActive?.())return result;
    // No raw Rank advantage in PvP or multiplayer. Champion balancing is Stage 4.
    if(!x||x.dex!==Number(dex)||typeof G!=='undefined'&&(G.Coop?.active||G.Arena?.active||G.Royale?.active||
     G.PKMSVVArenaPvp?.active||G.PKMSVVChampionArena?.active||G.PKMSVVChampion?.active||

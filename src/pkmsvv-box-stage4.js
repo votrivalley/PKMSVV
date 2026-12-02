@@ -26,7 +26,7 @@
  const typeOf=(item)=>item?.rankBranch||null;
  function eligibleMode(){
   if(typeof G==='undefined')return true;
-  return !(G.Coop?.active||G.Arena?.active||G.Royale?.active||
+  return !(G.PKMSVVLegendaryRaidCombatQA?.lanActive?.()||G.Coop?.active||G.Arena?.active||G.Royale?.active||
    G.PKMSVVArenaPvp?.active||G.PKMSVVChampionArena?.active||
    G.PKMSVVChampion?.active||G.PKMSVVBerryRescue?.active||
    G.Rift?.inArena);

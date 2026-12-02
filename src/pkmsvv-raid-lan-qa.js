@@ -33,6 +33,7 @@
   if(pick&&(!save.owned?.[dex]||!G.DEX_BY[dex]||!G.SPRITE_META[dex]||
     shiny&&(!G.DB.ownsShiny(dex)||!G.Sprites.hasShiny(dex))))throw Error('Pokémon chưa sở hữu hoặc thiếu sprite.');
   const raidKit=play?{move:G.startMoveOf(dex),nature:G.Mons.natureOf(dex).id,ability:G.Mons.abilityOf(dex).id}:null;
+  const raidUpgrades=play?G.PKMSVVRaidPartyQA.ownUpgrades(save,dex):null;
   const power=G.PKMSVVSpecialPowerQA;
   const selected=play&&save.pkmsvvChapter7Seen===true?power?.selected(save,dex):null;
   const realShiny=shiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex);
@@ -40,7 +41,7 @@
   const raidPower=['dynamax','terastal','zmove'].includes(selected)?selected:
    selected==='gigantamax'&&power.gmaxArt(dex,realShiny)?'gigantamax':raidMega?'mega':null;
   const raidPowerType=['terastal','zmove'].includes(raidPower)?power.chosenType(save,raidPower,dex):null;
-  return {raidProtocol:1,dex,shiny:realShiny,...(raidKit?{raidKit}: {}),...(raidPower?{raidPower}: {}),...(raidPowerType?{raidPowerType}: {}),...(raidMega?{raidPowerForm:raidMega.key}: {})};
+  return {raidProtocol:1,dex,shiny:realShiny,...(raidKit?{raidKit}: {}),...(raidUpgrades?{raidUpgrades}: {}),...(raidPower?{raidPower}: {}),...(raidPowerType?{raidPowerType}: {}),...(raidMega?{raidPowerForm:raidMega.key}: {})};
  }
  function choices(){
   const save=G.DB.save,out=[];
@@ -64,7 +65,7 @@
   if(lan.lobby){
    try{
     const pick=ownMember(true,false,member);
-    return !!member?.ready&&member.raidPower===pick.raidPower&&member.raidPowerType===pick.raidPowerType&&member.raidPowerForm===pick.raidPowerForm&&(!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
+    return !!member?.ready&&member.raidPower===pick.raidPower&&member.raidPowerType===pick.raidPowerType&&member.raidPowerForm===pick.raidPowerForm&&G.PKMSVVRaidPartyQA.sameUpgrades(member.raidUpgrades,pick.raidUpgrades)&&(!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
    }catch(_){return false;}
   }
   if(member?.formId){
@@ -72,7 +73,7 @@
    return form?.formId===member.formId&&form.baseDex===member.dex&&form.shiny===member.shiny;
   }
   const pick=ownMember(true);
-  return member?.dex===pick.dex&&member.shiny===pick.shiny&&member.raidPower===pick.raidPower&&member.raidPowerType===pick.raidPowerType&&member.raidPowerForm===pick.raidPowerForm&&
+  return member?.dex===pick.dex&&member.shiny===pick.shiny&&member.raidPower===pick.raidPower&&member.raidPowerType===pick.raidPowerType&&member.raidPowerForm===pick.raidPowerForm&&G.PKMSVVRaidPartyQA.sameUpgrades(member.raidUpgrades,pick.raidUpgrades)&&
    (!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
  }
  function showRecovery(on){
