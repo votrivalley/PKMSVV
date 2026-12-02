@@ -19,8 +19,17 @@ cfg.appName='Pokemon Chuyen Sinh Full LAN';
 // Persist the unchanged FULL LAN identity only after successful packaging.
 // Android boots exactly the PC standalone LAN+AI engine at /index.html.
 // This eliminates the second /ai/game/ document (source of frozen screens).
-require('./compile-standalone-ai.cjs')();
 const game=path.join(root,'dist','lan','game');
+const reuse=process.env.PKMSVV_ANDROID_REUSE_QA_SHA256;
+if(reuse!==undefined){
+ // Explicit report-only packaging path: never silently rebuild a different
+ // engine after the combined QA compile. Fail closed on stale input.
+ const actual=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(game,'js/app.min.js'))).digest('hex');
+ if(!/^[a-f0-9]{64}$/.test(reuse)||actual!==reuse||process.env.PKMSVV_RAID_LAN_QA!=='1'||
+    process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_STANDALONE_AI!=='1')
+  throw Error('Android QA requires the exact complete prebuilt LAN engine');
+ console.log('Android reuses exact integrated app SHA256: '+actual);
+}else require('./compile-standalone-ai.cjs')();
 for(const name of ['index.html','js/app.min.js','css/style.css'])
  if(!fs.statSync(path.join(game,name)).isFile())throw Error('Missing compiled LAN game '+name);
 // The LAN compilation adds scene assets AFTER prepare:android has copied
@@ -51,6 +60,15 @@ for(const art of ['chapter10-darkening.webp','chapter10-shadow-sky.webp']){
 let main=fs.readFileSync(path.join(game,'index.html'),'utf8');
 if(!main.includes('</head>')||!main.includes('js/app.min.js'))
  throw Error('Incomplete compiled LAN game HTML');
+// Android runs at /index.html, not /game/. Retain the static disabled
+// capability marker, but resolve its URL relative to the APK root.
+if(main.includes('pkmsvv-raid-local-capability.js')){
+ const absolute='src="/game/js/ui/pkmsvv-raid-local-capability.js';
+ if(main.split(absolute).length!==2)throw Error('Unexpected Raid capability script path in compiled LAN game');
+ if(fs.readFileSync(path.join(web,'js/ui/pkmsvv-raid-local-capability.js'),'utf8')!=='window.PKMSVVRaidHostCapability=null;\n')
+  throw Error('Android standalone must not advertise a Node Raid Host');
+ main=main.replace(absolute,'src="js/ui/pkmsvv-raid-local-capability.js');
+}
 const mobileCSS=fs.readFileSync(path.join(root,'src/android/compact-landscape.css'),'utf8');
 // Upstream CSP script-src 'self' blocks inline scripts, including boot flags.
 fs.writeFileSync(path.join(web,'js/ui/pkmsvv-android-root-config.js'),

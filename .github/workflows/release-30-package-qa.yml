@@ -1,0 +1,153 @@
+name: PKMSVV 3.0 — Windows, Android and static Web package QA (no distribution)
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths:
+      - '.github/workflows/release-30-package-qa.yml'
+      - 'scripts/verify-release-30-package-qa.cjs'
+      - 'scripts/prepare-full-lan-android.cjs'
+      - 'tests/release-30-android-root-browser.cjs'
+      - 'tests/lan-electron-smoke.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_REGIONAL_FORMS_QA: '1'
+      PKMSVV_ENGINE_P0_QA: '1'
+      PKMSVV_DECEMBER_EVENT_QA: '1'
+      PKMSVV_LEGENDARY_RAID_QA: '1'
+      PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - name: Use consistent source line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact pinned native Web base
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          for mirror in https://github.com/ovolee37/pokesurvivor-ayn-thor.git https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then break; fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+      - name: Install native build dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
+        run: node scripts/fetch-web-gmax-pinned-qa.cjs
+      - name: Fetch pinned national roster and verified regional forms
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"),r=require("./data/qa/regional-forms-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp\n/assets-src/formas/formas.json"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/"); for(const p of r.packs)console.log("/assets-src/pokemon/"+p.sourceDex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
+      - name: Fetch existing required Pippi resources
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Compile ONE integrated full-feature local QA game (never deploy)
+        id: native_compile
+        run: npm run prepare:lan
+      - name: Check static Pages payload against integrated #5 engine
+        if: runner.os == 'Linux'
+        run: node scripts/verify-release-30-package-qa.cjs web
+      - name: Generate native app icons
+        run: npm run prepare:icons
+      - name: Build real portable Windows LAN executable (no signing or publication)
+        if: runner.os == 'Windows'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:lan:win
+      - name: Verify every packaged Windows resource byte against compiled site
+        if: runner.os == 'Windows'
+        run: node scripts/verify-release-30-package-qa.cjs windows
+      - name: Boot packaged Windows native Host with explicit Raid QA and retry disabled Host
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
+          $env:PKMSVV_TEST_RAID_AUTO='1'
+          npm run test:lan:pc
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK 36
+        if: runner.os == 'Linux'
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Stage exact compiled engine in existing FULL LAN Android identity
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          export PKMSVV_ANDROID_REUSE_QA_SHA256="$(sha256sum dist/lan/game/js/app.min.js | cut -d ' ' -f1)"
+          npm run prepare:android
+          npm run prepare:android:full-lan
+          npm run test:android:full-lan
+          node --test tests/android-stable-signing.test.cjs tests/android-signing-identity.test.cjs
+      - name: Real browser Android-root smoke — Solo works, local Node Raid stays disabled
+        if: runner.os == 'Linux'
+        run: timeout 100s node tests/release-30-android-root-browser.cjs
+      - name: Build Android debug APK inside disposable CI only
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          npx cap add android
+          npx cap sync android
+          node scripts/configure-android.cjs
+          node scripts/configure-android-full-lan.cjs
+          node scripts/apply-android-icons.cjs
+          (cd android && ./gradlew --no-daemon :app:assembleDebug)
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "^package: name='com.votrivalley.pkmsvv.fulllan'"
+          unzip -p "$apk" assets/public/js/app.min.js | cmp - dist/lan/game/js/app.min.js
+          unzip -p "$apk" assets/public/index.html | cmp - mobile/www/index.html
+          unzip -p "$apk" assets/public/js/ui/pkmsvv-raid-local-capability.js | cmp - mobile/www/js/ui/pkmsvv-raid-local-capability.js
+          node scripts/verify-release-30-package-qa.cjs android
+      - name: Upload numerical package evidence only — no source assets, APK, executable or site
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PKMSVV-3.0-package-report-${{ matrix.os }}
+          path: dist/release-30-package-qa/*.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Remove all ephemeral game and binary outputs
+        if: always()
+        run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game dist/lan-windows mobile/www android

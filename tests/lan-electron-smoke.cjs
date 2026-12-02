@@ -10,12 +10,18 @@ async function run(){
  await new Promise(r=>stalled.listen(0,'127.0.0.1',r));
  let app;
  try{
-  const packaged=process.env.PKMSVV_PC_EXE;
-  app=await _electron.launch({executablePath:packaged||require('electron'),
-   args:packaged?['--smoke-test']:[path.resolve('desktop/lan-main.cjs'),'--smoke-test']});
+  const packaged=process.env.PKMSVV_PC_EXE,raid=process.env.PKMSVV_TEST_RAID_AUTO==='1';
+  const args=packaged?['--smoke-test']:[path.resolve('desktop/lan-main.cjs'),'--smoke-test'];
+  if(raid)args.push('--raid-qa');
+  app=await _electron.launch({executablePath:packaged||require('electron'),args});
   const page=await app.firstWindow();
   await page.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVLANDesktop?.connect,{timeout:30000});
   assert.equal(await page.evaluate(()=>window.PKMSVV_LOCAL_UI_MODE),'lan');
+  if(raid){
+   await page.waitForFunction(()=>!!G.PKMSVVRaidLanQA,null,{timeout:30000});
+   assert.deepEqual(await page.evaluate(()=>window.PKMSVVRaidHostCapability),{protocol:1,auto:true});
+   assert.equal(new URL(page.url()).search,'');
+  }
   const initial=page.url(),start=Date.now();
   const failed=await page.evaluate(address=>window.PKMSVVLANDesktop.connect({address}), '127.0.0.1:'+stalled.address().port);
   assert.equal(failed.ok,false);assert.match(failed.error,/không phản hồi/);assert.equal(page.url(),initial);
@@ -29,6 +35,7 @@ async function run(){
   ]);
   await page.waitForFunction(()=>window.G?.LanBus&&window.PKMSVVCoop?.mode==='eggrush');
   assert.equal(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().filter(w=>!w.isDestroyed()).length),1);
+  if(raid)assert.deepEqual(await page.evaluate(()=>({capability:window.PKMSVVRaidHostCapability,socket:!!G.PKMSVVRaidSocketQA})),{capability:null,socket:false});
   console.log('PASS native PC: stalled IP times out, same window retries and loads another Host, mode preserved');
  }finally{
   await app?.close();for(const s of stalledSockets)s.destroy();await new Promise(r=>stalled.close(r));await host.close();
