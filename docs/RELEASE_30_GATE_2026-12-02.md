@@ -30,3 +30,6 @@ Actual independent native Blastoise profiles: HP 169 vs 321; attack multipliers 
 ## Next
 
 Resolve integrated QA failures, then finalize the existing release gates. No new feature work, public deployment, or rights claims.
+
+## Integrated #1 triage
+Run 46915979879 failed before compile: 138/141 unit cases passed; the three failures were compiled-source checks in `global-upgrades.test.cjs` reading the untouched pinned upstream checkout (menu, water immunity and hover rules). Move the entire existing test file after the single native compile; do not skip any assertion or alter gameplay. Re-run required.
