@@ -179,16 +179,28 @@ test('play pilot relays only scoped input from real guests and validates native 
   assert.equal((await host.req('raidState',{state:{...frame,team}})).ok,true);
   assert.equal((await host.req('raidInput',{input})).ok,false);
   assert.equal((await outsider.req('raidInput',{input})).ok,false);
-  for(const change of [{ax:2},{ax:1,ay:1},{seed:scope.seed+1},{serial:2},{damage:999999},{uid:host.uid},{seq:0}]){
+  for(const change of [{ax:2},{ax:1,ay:1},{seed:scope.seed+1},{serial:2},{damage:999999},{uid:host.uid},{seq:0},{manual:1},{manual:false},{manual:'true'},{manual:true,move:'extreme-speed'},{manual:true,damage:99}]){
    assert.equal((await guest.req('raidInput',{input:{...input,...change}})).ok,false);
   }
   assert.equal((await guest.req('raidInput',{input})).ok,true);
   await host.req('hello');
   assert.ok(host.messages.some(m=>m.t==='data'&&m.from===guest.uid&&JSON.stringify(m.data)===JSON.stringify(input)));
   assert.equal((await guest.req('raidInput',{input})).ok,false);
-  assert.equal((await guest.req('raidInput',{input:{...input,seq:2,ax:0,ay:0}})).ok,true);
+  const manualInput={...input,seq:2,ax:0,ay:0,manual:true};
+  assert.equal((await guest.req('raidInput',{input:manualInput})).ok,true);
+  await host.req('hello');
+  assert.ok(host.messages.some(m=>m.t==='data'&&m.from===guest.uid&&JSON.stringify(m.data)===JSON.stringify(manualInput)));
+  assert.equal((await guest.req('raidInput',{input:manualInput})).ok,false);
   assert.deepEqual((await guest.req('raidSync',scope)).result.team,team);
-  assert.equal((await host.req('raidState',{state:{...frame,seq:2,team,terminal:'quit'}})).ok,true);
+  const preview={id:'quick-attack',ready:true,remaining:0,index:0,total:1};
+  const withPreview=[team[0],{...team[1],manual:preview}];
+  for(const bad of [{...preview,ready:'yes'},{...preview,remaining:1},{...preview,index:1},{...preview,damage:999},{...preview,id:'a b'}]){
+   assert.equal((await host.req('raidState',{state:{...frame,seq:2,team:[team[0],{...team[1],manual:bad}]}})).ok,false);
+  }
+  assert.equal((await guest.req('raidState',{state:{...frame,seq:2,team:withPreview}})).ok,false);
+  assert.equal((await host.req('raidState',{state:{...frame,seq:2,team:withPreview}})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.team,withPreview);
+  assert.equal((await host.req('raidState',{state:{...frame,seq:3,team,terminal:'quit'}})).ok,true);
   assert.equal((await guest.req('raidInput',{input:{...input,seq:3}})).ok,false);
  });
 });

@@ -133,25 +133,25 @@
      const point=spawnPoint(p,human,entries.length);if(!point)throw Error('No legal Raid peer spawn');
      p.x=point.x;p.y=point.y;p.invuln=1.5;
     }
-    entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,axis:[0,0]});
+    entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,manualAt:-Infinity,axis:[0,0]});
     G.Sprites?.preload?.([p.dex],8000,p.shiny);
    }
    session={human,boss,kind:mirror?'mirror':'peers',members:members.map(m=>({...m}))};return entries.length===members.length-1;
   }catch(err){console.warn('[Raid peers] start failed',err);stop();return false;}
  }
- function peerInput(uid,seq,ax,ay){
+ function peerInput(uid,seq,ax,ay,manual=false){
   if(!active()||session.kind!=='peers'||!Number.isSafeInteger(seq)||seq<1||
      !Number.isFinite(ax)||!Number.isFinite(ay)||Math.hypot(ax,ay)>1.000001)return false;
   const e=entries.find(x=>x.player.uid===uid);
   if(!e||seq<=e.seq||e.player.dead)return false;
-  e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];return true;
+  e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];if(manual===true)e.manualAt=e.inputAt;return true;
  }
  function peerAway(uid){
   if(session?.kind!=='peers')return false;
   const e=entries.find(x=>x.player.uid===uid);if(!e)return false;
   // Keep last accepted seq, actor identity, HP and cooldowns. Drop only
   // movement intent; existing in-flight attacks still belong to this actor.
-  e.inputAt=-Infinity;e.axis=[0,0];e.player.lanBotAxis=[0,0];return true;
+  e.inputAt=-Infinity;e.manualAt=-Infinity;e.axis=[0,0];e.player.lanBotAxis=[0,0];return true;
  }
  function fresh(e){return performance.now()-e.inputAt<=INPUT_TTL;}
  const peerAnims=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
@@ -177,9 +177,24 @@
   if(!groupActive())return [];
   return [session.human,...actors()].map(p=>({uid:p.uid,name:p.mon.name,hp:p.hp,maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0}));
  }
+ // Native queue/cooldown on Host only. Guest HUD has no local moves.
+ function manualState(p){
+  if(p.dead)return null;
+  const pick=G.PKMSVVDash.preview(p,m=>G.PKMSVVDash.canTarget(p,m));
+  if(!pick)return null;
+  const remaining=Number.isFinite(pick.remaining)?clamp(pick.remaining,0,120):0;
+  return {id:pick.move.id,ready:!!pick.ready,remaining,index:pick.index,total:pick.total};
+ }
+ function mirrorManual(p){
+  if(session?.kind!=='mirror'||p!==session.human||p.dead)return null;
+  return session.manual||null;
+ }
  function team(){
   if(session?.kind!=='peers')return null;
-  return [session.human,...actors()].map(p=>({uid:p.uid,...actorPick(p),x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0}));
+  return [session.human,...actors()].map(p=>{
+   const manual=manualState(p);
+   return {uid:p.uid,...actorPick(p),x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0,...(manual?{manual}: {})};
+  });
  }
  function applyTeam(rows){
   if(session?.kind!=='mirror'||!Array.isArray(rows)||rows.length!==entries.length+1)return false;
@@ -190,9 +205,19 @@
       ![a.x,a.y,a.hp,a.maxHp,a.aim].every(Number.isFinite)||a.hp<0||a.maxHp<1||a.hp>a.maxHp||
       typeof a.dead!=='boolean'||typeof a.walking!=='boolean'||
       (a.reviveT!==undefined&&(!Number.isFinite(a.reviveT)||a.reviveT<0||a.reviveT>RESCUE_TIME||!a.dead&&a.reviveT!==0)))return false;
+   const m=a.manual;
+   if(m!==undefined&&(!m||a.dead||!G.PKMSVVDash.isActive(G.Moves.BY_ID[m.id])||typeof m.ready!=='boolean'||
+      !Number.isFinite(m.remaining)||m.remaining<0||m.remaining>120||m.ready&&m.remaining!==0||
+      !Number.isInteger(m.index)||!Number.isInteger(m.total)||m.total<1||m.total>16||m.index<0||m.index>=m.total))return false;
    seen.add(p);updates.push([p,a]);
   }
   for(const [p,a] of updates){
+   if(p===session.human){
+    if(a.manual){
+     const m=a.manual,move=session.manual?.move?.id===m.id?session.manual.move:G.Moves.instance(m.id,1);
+     session.manual={move,ready:m.ready,remaining:m.remaining,index:m.index,total:m.total};
+    }else session.manual=null;
+   }
    const down=!p.dead&&a.dead,revived=p.dead&&!a.dead;
    Object.assign(p,{x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,reviveT:a.dead?(a.reviveT||0):0,walking:a.walking,aim:a.aim});
    if(revived){
@@ -254,8 +279,17 @@
  function tick(dt,time){
   if(!active()||G.Game.state!=='playing'||session.boss.dead)return;
   if(session.kind==='mirror')return;
-  for(const e of entries)if(!e.player.dead&&(!e.peer||fresh(e)))G.Combat.tick(dt,e.player,time);
+  for(const e of entries){
+   const p=e.player;
+   if(e.peer){
+    const press=performance.now()-e.manualAt<=INPUT_TTL;
+    e.manualAt=-Infinity; // consume once, even if dead/on cooldown
+    if(p.dead||!fresh(e))continue;
+    if(press){p.lanBotAxis=e.axis;G.Combat.manualDash(p);}
+   }
+   if(!p.dead)G.Combat.tick(dt,p,time);
+  }
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,stop,actors,move,tick,info});
 })();

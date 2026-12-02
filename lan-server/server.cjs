@@ -75,18 +75,28 @@ function beginRaid(r){
     [...r.members.values()].some(m=>m.bot||m.raidProtocol!==1||r.raidLobby&&!m.ready))return false;
  r.raidMatch={seed:randomBytes(4).readUInt32BE(0),roster:new Set(r.members.keys()),state:null,inputs:new Map()};return true;
 }
-// Only scoped, normalized movement intent. No client positions, damage,
- // move IDs, rewards, actor IDs or elapsed time are accepted.
+// Scoped movement and optional one-shot active-skill press. No client
+ // positions, damage, move IDs, rewards, actor IDs or elapsed time accepted.
  function raidInput(r,from,d){
   const match=r.raidMatch;
   if(r.mode!=='raid'||r.raidPlay!==true||r.open||!match?.state||match.state.terminal||
      from===r.host||!match.roster.has(from)||!d||typeof d!=='object'||Array.isArray(d)||
-     Object.keys(d).length!==7||d.k!=='pkmsvv-raid-input-v1'||d.room!==r.id||
+     (Object.hasOwn(d,'manual')?Object.keys(d).length!==8||d.manual!==true:Object.keys(d).length!==7)||d.k!=='pkmsvv-raid-input-v1'||d.room!==r.id||
      d.serial!==r.matchSerial||d.seed!==match.seed||
      !Number.isSafeInteger(d.seq)||d.seq<1||d.seq>1e7||d.seq<=(match.inputs.get(from)||0)||
      !Number.isFinite(d.ax)||!Number.isFinite(d.ay)||Math.hypot(d.ax,d.ay)>1.000001)return null;
   match.inputs.set(from,d.seq);
-  return {k:d.k,room:r.id,serial:r.matchSerial,seed:match.seed,seq:d.seq,ax:d.ax,ay:d.ay};
+  return {k:d.k,room:r.id,serial:r.matchSerial,seed:match.seed,seq:d.seq,ax:d.ax,ay:d.ay,...(d.manual===true?{manual:true}: {})};
+ }
+ // Optional Host-only HUD metadata, never a Guest-selected move.
+ function raidManual(v){
+  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==5||
+     typeof v.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(v.id)||
+     typeof v.ready!=='boolean'||!Number.isFinite(v.remaining)||v.remaining<0||v.remaining>120||
+     !Number.isInteger(v.total)||v.total<1||v.total>16||
+     !Number.isInteger(v.index)||v.index<0||v.index>=v.total||
+     v.ready&&v.remaining!==0)return null;
+  return {id:v.id,ready:v.ready,remaining:v.remaining,index:v.index,total:v.total};
  }
  function raidTeam(r,raw){
   if(!Array.isArray(raw)||raw.length!==r.raidMatch.roster.size)return null;
@@ -100,7 +110,9 @@ function beginRaid(r){
       !Number.isFinite(a.aim)||Math.abs(a.aim)>10)return null;
    if(a.anim!==undefined&&(!RAID_ANIMS.includes(a.anim)||!Number.isInteger(a.dir)||a.dir<0||a.dir>7))return null;
    if(a.reviveT!==undefined&&(!between(a.reviveT,0,3)||!a.dead&&a.reviveT!==0))return null;
-   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,...(m.formId?{formId:m.formId}: {}),x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.reviveT!==undefined?{reviveT:a.reviveT}: {}),...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {})});
+   const manual=a.manual===undefined?null:raidManual(a.manual);
+   if(a.manual!==undefined&&(!manual||a.dead))return null;
+   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,...(m.formId?{formId:m.formId}: {}),x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.reviveT!==undefined?{reviveT:a.reviveT}: {}),...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {}),...(manual?{manual}: {})});
   }
   return out;
  }

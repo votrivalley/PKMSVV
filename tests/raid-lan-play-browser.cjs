@@ -14,6 +14,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    page.on('pageerror',e=>errors.push(String(e)));
    await page.addInitScript(()=>{
     window.__pkmsvvPippiGuideQABypass=true;
+    window.__raidActivePad={connected:true,id:'Raid QA controller',index:0,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__raidActivePadEnabled?[window.__raidActivePad]:[]});
     const Native=window.WebSocket;
     window.WebSocket=class extends Native{
      constructor(...args){
@@ -159,6 +161,47 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    return !s.away.length&&p===window.__raidPriorHostPeer&&e===window.__raidPriorHostBoss&&G.PKMSVVRaidPartyQA.info()[0].inputSeq>q.inputSeq;
   },during,{timeout:12000});
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),pre);
+  // Exercise a learned native movement move in this disposable scene.
+  // Earlier assertions already verified the actual frozen starter TM/form.
+  const dash=await host.evaluate(()=>{
+   const p=G.PKMSVVRaidPartyQA.actors()[0],boss=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);
+   window.__raidBossUpdate=boss.update;boss.update=()=>{};G.Hazards.clear();G.Projectiles.clear();
+   let spot;
+   for(let y=-240;y<=240&&!spot;y+=40)for(let x=-240;x<=240&&!spot;x+=40){
+    if(Math.hypot(x-boss.x,y-boss.y)>170&&G.World.isFree(x,y,140,false))spot={x,y};
+   }
+   if(!spot)throw Error('No clear native Raid dash lane');
+   const move=G.Moves.instance('quick-attack',1);if(!G.PKMSVVDash.isActive(move))throw Error('Native Quick Attack unavailable');
+   p.moves=[move];p.slots=[[move]];p.moveAngle=0;p.x=spot.x;p.y=spot.y;p.invuln=100;
+   window.__raidDashSpot=spot;
+   return {x:p.x,y:p.y,castAt:move.castAt||0};
+  });
+  await guest.bringToFront();
+  await guest.waitForFunction(()=>{const p=G.PKMSVVDash.preview(G.Game.player);return p?.move.id==='quick-attack'&&p.ready;},null,{timeout:10000});
+  await guest.keyboard.press('f');
+  await host.waitForFunction(q=>{
+   const p=G.PKMSVVRaidPartyQA.actors()[0],m=p.moves[0];
+   return m.castAt>q.castAt&&Math.hypot(p.x-q.x,p.y-q.y)>40;
+  },dash,{timeout:8000});
+  await guest.waitForFunction(q=>Math.hypot(G.Game.player.x-q.x,G.Game.player.y-q.y)>40,dash,{timeout:8000});
+  assert.equal(await guest.evaluate(()=>G.Game.player.moves.length),0);
+  await guest.waitForFunction(()=>G.PKMSVVDash.preview(G.Game.player)?.ready===true,null,{timeout:10000});
+  const second=await host.evaluate(()=>{
+   const p=G.PKMSVVRaidPartyQA.actors()[0];Object.assign(p,window.__raidDashSpot);p.moveAngle=0;
+   return {x:p.x,y:p.y,castAt:p.moves[0].castAt};
+  });
+  await guest.evaluate(()=>{G.Settings.set('gamepad',true);window.__raidActivePadEnabled=true;});
+  await guest.waitForTimeout(100);
+  await guest.evaluate(()=>{window.__raidActivePad.buttons[2]={pressed:true,value:1};});
+  try{
+   await host.waitForFunction(q=>{
+    const p=G.PKMSVVRaidPartyQA.actors()[0];return p.moves[0].castAt>q.castAt&&Math.hypot(p.x-q.x,p.y-q.y)>40;
+   },second,{timeout:8000});
+  }finally{
+   await guest.evaluate(()=>{window.__raidActivePad.buttons[2]={pressed:false,value:0};window.__raidActivePadEnabled=false;});
+  }
+  await host.evaluate(()=>{const boss=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);boss.update=window.__raidBossUpdate;});
+  console.log('RAID_NATIVE_ACTIVE_F_X_PASS='+JSON.stringify({keyboard:true,controller:true,hostCast:true,mirrorNoLocalMoves:true}));
   // Also recover a terminal frame if Host ends while the guest is away.
   await guest.evaluate(()=>{window.__raidOffline=true;window.__raidSocket.close(1000,'QA terminal link loss');});
   await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().recovering,null,{timeout:5000});

@@ -450,6 +450,18 @@
  wrap(G.PKMSVVEvo,'tick',function(old,args){return run?undefined:old.apply(this,args);});
  wrap(G.World,'setBiome',function(old,args){return run?.boss?undefined:old.apply(this,args);});
  for(const key of ['tick','resolve'])wrap(G.Combat,key,function(old,args){return run?.mirror?undefined:old.apply(this,args);});
+ // Existing native keyboard, controller and touch activation. A mirror
+ // may only request execution of the Host actor's legal native move.
+ wrap(G.PKMSVVDash,'preview',function(old,args){
+  if(run?.mirror&&args[0]===run.player)return run.lan?G.PKMSVVRaidPartyQA.mirrorManual(run.player):null;
+  return old.apply(this,args);
+ });
+ wrap(G.Combat,'manualDash',function(old,args){
+  if(!run?.mirror)return old.apply(this,args);
+  if(!run.lan||args[0]!==run.player||run.player.dead||G.Game.state!=='playing'||
+     !G.PKMSVVRaidPartyQA.mirrorManual(run.player)?.ready)return false;
+  return G.PKMSVVRaidLanQA?.queueManual()===true;
+ });
  // Replicas are drawn by the original renderer, but NEVER advance or collide.
  for(const obj of [G.Hazards,G.Projectiles])wrap(obj,'update',function(old,args){return run?.mirror?undefined:old.apply(this,args);});
  wrap(G.EnemyMgr,'update',function(old,args){

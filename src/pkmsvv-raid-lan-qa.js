@@ -94,7 +94,7 @@
   const s=session;
   if(recovering)return true;
   if(!s?.play||s.isHost||s.terminal||!ticket||s.seq<1||!combat.active)return false;
-  generation++;flight=false;recovering=true;recoverDeadline=performance.now()+RESUME_LIMIT;
+  generation++;flight=false;s.manual=false;recovering=true;recoverDeadline=performance.now()+RESUME_LIMIT;
   showRecovery(true);scheduleRecovery(200);return true;
  }
  function scheduleRecovery(delay=650){
@@ -151,6 +151,14 @@
   if(s.terminal&&timer!==null){clearInterval(timer);timer=null;}
   return true;
  }
+ // The existing native F/X/touch callback submits only an edge.
+ // Never queue while disconnected or replay a press after resume.
+ function queueManual(){
+  const s=session;
+  if(!s?.play||s.isHost||s.terminal||s.seq<1||recovering||!bus.connected||
+     !same(room,s)||!current()||!combat.active||G.Game.state!=='playing'||document.hidden)return false;
+  s.manual=true;void sendInput();return true;
+ }
  async function sendInput(){
   const s=session;
   if(!s?.play||s.isHost||s.terminal||recovering||!same(room,s)||!current()||flight||!combat.active)return false;
@@ -160,7 +168,8 @@
   const n=Math.max(1,Math.hypot(ax,ay));ax/=n;ay/=n;
   const stamp=generation;flight=true;
   try{
-   const input={k:INPUT,room:s.room,serial:s.serial,seed:s.seed,seq:++s.inputSeq,ax,ay};
+   const manual=s.manual===true&&!document.hidden;s.manual=false;
+   const input={k:INPUT,room:s.room,serial:s.serial,seed:s.seed,seq:++s.inputSeq,ax,ay,...(manual?{manual:true}: {})};
    await bus.request('raidInput',{input});return true;
   }catch(err){if(generation===stamp&&session===s&&!s.terminal){if(bus.connected||!beginRecovery())fail(err);}return false;}
   finally{if(generation===stamp)flight=false;}
@@ -169,7 +178,7 @@
   const s=session;
   if(!s?.play||!s.isHost||s.terminal||!same(room,s)||!current()||from===s.host||
      !s.lan.members.some(m=>m.uid===from)||d?.k!==INPUT||d.room!==s.room||d.serial!==s.serial||d.seed!==s.seed)return false;
-  return G.PKMSVVRaidPartyQA.peerInput(from,d.seq,d.ax,d.ay);
+  return G.PKMSVVRaidPartyQA.peerInput(from,d.seq,d.ax,d.ay,d.manual===true);
  }
  async function publish(){
   const s=session;if(!s?.isHost||!same(room,s)||!current()||s.terminal||flight)return false;
@@ -194,7 +203,7 @@
      !Number.isSafeInteger(room.matchSerial)||room.matchSerial!==match.serial||!Number.isSafeInteger(match.seed)){
    fail('Invalid frozen Raid room');return;
   }
-  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,lobby:room.raidLobby,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null};
+  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,lobby:room.raidLobby,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null,manual:false};
   if(session.play){
    const s=session;
    if(!ownSelection(s.lan)){fail('Raid player selection changed');return;}
@@ -258,5 +267,5 @@
   return consume(s.host,frame,synced.award);
  }
  function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,play:session?.play||false,inputSeq:session?.inputSeq||0,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,recovering,recoverCount,away:[...(session?.away||[])],error};}
- G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status,setReady,lobby,choices});
+ G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status,setReady,lobby,choices,queueManual});
 })();
