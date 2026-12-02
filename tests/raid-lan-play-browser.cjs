@@ -322,7 +322,7 @@ async function typedRaid(browser,server,out,errors){
    const sample=type=>{
     const hp=e.hp,random=Math.random;Math.random=()=>.99;
     try{
-     G.Projectiles.clear();G.Projectiles.spawn({x:e.x,y:e.y,vx:0,vy:0,r:6,life:1,dmg:20,friendly:true,color:'#fff',mtype:type,mcat:'special',owner:peer,src:G.Moves.instance(type==='ice'?'ice-beam':'water-gun',1)});
+     G.Projectiles.clear();G.Projectiles.spawn({x:e.x,y:e.y,vx:0,vy:0,r:6,life:1,dmg:20,friendly:true,color:'#fff',mtype:type,mcat:'special',owner:peer,hits:new Set(),pkmsvvPowerLaunchFactor:1,src:G.Moves.instance(type==='ice'?'ice-beam':'water-gun',1)});
      G.Combat.resolve(1/60,hero,0);return hp-e.hp;
     }finally{Math.random=random;G.Projectiles.clear();}
    };
