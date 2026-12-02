@@ -7,7 +7,7 @@
   Object.freeze({dex:6,name:'Charizard',range:150,color:'#ffb37b'}),
   Object.freeze({dex:9,name:'Blastoise',range:165,color:'#8fc9ff'})
  ]);
- const PARTY_HP=1.6,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const INPUT_TTL=500,PARTY_HP=1.6,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  function scaledHp(hp,party){return Math.round(hp*(party===true?PARTY_HP:1));}
  function goalFor(pl,boss,index,range){
   const heading=Math.atan2(pl.y-boss.y,pl.x-boss.x),d=dist(pl,boss);
@@ -87,6 +87,66 @@
    session={human,boss};return entries.length===3;
   }catch(err){console.warn('[Raid party] start failed',err);stop();return false;}
  }
+ // Peer actors use the same tested native Player steering/projectile
+ // ownership path as AI, but NEVER run the AI decision function.
+ function peerRoster(members,uid){
+  return Array.isArray(members)&&members.length>=2&&members.length<=4&&
+   new Set(members.map(m=>m?.uid)).size===members.length&&members.some(m=>m?.uid===uid)&&
+   members.every(m=>typeof m?.uid==='string'&&m.uid&&m.bot!==true&&G.DEX_BY?.[m.dex]&&typeof m.shiny==='boolean');
+ }
+ function startPeers(human,boss,members,uid,mirror=false){
+  stop();if(!human||!boss||G.Coop?.active||!peerRoster(members,uid))return false;
+  try{
+   human.uid=uid;
+   for(const m of members.filter(m=>m.uid!==uid)){
+    const mon=G.DEX_BY[m.dex],p=new G.Player(mon,{},m.shiny);
+    p.remote=true;p.lanBot=!mirror;p.pkmsvvRaidPeer=true;p.uid=m.uid;p.tag=String(m.name||mon.name).slice(0,24);
+    p.tagColor='#83d7ff';p.lanBotAxis=[0,0];
+    if(!mirror){
+     const move=G.baseStartOf(m.dex);
+     p.maxMoves=Math.max(1,p.maxMoves);
+     if(!move||!p.addMove(move)||!p.moves.some(x=>x.id===move))throw Error('Native peer move unavailable');
+     const ability=G.Mons?.abilityOf?.(m.dex);
+     if(ability?.id&&typeof p.setAbility==='function')p.setAbility(ability.id);
+     const point=spawnPoint(p,human,entries.length);if(!point)throw Error('No legal Raid peer spawn');
+     p.x=point.x;p.y=point.y;p.invuln=1.5;
+    }
+    entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,axis:[0,0]});
+    G.Sprites?.preload?.([m.dex],8000,m.shiny);
+   }
+   session={human,boss,kind:mirror?'mirror':'peers',members:members.map(m=>({...m}))};return entries.length===members.length-1;
+  }catch(err){console.warn('[Raid peers] start failed',err);stop();return false;}
+ }
+ function peerInput(uid,seq,ax,ay){
+  if(!active()||session.kind!=='peers'||!Number.isSafeInteger(seq)||seq<1||
+     !Number.isFinite(ax)||!Number.isFinite(ay)||Math.hypot(ax,ay)>1.000001)return false;
+  const e=entries.find(x=>x.player.uid===uid);
+  if(!e||seq<=e.seq||e.player.dead)return false;
+  e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];return true;
+ }
+ function fresh(e){return performance.now()-e.inputAt<=INPUT_TTL;}
+ function team(){
+  if(session?.kind!=='peers')return null;
+  return [session.human,...actors()].map(p=>({uid:p.uid,dex:p.dex,shiny:!!p.shiny,x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0}));
+ }
+ function applyTeam(rows){
+  if(session?.kind!=='mirror'||!Array.isArray(rows)||rows.length!==entries.length+1)return false;
+  const all=[session.human,...actors()],updates=[],seen=new Set();
+  for(const a of rows){
+   const p=all.find(p=>p.uid===a?.uid);
+   if(!p||seen.has(p)||p.dex!==a.dex||!!p.shiny!==a.shiny||
+      ![a.x,a.y,a.hp,a.maxHp,a.aim].every(Number.isFinite)||a.hp<0||a.maxHp<1||a.hp>a.maxHp||
+      typeof a.dead!=='boolean'||typeof a.walking!=='boolean')return false;
+   seen.add(p);updates.push([p,a]);
+  }
+  for(const [p,a] of updates){
+   const down=!p.dead&&a.dead;
+   Object.assign(p,{x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim});
+   if(down)p.anim.play('Faint',{hold:true});
+   else if(!p.dead){p.anim.dir=G.Sprites.dirFromAngle(a.aim);p.anim.loop(a.walking?'Walk':'Idle');}
+  }
+  return true;
+ }
  function active(){
   return !!session&&session.human===G.Game?.player&&G.PKMSVVLegendaryRaidCombatQA?.active&&!G.Coop?.active;
  }
@@ -116,6 +176,8 @@
   if(!active()||G.Game.state!=='playing'||session.boss.dead)return;
   for(const e of entries){
    const p=e.player;
+   if(session.kind==='mirror'){p.anim.update(dt);continue;}
+   if(e.peer){p.lanBotAxis=fresh(e)?e.axis:[0,0];p.update(dt);continue;}
    if(p.dead){p.update(dt);continue;}
    e.think-=dt;
    if(e.think<=0){
@@ -127,8 +189,9 @@
  }
  function tick(dt,time){
   if(!active()||G.Game.state!=='playing'||session.boss.dead)return;
-  for(const {player:p} of entries)if(!p.dead)G.Combat.tick(dt,p,time);
+  if(session.kind==='mirror')return;
+  for(const e of entries)if(!e.player.dead&&(!e.peer||fresh(e)))G.Combat.tick(dt,e.player,time);
  }
- function info(){return entries.map(({player:p,spec,evading})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,stop,actors,move,tick,info});
+ function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,team,applyTeam,stop,actors,move,tick,info});
 })();

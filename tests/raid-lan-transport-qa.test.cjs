@@ -106,3 +106,36 @@ test('opt-in real LAN sockets lock 2–4 humans, relay scoped host HP, recover c
   assert.equal((await host.req('create',{mode:'coop'})).ok,true);
  });
 });
+
+test('play pilot relays only scoped input from real guests and validates native team snapshots',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect(),outsider=await connect();
+  const room=(await host.req('create',{...config,raidPlay:true})).result;
+  assert.equal(room.raidPlay,true);
+  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1})).ok,false);
+  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,dex:9})).ok,true);
+  await host.req('open',{open:false});await host.req('hello');
+  const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
+  const input={k:'pkmsvv-raid-input-v1',...scope,seq:1,ax:1,ay:0};
+  assert.equal((await guest.req('raidInput',{input})).ok,false,'no boss frame yet');
+  const frame={k:kind,...scope,host:host.uid,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};
+  const team=locked.members.map(m=>({uid:m.uid,dex:m.dex,shiny:m.shiny,x:0,y:100,hp:100,maxHp:100,dead:false,walking:false,aim:0}));
+  for(const bad of [undefined,[team[0],team[0]],[team[0],{...team[1],dex:25}],[team[0],{...team[1],hp:101}]]){
+   assert.equal((await host.req('raidState',{state:{...frame,team:bad}})).ok,false);
+  }
+  assert.equal((await host.req('raidState',{state:{...frame,team}})).ok,true);
+  assert.equal((await host.req('raidInput',{input})).ok,false);
+  assert.equal((await outsider.req('raidInput',{input})).ok,false);
+  for(const change of [{ax:2},{ax:1,ay:1},{seed:scope.seed+1},{serial:2},{damage:999999},{uid:host.uid},{seq:0}]){
+   assert.equal((await guest.req('raidInput',{input:{...input,...change}})).ok,false);
+  }
+  assert.equal((await guest.req('raidInput',{input})).ok,true);
+  await host.req('hello');
+  assert.ok(host.messages.some(m=>m.t==='data'&&m.from===guest.uid&&JSON.stringify(m.data)===JSON.stringify(input)));
+  assert.equal((await guest.req('raidInput',{input})).ok,false);
+  assert.equal((await guest.req('raidInput',{input:{...input,seq:2,ax:0,ay:0}})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.team,team);
+  assert.equal((await host.req('raidState',{state:{...frame,seq:2,team,terminal:'quit'}})).ok,true);
+  assert.equal((await guest.req('raidInput',{input:{...input,seq:3}})).ok,false);
+ });
+});

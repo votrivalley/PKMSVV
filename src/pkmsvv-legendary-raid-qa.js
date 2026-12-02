@@ -122,7 +122,7 @@
     const fmt=new Intl.NumberFormat(G.I18n?.lang==='en'?'en':'vi',{maximumFractionDigits:1});
     for(const [i,actor] of result.skillStats.entries()){
      const group=document.createElement('div');group.dataset.raidSkillActor=String(i);
-     const header=document.createElement('strong');header.textContent=actor.name+' · '+(actor.ally?'AI':tr('Bạn','You'))+' · '+fmt.format(actor.total);group.append(header);
+     const header=document.createElement('strong');header.textContent=actor.name+' · '+(actor.peer?tr('Đồng đội','Teammate'):actor.ally?'AI':tr('Bạn','You'))+' · '+fmt.format(actor.total);group.append(header);
      if(!actor.moves.length){const empty=document.createElement('small');empty.textContent=tr('Chưa gây sát thương bằng kỹ năng','No recorded skill damage');group.append(empty);}
      for(const move of actor.moves){
       const row=document.createElement('div');row.className='pkmsvv-raid-skill-row';row.dataset.raidSkillMove=move.id;

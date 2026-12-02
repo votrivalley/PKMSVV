@@ -44,7 +44,7 @@
  }
  // Per-Raid ledger, keyed by actor identity instead of species.
  function createDamageBook(actors){
-  const rows=new Map(actors.map((actor,index)=>[actor,{dex:actor.dex,name:String(actor.mon?.name||actor.dex),ally:index!==0,moves:new Map()}]));
+  const rows=new Map(actors.map((actor,index)=>[actor,{dex:actor.dex,name:String(actor.mon?.name||actor.dex),ally:index!==0,peer:actor.pkmsvvRaidPeer===true,uid:actor.pkmsvvRaidPeer?actor.uid:null,moves:new Map()}]));
   function record(actor,move,before,after){
    const row=rows.get(actor),id=move?.id;
    if(!row||typeof id!=='string'||!id||id.length>96||!Number.isFinite(before)||!Number.isFinite(after)||before<=0)return false;
@@ -57,7 +57,7 @@
   function snapshot(){
    return Array.from(rows.values(),row=>{
     const moves=Array.from(row.moves.values(),m=>({...m})).sort((a,b)=>b.damage-a.damage||a.id.localeCompare(b.id));
-    return {dex:row.dex,name:row.name,ally:row.ally,total:moves.reduce((sum,m)=>sum+m.damage,0),moves};
+    return {dex:row.dex,name:row.name,ally:row.ally,...(row.peer?{peer:true,uid:row.uid}: {}),total:moves.reduce((sum,m)=>sum+m.damage,0),moves};
    });
   }
   return {record,snapshot};
@@ -97,7 +97,7 @@
   const e=s?.boss;
   if(!valid(s)||s.mirror||!e||e.remote||(!terminal&&(e.dead||e.hp<=0||s.elapsed>=LIMIT)))return null;
   return {dex:s.dex,variant:s.variant,bossId:e.id,hp:Math.max(0,e.hp),maxHp:e.maxHp,
-   phase:s.phase,x:e.x,y:e.y,lock:s.lock,elapsed:Math.min(LIMIT,s.elapsed),terminal};
+   phase:s.phase,x:e.x,y:e.y,lock:s.lock,elapsed:Math.min(LIMIT,s.elapsed),terminal,...(s.lan?{team:G.PKMSVVRaidPartyQA.team()}: {})};
  }
  function lanSnapshot(){return run?nativeSnapshot(run):lastLanSnapshot&&{...lastLanSnapshot};}
  // Guest view uses a genuine remote Enemy actor, not another autonomous
@@ -107,6 +107,7 @@
   if(!valid(s)||!s.mirror||!e?.remote||s.ending||!frame||frame.dex!==s.dex||frame.variant!==s.variant||
      frame.bossId!==e.id||frame.maxHp!==e.maxHp||frame.seq<=s.mirrorSeq||frame.phase<s.phase||
      frame.hp>e.hp||frame.elapsed<s.elapsed)return false;
+  if(s.lan&&!G.PKMSVVRaidPartyQA.applyTeam(frame.team))return false;
   s.mirrorSeq=frame.seq;s.phase=frame.phase;s.lock=frame.lock;s.elapsed=frame.elapsed;
   e.hp=frame.hp;e.x=frame.x;e.y=frame.y;
   Object.assign(e.net,{x:frame.x,y:frame.y,vx:0,vy:0,age:0});
@@ -114,7 +115,7 @@
   if(frame.terminal)finish(s,frame.terminal);
   return true;
  }
- function startLanView(frame){
+ function startLanView(frame,lan=null){
   if(!frame||frame.terminal||!start(frame.dex,frame.variant,false,false))return false;
   const s=run;
   try{
@@ -126,6 +127,13 @@
    s.boss=e;e.pkmsvvRaidPractice=true;e.pkmsvvRaidMirror=true;e.atkType=s.stats.type;
    for(const key of ['hurt','die','applyBurn','applyPoison','applySlow','applyStun','applySleep'])e[key]=()=>{};
    s.player.moves=[];s.player.slots=[];G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
+   if(lan){
+    s.lan=lan;
+    if(!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,true))throw Error('Native guest roster failed');
+    // Guest renders Host coordinates and HP, never runs local movement or damage.
+    s.player.update=function(dt){this.anim.update(dt);};
+    document.getElementById('pkmsvv-raid-practice-hud')?.remove();makeHUD(s);
+   }
    if(!applyLanView(frame))throw Error('Initial Raid view rejected');
    return true;
   }catch(err){console.warn('[Raid LAN view]',err);cleanup(s);G.Game.toUI();G.Flow.goMenu();return false;}
@@ -185,6 +193,7 @@
  }
  function interceptEnd(dead){
   if(!run)return false;
+  if(run.mirror&&run.lan&&dead)return true; // Host decides team result.
   if(!run.ending)finish(run,dead?'lost':'quit');
   return true;
  }
@@ -206,7 +215,7 @@
  function makeHUD(s){
   const bar=document.createElement('div');bar.id='pkmsvv-raid-practice-hud';bar.setAttribute('translate','no');
   bar.innerHTML='<strong></strong><progress max="1" value="1"></progress><small></small>';
-  if(s.party){
+  if(s.party||s.lan){
    const team=document.createElement('div');team.dataset.raidAllyHud='1';
    for(const _ of G.PKMSVVRaidPartyQA.info()){
     const row=document.createElement('div');row.innerHTML='<span></span><progress max="1" value="1"></progress>';team.append(row);
@@ -298,11 +307,12 @@
    const old=e[key];if(typeof old==='function')e[key]=function(t,...args){return old.call(this,Math.min(cap,t),...args);};
   }
  }
- function start(dex,variant,reward=false,party=false){
+ function start(dex,variant,reward=false,party=false,lan=null){
+  if(lan&&(reward!==false||party!==false||!G.PKMSVVRaidSocketQA||!Array.isArray(lan.members)||lan.members.length<2||lan.members.length>4))return false;
   if(!canStart(dex,variant,reward,party))return false;
   let draw=null;
   if(reward===true)try{draw=secureDraw();}catch(_){return false;}
-  const s={dex,variant,reward,party,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
+  const s={dex,variant,reward,party,lan,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
   run=s;last=null;lastLanSnapshot=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;
@@ -311,13 +321,14 @@
    if(G.Tiles?.arenaBiome)G.World.setBiome?.(G.Tiles.arenaBiome(s.stats.type),true);
    s.player.x=0;s.player.y=100;s.player.invuln=Math.max(3,s.player.invuln||0);
    clearCombat();
-   const hp=G.PKMSVVRaidPartyQA?.scaledHp(s.stats.hp,s.party)||s.stats.hp;
+   const hp=lan?Math.round(s.stats.hp*(1+.2*(lan.members.length-1))):(G.PKMSVVRaidPartyQA?.scaledHp(s.stats.hp,s.party)||s.stats.hp);
    const e=new G.Enemy({dex,name:s.stats.name,hp,spd:s.stats.spd,dmg:s.stats.dmg,xp:0,behavior:s.stats.behavior,shotDmg:s.stats.dmg},s.player.x+195,s.player.y-100,{hp:1,spd:1,dmg:1},true);
    if(e.dex!==dex||e.remote)throw Error('Wrong native Raid actor');
    s.boss=e;installActor(s,e);G.EnemyMgr.add(e);
    if(G.EnemyMgr.get(e.id)!==e)throw Error('Native Raid actor not registered');
    G.Sprites?.preload?.([dex],8000,variant==='shiny');
    if(s.party&&!G.PKMSVVRaidPartyQA.start(s.player,e))throw Error('Native Raid party failed to spawn');
+   if(lan&&!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,false))throw Error('Native Raid peer party failed to spawn');
    s.damageBook=createDamageBook([s.player,...(G.PKMSVVRaidPartyQA?.actors()||[])]);
    makeHUD(s);paint(s);return true;
   }catch(err){

@@ -29,9 +29,36 @@ function raidConfig(raw){
 function raidScope(r){return r.raidMatch&&{serial:r.matchSerial,seed:r.raidMatch.seed,roster:[...r.raidMatch.roster]};}
 function beginRaid(r){
  if(r.mode!=='raid'||!r.open||r.members.size<2||r.members.size>4||[...r.members.values()].some(m=>m.bot||m.raidProtocol!==1))return false;
- r.raidMatch={seed:randomBytes(4).readUInt32BE(0),roster:new Set(r.members.keys()),state:null};return true;
+ r.raidMatch={seed:randomBytes(4).readUInt32BE(0),roster:new Set(r.members.keys()),state:null,inputs:new Map()};return true;
 }
-function raidFrame(r,from,d){
+// Only scoped, normalized movement intent. No client positions, damage,
+ // move IDs, rewards, actor IDs or elapsed time are accepted.
+ function raidInput(r,from,d){
+  const match=r.raidMatch;
+  if(r.mode!=='raid'||r.raidPlay!==true||r.open||!match?.state||match.state.terminal||
+     from===r.host||!match.roster.has(from)||!d||typeof d!=='object'||Array.isArray(d)||
+     Object.keys(d).length!==7||d.k!=='pkmsvv-raid-input-v1'||d.room!==r.id||
+     d.serial!==r.matchSerial||d.seed!==match.seed||
+     !Number.isSafeInteger(d.seq)||d.seq<1||d.seq>1e7||d.seq<=(match.inputs.get(from)||0)||
+     !Number.isFinite(d.ax)||!Number.isFinite(d.ay)||Math.hypot(d.ax,d.ay)>1.000001)return null;
+  match.inputs.set(from,d.seq);
+  return {k:d.k,room:r.id,serial:r.matchSerial,seed:match.seed,seq:d.seq,ax:d.ax,ay:d.ay};
+ }
+ function raidTeam(r,raw){
+  if(!Array.isArray(raw)||raw.length!==r.raidMatch.roster.size)return null;
+  const seen=new Set(),out=[];
+  for(const a of raw){
+   const m=a&&r.members.get(a.uid);
+   if(!m||!r.raidMatch.roster.has(a.uid)||seen.has(a.uid)||a.dex!==m.dex||a.shiny!==m.shiny||
+      !Number.isFinite(a.x)||Math.abs(a.x)>2000||!Number.isFinite(a.y)||Math.abs(a.y)>2000||
+      !Number.isFinite(a.maxHp)||a.maxHp<1||a.maxHp>1e6||!Number.isFinite(a.hp)||a.hp<0||a.hp>a.maxHp||
+      typeof a.dead!=='boolean'||a.dead!==(a.hp===0)||typeof a.walking!=='boolean'||
+      !Number.isFinite(a.aim)||Math.abs(a.aim)>10)return null;
+   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim});
+  }
+  return out;
+ }
+ function raidFrame(r,from,d){
  const match=r.raidMatch,prev=match?.state;
  if(r.mode!=='raid'||r.open||!match||from!==r.host||!match.roster.has(from)||prev?.terminal||
     !d||typeof d!=='object'||Array.isArray(d)||d.k!==RAID_STATE||d.room!==r.id||d.host!==r.host||
@@ -50,9 +77,11 @@ function raidFrame(r,from,d){
     d.hp>prev.hp||d.elapsed<prev.elapsed))return null;
  // Rebuild an allowlisted packet; never relay a guest-provided roll, receipt,
  // grant intent, save, arbitrary event list, or extra host packet properties.
+ const team=r.raidPlay===true?raidTeam(r,d.team):null;
+ if(r.raidPlay===true&&!team)return null;
  return Object.freeze({k:RAID_STATE,room:r.id,host:r.host,serial:r.matchSerial,seed:match.seed,
   dex:r.raid.dex,variant:r.raid.variant,seq:d.seq,bossId:d.bossId,hp:d.hp,maxHp:d.maxHp,
-  phase:d.phase,x:d.x,y:d.y,lock:d.lock,elapsed:d.elapsed,terminal:d.terminal});
+  phase:d.phase,x:d.x,y:d.y,lock:d.lock,elapsed:d.elapsed,terminal:d.terminal,...(team?{team}: {})});
 }
 function readPower(v){
  if(!v||typeof v!=='object'||Array.isArray(v))return null;
@@ -87,7 +116,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
  const send=(ws,obj)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
  const broadcast=(room,obj)=>{for(const uid of room.members.keys()){const c=connections.get(uid);if(c)send(c.ws,obj);}};
  const snapshot=room=>({id:room.id,mode:room.mode,host:room.host,open:room.open,matchSerial:room.matchSerial||0,finishedSerial:room.finishedSerial||0,
-  visibility:room.visibility,members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,raidMatch:raidScope(room)||null}: {})});
+  visibility:room.visibility,members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,raidPlay:room.raidPlay===true,raidMatch:raidScope(room)||null}: {})});
  function disconnect(c,closing=true){
   if(closing)connections.delete(c.uid);
   const r=rooms.get(c.room);
@@ -197,7 +226,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
     const id=randomBytes(12).toString('base64url');
     const r={id,host:c.uid,mode,visibility:m.visibility==='public'?'public':'private',open:true,matchSerial:0,finishedSerial:0,members:new Map()};
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
-    if(isRaid){r.visibility='private';r.raid=raid;r.raidMatch=null;c.member.raidProtocol=1;}
+    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidMatch=null;c.member.raidProtocol=1;}
     r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
     rooms.set(id,r);c.room=id;reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
@@ -205,7 +234,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
     if(c.room){reply(null,'Đã ở trong phòng khác.');return;}
     const id=String(m.id||''),r=rooms.get(id);
     if(!r||!r.open){reply(null,'Không tìm thấy phòng đang chờ.');return;}
-    if(r.mode==='raid'&&(raidPilot!==true||m.raidProtocol!==1)){reply(null,'Không hỗ trợ giao thức Raid QA.');return;}
+    if(r.mode==='raid'&&(raidPilot!==true||m.raidProtocol!==1||r.raidPlay&&m.raidPlay!==true)){reply(null,'Không hỗ trợ giao thức Raid QA.');return;}
     const max=r.mode==='royale'?10:(r.mode==='arena'||r.mode==='champion')?2:4;
     if(r.members.size>=max){reply(null,'Phòng đã đủ người.');return;}
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
@@ -216,6 +245,11 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
    const r=room();
    if(m.action==='leave'){if(r)disconnect(c,false);reply(true);return;}
    if(!r){reply(null,'Chưa tham gia phòng.');return;}
+   if(m.action==='raidInput'){
+    const input=raidInput(r,c.uid,m.input),peer=connections.get(r.host);
+    if(!input||!peer){reply(null,'Raid input không hợp lệ.');return;}
+    send(peer.ws,{t:'data',from:c.uid,data:input});reply(true);return;
+   }
    if(m.action==='raidState'||m.action==='raidSync'){
     const match=r.raidMatch;
     if(r.mode!=='raid'||raidPilot!==true||r.open||!match||!match.roster.has(c.uid)){reply(null,'Không có trận Raid QA đang chạy.');return;}

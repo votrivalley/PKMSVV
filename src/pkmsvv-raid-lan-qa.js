@@ -1,14 +1,14 @@
 /* POSTGAME-07b. QA-only native Host / read-only guest Raid view over
- * real local WebSockets. Intentionally no native guest hits, remote player
- * simulation, hazards, persistence, or live reconnect yet. No lobby UI. */
+ * real local WebSockets. Optional play pilot: Host-owned native peers driven
+ * by normalized guest input. No hazard visuals, rewards or reconnect yet. */
 (function(){
  'use strict';
  const bus=G.PKMSVVRaidSocketQA,combat=G.PKMSVVLegendaryRaidCombatQA;
  if(!bus||!combat)return;
- const KIND='pkmsvv-raid-state-v1';
+ const KIND='pkmsvv-raid-state-v1',INPUT='pkmsvv-raid-input-v1';
  let room=null,session=null,timer=null,flight=false,error=null,ready=false,generation=0;
  const current=()=>room?.mode==='raid'&&room.open===false&&room.raidMatch;
- function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant;}
+ function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant&&(r.raidPlay===true)===s.play;}
  function gate(dex,variant){return combat.canStart(dex,variant,false,false);}
  async function verify(dex,variant){await G.PKMSVVLegendaryRaidQA.verify(dex);if(!gate(dex,variant))throw Error('Raid asset or postgame gate rejected');}
  function ownMember(){const save=G.DB.save;return {raidProtocol:1,dex:save.partner,shiny:!!save.partnerShiny&&!!G.DB.ownsShiny?.(save.partner)};}
@@ -36,9 +36,31 @@
  }
  function consume(from,d){
   const s=session;if(!s||s.isHost||from!==s.host||!same(room,s)||!current()||!validate(d,s))return false;
-  const ok=s.seq===0?(!d.terminal&&combat.startLanView(d)):combat.applyLanView(d);
+  const ok=s.seq===0?(!d.terminal&&combat.startLanView(d,s.play?s.lan:null)):combat.applyLanView(d);
   if(!ok){fail('Native Raid guest view refused host state');return false;}
-  s.seq=d.seq;s.frame={...d};s.terminal=d.terminal;return true;
+  s.seq=d.seq;s.frame={...d};s.terminal=d.terminal;
+  if(s.play&&!s.terminal&&timer===null){timer=setInterval(()=>void sendInput(),80);void sendInput();}
+  if(s.terminal&&timer!==null){clearInterval(timer);timer=null;}
+  return true;
+ }
+ async function sendInput(){
+  const s=session;
+  if(!s?.play||s.isHost||s.terminal||!same(room,s)||!current()||flight||!combat.active)return false;
+  let [ax,ay]=G.Input.axis();
+  if(!Number.isFinite(ax)||!Number.isFinite(ay)||document.hidden){ax=0;ay=0;}
+  const n=Math.max(1,Math.hypot(ax,ay));ax/=n;ay/=n;
+  const stamp=generation;flight=true;
+  try{
+   const input={k:INPUT,room:s.room,serial:s.serial,seed:s.seed,seq:++s.inputSeq,ax,ay};
+   await bus.request('raidInput',{input});return true;
+  }catch(err){if(generation===stamp&&session===s&&!s.terminal)fail(err);return false;}
+  finally{if(generation===stamp)flight=false;}
+ }
+ function consumeInput(from,d){
+  const s=session;
+  if(!s?.play||!s.isHost||s.terminal||!same(room,s)||!current()||from===s.host||
+     !s.lan.members.some(m=>m.uid===from)||d?.k!==INPUT||d.room!==s.room||d.serial!==s.serial||d.seed!==s.seed)return false;
+  return G.PKMSVVRaidPartyQA.peerInput(from,d.seq,d.ax,d.ay);
  }
  async function publish(){
   const s=session;if(!s?.isHost||!same(room,s)||!current()||s.terminal||flight)return false;
@@ -62,9 +84,9 @@
      !Number.isSafeInteger(room.matchSerial)||room.matchSerial!==match.serial||!Number.isSafeInteger(match.seed)){
    fail('Invalid frozen Raid room');return;
   }
-  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,seq:0,frame:null,terminal:null};
+  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null};
   if(session.isHost){
-   if(!combat.start(session.dex,session.variant,false,false)){fail('Native Raid host did not start');return;}
+   if(!combat.start(session.dex,session.variant,false,false,session.play?session.lan:null)){fail('Native Raid host did not start');return;}
    timer=setInterval(()=>void publish(),150);void publish();
   }
  }
@@ -74,20 +96,21 @@
    if(session&&(!same(m.room,session)||m.room.open)){fail('Raid room scope changed');return;}
    room=m.room;locked();
   }else if(m.t==='data'&&m.data?.k===KIND)consume(m.from,m.data);
+  else if(m.t==='data'&&m.data?.k===INPUT)consumeInput(m.from,m.data);
   else if((m.t==='room-closed'&&room&&m.id===room.id)||m.t==='disconnected'){
    if(room||session){error='Raid link closed';stop();}
   }
  });
- async function create(dex,variant){
+ async function create(dex,variant,play=false){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;await verify(dex,variant);await bus.connect();
-  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},...ownMember()});
+  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,...ownMember()});
   ready=true;return room.id;
  }
  async function join(id){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;await bus.connect();
-  room=await bus.request('join',{id,...ownMember()});
+  room=await bus.request('join',{id,raidPlay:true,...ownMember()});
   try{
    if(room.mode!=='raid'||!room.open)throw Error('Not an open Raid room');
    await verify(room.raid.dex,room.raid.variant);ready=true;locked();return true;
@@ -104,6 +127,6 @@
   if(frame.seq===s.seq)return true;
   return consume(s.host,frame);
  }
- function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,error};}
+ function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,play:session?.play||false,inputSeq:session?.inputSeq||0,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,error};}
  G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status});
 })();
