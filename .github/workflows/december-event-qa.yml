@@ -15,6 +15,10 @@ on:
       - 'tests/raid-lan-transport-qa.test.cjs'
       - 'tests/raid-lan-native-browser.cjs'
       - 'tests/raid-lan-play-browser.cjs'
+      - 'tests/raid-lan-upgrades-browser.cjs'
+      - 'src/pkmsvv-box-stage2.js'
+      - 'src/pkmsvv-box-stage4.js'
+      - 'src/pkmsvv-box-hub.js'
       - 'tests/raid-lan-transform-browser.cjs'
       - 'tests/raid-lan-lobby-browser.cjs'
       - 'tests/raid-lan-rescue-browser.cjs'
@@ -154,6 +158,8 @@ jobs:
       - name: Native Raid guest keyboard input, Host-owned peer auto-skill and incoming damage
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 140s node tests/raid-lan-play-browser.cjs
+      - name: Native Raid same-species profiles retain own bounded upgrades and Nature
+        run: timeout 100s node tests/raid-lan-upgrades-browser.cjs
       - name: Native Mega transforms in independent LAN profiles
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 160s node tests/raid-lan-transform-browser.cjs

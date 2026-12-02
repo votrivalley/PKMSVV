@@ -1183,7 +1183,7 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
    patch('js/game.js','    if(!regionalRaid)pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
     '    if(!regionalRaid)pl.setAbility(raidPick?.raidKit?.ability??G.Mons.abilityOf(mon.dex).id);');
    patch('js/game.js','    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));',
-    '    if(raidPick)pl.bind={};\\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):(raidPick?.raidKit?.move||G.startMoveOf(mon.dex)));'.replace('\\n','\n'));
+    '    if(raidPick)pl.bind={};\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):(raidPick?.raidKit?.move||G.startMoveOf(mon.dex)));');
   }else{
    patch('js/game.js','    const perks = G.GlobalPower.combine(G.Upgrades.perks(G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));',
     '    const perks = raidPick?G.PKMSVVRaidPartyQA.nativePerks(raidPick):G.GlobalPower.combine(G.Upgrades.perks(G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
