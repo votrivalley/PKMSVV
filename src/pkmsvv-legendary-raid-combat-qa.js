@@ -92,12 +92,67 @@
  }
  // Read-only, detached live ledger for native QA; never grants rewards.
  function liveSkillStats(){return valid(run)&&run.damageBook?run.damageBook.snapshot():[];}
+ // Pure visual snapshot of native Host hazards/projectiles. No damage,
+ // reward, owner object, arbitrary VFX config or executable event travels.
+ const visualAnims=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
+ const bounded=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+ const colorOf=c=>typeof c==='string'&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c)?c:'#bfa3ff';
+ const typeOf=(t,fallback='normal')=>typeof t==='string'&&/^[a-z-]{1,24}$/.test(t)?t:fallback;
+ function captureVisuals(s){
+  const e=s.boss;
+  if(!s.hazardIds){s.hazardIds=new WeakMap();s.nextHazardId=0;}
+  const hazards=[];
+  for(const h of G.Hazards.all){
+   if(hazards.length>=32)break;
+   if(!['zone','beam'].includes(h.kind)||!bounded(h.x,-3000,3000)||!bounded(h.y,-3000,3000)||!bounded(h.delay,.01,10)||!bounded(h.t,0,h.delay+2)||
+      (h.kind==='zone'?!bounded(h.r,1,500):!bounded(h.angle,-10,10)||!bounded(h.len,1,1200)||!bounded(h.w,1,300)))continue;
+   if(!s.hazardIds.has(h))s.hazardIds.set(h,++s.nextHazardId);
+   hazards.push({id:s.hazardIds.get(h),kind:h.kind,x:h.x,y:h.y,t:h.t,delay:h.delay,hit:!!h.hit,
+    color:colorOf(h.color),type:typeOf(h.type,s.stats.type),vis:h.vis==='pillar'?'pillar':null,
+    ...(h.kind==='zone'?{r:h.r}:{angle:h.angle,len:h.len,w:h.w})});
+  }
+  const projectiles=[];
+  for(const p of G.Projectiles.all()){
+   if(projectiles.length>=128)break;
+   if(!Number.isSafeInteger(p.id)||p.id<1||p.id>1e9||!bounded(p.x,-3000,3000)||!bounded(p.y,-3000,3000)||
+      !bounded(p.vx,-10000,10000)||!bounded(p.vy,-10000,10000)||!bounded(p.r,1,128)||
+      !bounded(p.t,0,480)||(!p.orb&&(!bounded(p.life,.001,120)||p.t>p.life)))continue;
+   const move=typeof p.src?.id==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(p.src.id)?p.src.id:null;
+   projectiles.push({id:p.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,r:p.r,t:p.t,life:p.orb?0:p.life,orb:!!p.orb,
+    oa:bounded(p.oa,-10000,10000)?p.oa:0,friendly:!!p.friendly,color:colorOf(p.color),
+    type:typeOf(p.mtype||p.src?.type,p.friendly?'normal':s.stats.type),move});
+  }
+  return {anim:visualAnims.includes(e.anim.cur)?e.anim.cur:'Idle',dir:bounded(e.anim.dir,0,7)?Math.floor(e.anim.dir):0,hazards,projectiles};
+ }
+ function applyVisuals(s,v){
+  if(!v||!Array.isArray(v.hazards)||v.hazards.length>32||!Array.isArray(v.projectiles)||v.projectiles.length>128)return;
+  const e=s.boss,anim=G.Coop.ANIMS.indexOf(v.anim);
+  if(anim>=0)e.net.anim=anim;
+  if(Number.isInteger(v.dir)&&v.dir>=0&&v.dir<=7)e.net.dir=v.dir;
+  if(!s.visualHits)s.visualHits=new Set();
+  G.Hazards.clear();
+  for(const h of v.hazards){
+   // The LAN relay has already rebuilt the allowlisted descriptor.
+   // No native hazard update runs in the mirror. Impacts invoke FX only.
+   const visual={...h,dmg:0,pct:0,pure:false,pkmsvvRaidVisual:true};
+   if(h.hit){
+    if(!s.visualHits.has(h.id)&&s.visualHits.size<4096){
+     s.visualHits.add(h.id);G.Hazards.raidVisualImpact?.(visual);
+    }
+   }else G.Hazards.add(visual,true);
+  }
+  G.Projectiles.clear();
+  for(const p of v.projectiles){
+   const move=p.move&&G.Moves.BY_ID[p.move],vis=move?G.VFX.forMove(move):G.VFX.forType(p.type);
+   G.Projectiles.spawn({...p,life:p.orb?Infinity:p.life,dmg:0,ghost:true,vis,pkmsvvRaidVisual:true});
+  }
+ }
  // Read-only host state of the actual native actor; never settlement proof.
  function nativeSnapshot(s,terminal=null){
   const e=s?.boss;
   if(!valid(s)||s.mirror||!e||e.remote||(!terminal&&(e.dead||e.hp<=0||s.elapsed>=LIMIT)))return null;
   return {dex:s.dex,variant:s.variant,bossId:e.id,hp:Math.max(0,e.hp),maxHp:e.maxHp,
-   phase:s.phase,x:e.x,y:e.y,lock:s.lock,elapsed:Math.min(LIMIT,s.elapsed),terminal,...(s.lan?{team:G.PKMSVVRaidPartyQA.team()}: {})};
+   phase:s.phase,x:e.x,y:e.y,lock:s.lock,elapsed:Math.min(LIMIT,s.elapsed),terminal,...(s.lan?{team:G.PKMSVVRaidPartyQA.team()}: {}),...(G.PKMSVVRaidSocketQA?{visuals:terminal?{anim:'Idle',dir:0,hazards:[],projectiles:[]}:captureVisuals(s)}: {})};
  }
  function lanSnapshot(){return run?nativeSnapshot(run):lastLanSnapshot&&{...lastLanSnapshot};}
  // Guest view uses a genuine remote Enemy actor, not another autonomous
@@ -111,6 +166,7 @@
   s.mirrorSeq=frame.seq;s.phase=frame.phase;s.lock=frame.lock;s.elapsed=frame.elapsed;
   e.hp=frame.hp;e.x=frame.x;e.y=frame.y;
   Object.assign(e.net,{x:frame.x,y:frame.y,vx:0,vy:0,age:0});
+  applyVisuals(s,frame.visuals);
   paint(s);
   if(frame.terminal)finish(s,frame.terminal);
   return true;
@@ -367,6 +423,8 @@
  wrap(G.PKMSVVEvo,'tick',function(old,args){return run?undefined:old.apply(this,args);});
  wrap(G.World,'setBiome',function(old,args){return run?.boss?undefined:old.apply(this,args);});
  for(const key of ['tick','resolve'])wrap(G.Combat,key,function(old,args){return run?.mirror?undefined:old.apply(this,args);});
+ // Replicas are drawn by the original renderer, but NEVER advance or collide.
+ for(const obj of [G.Hazards,G.Projectiles])wrap(obj,'update',function(old,args){return run?.mirror?undefined:old.apply(this,args);});
  wrap(G.EnemyMgr,'update',function(old,args){
   const out=old.apply(this,args),s=run,dt=Number(args[0]);
   if(!valid(s)||s.ending||!s.boss||G.Game.state!=='playing'||s.mirror)return out;

@@ -203,6 +203,9 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
   once('js/systems/combat.js',hit,
    "const raidProjectileBefore=e.pkmsvvRaidPractice&&!p.ghost?e.hp:null;\n        "+hit+"\n        if(raidProjectileBefore!==null)G.PKMSVVLegendaryRaidCombatQA?.recordSkillHit(p.owner??pl,e,p.src,raidProjectileBefore);");
  }
+ if(process.env.PKMSVV_RAID_LAN_QA==='1')
+  once('js/systems/hazards.js','return { add, clear, update, draw, inside, get all() { return list; }',
+   'return { add, clear, update, draw, inside, raidVisualImpact(h){if(h?.pkmsvvRaidVisual===true)detonate(h);}, get all() { return list; }');
  console.log('PKMSVV_RAID_PARTY_NATIVE_HOOKS_INSTALLED');
 }
 console.log('PKMSVV LAN: local signalling and frame relay installed.');

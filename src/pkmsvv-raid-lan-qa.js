@@ -1,6 +1,6 @@
 /* POSTGAME-07b. QA-only native Host / read-only guest Raid view over
  * real local WebSockets. Optional play pilot: Host-owned native peers driven
- * by normalized guest input. No hazard visuals, rewards or reconnect yet. */
+ * by normalized guest input, with native visual snapshots. No reward or reconnect yet. */
 (function(){
  'use strict';
  const bus=G.PKMSVVRaidSocketQA,combat=G.PKMSVVLegendaryRaidCombatQA;

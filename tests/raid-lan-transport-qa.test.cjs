@@ -139,3 +139,27 @@ test('play pilot relays only scoped input from real guests and validates native 
   assert.equal((await guest.req('raidInput',{input:{...input,seq:3}})).ok,false);
  });
 });
+
+test('raid visuals relay bounded native-only geometry; strips hit power and rejects malformed frames',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect();
+  const room=(await host.req('create',config)).result;
+  await guest.req('join',{id:room.id,raidProtocol:1});
+  await host.req('open',{open:false});await host.req('hello');
+  const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={serial:locked.matchSerial,seed:locked.raidMatch.seed};
+  const frame={k:kind,room:room.id,host:host.uid,...scope,dex:150,variant:'normal',seq:1,bossId:1,hp:4800,maxHp:4800,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};
+  const hazard={id:1,kind:'zone',x:100,y:50,t:.2,delay:1.4,hit:false,color:'#bfa3ff',type:'psychic',vis:null,r:50};
+  const shot={id:2,x:80,y:50,vx:200,vy:0,r:6,t:.1,life:1,orb:false,oa:0,friendly:true,color:'#fff',type:'water',move:'water-gun'};
+  const visuals={anim:'Charge',dir:3,hazards:[hazard],projectiles:[shot]};
+  for(const bad of [{...visuals,dir:8},{...visuals,hazards:[{...hazard,t:2,hit:false}]},{...visuals,hazards:[hazard,hazard]},{...visuals,hazards:[{...hazard,r:99999}]},{...visuals,projectiles:[{...shot,life:0}]},{...visuals,projectiles:Array(129).fill(shot)}]){
+   assert.equal((await host.req('raidState',{state:{...frame,visuals:bad}})).ok,false);
+  }
+  assert.equal((await guest.req('raidState',{state:{...frame,visuals}})).ok,false);
+  assert.equal((await host.req('raidState',{state:{...frame,visuals:{...visuals,hazards:[{...hazard,dmg:99999,pct:1}],projectiles:[{...shot,dmg:99999,owner:{secret:'ignored'}}]}}})).ok,true);
+  const got=(await guest.req('raidSync',scope)).result;
+  assert.deepEqual(got.visuals,visuals);
+  const cleared={...frame,seq:2,elapsed:1.5,visuals:{...visuals,hazards:[],projectiles:[]}};
+  assert.equal((await host.req('raidState',{state:cleared})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.visuals,cleared.visuals);
+ });
+});

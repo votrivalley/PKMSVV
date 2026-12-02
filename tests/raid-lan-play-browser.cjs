@@ -51,14 +51,38 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    const s=G.PKMSVVRaidLanQA.status(),p=G.Game.player,a=s.frame?.team?.find(x=>x.uid===uid);
    return a&&p.uid===uid&&Math.hypot(p.x-a.x,p.y-a.y)<1&&p.hp===a.hp;
   },initial.uid,{timeout:10000});
+  // A native Host hazard remains visible for a real warning interval.
+  // Pause only this disposable fixture's native hazard countdown while
+  // checking exact geometry and non-colliding guest replicas.
+  const warning=await host.evaluate(()=>{
+   const p=G.PKMSVVRaidPartyQA.actors()[0];p.invuln=0;G.Hazards.clear();
+   const prior=G.Hazards.update;window.__raidHazardTick=prior;G.Hazards.update=()=>{};
+   const h=G.Hazards.add({kind:'zone',x:p.x,y:p.y,r:36,delay:1.4,dmg:20,type:'dragon',color:'#bfa3ff'});
+   window.__raidWarning=h;
+   const shot=G.Projectiles.spawn({x:p.x,y:p.y,vx:0,vy:0,r:6,life:30,friendly:true,color:'#fff',mtype:'water',dmg:0});
+   window.__raidWarningShot=shot;
+   return {x:h.x,y:h.y,r:h.r,delay:h.delay,shotId:shot.id};
+  });
+  await guest.waitForFunction(q=>G.Hazards.all.some(h=>h.pkmsvvRaidVisual&&h.kind==='zone'&&h.x===q.x&&h.y===q.y&&h.r===q.r&&h.delay===q.delay&&!h.hit)&&G.Projectiles.all().some(p=>p.pkmsvvRaidVisual&&p.id===q.shotId&&p.dmg===0),warning,{timeout:10000});
+  const visual=await guest.evaluate(q=>{
+   const p=G.Game.player,h=G.Hazards.all.find(h=>h.pkmsvvRaidVisual&&h.x===q.x&&h.y===q.y),shot=G.Projectiles.all().find(p=>p.id===q.shotId);
+   const before=p.hp,ht=h.t,st=shot.t;
+   G.Hazards.update(5);G.Projectiles.update(5,p,G.EnemyMgr.all());G.Combat.resolve(5,p,0);
+   return {hp:before,after:p.hp,hazardFrozen:h.t===ht,shotFrozen:shot.t===st};
+  },warning);
+  assert.equal(visual.after,visual.hp);assert.equal(visual.hazardFrozen,true);assert.equal(visual.shotFrozen,true);
   const impact=await host.evaluate(()=>{
-   const p=G.PKMSVVRaidPartyQA.actors()[0];p.invuln=0;
-   const before=p.hp;G.Hazards.clear();
-   G.Hazards.add({kind:'zone',x:p.x,y:p.y,r:12,delay:.1,dmg:20,type:'dragon',color:'#bfa3ff'});
-   G.Hazards.update(.11);return {before,hp:p.hp};
+   const p=G.PKMSVVRaidPartyQA.actors()[0],h=window.__raidWarning;
+   const before=p.hp;p.invuln=0;
+   // Hit is resolved by the actual Host native hazard function.
+   h.x=p.x;h.y=p.y;
+   G.Hazards.update=window.__raidHazardTick;G.Hazards.update(1.41);
+   G.Projectiles.remove(window.__raidWarningShot);
+   return {before,hp:p.hp};
   });
   assert.ok(impact.hp<impact.before);
   await guest.waitForFunction(hp=>G.Game.player.hp<=hp,impact.hp,{timeout:10000});
+  await guest.waitForFunction(q=>!G.Hazards.all.some(h=>h.pkmsvvRaidVisual&&h.x===q.x&&h.y===q.y)&&!G.Projectiles.all().some(p=>p.id===q.shotId),warning,{timeout:10000});
   await guest.screenshot({path:path.join(out,'raid-lan-play-guest.png')});
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),pre);
   await host.evaluate(()=>G.Game.quit());
@@ -69,8 +93,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   }
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),pre);
   assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(out,'raid-lan-play-report.json'),JSON.stringify({initial,hit,impact},null,2));
-  console.log('RAID_LAN_PLAY_NATIVE_PASS='+JSON.stringify({initial,hit,impact}));
+  fs.writeFileSync(path.join(out,'raid-lan-play-report.json'),JSON.stringify({initial,hit,warning,visual,impact},null,2));
+  console.log('RAID_LAN_PLAY_NATIVE_PASS='+JSON.stringify({initial,hit,warning,visual,impact}));
   await host.evaluate(()=>G.PKMSVVRaidLanQA.leave());
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

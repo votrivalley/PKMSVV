@@ -125,9 +125,10 @@
   e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];return true;
  }
  function fresh(e){return performance.now()-e.inputAt<=INPUT_TTL;}
+ const peerAnims=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
  function team(){
   if(session?.kind!=='peers')return null;
-  return [session.human,...actors()].map(p=>({uid:p.uid,dex:p.dex,shiny:!!p.shiny,x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0}));
+  return [session.human,...actors()].map(p=>({uid:p.uid,dex:p.dex,shiny:!!p.shiny,x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0}));
  }
  function applyTeam(rows){
   if(session?.kind!=='mirror'||!Array.isArray(rows)||rows.length!==entries.length+1)return false;
@@ -143,7 +144,12 @@
    const down=!p.dead&&a.dead;
    Object.assign(p,{x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim});
    if(down)p.anim.play('Faint',{hold:true});
-   else if(!p.dead){p.anim.dir=G.Sprites.dirFromAngle(a.aim);p.anim.loop(a.walking?'Walk':'Idle');}
+   else if(!p.dead){
+    const anim=peerAnims.includes(a.anim)?a.anim:null;
+    p.anim.dir=Number.isInteger(a.dir)&&a.dir>=0&&a.dir<=7?a.dir:G.Sprites.dirFromAngle(a.aim);
+    if(anim&&anim!==p.pkmsvvLastRaidAnim&&!['Idle','Walk','Faint'].includes(anim))p.anim.play(anim,{speed:1.2});
+    p.pkmsvvLastRaidAnim=anim;p.anim.loop(a.walking?'Walk':'Idle');
+   }
   }
   return true;
  }

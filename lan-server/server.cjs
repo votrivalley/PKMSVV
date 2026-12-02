@@ -21,6 +21,34 @@ const MAX_ROOM=10, MAX_PACKET=256*1024;
 // POSTGAME-07a: isolated LAN transport pilot. No game/save/award authority
 // here. Only explicit QA startServer({raidPilot:true}) can open this mode.
 const RAID_STATE='pkmsvv-raid-state-v1',RAID_LIMIT=480;
+const RAID_ANIMS=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
+const between=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
+const raidColor=c=>typeof c==='string'&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c);
+const raidType=t=>typeof t==='string'&&/^[a-z-]{1,24}$/.test(t);
+const raidId=n=>Number.isSafeInteger(n)&&n>=1&&n<=1e9;
+function raidVisuals(raw){
+ if(!raw||typeof raw!=='object'||!RAID_ANIMS.includes(raw.anim)||!Number.isInteger(raw.dir)||raw.dir<0||raw.dir>7||
+    !Array.isArray(raw.hazards)||raw.hazards.length>32||!Array.isArray(raw.projectiles)||raw.projectiles.length>128)return null;
+ const hz=[],shots=[],seenH=new Set(),seenP=new Set();
+ for(const h of raw.hazards){
+  if(!h||!raidId(h.id)||seenH.has(h.id)||!['zone','beam'].includes(h.kind)||
+     !between(h.x,-3000,3000)||!between(h.y,-3000,3000)||!between(h.delay,.01,10)||
+     !between(h.t,0,h.delay+2)||typeof h.hit!=='boolean'||h.hit!==(h.t>=h.delay)||
+     !raidColor(h.color)||!raidType(h.type)||![null,'pillar'].includes(h.vis))return null;
+  const geo=h.kind==='zone'?between(h.r,1,500):between(h.angle,-10,10)&&between(h.len,1,1200)&&between(h.w,1,300);
+  if(!geo)return null;
+  seenH.add(h.id);hz.push({id:h.id,kind:h.kind,x:h.x,y:h.y,t:h.t,delay:h.delay,hit:h.hit,color:h.color,type:h.type,vis:h.vis,...(h.kind==='zone'?{r:h.r}:{angle:h.angle,len:h.len,w:h.w})});
+ }
+ for(const p of raw.projectiles){
+  if(!p||!raidId(p.id)||seenP.has(p.id)||!between(p.x,-3000,3000)||!between(p.y,-3000,3000)||
+     !between(p.vx,-10000,10000)||!between(p.vy,-10000,10000)||!between(p.r,1,128)||
+     !between(p.t,0,480)||!between(p.life,0,120)||typeof p.orb!=='boolean'||(!p.orb&&(p.life===0||p.t>p.life))||
+     !between(p.oa,-10000,10000)||typeof p.friendly!=='boolean'||!raidColor(p.color)||!raidType(p.type)||
+     !(p.move===null||typeof p.move==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(p.move)))return null;
+  seenP.add(p.id);shots.push({id:p.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,r:p.r,t:p.t,life:p.life,orb:p.orb,oa:p.oa,friendly:p.friendly,color:p.color,type:p.type,move:p.move});
+ }
+ return {anim:raw.anim,dir:raw.dir,hazards:hz,projectiles:shots};
+}
 function raidConfig(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==2||
     ![150,384].includes(raw.dex)||!['normal','shiny'].includes(raw.variant))return null;
@@ -54,7 +82,8 @@ function beginRaid(r){
       !Number.isFinite(a.maxHp)||a.maxHp<1||a.maxHp>1e6||!Number.isFinite(a.hp)||a.hp<0||a.hp>a.maxHp||
       typeof a.dead!=='boolean'||a.dead!==(a.hp===0)||typeof a.walking!=='boolean'||
       !Number.isFinite(a.aim)||Math.abs(a.aim)>10)return null;
-   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim});
+   if(a.anim!==undefined&&(!RAID_ANIMS.includes(a.anim)||!Number.isInteger(a.dir)||a.dir<0||a.dir>7))return null;
+   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {})});
   }
   return out;
  }
@@ -79,9 +108,11 @@ function beginRaid(r){
  // grant intent, save, arbitrary event list, or extra host packet properties.
  const team=r.raidPlay===true?raidTeam(r,d.team):null;
  if(r.raidPlay===true&&!team)return null;
+ const visuals=d.visuals===undefined?null:raidVisuals(d.visuals);
+ if(d.visuals!==undefined&&!visuals)return null;
  return Object.freeze({k:RAID_STATE,room:r.id,host:r.host,serial:r.matchSerial,seed:match.seed,
   dex:r.raid.dex,variant:r.raid.variant,seq:d.seq,bossId:d.bossId,hp:d.hp,maxHp:d.maxHp,
-  phase:d.phase,x:d.x,y:d.y,lock:d.lock,elapsed:d.elapsed,terminal:d.terminal,...(team?{team}: {})});
+  phase:d.phase,x:d.x,y:d.y,lock:d.lock,elapsed:d.elapsed,terminal:d.terminal,...(team?{team}: {}),...(visuals?{visuals}: {})});
 }
 function readPower(v){
  if(!v||typeof v!=='object'||Array.isArray(v))return null;
