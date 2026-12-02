@@ -130,14 +130,29 @@ G.PKMSVVMegaPhase3=(()=>{
  const player=()=>G.Game?.player;
  const HOVER_MEGA=new Set(['charizardmegax','charizardmegay','dragonitemega','scizormega','pidgeotmega','salamencemega','latiasmega','latiosmega','rayquazamega']);
  const AURA={charizardmegax:'#43baff',charizardmegay:'#ffb356',scizormega:'#f77f98',swampertmega:'#6fe1ee',garchompmega:'#af87ff',dragonitemega:'#ffe69b'};
- const formFor=p=>p?(G.PKMSVV_MEGA_CATALOG||[]).find(f=>
-  f.dex===p.dex&&f.stats&&(f.artReady||recoveryBattle(f,p))&&G.SPRITE_META?.[f.spriteId]?.a?.Idle&&
-  (!p.shiny||G.Sprites.hasShiny?.(f.spriteId)===true)):null;
+ // Raid only permits native eight-direction art and known stat ratios.
+ // Private recovered-art and four-direction previews stay Solo-only.
+ function raidBattleForm(dex,shiny,key){
+  const f=getForm(key);
+  if(!f||f.dex!==dex||!f.stats||!BASE[f.key]||!f.artReady||f.qa4dir||
+   !(f.storyLocked||f.key==='lucariomega'||CHAMPIONS.some(c=>c.key===f.key)))return null;
+  const m=G.SPRITE_META?.[f.spriteId],actions=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
+  if(!actions.every(k=>m?.a?.[k]?.r>=8)||shiny&&(!G.Sprites.hasShiny?.(f.spriteId)||!actions.every(k=>(m?.sa?.[k]||m?.a?.[k])?.r>=8)))return null;
+  return f;
+ }
+ function raidOwnedForm(dex,shiny){
+  return (G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===dex&&raidBattleForm(dex,shiny,f.key)&&isUnlocked(f)&&!privateQaPreview(f))||null;
+ }
+ const raidAuthority=p=>G.PKMSVVRaidPartyQA?.powerLoadout?.(p)==='mega';
+ const formFor=p=>p?(G.PKMSVVRaidPartyQA?.groupActive?.()?raidBattleForm(p.dex,!!p.shiny,G.PKMSVVRaidPartyQA.selectedForm(p)):
+  (G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===p.dex&&f.stats&&(f.artReady||recoveryBattle(f,p))&&G.SPRITE_META?.[f.spriteId]?.a?.Idle&&
+  (!p.shiny||G.Sprites.hasShiny?.(f.spriteId)===true))):null;
  function canActivate(p,ai=false){
   const f=formFor(p);
   return !!(p&&f&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
    !(p._megaCooldownRemaining>0)&&energy(p)>=ENERGY_MAX&&
-   (ai?G.Coop?.isHost&&p.lanBot:(isUnlocked(f)&&(!G.PKMSVVEngineP0||isBattleReady(f)))));
+   (G.PKMSVVRaidPartyQA?.groupActive?.()?raidAuthority(p)&&G.Sprites.sheet?.(f.spriteId,'Idle',!!p.shiny)?.ready===true:
+    ai?G.Coop?.isHost&&p.lanBot:(isUnlocked(f)&&(!G.PKMSVVEngineP0||isBattleReady(f)))));
  }
  function netMega(p,sprite){
   if(!G.Coop?.active||!p?.uid)return;
@@ -192,7 +207,7 @@ G.PKMSVVMegaPhase3=(()=>{
  }
  function activate(p){
   const ai=!!p?.lanBot&&G.Coop?.isHost,f=formFor(p);
-  if(!f||(!ai&&p!==player())||!canActivate(p,ai))return false;
+  if(!f||(!ai&&p!==player()&&!raidAuthority(p))||!canActivate(p,ai))return false;
   const mon=p.mon,stats=f.stats;
   const old=BASE[f.key]||{atk:mon.pa,def:mon.df,spa:mon.sa,spd:mon.sd,spe:mon.spd};
   if(!stats||!old.atk||!old.spa||!old.def||!old.spd||!old.spe)return false;
@@ -210,7 +225,7 @@ G.PKMSVVMegaPhase3=(()=>{
   appearance(p,f.spriteId);p._megaFormSprite=f.spriteId;if(!p._megaPhase3Backup.recoveryKey)netMega(p,f.spriteId);
   // Optional December engine pilot. No weather or unlock policy change in
   // ordinary builds; hook runs only after a successful native activation.
-  G.PKMSVVEngineP0?.beginMegaWeather?.(p,f);
+  if(!raidAuthority(p))G.PKMSVVEngineP0?.beginMegaWeather?.(p,f);
   G.FX?.ring?.(p.x,p.y,15,100,'#b49aff',.9,8);
   G.Audio?.sfx?.('shinyGet');
   G.UI?.toast?.('MEGA '+(G.DEX_BY?.[p.dex]?.name||'POKÉMON').toUpperCase()+'! 30 giây · Hồi chiêu -30%'+(f.qa4dir?' · QA sprite 4 hướng':''));
@@ -279,6 +294,7 @@ G.PKMSVVMegaPhase3=(()=>{
  }
  function sync(){
   if(!button)return;
+  if(G.PKMSVVRaidPartyQA?.groupActive?.()){button.style.display='none';return;}
   const p=player(),f=formFor(p);
   const candidate=p?(G.PKMSVV_MEGA_CATALOG||[]).find(form=>form.dex===p.dex):null;
   // Mega stays visible for a Mega-capable species, even if it is locked or
@@ -338,7 +354,7 @@ G.PKMSVVMegaPhase3=(()=>{
  if(typeof update==='function')G.Player.prototype.update=function(dt){
   if(this===player()){
    tick(this,dt);
-   if((G.Input?.tap?.('digit5')||G.Input?.tap?.('numpad5')||G.Input?.tap?.('pkmsvv-mega'))&&eligible())tryActivate();
+   if(!G.PKMSVVRaidPartyQA?.groupActive?.()&&(G.Input?.tap?.('digit5')||G.Input?.tap?.('numpad5')||G.Input?.tap?.('pkmsvv-mega'))&&eligible())tryActivate();
   }else if(this.lanBot&&G.Coop?.isHost){
    tick(this,dt);
    if(formFor(this)&&!this._megaActive){
@@ -360,5 +376,5 @@ G.PKMSVVMegaPhase3=(()=>{
  setInterval(sync,250);
  return {CHAMPIONS,STONE_CHANCE,DURATION,REUSE_COOLDOWN,CD_FACTOR,ENERGY_MAX,
   HIT_ENERGY,KILL_ENERGY,BOSS_ENERGY,rewardStone,isUnlocked,isBattleReady,
-  stoneOwned,privateQaPreview,recoveryCandidate,recoveryBattle,weatherPilotBattle,progress,formFor,energy,addEnergy,onEnemyHurt,eligible,canActivate,activate,tryActivate,stop,tick,sync,remoteMega};
+  stoneOwned,privateQaPreview,recoveryCandidate,recoveryBattle,weatherPilotBattle,progress,formFor,raidBattleForm,raidOwnedForm,energy,addEnergy,onEnemyHurt,eligible,canActivate,activate,tryActivate,stop,tick,sync,remoteMega};
 })();

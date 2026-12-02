@@ -52,8 +52,9 @@
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  function forGame(G){
   const runs=new WeakMap();
-  const active=p=>!!(G.PKMSVV_WEB_GMAX_QA?.enabled&&p&&p===G.Game?.player&&!p.dead&&!p.remote&&!p.lanBot&&
-   p._pkmsvvSpecialPowerActive==='gigantamax'&&G.PKMSVVQuickRegion?.active===true&&!G.Coop?.active&&!G.Royale?.active&&!G.EggRush?.active&&!G.Arena?.active&&
+  const raid=p=>G.PKMSVVRaidPartyQA?.powerLoadout?.(p)==='gigantamax';
+  const active=p=>!!(G.PKMSVV_WEB_GMAX_QA?.enabled&&p&&!p.dead&&p._pkmsvvSpecialPowerActive==='gigantamax'&&
+   (raid(p)||(p===G.Game?.player&&!p.remote&&!p.lanBot&&G.PKMSVVQuickRegion?.active===true))&&!G.Coop?.active&&!G.Royale?.active&&!G.EggRush?.active&&!G.Arena?.active&&
    !G.PKMSVVArenaSolo?.active&&!G.PKMSVVChampionArena?.active&&!G.PKMSVVArenaPvp?.active&&!G.PKMSVVBerryRescue?.active&&!G.PKMSVVFossilExpedition?.session&&!G.Judgment?.active&&!G.Rift?.inArena);
   const valid=e=>!!(e&&!e.dead&&!e.remote&&!e.friendly&&!e.pkmsvvFriendly&&!e.isSupport&&!e.arceus&&!e.judge&&Number.isFinite(e.hp)&&e.hp>0&&typeof e.hurt==='function');
   const boss=e=>!!(e.boss||e.legend||e.legendary||e.eterna||e.ecore||e.pkmsvvFossilRotomBoss);
@@ -91,6 +92,7 @@
     const applied=clamp(before-n(e.hp,before),0,before);
     if(applied<=0)continue;
     last.hits++;last.damage+=applied;
+    if(raid(p))G.PKMSVVLegendaryRaidCombatQA?.recordSkillHit(p,e,{id:'gmax-power-'+r.dex,name:def.name},before);
     if(Number.isFinite(p.dmgDealt))p.dmgDealt+=applied;
     if(e.dead)continue;
     switch(def.effect){

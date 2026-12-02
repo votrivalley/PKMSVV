@@ -164,8 +164,8 @@ test('play pilot relays only scoped input from real guests and validates native 
   for(const invalid of [{...raidKit,damage:99},{...raidKit,move:'x'.repeat(49)},{...raidKit,nature:null}]){
    assert.equal((await guest.req('join',{...join,raidKit:invalid})).ok,false);
   }
-  for(const bad of ['mega','gigantamax',true,{id:'dynamax',charge:100},'terastal','zmove'])assert.equal((await guest.req('join',{...join,raidKit,raidPower:bad})).ok,false);
-  for(const bad of [{raidPowerType:'ice'},{raidPower:'dynamax',raidPowerType:'ice'},{raidPower:'terastal',raidPowerType:'stellar'},{raidPower:'zmove',raidPowerType:'x'}])
+  for(const bad of ['mega',true,{id:'dynamax',charge:100},'terastal','zmove'])assert.equal((await guest.req('join',{...join,raidKit,raidPower:bad})).ok,false);
+  for(const bad of [{raidPower:'mega',raidPowerForm:'charizardmegax'},{raidPower:'gigantamax',raidPowerType:'ice'},{raidPower:'dynamax',raidPowerForm:'charizardmegax'},{raidPowerType:'ice'},{raidPower:'dynamax',raidPowerType:'ice'},{raidPower:'terastal',raidPowerType:'stellar'},{raidPower:'zmove',raidPowerType:'x'}])
    assert.equal((await guest.req('join',{...join,raidKit,...bad})).ok,false);
   assert.equal((await guest.req('join',{...join,raidKit,raidPower:'dynamax'})).ok,true);
   await host.req('open',{open:false});await host.req('hello');
@@ -383,5 +383,26 @@ test('typed power frozen roster, bounded Host-only snapshot and scoped boolean p
   assert.equal((await host.req('raidState',{state:{...frame,seq:2,team,visuals:{...visuals,projectiles:[{...z,friendly:false}]}}})).ok,false);
   assert.equal((await host.req('raidState',{state:{...frame,seq:2,team,visuals}})).ok,true);
   assert.deepEqual((await guest.req('raidSync',scope)).result.visuals.projectiles,[z]);
+ });
+});
+
+test('frozen transformations use known owners and never arbitrary sprite ids',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect();
+  const created=await host.req('create',{...config,raidPlay:true,dex:6,raidPower:'mega',raidPowerForm:'charizardmegax'});
+  assert.equal(created.ok,true);const room=created.result;
+  assert.equal(room.members.find(m=>m.uid===host.uid).raidPowerForm,'charizardmegax');
+  for(const bad of [{dex:9,raidPower:'mega',raidPowerForm:'charizardmegax'},{dex:6,raidPower:'mega',raidPowerForm:10006},{dex:1,raidPower:'gigantamax'},{dex:25,raidPower:'gigantamax',raidPowerForm:'charizardmegax'}])
+   assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,...bad})).ok,false);
+  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,dex:25,raidPower:'gigantamax'})).ok,true);
+  await host.req('open',{open:false});await host.req('hello');
+  const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
+  const frame={k:kind,...scope,host:host.uid,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};
+  const team=locked.members.map(m=>({uid:m.uid,dex:m.dex,shiny:m.shiny,x:0,y:100,hp:100,maxHp:100,dead:false,walking:false,aim:0,special:{id:m.raidPower,remaining:0,cooldown:m.raidPower==='mega'?200:80,charge:0,ready:false}}));
+  assert.equal((await host.req('raidState',{state:{...frame,team}})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.team,team);
+  for(const special of [{id:'mega',remaining:0,cooldown:201,charge:0,ready:false},{id:'mega',remaining:1,cooldown:0,charge:0,ready:false,spriteId:99999}]){
+   assert.equal((await host.req('raidState',{state:{...frame,seq:2,team:[{...team[0],special},team[1]]}})).ok,false);
+  }
  });
 });

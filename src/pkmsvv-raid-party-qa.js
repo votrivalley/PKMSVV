@@ -40,7 +40,7 @@
  }
  function actors(){return entries.map(e=>e.player);}
  function stop(){
-  if(session?.kind==='peers')for(const p of [session.human,...actors()])G.PKMSVVSpecialPowerQA?.stop(p);
+  if(session?.kind==='peers')for(const p of [session.human,...actors()]){G.PKMSVVSpecialPowerQA?.stop(p);G.PKMSVVMegaPhase3?.stop(p);}
   if(session?.kind==='mirror')for(const p of [session.human,...actors()])visualPower(p,null,true);
   entries=[];session=null;
  }
@@ -93,10 +93,13 @@
  }
  // Peer actors use the same tested native Player steering/projectile
  // ownership path as AI, but NEVER run the AI decision function.
- const powerLimits=Object.freeze({dynamax:[12,80],terastal:[30,75],zmove:[15,60]});
+ const powerLimits=Object.freeze({dynamax:[12,80],terastal:[30,75],zmove:[15,60],mega:[30,200],gigantamax:[12,80]});
  function validPower(m){
-  if(m.raidPower===undefined)return m.raidPowerType===undefined;
+  if(m.raidPower===undefined)return m.raidPowerType===undefined&&m.raidPowerForm===undefined;
   if(m.formId||!Object.hasOwn(powerLimits,m.raidPower))return false;
+  if(m.raidPower==='mega')return m.raidPowerType===undefined&&!!G.PKMSVVMegaPhase3?.raidBattleForm?.(m.dex,m.shiny,m.raidPowerForm);
+  if(m.raidPowerForm!==undefined)return false;
+  if(m.raidPower==='gigantamax')return m.raidPowerType===undefined&&!!G.PKMSVVSpecialPowerQA?.gmaxArt(m.dex,m.shiny);
   if(m.raidPower==='dynamax')return m.raidPowerType===undefined;
   if(!Object.hasOwn(G.PKMSVVSpecialPowerQA?.Z_NAMES||{},m.raidPowerType))return false;
   return m.raidPower==='terastal'||G.DEX_BY[m.dex].types.includes(m.raidPowerType);
@@ -148,7 +151,13 @@
     entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,manualAt:-Infinity,powerAt:-Infinity,axis:[0,0]});
     G.Sprites?.preload?.([p.dex],8000,p.shiny);
    }
-   session={human,boss,kind:mirror?'mirror':'peers',members:members.map(m=>({...m}))};return entries.length===members.length-1;
+   session={human,boss,kind:mirror?'mirror':'peers',members:members.map(m=>({...m}))};
+   for(const p of [human,...actors()]){
+    const m=members.find(m=>m.uid===p.uid),form=m.raidPower==='mega'?G.PKMSVVMegaPhase3.raidBattleForm(m.dex,m.shiny,m.raidPowerForm):
+     m.raidPower==='gigantamax'?G.PKMSVVSpecialPowerQA.gmaxArt(m.dex,m.shiny):null;
+    if(form)G.Sprites?.preload?.([form.spriteId??form.id],8000,p.shiny);
+   }
+   return entries.length===members.length-1;
   }catch(err){console.warn('[Raid peers] start failed',err);stop();return false;}
  }
  function peerInput(uid,seq,ax,ay,manual=false,powerPress=false){
@@ -210,6 +219,7 @@
   return session.members.find(m=>m.uid===p.uid)?.raidPower||null;
  }
  function powerLoadout(p){return authority(p)?selectedPower(p):null;}
+ function selectedForm(p){return groupActive()&&p&&(p===session.human||entries.some(e=>e.player===p))?session.members.find(m=>m.uid===p.uid)?.raidPowerForm||null:null;}
  function powerType(p){return authority(p)?session.members.find(m=>m.uid===p.uid)?.raidPowerType||null:null;}
  function mirrorPower(p){
   if(!groupActive()||session.kind!=='mirror'||p!==session.human||p.dead)return null;
@@ -217,7 +227,9 @@
  }
  function specialState(p){
   if(!powerLoadout(p))return null;
-  const api=G.PKMSVVSpecialPowerQA,r=api?.state(p);
+  const api=G.PKMSVVSpecialPowerQA;
+  if(powerLoadout(p)==='mega')return {id:'mega',remaining:!p.dead&&p._megaActive?Math.max(0,p._megaRemaining||0):0,cooldown:Math.max(0,p._megaCooldownRemaining||0),charge:G.PKMSVVMegaPhase3.energy(p),ready:!p.dead&&api.canActivate(p)};
+  const r=api?.state(p);
   if(!r)return null;
   return {id:r.id,remaining:p.dead?0:r.remaining,cooldown:r.cooldown,charge:G.PKMSVVMegaPhase3.energy(p),ready:!p.dead&&api.canActivate(p)};
  }
@@ -233,14 +245,33 @@
    delete p._pkmsvvRaidDmaxVisual;
   }
  }
+ function visualTransform(p,id){
+  const old=p._pkmsvvRaidFormVisual;
+  if(old&&old.id!==id){
+   if(p.anim===old.formAnim){const dir=p.anim.dir;p.anim=old.anim;p.anim.dir=dir;p.bodyH=old.bodyH;p.scale=old.scale;}
+   delete p._pkmsvvRaidFormVisual;
+  }
+  if(!['mega','gigantamax'].includes(id)||p._pkmsvvRaidFormVisual||!p.anim)return;
+  const f=id==='mega'?G.PKMSVVMegaPhase3.raidBattleForm(p.dex,!!p.shiny,selectedForm(p)):G.PKMSVVSpecialPowerQA.gmaxArt(p.dex,!!p.shiny);
+  if(!f)return;
+  const dex=f.spriteId??f.id;
+  let scale=id==='mega'?G.Sprites.playerScale(dex):p.anim.scale;
+  if(id==='gigantamax'&&f.qaOnly)scale=Math.min(scale,G.Sprites.playerScale(dex));
+  if(id==='gigantamax')scale*=1.8;
+  const anim=new G.Sprites.Animator(dex,scale,!!p.shiny);anim.dir=p.anim.dir||0;
+  p._pkmsvvRaidFormVisual={id,anim:p.anim,formAnim:anim,bodyH:p.bodyH,scale:p.scale};
+  p.anim=anim;p.bodyH=G.Sprites.bodyHeight(dex,scale);if(id==='mega')p.scale=scale;
+ }
  function visualPower(p,special,dead){
   const id=!dead&&special?.remaining>0?special.id:null;
-  visualDmax(p,id==='dynamax');
-  if(!['terastal','zmove'].includes(id)){delete p._pkmsvvRaidPowerVisual;return;}
+  visualDmax(p,id==='dynamax');visualTransform(p,id);
+  if(!['terastal','zmove','mega','gigantamax'].includes(id)){delete p._pkmsvvRaidPowerVisual;return;}
   const now=performance.now(),prior=p._pkmsvvRaidPowerVisual;
-  if(prior?.id===id&&now<prior.next)return;
-  p._pkmsvvRaidPowerVisual={id,next:now+500};
-  G.FX?.ring?.(p.x,p.y,8,id==='zmove'&&!prior?220:Math.max(35,(p.r||18)*2),id==='zmove'?'#ffd23f':'#7fe8ff',.4,4);
+  const wave=id==='gigantamax'?Math.floor((12-special.remaining)/3):0;
+  if(prior?.id===id&&now<prior.next&&wave===prior.wave)return;
+  p._pkmsvvRaidPowerVisual={id,next:now+500,wave};
+  const def=id==='gigantamax'&&G.PKMSVVWebGmaxWavesQA?.catalog?.[p.dex],pulse=def&&wave>(prior?.wave||0);
+  G.FX?.ring?.(p.x,p.y,8,pulse?def.radius:id==='zmove'&&!prior?220:Math.max(35,(p.r||18)*2),id==='zmove'?'#ffd23f':id==='terastal'?'#7fe8ff':'#e883f8',.4,4);
  }
  function team(){
   if(session?.kind!=='peers')return null;
@@ -328,7 +359,7 @@
   for(const e of entries){
    const p=e.player;
    if(session.kind==='mirror'){p.anim.update(dt);continue;}
-   if(e.peer){G.PKMSVVSpecialPowerQA?.tick(p,dt);p.lanBotAxis=fresh(e)?e.axis:[0,0];p.update(dt);continue;}
+   if(e.peer){G.PKMSVVSpecialPowerQA?.tick(p,dt);if(powerLoadout(p)==='mega')G.PKMSVVMegaPhase3?.tick(p,dt);p.lanBotAxis=fresh(e)?e.axis:[0,0];p.update(dt);continue;}
    if(p.dead){p.update(dt);continue;}
    e.think-=dt;
    if(e.think<=0){
@@ -354,5 +385,5 @@
   }
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,powerLoadout,powerType,mirrorPower,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,selectedForm,powerLoadout,powerType,mirrorPower,stop,actors,move,tick,info});
 })();

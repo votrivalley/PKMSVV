@@ -133,18 +133,19 @@ G.PKMSVVSpecialPowerQA=(()=>{
   if(!r&&G.Game?.state==='playing'){
    r={id:raidPower(p)||(save()?.pkmsvvChapter7Seen===true?selected(save(),Number(p.dex)):'mega'),remaining:0,cooldown:0,bonusHp:0,atkApplied:false,aura:0,visual:null,crushClock:0,crushed:new WeakMap(),splashing:false,zClock:0,zShots:0};
    r.powerType=raidPower(p)?G.PKMSVVRaidPartyQA.powerType(p):chosenType(save(),r.id,Number(p.dex));
-   if(r.id==='gigantamax'&&!gmaxArt(Number(p.dex),!!p.shiny))r.id='dynamax';
+   if(r.id==='gigantamax'&&!gmaxArt(Number(p.dex),!!p.shiny)){if(raidPower(p))return null;r.id='dynamax';}
    r.baseDex=Number(p.dex);
    runs.set(p,r);
   }
   return r||null;
  }
- function allowsMega(p){if(G.PKMSVVRaidPartyQA?.selectedPower(p))return false;const r=state(p);return !r||r.id==='mega';}
+ function allowsMega(p){if(G.PKMSVVRaidPartyQA?.groupActive?.())return G.PKMSVVRaidPartyQA.selectedPower(p)==='mega';if(G.PKMSVVRaidPartyQA?.selectedPower(p))return false;const r=state(p);return !r||r.id==='mega';}
  function canActivate(p=player()){
   const mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p);
   if(mirror)return mirror.ready===true&&!p.dead&&G.Game?.state==='playing';
   if(p?.regionalIdentity)return false; // Regional power visuals/eligibility not yet approved.
   const r=state(p);
+  if(r?.id==='mega'&&raidPower(p)==='mega')return G.PKMSVVMegaPhase3?.canActivate(p)===true;
   return !!(r&&['dynamax','gigantamax','zmove','terastal'].includes(r.id)&&!p.dead&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
    r.remaining<=0&&r.cooldown<=0&&(r.id!=='gigantamax'||(r.baseDex===Number(p.dex)&&!!gmaxArt(r.baseDex,!!p.shiny)&&p.anim&&Number.isFinite(p.anim.scale)&&p.anim.scale>0))&&Number(G.PKMSVVMegaPhase3?.energy?.(p))>=100&&
    Number.isFinite(p.maxHp)&&p.maxHp>0&&Number.isFinite(p.hp)&&p.hp>0&&Number.isFinite(p.atkMul)&&p.atkMul>0);
@@ -153,6 +154,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   if(!canActivate(p))return false;
   if(G.PKMSVVRaidPartyQA?.mirrorPower(p))return G.PKMSVVRaidLanQA?.queuePower()===true;
   const r=state(p),fraction=Math.max(0,Math.min(1,p.hp/p.maxHp));
+  if(r.id==='mega')return G.PKMSVVMegaPhase3.activate(p);
   if(r.id==='zmove'){
    const type=r.powerType||primaryType(p);
    r.remaining=15;r.zClock=.3;r.zShots=0;r.zType=type;
@@ -351,12 +353,13 @@ G.PKMSVVSpecialPowerQA=(()=>{
  let button=null;
  function sync(){
   if(!button)return;
-  const p=player(),mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p),r=mirror||state(p);
-  const show=!!(r&&['dynamax','gigantamax','zmove','terastal'].includes(r.id)&&p&&!p.dead&&G.Game?.state==='playing');
+  const p=player(),mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p);
+  const mega=raidPower(p)==='mega'?{id:'mega',remaining:p._megaActive?p._megaRemaining||0:0,cooldown:p._megaCooldownRemaining||0}:null,r=mirror||mega||state(p);
+  const show=!!(r&&(['dynamax','gigantamax','zmove','terastal'].includes(r.id)||r.id==='mega'&&!!(mirror||mega))&&p&&!p.dead&&G.Game?.state==='playing');
   button.style.display=show?'flex':'none';if(!show)return;
   const charge=Math.floor(mirror?.charge??(G.PKMSVVMegaPhase3?.energy?.(p)||0));
   button.disabled=!canActivate(p);
-  button.querySelector('span').textContent=r.remaining>0?Math.ceil(r.remaining)+'s':r.cooldown>0?Math.ceil(r.cooldown)+'s':charge<100?charge+'%':r.id==='zmove'?'Z-POWER':r.id==='terastal'?'TERA':r.id==='gigantamax'?'GMAX':'DMAX';
+  button.querySelector('span').textContent=r.remaining>0?Math.ceil(r.remaining)+'s':r.cooldown>0?Math.ceil(r.cooldown)+'s':charge<100?charge+'%':r.id==='zmove'?'Z-POWER':r.id==='terastal'?'TERA':r.id==='gigantamax'?'GMAX':r.id==='mega'?'MEGA':'DMAX';
   button.title=byId(r.id).name+' · '+tr('Nút sức mạnh (5 / L1)','Power input (5 / L1)');
  }
  function mount(){
@@ -567,7 +570,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   if(this===player()){
    const r=state(this);
    tick(this,dt);
-   if(r&&['dynamax','gigantamax','zmove','terastal'].includes(r.id)&&(G.Input?.tap?.('digit5')||G.Input?.tap?.('numpad5')||G.Input?.tap?.('pkmsvv-mega')))activate(this);
+   if(r&&(['dynamax','gigantamax','zmove','terastal'].includes(r.id)||r.id==='mega'&&raidPower(this)==='mega')&&(G.Input?.tap?.('digit5')||G.Input?.tap?.('numpad5')||G.Input?.tap?.('pkmsvv-mega')))activate(this);
   }
   return oldUpdate.call(this,dt);
  };

@@ -16,7 +16,7 @@ G.MegaLucario=(()=>{
  const owned=()=>!!(saved()&&saved().megaStones&&saved().megaStones.lucarionite);
  function eligible(){
   const p=player();
-  return !!(p&&p.dex===BASE&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game.state==='playing'&&
+  return !!(p&&p.dex===BASE&&!p.dead&&!G.PKMSVVRaidPartyQA?.groupActive?.()&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game.state==='playing'&&
    !(G.Coop&&G.Coop.active)&&saved()?.pkmsvvChapter7Seen===true&&!p._megaUsed&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&(preview||owned())&&
    (!p.shiny||G.Sprites.hasShiny?.(SPRITE)===true));
  }
@@ -113,7 +113,7 @@ G.MegaLucario=(()=>{
   if(!button)return;
   const p=player();
   const show=!!(p&&p.dex===BASE&&G.Game.state==='playing'&&
-    !(G.Coop&&G.Coop.active)&&(eligible()||p._megaActive));
+    !(G.Coop&&G.Coop.active)&&!G.PKMSVVRaidPartyQA?.groupActive?.()&&(eligible()||p._megaActive));
   document.body?.classList?.toggle?.('pkmsvv-mega-gamepad',!!G.Pad?.name);
   button.style.display=show?'flex':'none';
   if(!show)return;
