@@ -1,14 +1,7 @@
 name: PKMSVV 3.0 — Windows, Android and static Web package QA (no distribution)
 on:
-  push:
-    branches: [feature/gmax-power-qa-20261127]
-    paths:
-      - '.github/workflows/release-30-package-qa.yml'
-      - 'scripts/verify-release-30-package-qa.cjs'
-      - 'scripts/prepare-full-lan-android.cjs'
-      - 'tests/release-30-android-root-browser.cjs'
-      - 'tests/lan-electron-smoke.cjs'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
