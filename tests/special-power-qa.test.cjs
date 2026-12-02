@@ -212,3 +212,21 @@ test('Power item catalogs show read-only ownership and all type crystals without
  assert.equal(api.catalogEntries('terastal',s).filter(e=>e.owned).length,2);
  assert.equal(JSON.stringify(s),before);
 });
+
+test('Raid actor crystal comes from frozen roster, owner-based Tera and typed Z expiry',()=>{
+ const {G,p,s,api}=fixture(),peer={dex:6,hp:100,maxHp:100,atk:2,atkMul:1,level:1,dead:false,remote:true,lanBot:true,_megaEnergy:100,mon:{types:['fire','flying']},x:0,y:0};
+ G.PKMSVVQuickRegion.active=false;G.Game.state='playing';
+ const loads=new Map([[p,['zmove','electric']],[peer,['terastal','fire']]]);
+ G.PKMSVVRaidPartyQA={powerLoadout:q=>loads.get(q)?.[0],selectedPower:q=>loads.get(q)?.[0],powerType:q=>loads.get(q)?.[1],mirrorPower:()=>null};
+ const original=JSON.stringify(s),e={x:0,y:0,hp:10000,types:['normal'],hurt(d){this.hp-=d;}},shots=[];
+ Object.assign(p,{x:0,y:0,atk:1,level:1,mon:{types:['electric']}});
+ G.EnemyMgr={queryCircle:()=>[e]};G.Types={mult:()=>1};G.Projectiles={spawn:q=>{shots.push(q);return q;},all:()=>shots,remove:q=>shots.splice(shots.indexOf(q),1)};
+ assert(api.activate(peer));assert.equal(api.damageMultiplier(p,'fire',peer),1.8);assert.equal(api.damageMultiplier(p,'electric',peer),1);
+ assert.equal(api.projectileMultiplier(p,{owner:peer,mtype:'fire',friendly:true,pkmsvvPowerLaunchFactor:1}),1.8);
+ assert.equal(api.projectileMultiplier(p,{owner:peer,mtype:'ice',friendly:true,pkmsvvPowerLaunchFactor:1}),1);
+ assert(api.activate(p));const after=e.hp;assert(after<10000);
+ api.tick(p,.31);assert.equal(shots[0].owner,p);assert.equal(shots[0].mtype,'electric');assert.equal(shots[0].src.id,'z-power-electric');
+ api.tick(p,15);assert(e.hp<after);assert.equal(api.state(p).cooldown,60);
+ api.tick(peer,30);assert.equal(api.state(peer).cooldown,75);assert.equal(api.damageMultiplier(p,'fire',peer),1);
+ assert.equal(JSON.stringify(s),original);
+});

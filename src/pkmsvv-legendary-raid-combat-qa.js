@@ -89,7 +89,7 @@
   const s=run;
   if(!valid(s)||s.boss!==enemy||s.ending||!s.damageBook)return false;
   const credited=s.damageBook.record(actor,move,before,enemy.hp);
-  if(credited&&s.lan&&!s.mirror&&G.PKMSVVRaidPartyQA.authority(actor))G.PKMSVVMegaPhase3?.addEnergy(actor,G.PKMSVVMegaPhase3.HIT_ENERGY);
+  if(credited&&s.lan&&!s.mirror&&!String(move?.id||'').startsWith('z-power-')&&G.PKMSVVRaidPartyQA.authority(actor))G.PKMSVVMegaPhase3?.addEnergy(actor,G.PKMSVVMegaPhase3.HIT_ENERGY);
   return credited;
  }
  // Read-only, detached live ledger for native QA; never grants rewards.
@@ -122,7 +122,7 @@
    const move=typeof p.src?.id==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(p.src.id)?p.src.id:null;
    projectiles.push({id:p.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,r:p.r,t:p.t,life:p.orb?0:p.life,orb:!!p.orb,
     oa:bounded(p.oa,-10000,10000)?p.oa:0,friendly:!!p.friendly,color:colorOf(p.color),
-    type:typeOf(p.mtype||p.src?.type,p.friendly?'normal':s.stats.type),move});
+    type:typeOf(p.mtype||p.src?.type,p.friendly?'normal':s.stats.type),move,...(p.pkmsvvZRoll===true&&p.friendly&&!p.orb?{zRoll:true}: {})});
   }
   return {anim:visualAnims.includes(e.anim.cur)?e.anim.cur:'Idle',dir:bounded(e.anim.dir,0,7)?Math.floor(e.anim.dir):0,hazards,projectiles};
  }
@@ -146,7 +146,7 @@
   G.Projectiles.clear();
   for(const p of v.projectiles){
    const move=p.move&&G.Moves.BY_ID[p.move],vis=move?G.VFX.forMove(move):G.VFX.forType(p.type);
-   G.Projectiles.spawn({...p,life:p.orb?Infinity:p.life,dmg:0,ghost:true,vis,pkmsvvRaidVisual:true});
+   G.Projectiles.spawn({...p,life:p.orb?Infinity:p.life,dmg:0,ghost:true,vis,pkmsvvRaidVisual:true,...(p.zRoll===true?{pkmsvvZRoll:true}: {})});
   }
  }
  // Read-only host state of the actual native actor; never settlement proof.

@@ -164,7 +164,9 @@ test('play pilot relays only scoped input from real guests and validates native 
   for(const invalid of [{...raidKit,damage:99},{...raidKit,move:'x'.repeat(49)},{...raidKit,nature:null}]){
    assert.equal((await guest.req('join',{...join,raidKit:invalid})).ok,false);
   }
-  for(const bad of ['mega','gigantamax',true,{id:'dynamax',charge:100}])assert.equal((await guest.req('join',{...join,raidKit,raidPower:bad})).ok,false);
+  for(const bad of ['mega','gigantamax',true,{id:'dynamax',charge:100},'terastal','zmove'])assert.equal((await guest.req('join',{...join,raidKit,raidPower:bad})).ok,false);
+  for(const bad of [{raidPowerType:'ice'},{raidPower:'dynamax',raidPowerType:'ice'},{raidPower:'terastal',raidPowerType:'stellar'},{raidPower:'zmove',raidPowerType:'x'}])
+   assert.equal((await guest.req('join',{...join,raidKit,...bad})).ok,false);
   assert.equal((await guest.req('join',{...join,raidKit,raidPower:'dynamax'})).ok,true);
   await host.req('open',{open:false});await host.req('hello');
   const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
@@ -354,5 +356,32 @@ test('Raid rescue progress is bounded and only belongs to a downed frozen actor'
   assert.equal((await guest.req('raidState',{state:next})).ok,false);
   assert.equal((await host.req('raidState',{state:next})).ok,true);
   assert.deepEqual((await guest.req('raidSync',scope)).result.team,next.team);
+ });
+});
+
+test('typed power frozen roster, bounded Host-only snapshot and scoped boolean press',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect();
+  const room=(await host.req('create',{...config,raidPlay:true,raidPower:'zmove',raidPowerType:'electric'})).result;
+  assert.equal(room.members.find(m=>m.uid===host.uid).raidPowerType,'electric');
+  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,dex:9,raidPower:'terastal',raidPowerType:'ice'})).ok,true);
+  await host.req('open',{open:false});await host.req('hello');
+  const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
+  assert.equal(locked.members.find(m=>m.uid===guest.uid).raidPowerType,'ice');
+  const frame={k:kind,...scope,host:host.uid,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};
+  const team=locked.members.map(m=>({uid:m.uid,dex:m.dex,shiny:m.shiny,x:0,y:100,hp:100,maxHp:100,dead:false,walking:false,aim:0,
+   special:{id:m.raidPower,remaining:m.raidPower==='zmove'?15:30,cooldown:0,charge:0,ready:false}}));
+  assert.equal((await host.req('raidState',{state:{...frame,team:[team[0],{...team[1],special:{...team[1].special,id:'zmove'}}]}})).ok,false);
+  assert.equal((await host.req('raidState',{state:{...frame,team}})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.team,team);
+  const input={k:'pkmsvv-raid-input-v1',...scope,seq:1,ax:0,ay:0,powerPress:true};
+  assert.equal((await guest.req('raidInput',{input:{...input,raidPowerType:'water'}})).ok,false);
+  assert.equal((await guest.req('raidInput',{input})).ok,true);
+  assert.equal((await guest.req('raidInput',{input})).ok,false);
+  const z={id:77,x:1,y:2,vx:0,vy:0,r:18,t:.2,life:2.4,orb:false,oa:0,friendly:true,color:'#ffd23f',type:'electric',move:'z-power-electric',zRoll:true};
+  const visuals={anim:'Idle',dir:0,hazards:[],projectiles:[z]};
+  assert.equal((await host.req('raidState',{state:{...frame,seq:2,team,visuals:{...visuals,projectiles:[{...z,friendly:false}]}}})).ok,false);
+  assert.equal((await host.req('raidState',{state:{...frame,seq:2,team,visuals}})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.visuals.projectiles,[z]);
  });
 });
