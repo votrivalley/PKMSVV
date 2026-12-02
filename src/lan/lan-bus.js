@@ -15,7 +15,11 @@ G.LanBus=(()=>{
     if(socket!==ws||done&&!identity)return;
     let m;try{m=JSON.parse(e.data);}catch(_){return;}
     if(m.t==='welcome'){identity=m.uid;clearTimeout(timer);done=true;resolve(identity);emit(m);return;}
-    if(m.t==='response'){const p=pending.get(m.rid);if(p){pending.delete(m.rid);clearTimeout(p.timer);m.ok?p.resolve(m.result):p.reject(Error(m.error||'LAN error'));}return;}
+    if(m.t==='response'){const p=pending.get(m.rid);if(p){pending.delete(m.rid);clearTimeout(p.timer);
+     // Only a successful server-authenticated Raid resume can rebind the
+     // socket identity; regular room and Coop requests never change it.
+     if(m.ok&&p.action==='raidResume'&&typeof m.result?.uid==='string')identity=m.result.uid;
+     m.ok?p.resolve(m.result):p.reject(Error(m.error||'LAN error'));}return;}
     emit(m);
    };
    ws.onerror=()=>{if(!done){clearTimeout(timer);done=true;reject(Error('Không kết nối được máy chủ LAN.'));}ws.close();};
@@ -36,7 +40,7 @@ G.LanBus=(()=>{
   const rid=++next;
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{pending.delete(rid);reject(Error('Máy chủ LAN không phản hồi.'));},9000);
-   pending.set(rid,{resolve,reject,timer});
+   pending.set(rid,{resolve,reject,timer,action});
    try{socket.send(JSON.stringify({t:'req',rid,action,...data}));}
    catch(e){pending.delete(rid);clearTimeout(timer);reject(e);}
   });

@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {randomBytes} = require('node:crypto');
+const {randomBytes,timingSafeEqual} = require('node:crypto');
 const {WebSocketServer,WebSocket} = require('ws');
 const QRCode=require('qrcode');
 const BOT_ROSTER=require('./bot-roster.json');
@@ -140,29 +140,72 @@ function lanAddresses(){
  return [...new Set(ips)];
 }
 const NAME_RE=/^[\p{L}\p{N} _.-]{1,24}$/u;
-function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
+function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeGraceMs=20000}={}){
  if(!root||!fs.statSync(root).isDirectory())throw Error('LAN site folder missing');
  const rootAbs=fs.realpathSync(root);
  const rooms=new Map(),connections=new Map();
+ const resumeGrace=Number.isFinite(raidResumeGraceMs)?Math.max(100,Math.min(20000,Math.floor(raidResumeGraceMs))):20000;
+ let shuttingDown=false;
  const send=(ws,obj)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
  const broadcast=(room,obj)=>{for(const uid of room.members.keys()){const c=connections.get(uid);if(c)send(c.ws,obj);}};
  const snapshot=room=>({id:room.id,mode:room.mode,host:room.host,open:room.open,matchSerial:room.matchSerial||0,finishedSerial:room.finishedSerial||0,
   visibility:room.visibility,members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,raidPlay:room.raidPlay===true,raidMatch:raidScope(room)||null}: {})});
+ function closeRoom(r,reason){
+  if(rooms.get(r.id)!==r)return;
+  for(const away of r.raidAway?.values()||[])clearTimeout(away.timer);
+  r.raidAway?.clear();r.raidTickets?.clear();
+  broadcast(r,{t:'room-closed',id:r.id,reason});rooms.delete(r.id);
+  for(const uid of r.members.keys()){const peer=connections.get(uid);if(peer)peer.room=null;}
+ }
+ function raidNotice(r,uid,t){
+  const host=connections.get(r.host);
+  if(host&&r.raidMatch)send(host.ws,{t,id:r.id,uid,serial:r.matchSerial,seed:r.raidMatch.seed});
+ }
  function disconnect(c,closing=true){
-  if(closing)connections.delete(c.uid);
+  if(closing){
+   if(connections.get(c.uid)!==c)return;
+   connections.delete(c.uid);
+  }
   const r=rooms.get(c.room);
   if(!r)return;
+  const ticket=r.raidTickets?.get(c.uid);
+  // Only real socket loss of an opted-in guest in a locked playable Raid
+  // reserves the SAME slot. Explicit leave, Host loss and old clients
+  // retain fail-closed behavior. No simulated protection or new actor.
+  if(!shuttingDown&&closing&&r.mode==='raid'&&r.raidPlay&&!r.open&&
+     r.host!==c.uid&&ticket&&r.raidMatch?.roster.has(c.uid)&&connections.has(r.host)){
+   const away={until:Date.now()+resumeGrace,timer:null};
+   away.timer=setTimeout(()=>{
+    if(rooms.get(r.id)===r&&r.raidAway.get(c.uid)===away)closeRoom(r,'raid-resume-expired');
+   },resumeGrace);
+   away.timer.unref?.();r.raidAway.set(c.uid,away);
+   raidNotice(r,c.uid,'raid-peer-away');c.room=null;return;
+  }
   if(r.host===c.uid||r.mode==='raid'&&!r.open){
-   // Until native rejoin is implemented, fail closed instead of silently
-   // changing the frozen Raid roster or awarding a disconnected match.
-   broadcast(r,{t:'room-closed',id:r.id,reason:r.host===c.uid?'host-left':'raid-peer-left'});
-   rooms.delete(r.id);
-   for(const uid of r.members.keys()){const peer=connections.get(uid);if(peer)peer.room=null;}
+   closeRoom(r,r.host===c.uid?'host-left':'raid-peer-left');
   }else{
-   r.members.delete(c.uid);
+   r.members.delete(c.uid);r.raidTickets?.delete(c.uid);
    broadcast(r,{t:'room',room:snapshot(r)});
   }
   c.room=null;
+ }
+ function restoreRaid(c,m){
+  const r=typeof m.id==='string'&&rooms.get(m.id),uid=m.uid;
+  const match=r?.raidMatch,away=r?.raidAway?.get(uid),secret=r?.raidTickets?.get(uid);
+  if(raidPilot!==true||c.room||r?.mode!=='raid'||!r.raidPlay||r.open||!match||
+     !away||Date.now()>=away.until||!secret||typeof m.token!=='string'||!/^[0-9a-f]{64}$/.test(m.token)||
+     m.serial!==r.matchSerial||m.seed!==match.seed||uid===r.host||
+     !match.roster.has(uid)||connections.has(uid)||!connections.has(r.host)||
+     !timingSafeEqual(Buffer.from(secret,'hex'),Buffer.from(m.token,'hex')))return null;
+  const member=r.members.get(uid);if(!member)return null;
+  clearTimeout(away.timer);r.raidAway.delete(uid);
+  connections.delete(c.uid);c.uid=uid;c.room=r.id;c.name=member.name;c.member={...member};connections.set(uid,c);
+  // Do not rotate on every retry: a lost response may require a second
+  // reconnect after the replacement socket itself closes. The credential
+  // is usable only while the original frozen slot is detached, within its
+  // grace period, and never authorizes an occupied slot or another match.
+  raidNotice(r,uid,'raid-peer-back');
+  return {uid,room:snapshot(r),frame:match.state,inputSeq:match.inputs.get(uid)||0};
  }
  const safeFile=async(req,res)=>{
   if(!privateAddress(req.socket.remoteAddress)){res.writeHead(403);res.end('Not RFC1918 address '+req.socket.remoteAddress);return;}
@@ -257,7 +300,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
     const id=randomBytes(12).toString('base64url');
     const r={id,host:c.uid,mode,visibility:m.visibility==='public'?'public':'private',open:true,matchSerial:0,finishedSerial:0,members:new Map()};
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
-    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidMatch=null;c.member.raidProtocol=1;}
+    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidMatch=null;r.raidTickets=new Map();r.raidAway=new Map();c.member.raidProtocol=1;}
     r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
     rooms.set(id,r);c.room=id;reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
@@ -271,7 +314,12 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
     if(r.mode==='raid')c.member.raidProtocol=1;
     c.room=id;r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
-    reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
+    let resumeToken=null;
+    if(r.mode==='raid'&&r.raidPlay&&m.raidResume===true){resumeToken=randomBytes(32).toString('hex');r.raidTickets.set(c.uid,resumeToken);}
+    reply({...snapshot(r),...(resumeToken?{raidResumeToken:resumeToken}: {})});broadcast(r,{t:'room',room:snapshot(r)});return;
+   }
+   if(m.action==='raidResume'){
+    const restored=restoreRaid(c,m);reply(restored,restored?null:'Không thể khôi phục lượt Raid.');return;
    }
    const r=room();
    if(m.action==='leave'){if(r)disconnect(c,false);reply(true);return;}
@@ -318,7 +366,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
     if(!r.open){reply(null,'Hãy trở về sảnh trước khi kick thành viên.');return;}
     const uid=String(m.uid||'');
     if(uid===r.host||!r.members.has(uid)){reply(null,'Không thể kick Host hoặc thành viên không tồn tại.');return;}
-    r.members.delete(uid);
+    r.members.delete(uid);r.raidTickets?.delete(uid);
     const peer=connections.get(uid);
     if(peer){peer.room=null;send(peer.ws,{t:'room-closed',id:r.id,reason:'kicked'});}
     reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
@@ -327,6 +375,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
     if(r.host!==c.uid){reply(null,'Chỉ Host được kết thúc ván.');return;}
     if(!Number.isSafeInteger(m.matchSerial)||m.matchSerial!==r.matchSerial){reply(null,'Lượt trận đã thay đổi.');return;}
     for(const [uid,member] of r.members)if(member.bot)r.members.delete(uid);
+    if(r.mode==='raid'&&r.raidAway.size){reply(null,'Đang giữ chỗ người chơi Raid mất kết nối.');return;}
     if(r.mode==='raid')r.raidMatch=null;
     r.finishedSerial=r.matchSerial;r.open=true;reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
@@ -356,7 +405,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false}={}){
   httpServer.listen(port,host,()=>{
    httpServer.removeListener('error',reject);
    resolve({httpServer,wss,port:httpServer.address().port,addresses:lanAddresses(),
-    close:()=>new Promise(done=>{for(const c of connections.values())c.ws.terminate();wss.close(()=>httpServer.close(done));})});
+    close:()=>new Promise(done=>{shuttingDown=true;for(const r of [...rooms.values()])closeRoom(r,'server-closed');for(const c of connections.values())c.ws.terminate();wss.close(()=>httpServer.close(done));})});
   });
  });
 }

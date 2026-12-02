@@ -11,7 +11,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   for(const dex of [25,9]){
    const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();pages.push(page);
    page.on('pageerror',e=>errors.push(String(e)));
-   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+   await page.addInitScript(()=>{
+    window.__pkmsvvPippiGuideQABypass=true;
+    const Native=window.WebSocket;
+    window.WebSocket=class extends Native{
+     constructor(...args){
+      if(window.__raidOffline)throw Error('QA network unavailable');
+      super(...args);if(String(args[0]).includes('/lan/ws'))window.__raidSocket=this;
+     }
+    };
+   });
    await page.goto('http://127.0.0.1:'+server.port+'/game/?pkmsvvRaidLanQA=1',{waitUntil:'domcontentloaded',timeout:40000});
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRaidLanQA,null,{timeout:40000});
    await page.evaluate(dex=>{
@@ -84,8 +93,46 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await guest.waitForFunction(hp=>G.Game.player.hp<=hp,impact.hp,{timeout:10000});
   await guest.waitForFunction(q=>!G.Hazards.all.some(h=>h.pkmsvvRaidVisual&&h.x===q.x&&h.y===q.y)&&!G.Projectiles.all().some(p=>p.id===q.shotId),warning,{timeout:10000});
   await guest.screenshot({path:path.join(out,'raid-lan-play-guest.png')});
+  // Actual socket replacement while Host continues the same native scene.
+  const beforeDrop=await guest.evaluate(()=>{
+   const r=G.PKMSVVLegendaryRaidCombatQA.status(),s=G.PKMSVVRaidLanQA.status();
+   window.__raidPriorBoss=G.EnemyMgr.get(r.bossId);window.__raidPriorPlayer=G.Game.player;
+   window.__raidOffline=true;window.__raidSocket.close(1000,'QA link loss');
+   return {uid:G.Game.player.uid,seq:s.seq,phase:r.phase,inputSeq:s.inputSeq};
+  });
+  await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().recovering,null,{timeout:5000});
+  await host.waitForFunction(uid=>G.PKMSVVRaidLanQA.status().away.includes(uid),beforeDrop.uid,{timeout:5000});
+  const during=await host.evaluate(()=>{
+   const r=G.PKMSVVLegendaryRaidCombatQA.status(),boss=G.EnemyMgr.get(r.bossId),p=G.PKMSVVRaidPartyQA.actors()[0];
+   window.__raidPriorHostBoss=boss;window.__raidPriorHostPeer=p;
+   const before=p.hp;G.Hazards.clear();p.invuln=0;
+   G.Hazards.add({kind:'zone',x:p.x,y:p.y,r:30,delay:.1,dmg:20,type:'dragon',color:'#bfa3ff'});G.Hazards.update(.11);
+   const after=p.hp;
+   // Use genuine hurt to compress the phase transition in this QA scene.
+   if(r.phase!==1)throw Error('Reconnect fixture needs phase one');boss.hurt(999999);
+   return {hp:after,before,phase:G.PKMSVVLegendaryRaidCombatQA.status().phase,bossId:boss.id,bossHp:boss.hp,inputSeq:G.PKMSVVRaidPartyQA.info()[0].inputSeq};
+  });
+  assert.ok(during.hp<during.before);assert.equal(during.phase,2);
+  await host.waitForFunction(q=>G.PKMSVVRaidLanQA.status().frame?.phase===q.phase&&G.PKMSVVRaidLanQA.status().frame?.hp===q.bossHp,during,{timeout:5000});
+  await guest.evaluate(()=>{window.__raidOffline=false;});
+  await guest.waitForFunction(q=>{
+   const s=G.PKMSVVRaidLanQA.status(),r=G.PKMSVVLegendaryRaidCombatQA.status(),p=G.Game.player,e=G.EnemyMgr.get(q.bossId);
+   return !s.recovering&&s.recoverCount===1&&r?.phase===q.phase&&e===window.__raidPriorBoss&&p===window.__raidPriorPlayer&&p.hp<=q.hp&&e.hp<=q.bossHp;
+  },during,{timeout:15000});
+  const restored=await guest.evaluate(()=>({uid:G.Game.player.uid,busUid:G.PKMSVVRaidSocketQA.uid,seq:G.PKMSVVRaidLanQA.status().seq,recoverCount:G.PKMSVVRaidLanQA.status().recoverCount}));
+  assert.equal(restored.uid,beforeDrop.uid);assert.equal(restored.busUid,beforeDrop.uid);assert.ok(restored.seq>beforeDrop.seq);
+  await host.waitForFunction(q=>{
+   const s=G.PKMSVVRaidLanQA.status(),p=G.PKMSVVRaidPartyQA.actors()[0],e=G.EnemyMgr.get(q.bossId);
+   return !s.away.length&&p===window.__raidPriorHostPeer&&e===window.__raidPriorHostBoss&&G.PKMSVVRaidPartyQA.info()[0].inputSeq>q.inputSeq;
+  },during,{timeout:12000});
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),pre);
+  // Also recover a terminal frame if Host ends while the guest is away.
+  await guest.evaluate(()=>{window.__raidOffline=true;window.__raidSocket.close(1000,'QA terminal link loss');});
+  await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().recovering,null,{timeout:5000});
+  await host.waitForFunction(uid=>G.PKMSVVRaidLanQA.status().away.includes(uid),beforeDrop.uid,{timeout:5000});
   await host.evaluate(()=>G.Game.quit());
+  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.status().terminal==='quit',null,{timeout:10000});
+  await guest.evaluate(()=>{window.__raidOffline=false;});
   for(const p of pages)await p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().terminal==='quit'&&!G.PKMSVVLegendaryRaidCombatQA.active,null,{timeout:15000});
   for(const p of pages){
    const result=await p.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),actors:G.PKMSVVRaidPartyQA.actors().length,enemies:G.EnemyMgr.all().length}));
@@ -93,8 +140,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   }
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),pre);
   assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(out,'raid-lan-play-report.json'),JSON.stringify({initial,hit,warning,visual,impact},null,2));
-  console.log('RAID_LAN_PLAY_NATIVE_PASS='+JSON.stringify({initial,hit,warning,visual,impact}));
+  fs.writeFileSync(path.join(out,'raid-lan-play-report.json'),JSON.stringify({initial,hit,warning,visual,impact,beforeDrop,during,restored},null,2));
+  console.log('RAID_LAN_PLAY_NATIVE_PASS='+JSON.stringify({initial,hit,warning,visual,impact,beforeDrop,during,restored}));
   await host.evaluate(()=>G.PKMSVVRaidLanQA.leave());
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

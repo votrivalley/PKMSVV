@@ -124,6 +124,13 @@
   if(!e||seq<=e.seq||e.player.dead)return false;
   e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];return true;
  }
+ function peerAway(uid){
+  if(session?.kind!=='peers')return false;
+  const e=entries.find(x=>x.player.uid===uid);if(!e)return false;
+  // Keep last accepted seq, actor identity, HP and cooldowns. Drop only
+  // movement intent; existing in-flight attacks still belong to this actor.
+  e.inputAt=-Infinity;e.axis=[0,0];e.player.lanBotAxis=[0,0];return true;
+ }
  function fresh(e){return performance.now()-e.inputAt<=INPUT_TTL;}
  const peerAnims=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
  function team(){
@@ -199,5 +206,5 @@
   for(const e of entries)if(!e.player.dead&&(!e.peer||fresh(e)))G.Combat.tick(dt,e.player,time);
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,team,applyTeam,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,team,applyTeam,stop,actors,move,tick,info});
 })();

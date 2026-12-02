@@ -3,9 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {WebSocket}=require('ws'),{startServer}=require('../lan-server/server.cjs');
 const kind='pkmsvv-raid-state-v1';
-async function fixture(enabled,fn){
+async function fixture(enabled,fn,options={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pkmsvv-raid-lan-'));
- const server=await startServer({root,port:0,host:'127.0.0.1',raidPilot:enabled}),clients=[];
+ const server=await startServer({root,port:0,host:'127.0.0.1',raidPilot:enabled,...options}),clients=[];
  async function client(){
   const ws=new WebSocket('ws://127.0.0.1:'+server.port+'/lan/ws',{headers:{Origin:'http://127.0.0.1:'+server.port}});
   clients.push(ws);
@@ -162,4 +162,69 @@ test('raid visuals relay bounded native-only geometry; strips hit power and reje
   assert.equal((await host.req('raidState',{state:cleared})).ok,true);
   assert.deepEqual((await guest.req('raidSync',scope)).result.visuals,cleared.visuals);
  });
+});
+
+async function until(fn,ms=2500){
+ const end=Date.now()+ms;while(Date.now()<end){const value=fn();if(value)return value;await new Promise(r=>setTimeout(r,15));}throw Error('Timed out waiting for Raid reconnect event');
+}
+async function recoverRoom(connect){
+ const host=await connect(),guest=await connect();
+ const room=(await host.req('create',{...config,raidPlay:true})).result;
+ const joined=await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,raidResume:true,dex:9});
+ assert.equal(joined.ok,true);const token=joined.result.raidResumeToken;
+ assert.match(token,/^[0-9a-f]{64}$/);
+ await host.req('open',{open:false});await host.req('hello');
+ const locked=host.messages.filter(m=>m.t==='room').at(-1).room;
+ assert.equal(JSON.stringify(host.messages).includes(token),false,'resume secret never broadcast');
+ const scope={serial:locked.matchSerial,seed:locked.raidMatch.seed};
+ const team=locked.members.map(m=>({uid:m.uid,dex:m.dex,shiny:m.shiny,x:0,y:100,hp:100,maxHp:100,dead:false,walking:false,aim:0}));
+ const frame={k:kind,room:room.id,host:host.uid,...scope,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null,team};
+ assert.equal((await host.req('raidState',{state:frame})).ok,true);
+ const input={k:'pkmsvv-raid-input-v1',room:room.id,...scope,seq:1,ax:1,ay:0};
+ assert.equal((await guest.req('raidInput',{input})).ok,true);
+ return {host,guest,room,frame,scope,input,token,credential:{id:room.id,uid:guest.uid,token,...scope}};
+}
+test('real replacement socket restores authenticated frozen Raid member, phase, input sequence and terminal only once',async()=>{
+ await fixture(true,async connect=>{
+  const {host,guest,room,frame,scope,input,credential}=await recoverRoom(connect);
+  const attacker=await connect();
+  assert.equal((await attacker.req('raidResume',credential)).ok,false,'cannot replace active member');
+  guest.ws.terminate();
+  await until(()=>host.messages.some(m=>m.t==='raid-peer-away'&&m.uid===guest.uid));
+  assert.equal((await attacker.req('join',{id:room.id,raidProtocol:1,raidPlay:true})).ok,false);
+  for(const bad of [{token:'0'.repeat(64)},{serial:2},{seed:scope.seed+1},{uid:host.uid}]){
+   assert.equal((await attacker.req('raidResume',{...credential,...bad})).ok,false);
+  }
+  const phase2={...frame,seq:2,phase:2,hp:3744,elapsed:25};
+  assert.equal((await host.req('raidState',{state:phase2})).ok,true);
+  assert.equal((await host.req('finish',{matchSerial:1})).ok,false,'frozen member still reserved');
+  const replacement=await connect(),restored=await replacement.req('raidResume',credential);
+  assert.equal(restored.ok,true);assert.equal(restored.result.uid,guest.uid);assert.equal(restored.result.inputSeq,1);
+  assert.deepEqual(restored.result.frame,phase2);
+  assert.deepEqual(restored.result.room.raidMatch.roster,[host.uid,guest.uid]);
+  assert.equal((await attacker.req('raidResume',credential)).ok,false,'cannot replay occupied ticket');
+  assert.equal((await replacement.req('raidInput',{input})).ok,false,'input sequence did not reset');
+  assert.equal((await replacement.req('raidInput',{input:{...input,seq:2}})).ok,true);
+  await until(()=>host.messages.some(m=>m.t==='data'&&m.from===guest.uid&&m.data.seq===2&&m.data.k===input.k));
+  replacement.ws.terminate();
+  await until(()=>host.messages.filter(m=>m.t==='raid-peer-away'&&m.uid===guest.uid).length===2);
+  const terminal={...phase2,seq:3,terminal:'quit'};
+  assert.equal((await host.req('raidState',{state:terminal})).ok,true);
+  const final=await connect(),replay=await final.req('raidResume',credential);
+  assert.equal(replay.ok,true);assert.deepEqual(replay.result.frame,terminal);assert.equal(replay.result.inputSeq,2);
+  assert.equal((await final.req('raidInput',{input:{...input,seq:3}})).ok,false);
+  assert.equal((await host.req('finish',{matchSerial:1})).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,true);
+  assert.equal((await attacker.req('raidResume',credential)).ok,false,'prior match ticket/scope cannot reopen old frame');
+ });
+});
+test('expired Raid reservation aborts the room and cannot be recovered',async()=>{
+ await fixture(true,async connect=>{
+  const {host,guest,credential}=await recoverRoom(connect);
+  guest.ws.terminate();
+  await until(()=>host.messages.some(m=>m.t==='room-closed'&&m.reason==='raid-resume-expired'));
+  const replacement=await connect();
+  assert.equal((await replacement.req('raidResume',credential)).ok,false);
+  assert.equal((await host.req('create',{mode:'coop'})).ok,true);
+ },{raidResumeGraceMs:350});
 });
