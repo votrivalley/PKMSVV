@@ -12,6 +12,7 @@ on:
       - 'src/pkmsvv-mega-phase3.js'
       - 'lan-server/server.cjs'
       - 'tests/raid-lan-*.cjs'
+      - 'tests/raid-local-capability*.cjs'
       - 'scripts/fetch-web-gmax-pinned-qa.cjs'
       - 'scripts/import-web-gmax-qa.cjs'
       - 'data/qa/web-gmax-pinned-4355c81065.json.gz.b64'
@@ -146,6 +147,9 @@ jobs:
       - name: Raid LAN rescue, wipe and independent rewards
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 120s node tests/raid-lan-rescue-browser.cjs
+      - name: Local capability fail-closed browser gate on disabled and Wi-Fi routes
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 100s node tests/raid-local-capability-browser.cjs
       - name: Four independent trainer profiles and ready controls
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: PKMSVV_TEST_RAID_AUTO=1 timeout 120s node tests/raid-lan-lobby-browser.cjs

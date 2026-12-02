@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const original=await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save))));
   const ctl=(p,id)=>p.locator('[data-raid-lobby-control="'+id+'"]');
   await host.locator('#pkmsvv-legendary-raid-entry').press('Enter');
-  await host.locator('[data-raid-lobby-entry]').press('Enter');
+  await host.locator('[data-raid-lobby-entry]:enabled').press('Enter');
   await host.locator('[data-raid-lobby-control="create"]:enabled').waitFor();
   await ctl(host,'create').press('Enter');
   await ctl(host,'share').waitFor();
@@ -71,7 +71,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   },n);
   const joinFrom=async p=>{
    await p.locator('#pkmsvv-legendary-raid-entry').press('Enter');
-   await p.locator('[data-raid-lobby-entry]').press('Enter');
+   await p.locator('[data-raid-lobby-entry]:enabled').press('Enter');
    await ctl(p,'code').fill(code);
    await ctl(p,'join').press('Enter');
    await ctl(p,'pick').waitFor();
@@ -121,7 +121,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await press(1);
   await host.locator('[data-raid-lobby-entry]').waitFor();
   assert.equal(await host.evaluate(()=>G.Game.state),'ui');
-  await host.locator('[data-raid-lobby-entry]').press('Enter');
+  await host.locator('[data-raid-lobby-entry]:enabled').press('Enter');
   await ctl(host,'start').press('Enter');
   await Promise.all(pages.map(page=>page.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVRaidLanQA.status().seq>0)));
   assert.equal(await host.evaluate(()=>G.Game.player.dex),6);
@@ -139,7 +139,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await host.evaluate(()=>G.Game.quit());
   await Promise.all(pages.map(page=>page.locator('[data-raid-result="quit"]').waitFor()));
   assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),original);
-  await host.locator('[data-raid-lobby-entry]').press('Enter');
+  await host.locator('[data-raid-lobby-entry]:enabled').press('Enter');
   await ctl(host,'leave').press('Enter');
   await ctl(host,'create').waitFor();
   assert.deepEqual(errors,[]);
