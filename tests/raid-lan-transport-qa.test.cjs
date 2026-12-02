@@ -184,6 +184,30 @@ async function recoverRoom(connect){
  assert.equal((await guest.req('raidInput',{input})).ok,true);
  return {host,guest,room,frame,scope,input,token,credential:{id:room.id,uid:guest.uid,token,...scope}};
 }
+test('confirmed playable win issues one private draw per slot and returns it unchanged on reconnect',async()=>{
+ await fixture(true,async connect=>{
+  const {host,guest,frame,scope,credential}=await recoverRoom(connect);
+  assert.deepEqual((await guest.req('raidSync',scope)).result,frame);
+  guest.ws.terminate();
+  await until(()=>host.messages.some(m=>m.t==='raid-peer-away'&&m.uid===guest.uid));
+  const win={...frame,seq:2,phase:3,hp:0,elapsed:5,terminal:'win'};
+  const wipe=win.team.map(p=>({...p,dead:true,hp:0}));
+  assert.equal((await host.req('raidState',{state:{...win,team:wipe}})).ok,false);
+  const reply=await host.req('raidState',{state:win});
+  assert.equal(reply.ok,true);
+  const hostAward=reply.result;assert.match(hostAward.receipt,/^[a-f0-9]{32}$/);
+  const replacement=await connect(),restored=await replacement.req('raidResume',credential);
+  assert.equal(restored.ok,true);assert.deepEqual(restored.result.frame,win);
+  const guestAward=restored.result.award;assert.match(guestAward.receipt,/^[a-f0-9]{32}$/);
+  assert.notEqual(guestAward.receipt,hostAward.receipt);
+  for(const award of [hostAward,guestAward])assert.ok(award.roll>=0&&award.roll<1);
+  assert.deepEqual((await replacement.req('raidSync',scope)).result,{frame:win,award:guestAward});
+  assert.deepEqual((await host.req('raidSync',scope)).result,{frame:win,award:hostAward});
+  assert.equal((await host.req('raidState',{state:{...win,seq:3}})).ok,false);
+  assert.equal(JSON.stringify(host.messages).includes(guestAward.receipt),false);
+  assert.equal(JSON.stringify(replacement.messages).includes(hostAward.receipt),false);
+ });
+});
 test('real replacement socket restores authenticated frozen Raid member, phase, input sequence and terminal only once',async()=>{
  await fixture(true,async connect=>{
   const {host,guest,room,frame,scope,input,credential}=await recoverRoom(connect);

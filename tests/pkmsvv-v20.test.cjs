@@ -76,6 +76,7 @@ test('2.0 item drops: normal drops only; event Hidden Capsules remain usable',()
  const normal={dex:25};assert.deepEqual(Array.from(G.Shop.dropFromEnemy(normal,()=>.01)),[]);
  assert.deepEqual(Array.from(G.Shop.dropFromEnemy({dex:25,elite:true},()=>.004)),['mint','cap']);
  assert.deepEqual(Array.from(G.Shop.dropFromEnemy({dex:150},()=>.007)),['mint','cap']);
+ assert.deepEqual(Array.from(G.Shop.dropFromEnemy({dex:150,boss:true,pkmsvvRaidPractice:true},()=>0)),[]);
  assert.equal(s.bag.mint,2);assert.equal(s.bag.cap,2);assert.equal(s.bag.caph,undefined);
  const same={dex:25};G.Shop.dropFromEnemy(same,()=>0);
  assert.equal(G.Shop.dropFromEnemy(same,()=>0).length,0,'one kill counted once');

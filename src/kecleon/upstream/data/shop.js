@@ -110,7 +110,7 @@ G.Shop=(()=>{
     const s=save();
     if(!s||G.DB?.guest||!enemy||enemy._pkmsvvShopDropCounted||
       enemy.remote||enemy.arceus||enemy.isCompanion||
-      enemy.pkmsvvChampionSupport||enemy._pkmsvvBossSupport||
+      enemy.pkmsvvChampionSupport||enemy._pkmsvvBossSupport||enemy.pkmsvvRaidPractice||
       G.Game?.state!=='playing'||G.PKMSVVArenaSolo?.active||
       G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active||
       G.Royale?.active||G.EggRush?.active)return [];

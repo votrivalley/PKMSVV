@@ -1,7 +1,7 @@
 /* POSTGAME-07b. QA-only native Host / read-only guest Raid view over
  * real local WebSockets. Optional play pilot: Host-owned native peers driven
  * by normalized guest input, native visuals and authenticated guest reconnect.
- * The Host remains sole authority; no reward or Host migration yet. */
+ * Host owns combat; the LAN server issues individual victory draws. */
 (function(){
  'use strict';
  const bus=G.PKMSVVRaidSocketQA,combat=G.PKMSVVLegendaryRaidCombatQA;
@@ -27,6 +27,7 @@
  }
  function stop(){
   generation++;if(timer!==null)clearInterval(timer);timer=null;flight=false;
+  session?.resolveAward?.(null);
   clearRecovery();ticket=null;room=null;session=null;ready=false;
   if(combat.active)G.Game.quit();
  }
@@ -58,7 +59,7 @@
    room=restored.room;s.inputSeq=Math.max(s.inputSeq,restored.inputSeq);
    // Existing native scene and actors are retained. The newest full frame
    // also carries a terminal result if Host finished while we were away.
-   if(restored.frame.seq>s.seq&&!consume(s.host,restored.frame))throw Error('Raid resume frame rejected');
+   if(restored.frame.seq>s.seq&&!consume(s.host,restored.frame,restored.award))throw Error('Raid resume frame rejected');
    if(generation!==stamp||session!==s)return;
    recoverCount++;clearRecovery();error=null;
   }catch(err){
@@ -79,11 +80,18 @@
   if(prev&&(d.bossId!==prev.bossId||d.maxHp!==prev.maxHp||d.phase<prev.phase||d.hp>prev.hp||d.elapsed<prev.elapsed))return false;
   return true;
  }
- function consume(from,d){
+ function confirmAward(s,terminal,award){
+  if(!terminal||!s.resolveAward)return;
+  const valid=terminal==='win'&&typeof award?.receipt==='string'&&/^[a-f0-9]{32}$/.test(award.receipt)&&
+   Number.isFinite(award.roll)&&award.roll>=0&&award.roll<1;
+  s.resolveAward(valid?{receipt:award.receipt,roll:award.roll}:null);
+ }
+ function consume(from,d,award){
   const s=session;if(!s||s.isHost||from!==s.host||!same(room,s)||!current()||!validate(d,s))return false;
   const ok=s.seq===0?(!d.terminal&&combat.startLanView(d,s.play?s.lan:null)):combat.applyLanView(d);
   if(!ok){fail('Native Raid guest view refused host state');return false;}
   s.seq=d.seq;s.frame={...d};s.terminal=d.terminal;
+  confirmAward(s,d.terminal,award);
   if(s.play&&!s.terminal&&timer===null){timer=setInterval(()=>void sendInput(),80);void sendInput();}
   if(s.terminal&&timer!==null){clearInterval(timer);timer=null;}
   return true;
@@ -114,9 +122,10 @@
   try{
    const frame={k:KIND,room:s.room,host:s.host,serial:s.serial,seed:s.seed,seq:s.seq+1,...data};
    if(!validate(frame,s))throw Error('Native host snapshot invalid');
-   await bus.request('raidState',{state:frame});
+   const award=await bus.request('raidState',{state:frame});
    if(generation!==stamp||session!==s)return false;
    s.seq=frame.seq;s.frame=frame;s.terminal=frame.terminal;
+   confirmAward(s,frame.terminal,award);
    if(s.terminal&&timer!==null){clearInterval(timer);timer=null;}
    return true;
   }catch(err){if(generation===stamp)fail(err);return false;}
@@ -130,6 +139,10 @@
    fail('Invalid frozen Raid room');return;
   }
   session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null};
+  if(session.play){
+   const s=session;
+   s.lan.award=new Promise(resolve=>{s.resolveAward=resolve;});
+  }
   if(session.isHost){
    if(!combat.start(session.dex,session.variant,false,false,session.play?session.lan:null)){fail('Native Raid host did not start');return;}
    timer=setInterval(()=>void publish(),150);void publish();
@@ -140,7 +153,7 @@
    if(m.room.matchSerial<room.matchSerial)return;
    if(session&&(!same(m.room,session)||m.room.open)){fail('Raid room scope changed');return;}
    room=m.room;locked();
-  }else if(m.t==='data'&&m.data?.k===KIND){if(!recovering)consume(m.from,m.data);}
+  }else if(m.t==='data'&&m.data?.k===KIND){if(!recovering)consume(m.from,m.data,m.award);}
   else if(m.t==='data'&&m.data?.k===INPUT)consumeInput(m.from,m.data);
   else if(m.t==='raid-peer-away'||m.t==='raid-peer-back'){
    const s=session;if(s?.isHost&&same(room,s)&&m.id===s.room&&m.serial===s.serial&&m.seed===s.seed&&s.lan.members.some(p=>p.uid===m.uid&&p.uid!==s.host)){
@@ -173,10 +186,10 @@
  }
  async function sync(){
   const s=session;if(!s||s.isHost||recovering||!current()||!same(room,s))return false;
-  const frame=await bus.request('raidSync',{serial:s.serial,seed:s.seed});
+  const synced=await bus.request('raidSync',{serial:s.serial,seed:s.seed}),frame=synced?.frame||synced;
   if(session!==s||!frame)return false;
   if(frame.seq===s.seq)return true;
-  return consume(s.host,frame);
+  return consume(s.host,frame,synced.award);
  }
  function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,play:session?.play||false,inputSeq:session?.inputSeq||0,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,recovering,recoverCount,away:[...(session?.away||[])],error};}
  G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status});

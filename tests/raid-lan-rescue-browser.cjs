@@ -82,8 +82,52 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   for(const page of pages)await page.waitForFunction(()=>G.PKMSVVRaidLanQA.status().terminal==='lost'&&!G.PKMSVVLegendaryRaidCombatQA.active,null,{timeout:15000});
   const results=await Promise.all(pages.map(p=>p.evaluate(()=>({reason:G.PKMSVVLegendaryRaidCombatQA.result()?.reason,reward:G.PKMSVVLegendaryRaidCombatQA.result()?.reward,actors:G.PKMSVVRaidPartyQA.actors().length,enemies:G.EnemyMgr.all().length,save:JSON.stringify(G.DB.save)}))));
   for(const [i,r] of results.entries()){assert.equal(r.reason,'lost');assert.equal(r.reward,null);assert.equal(r.actors,0);assert.equal(r.enemies,0);assert.equal(r.save,pre[i]);}
+  await host.evaluate(()=>G.PKMSVVRaidLanQA.leave());
+  await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().room===null);
+  for(const [i,page] of pages.entries())await page.evaluate(clears=>{
+   G.PKMSVVLegendaryRaidQA.close();
+   const s=G.DB.save;s.owned[150]={at:1};delete s.shiny[150];
+   s.pkmsvvLegendaryRaidV1={150:{normal:null,hunts:Array.from({length:clears},(_,i)=>({id:(i+1).toString(16).padStart(32,'0'),won:false}))}};
+   G.DB.commit(true);
+  },i===0?14:0);
+  const shinyRoom=await host.evaluate(()=>G.PKMSVVRaidLanQA.create(150,'shiny',true));
+  await guest.evaluate(id=>G.PKMSVVRaidLanQA.join(id),shinyRoom);
+  await host.evaluate(()=>G.PKMSVVRaidLanQA.lock());
+  for(const page of pages)await page.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.PKMSVVLegendaryRaidCombatQA.active);
+  await host.evaluate(()=>{
+   const e=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);
+   e.update=()=>{};G.Hazards.clear();G.Projectiles.clear();
+   for(const p of [G.Game.player,...G.PKMSVVRaidPartyQA.actors()]){p.moves=[];p.slots=[];}
+  });
+  await guest.evaluate(()=>{
+   window.__raidCommit=G.DB.commit;G.DB.commit=()=>false;
+   window.__raidOffline=true;window.__raidSocket.close();
+  });
+  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.status().away.length===1);
+  for(let phase=1;phase<=3;phase++){
+   await host.evaluate(()=>G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId).hurt(999999));
+   if(phase<3)await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0);
+  }
+  await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.guaranteed===true);
+  assert.equal(await guest.evaluate(()=>G.DB.save.pkmsvvLegendaryRaidV1[150].hunts.length),0);
+  await guest.evaluate(()=>{window.__raidOffline=false;});
+  await guest.locator('[data-raid-retry]').waitFor({timeout:12000});
+  assert.equal(await guest.evaluate(()=>G.DB.save.pkmsvvLegendaryRaidV1[150].hunts.length),0,'failed write rolls back Shiny progress');
+  await guest.evaluate(()=>{G.DB.commit=window.__raidCommit;});
+  assert.equal(await guest.evaluate(()=>G.PKMSVVRaidLanQA.sync()),true);
+  await guest.locator('[data-raid-retry]').focus();await guest.keyboard.press('Enter');
+  await guest.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.clears===1);
+  assert.equal(await guest.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.retryAward()),false);
+  assert.equal(await guest.evaluate(()=>G.PKMSVVRaidLanQA.sync()),true);
+  const awards=await Promise.all(pages.map(p=>p.evaluate(()=>{
+   const {reward}=G.PKMSVVLegendaryRaidCombatQA.result();
+   const hunts=G.DB.save.pkmsvvLegendaryRaidV1[150].hunts;
+   return {clears:hunts.length,id:hunts.at(-1).id,guaranteed:reward.guaranteed};
+  })));
+  assert.deepEqual(awards.map(({clears,guaranteed})=>[clears,guaranteed]),[[15,true],[1,false]]);
+  assert.notEqual(awards[0].id,awards[1].id);
   assert.deepEqual(errors,[]);
-  const report={initial,progress,revived,results:results.map(({save,...r})=>r)};
+  const report={initial,progress,revived,results:results.map(({save,...r})=>r),awards:awards.map(({id,...a})=>a)};
   fs.writeFileSync(path.join(out,'raid-lan-rescue-report.json'),JSON.stringify(report,null,2));
   console.log('RAID_LAN_RESCUE_NATIVE_PASS='+JSON.stringify(report));
   await host.evaluate(()=>G.PKMSVVRaidLanQA.leave());

@@ -65,12 +65,12 @@
  if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,phaseHp,boundedDamage,createDamageBook};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
- let run=null,last=null,pending=null,lastLanSnapshot=null;
+ let run=null,last=null,pending=null,awaitingAward=false,lastLanSnapshot=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);
  function canStart(dex,variant,reward=false,party=false){
   if(typeof party!=='boolean'||party&&!G.PKMSVVRaidPartyQA?.available())return false;
-  if(run||pending||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||!bossProfile(dex,variant))return false;
+  if(run||pending||awaitingAward||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||!bossProfile(dex,variant))return false;
   const s=G.DB.save,c=G.PKMSVVLegendaryRaidQA.catalog().find(x=>x.dex===dex);
   if(!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||c.hunt)))return false;
   if(reward===true){
@@ -156,7 +156,7 @@
  }
  function lanSnapshot(){return run?nativeSnapshot(run):lastLanSnapshot&&{...lastLanSnapshot};}
  // Guest view uses a genuine remote Enemy actor, not another autonomous
- // boss. No hit, status, local win calculation or reward can reach it.
+ // boss. Incoming snapshots own HP, status and the terminal outcome.
  function applyLanView(frame){
   const s=run,e=s?.boss;
   if(!valid(s)||!s.mirror||!e?.remote||s.ending||!frame||frame.dex!==s.dex||frame.variant!==s.variant||
@@ -225,6 +225,13 @@
   last=Object.freeze({...pending.result,rewardPending:false,rewardDiscarded:true});
   pending=null;return true;
  }
+ function applyAward(outcome,profile,draw){
+  if(!draw||G.DB.save!==profile)return;
+  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',...draw});
+  const reward=saveAward(profile,request);
+  if(reward)outcome.reward=reward;
+  else{outcome.rewardPending=true;pending={profile,request,result:{...outcome}};}
+ }
  function finish(s,reason){
   if(!valid(s)||s.ending)return false;
   s.ending=true;
@@ -234,19 +241,20 @@
    if(s!==run)return;
    const earned=s.reward===true&&reason==='win'&&valid(s)&&s.phase===3&&s.boss?.dead===true&&s.boss.hp<=0&&!s.player.dead&&s.elapsed<LIMIT;
    const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,party:s.party,allies:G.PKMSVVRaidPartyQA?.info()||[],skillStats:s.damageBook?.snapshot()||[],rewardedMode:s.reward===true,reward:null,rewardPending:false};
-   // The private run owner is the only caller. All conditions are checked
-   // again by planClear at actual settlement, after victory, before commit.
-   const request=earned?Object.freeze({dex:s.dex,variant:s.variant,reason:'win',...s.draw}):null;
+   const lanVictory=reason==='win'&&s.lan?.award;
+   if(lanVictory){outcome.rewardedMode=true;outcome.awaitingAward=true;awaitingAward=true;}
    lastLanSnapshot=nativeSnapshot(s,reason);
    cleanup(s);G.Game?.toUI?.();
-   if(request){
-    const reward=saveAward(s.profile,request);
-    if(reward)outcome.reward=reward;
-    else{outcome.rewardPending=true;pending={profile:s.profile,request,result:{...outcome}};}
-   }
+   if(earned)applyAward(outcome,s.profile,s.draw);
    last=Object.freeze(outcome);
    G.Flow?.goMenu?.();
    void G.PKMSVVLegendaryRaidQA.open();
+   if(lanVictory)void lanVictory.then(draw=>{
+    awaitingAward=false;
+    const settled={...outcome,awaitingAward:false};
+    applyAward(settled,s.profile,draw);last=Object.freeze(settled);
+    G.PKMSVVLegendaryRaidQA.refreshResult();
+   });
   });
   return true;
  }

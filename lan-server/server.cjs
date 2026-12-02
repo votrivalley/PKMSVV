@@ -206,7 +206,8 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
   // is usable only while the original frozen slot is detached, within its
   // grace period, and never authorizes an occupied slot or another match.
   raidNotice(r,uid,'raid-peer-back');
-  return {uid,room:snapshot(r),frame:match.state,inputSeq:match.inputs.get(uid)||0};
+  const award=match.awards?.get(uid);
+  return {uid,room:snapshot(r),frame:match.state,inputSeq:match.inputs.get(uid)||0,...(award?{award}: {})};
  }
  const safeFile=async(req,res)=>{
   if(!privateAddress(req.socket.remoteAddress)){res.writeHead(403);res.end('Not RFC1918 address '+req.socket.remoteAddress);return;}
@@ -335,13 +336,23 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     if(r.mode!=='raid'||raidPilot!==true||r.open||!match||!match.roster.has(c.uid)){reply(null,'Không có trận Raid QA đang chạy.');return;}
     if(m.action==='raidSync'){
      if(m.serial!==r.matchSerial||m.seed!==match.seed){reply(null,'Sai lượt Raid.');return;}
-     reply(match.state);return;
+     const award=match.awards?.get(c.uid);
+     reply(award?{frame:match.state,award}:match.state);return;
     }
     const state=raidFrame(r,c.uid,m.state);
     if(!state){reply(null,'Khung Raid không hợp lệ.');return;}
-    match.state=state;reply(true);
+    if(r.raidPlay&&state.terminal==='win'){
+     if(!match.state||state.team.every(p=>p.dead)){reply(null,'Kết quả Raid không hợp lệ.');return;}
+     // Only the server creates these. Store one draw per frozen slot for
+     // reconnect and sync, separate from the shared combat snapshot.
+     match.awards=new Map([...match.roster].map(uid=>[uid,{
+      receipt:randomBytes(16).toString('hex'),roll:randomBytes(4).readUInt32BE(0)/4294967296
+     }]));
+    }
+    match.state=state;reply(match.awards?.get(c.uid)||true);
     for(const uid of match.roster)if(uid!==c.uid){
-     const peer=connections.get(uid);if(peer)send(peer.ws,{t:'data',from:r.host,data:state});
+     const peer=connections.get(uid),award=match.awards?.get(uid);
+     if(peer)send(peer.ws,{t:'data',from:r.host,data:state,...(award?{award}: {})});
     }
     return;
    }

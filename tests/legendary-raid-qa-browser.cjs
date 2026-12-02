@@ -37,7 +37,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const results=[];
   // Native EnemyMgr kill accounting must not unlock account slot #4
   // at the exact 49 -> 50 threshold inside isolated Raid practice.
-  await page.evaluate(()=>{G.DB.save.stats.totalKills=49;G.DB.save.pkmsvvSkillMarks={};});
+  await page.evaluate(()=>{
+   G.DB.save.stats.totalKills=49;G.DB.save.pkmsvvSkillMarks={};
+   const drop=G.Shop.dropFromEnemy;
+   G.Shop.dropFromEnemy=(enemy,random)=>drop(enemy,enemy?.pkmsvvRaidPractice?()=>0:random);
+  });
   for(const [dex,variant,outcome] of [[150,'normal','win'],[150,'shiny','win'],[150,'shiny','quit'],[384,'normal','win'],[384,'shiny','win'],[384,'shiny','quit']]){
    if(dex===384)await page.evaluate(()=>{G.DB.save.owned[384]={at:1};});
    await page.locator('#pkmsvv-legendary-raid-entry').click();
