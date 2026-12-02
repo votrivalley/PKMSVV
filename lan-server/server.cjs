@@ -69,7 +69,14 @@ function readRaidForm(m,play){
     !Number.isSafeInteger(m.formId)||m.formId<500000||m.formId>599999||typeof m.shiny!=='boolean')return null;
  return m.formId;
 }
-function raidScope(r){return r.raidMatch&&{serial:r.matchSerial,seed:r.raidMatch.seed,roster:[...r.raidMatch.roster]};}
+// First isolated special-power milestone: a fixed Dynamax selection.
+ // Offline LAN has no remote account authority; never accept save blobs,
+ // custom power stats, duration, charge or sprite IDs from a client.
+ function readRaidPower(m,play){
+  if(m.raidPower===undefined)return undefined;
+  return play&&!m.formId&&m.raidPower==='dynamax'?m.raidPower:null;
+ }
+ function raidScope(r){return r.raidMatch&&{serial:r.matchSerial,seed:r.raidMatch.seed,roster:[...r.raidMatch.roster]};}
 function beginRaid(r){
  if(r.mode!=='raid'||!r.open||r.members.size<2||r.members.size>4||
     [...r.members.values()].some(m=>m.bot||m.raidProtocol!==1||r.raidLobby&&!m.ready))return false;
@@ -81,12 +88,14 @@ function beginRaid(r){
   const match=r.raidMatch;
   if(r.mode!=='raid'||r.raidPlay!==true||r.open||!match?.state||match.state.terminal||
      from===r.host||!match.roster.has(from)||!d||typeof d!=='object'||Array.isArray(d)||
-     (Object.hasOwn(d,'manual')?Object.keys(d).length!==8||d.manual!==true:Object.keys(d).length!==7)||d.k!=='pkmsvv-raid-input-v1'||d.room!==r.id||
+     Object.keys(d).length!==7+Number(Object.hasOwn(d,'manual'))+Number(Object.hasOwn(d,'powerPress'))||
+     Object.hasOwn(d,'manual')&&d.manual!==true||
+     Object.hasOwn(d,'powerPress')&&(d.powerPress!==true||r.members.get(from)?.raidPower!=='dynamax')||d.k!=='pkmsvv-raid-input-v1'||d.room!==r.id||
      d.serial!==r.matchSerial||d.seed!==match.seed||
      !Number.isSafeInteger(d.seq)||d.seq<1||d.seq>1e7||d.seq<=(match.inputs.get(from)||0)||
      !Number.isFinite(d.ax)||!Number.isFinite(d.ay)||Math.hypot(d.ax,d.ay)>1.000001)return null;
   match.inputs.set(from,d.seq);
-  return {k:d.k,room:r.id,serial:r.matchSerial,seed:match.seed,seq:d.seq,ax:d.ax,ay:d.ay,...(d.manual===true?{manual:true}: {})};
+  return {k:d.k,room:r.id,serial:r.matchSerial,seed:match.seed,seq:d.seq,ax:d.ax,ay:d.ay,...(d.manual===true?{manual:true}: {}),...(d.powerPress===true?{powerPress:true}: {})};
  }
  // Optional Host-only HUD metadata, never a Guest-selected move.
  function raidManual(v){
@@ -97,6 +106,13 @@ function beginRaid(r){
      !Number.isInteger(v.index)||v.index<0||v.index>=v.total||
      v.ready&&v.remaining!==0)return null;
   return {id:v.id,ready:v.ready,remaining:v.remaining,index:v.index,total:v.total};
+ }
+ function raidPowerState(v,m,dead){
+  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==5||
+     m.raidPower!=='dynamax'||v.id!=='dynamax'||!between(v.remaining,0,12)||
+     !between(v.cooldown,0,80)||!between(v.charge,0,100)||typeof v.ready!=='boolean'||
+     v.remaining>0&&(v.cooldown>0||dead)||v.ready&&(dead||v.remaining!==0||v.cooldown!==0||v.charge<100))return null;
+  return {id:v.id,remaining:v.remaining,cooldown:v.cooldown,charge:v.charge,ready:v.ready};
  }
  function raidTeam(r,raw){
   if(!Array.isArray(raw)||raw.length!==r.raidMatch.roster.size)return null;
@@ -112,7 +128,9 @@ function beginRaid(r){
    if(a.reviveT!==undefined&&(!between(a.reviveT,0,3)||!a.dead&&a.reviveT!==0))return null;
    const manual=a.manual===undefined?null:raidManual(a.manual);
    if(a.manual!==undefined&&(!manual||a.dead))return null;
-   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,...(m.formId?{formId:m.formId}: {}),x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.reviveT!==undefined?{reviveT:a.reviveT}: {}),...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {}),...(manual?{manual}: {})});
+   const special=a.special===undefined?null:raidPowerState(a.special,m,a.dead);
+   if(a.special!==undefined&&!special)return null;
+   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,...(m.formId?{formId:m.formId}: {}),x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.reviveT!==undefined?{reviveT:a.reviveT}: {}),...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {}),...(manual?{manual}: {}),...(special?{special}: {})});
   }
   return out;
  }
@@ -328,13 +346,15 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     if(isRaid&&(raidPilot!==true||!raid||m.raidProtocol!==1)){reply(null,'Legendary Raid LAN chưa khả dụng.');return;}
     const kit=isRaid&&m.raidPlay===true?readRaidKit(m.raidKit):null;
     const formId=isRaid?readRaidForm(m,m.raidPlay===true):undefined;
+    const raidPower=isRaid?readRaidPower(m,m.raidPlay===true):undefined;
+    if(raidPower===null){reply(null,'Sức mạnh Raid không hợp lệ.');return;}
     if(formId===null||formId&&m.raidKit!==undefined){reply(null,'Hình thái Raid không hợp lệ.');return;}
     if(isRaid&&m.raidKit!==undefined&&!kit){reply(null,'Bộ kỹ năng Raid không hợp lệ.');return;}
     const mode=isRaid?'raid':['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(m.mode)?m.mode:'coop';
     const id=randomBytes(12).toString('base64url');
     const r={id,host:c.uid,mode,visibility:m.visibility==='public'?'public':'private',open:true,matchSerial:0,finishedSerial:0,members:new Map()};
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
-    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidLobby=r.raidPlay&&m.raidLobby===true;r.raidMatch=null;r.raidTickets=new Map();r.raidAway=new Map();c.member.raidProtocol=1;if(kit)c.member.raidKit=kit;if(formId)c.member.formId=formId;}
+    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidLobby=r.raidPlay&&m.raidLobby===true;r.raidMatch=null;r.raidTickets=new Map();r.raidAway=new Map();c.member.raidProtocol=1;if(kit)c.member.raidKit=kit;if(formId)c.member.formId=formId;if(raidPower)c.member.raidPower=raidPower;}
     r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
     rooms.set(id,r);c.room=id;reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
@@ -346,12 +366,14 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     if(m.raidLobby===true&&!r.raidLobby||r.raidLobby&&m.raidLobby!==true){reply(null,'Mã phòng không thuộc sảnh Raid QA.');return;}
     const kit=r.mode==='raid'&&r.raidPlay?readRaidKit(m.raidKit):null;
     const formId=r.mode==='raid'?readRaidForm(m,r.raidPlay):undefined;
+    const raidPower=r.mode==='raid'?readRaidPower(m,r.raidPlay):undefined;
+    if(raidPower===null){reply(null,'Sức mạnh Raid không hợp lệ.');return;}
     if(formId===null||formId&&m.raidKit!==undefined){reply(null,'Hình thái Raid không hợp lệ.');return;}
     if(r.mode==='raid'&&r.raidPlay&&m.raidKit!==undefined&&!kit){reply(null,'Bộ kỹ năng Raid không hợp lệ.');return;}
     const max=r.mode==='royale'?10:(r.mode==='arena'||r.mode==='champion')?2:4;
     if(r.members.size>=max){reply(null,'Phòng đã đủ người.');return;}
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
-    if(r.mode==='raid'){c.member.raidProtocol=1;if(kit)c.member.raidKit=kit;if(formId)c.member.formId=formId;}
+    if(r.mode==='raid'){c.member.raidProtocol=1;if(kit)c.member.raidKit=kit;if(formId)c.member.formId=formId;if(raidPower)c.member.raidPower=raidPower;}
     c.room=id;r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
     let resumeToken=null;
     if(r.mode==='raid'&&r.raidPlay&&m.raidResume===true){resumeToken=randomBytes(32).toString('hex');r.raidTickets.set(c.uid,resumeToken);}
@@ -365,10 +387,10 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
    if(!r){reply(null,'Chưa tham gia phòng.');return;}
    if(m.action==='raidReady'){
     if(!r.raidLobby||!r.open||typeof m.ready!=='boolean'){reply(null,'Sảnh Raid đã khóa hoặc không hợp lệ.');return;}
-    const kit=readRaidKit(m.raidKit),formId=readRaidForm(m,true);
+    const kit=readRaidKit(m.raidKit),formId=readRaidForm(m,true),raidPower=readRaidPower(m,true);
     if(!Number.isInteger(m.dex)||m.dex<1||m.dex>1025||typeof m.shiny!=='boolean'||
-       formId===null||(formId?m.raidKit!==undefined:!kit)){reply(null,'Pokémon Raid không hợp lệ.');return;}
-    c.member={dex:m.dex,shiny:m.shiny,raidProtocol:1,ready:m.ready,...(formId?{formId}:{raidKit:kit})};
+       formId===null||raidPower===null||(formId?m.raidKit!==undefined:!kit)){reply(null,'Pokémon Raid không hợp lệ.');return;}
+    c.member={dex:m.dex,shiny:m.shiny,raidProtocol:1,ready:m.ready,...(formId?{formId}:{raidKit:kit}),...(raidPower?{raidPower}: {})};
     r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
     reply(true);broadcast(r,{t:'room',room:snapshot(r)});return;
    }

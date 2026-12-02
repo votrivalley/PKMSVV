@@ -164,10 +164,12 @@ test('play pilot relays only scoped input from real guests and validates native 
   for(const invalid of [{...raidKit,damage:99},{...raidKit,move:'x'.repeat(49)},{...raidKit,nature:null}]){
    assert.equal((await guest.req('join',{...join,raidKit:invalid})).ok,false);
   }
-  assert.equal((await guest.req('join',{...join,raidKit})).ok,true);
+  for(const bad of ['mega','gigantamax',true,{id:'dynamax',charge:100}])assert.equal((await guest.req('join',{...join,raidKit,raidPower:bad})).ok,false);
+  assert.equal((await guest.req('join',{...join,raidKit,raidPower:'dynamax'})).ok,true);
   await host.req('open',{open:false});await host.req('hello');
   const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
   assert.deepEqual(locked.members.find(m=>m.uid===guest.uid).raidKit,raidKit);
+  assert.equal(locked.members.find(m=>m.uid===guest.uid).raidPower,'dynamax');
   assert.equal((await guest.req('update',{dex:6,raidKit})).ok,false);
   const input={k:'pkmsvv-raid-input-v1',...scope,seq:1,ax:1,ay:0};
   assert.equal((await guest.req('raidInput',{input})).ok,false,'no boss frame yet');
@@ -179,21 +181,26 @@ test('play pilot relays only scoped input from real guests and validates native 
   assert.equal((await host.req('raidState',{state:{...frame,team}})).ok,true);
   assert.equal((await host.req('raidInput',{input})).ok,false);
   assert.equal((await outsider.req('raidInput',{input})).ok,false);
-  for(const change of [{ax:2},{ax:1,ay:1},{seed:scope.seed+1},{serial:2},{damage:999999},{uid:host.uid},{seq:0},{manual:1},{manual:false},{manual:'true'},{manual:true,move:'extreme-speed'},{manual:true,damage:99}]){
+  for(const change of [{ax:2},{ax:1,ay:1},{seed:scope.seed+1},{serial:2},{damage:999999},{uid:host.uid},{seq:0},{manual:1},{manual:false},{manual:'true'},{manual:true,move:'extreme-speed'},{manual:true,damage:99},{powerPress:1},{powerPress:false},{powerPress:true,charge:100},{powerPress:true,power:'dynamax'}]){
    assert.equal((await guest.req('raidInput',{input:{...input,...change}})).ok,false);
   }
   assert.equal((await guest.req('raidInput',{input})).ok,true);
   await host.req('hello');
   assert.ok(host.messages.some(m=>m.t==='data'&&m.from===guest.uid&&JSON.stringify(m.data)===JSON.stringify(input)));
   assert.equal((await guest.req('raidInput',{input})).ok,false);
-  const manualInput={...input,seq:2,ax:0,ay:0,manual:true};
+  const manualInput={...input,seq:2,ax:0,ay:0,manual:true,powerPress:true};
   assert.equal((await guest.req('raidInput',{input:manualInput})).ok,true);
   await host.req('hello');
   assert.ok(host.messages.some(m=>m.t==='data'&&m.from===guest.uid&&JSON.stringify(m.data)===JSON.stringify(manualInput)));
   assert.equal((await guest.req('raidInput',{input:manualInput})).ok,false);
   assert.deepEqual((await guest.req('raidSync',scope)).result.team,team);
   const preview={id:'quick-attack',ready:true,remaining:0,index:0,total:1};
-  const withPreview=[team[0],{...team[1],manual:preview}];
+  const special={id:'dynamax',remaining:12,cooldown:0,charge:0,ready:false};
+  const withPreview=[team[0],{...team[1],manual:preview,special}];
+  for(const bad of [{...special,id:'gigantamax'},{...special,remaining:13},{...special,ready:true},{...special,charge:101},{...special,atk:5}]){
+   assert.equal((await host.req('raidState',{state:{...frame,seq:2,team:[team[0],{...team[1],special:bad}]}})).ok,false);
+  }
+  assert.equal((await host.req('raidState',{state:{...frame,seq:2,team:[{...team[0],special},team[1]]}})).ok,false);
   for(const bad of [{...preview,ready:'yes'},{...preview,remaining:1},{...preview,index:1},{...preview,damage:999},{...preview,id:'a b'}]){
    assert.equal((await host.req('raidState',{state:{...frame,seq:2,team:[team[0],{...team[1],manual:bad}]}})).ok,false);
   }

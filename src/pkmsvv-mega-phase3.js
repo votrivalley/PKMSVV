@@ -328,6 +328,9 @@ G.PKMSVVMegaPhase3=(()=>{
  // Called from the pinned enemy.hurt patch; never credit invulnerable,
  // remote or competitive targets, and never alter their combat outcome.
  function onEnemyHurt(enemy,amount){
+  // Playable Raid credits only effective hits to the actual actor via its
+  // damage ledger. A Guest hit must not fill the Host's meter.
+  if(G.PKMSVVRaidPartyQA?.groupActive())return;
   if(enemy&&!enemy.dead&&!enemy.remote&&!enemy.arceus&&
    Number.isFinite(amount)&&amount>0)addEnergy(player(),HIT_ENERGY);
  }

@@ -88,7 +88,9 @@
  function recordSkillHit(actor,enemy,move,before){
   const s=run;
   if(!valid(s)||s.boss!==enemy||s.ending||!s.damageBook)return false;
-  return s.damageBook.record(actor,move,before,enemy.hp);
+  const credited=s.damageBook.record(actor,move,before,enemy.hp);
+  if(credited&&s.lan&&!s.mirror&&G.PKMSVVRaidPartyQA.authority(actor))G.PKMSVVMegaPhase3?.addEnergy(actor,G.PKMSVVMegaPhase3.HIT_ENERGY);
+  return credited;
  }
  // Read-only, detached live ledger for native QA; never grants rewards.
  function liveSkillStats(){return valid(run)&&run.damageBook?run.damageBook.snapshot():[];}
@@ -186,7 +188,10 @@
    if(lan){
     if(!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,true))throw Error('Native guest roster failed');
     // Guest renders Host coordinates and HP, never runs local movement or damage.
-    s.player.update=function(dt){this.anim.update(dt);};
+    s.player.update=function(dt){
+     if(G.PKMSVVRaidPartyQA.mirrorPower(this)?.ready&&(G.Input?.tap?.('digit5')||G.Input?.tap?.('numpad5')||G.Input?.tap?.('pkmsvv-mega')))G.PKMSVVSpecialPowerQA.activate(this);
+     this.anim.update(dt);
+    };
     // Host snapshots own HP and revival; local passive or native callbacks
     // cannot change the replica between authoritative frames.
     for(const p of [s.player,...G.PKMSVVRaidPartyQA.actors()])for(const key of ['hurt','heal','revive'])p[key]=()=>{};

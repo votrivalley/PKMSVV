@@ -125,11 +125,13 @@ G.PKMSVVSpecialPowerQA=(()=>{
    !G.Royale?.active&&!G.EggRush?.active&&!G.Arena?.active&&!G.PKMSVVBerryRescue?.active&&!G.PKMSVVFossilExpedition?.session&&!G.Judgment?.active&&
    !G.PKMSVVArenaSolo?.active&&!G.PKMSVVChampionArena?.active&&!G.PKMSVVArenaPvp?.active);
  }
+ const raidPower=p=>G.PKMSVVRaidPartyQA?.powerLoadout(p)||null;
+ const powerScope=p=>soloExplore(p)||raidPower(p)==='dynamax';
  function state(p){
-  if(!p||!soloExplore(p))return null;
+  if(!p||!powerScope(p))return null;
   let r=runs.get(p);
   if(!r&&G.Game?.state==='playing'){
-   r={id:save()?.pkmsvvChapter7Seen===true?selected(save(),Number(p.dex)):'mega',remaining:0,cooldown:0,bonusHp:0,atkApplied:false,aura:0,visual:null,crushClock:0,crushed:new WeakMap(),splashing:false,zClock:0,zShots:0};
+   r={id:raidPower(p)||(save()?.pkmsvvChapter7Seen===true?selected(save(),Number(p.dex)):'mega'),remaining:0,cooldown:0,bonusHp:0,atkApplied:false,aura:0,visual:null,crushClock:0,crushed:new WeakMap(),splashing:false,zClock:0,zShots:0};
    r.powerType=chosenType(save(),r.id,Number(p.dex));
    if(r.id==='gigantamax'&&!gmaxArt(Number(p.dex),!!p.shiny))r.id='dynamax';
    r.baseDex=Number(p.dex);
@@ -137,8 +139,10 @@ G.PKMSVVSpecialPowerQA=(()=>{
   }
   return r||null;
  }
- function allowsMega(p){const r=state(p);return !r||r.id==='mega';}
+ function allowsMega(p){if(G.PKMSVVRaidPartyQA?.selectedPower(p)==='dynamax')return false;const r=state(p);return !r||r.id==='mega';}
  function canActivate(p=player()){
+  const mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p);
+  if(mirror)return mirror.ready===true&&!p.dead&&G.Game?.state==='playing';
   if(p?.regionalIdentity)return false; // Regional power visuals/eligibility not yet approved.
   const r=state(p);
   return !!(r&&['dynamax','gigantamax','zmove','terastal'].includes(r.id)&&!p.dead&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
@@ -147,6 +151,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
  }
  function activate(p=player()){
   if(!canActivate(p))return false;
+  if(G.PKMSVVRaidPartyQA?.mirrorPower(p))return G.PKMSVVRaidLanQA?.queuePower()===true;
   const r=state(p),fraction=Math.max(0,Math.min(1,p.hp/p.maxHp));
   if(r.id==='zmove'){
    const type=r.powerType||primaryType(p);
@@ -282,20 +287,22 @@ G.PKMSVVSpecialPowerQA=(()=>{
   return r?.atkApplied&&r.remaining>0&&['dynamax','gigantamax'].includes(p._pkmsvvSpecialPowerActive)?1.4:1;
  }
  function projectileLaunchFactor(p,ghost=false){
-  if(ghost||!soloExplore(p)||p.dead||p.remote||p.lanBot||G.Game?.state!=='playing')return undefined;
+  if(ghost||!powerScope(p)||p.dead||(p.remote||p.lanBot)&&raidPower(p)!=='dynamax'||G.Game?.state!=='playing')return undefined;
   return maxAttackFactor(p);
  }
  function projectileMultiplier(p,shot){
   const owner=shot?.owner??p;
+  if(raidPower(owner)==='dynamax')p=owner;
   const tera=damageMultiplier(p,shot?.mtype,owner);
   const launch=shot?.pkmsvvPowerLaunchFactor;
   if(!shot||shot.friendly!==true||shot.ghost||shot.orb||shot.pkmsvvZRoll||owner!==p||
-     !soloExplore(p)||p.dead||G.Game?.state!=='playing'||![1,1.4].includes(launch))return tera;
+     !powerScope(p)||p.dead||G.Game?.state!=='playing'||![1,1.4].includes(launch))return tera;
   return tera*maxAttackFactor(p)/launch;
  }
  function afterHit(p,e,dmg,type,owner=p){
+  if(raidPower(owner)==='dynamax')p=owner;
   const r=state(p);
-  if(owner!==p||!r?.atkApplied||r.splashing||!soloExplore(p)||p.dead||G.Game?.state!=='playing'||!e||!Number.isFinite(dmg)||dmg<=0)return 0;
+  if(owner!==p||!r?.atkApplied||r.splashing||!powerScope(p)||p.dead||G.Game?.state!=='playing'||!e||!Number.isFinite(dmg)||dmg<=0)return 0;
   // Upstream snapshots the first six entries, including original target.
   // Native hit / projectile hook already excludes ghost attacks.
   r.splashing=true;let n=0;
@@ -314,7 +321,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
  function tick(p,dt){
   const r=p&&runs.get(p)||state(p);
   if(!r)return;
-  if(p.dead||!soloExplore(p)||(r.id==='gigantamax'&&r.baseDex!==Number(p.dex))||['ui','over'].includes(G.Game?.state)){stop(p);return;}
+  if(p.dead||!powerScope(p)||(r.id==='gigantamax'&&r.baseDex!==Number(p.dex))||['ui','over'].includes(G.Game?.state)){stop(p);return;}
   if(G.Game?.state!=='playing')return;
   const d=Number.isFinite(dt)?Math.max(0,dt):0;
   if(p._pkmsvvSpecialPowerActive==='zmove'){
@@ -341,10 +348,10 @@ G.PKMSVVSpecialPowerQA=(()=>{
  let button=null;
  function sync(){
   if(!button)return;
-  const p=player(),r=state(p);
+  const p=player(),mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p),r=mirror||state(p);
   const show=!!(r&&['dynamax','gigantamax','zmove','terastal'].includes(r.id)&&p&&!p.dead&&G.Game?.state==='playing');
   button.style.display=show?'flex':'none';if(!show)return;
-  const charge=Math.floor(G.PKMSVVMegaPhase3?.energy?.(p)||0);
+  const charge=Math.floor(mirror?.charge??(G.PKMSVVMegaPhase3?.energy?.(p)||0));
   button.disabled=!canActivate(p);
   button.querySelector('span').textContent=r.remaining>0?Math.ceil(r.remaining)+'s':r.cooldown>0?Math.ceil(r.cooldown)+'s':charge<100?charge+'%':r.id==='zmove'?'Z-POWER':r.id==='terastal'?'TERA':r.id==='gigantamax'?'GMAX':'DMAX';
   button.title=byId(r.id).name+' · '+tr('Nút sức mạnh (5 / L1)','Power input (5 / L1)');

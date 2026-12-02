@@ -33,7 +33,9 @@
   if(pick&&(!save.owned?.[dex]||!G.DEX_BY[dex]||!G.SPRITE_META[dex]||
     shiny&&(!G.DB.ownsShiny(dex)||!G.Sprites.hasShiny(dex))))throw Error('Pokémon chưa sở hữu hoặc thiếu sprite.');
   const raidKit=play?{move:G.startMoveOf(dex),nature:G.Mons.natureOf(dex).id,ability:G.Mons.abilityOf(dex).id}:null;
-  return {raidProtocol:1,dex,shiny:shiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex),...(raidKit?{raidKit}: {})};
+  const power=G.PKMSVVSpecialPowerQA;
+  const raidPower=play&&save.pkmsvvChapter7Seen===true&&power?.selected(save,dex)==='dynamax'?'dynamax':null;
+  return {raidProtocol:1,dex,shiny:shiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex),...(raidKit?{raidKit}: {}),...(raidPower?{raidPower}: {})};
  }
  function choices(){
   const save=G.DB.save,out=[];
@@ -57,7 +59,7 @@
   if(lan.lobby){
    try{
     const pick=ownMember(true,false,member);
-    return !!member?.ready&&(!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
+    return !!member?.ready&&member.raidPower===pick.raidPower&&(!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
    }catch(_){return false;}
   }
   if(member?.formId){
@@ -65,7 +67,7 @@
    return form?.formId===member.formId&&form.baseDex===member.dex&&form.shiny===member.shiny;
   }
   const pick=ownMember(true);
-  return member?.dex===pick.dex&&member.shiny===pick.shiny&&
+  return member?.dex===pick.dex&&member.shiny===pick.shiny&&member.raidPower===pick.raidPower&&
    (!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
  }
  function showRecovery(on){
@@ -94,7 +96,7 @@
   const s=session;
   if(recovering)return true;
   if(!s?.play||s.isHost||s.terminal||!ticket||s.seq<1||!combat.active)return false;
-  generation++;flight=false;s.manual=false;recovering=true;recoverDeadline=performance.now()+RESUME_LIMIT;
+  generation++;flight=false;s.manual=false;s.powerPress=false;recovering=true;recoverDeadline=performance.now()+RESUME_LIMIT;
   showRecovery(true);scheduleRecovery(200);return true;
  }
  function scheduleRecovery(delay=650){
@@ -159,6 +161,13 @@
      !same(room,s)||!current()||!combat.active||G.Game.state!=='playing'||document.hidden)return false;
   s.manual=true;void sendInput();return true;
  }
+ function queuePower(){
+  const s=session;
+  if(!s?.play||s.isHost||s.terminal||s.seq<1||recovering||!bus.connected||
+     !same(room,s)||!current()||!combat.active||G.Game.state!=='playing'||document.hidden||
+     !G.PKMSVVRaidPartyQA.mirrorPower(G.Game.player)?.ready)return false;
+  s.powerPress=true;void sendInput();return true;
+ }
  async function sendInput(){
   const s=session;
   if(!s?.play||s.isHost||s.terminal||recovering||!same(room,s)||!current()||flight||!combat.active)return false;
@@ -168,8 +177,8 @@
   const n=Math.max(1,Math.hypot(ax,ay));ax/=n;ay/=n;
   const stamp=generation;flight=true;
   try{
-   const manual=s.manual===true&&!document.hidden;s.manual=false;
-   const input={k:INPUT,room:s.room,serial:s.serial,seed:s.seed,seq:++s.inputSeq,ax,ay,...(manual?{manual:true}: {})};
+   const manual=s.manual===true&&!document.hidden,powerPress=s.powerPress===true&&!document.hidden;s.manual=false;s.powerPress=false;
+   const input={k:INPUT,room:s.room,serial:s.serial,seed:s.seed,seq:++s.inputSeq,ax,ay,...(manual?{manual:true}: {}),...(powerPress?{powerPress:true}: {})};
    await bus.request('raidInput',{input});return true;
   }catch(err){if(generation===stamp&&session===s&&!s.terminal){if(bus.connected||!beginRecovery())fail(err);}return false;}
   finally{if(generation===stamp)flight=false;}
@@ -178,7 +187,7 @@
   const s=session;
   if(!s?.play||!s.isHost||s.terminal||!same(room,s)||!current()||from===s.host||
      !s.lan.members.some(m=>m.uid===from)||d?.k!==INPUT||d.room!==s.room||d.serial!==s.serial||d.seed!==s.seed)return false;
-  return G.PKMSVVRaidPartyQA.peerInput(from,d.seq,d.ax,d.ay,d.manual===true);
+  return G.PKMSVVRaidPartyQA.peerInput(from,d.seq,d.ax,d.ay,d.manual===true,d.powerPress===true);
  }
  async function publish(){
   const s=session;if(!s?.isHost||!same(room,s)||!current()||s.terminal||flight)return false;
@@ -203,7 +212,7 @@
      !Number.isSafeInteger(room.matchSerial)||room.matchSerial!==match.serial||!Number.isSafeInteger(match.seed)){
    fail('Invalid frozen Raid room');return;
   }
-  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,lobby:room.raidLobby,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null,manual:false};
+  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,lobby:room.raidLobby,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null,manual:false,powerPress:false};
   if(session.play){
    const s=session;
    if(!ownSelection(s.lan)){fail('Raid player selection changed');return;}
@@ -267,5 +276,5 @@
   return consume(s.host,frame,synced.award);
  }
  function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,play:session?.play||false,inputSeq:session?.inputSeq||0,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,recovering,recoverCount,away:[...(session?.away||[])],error};}
- G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status,setReady,lobby,choices,queueManual});
+ G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status,setReady,lobby,choices,queueManual,queuePower});
 })();

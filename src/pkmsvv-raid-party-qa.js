@@ -39,7 +39,11 @@
   try{return await checking;}finally{checking=null;}
  }
  function actors(){return entries.map(e=>e.player);}
- function stop(){entries=[];session=null;}
+ function stop(){
+  if(session?.kind==='peers')for(const p of [session.human,...actors()])G.PKMSVVSpecialPowerQA?.stop(p);
+  if(session?.kind==='mirror')for(const p of [session.human,...actors()])visualDmax(p,false);
+  entries=[];session=null;
+ }
  function available(){return ready&&typeof G.Player==='function'&&typeof G.Combat?.tick==='function'&&typeof G.PKMSVVCombatTacticsQA?.evade==='function';}
  function free(pl,x,y){return G.World.isFree(x,y,pl.r+2,true);}
  function liquid(pl,x,y){
@@ -133,25 +137,25 @@
      const point=spawnPoint(p,human,entries.length);if(!point)throw Error('No legal Raid peer spawn');
      p.x=point.x;p.y=point.y;p.invuln=1.5;
     }
-    entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,manualAt:-Infinity,axis:[0,0]});
+    entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,manualAt:-Infinity,powerAt:-Infinity,axis:[0,0]});
     G.Sprites?.preload?.([p.dex],8000,p.shiny);
    }
    session={human,boss,kind:mirror?'mirror':'peers',members:members.map(m=>({...m}))};return entries.length===members.length-1;
   }catch(err){console.warn('[Raid peers] start failed',err);stop();return false;}
  }
- function peerInput(uid,seq,ax,ay,manual=false){
+ function peerInput(uid,seq,ax,ay,manual=false,powerPress=false){
   if(!active()||session.kind!=='peers'||!Number.isSafeInteger(seq)||seq<1||
      !Number.isFinite(ax)||!Number.isFinite(ay)||Math.hypot(ax,ay)>1.000001)return false;
   const e=entries.find(x=>x.player.uid===uid);
   if(!e||seq<=e.seq||e.player.dead)return false;
-  e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];if(manual===true)e.manualAt=e.inputAt;return true;
+  e.seq=seq;e.inputAt=performance.now();e.axis=[ax,ay];if(manual===true)e.manualAt=e.inputAt;if(powerPress===true)e.powerAt=e.inputAt;return true;
  }
  function peerAway(uid){
   if(session?.kind!=='peers')return false;
   const e=entries.find(x=>x.player.uid===uid);if(!e)return false;
   // Keep last accepted seq, actor identity, HP and cooldowns. Drop only
   // movement intent; existing in-flight attacks still belong to this actor.
-  e.inputAt=-Infinity;e.manualAt=-Infinity;e.axis=[0,0];e.player.lanBotAxis=[0,0];return true;
+  e.inputAt=-Infinity;e.manualAt=-Infinity;e.powerAt=-Infinity;e.axis=[0,0];e.player.lanBotAxis=[0,0];return true;
  }
  function fresh(e){return performance.now()-e.inputAt<=INPUT_TTL;}
  const peerAnims=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
@@ -189,11 +193,42 @@
   if(session?.kind!=='mirror'||p!==session.human||p.dead)return null;
   return session.manual||null;
  }
+ // Actor identity, never the local Host's account, owns the frozen selection.
+ function authority(p){
+  return active()&&session.kind==='peers'&&(p===session.human||entries.some(e=>e.player===p));
+ }
+ function selectedPower(p){
+  if(!groupActive()||!p||(p!==session.human&&!entries.some(e=>e.player===p)))return null;
+  return session.members.find(m=>m.uid===p.uid)?.raidPower||null;
+ }
+ function powerLoadout(p){return authority(p)?selectedPower(p):null;}
+ function mirrorPower(p){
+  if(!groupActive()||session.kind!=='mirror'||p!==session.human||p.dead)return null;
+  return session.special||null;
+ }
+ function specialState(p){
+  if(powerLoadout(p)!=='dynamax')return null;
+  const api=G.PKMSVVSpecialPowerQA,r=api?.state(p);
+  if(!r)return null;
+  return {id:'dynamax',remaining:p.dead?0:r.remaining,cooldown:r.cooldown,charge:G.PKMSVVMegaPhase3.energy(p),ready:!p.dead&&api.canActivate(p)};
+ }
+ function visualDmax(p,on){
+  // Presentation only. Never change HP/ATK/collider or run a local power.
+  if(on&&!p._pkmsvvRaidDmaxVisual&&p.anim){
+   p._pkmsvvRaidDmaxVisual={anim:p.anim,scale:p.anim.scale,bodyH:p.bodyH};
+   p.anim.scale*=1.8;
+   p.bodyH=G.Sprites.bodyHeight(p.anim.dex??p.dex,p.anim.scale);
+  }else if(!on&&p._pkmsvvRaidDmaxVisual){
+   const old=p._pkmsvvRaidDmaxVisual;
+   if(p.anim===old.anim){p.anim.scale=old.scale;p.bodyH=old.bodyH;}
+   delete p._pkmsvvRaidDmaxVisual;
+  }
+ }
  function team(){
   if(session?.kind!=='peers')return null;
   return [session.human,...actors()].map(p=>{
-   const manual=manualState(p);
-   return {uid:p.uid,...actorPick(p),x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0,...(manual?{manual}: {})};
+   const manual=manualState(p),special=specialState(p);
+   return {uid:p.uid,...actorPick(p),x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0,...(manual?{manual}: {}),...(special?{special}: {})};
   });
  }
  function applyTeam(rows){
@@ -209,6 +244,13 @@
    if(m!==undefined&&(!m||a.dead||!G.PKMSVVDash.isActive(G.Moves.BY_ID[m.id])||typeof m.ready!=='boolean'||
       !Number.isFinite(m.remaining)||m.remaining<0||m.remaining>120||m.ready&&m.remaining!==0||
       !Number.isInteger(m.index)||!Number.isInteger(m.total)||m.total<1||m.total>16||m.index<0||m.index>=m.total))return false;
+   const special=a.special;
+   if(special!==undefined&&(!special||selectedPower(p)!=='dynamax'||special.id!=='dynamax'||
+      !Number.isFinite(special.remaining)||special.remaining<0||special.remaining>12||
+      !Number.isFinite(special.cooldown)||special.cooldown<0||special.cooldown>80||
+      !Number.isFinite(special.charge)||special.charge<0||special.charge>100||typeof special.ready!=='boolean'||
+      special.remaining>0&&(a.dead||special.cooldown>0)||
+      special.ready&&(a.dead||special.remaining!==0||special.cooldown!==0||special.charge<100)))return false;
    seen.add(p);updates.push([p,a]);
   }
   for(const [p,a] of updates){
@@ -217,7 +259,9 @@
      const m=a.manual,move=session.manual?.move?.id===m.id?session.manual.move:G.Moves.instance(m.id,1);
      session.manual={move,ready:m.ready,remaining:m.remaining,index:m.index,total:m.total};
     }else session.manual=null;
+    session.special=a.special?{...a.special}:null;
    }
+   visualDmax(p,!!a.special&&a.special.remaining>0&&!a.dead);
    const down=!p.dead&&a.dead,revived=p.dead&&!a.dead;
    Object.assign(p,{x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,reviveT:a.dead?(a.reviveT||0):0,walking:a.walking,aim:a.aim});
    if(revived){
@@ -266,7 +310,7 @@
   for(const e of entries){
    const p=e.player;
    if(session.kind==='mirror'){p.anim.update(dt);continue;}
-   if(e.peer){p.lanBotAxis=fresh(e)?e.axis:[0,0];p.update(dt);continue;}
+   if(e.peer){G.PKMSVVSpecialPowerQA?.tick(p,dt);p.lanBotAxis=fresh(e)?e.axis:[0,0];p.update(dt);continue;}
    if(p.dead){p.update(dt);continue;}
    e.think-=dt;
    if(e.think<=0){
@@ -282,14 +326,15 @@
   for(const e of entries){
    const p=e.player;
    if(e.peer){
-    const press=performance.now()-e.manualAt<=INPUT_TTL;
-    e.manualAt=-Infinity; // consume once, even if dead/on cooldown
+    const press=performance.now()-e.manualAt<=INPUT_TTL,powerPress=performance.now()-e.powerAt<=INPUT_TTL;
+    e.manualAt=-Infinity;e.powerAt=-Infinity; // consume once, even if dead/on cooldown
     if(p.dead||!fresh(e))continue;
+    if(powerPress&&powerLoadout(p)==='dynamax')G.PKMSVVSpecialPowerQA?.activate(p);
     if(press){p.lanBotAxis=e.axis;G.Combat.manualDash(p);}
    }
    if(!p.dead)G.Combat.tick(dt,p,time);
   }
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,powerLoadout,mirrorPower,stop,actors,move,tick,info});
 })();

@@ -29,6 +29,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    await page.evaluate(({dex,regional})=>{
     const s=G.DB.save;Object.assign(s,{partner:dex,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
     s.owned={...s.owned,25:{at:1},[dex]:{at:1}};
+    if(!regional){s.pkmsvvChapter7Seen=true;s.pkmsvvPowerItems={...s.pkmsvvPowerItems,dynamax:true};s.pkmsvvPowerLoadout={...s.pkmsvvPowerLoadout,[dex]:'dynamax'};}
     if(!regional&&dex===9){
      s.pupg={...s.pupg,9:{start:1}};s.pstart={...s.pstart,9:'ice-beam'};
      s.ptm={...s.ptm,9:['ice-beam']};s.pnat={...s.pnat,9:['modest',1]};s.pabil={...s.pabil,9:[2,1]};
@@ -89,6 +90,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const hit=await host.evaluate(()=>({skills:G.PKMSVVLegendaryRaidCombatQA.liveSkillStats(),peer:G.PKMSVVRaidPartyQA.info()[0],state:G.PKMSVVLegendaryRaidCombatQA.lanSnapshot()}));
   assert.ok(hit.state.hp<initial.maxHp);
   const attributed=hit.skills.find(r=>r.peer);assert.equal(attributed.uid,initial.uid);assert.ok(attributed.total>0);
+  if(!regional){
+   const charge=await host.evaluate(()=>G.PKMSVVMegaPhase3.energy(G.PKMSVVRaidPartyQA.actors()[0]));
+   assert.ok(charge>0,'effective guest hit credited its own meter');
+  }
   // Local replica must follow authoritative roster, not advance its own HP.
   await guest.waitForFunction(uid=>{
    const s=G.PKMSVVRaidLanQA.status(),p=G.Game.player,a=s.frame?.team?.find(x=>x.uid===uid);
@@ -202,6 +207,46 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   }
   await host.evaluate(()=>{const boss=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);boss.update=window.__raidBossUpdate;});
   console.log('RAID_NATIVE_ACTIVE_F_X_PASS='+JSON.stringify({keyboard:true,controller:true,hostCast:true,mirrorNoLocalMoves:true}));
+  if(!regional){
+   // Both profiles own and equip the actual Dynamax item. Fill only the
+   // disposable native energy meter to shorten the activation fixture.
+   const baseline=await host.evaluate(()=>{
+    const hero=G.Game.player,peer=G.PKMSVVRaidPartyQA.actors()[0];
+    const boss=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);
+    window.__powerBossUpdate=boss.update;boss.update=()=>{};G.Hazards.clear();G.Projectiles.clear();
+    for(const p of [hero,peer]){p.invuln=100;p.moves=[];p.slots=[];p._megaEnergy=100;p.hp=p.maxHp*.6;}
+    return [hero,peer].map(p=>({uid:p.uid,maxHp:p.maxHp,atk:p.atkMul,scale:p.anim.scale,dex:p.dex,r:p.r}));
+   });
+   await host.bringToFront();
+   await host.waitForFunction(()=>G.PKMSVVSpecialPowerQA.canActivate(G.Game.player));
+   await host.keyboard.press('5');
+   await host.waitForFunction(()=>G.Game.player._pkmsvvSpecialPowerActive==='dynamax',null,{timeout:8000});
+   await guest.bringToFront();
+   await guest.waitForFunction(()=>G.PKMSVVRaidPartyQA.mirrorPower(G.Game.player)?.ready===true,null,{timeout:8000});
+   await guest.keyboard.press('5');
+   await host.waitForFunction(()=>G.PKMSVVRaidPartyQA.actors()[0]._pkmsvvSpecialPowerActive==='dynamax',null,{timeout:8000});
+   const active=await host.evaluate(()=>[G.Game.player,...G.PKMSVVRaidPartyQA.actors()].map(p=>({uid:p.uid,maxHp:p.maxHp,hp:p.hp,atk:p.atkMul,scale:p.anim.scale,dex:p.dex,r:p.r,remaining:G.PKMSVVSpecialPowerQA.state(p).remaining,charge:G.PKMSVVMegaPhase3.energy(p)})));
+   for(let i=0;i<2;i++){
+    const a=active[i],b=baseline[i];assert.equal(a.uid,b.uid);assert.equal(a.maxHp,b.maxHp*2);assert.ok(Math.abs(a.atk-b.atk*1.4)<1e-8);
+    assert.ok(Math.abs(a.scale-b.scale*1.8)<1e-8);assert.equal(a.dex,b.dex);assert.equal(a.r,b.r);assert.ok(a.remaining>0&&a.remaining<=12);assert.equal(a.charge,0);
+   }
+   await guest.waitForFunction(q=>{
+    const all=[G.Game.player,...G.PKMSVVRaidPartyQA.actors()];
+    return q.every(b=>{const p=all.find(x=>x.uid===b.uid);return p?.maxHp===b.maxHp*2&&!!p._pkmsvvRaidDmaxVisual&&Math.abs(p.anim.scale-p._pkmsvvRaidDmaxVisual.scale*1.8)<1e-8&&!p._pkmsvvSpecialPowerActive;});
+   },baseline,{timeout:8000});
+   // Native expiry with controlled fixture time; no local HP mutation.
+   const expired=await host.evaluate(()=>{
+    const all=[G.Game.player,...G.PKMSVVRaidPartyQA.actors()];
+    return all.map(p=>{const before=p.hp/p.maxHp;G.PKMSVVSpecialPowerQA.tick(p,12);return {maxHp:p.maxHp,ratio:p.hp/p.maxHp,before,atk:p.atkMul,scale:p.anim.scale,cooldown:G.PKMSVVSpecialPowerQA.state(p).cooldown,active:!!p._pkmsvvSpecialPowerActive};});
+   });
+   for(let i=0;i<2;i++){
+    const a=expired[i],b=baseline[i];assert.equal(a.maxHp,b.maxHp);assert.ok(Math.abs(a.atk-b.atk)<1e-8);assert.ok(Math.abs(a.scale-b.scale)<1e-8);
+    assert.ok(Math.abs(a.ratio-a.before)<1e-8);assert.equal(a.cooldown,80);assert.equal(a.active,false);
+   }
+   await guest.waitForFunction(q=>[G.Game.player,...G.PKMSVVRaidPartyQA.actors()].every(p=>!p._pkmsvvRaidDmaxVisual&&p.maxHp===q.find(b=>b.uid===p.uid).maxHp)&&G.PKMSVVRaidPartyQA.mirrorPower(G.Game.player)?.cooldown>0,baseline,{timeout:8000});
+   await host.evaluate(()=>{G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId).update=window.__powerBossUpdate;});
+   console.log('RAID_NATIVE_DYNAMAX_PASS='+JSON.stringify({baseline,active,expired}));
+  }
   // Also recover a terminal frame if Host ends while the guest is away.
   await guest.evaluate(()=>{window.__raidOffline=true;window.__raidSocket.close(1000,'QA terminal link loss');});
   await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().recovering,null,{timeout:5000});
