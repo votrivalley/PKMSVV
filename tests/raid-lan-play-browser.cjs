@@ -282,5 +282,90 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   fs.writeFileSync(path.join(out,'raid-lan-play-report.json'),JSON.stringify({initial,hit,warning,visual,impact,beforeDrop,during,restored},null,2));
   console.log('RAID_LAN_PLAY_NATIVE_PASS='+JSON.stringify({initial,hit,warning,visual,impact,beforeDrop,during,restored}));
   await host.evaluate(()=>G.PKMSVVRaidLanQA.leave());
+  if(!regional)await typedRaid(browser,server,out,errors);
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function typedRaid(browser,server,out,errors){
+ const contexts=[],pages=[];
+ try{
+  for(const [dex,id,type] of [[25,'zmove','electric'],[9,'terastal','ice']]){
+   const ctx=await browser.newContext({viewport:{width:1280,height:800}});contexts.push(ctx);
+   const page=await ctx.newPage();pages.push(page);page.on('pageerror',e=>errors.push(String(e)));
+   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+   await page.goto('http://127.0.0.1:'+server.port+'/game/?pkmsvvRaidLanQA=1',{waitUntil:'domcontentloaded',timeout:40000});
+   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRaidLanQA,null,{timeout:40000});
+   await page.evaluate(({dex,id,type})=>{
+    const s=G.DB.save;Object.assign(s,{partner:dex,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true,
+     pkmsvvPowerItems:{[id+':'+type]:true},pkmsvvPowerLoadout:{[dex]:id},pkmsvvPowerTypes:{[dex]:{[id]:type}}});
+    s.owned={...s.owned,25:{at:1},[dex]:{at:1}};
+    G.DB.commit(true);G.Flow.goMenu();
+   },{dex,id,type});
+   await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:10000});
+  }
+  const [host,guest]=pages,pre=await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save))));
+  const room=await host.evaluate(()=>G.PKMSVVRaidLanQA.create(150,'normal',true,false));
+  assert.equal(await guest.evaluate(id=>G.PKMSVVRaidLanQA.join(id,false),room),true);
+  await host.evaluate(()=>G.PKMSVVRaidLanQA.lock());
+  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.PKMSVVRaidPartyQA.actors().length===1,null,{timeout:15000});
+  await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.PKMSVVRaidPartyQA.actors().length===1,null,{timeout:15000});
+  const base=await host.evaluate(()=>{
+   const hero=G.Game.player,peer=G.PKMSVVRaidPartyQA.actors()[0],api=G.PKMSVVSpecialPowerQA,e=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);
+   e.update=()=>{};G.Hazards.clear();G.Projectiles.clear();G.Combat.clearFields();
+   let spot;
+   for(let y=-360;y<=360&&!spot;y+=20)for(let x=-360;x<=360&&!spot;x+=20)
+    if(G.World.isFree(x,y,e.r+4,true)&&!G.World.projectileBlock(x,y,8)&&!G.World.isLiquid(x,y))spot={x,y};
+   if(!spot)throw Error('No native typed-power test spot');
+   e.x=spot.x;e.y=spot.y;G.EnemyMgr.rebuildGrid();
+   for(const p of [hero,peer]){p.x=e.x;p.y=e.y;p.moves=[];p.slots=[];p.invuln=100;p._megaEnergy=100;p.critChance=0;}
+   hero.baseAtk=.5;hero.atkMul=1;
+   const sample=type=>{
+    const hp=e.hp,random=Math.random;Math.random=()=>.99;
+    try{
+     G.Projectiles.clear();G.Projectiles.spawn({x:e.x,y:e.y,vx:0,vy:0,r:6,life:1,dmg:20,friendly:true,color:'#fff',mtype:type,mcat:'special',owner:peer,src:G.Moves.instance(type==='ice'?'ice-beam':'water-gun',1)});
+     G.Combat.resolve(1/60,hero,0);return hp-e.hp;
+    }finally{Math.random=random;G.Projectiles.clear();}
+   };
+   window.__typedSample=sample;
+   return {host:api.state(hero).id,guest:api.state(peer).id,type:api.state(peer).powerType,ice:sample('ice'),water:sample('water'),hp:peer.maxHp,atk:peer.atkMul};
+  });
+  assert.equal(base.host,'zmove');assert.equal(base.guest,'terastal');assert.equal(base.type,'ice');assert.ok(base.ice>0&&base.water>0,JSON.stringify(base));
+  await guest.bringToFront();
+  await guest.waitForFunction(()=>G.PKMSVVRaidPartyQA.mirrorPower(G.Game.player)?.ready===true,null,{timeout:8000});
+  await guest.locator('#pkmsvv-special-power-button').click();
+  await host.waitForFunction(()=>G.PKMSVVRaidPartyQA.actors()[0]._pkmsvvSpecialPowerActive==='terastal',null,{timeout:8000});
+  const tera=await host.evaluate(()=>{
+   const p=G.PKMSVVRaidPartyQA.actors()[0],api=G.PKMSVVSpecialPowerQA;
+   return {ice:window.__typedSample('ice'),water:window.__typedSample('water'),hp:p.maxHp,atk:p.atkMul,charge:G.PKMSVVMegaPhase3.energy(p),remaining:api.state(p).remaining};
+  });
+  assert.ok(Math.abs(tera.ice-base.ice*1.8)<=Math.max(2,base.ice*.08),JSON.stringify({base,tera}));
+  assert.ok(Math.abs(tera.water-base.water)<=1);assert.equal(tera.hp,base.hp);assert.equal(tera.atk,base.atk);assert.equal(tera.charge,0);
+  await guest.waitForFunction(()=>G.Game.player._pkmsvvRaidPowerVisual?.id==='terastal'&&!G.Game.player._pkmsvvSpecialPowerActive,null,{timeout:8000});
+  await host.bringToFront();
+  await host.keyboard.press('5');
+  await host.waitForFunction(()=>G.Game.player._pkmsvvSpecialPowerActive==='zmove',null,{timeout:8000});
+  const z=await host.evaluate(()=>{
+   const hero=G.Game.player,api=G.PKMSVVSpecialPowerQA;
+   api.tick(hero,.31);
+   const shot=G.Projectiles.all().find(p=>p.pkmsvvZRoll&&p.owner===hero);
+   const skill=G.PKMSVVLegendaryRaidCombatQA.liveSkillStats().find(r=>!r.ally)?.moves.find(m=>m.id==='z-power-electric');
+   return {type:api.state(hero).zType,shot:!!shot,damage:skill?.damage||0,charge:G.PKMSVVMegaPhase3.energy(hero)};
+  });
+  assert.equal(z.type,'electric');assert.equal(z.shot,true);assert.ok(z.damage>0);assert.equal(z.charge,0);
+  await guest.waitForFunction(()=>G.PKMSVVRaidPartyQA.actors()[0]._pkmsvvRaidPowerVisual?.id==='zmove'&&G.Projectiles.all().some(p=>p.pkmsvvZRoll&&p.pkmsvvRaidVisual&&p.dmg===0),null,{timeout:10000});
+  const end=await host.evaluate(()=>{
+   const hero=G.Game.player,peer=G.PKMSVVRaidPartyQA.actors()[0],api=G.PKMSVVSpecialPowerQA;
+   const e=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId),before=e.hp;
+   api.tick(hero,15);api.tick(peer,30);
+   return {zCooldown:api.state(hero).cooldown,teraCooldown:api.state(peer).cooldown,finalDamage:before-e.hp,matchFactor:api.damageMultiplier(peer,'ice'),charge:G.PKMSVVMegaPhase3.energy(hero)};
+  });
+  assert.equal(end.zCooldown,60);assert.equal(end.teraCooldown,75);assert.ok(end.finalDamage>0);assert.equal(end.matchFactor,1);assert.equal(end.charge,0);
+  await guest.waitForFunction(()=>!G.Game.player._pkmsvvRaidPowerVisual&&!G.PKMSVVRaidPartyQA.actors()[0]._pkmsvvRaidPowerVisual&&G.PKMSVVRaidPartyQA.mirrorPower(G.Game.player)?.cooldown>0,null,{timeout:8000});
+  await host.evaluate(()=>G.Game.quit());
+  for(const p of pages)await p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().terminal==='quit'&&!G.PKMSVVLegendaryRaidCombatQA.active,null,{timeout:15000});
+  assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save)))),pre);assert.deepEqual(errors,[]);
+  await host.evaluate(()=>G.PKMSVVRaidLanQA.leave());
+  fs.writeFileSync(path.join(out,'raid-lan-typed-power-report.json'),JSON.stringify({base,tera,z,end},null,2));
+  console.log('RAID_NATIVE_TYPED_POWER_PASS='+JSON.stringify({base,tera,z,end}));
+ }finally{for(const ctx of contexts)await ctx.close();}
+}
