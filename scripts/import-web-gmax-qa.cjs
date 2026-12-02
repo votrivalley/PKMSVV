@@ -3,7 +3,7 @@
 // No source art is checked into git or published in artifacts/releases.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm'),sharp=require('sharp');
 const {KNOWN,ACTIONS,geometry}=require('./inspect-web-gmax-ast.cjs');
-const ROOT=path.resolve(__dirname,'..'),PIN='246f59947ead645cdacfe4c1277acda13732048cb45e1b0c1dd688380bdb3bfb';
+const ROOT=path.resolve(__dirname,'..'),PIN='5dea9309a7bc9a28a65532f62a8a472ebc42ad30c03f6577a1bf84f912e4bd9c';
 // Web audit proves Reloaded supplies Idle/Walk/Faint (eight actual directions).
 const core=['Idle','Walk','Faint'],fail=msg=>{throw Error('G-Max Web QA: '+msg);};
 const ok=(x,msg)=>{if(!x)fail(msg);};
@@ -25,7 +25,7 @@ function chooseAliases(meta,real,shiny){
  return out;
 }
 function plan(report){
- ok(report.origin==='https://pokesurvivor.com'&&report.bundle?.sha256===PIN&&report.version?.data?.v==='66ec277ad8','wrong pinned Web release');
+ ok(report.origin==='https://pokesurvivor.com'&&report.bundle?.sha256===PIN&&report.version?.data?.v==='4355c81065','wrong pinned Web release');
  const mapping=report.structure?.uniqueFullMapping?report.structure.mapping:report.structure?.candidateMapping;
  ok(Array.isArray(mapping)&&mapping.length===KNOWN.size&&new Set(mapping.map(m=>m.dex)).size===KNOWN.size,'exact 32 owner inventory required');
  ok(report.structure.publicPathEvidence?.normalExamples?.length>=3,'actual public sprite paths required');
@@ -101,7 +101,7 @@ async function install(report,cache,game){
    }
   }
   const summary=forms.map(({dex,spriteId,normal,shiny,aliases,trialReady,complete,description})=>({dex,spriteId,normal,shiny,aliases,trialReady,complete,description}));
-  const catalog={enabled:true,qaOnly:true,version:'66ec277ad8',bundleSHA256:PIN,sourceIdentityConfirmed:report.structure.uniqueFullMapping===true,forms:summary};
+  const catalog={enabled:true,qaOnly:true,version:'4355c81065',bundleSHA256:PIN,sourceIdentityConfirmed:report.structure.uniqueFullMapping===true,forms:summary};
   // All 32 original owner candidates can be tested with the isolated
   // Web-inspired wave catalog. Nothing becomes release-authorized.
   const waves=require('../src/pkmsvv-web-gmax-waves-qa.js').catalog;

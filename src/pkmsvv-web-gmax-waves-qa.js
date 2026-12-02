@@ -23,7 +23,7 @@
  [94,'Terror','ghost','stun',180,.70,.55],
  [99,'Foam Burst','water','slow',165,.75,.40],
  [131,'Resonance','ice','shield',190,.65,.18],
- [133,'Cuddle','normal','slow',165,.65,.38],
+ [133,'Cuddle','normal','stun',165,.65,.38],
  [143,'Replenish','normal','heal',165,.66,.045],
  [569,'Malodor','poison','poison',180,.73,2],
  [809,'Meltdown','steel','stun',175,.75,.50],

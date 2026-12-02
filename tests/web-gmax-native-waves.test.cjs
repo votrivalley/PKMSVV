@@ -45,3 +45,5 @@ test('reviewed December 1 source labels replace provisional adapters for three o
  assert.equal(catalog[841].type,'grass');assert.equal(catalog[841].effect,'poison');
  assert.equal(catalog[849].type,'electric');assert.equal(catalog[849].effect,'chain');
 });
+
+test('December 2 reviewed Eevee source effect is stun',()=>assert.equal(catalog[133].effect,'stun'));

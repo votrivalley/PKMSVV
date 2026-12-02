@@ -3,7 +3,7 @@
 // protected endpoint, game bundle import or third-party asset redistribution.
 const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
 const CACHE=path.resolve('vendor/gmax-web-qa-cache');
-const PIN='246f59947ead645cdacfe4c1277acda13732048cb45e1b0c1dd688380bdb3bfb',VERSION='66ec277ad8';
+const PIN='5dea9309a7bc9a28a65532f62a8a472ebc42ad30c03f6577a1bf84f912e4bd9c',VERSION='4355c81065';
 function matchesImportPin(report){return report.bundle?.sha256===PIN&&report.version?.data?.v===VERSION;}
 const {inspectAst,pngSize,assetTasks,ACTIONS,publicPaths}=require('./inspect-web-gmax-ast.cjs');
 const ORIGIN='https://pokesurvivor.com';

@@ -7,7 +7,7 @@ function fixture(){
  const g={w:4,h:4,n:1,r:8,d:[8],ax:2,ay:3};
  const mapping=[...KNOWN].map(dex=>({dex,spriteId:dex+150000,metadata:{a:Object.fromEntries(ACTIONS.map(a=>[a,g])),sh:true,sa:{},s:1,hv:false}}));
  const assetChecks=mapping.flatMap(m=>[false,true].flatMap(shiny=>ACTIONS.map(action=>({dex:m.dex,spriteId:m.spriteId,shiny,action,path:'/assets/pokemon/'+m.spriteId+'/'+(shiny?'s/':'')+action+'.png',sha256:'a'.repeat(64),bytes:128,width:4,height:32,rows:8,frames:1,ok:['Idle','Walk','Faint'].includes(action)}))));
- return {origin:'https://pokesurvivor.com',bundle:{sha256:'246f59947ead645cdacfe4c1277acda13732048cb45e1b0c1dd688380bdb3bfb'},version:{data:{v:'66ec277ad8'}},structure:{candidateMapping:mapping,publicPathEvidence:{normalExamples:['a','b','c']}},assetChecks};
+ return {origin:'https://pokesurvivor.com',bundle:{sha256:'5dea9309a7bc9a28a65532f62a8a472ebc42ad30c03f6577a1bf84f912e4bd9c'},version:{data:{v:'4355c81065'}},structure:{candidateMapping:mapping,publicPathEvidence:{normalExamples:['a','b','c']}},assetChecks};
 }
 test('32 original candidates import only real actions, preserve labeled fallbacks and all owner identities',()=>{
  const p=plan(fixture());assert.equal(p.length,32);assert(p.every(x=>x.trialReady&&!x.complete&&Object.keys(x.native.a).length===3&&x.native.a.Attack===undefined&&x.native.a.Hurt===undefined));

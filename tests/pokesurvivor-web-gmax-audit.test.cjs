@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {bundleUrls,inspect,matchesImportPin}=require('../scripts/audit-pokesurvivor-web-gmax.cjs');
 test('native import requires both explicitly reviewed bundle hash and release version',()=>{
- const reviewed={bundle:{sha256:'246f59947ead645cdacfe4c1277acda13732048cb45e1b0c1dd688380bdb3bfb'},version:{data:{v:'66ec277ad8'}}};
+ const reviewed={bundle:{sha256:'5dea9309a7bc9a28a65532f62a8a472ebc42ad30c03f6577a1bf84f912e4bd9c'},version:{data:{v:'4355c81065'}}};
  assert.equal(matchesImportPin(reviewed),true);
  assert.equal(matchesImportPin({...reviewed,version:{data:{v:'c85b135cc1'}}}),false);
  assert.equal(matchesImportPin({...reviewed,bundle:{sha256:'547e78fdb5db2299a4a82253351f40f5cf7cbc121f50e699ade368a845e7b384'}}),false);
