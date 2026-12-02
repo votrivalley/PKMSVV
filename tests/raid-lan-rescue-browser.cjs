@@ -96,8 +96,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   for(const page of pages)await page.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.PKMSVVLegendaryRaidCombatQA.active);
   await host.evaluate(()=>{
    const e=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);
-   e.update=()=>{};G.Hazards.clear();G.Projectiles.clear();
-   for(const p of [G.Game.player,...G.PKMSVVRaidPartyQA.actors()]){p.moves=[];p.slots=[];}
+   G.Hazards.clear();G.Projectiles.clear();
+   for(const p of [G.Game.player,...G.PKMSVVRaidPartyQA.actors()]){
+    p.moves=[];p.slots=[];p.maxHp=100000;p.hp=p.maxHp;
+   }
+   // Keep the native update running so phase-transition locks expire.
+   e.bossStart=()=>{};
   });
   await guest.evaluate(()=>{
    window.__raidCommit=G.DB.commit;G.DB.commit=()=>false;
@@ -106,7 +110,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await host.waitForFunction(()=>G.PKMSVVRaidLanQA.status().away.length===1);
   for(let phase=1;phase<=3;phase++){
    await host.evaluate(()=>G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId).hurt(999999));
-   if(phase<3)await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0);
+   if(phase<3)await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0,null,{timeout:8000});
   }
   await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.guaranteed===true);
   assert.equal(await guest.evaluate(()=>G.DB.save.pkmsvvLegendaryRaidV1[150].hunts.length),0);
