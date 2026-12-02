@@ -393,8 +393,8 @@ test('frozen transformations use known owners and never arbitrary sprite ids',as
   assert.equal(created.ok,true);const room=created.result;
   assert.equal(room.members.find(m=>m.uid===host.uid).raidPowerForm,'charizardmegax');
   for(const bad of [{dex:9,raidPower:'mega',raidPowerForm:'charizardmegax'},{dex:6,raidPower:'mega',raidPowerForm:10006},{dex:1,raidPower:'gigantamax'},{dex:25,raidPower:'gigantamax',raidPowerForm:'charizardmegax'}])
-   assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,...bad})).ok,false);
-  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,dex:25,raidPower:'gigantamax'})).ok,true);
+   assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,...bad})).ok,false);
+  assert.equal((await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,dex:25,raidPower:'gigantamax'})).ok,true);
   await host.req('open',{open:false});await host.req('hello');
   const locked=host.messages.filter(m=>m.t==='room').at(-1).room,scope={room:room.id,serial:locked.matchSerial,seed:locked.raidMatch.seed};
   const frame={k:kind,...scope,host:host.uid,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};

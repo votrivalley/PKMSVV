@@ -6,6 +6,13 @@ on:
       - 'scripts/audit-pokesurvivor-web-gmax.cjs'
       - 'scripts/inspect-web-gmax-ast.cjs'
       - 'scripts/import-web-gmax-qa.cjs'
+      - 'scripts/fetch-web-gmax-pinned-qa.cjs'
+      - 'data/qa/web-gmax-pinned-4355c81065.json.gz.b64'
+      - 'tests/raid-lan-transform-browser.cjs'
+      - 'src/pkmsvv-raid-party-qa.js'
+      - 'src/pkmsvv-raid-lan-qa.js'
+      - 'src/pkmsvv-mega-phase3.js'
+      - 'lan-server/server.cjs'
       - 'scripts/prepare-game.cjs'
       - 'src/pkmsvv-special-power-qa.js'
       - 'src/pkmsvv-web-gmax-waves-qa.js'
@@ -17,6 +24,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -27,6 +35,8 @@ jobs:
       PKMSVV_BETA_176_SKILLS_QA: '1'
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_LEGENDARY_RAID_QA: '1'
+      PKMSVV_RAID_LAN_QA: '1'
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_BROWSER: /usr/bin/google-chrome
@@ -56,10 +66,21 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Exact import plan, fallback and pixel validation units
         run: node --test tests/web-gmax-native.test.cjs tests/special-power-qa.test.cjs tests/web-gmax-native-waves.test.cjs tests/progression-merge.test.cjs
-      - name: Fetch only matched original Web candidate sheets into ephemeral cache
-        run: node scripts/audit-pokesurvivor-web-gmax.cjs
+      - name: Bootstrap reviewed numeric manifest from exact successful artifact (one-time)
         env:
-          NODE_PATH: ${{ runner.temp }}/gmax-parser/node_modules
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f data/qa/web-gmax-pinned-4355c81065.json.gz.b64 ]; then
+            gh api repos/${GITHUB_REPOSITORY}/actions/artifacts/15611762585/zip > "$RUNNER_TEMP/gmax35.zip"
+            echo "7af975407bbca40b4e01578b0f2c46dbb8eb242b94c76a689d010ed135200837  $RUNNER_TEMP/gmax35.zip" | sha256sum -c -
+            unzip -p "$RUNNER_TEMP/gmax35.zip" pokesurvivor-web-gmax-audit/report.json > "$RUNNER_TEMP/gmax35.json"
+            node scripts/fetch-web-gmax-pinned-qa.cjs --freeze "$RUNNER_TEMP/gmax35.json"
+            rm -f "$RUNNER_TEMP/gmax35.zip" "$RUNNER_TEMP/gmax35.json"
+          fi
+      - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
+        run: node scripts/fetch-web-gmax-pinned-qa.cjs
       - name: Fetch verified 59 missing national species for this native base
         shell: bash
         run: |
@@ -86,6 +107,9 @@ jobs:
       - name: Real native animation renders and local transformation trials
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 420s node tests/web-gmax-native-browser.cjs
+      - name: Native Mega and genuine G-Max in two independent LAN profiles
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 160s node tests/raid-lan-transform-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

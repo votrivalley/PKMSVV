@@ -15,6 +15,7 @@ on:
       - 'tests/raid-lan-transport-qa.test.cjs'
       - 'tests/raid-lan-native-browser.cjs'
       - 'tests/raid-lan-play-browser.cjs'
+      - 'tests/raid-lan-transform-browser.cjs'
       - 'tests/raid-lan-lobby-browser.cjs'
       - 'tests/raid-lan-rescue-browser.cjs'
       - 'src/pkmsvv-raid-lan-qa.js'
@@ -153,6 +154,9 @@ jobs:
       - name: Native Raid guest keyboard input, Host-owned peer auto-skill and incoming damage
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 140s node tests/raid-lan-play-browser.cjs
+      - name: Native Mega transforms in independent LAN profiles
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: timeout 160s node tests/raid-lan-transform-browser.cjs
       - name: Native Raid rescue both roles, held Faint release and team wipe without rewards
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: timeout 120s node tests/raid-lan-rescue-browser.cjs
