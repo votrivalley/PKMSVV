@@ -17,17 +17,6 @@ function validate(bytes){
    forms.filter(f=>f.complete).length===2,'reviewed source inventory changed');
  return {report,forms};
 }
-function freeze(raw){
- const r=JSON.parse(raw),out={origin:r.origin,version:r.version,bundle:{sha256:r.bundle.sha256,url:r.bundle.url,bytes:r.bundle.bytes},
-  structure:{uniqueFullMapping:r.structure.uniqueFullMapping,candidateMapping:r.structure.candidateMapping,publicPathEvidence:r.structure.publicPathEvidence},
-  assetChecks:r.assetChecks};
- const bytes=Buffer.from(JSON.stringify(out)+'\n');validate(bytes);
- const packed=zlib.gzipSync(bytes).toString('base64');
- fs.mkdirSync(path.dirname(MANIFEST),{recursive:true});fs.writeFileSync(MANIFEST,packed+'\n',{flag:'wx'});
- // One-time bootstrap, numeric report only; no artwork in logs.
- for(let i=0;i<packed.length;i+=2000)console.log('FROZEN_GMAX_REPORT_CHUNK='+String(i/2000).padStart(3,'0')+':'+packed.slice(i,i+2000));
- console.log('FROZEN_GMAX_REPORT_LENGTH='+packed.length+' SHA256='+HASH);
-}
 function load(){
  const packed=fs.readFileSync(MANIFEST,'utf8').trim();
  ok(packed.length<200000&&/^[A-Za-z0-9+/=]+$/.test(packed),'invalid manifest encoding');
@@ -35,7 +24,6 @@ function load(){
 }
 async function main(){
  ok(process.env.PKMSVV_WEB_GMAX_QA==='1'&&process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1','explicit isolated QA required');
- if(process.argv[2]==='--freeze'){ok(process.argv.length===4,'expected source report path');freeze(fs.readFileSync(process.argv[3]));return;}
  const {report,forms}=load(),cache=path.join(ROOT,'vendor/gmax-web-qa-cache');
  ok(!fs.existsSync(cache),'use clean ephemeral cache');
  fs.mkdirSync(cache,{recursive:true});

@@ -24,7 +24,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -65,20 +64,7 @@ jobs:
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Exact import plan, fallback and pixel validation units
-        run: node --test tests/web-gmax-native.test.cjs tests/special-power-qa.test.cjs tests/web-gmax-native-waves.test.cjs tests/progression-merge.test.cjs
-      - name: Bootstrap reviewed numeric manifest from exact successful artifact (one-time)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f data/qa/web-gmax-pinned-4355c81065.json.gz.b64 ]; then
-            gh api repos/${GITHUB_REPOSITORY}/actions/artifacts/15611762585/zip > "$RUNNER_TEMP/gmax35.zip"
-            echo "7af975407bbca40b4e01578b0f2c46dbb8eb242b94c76a689d010ed135200837  $RUNNER_TEMP/gmax35.zip" | sha256sum -c -
-            unzip -p "$RUNNER_TEMP/gmax35.zip" pokesurvivor-web-gmax-audit/report.json > "$RUNNER_TEMP/gmax35.json"
-            node scripts/fetch-web-gmax-pinned-qa.cjs --freeze "$RUNNER_TEMP/gmax35.json"
-            rm -f "$RUNNER_TEMP/gmax35.zip" "$RUNNER_TEMP/gmax35.json"
-          fi
+        run: node --test tests/web-gmax-native.test.cjs tests/web-gmax-native-pinned.test.cjs tests/special-power-qa.test.cjs tests/web-gmax-native-waves.test.cjs tests/progression-merge.test.cjs
       - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
         run: node scripts/fetch-web-gmax-pinned-qa.cjs
       - name: Fetch verified 59 missing national species for this native base
