@@ -171,15 +171,32 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const dash=await host.evaluate(()=>{
    const p=G.PKMSVVRaidPartyQA.actors()[0],boss=G.EnemyMgr.get(G.PKMSVVLegendaryRaidCombatQA.status().bossId);
    window.__raidBossUpdate=boss.update;boss.update=()=>{};G.Hazards.clear();G.Projectiles.clear();
-   let spot;
-   for(let y=-240;y<=240&&!spot;y+=40)for(let x=-240;x<=240&&!spot;x+=40){
-    if(Math.hypot(x-boss.x,y-boss.y)>170&&G.World.isFree(x,y,140,false))spot={x,y};
-   }
-   if(!spot)throw Error('No clear native Raid dash lane');
+   // Match the pinned native dash collision path (8px samples and the
+   // actor's actual radius). A free 140px circle is unnecessary and can
+   // be absent in a legal randomly generated psychic arena.
    const move=G.Moves.instance('quick-attack',1);if(!G.PKMSVVDash.isActive(move))throw Error('Native Quick Attack unavailable');
-   p.moves=[move];p.slots=[[move]];p.moveAngle=0;p.x=spot.x;p.y=spot.y;p.invuln=100;
+   const radius=p.r*.8,maxLength=Math.floor(move.radius*G.PKMSVVDash.profile(move).range/8)*8;
+   let spot;
+   const trySpot=(x,y)=>{
+    if(!G.World.isFree(x,y,p.r,false))return null;
+    for(let k=0;k<16;k++){
+     const angle=k*Math.PI/8,dx=Math.cos(angle),dy=Math.sin(angle);
+     let length=0;
+     for(let d=0;d<=maxLength;d+=8){
+      const sx=x+dx*d,sy=y+dy*d;
+      if(!G.World.isFree(sx,sy,radius,true)||Math.hypot(sx-boss.x,sy-boss.y)<boss.r+p.r+move.width+20)break;
+      length=d;
+     }
+     if(length>=80)return {x,y,angle,length};
+    }
+    return null;
+   };
+   for(let bound=120;bound<=680&&!spot;bound+=140)
+    for(let y=-bound;y<=bound&&!spot;y+=20)for(let x=-bound;x<=bound&&!spot;x+=20)spot=trySpot(x,y);
+   if(!spot)throw Error('No native 80px Raid dash lane: '+JSON.stringify({radius,maxLength,boss:[boss.x,boss.y,boss.r],peer:[p.x,p.y,p.r]}));
+   p.moves=[move];p.slots=[[move]];p.moveAngle=spot.angle;p.x=spot.x;p.y=spot.y;p.invuln=100;
    window.__raidDashSpot=spot;
-   return {x:p.x,y:p.y,castAt:move.castAt||0};
+   return {x:p.x,y:p.y,angle:spot.angle,length:spot.length,castAt:move.castAt||0};
   });
   await guest.bringToFront();
   await guest.waitForFunction(()=>{const p=G.PKMSVVDash.preview(G.Game.player);return p?.move.id==='quick-attack'&&p.ready;},null,{timeout:10000});
@@ -192,8 +209,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(await guest.evaluate(()=>G.Game.player.moves.length),0);
   await guest.waitForFunction(()=>G.PKMSVVDash.preview(G.Game.player)?.ready===true,null,{timeout:10000});
   const second=await host.evaluate(()=>{
-   const p=G.PKMSVVRaidPartyQA.actors()[0];Object.assign(p,window.__raidDashSpot);p.moveAngle=0;
-   return {x:p.x,y:p.y,castAt:p.moves[0].castAt};
+   const p=G.PKMSVVRaidPartyQA.actors()[0],spot=window.__raidDashSpot;
+   p.x=spot.x;p.y=spot.y;p.moveAngle=spot.angle;
+   return {x:p.x,y:p.y,angle:spot.angle,castAt:p.moves[0].castAt};
   });
   await guest.evaluate(()=>{G.Settings.set('gamepad',true);window.__raidActivePadEnabled=true;});
   await guest.waitForTimeout(100);

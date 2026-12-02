@@ -3,7 +3,8 @@
 // protected endpoint, game bundle import or third-party asset redistribution.
 const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
 const CACHE=path.resolve('vendor/gmax-web-qa-cache');
-const PIN='547e78fdb5db2299a4a82253351f40f5cf7cbc121f50e699ade368a845e7b384';
+const PIN='547e78fdb5db2299a4a82253351f40f5cf7cbc121f50e699ade368a845e7b384',VERSION='c85b135cc1';
+function matchesImportPin(report){return report.bundle?.sha256===PIN&&report.version?.data?.v===VERSION;}
 const {inspectAst,pngSize,assetTasks,ACTIONS,publicPaths}=require('./inspect-web-gmax-ast.cjs');
 const ORIGIN='https://pokesurvivor.com';
 const MAX=25*1024*1024;
@@ -83,11 +84,10 @@ async function main(){
   // Acorn parses static data only. No eval, VM execution or browser session.
   const acorn=require('acorn');
   const ast=acorn.parse(b.body,{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
-  if(process.env.PKMSVV_WEB_GMAX_QA==='1'){
-   if(b.sha256!==PIN||report.version?.data?.v!=='c85b135cc1')throw Error('Public Web QA pin changed: review new release before importing');
-   if(fs.existsSync(CACHE))throw Error('Use a clean ephemeral sprite cache');
-   fs.mkdirSync(CACHE,{recursive:true});
-  }
+  // Even a changed release gets static structure diagnostics. Native import
+  // must still fail closed before fetching/caching any sprite until its
+  // exact version/hash and read-only audit have been reviewed.
+  report.pin={expectedVersion:VERSION,expectedSHA256:PIN,match:matchesImportPin(report)};
   report.structure=inspectAst(ast);
   // Public Pokédex HTML can corroborate actual filenames even when the
   // current client bundle obfuscates all string literals.
@@ -96,6 +96,12 @@ async function main(){
    report.structure.publicPathEvidence=publicPaths(dex.body);
   }catch(e){report.structure.publicPathError=String(e);}
   const tasks=assetTasks(report.structure,{allowCandidate:true});
+  report.plannedAssetChecks=tasks.length;
+  if(process.env.PKMSVV_WEB_GMAX_QA==='1'){
+   if(!report.pin.match)throw Error('Public Web QA pin changed: review read-only structure and PNG audit before importing');
+   if(fs.existsSync(CACHE))throw Error('Use a clean ephemeral sprite cache');
+   fs.mkdirSync(CACHE,{recursive:true});
+  }
   report.assetChecks=await verifyAssets(tasks);
   const candidateOnly=!report.structure.uniqueFullMapping;
   report.coverageMode=candidateOnly?'unique-offset candidate (not confirmed resolver)':'confirmed static resolver';
@@ -121,7 +127,7 @@ async function main(){
   report.assetReady=false;
  }catch(e){report.error=String(e);process.exitCode=1;}
  fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)+'\n');
- console.log('POKESURVIVOR_PUBLIC_WEB_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,metadata:report.structure?.metadata,
+ console.log('POKESURVIVOR_PUBLIC_WEB_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,pin:report.pin,plannedAssetChecks:report.plannedAssetChecks,metadata:report.structure?.metadata,
   members:report.structure?.gmaxMemberNames,labels:report.structure?.gmaxLabels,patterns:report.structure?.pathPatterns,
   tables:report.structure?.candidateTables?.map(c=>({label:c.label,overlap:c.overlap,linked:c.linked,distinctIds:c.distinctIds,
     samples:c.label==='GMAX'?c.rows.filter(r=>[3,6,25,892].includes(r.dex)):undefined})),
@@ -133,4 +139,4 @@ async function main(){
   assetChecks:report.assetChecks?.length,actionDiagnostics:report.actionDiagnostics,sourceReady:report.sourceReady,structuralAssetsReady:report.structuralAssetsReady,assetReady:report.assetReady,error:report.error}));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={bundleUrls,inspect};
+module.exports={bundleUrls,inspect,matchesImportPin};

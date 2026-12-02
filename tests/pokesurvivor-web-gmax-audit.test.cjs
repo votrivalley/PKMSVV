@@ -1,6 +1,13 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {bundleUrls,inspect}=require('../scripts/audit-pokesurvivor-web-gmax.cjs');
+const {bundleUrls,inspect,matchesImportPin}=require('../scripts/audit-pokesurvivor-web-gmax.cjs');
+test('native import requires both explicitly reviewed bundle hash and release version',()=>{
+ const old={bundle:{sha256:'547e78fdb5db2299a4a82253351f40f5cf7cbc121f50e699ade368a845e7b384'},version:{data:{v:'c85b135cc1'}}};
+ assert.equal(matchesImportPin(old),true);
+ assert.equal(matchesImportPin({...old,version:{data:{v:'66ec277ad8'}}}),false);
+ assert.equal(matchesImportPin({...old,bundle:{sha256:'246f59947ead645cdacfe4c1277acda13732048cb45e1b0c1dd688380bdb3bfb'}}),false);
+ assert.equal(matchesImportPin({}),false);
+});
 test('only same-origin public app bundles, no guessed paths',()=>{
  assert.deepEqual(bundleUrls('<script src="js/app.min.js?v=abc"></script><script src="https://other.invalid/app.min.js"></script>'),['https://pokesurvivor.com/js/app.min.js?v=abc']);
 });
