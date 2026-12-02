@@ -12,6 +12,7 @@ const {hostURL,allowedNavigation,probeHost}=require('./lan-connection.cjs');
 
 app.setAppUserModelId('com.votrivalley.pkmsvv.lan');
 const smokeTest=process.argv.includes('--smoke-test');
+const raidPilot=process.argv.includes('--raid-qa');
 app.setPath('userData',path.join(app.getPath('appData'),smokeTest?'PKMSVV-LAN-QA-'+process.pid:'PKMSVV-LAN-Beta'));
 let server=null,discovery=null,win=null,quitting=false;
 const baseLog=()=>path.join(app.getPath('userData'),'lan-host-startup.log');
@@ -47,7 +48,7 @@ if(!lock){
   }
   let selected;
   try{
-   selected=await startOnAvailablePort(startServer,{root,host:'0.0.0.0',ports:[37816,37817,37818,37819]});
+   selected=await startOnAvailablePort(options=>startServer({...options,raidPilot,raidAuto:raidPilot}),{root,host:'0.0.0.0',ports:[37816,37817,37818,37819]});
    server=selected.server;
    discovery=startDiscovery({port:server.port,logger:log});
    log('Host listening port '+server.port+' at '+JSON.stringify(server.addresses));

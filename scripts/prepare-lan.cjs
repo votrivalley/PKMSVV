@@ -160,6 +160,14 @@ for(const file of ['lan-connect.html','lan-connect.js'])
    const cousinBalance='pkmsvv-pikachu-balance-051015-v2.js';
    fs.writeFileSync(path.join(folder,'js/ui',cousinBalance),
     'window.PKMSVV_PIPPI_COUSIN_QA_100=false;\n');
+   // Static copies intentionally advertise NO Raid transport. The local
+   // Node server serves the same script with an explicit capability only
+   // when the correct build is present and Raid was enabled at startup.
+   if(process.env.PKMSVV_RAID_LAN_QA==='1'){
+    const capability='pkmsvv-raid-local-capability.js';
+    fs.writeFileSync(path.join(folder,'js/ui',capability),'window.PKMSVVRaidHostCapability=null;\n');
+    html=html.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n<script src="/game/js/ui/'+capability+'?v='+revision+'"></script>');
+   }
    html=html.replace('</head>',injectStyle.join('\n')+'\n'+
     '<script src="js/ui/'+qaConfig+'?v='+revision+'"></script>\n</head>');
    html=html.replace('</body>',injectScript.join('\n')+'\n'+

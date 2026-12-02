@@ -24,9 +24,9 @@ async function main(){
   throw Error('Cổng LAN phải là số từ 0 đến 65535.');
  const index=path.join(root,'game','index.html');
  if(!fs.existsSync(index))throw Error('Thiếu game/index.html trong thư mục '+root);
- const {server,fallback}=await startOnAvailablePort(options=>startServer({...options,raidPilot}),{root,host:'0.0.0.0',ports});
+ const {server,fallback}=await startOnAvailablePort(options=>startServer({...options,raidPilot,raidAuto:raidPilot}),{root,host:'0.0.0.0',ports});
  const discovery=startDiscovery({port:server.port,logger:console.log});
- const gamePath='/game/'+(raidPilot?'?pkmsvvRaidLanQA=1':'');
+ const gamePath='/game/';
  const webUrl='http://127.0.0.1:'+server.port+gamePath;
  const reachable=getAddresses(server).map(ip=>'http://'+ip+':'+server.port+gamePath);
  console.log('========== POKÉMON CHUYỂN SINH — HOST LAN ==========');

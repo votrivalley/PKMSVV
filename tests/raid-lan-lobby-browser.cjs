@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 
 (async()=>{
- const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0,raidPilot:true});
+ const auto=process.env.PKMSVV_TEST_RAID_AUTO==='1';
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0,raidPilot:true,raidAuto:auto});
  let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
@@ -18,8 +19,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     window.__raidPad={connected:true,id:'QA controller',index:0,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
     Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__raidPadEnabled?[window.__raidPad]:[]});
    });
-   await page.goto('http://127.0.0.1:'+server.port+'/game/?pkmsvvRaidLanQA=1',{waitUntil:'domcontentloaded'});
+   await page.goto('http://127.0.0.1:'+server.port+'/game/'+(auto?'':'?pkmsvvRaidLanQA=1'),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRaidLanQA,null,{timeout:40000});
+   if(auto)assert.deepEqual(await page.evaluate(()=>({query:location.search,capability:window.PKMSVVRaidHostCapability})),{query:'',capability:{protocol:1,auto:true}});
    await page.evaluate(({dex,regional})=>{
     const s=G.DB.save;Object.assign(s,{partner:dex,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
     s.owned={...s.owned,25:{at:1},6:{at:1},[dex]:{at:1}};

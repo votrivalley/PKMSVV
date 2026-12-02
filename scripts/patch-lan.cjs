@@ -17,7 +17,7 @@ write('js/net/lan-bus.js',"window.PKMSVV_LOCAL_UI_MODE='lan';\n"+
   const source=readLan('lan-bus.js'),anchor='G.LanBus=(()=>{';
   if(source.split(anchor).length!==2)throw Error('Raid QA socket factory anchor drift');
   fs.appendFileSync(path.join(game,'js/net/lan-bus.js'),
-   "\nif(new URLSearchParams(location.search).get('pkmsvvRaidLanQA')==='1'){\n"+
+   "\nif(window.PKMSVVRaidHostCapability?.protocol===1&&(new URLSearchParams(location.search).get('pkmsvvRaidLanQA')==='1'||window.PKMSVVRaidHostCapability.auto===true&&!new URLSearchParams(location.search).has('pkmsvvWifi'))){\n"+
    source.replace(anchor,'G.PKMSVVRaidSocketQA=(()=>{')+"\n}\n");
  }
  // Avoid redrawing the animated menu at 120/144/240 Hz on gaming displays.

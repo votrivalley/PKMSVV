@@ -227,9 +227,18 @@ function lanAddresses(){
  return [...new Set(ips)];
 }
 const NAME_RE=/^[\p{L}\p{N} _.-]{1,24}$/u;
-function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeGraceMs=20000}={}){
+function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=false,raidResumeGraceMs=20000}={}){
  if(!root||!fs.statSync(root).isDirectory())throw Error('LAN site folder missing');
  const rootAbs=fs.realpathSync(root);
+ const capabilityPath='/game/js/ui/pkmsvv-raid-local-capability.js';
+ let hasRaidBuild=false;
+ try{
+  const marker=path.join(rootAbs,capabilityPath.slice(1));
+  const real=fs.realpathSync(marker),rel=path.relative(rootAbs,real);
+  hasRaidBuild=!rel.startsWith('..'+path.sep)&&rel!=='..'&&!path.isAbsolute(rel)&&
+   fs.readFileSync(real,'utf8')==='window.PKMSVVRaidHostCapability=null;\n';
+ }catch(_){}
+ if(raidAuto===true&&(raidPilot!==true||!hasRaidBuild))throw Error('Local Raid requires a compatible compiled QA game and explicit Raid enablement');
  const rooms=new Map(),connections=new Map();
  const resumeGrace=Number.isFinite(raidResumeGraceMs)?Math.max(100,Math.min(20000,Math.floor(raidResumeGraceMs))):20000;
  let shuttingDown=false;
@@ -297,6 +306,12 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
  }
  const safeFile=async(req,res)=>{
   if(!privateAddress(req.socket.remoteAddress)){res.writeHead(403);res.end('Not RFC1918 address '+req.socket.remoteAddress);return;}
+  if(new URL(req.url,'http://localhost').pathname===capabilityPath&&hasRaidBuild){
+   if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);res.end();return;}
+   const body='window.PKMSVVRaidHostCapability='+JSON.stringify(raidPilot===true?{protocol:1,auto:raidAuto===true}:null)+';\n';
+   res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','Content-Length':Buffer.byteLength(body),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
+   res.end(req.method==='HEAD'?'':body);return;
+  }
   if(new URL(req.url,'http://localhost').pathname==='/lan/health'){
    const body=JSON.stringify({service:'pkmsvv-lan-v1'});
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
