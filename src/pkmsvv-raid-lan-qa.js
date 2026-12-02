@@ -99,6 +99,7 @@
  async function sendInput(){
   const s=session;
   if(!s?.play||s.isHost||s.terminal||recovering||!same(room,s)||!current()||flight||!combat.active)return false;
+  if(!bus.connected){if(!beginRecovery())fail('Raid link closed');return false;}
   let [ax,ay]=G.Input.axis();
   if(!Number.isFinite(ax)||!Number.isFinite(ay)||document.hidden){ax=0;ay=0;}
   const n=Math.max(1,Math.hypot(ax,ay));ax/=n;ay/=n;

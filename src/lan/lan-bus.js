@@ -46,5 +46,5 @@ G.LanBus=(()=>{
   });
  }
  function send(to,data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({t:'data',to,data}));}
- return {connect,request,send,on(fn){handlers.add(fn);},off(fn){handlers.delete(fn);},get uid(){return identity;},get connected(){return!!identity;}};
+ return {connect,request,send,on(fn){handlers.add(fn);},off(fn){handlers.delete(fn);},get uid(){return identity;},get connected(){return !!identity&&socket?.readyState===WebSocket.OPEN;}};
 })();

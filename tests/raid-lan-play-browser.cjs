@@ -98,8 +98,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    const r=G.PKMSVVLegendaryRaidCombatQA.status(),s=G.PKMSVVRaidLanQA.status();
    window.__raidPriorBoss=G.EnemyMgr.get(r.bossId);window.__raidPriorPlayer=G.Game.player;
    window.__raidOffline=true;window.__raidSocket.close(1000,'QA link loss');
-   return {uid:G.Game.player.uid,seq:s.seq,phase:r.phase,inputSeq:s.inputSeq};
+   return {uid:G.Game.player.uid,seq:s.seq,phase:r.phase,inputSeq:s.inputSeq,connected:G.PKMSVVRaidSocketQA.connected};
   });
+  assert.equal(beforeDrop.connected,false,'a closing socket must enter recovery before the close event');
   await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().recovering,null,{timeout:5000});
   await host.waitForFunction(uid=>G.PKMSVVRaidLanQA.status().away.includes(uid),beforeDrop.uid,{timeout:5000});
   const during=await host.evaluate(()=>{
