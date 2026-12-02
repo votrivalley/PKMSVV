@@ -16,7 +16,7 @@
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
  const verified=new Map();
- let root=null,selected=150,variant='normal',serial=0,party=false;
+ let root=null,selected=150,variant='normal',serial=0,party=false,verifying=false;
  let lobbyView=false,lobbyBusy=false,lobbyCode='',lobbyError='',lobbyFocus='';
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const unlocked=()=>!G.DB?.guest&&G.PKMSVVStory.endgameUnlocked();
@@ -44,7 +44,7 @@
   const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.setAttribute('translate','no');b.onclick=fn;return b;
  }
  function close(){
-  serial++;
+  serial++;verifying=false;
   lobbyView=false;lobbyError='';lobbyFocus='';
   if(root){root.remove();root=null;G.PKMSVVModalNavQA?.invalidate?.();}
   document.getElementById(entryId)?.focus?.({preventScroll:true});
@@ -144,13 +144,14 @@
   const status=document.createElement('p');status.setAttribute('role','status');status.dataset.raidLobbyStatus='1';
   status.textContent=lobbyError||(lobbyBusy?tr('Đang kết nối…','Connecting…'):lan.status().error||'');section.append(status);
  }
- function render(loading=false){
+ function render(loading=verifying){
   if(!root)return;
   if(!menu()||!unlocked()){close();return;}
   const choices=catalog(),chosen=choices.find(c=>c.dex===selected)||choices[0];
   if(chosen){selected=chosen.dex;if(!chosen.hunt)variant='normal';}
   const focus=document.activeElement?.dataset.raidLobbyControl;
   if(focus)lobbyFocus=focus;
+  root.dataset.raidVerifying=loading?'1':'0';
   root.replaceChildren();
   const panel=document.createElement('section');panel.className='pkmsvv-raid-panel';root.append(panel);
   const head=document.createElement('header'),h=document.createElement('h2'),back=button(tr('Đóng','Close'),close,'btn small ghost');
@@ -218,7 +219,7 @@
   }
   if(lan){
    const entry=button(tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA'),()=>{lobbyView=true;lobbyError='';render();});
-   entry.dataset.raidLobbyEntry='1';panel.append(entry);
+   entry.dataset.raidLobbyEntry='1';entry.disabled=loading;panel.append(entry);
   }
   const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo và Rayquaza, 3 phase, 8 phút. Thưởng lưu trong hồ sơ QA.','QA · Mewtwo and Rayquaza, three phases, 8 minutes. Rewards persist in the QA profile.');panel.append(preview);
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
@@ -252,17 +253,21 @@
     panel.append(retry,discard);
    }
   }
+  // Opening decodes sprite sheets asynchronously. Do not allow a touch or
+  // key activation on a node that will be replaced when decoding finishes.
+  // The close button remains usable; no change to an already-open lobby.
+  if(loading)for(const b of panel.querySelectorAll('button'))if(b!==back)b.disabled=true;
   G.PKMSVVModalNavQA?.invalidate?.();
-  (panel.querySelector('[data-raid-dex][aria-pressed="true"]')||back).focus({preventScroll:true});
+  (panel.querySelector('[data-raid-dex][aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});
  }
  async function open(){
   if(!menu()||!unlocked())return false;
   if(root)return true;
   root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('translate','no');document.body.append(root);
   const last=G.PKMSVVLegendaryRaidCombatQA?.result?.();
-  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;render(true);
-  await Promise.all([...PILOT.map(verify),G.PKMSVVRaidPartyQA?.verify()]);
-  if(root&&turn===serial)render();
+  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;verifying=true;render();
+  try{await Promise.all([...PILOT.map(verify),G.PKMSVVRaidPartyQA?.verify()]);}
+  finally{if(root&&turn===serial){verifying=false;render();}}
   return true;
  }
  function mount(){

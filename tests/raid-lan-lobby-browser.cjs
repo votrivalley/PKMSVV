@@ -41,8 +41,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await ctl(host,'start').isDisabled(),true);
   const code=await ctl(host,'share').inputValue();
 
+  // Deterministically exercise the touch-before-sprite-decode race; delay
+  // completion of real Image.decode, never bypass resource verification.
+  await guest.bringToFront();
+  await guest.evaluate(()=>{
+   const decode=Image.prototype.decode;let release;
+   const gate=new Promise(resolve=>{release=resolve;});
+   Image.prototype.decode=function(...args){const result=decode.apply(this,args);return result.then(v=>gate.then(()=>v));};
+   window.__raidReleaseDecode=()=>{Image.prototype.decode=decode;release();delete window.__raidReleaseDecode;};
+  });
   await guest.locator('#pkmsvv-legendary-raid-entry').tap();
-  await guest.locator('[data-raid-lobby-entry]').tap();
+  await guest.locator('#pkmsvv-legendary-raid-hub[data-raid-verifying="1"]').waitFor();
+  assert.equal(await guest.locator('[data-raid-lobby-entry]').isDisabled(),true,'early touch must not target a soon-replaced entry');
+  assert.equal(await guest.locator('#pkmsvv-legendary-raid-hub [data-back]').isEnabled(),true,'can close while verifying');
+  await guest.evaluate(()=>window.__raidReleaseDecode());
+  await guest.locator('#pkmsvv-legendary-raid-hub[data-raid-verifying="0"] [data-raid-lobby-entry]:enabled').tap();
   await ctl(guest,'code').fill(code);
   await ctl(guest,'join').tap();
   await ctl(guest,'pick').waitFor();
@@ -130,6 +143,6 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await ctl(host,'leave').press('Enter');
   await ctl(host,'create').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('RAID_LAN_LOBBY_NATIVE_PASS='+JSON.stringify({regional,roster,keyboard:true,touch:true,gamepad:true,gamepadPickCancel:true,remoteJoinDuringPick:true,players:4}));
+  console.log('RAID_LAN_LOBBY_NATIVE_PASS='+JSON.stringify({regional,roster,keyboard:true,touch:true,gamepad:true,gamepadPickCancel:true,remoteJoinDuringPick:true,loadingTouchGate:true,plainUrl:auto,players:4}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
