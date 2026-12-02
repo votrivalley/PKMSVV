@@ -8,24 +8,58 @@
  if(!bus||!combat)return;
  const KIND='pkmsvv-raid-state-v1',INPUT='pkmsvv-raid-input-v1';
  const RESUME_LIMIT=20000;
+ const notifyLobby=()=>G.PKMSVVLegendaryRaidQA.refreshLobby();
  let room=null,session=null,timer=null,flight=false,error=null,ready=false,generation=0;
  let ticket=null,recovering=false,recoverTimer=null,recoverDeadline=0,recoverCount=0;
  const current=()=>room?.mode==='raid'&&room.open===false&&room.raidMatch;
  function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant&&(r.raidPlay===true)===s.play;}
  function gate(dex,variant){return combat.canStart(dex,variant,false,false);}
  async function verify(dex,variant){await G.PKMSVVLegendaryRaidQA.verify(dex);if(!gate(dex,variant))throw Error('Raid asset or postgame gate rejected');}
- function ownMember(play,useRegional=false){
+ function ownMember(play,useRegional=false,pick=null){
+  if(pick?.formId){
+   const ownership=G.PKMSVVRegionalOwnershipQA;
+   const form=ownership?.owned(G.DB.save[ownership.FIELD]).find(f=>f.formId===pick.formId&&f.baseDex===pick.dex);
+   if(!form?.[pick.shiny?'shiny':'normal'])throw Error('Hình thái chưa sở hữu.');
+   G.PKMSVVRegionalActorsQA.resolve({baseDex:pick.dex,formId:pick.formId,shiny:pick.shiny});
+   return {raidProtocol:1,dex:pick.dex,formId:pick.formId,shiny:pick.shiny};
+  }
   if(useRegional){
    const form=play&&G.PKMSVVRegionalSelectionQA?.current();
    if(!form)throw Error('Select an owned regional form in PokéBox first');
    return {raidProtocol:1,dex:form.baseDex,formId:form.formId,shiny:form.shiny};
   }
-  const save=G.DB.save,dex=save.partner;
+  const save=G.DB.save,dex=pick?.dex??save.partner;
+  const shiny=pick?.shiny??!!save.partnerShiny;
+  if(pick&&(!save.owned?.[dex]||!G.DEX_BY[dex]||!G.SPRITE_META[dex]||
+    shiny&&(!G.DB.ownsShiny(dex)||!G.Sprites.hasShiny(dex))))throw Error('Pokémon chưa sở hữu hoặc thiếu sprite.');
   const raidKit=play?{move:G.startMoveOf(dex),nature:G.Mons.natureOf(dex).id,ability:G.Mons.abilityOf(dex).id}:null;
-  return {raidProtocol:1,dex,shiny:!!save.partnerShiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex),...(raidKit?{raidKit}: {})};
+  return {raidProtocol:1,dex,shiny:shiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex),...(raidKit?{raidKit}: {})};
+ }
+ function choices(){
+  const save=G.DB.save,out=[];
+  for(const dex of Object.keys(save.owned||{}).map(Number)){
+   if(!G.DEX_BY[dex]||!G.SPRITE_META[dex])continue;
+   for(const shiny of [false,true])if(!shiny||G.DB.ownsShiny(dex)&&G.Sprites.hasShiny(dex))
+    out.push({dex,shiny,name:G.DEX_BY[dex].name});
+  }
+  const ownership=G.PKMSVVRegionalOwnershipQA;
+  if(ownership)try{
+   for(const f of ownership.owned(save[ownership.FIELD]))for(const shiny of [false,true]){
+    if(!f[shiny?'shiny':'normal'])continue;
+    const mon=G.PKMSVVRegionalActorsQA.resolve({baseDex:f.baseDex,formId:f.formId,shiny}).mon;
+    out.push({dex:f.baseDex,formId:f.formId,shiny,name:mon.name});
+   }
+  }catch(err){console.warn('[Raid QA regional choices]',err);}
+  return out;
  }
  function ownSelection(lan){
   const member=lan.members.find(m=>m.uid===lan.uid);
+  if(lan.lobby){
+   try{
+    const pick=ownMember(true,false,member);
+    return !!member?.ready&&(!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
+   }catch(_){return false;}
+  }
   if(member?.formId){
    const form=G.PKMSVVRegionalSelectionQA?.current();
    return form?.formId===member.formId&&form.baseDex===member.dex&&form.shiny===member.shiny;
@@ -49,6 +83,7 @@
   session?.resolveAward?.(null);
   clearRecovery();ticket=null;room=null;session=null;ready=false;
   if(combat.active)G.Game.quit();
+  notifyLobby();
  }
  async function leave(){
   if(!room&&!session)return false;
@@ -159,7 +194,7 @@
      !Number.isSafeInteger(room.matchSerial)||room.matchSerial!==match.serial||!Number.isSafeInteger(match.seed)){
    fail('Invalid frozen Raid room');return;
   }
-  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null};
+  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,lobby:room.raidLobby,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null};
   if(session.play){
    const s=session;
    if(!ownSelection(s.lan)){fail('Raid player selection changed');return;}
@@ -174,7 +209,7 @@
   if(m.t==='room'&&room&&m.room?.id===room.id&&m.room.host===room.host){
    if(m.room.matchSerial<room.matchSerial)return;
    if(session&&(!same(m.room,session)||m.room.open)){fail('Raid room scope changed');return;}
-   room=m.room;locked();
+   room=m.room;locked();notifyLobby();
   }else if(m.t==='data'&&m.data?.k===KIND){if(!recovering)consume(m.from,m.data,m.award);}
   else if(m.t==='data'&&m.data?.k===INPUT)consumeInput(m.from,m.data);
   else if(m.t==='raid-peer-away'||m.t==='raid-peer-back'){
@@ -186,16 +221,16 @@
    if((room||session)&&!beginRecovery()){error='Raid link closed';stop();}
   }else if(m.t==='room-closed'&&room&&m.id===room.id){error=m.reason||'Raid link closed';stop();}
  });
- async function create(dex,variant,play=false,useRegional=false){
+ async function create(dex,variant,play=false,useRegional=false,lobby=false){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;recoverCount=0;await verify(dex,variant);await bus.connect();
-  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,...ownMember(play===true,useRegional===true)});
+  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,raidLobby:lobby,...ownMember(play===true,useRegional===true)});
   ready=true;return room.id;
  }
- async function join(id,useRegional=false){
+ async function join(id,useRegional=false,lobby=false){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;recoverCount=0;await bus.connect();
-  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,...ownMember(true,useRegional===true)});
+  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,raidLobby:lobby,...ownMember(true,useRegional===true)});
   ticket=typeof raidResumeToken==='string'&&/^[0-9a-f]{64}$/.test(raidResumeToken)?raidResumeToken:null;room=joined;
   try{
    if(room.mode!=='raid'||!room.open)throw Error('Not an open Raid room');
@@ -207,6 +242,14 @@
   if(!ready||room?.host!==bus.uid||!room.open)throw Error('Only Raid Host can start');
   await bus.request('open',{open:false});return true;
  }
+ async function setReady(pick,value){
+  if(!ready||!room?.raidLobby||!room.open)throw Error('Sảnh Raid đã khóa.');
+  await bus.request('raidReady',{ready:value,...ownMember(true,false,pick)});
+ }
+ function lobby(){
+  return room?.raidLobby?{id:room.id,uid:bus.uid,host:room.host,open:room.open,raid:{...room.raid},
+   members:room.members.map(({uid,dex,formId,shiny,ready})=>({uid,dex,formId,shiny,ready}))}:null;
+ }
  async function sync(){
   const s=session;if(!s||s.isHost||recovering||!current()||!same(room,s))return false;
   const synced=await bus.request('raidSync',{serial:s.serial,seed:s.seed}),frame=synced?.frame||synced;
@@ -215,5 +258,5 @@
   return consume(s.host,frame,synced.award);
  }
  function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,play:session?.play||false,inputSeq:session?.inputSeq||0,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,recovering,recoverCount,away:[...(session?.away||[])],error};}
- G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status});
+ G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status,setReady,lobby,choices});
 })();

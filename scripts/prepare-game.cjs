@@ -1172,6 +1172,12 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
   throw Error('Raid combat practice is restricted to isolated LAN QA');
  patch('js/game.js','  function endRun(dead = true) {',
   "  function endRun(dead = true) {\n    if(G.PKMSVVLegendaryRaidCombatQA?.interceptEnd?.(dead))return;");
+ if(process.env.PKMSVV_RAID_LAN_QA==='1'){
+  patch('js/game.js','    const mon = G.Mons.monFor(save.partner);',
+   '    const raidPick=G.PKMSVVLegendaryRaidCombatQA?.lobbyLoadout();\n    const mon = G.Mons.monFor(raidPick&&!raidPick.formId?raidPick.dex:save.partner);');
+  patch('js/game.js','new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex))',
+   'new G.Player(mon, perks, raidPick ? raidPick.shiny : !!save.partnerShiny && G.DB.ownsShiny(mon.dex))');
+ }
 }
 // Voluntary creator support is a native Settings tab in shared Web/PC/
 // Android source, not the old upstream SupportUI or a separate overlay.

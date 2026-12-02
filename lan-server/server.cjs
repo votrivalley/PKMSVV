@@ -71,7 +71,8 @@ function readRaidForm(m,play){
 }
 function raidScope(r){return r.raidMatch&&{serial:r.matchSerial,seed:r.raidMatch.seed,roster:[...r.raidMatch.roster]};}
 function beginRaid(r){
- if(r.mode!=='raid'||!r.open||r.members.size<2||r.members.size>4||[...r.members.values()].some(m=>m.bot||m.raidProtocol!==1))return false;
+ if(r.mode!=='raid'||!r.open||r.members.size<2||r.members.size>4||
+    [...r.members.values()].some(m=>m.bot||m.raidProtocol!==1||r.raidLobby&&!m.ready))return false;
  r.raidMatch={seed:randomBytes(4).readUInt32BE(0),roster:new Set(r.members.keys()),state:null,inputs:new Map()};return true;
 }
 // Only scoped, normalized movement intent. No client positions, damage,
@@ -165,7 +166,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
  const send=(ws,obj)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
  const broadcast=(room,obj)=>{for(const uid of room.members.keys()){const c=connections.get(uid);if(c)send(c.ws,obj);}};
  const snapshot=room=>({id:room.id,mode:room.mode,host:room.host,open:room.open,matchSerial:room.matchSerial||0,finishedSerial:room.finishedSerial||0,
-  visibility:room.visibility,members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,raidPlay:room.raidPlay===true,raidMatch:raidScope(room)||null}: {})});
+  visibility:room.visibility,members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,raidPlay:room.raidPlay===true,raidLobby:room.raidLobby===true,raidMatch:raidScope(room)||null}: {})});
  function closeRoom(r,reason){
   if(rooms.get(r.id)!==r)return;
   for(const away of r.raidAway?.values()||[])clearTimeout(away.timer);
@@ -321,7 +322,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     const id=randomBytes(12).toString('base64url');
     const r={id,host:c.uid,mode,visibility:m.visibility==='public'?'public':'private',open:true,matchSerial:0,finishedSerial:0,members:new Map()};
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
-    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidMatch=null;r.raidTickets=new Map();r.raidAway=new Map();c.member.raidProtocol=1;if(kit)c.member.raidKit=kit;if(formId)c.member.formId=formId;}
+    if(isRaid){r.visibility='private';r.raid=raid;r.raidPlay=m.raidPlay===true;r.raidLobby=r.raidPlay&&m.raidLobby===true;r.raidMatch=null;r.raidTickets=new Map();r.raidAway=new Map();c.member.raidProtocol=1;if(kit)c.member.raidKit=kit;if(formId)c.member.formId=formId;}
     r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
     rooms.set(id,r);c.room=id;reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
@@ -330,6 +331,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     const id=String(m.id||''),r=rooms.get(id);
     if(!r||!r.open){reply(null,'Không tìm thấy phòng đang chờ.');return;}
     if(r.mode==='raid'&&(raidPilot!==true||m.raidProtocol!==1||r.raidPlay&&m.raidPlay!==true)){reply(null,'Không hỗ trợ giao thức Raid QA.');return;}
+    if(m.raidLobby===true&&!r.raidLobby||r.raidLobby&&m.raidLobby!==true){reply(null,'Mã phòng không thuộc sảnh Raid QA.');return;}
     const kit=r.mode==='raid'&&r.raidPlay?readRaidKit(m.raidKit):null;
     const formId=r.mode==='raid'?readRaidForm(m,r.raidPlay):undefined;
     if(formId===null||formId&&m.raidKit!==undefined){reply(null,'Hình thái Raid không hợp lệ.');return;}
@@ -349,6 +351,15 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
    const r=room();
    if(m.action==='leave'){if(r)disconnect(c,false);reply(true);return;}
    if(!r){reply(null,'Chưa tham gia phòng.');return;}
+   if(m.action==='raidReady'){
+    if(!r.raidLobby||!r.open||typeof m.ready!=='boolean'){reply(null,'Sảnh Raid đã khóa hoặc không hợp lệ.');return;}
+    const kit=readRaidKit(m.raidKit),formId=readRaidForm(m,true);
+    if(!Number.isInteger(m.dex)||m.dex<1||m.dex>1025||typeof m.shiny!=='boolean'||
+       formId===null||(formId?m.raidKit!==undefined:!kit)){reply(null,'Pokémon Raid không hợp lệ.');return;}
+    c.member={dex:m.dex,shiny:m.shiny,raidProtocol:1,ready:m.ready,...(formId?{formId}:{raidKit:kit})};
+    r.members.set(c.uid,{uid:c.uid,name:c.name,...c.member});
+    reply(true);broadcast(r,{t:'room',room:snapshot(r)});return;
+   }
    if(m.action==='raidInput'){
     const input=raidInput(r,c.uid,m.input),peer=connections.get(r.host);
     if(!input||!peer){reply(null,'Raid input không hợp lệ.');return;}
@@ -415,6 +426,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     r.finishedSerial=r.matchSerial;r.open=true;reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
    if(m.action==='update'){
+    if(r.raidLobby){reply(null,'Dùng lựa chọn trong sảnh Raid.');return;}
     if(r.mode==='raid'&&!r.open){reply(null,'Đội Raid đã khóa.');return;}
     c.member={dex:Number.isInteger(m.dex)&&m.dex>0?m.dex:25,shiny:m.shiny===true,power:readPower(m.power)};
     if(r.mode==='raid')c.member.raidProtocol=1;
@@ -425,6 +437,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidResumeG
     if(r.host!==c.uid){reply(null,'Chỉ Host được mở/khóa phòng.');return;}
     if(r.mode==='raid'){
      if(typeof m.open!=='boolean'||m.open&&!r.open){reply(null,'Dùng finish để kết thúc Raid.');return;}
+     if(r.raidLobby&&r.open&&m.open===false&&[...r.members.values()].some(p=>!p.ready)){reply(null,'Tất cả người chơi cần sẵn sàng.');return;}
      if(r.open&&m.open===false&&!beginRaid(r)){reply(null,'Raid cần 2–4 người chơi thật cùng giao thức QA.');return;}
     }
     if(r.open&&m.open===false){r.matchSerial=(r.matchSerial||0)+1;r.finishedSerial=0;}

@@ -11,6 +11,11 @@
 .pkmsvv-raid-detail>div{flex:1;min-width:0;display:grid;gap:8px}
 .pkmsvv-raid-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .pkmsvv-raid-tabs button:disabled{opacity:.55}
+.pkmsvv-raid-lobby{display:grid;gap:12px;padding:10px;border-radius:8px;background:#102338}
+.pkmsvv-raid-lobby label{display:grid;gap:5px;font-size:13px}
+.pkmsvv-raid-lobby input,.pkmsvv-raid-lobby select{box-sizing:border-box;width:100%;min-height:40px;padding:6px 10px;border:1px solid #8ca7bc;border-radius:6px;background:#183449;color:#fff;font:inherit}
+.pkmsvv-raid-lobby ul{margin:0;padding-left:22px;display:grid;gap:5px}
+.pkmsvv-raid-lobby :is(button,input,select):focus-visible{outline:2px solid #ffdd87;outline-offset:2px}
 .pkmsvv-raid-qa-note{font-size:12px!important;color:#f4d98f;border-top:1px solid #52657a;padding-top:6px}
 @media (max-height:490px){.pkmsvv-raid-panel{gap:5px!important;padding:8px!important}.pkmsvv-raid-species{flex-direction:row;flex-wrap:wrap;justify-content:center}.pkmsvv-raid-species canvas{width:76px;height:62px}.pkmsvv-raid-detail canvas{width:108px;height:86px}}
 

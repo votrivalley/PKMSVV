@@ -33,6 +33,24 @@ async function fixture(enabled,fn,options={}){
  }
 }
 const config={mode:'raid',raidProtocol:1,raid:{dex:150,variant:'normal'}};
+test('lobby locks only after both trainers confirm and clears readiness when a pick changes',async()=>{
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect();
+  const room=(await host.req('create',{...config,raidPlay:true,raidLobby:true})).result;
+  const join={id:room.id,raidProtocol:1,raidPlay:true};
+  assert.equal((await guest.req('join',join)).ok,false);
+  assert.equal((await guest.req('join',{...join,raidLobby:true})).ok,true);
+  const sent={dex:25,shiny:false,raidKit:{move:'thunder-shock',nature:'hardy',ability:'static'}};
+  assert.equal((await host.req('open',{open:false})).ok,false);
+  assert.equal((await host.req('raidReady',{...sent,ready:true})).ok,true);
+  assert.equal((await guest.req('raidReady',{...sent,ready:true})).ok,true);
+  assert.equal((await guest.req('raidReady',{dex:37,formId:500037,shiny:true,ready:false})).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,false);
+  assert.equal((await guest.req('raidReady',{dex:37,formId:500037,shiny:true,ready:true})).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,true);
+  assert.equal((await guest.req('raidReady',{...sent,ready:false})).ok,false);
+ });
+});
 test('Raid transport is off by default and does not replace normal Co-op',async()=>{
  await fixture(false,async connect=>{
   const host=await connect(),guest=await connect();

@@ -26,6 +26,7 @@ on:
       - 'src/pkmsvv-legendary-raid-combat-qa.js'
       - 'lan-server/server.cjs'
       - 'tests/raid-lan-play-browser.cjs'
+      - 'tests/raid-lan-lobby-browser.cjs'
       - '.github/workflows/roster-59-qa.yml'
   workflow_dispatch:
 permissions:
@@ -129,6 +130,9 @@ jobs:
       - name: Regional players in native Raid LAN, combat and reconnect
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 140s node tests/raid-lan-play-browser.cjs
+      - name: Select an owned Shiny regional form in the native Raid LAN lobby
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 120s node tests/raid-lan-lobby-browser.cjs
       - name: All 26 actual signature move cards and 27 native owner pairs
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/signature-plus-browser.cjs

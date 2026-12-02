@@ -15,6 +15,7 @@ const root=path.resolve(value('--site')||path.join(__dirname,'..','site'));
 const single=value('--port');
 const ports=single!==undefined?[Number(single)]:[37816,37817,37818,37819];
 const skipBrowser=args.includes('--no-browser')||process.env.PKMSVV_HOST_NO_BROWSER==='1';
+const raidPilot=args.includes('--raid-qa');
 function getAddresses(server){
  return server.addresses?.length?server.addresses:['127.0.0.1'];
 }
@@ -23,10 +24,11 @@ async function main(){
   throw Error('Cổng LAN phải là số từ 0 đến 65535.');
  const index=path.join(root,'game','index.html');
  if(!fs.existsSync(index))throw Error('Thiếu game/index.html trong thư mục '+root);
- const {server,fallback}=await startOnAvailablePort(startServer,{root,host:'0.0.0.0',ports});
+ const {server,fallback}=await startOnAvailablePort(options=>startServer({...options,raidPilot}),{root,host:'0.0.0.0',ports});
  const discovery=startDiscovery({port:server.port,logger:console.log});
- const webUrl='http://127.0.0.1:'+server.port+'/game/';
- const reachable=getAddresses(server).map(ip=>'http://'+ip+':'+server.port+'/game/');
+ const gamePath='/game/'+(raidPilot?'?pkmsvvRaidLanQA=1':'');
+ const webUrl='http://127.0.0.1:'+server.port+gamePath;
+ const reachable=getAddresses(server).map(ip=>'http://'+ip+':'+server.port+gamePath);
  console.log('========== POKÉMON CHUYỂN SINH — HOST LAN ==========');
  console.log('Máy Host chơi ngay: '+webUrl);
  console.log('Bạn bè cùng Wi-Fi dùng một trong các địa chỉ:');

@@ -376,10 +376,15 @@
    const old=e[key];if(typeof old==='function')e[key]=function(t,...args){return old.call(this,Math.min(cap,t),...args);};
   }
  }
+ function lobbyLoadout(){
+  if(!run?.starting||!run.lan?.lobby)return null;
+  return run.lan.members.find(m=>m.uid===run.lan.uid)||null;
+ }
  function regionalLoadout(){
   if(!run?.starting||!run.lan)return null;
   const member=run.lan.members.find(m=>m.uid===run.lan.uid);
   if(!member?.formId)return null;
+  if(run.lan.lobby)return {baseDex:member.dex,formId:member.formId,shiny:member.shiny};
   const form=G.PKMSVVRegionalSelectionQA?.current();
   if(!form||form.baseDex!==member.dex||form.formId!==member.formId||form.shiny!==member.shiny)
    throw Error('Selected Raid form is no longer available');
@@ -464,5 +469,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();
