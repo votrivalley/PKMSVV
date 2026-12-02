@@ -250,6 +250,8 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
+      - name: Validate frozen source and bounded HTTP retry
+        run: node --test tests/web-gmax-native-pinned.test.cjs
       - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
         run: node scripts/fetch-web-gmax-pinned-qa.cjs
       - name: Fetch pinned national roster and verified regional forms
@@ -299,7 +301,18 @@ jobs:
       - name: Install Android SDK 36
         if: runner.os == 'Linux'
         run: |
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)"
+          fi
+          test -x "$manager" || { echo "::error::Android SDK command-line tools unavailable in $sdk"; exit 1; }
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$(dirname "$manager")" >> "$GITHUB_PATH"
+          "$manager" --sdk_root="$sdk" --install "platforms;android-36" "build-tools;36.0.0"
+          test -x "$sdk/build-tools/36.0.0/apksigner"
       - name: Stage exact compiled engine in existing FULL LAN Android identity
         if: runner.os == 'Linux'
         run: |

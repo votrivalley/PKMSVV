@@ -22,6 +22,20 @@ function load(){
  ok(packed.length<200000&&/^[A-Za-z0-9+/=]+$/.test(packed),'invalid manifest encoding');
  return validate(zlib.gunzipSync(Buffer.from(packed,'base64'),{maxOutputLength:116082}));
 }
+// Bounded retry for a temporarily unavailable origin only. Redirects,
+ // 404s and changed bytes or SHA-256 still fail closed immediately.
+async function fetchReviewedResponse(url,{fetchImpl=fetch,sleep=ms=>new Promise(r=>setTimeout(r,ms)),warn=console.warn}={}){
+ for(let attempt=1;attempt<=3;attempt++){
+  const res=await fetchImpl(url,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+  if(res.ok)return res;
+  const transient=[429,502,503,504].includes(res.status);
+  await res.body?.cancel();
+  if(!transient||attempt===3)throw Error('Frozen G-Max QA: asset unavailable '+url.pathname+' HTTP '+res.status);
+  warn('Frozen G-Max QA: transient HTTP '+res.status+' '+url.pathname+'; retry '+(attempt+1)+'/3');
+  await sleep(attempt*1500);
+ }
+ throw Error('Frozen G-Max QA: unreachable retry state');
+}
 async function main(){
  ok(process.env.PKMSVV_WEB_GMAX_QA==='1'&&process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1','explicit isolated QA required');
  const {report,forms}=load(),cache=path.join(ROOT,'vendor/gmax-web-qa-cache');
@@ -32,8 +46,7 @@ async function main(){
   async function fetchOne(t){
    const url=new URL('/assets/pokemon/'+t.id+'/'+t.rel,ORIGIN);
    ok(url.origin===ORIGIN,'off-origin URL');
-   const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(20000)});
-   ok(res.ok,'asset unavailable '+url.pathname+' HTTP '+res.status);
+   const res=await fetchReviewedResponse(url);
    const chunks=[];let n=0;
    for await(const c of res.body){n+=c.length;ok(n<=t.bytes,'asset bytes changed '+url.pathname);chunks.push(Buffer.from(c));}
    const b=Buffer.concat(chunks);
@@ -51,4 +64,4 @@ async function main(){
  }catch(e){fs.rmSync(cache,{recursive:true,force:true});throw e;}
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={validate,load};
+module.exports={validate,load,fetchReviewedResponse};
