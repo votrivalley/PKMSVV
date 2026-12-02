@@ -30,3 +30,9 @@
 .pkmsvv-raid-skill-stats [data-raid-skill-actor]{display:grid;gap:4px;border-top:1px solid #52657a;padding-top:6px;min-width:0}
 .pkmsvv-raid-skill-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;font-size:12px;overflow-wrap:anywhere}
 .pkmsvv-raid-skill-row progress{grid-column:1/-1;width:100%;height:5px;accent-color:#9ebaff}
+
+/* Four-member LAN HUD: reserve a cell for the local player; a downed
+ * actor's bar shows rescue progress, not an empty HP bar. */
+#pkmsvv-raid-practice-hud [data-raid-rescue]{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pkmsvv-raid-practice-hud [data-raid-rescue]>[data-down=true] span{color:#ffbbc6}
+#pkmsvv-raid-practice-hud [data-raid-rescue]>[data-down=true] progress{accent-color:#ffcf76}

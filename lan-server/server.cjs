@@ -83,7 +83,8 @@ function beginRaid(r){
       typeof a.dead!=='boolean'||a.dead!==(a.hp===0)||typeof a.walking!=='boolean'||
       !Number.isFinite(a.aim)||Math.abs(a.aim)>10)return null;
    if(a.anim!==undefined&&(!RAID_ANIMS.includes(a.anim)||!Number.isInteger(a.dir)||a.dir<0||a.dir>7))return null;
-   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {})});
+   if(a.reviveT!==undefined&&(!between(a.reviveT,0,3)||!a.dead&&a.reviveT!==0))return null;
+   seen.add(a.uid);out.push({uid:a.uid,dex:a.dex,shiny:a.shiny,x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim,...(a.reviveT!==undefined?{reviveT:a.reviveT}: {}),...(a.anim!==undefined?{anim:a.anim,dir:a.dir}: {})});
   }
   return out;
  }

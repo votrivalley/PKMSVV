@@ -188,6 +188,9 @@
     if(!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,true))throw Error('Native guest roster failed');
     // Guest renders Host coordinates and HP, never runs local movement or damage.
     s.player.update=function(dt){this.anim.update(dt);};
+    // Host snapshots own HP and revival; local passive or native callbacks
+    // cannot change the replica between authoritative frames.
+    for(const p of [s.player,...G.PKMSVVRaidPartyQA.actors()])for(const key of ['hurt','heal','revive'])p[key]=()=>{};
     document.getElementById('pkmsvv-raid-practice-hud')?.remove();makeHUD(s);
    }
    if(!applyLanView(frame))throw Error('Initial Raid view rejected');
@@ -249,7 +252,7 @@
  }
  function interceptEnd(dead){
   if(!run)return false;
-  if(run.mirror&&run.lan&&dead)return true; // Host decides team result.
+  if(run.lan&&dead)return true; // Host team-wipe check, never single-player death.
   if(!run.ending)finish(run,dead?'lost':'quit');
   return true;
  }
@@ -262,10 +265,12 @@
   bar.querySelector('small').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' · '+(s.lock>0?tr('Chuyển phase','Transition'):hp.toLocaleString()+' / '+max.toLocaleString()+' HP');
   bar.querySelector('progress').value=hp/max;
   const team=bar.querySelector('[data-raid-ally-hud]');
-  if(team){for(const [i,ally] of (G.PKMSVVRaidPartyQA?.info()||[]).entries()){
+  if(team){for(const [i,ally] of (s.lan?G.PKMSVVRaidPartyQA.rescueInfo():(G.PKMSVVRaidPartyQA?.info()||[])).entries()){
    const row=team.children[i];if(!row)continue;
-   row.querySelector('span').textContent=ally.name+' · '+(ally.dead?tr('Gục','Down'):Math.ceil(ally.hp)+'/'+ally.maxHp);
-   row.querySelector('progress').value=Math.max(0,ally.hp/ally.maxHp);
+   const rescue=s.lan&&ally.dead;
+   row.querySelector('span').textContent=ally.name+' · '+(rescue?tr('Cứu ','Rescue ')+Math.round((ally.reviveT||0)/3*100)+'%':ally.dead?tr('Gục','Down'):Math.ceil(ally.hp)+'/'+ally.maxHp);
+   row.dataset.down=String(!!ally.dead);
+   row.querySelector('progress').value=rescue?Math.min(1,(ally.reviveT||0)/3):Math.max(0,ally.hp/ally.maxHp);
   }}
  }
  function makeHUD(s){
@@ -273,7 +278,8 @@
   bar.innerHTML='<strong></strong><progress max="1" value="1"></progress><small></small>';
   if(s.party||s.lan){
    const team=document.createElement('div');team.dataset.raidAllyHud='1';
-   for(const _ of G.PKMSVVRaidPartyQA.info()){
+   if(s.lan)team.dataset.raidRescue='1';
+   for(const _ of (s.lan?G.PKMSVVRaidPartyQA.rescueInfo():G.PKMSVVRaidPartyQA.info())){
     const row=document.createElement('div');row.innerHTML='<span></span><progress max="1" value="1"></progress>';team.append(row);
    }
    bar.append(team);
@@ -428,7 +434,9 @@
  wrap(G.EnemyMgr,'update',function(old,args){
   const out=old.apply(this,args),s=run,dt=Number(args[0]);
   if(!valid(s)||s.ending||!s.boss||G.Game.state!=='playing'||s.mirror)return out;
-  if(s.player.dead){finish(s,'lost');return out;}
+  if(s.lan){
+   if(G.PKMSVVRaidPartyQA.rescue(dt)){finish(s,'lost');return out;}
+  }else if(s.player.dead){finish(s,'lost');return out;}
   if(s.boss.dead&&s.boss.hp<=0&&s.phase===3){finish(s,'win');return out;}
   if(Number.isFinite(dt)&&dt>0)s.elapsed+=dt;
   if(s.elapsed>=LIMIT){finish(s,'timeout');return out;}

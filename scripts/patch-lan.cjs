@@ -177,6 +177,11 @@ require('./patch-competitive-rewards.cjs');
 // Local Raid allies reuse the real LAN Player steering, ownership and
 // collision paths. Do not enter a fake G.Coop room just to add three actors.
 if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
+ // Keep native frame simulation alive even when the Host's local player is
+ // down. The isolated playable Raid resolves defeat only at team wipe.
+ if(process.env.PKMSVV_RAID_LAN_QA==='1')
+  once('js/game.js','if (pl.dead && !coop && !G.Rift.inArena) {',
+   'if (pl.dead && !coop && !G.Rift.inArena && !G.PKMSVVRaidPartyQA?.groupActive()) {');
  once('js/game.js','function everyone() { return G.Coop.active ? G.Coop.players() : [pl]; }',
   'function everyone() { return G.Coop.active ? G.Coop.players() : [pl,...(G.PKMSVVRaidPartyQA?.actors()||[])]; }');
  once('js/game.js','    if(coop&&G.Coop.isHost)G.LanAI.update(dt,time);',

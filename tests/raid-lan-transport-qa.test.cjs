@@ -228,3 +228,18 @@ test('expired Raid reservation aborts the room and cannot be recovered',async()=
   assert.equal((await host.req('create',{mode:'coop'})).ok,true);
  },{raidResumeGraceMs:350});
 });
+
+test('Raid rescue progress is bounded and only belongs to a downed frozen actor',async()=>{
+ await fixture(true,async connect=>{
+  const {host,guest,frame,scope}=await recoverRoom(connect);
+  const down={...frame.team[1],dead:true,hp:0,reviveT:1.25};
+  const next={...frame,seq:2,team:[{...frame.team[0],reviveT:0},down]};
+  for(const bad of [-1,3.01,'2',null]){
+   assert.equal((await host.req('raidState',{state:{...next,team:[next.team[0],{...down,reviveT:bad}]}})).ok,false);
+  }
+  assert.equal((await host.req('raidState',{state:{...next,team:[{...next.team[0],reviveT:1},down]}})).ok,false);
+  assert.equal((await guest.req('raidState',{state:next})).ok,false);
+  assert.equal((await host.req('raidState',{state:next})).ok,true);
+  assert.deepEqual((await guest.req('raidSync',scope)).result.team,next.team);
+ });
+});

@@ -7,7 +7,7 @@
   Object.freeze({dex:6,name:'Charizard',range:150,color:'#ffb37b'}),
   Object.freeze({dex:9,name:'Blastoise',range:165,color:'#8fc9ff'})
  ]);
- const INPUT_TTL=500,PARTY_HP=1.6,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const INPUT_TTL=500,RESCUE_RANGE=56,RESCUE_TIME=3,PARTY_HP=1.6,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  function scaledHp(hp,party){return Math.round(hp*(party===true?PARTY_HP:1));}
  function goalFor(pl,boss,index,range){
   const heading=Math.atan2(pl.y-boss.y,pl.x-boss.x),d=dist(pl,boss);
@@ -97,11 +97,11 @@
  function startPeers(human,boss,members,uid,mirror=false){
   stop();if(!human||!boss||G.Coop?.active||!peerRoster(members,uid))return false;
   try{
-   human.uid=uid;
+   human.uid=uid;human.reviveT=0;human.revLabel=G.I18n?.lang==='en'?'Stay nearby to rescue':'Đứng cạnh để cứu';
    for(const m of members.filter(m=>m.uid!==uid)){
     const mon=G.DEX_BY[m.dex],p=new G.Player(mon,{},m.shiny);
     p.remote=true;p.lanBot=!mirror;p.pkmsvvRaidPeer=true;p.uid=m.uid;p.tag=String(m.name||mon.name).slice(0,24);
-    p.tagColor='#83d7ff';p.lanBotAxis=[0,0];
+    p.tagColor='#83d7ff';p.lanBotAxis=[0,0];p.reviveT=0;p.revLabel=human.revLabel;
     if(!mirror){
      const move=G.baseStartOf(m.dex);
      p.maxMoves=Math.max(1,p.maxMoves);
@@ -133,9 +133,31 @@
  }
  function fresh(e){return performance.now()-e.inputAt<=INPUT_TTL;}
  const peerAnims=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
+ function groupActive(){return active()&&['peers','mirror'].includes(session.kind);}
+ function rescue(dt){
+  if(!active()||session.kind!=='peers'||!Number.isFinite(dt)||dt<=0||G.Game.state!=='playing')return false;
+  const all=[session.human,...actors()];
+  const helpers=all.filter(p=>!p.dead&&(p===session.human||entries.some(e=>e.player===p&&fresh(e))));
+  if(all.every(p=>p.dead))return true;
+  // Snapshot alive helpers before updating any downed actor; newly revived
+  // teammates cannot chain-revive another until the next actual tick.
+  for(const p of all){
+   if(!p.dead){p.reviveT=0;continue;}
+   p.hp=0;
+   const nearby=helpers.some(h=>Math.hypot(h.x-p.x,h.y-p.y)<RESCUE_RANGE);
+   const prev=Number.isFinite(p.reviveT)?Math.max(0,p.reviveT):0;
+   p.reviveT=Math.max(0,Math.min(RESCUE_TIME,prev+(nearby?dt:-dt*.5)));
+   if(p.reviveT>=RESCUE_TIME)p.revive(.5);
+  }
+  return false;
+ }
+ function rescueInfo(){
+  if(!groupActive())return [];
+  return [session.human,...actors()].map(p=>({uid:p.uid,name:p.mon.name,hp:p.hp,maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0}));
+ }
  function team(){
   if(session?.kind!=='peers')return null;
-  return [session.human,...actors()].map(p=>({uid:p.uid,dex:p.dex,shiny:!!p.shiny,x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0}));
+  return [session.human,...actors()].map(p=>({uid:p.uid,dex:p.dex,shiny:!!p.shiny,x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0}));
  }
  function applyTeam(rows){
   if(session?.kind!=='mirror'||!Array.isArray(rows)||rows.length!==entries.length+1)return false;
@@ -144,12 +166,19 @@
    const p=all.find(p=>p.uid===a?.uid);
    if(!p||seen.has(p)||p.dex!==a.dex||!!p.shiny!==a.shiny||
       ![a.x,a.y,a.hp,a.maxHp,a.aim].every(Number.isFinite)||a.hp<0||a.maxHp<1||a.hp>a.maxHp||
-      typeof a.dead!=='boolean'||typeof a.walking!=='boolean')return false;
+      typeof a.dead!=='boolean'||typeof a.walking!=='boolean'||
+      (a.reviveT!==undefined&&(!Number.isFinite(a.reviveT)||a.reviveT<0||a.reviveT>RESCUE_TIME||!a.dead&&a.reviveT!==0)))return false;
    seen.add(p);updates.push([p,a]);
   }
   for(const [p,a] of updates){
-   const down=!p.dead&&a.dead;
-   Object.assign(p,{x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,walking:a.walking,aim:a.aim});
+   const down=!p.dead&&a.dead,revived=p.dead&&!a.dead;
+   Object.assign(p,{x:a.x,y:a.y,hp:a.hp,maxHp:a.maxHp,dead:a.dead,reviveT:a.dead?(a.reviveT||0):0,walking:a.walking,aim:a.aim});
+   if(revived){
+    // Release the native held Faint pose; copy Host HP exactly rather
+    // than calling the gameplay revive path on the replica.
+    p.anim._start('Idle',false);p.pkmsvvLastRaidAnim=null;
+    G.FX.ring(p.x,p.y,6,70,'#5fe08a',.5,4);
+   }
    if(down)p.anim.play('Faint',{hold:true});
    else if(!p.dead){
     const anim=peerAnims.includes(a.anim)?a.anim:null;
@@ -206,5 +235,5 @@
   for(const e of entries)if(!e.player.dead&&(!e.peer||fresh(e)))G.Combat.tick(dt,e.player,time);
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,team,applyTeam,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,stop,actors,move,tick,info});
 })();
