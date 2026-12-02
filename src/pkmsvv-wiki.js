@@ -161,9 +161,9 @@ G.PKMSVVWiki=(()=>{
    ['buff',2,tr('Cổ vũ','Cheer'),tr('Mỗi cấp tăng 1,5% sức tấn công khi buff.','+1.5% attack during buff per level.')],
    ['slow',3,tr('Làm chậm & Tăng tốc','Slow + Haste'),tr('Làm chậm tối đa 6 quái gần đó, đồng thời tăng tốc chạy 10%. Mỗi cấp huấn luyện tăng thêm 5% tốc độ, cùng hiệu lực làm chậm mạnh và lâu hơn.','Slow up to 6 enemies and boost movement speed by 10%; each training level adds 5% more speed plus stronger, longer slows.')],
    ['shield',7,tr('Khiên trăng','Moon Shield'),tr('Mỗi cấp tăng 0,35 giây bảo vệ nguy cấp.','+0.35 seconds emergency protection per level.')],
-   ['cousin',4,tr('Em họ Pikachu','Cousin Pikachu'),
-    tr('Khi mất HP thật: Lv1 4% / 4 quái · Lv2 6% / 8 quái · Lv3 8% / 16 quái. Pikachu từ trời đáp xuống, giáng sét trắng gây tê liệt rồi bay đi. Chưa học thì không triệu hồi.',
-       'On actual HP loss: Lv1 4% / 4 foes · Lv2 6% / 8 foes · Lv3 8% / 16 foes. Pikachu drops from the sky, calls down white stun lightning, then disappears.')]
+   ['cousin',4,tr('Gọi Em Họ','Call Cousin'),
+    tr('Khi mất HP thật: Lv1 5% / 4 quái · Lv2 10% / 8 quái · Lv3 15% / 16 quái. Pikachu từ trời đáp xuống, giáng sét trắng gây tê liệt rồi bay đi. Chưa học thì không triệu hồi.',
+       'On actual HP loss: Lv1 5% / 4 foes · Lv2 10% / 8 foes · Lv3 15% / 16 foes. Pikachu drops from the sky, calls down white stun lightning, then disappears.')]
   ];
   function draw(focusKey){
    body.replaceChildren();
@@ -199,17 +199,20 @@ G.PKMSVVWiki=(()=>{
    body.append(passive);
    const grid=document.createElement('div');grid.className='pkmsvv-pippi-training-grid';
    for(const [key,gate,name,description] of specs){
-    const lv=training[key]||0,unlocked=state.bond>=gate;
+    const storyLocked=key==='cousin'&&!P.cousinStoryReady?.(save);
+     const lv=training[key]||0,unlocked=!storyLocked&&state.bond>=gate;
+     const visibleName=storyLocked?tr('Kỹ năng ???','Unknown skill'):name;
     const item=document.createElement('section');item.className='pkmsvv-pippi-training-row';
     item.dataset.pippiSkill=key;
     item.dataset.pippiSkillState=!unlocked?'locked':lv>=3?'max':lv>0?'trained':'ready';
     const heading=document.createElement('div');heading.className='pkmsvv-pippi-skill-heading';
     const frame=document.createElement('span');frame.className='pkmsvv-pippi-skill-icon-frame';
     const art=document.createElement('span');art.className='pkmsvv-pippi-skill-icon';
-    art.dataset.pippiSkillIcon=key;art.setAttribute('role','img');art.setAttribute('aria-label',name);
+    art.dataset.pippiSkillIcon=key;art.setAttribute('role','img');art.setAttribute('aria-label',visibleName);
+     if(storyLocked)art.style.visibility='hidden';
     frame.append(art);
     const details=document.createElement('span');details.className='pkmsvv-pippi-skill-details';
-    const nameEl=document.createElement('strong');nameEl.textContent=name;
+    const nameEl=document.createElement('strong');nameEl.textContent=visibleName;
     const rank=document.createElement('span');rank.className='pkmsvv-pippi-skill-rank';
     rank.textContent=lv>=3?'MAX':lv+'/3';
     const tiers=document.createElement('span');tiers.className='pkmsvv-pippi-skill-tiers';
@@ -218,7 +221,9 @@ G.PKMSVVWiki=(()=>{
      const gem=document.createElement('span');gem.className=n<lv?'filled':'';tiers.append(gem);
     }
     details.append(nameEl,rank,tiers);heading.append(frame,details);
-    const info=document.createElement('p');info.textContent=key==='cousin'&&
+    const info=document.createElement('p');info.textContent=storyLocked?
+      tr('Hoàn thành cảnh truyện Chương 5 · Đồng Hành để khám phá kỹ năng này. Cấp đã học (nếu có) vẫn được giữ.','Finish the Chapter 5 Companions scene to discover this skill. Any previously trained levels are retained.'):
+      key==='cousin'&&
      window.PKMSVV_PIPPI_COUSIN_QA_100===true?
      tr('🧪 BETA TEST: Pikachu gọi em họ 100% mỗi lần mất HP thật trong Khám phá (kể cả chưa học skill). Không áp dụng trong Co-op/Arena. Sau test sẽ trở lại tỉ lệ thông thường.',
       '🧪 BETA TEST: Pikachu triggers on every real HP loss in Explore (even without learning the skill). Not in Co-op/Arena. Normal rates return after QA.'):
@@ -226,11 +231,13 @@ G.PKMSVVWiki=(()=>{
     const button=document.createElement('button');button.type='button';
     button.className='pkmsvv-pippi-train-btn';button.dataset.pippiTrain=key;
     button.disabled=!unlocked||lv>=3||progress.points<1||typeof G.DB?.commit!=='function';
-    button.textContent=!unlocked?tr('Mở ở Thân thiết ','Unlock at Bond ')+gate:
+    button.textContent=storyLocked?tr('Mở sau cảnh Chương 5','After Chapter 5 scene'):
+      !unlocked?tr('Mở ở Thân thiết ','Unlock at Bond ')+gate:
      lv>=3?tr('Đã MAX','MAX'):progress.points<1?tr('Chưa có điểm','No points'):
      tr('Nâng cấp +1','Train +1');
     const note=document.createElement('small');note.className='pkmsvv-pippi-train-status';
-    note.textContent=unlocked?tr('Dùng 1 điểm huấn luyện','Spend 1 training point'):
+    note.textContent=storyLocked?tr('Chưa đến mốc cốt truyện','Story milestone not reached'):
+      unlocked?tr('Dùng 1 điểm huấn luyện','Spend 1 training point'):
      tr('Chưa mở khóa','Not yet unlocked');
     button.onclick=()=>{
      if(button.disabled)return;
@@ -1251,6 +1258,15 @@ G.PKMSVVWiki=(()=>{
    tr('PokéBox và Pokédex vẫn ở nút Pokémon ngoài menu. Lỡ đi lạc thì quay ra đó nhé.','PokéBox and Pokédex stay in the separate Pokémon menu. My lab is not a warehouse!'),
    tr('Thấy cái bệ danh dự kia không? Để dành tượng vàng Pippi. Đề nghị không ai tranh chỗ!','See that trophy pedestal? Reserved for golden Pippi. No competitors!')
   );
+  if(G.PKMSVVPippi?.mistakenCousin?.(save)){
+   lines[0]=unlocked?tr('Máy chạy rồi em họ! Anh có công, em có mặt trong ảnh tập thể nghen.','The machine works, cousin! I get the credit; you get the group photo.'):
+    hasFossil?tr('Em họ đào được hóa thạch rồi hả? Cất kỹ, máy còn chờ nhiệm vụ Co-op đầu tiên.','Found a fossil, cousin? Keep it safe until the first Co-op mission.'):
+    tr('Em họ, tới phòng của anh rồi nè! Anh chỉ đường, em bấm máy nghen.','Welcome to my lab, little cousin! I guide, you press buttons.');
+   lines[1]=unlocked?tr('Để dành Xu Đồng Đội nghen em, bệ vàng còn đang chờ tượng anh!','Save your Co-op Coins, cousin. That pedestal awaits my statue!'):
+    hasFossil?tr('Mừng dữ ta! Em giữ hóa thạch, anh lo chỉ cách phục nguyên.','Nice find, cousin! Keep the fossil; I will explain restoration.'):
+    lines[1];
+   lines[lines.length-1]=tr('Em họ thấy cái bệ danh dự hông? Để dành tượng vàng anh đó!','See the pedestal, cousin? Reserved for my golden statue!');
+  }
   let speechIndex=0;speech.textContent=lines[0];
   const actions=document.createElement('div');actions.className='pkmsvv-research-pippi-actions';
   const talk=document.createElement('button');talk.type='button';talk.className='pkmsvv-pc-close';

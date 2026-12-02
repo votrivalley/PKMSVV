@@ -52,9 +52,9 @@ G.PKMSVVStory=(()=>{
    {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Có những kẻ canh giữ điều ngươi đã quên. Đừng đánh thức chúng quá sớm.','Some guard what you have forgotten. Do not awaken them too early.']},
    {art:7,speaker:['Tôi','Me'],text:['Mình vừa nhìn thấy một bóng trắng... Arceus sao?','I saw a white silhouette... was that Arceus?']},
    {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Khi thời khắc phán xét đến, ngươi sẽ tự tìm được câu trả lời.','When judgment arrives, you will discover the answer yourself.']},
-   {art:7,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Nãy giờ tui để ý kỹ rồi... ní giống em họ tui thiệt, mà cách nói chuyện với ánh mắt khác quá. Chắc tui nhận lộn người rồi!','I’ve been thinking... you look just like my cousin, but your voice and those eyes are different. I must have mistaken you for him!']},
-   {art:7,pikachuOnly:true,speaker:['Tôi','Me'],text:['Vậy Pippi... cậu sẽ đi tìm em họ thật sao?','Then, Pippi... are you going to leave and find your real cousin?']},
-   {art:7,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Ủa, lỡ đi chung tới chừng này rồi, bỏ ní một mình sao được? Em họ thì tìm sau. Từ nay ní là bạn tui, vậy đi nghen!','After all we’ve been through, how could I leave you alone? I’ll find my cousin later. From now on, you’re my friend. Deal!']}
+   {art:7,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Em họ à, hồi nhỏ em sợ sấm lắm mà giờ dám lao vô giữa bầy quái. Mất trí nhớ làm em gan hơn hay sao ta?","Little cousin, you used to be afraid of thunder. Now you charge into monsters. Did losing your memory make you braver?"]},
+   {art:7,pikachuOnly:true,speaker:["Tôi","Me"],text:["Mình muốn nhớ lại mọi chuyện... nhưng những nơi Pippi kể, mình thấy xa lạ quá.","I want to remember everything... but the places Pippi talks about feel so unfamiliar."]},
+   {art:7,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Hổng sao đâu em. Chừng nào nhớ thì nhớ. Anh còn ở đây mà!","That's all right, cousin. Take your time. I'm right here!"]}
   ],
   chapter3:[
    {art:8,speaker:['Tôi','Me'],text:['Sáu loại Orb... Mình đã dùng hết rồi. Nhưng có gì đó đang đáp lại từ lòng đất.','All six types of Orbs... I have used them. But something beneath the earth is answering.']},
@@ -67,8 +67,11 @@ G.PKMSVVStory=(()=>{
    {art:9,speaker:['Tôi','Me'],text:['Một Pokémon bé nhỏ... Nó đang đi theo mình!','A tiny Pokémon... It is following me!']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chúng có thể chữa lành, bảo vệ hoặc cùng ngươi chiến đấu.','They can heal, shield, or fight beside you.']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngay từ đầu, ngươi đã có thể đồng hành cùng tối đa hai Pokémon nở từ trứng. Hãy bảo vệ chúng và để tình bạn lớn lên qua mỗi hành trình.','From the beginning, up to two Pokémon hatched from eggs can accompany you. Protect them and let your bond grow on every journey.']},
-   {art:9,pippi:true,speaker:['Pippi','Pippi'],text:['Nhớ nha, hai ô hỗ trợ trong trận không tính tui đâu! Còn trứng thu phục là chuyện khác: đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.','The two support slots don’t include me! Recruitment eggs are separate: put them in the Lab incubator and defeat enemies to hatch them.']},
-   {art:9,speaker:['Tôi','Me'],text:['Có Pippi rồi, giờ còn có thêm những người bạn bé nhỏ. Mình không phải chiến đấu một mình nữa.','I already have Pippi, and now more little friends. I don’t have to fight alone anymore.']}
+   {art:9,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Em họ nghe anh nè: hai ô hỗ trợ trong trận không tính anh đâu! Trứng thu phục đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.","Listen, cousin: I don't use either battle support slot! Recruitment eggs go into the Lab incubator and hatch as you defeat enemies."]},
+   {art:9,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Hai ô hỗ trợ trong trận không tính tui đâu! Trứng thu phục đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.","I don't use either battle support slot! Recruitment eggs go into the Lab incubator and hatch as you defeat enemies."]},
+   {art:9,speaker:['Tôi','Me'],text:['Có Pippi rồi, giờ còn có thêm những người bạn bé nhỏ. Mình không phải chiến đấu một mình nữa.','I already have Pippi, and now more little friends. I don’t have to fight alone anymore.']},
+   {art:9,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Hồi trước em toàn giấu Berry ngon nhất cho anh. Bữa nay em nhường hết cho mấy đứa nhỏ. Kỳ ghê... mà anh thích vậy!","You used to save the best Berries for me, cousin. Today you gave them all to the little ones. Strange... but I like that!"]},
+   {art:9,pikachuOnly:true,speaker:["Tôi","Me"],text:["Mình không biết có đúng là em họ của Pippi không. Nhưng được đi cùng Pippi, mình thấy vui.","I don't know if I'm really Pippi's cousin. But I'm glad we're traveling together."]}
   ],
   chapter5:[
    {art:16,speaker:['Tôi','Me'],text:['Dưới chân mình... có dấu chân của những Pokémon khác!','There are other Pokémon footprints here!']},
@@ -79,7 +82,16 @@ G.PKMSVVStory=(()=>{
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Tranh Trứng chỉ tính điểm khi trứng nở cuối trận: Mew/Jirachi 20, Ditto 10, còn lại 5, Shiny nhân đôi. Nhiều trứng chưa chắc đã thắng.','Egg Rush reveals points at match end: Mew/Jirachi 20, Ditto 10, others 5, Shiny doubles points. More eggs do not guarantee victory.']},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Còn và Tranh Trứng không chờ chọn kỹ năng; chỉ chế độ Sống Sót đồng đội mới có thể đợi nhau.','Survival and Egg Rush never pause for your skill choices; only Co-op can wait together.']},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hoàn thành Sống Sót và Sống Còn để mở Chương 6: Bí Mật Berry. Tranh Trứng là thử thách tự chọn. Dùng đủ năm loại Berry để mở Đấu Trường ở Chương 7.','Complete Co-op Survival and Battle Royale for Chapter 6 Berry Secrets. Egg Rush is optional. Use five Berry types to open Chapter 7 Arena.']},
-   {art:17,speaker:['Tôi','Me'],text:['Lần này mình sẽ tìm lại ký ức cùng những người bạn!','This time I will recover my memories with friends!']}
+   {art:17,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Ê em họ, lại đây coi! Hình như có ai đang gọi anh bên kia cổng...","Hey, little cousin, come here! Someone's calling me from the other side of the gate..."]},
+   {art:17,cousin:true,speaker:["Pikachu · Em họ","Pikachu · Cousin"],text:["Anh Pippi! Anh đi đâu mất tiêu vậy? Còn nợ em hai quả Oran từ bữa trước nghen!","Pippi! Where did you go? You still owe me two Oran Berries!"]},
+   {art:17,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Ủa?! Chuyện hai quả Oran chỉ có anh với em họ biết thôi mà! Vậy... ní là ai? Chắc tui nhận lộn người rồi!","Huh?! Only my cousin and I know about those two Oran Berries! Then... who are you? I mistook you for my cousin!"]},
+   {art:17,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, em họ! Anh tìm em muốn xỉu. Hên là anh có người bạn đi cùng tới đây.","Oh my stars, cousin! I've been looking everywhere. I'm glad I had a friend with me on the way."]},
+   {art:17,pikachuOnly:true,speaker:["Tôi","Me"],text:["Mình cũng chưa biết mình là ai. Pippi đã tìm được em họ thật rồi... vậy hai đứa mình phải chia tay sao?","I still don't know who I am. You've found your real cousin... does that mean we have to say goodbye?"]},
+   {art:17,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Ủa, ai nói? Hồi đầu tui đi theo vì tưởng ní là em họ. Còn bây giờ... tui đi theo vì ní là ní. Từ nay ní là bạn tui, nghen!","Who said that? At first I followed because I thought you were my cousin. Now I stay because you're you. You're my friend, okay?"]},
+   {art:17,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Tìm được em họ rồi, nhưng tui còn cả chuyến phiêu lưu với ní. Đâu có chuyện gặp lại gia đình là bỏ bạn bè!","I found my cousin, but I still have an adventure with you. Finding family doesn't mean leaving friends behind!"]},
+   {art:17,cousin:true,speaker:["Pikachu · Em họ","Pikachu · Cousin"],text:["Anh cứ đi cùng bạn đi. Khi cần cứu nguy thì gọi em! Em sẽ giáng sét giúp hai người rồi về.","Keep traveling with your friend. Call me if you're in trouble! I'll strike with lightning and then head home."]},
+   {art:17,pippi:true,speaker:["Pippi","Pippi"],text:["Nghe chưa ní? Về góc Bạn đồng hành học Gọi Em Họ khi Thân thiết đạt 4. Tui phải luyện cách gọi nó cho đàng hoàng!","Hear that? At Bond 4, train Call Cousin in the Companion corner. I have to learn the proper call!"]},
+   {art:17,speaker:["Tôi","Me"],text:["Lần này mình sẽ tìm lại ký ức cùng những người bạn!","This time I will recover my memories with friends!"]}
   ],
   // Chapter 6: independent Berry journey; previous Arena/Mega save flags stay untouched.
   berry:[
@@ -89,7 +101,8 @@ G.PKMSVVStory=(()=>{
    {art:19,speaker:['Tôi','Me'],text:['Có thể tìm thêm Berry ở đâu?','Where can I find more Berries?']},
    {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy ghé máy Berry ở Phòng nghiên cứu. Có thể mua Berry hoặc bảo vệ ba cây trong Giải Cứu Berry, có boss ở phút 4 và 8.','Visit the Berry station in the Research Lab. Buy Berries or defend three trees in Berry Rescue, with bosses at minutes 4 and 8.']},
    {art:19,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy sử dụng năm loại Berry khác nhau để hoàn thành thử thách này.','Use five different Berry types to complete this trial.']},
-   {art:19,speaker:['Tôi','Me'],text:['Mỗi quả là một cơ hội sống sót... mình sẽ ghi nhớ điều đó.','Each berry is another chance at life. I will remember.']}
+   {art:19,speaker:['Tôi','Me'],text:['Mỗi quả là một cơ hội sống sót... mình sẽ ghi nhớ điều đó.','Each berry is another chance at life. I will remember.']},
+   {art:19,pippi:true,speaker:["Pippi","Pippi"],text:["Ní lựa Berry cho kỹ nghen. Tui có thể hồi máu, nhưng đâu có muốn thấy bạn mình cứ nằm sân hoài!","Choose your Berries wisely. I can heal, but I don't want to keep seeing my friend on the ground!"]}
   ],
   chapter6:[
    {art:12,speaker:['Tôi','Me'],text:['Một đấu trường xuất hiện. Phía trên là mười chiếc vương miện!','An arena has appeared. Above it hang ten crowns!']},
@@ -99,13 +112,15 @@ G.PKMSVVStory=(()=>{
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Từng vùng có Champion đứng chờ tại trận quyết định. Chiến thắng mới có Ấn Chứng.','Each region has a Champion in its decisive fight. Win to earn the Crown Seal.']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Nếu chưa giành được Ấn Chứng, hãy luyện tập rồi thách đấu lại.','If you have not earned the Crown Seal, train and challenge the region again.']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Thu thập mười Ấn Chứng Vương Miện để mở cánh cổng cuối cùng trên trời.','Collect all ten Crown Seals to open the final sky gate.']},
-   {art:13,speaker:['Tôi','Me'],text:['Những chiếc vương miện đó... mình sẽ giành bằng trận thắng thật sự.','Those crowns... I will earn them in real battles.']}
+   {art:13,speaker:['Tôi','Me'],text:['Những chiếc vương miện đó... mình sẽ giành bằng trận thắng thật sự.','Those crowns... I will earn them in real battles.']},
+   {art:13,pippi:true,speaker:["Pippi","Pippi"],text:["Đấu trường phải do ní tự đánh. Tui với em họ chỉ hỗ trợ trong Khám phá thôi. Ra sân cho đàng hoàng nghen, tui cổ vũ từ ngoài!","You fight in the arena on your own. My cousin and I only assist in Explore. I'll cheer from the sidelines!"]}
   ],
   championTen:[
    {art:12,speaker:['Tôi','Me'],text:['Những người giữ vương miện... hóa ra đó là các Champion!','So the holders of these crowns are Champions!']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chương 8: Bí Mật Champion. Có mười vùng đất, mỗi vùng có một Champion chờ ngươi thách đấu.','Chapter 8: The Champions. Ten regions, each guarded by a Champion.']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy đánh bại Champion đầu tiên để mở Máy quay Sức mạnh Đặc biệt. Đổi Điểm Arena lấy vật phẩm mở khóa năm loại sức mạnh.','Defeat your first Champion to unlock Special Power Gacha. Spend Arena Points on items for all five powers.']},
-   {art:13,speaker:['Tôi','Me'],text:['Mình sẽ thử các sức mạnh trong PokéBox, rồi tìm Mega đầu tiên để tiếp tục hành trình!','I’ll explore the powers in PokéBox and unlock my first Mega to continue the journey!']}
+   {art:13,speaker:['Tôi','Me'],text:['Mình sẽ thử các sức mạnh trong PokéBox, rồi tìm Mega đầu tiên để tiếp tục hành trình!','I’ll explore the powers in PokéBox and unlock my first Mega to continue the journey!']},
+   {art:13,pippi:true,speaker:["Pippi","Pippi"],text:["Mười Champion thì mình đi từng bước. Hổng cần chứng minh với tui ní mạnh cỡ nào đâu; cứ thắng bằng sức mình!","Ten Champions, one step at a time. You don't have to prove anything to me; earn those wins your own way!"]}
   ],
   chapter7:[
    {art:14,speaker:['Tôi','Me'],text:['Mega đầu tiên... cuối cùng mình đã có thể sử dụng sức mạnh này!','My first Mega... I can finally use this power!']},
@@ -118,7 +133,8 @@ G.PKMSVVStory=(()=>{
    {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mở cửa Mega không có nghĩa mọi dạng đều được tặng. Những bóng đen ??? sẽ hiện nguyên hình khi ngươi thật sự sở hữu chúng.','Opening the Mega gate does not grant every form. The dark ??? silhouettes reveal themselves only when you truly unlock them.']},
    {art:15,pippi:true,speaker:['Pippi','Pippi'],text:['Ngoài Mega còn có Dynamax, Gigantamax, Z-Power và Terastal. Tra cứu ở Phòng nghiên cứu, còn chọn một sức mạnh cho từng Pokémon thì vô PokéBox nghen!','There’s also Dynamax, Gigantamax, Z-Power and Terastal. Browse the Research Lab, then equip one power per Pokémon in PokéBox!']},
    {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Bốn sức mạnh mới hiện dùng trong Khám phá Solo. Gigantamax cần Dynamax Band và Max Soup đúng loài; Z-Power và Terastal cần Crystal phù hợp.','The four newer powers currently work in Solo Explore. Gigantamax needs a Dynamax Band and species-specific Max Soup; Z-Power and Terastal require matching Crystals.']},
-   {art:15,speaker:['Tôi','Me'],text:['Vậy đây mới chỉ là khởi đầu... mình sẽ tìm đủ những mảnh sức mạnh ấy!','So this is only the beginning... I will gather those fragments of power!']}
+   {art:15,speaker:['Tôi','Me'],text:['Vậy đây mới chỉ là khởi đầu... mình sẽ tìm đủ những mảnh sức mạnh ấy!','So this is only the beginning... I will gather those fragments of power!']},
+   {art:15,pippi:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, ní tiến xa dữ thần! Dù có biến hình cỡ nào thì tui vẫn nhận ra bạn tui. Lần này khỏi nhầm nữa!","Look how far you've come! No matter what form you take, I'll recognize my friend. No more mix-ups!"]}
   ],
   chapter10:[
    {art:20,speaker:['Tôi','Me'],text:['Mười Ấn Chứng Vương Miện đã hội tụ. Rayquaza đã ngừng tấn công... nhưng bóng tối vẫn bao phủ Tháp Thiên Không.','All ten Crown Seals converge. Rayquaza has stopped attacking, but darkness still hangs over Sky Pillar.']},
@@ -127,7 +143,8 @@ G.PKMSVVStory=(()=>{
    {art:4,speaker:['Arceus','Arceus'],text:['Ta là Arceus, giọng nói đã dẫn ngươi qua cánh cổng. Ngươi là một linh hồn từ thế giới khác, được trao cơ hội sống thêm một lần trong hình hài Pokémon.','I am Arceus, the voice that led you through the gate. You are a soul from another world, given a second life as a Pokémon.']},
    {art:4,speaker:['Arceus','Arceus'],text:['Ký ức đã trở về. Ngươi không cần tiếp tục chứng minh mình xứng đáng tồn tại ở đây. Từ nay, con đường ấy thuộc về ngươi.','Your memories have returned. You no longer need to prove that you belong here. From now on, the path is yours.']},
    {art:5,speaker:['Tôi','Me'],text:['Mình đã từng có một cuộc đời khác. Nhưng những điều quý giá nhất ở thế giới này... chính là những người bạn mình đã gặp. Mình muốn ở lại.','I once had another life. But the most precious things in this world are the friends I have met. I want to stay.']},
-   {art:5,pippiFinal:true,speaker:['Pippi','Pippi'],text:['Mèn ơi, hồi đó tui nhận lộn ní với em họ, vậy mà hai đứa đi tới tận đây. Tui tìm được em họ rồi nghen, mà ní vẫn là bạn thân của tui, khỏi có tính đường trốn!','Oh my stars, I mistook you for my cousin, and look how far we have come. I found my cousin, by the way. You are still my best friend, so no running off!']},
+   {art:5,pippiFinal:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, giờ tui mới hiểu vì sao hồi đó ní hổng nhớ chuyện của em họ tui. Hóa ra ní có cả một cuộc đời khác! Còn với tui, ní là bạn thân của tui từ lâu rồi.","Now I understand why you couldn't remember my cousin's past. You had a whole other life! To me, you've been my best friend for a long time."]},
+   {art:5,pippiFinal:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Vậy là ní nhớ lại cuộc đời trước rồi ha. Còn tui nhớ hết chuyến đi của hai đứa mình. Có bạn như ní, tui lời dữ thần!","You've remembered your old life. I remember every step of our journey. Having you as a friend was a wonderful gift."]},
    {art:5,pippiFinal:true,speaker:['Pippi','Pippi'],text:['Từ nay mình đi chơi vì mình thích, chớ đâu còn phải chạy theo ký ức nữa. Muốn thách đấu Pokémon Huyền Thoại hay kiếm bạn Shiny thì tui đi với ní nghen!','From now on, we travel because we want to, not because we are chasing lost memories. If you want to challenge Legendary Pokémon or find Shiny friends, I am coming along!']},
    {art:4,speaker:['Tôi','Me'],text:['Cuộc chuyển sinh của mình đã có câu trả lời. Cảm ơn vì đã đồng hành. HẾT — Chương 10.','My rebirth has found its answer. Thank you for sharing this journey. THE END — Chapter 10.']}
   ],
@@ -293,12 +310,14 @@ G.PKMSVVStory=(()=>{
               key==='gate'?'A lone soul facing a glowing portal beneath the stars':
               'An empty celestial gateway awaiting the awakened Pokémon');
   const pippiFinal=mode==='chapter10'&&item.pippiFinal===true;
-  const pippiScene=pippiFinal||item.pippi===true,revealScene=item.art===5;
+  const pippiScene=pippiFinal||item.pippi===true,revealScene=item.art===5,cousinScene=item.cousin===true;
   const rayquazaEscape=mode==='chapter10'&&item.art===21&&!item.noRayquazaFlight&&!pippiFinal;
-  cv.classList.toggle('hidden',!revealScene&&!rayquazaEscape&&!pippiScene);
+  cv.classList.toggle('hidden',!revealScene&&!rayquazaEscape&&!pippiScene&&!cousinScene);
+  cv.dataset.storyCousin=cousinScene?'1':'0';
   cv.classList.toggle('pkmsvv-shadow-rayquaza-flight',rayquazaEscape);
   if(revealScene&&!pippiScene&&chosenDex&&G.UI&&G.UI.sprite)G.UI.sprite(cv,chosenDex,{lively:true,scale:3,hero:true});
   if(pippiScene&&G.UI?.sprite)G.UI.sprite(cv,35,{lively:true,scale:2,hero:true});
+  if(cousinScene&&G.UI?.sprite)G.UI.sprite(cv,25,{lively:true,scale:2,hero:true});
   if(rayquazaEscape&&G.UI?.sprite){
    // Use the ALREADY PACKAGED genuine Mega Rayquaza animation.
    // Dark tint is an in-story possession effect, not an imported Shadow asset.
@@ -495,8 +514,11 @@ G.PKMSVVStory=(()=>{
  }
  function chapter5(done){
   if(!G.DB?.save?.pkmsvvChapter3Seen){done?.(false);return false;}
+  const first=!G.DB.save.pkmsvvChapter5Seen;
   play('chapter5',()=>{G.DB.save.pkmsvvChapter5Seen=true;G.DB.commit(true);
-   syncChapterPurpleRewards();done?.(true);});return true;
+   syncChapterPurpleRewards();
+   if(first)G.UI?.toast?.(tr('Pippi · Có thể học Gọi Em Họ khi Thân thiết đạt 4!','Pippi · Call Cousin training is available at Bond 4!'),4000);
+   done?.(true);});return true;
  }
  function chapter6(done){
   // Internal chapter6 = visible Chapter 7 Arena. First complete Chapter 6 Berry.

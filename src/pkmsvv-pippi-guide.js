@@ -11,7 +11,7 @@
   'Inspired','Pain','Sad','Shouting','Sigh','Stunned','Surprised','Teary-Eyed','Worried'];
  const STEPS={
   starter:[
-   ['Surprised','Tui là Pippi nè! Nãy giờ loay hoay quá, giờ anh chỉ ní cách chiến đấu nha. Cứ đi chung với tui, khỏi sợ lạc!','Pippi here! Now that we’re together, let me show you how to fight. Stick with me so we don’t get lost!'],
+   ['Surprised','Tui là Pippi nè! Giờ tui chỉ ní cách chiến đấu nha. Đi chung cho đỡ lạc nghen!','Pippi here! Now that we’re together, let me show you how to fight. Stick with me so we don’t get lost!'],
    ['Joyous','Tui hỗ trợ hồi máu, buff và chỉ đường khi cần. Còn né đòn với đánh quái thì bạn lo. Chia việc vậy cũng công bằng… với tui!','I heal, buff and guide you when needed. You dodge and fight. Fair division of work... for me!'],
    ['Determined','Gặp boss thì bình tĩnh nghen, coi nó ra đòn rồi hẵng nhào vô. Tui theo ní trong Khám phá Solo; nâng Thân thiết để mở thêm phép hỗ trợ nghen!','Watch the boss before charging in. I join you in Solo Explore; raise our Bond to unlock more support skills!'],
    ['Happy','Ngoài menu, nút Pokémon có PokéBox, Pokédex và Nâng cấp. Phòng nghiên cứu có góc Bạn đồng hành để tăng Thân thiết cho tui.','Train my Bond in the Research Lab. PokéBox and Dex are still under Pokémon, so keep your collection out of my office!']
@@ -148,6 +148,121 @@
   ]
  };
  for(const [feature,lines] of Object.entries(FEATURE_STEPS))STEPS['feature_'+feature]=lines;
+ const FAMILY_GUIDE=Object.freeze({
+ "starter": {
+  "0": [
+   "Em họ, anh Pippi nè! Anh chỉ em cách chiến đấu nghen. Đi sát anh, khỏi sợ lạc!",
+   "Little cousin, Pippi here! I'll show you how to fight. Stay close!"
+  ],
+  "1": [
+   "Anh hồi máu, buff và chỉ đường. Em né đòn với đánh quái nghen. Chia việc vậy công bằng... với anh!",
+   "I'll heal, buff and guide. You dodge and fight. Fair division... for me!"
+  ],
+  "2": [
+   "Gặp boss coi nó ra đòn rồi hẵng nhào vô nha em. Anh theo em trong Khám phá Solo; tăng Thân thiết để mở phép hỗ trợ.",
+   "Watch bosses before charging in, cousin. I join Solo Explore; raise Bond to unlock support skills."
+  ],
+  "3": [
+   "Nút Pokémon có PokéBox, Pokédex, Nâng cấp. Về Phòng nghiên cứu, ghé Bạn đồng hành để huấn luyện anh nghen em.",
+   "Pokémon holds PokéBox, Pokédex and Upgrades. Visit Companions in the Research Lab to train me, cousin."
+  ]
+ },
+ "chest": {
+  "0": [
+   "Mèn ơi, em họ, rương kìa! Coi công dụng rồi chọn món hợp kỹ năng. Đẹp chưa chắc mạnh, trừ anh ra!",
+   "A chest, cousin! Read the effects and choose what suits your moves. Looks aren't everything... except mine!"
+  ],
+  "1": [
+   "Có nhiều rương thì em chọn từng món. Anh canh quái cho nghen.",
+   "Choose each chest reward in turn, cousin. I'll keep watch."
+  ]
+ },
+ "pickup": {
+  "1": [
+   "Nhặt món quan trọng anh sẽ báo. Còn từng viên EXP thì thôi, nói liên tục chắc quái cũng nhức đầu!",
+   "I'll react to important pickups, cousin. Not every XP gem!"
+  ]
+ },
+ "laboratory": {
+  "0": [
+   "Em họ, tới Phòng nghiên cứu của anh rồi nè! Anh quản lý, em bấm máy. Làm hư thì hai anh em tính sau!",
+   "Welcome to my Research Lab, cousin! I manage, you press buttons."
+  ],
+  "3": [
+   "Xem nội thất ở Xây dựng, Xu Đồng Đội và vật phẩm ở Kho Hậu Cần. Anh chỉ từng chỗ cho em nghen!",
+   "Use Build for furnishings and Supply Depot for Co-op Coins and items. I'll show you each place."
+  ]
+ },
+ "explore": {
+  "0": [
+   "Em họ, đây là Khám phá. Di chuyển, đánh quái, nhặt EXP lên cấp. Anh theo bên cạnh hỗ trợ em!",
+   "Welcome to Explore, cousin! Move, fight and collect XP. I'll support you!"
+  ],
+  "3": [
+   "Máu yếu thì lui khỏi bầy quái nha em! Tăng Thân thiết để anh hồi máu, che chắn. Đừng đứng lì ăn đòn nghen.",
+   "Low HP? Back away, cousin. Raise Bond for healing and shielding. Keep dodging!"
+  ],
+  "4": [
+   "Boss phút 15 mở vùng, boss phút 30 kết màn. Giờ em thử đánh quái đi, đứng ngắm anh hoài à?",
+   "The 15-minute boss opens the next region, the 30-minute boss ends the map. Let's go, cousin!"
+  ]
+ },
+ "mode_fossil_lab": {
+  "1": [
+   "U là trời, Golurk chặn Rotom! Hạ Golurk rồi cứu Rotom trước phút 4 nghen em, trễ là thua đó!",
+   "Golurk is after Rotom, cousin! Rescue it before 4:00, or the run fails!"
+  ]
+ },
+ "mode_champion": {
+  "1": [
+   "Phút 4 và 1 phút trước Chung kết có miniboss tiến hóa! Chung kết đối thủ còn Mega, em canh né kỹ. Anh cổ vũ!",
+   "Evolution mini-bosses arrive at minute four and one minute before the final. Watch the final rival's Mega!"
+  ]
+ },
+ "mode_explore": {
+  "0": [
+   "Em họ chọn vùng Khám phá nè! Mỗi vùng có Pokémon khác nhau; đánh bại để mở Pokédex nghen.",
+   "Choose an Explore region, cousin. Defeat its Pokémon to discover them in Pokédex."
+  ]
+ },
+ "feature_support": {
+  "0": [
+   "Máy ấp trứng & hỗ trợ có hai mục riêng em nha. Tối đa hai Pokémon hỗ trợ trong trận, không tính anh!",
+   "Two tabs at Eggs & Supports, cousin. Up to two battle supports, separate from me!"
+  ]
+ },
+ "feature_berry": {
+  "1": [
+   "Em mang tối đa hai Berry mỗi trận và chọn trước khi đánh. Mỗi quả dùng một lần nghen.",
+   "Choose up to two single-use Berries before battle, cousin."
+  ]
+ },
+ "feature_companion": {
+  "0": [
+   "Góc Bạn đồng hành đây em họ! Thân thiết tăng khi mình cùng sống sót, nhặt rương và hỗ trợ nhau. Có công phải có điểm!",
+   "This is Companions, cousin! Bond grows through survival, chests and support actions."
+  ],
+  "2": [
+   "Có vật phẩm đặt lại kỹ năng thì em đổi hướng huấn luyện được. Anh đổi skill được, đổi nết thì... hên xui!",
+   "A reset item lets you retrain my skills, cousin. My personality is another matter!"
+  ]
+ },
+ "feature_construction": {
+  "1": [
+   "Món chưa có sprite hoàn chỉnh chỉ là bản xem trước, không trừ Xu Đồng Đội. Anh hổng bán đồ vô hình cho em đâu!",
+   "Unfinished decor is preview-only and cannot charge Co-op Coins, cousin."
+  ]
+ },
+ "feature_recruitment": {
+  "1": [
+   "Em kiểm tra danh sách khả dụng và thế hệ trước khi tiêu vé nghen. Đừng quay xong bảo anh giấu Pokémon nha!",
+   "Check the available pool and generation before spending tickets, cousin."
+  ]
+ }
+});
+ function familyVoice(save){
+  return Number(save?.starter||save?.partner)===25&&save?.pkmsvvChapter5Seen!==true&&save?.pkmsvvChapter10Done!==true;
+ }
  let active=null,root=null,lastExplorePlayer=null,scheduled=null,queued=null;
  // A large portrait dialogue is modal. Only solo Explore may pause its own
  // gameplay clock; quick Pippi reactions never go through this overlay.
@@ -182,7 +297,8 @@
   portrait.style.backgroundPosition=((idx%4)*100/3)+'% '+(Math.floor(idx/4)*100/3)+'%';
   portrait.setAttribute('aria-label',face);
   root.querySelector('.pkmsvv-pippi-guide-speaker').textContent='Pippi';
-  root.querySelector('.pkmsvv-pippi-guide-line').textContent=en()?step[2]:step[1];
+  const family=familyVoice(G.DB?.save)&&FAMILY_GUIDE[active.kind]?.[active.index];
+  root.querySelector('.pkmsvv-pippi-guide-line').textContent=family?family[en()?1:0]:step[en()?2:1];
   root.querySelector('.pkmsvv-pippi-guide-count').textContent=(active.index+1)+' / '+STEPS[active.kind].length;
   root.querySelector('.pkmsvv-pippi-guide-next').textContent=active.index===STEPS[active.kind].length-1?
    tr('Xong rồi! ▶','Let’s go! ▶'):tr('Tiếp theo ▶','Next ▶');

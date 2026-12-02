@@ -12,6 +12,9 @@
  const RANK_XP=[0,2,5,9,14,20,27,35,44,54];
  const TRAINING_KEYS=Object.freeze(['heal','buff','slow','shield','cousin']);
  const TRAINING_MAX=3;
+ // Existing story-completion flag; preserve previously spent training levels.
+ function cousinStoryReady(save){return save?.pkmsvvChapter5Seen===true||save?.pkmsvvChapter10Done===true;}
+ function mistakenCousin(save){return Number(save?.starter||save?.partner)===25&&!cousinStoryReady(save);}
  // One free training point per Thân thiết level beyond level 1; no new currency.
  function trainingPoints(save){
   const p=data(save);
@@ -20,6 +23,7 @@
  }
  function train(save,key,commit){
   if(!save||typeof save!=='object'||!TRAINING_KEYS.includes(key))return {ok:false,reason:'invalid'};
+  if(key==='cousin'&&!cousinStoryReady(save))return {ok:false,reason:'locked-story'};
   const p=data(save),gate={heal:1,buff:2,slow:3,shield:7,cousin:4}[key];
   if(p.bond<gate)return {ok:false,reason:'locked'};
   if(p.training[key]>=TRAINING_MAX)return {ok:false,reason:'max'};
@@ -89,9 +93,9 @@
    ['shock','Ê ê, nhìn mặt nó dữ quá. Tui núp sau bạn... để bảo vệ phía sau!']],
   bond:[['sparkle','Thân thiết tăng rồi nè! Ghé góc Bạn đồng hành xem có chiêu nào nâng được chưa.'],
    ['proud','Lên trình rồi! Ai nói Pippi chỉ giỏi gây họa bước ra đây!']],
-  cousin:[['shock','Ê Pikachu, em họ cưng! Chạy qua phụ anh một tay coi!'],
-   ['wink','Em họ tới rồi! Tụi quái chuẩn bị ăn điện nha.'],
-   ['proud','Nhìn cho rõ: đó là dịch vụ điện lực của nhà Pippi!']],
+  cousin:[['shock','Em họ Pikachu ơi, qua cứu bạn anh một tay coi!','Pikachu, cousin! Come help my friend!'],
+   ['wink','Em họ tới rồi! Ní né ra cho nó giáng sét nghen.','My cousin is here! Stand clear of the lightning!'],
+   ['proud','Thấy chưa ní? Dịch vụ điện lực nhà Pippi, cứu bạn tui miễn phí!','See? Pippi family electric service, free for my friend!']],
   evolve:[['sparkle','Tui đẹp lên thành Clefable hai giây, đừng ghen!'],
    ['proud','Thần chú biến hình! Không ai được chụp lúc tui đang đổi đồ!']],
   tutorial:[['thinking','Nhắc nhẹ nè: boss phút 15 mở vùng, boss phút 30 mới kết màn.'],
@@ -155,15 +159,50 @@
    ['proud','Rương nè! Noel cũng phải lựa đồ cho khôn, nghe cố vấn Pippi nghen.','A chest! Even at Christmas, pick wisely. Trust your advisor Pippi!']
   ]
  });
+ // Authored contextual dialogue instead of replacing pronouns globally.
+ const FAMILY_LINES=Object.freeze({
+  intro:[["smile","Em họ ơi, anh Pippi tới rồi! Đi sát anh nghen, lần này đừng lạc nữa.","Little cousin, Pippi is here! Stay close this time."],["proud","Anh hồi máu, em đánh quái. Chia việc vậy quá hợp lý... với anh!","I'll heal, you fight. A perfectly fair deal... for me!"]],
+  heal:[["love","Em họ, anh hồi máu rồi đó! Né giùm anh vài đòn coi.","All healed, little cousin! Try dodging a few hits for me."],["wink","U là trời, máu đỏ nữa kìa! Lui ra cho anh hồi kịp.","Oh dear, low HP again! Back up so I can heal you."]],
+  buff:[["proud","Anh buff xong rồi! Em đánh cho ra trò nghen.","Buff is ready! Show them what you've got, cousin."],["happy","Mạnh hơn rồi đó em, tranh thủ trước khi hết buff nha.","You're stronger now, cousin. Make the most of it!"]],
+  slow:[["angry","Anh làm chậm tụi nó rồi, em tranh thủ đổi vị trí đi!","I've slowed them down! Change position, cousin."],["wink","Bộ tính dí em họ anh hả? Xếp hàng lấy số đi mấy cha!","Chasing my little cousin? Get in line, monsters!"]],
+  shield:[["panic","Em họ, có khiên rồi! Né tiếp đi, khiên đâu chịu mãi được.","Shield up, cousin! Keep dodging; it won't last forever."],["proud","Khiên của anh đó. Em đừng lao thẳng vô boss nha!","That's my shield! Don't charge straight into the boss."]],
+  revive:[["mega","Em họ! Dậy coi, anh chưa chịu thua đâu nghen!","Little cousin! Wake up; I'm not giving up!"],["mega","Moon Miracle! Dậy mau em, anh khiêng hổng nổi đâu!","Moon Miracle! Wake up, cousin; I can't carry you!"]],
+  sleep:[["sleep","Anh hết phép rồi, ngủ chút nghen em. Trông chừng anh giùm.","I'm out of magic, cousin. Keep watch while I rest."]],
+  boss:[["panic","Boss tới rồi em họ! Coi nó ra đòn rồi hẵng nhào vô.","Boss incoming, cousin! Watch its attack before rushing in."],["shock","Mèn đét ơi, anh đứng sau em... bảo vệ hậu phương nha!","Oh my stars! I'll stand behind you... to guard the rear!"]],
+  bond:[["sparkle","Hai anh em thân hơn rồi! Về góc Bạn đồng hành xem có chiêu nào nâng được chưa nghen.","We're closer now, cousin! Check the Companion corner for training."]],
+  evolve:[["sparkle","Anh biến thành Clefable hai giây, em đừng ghen nghen!","I'm Clefable for two seconds, little cousin! Don't be jealous."]],
+  tutorial:[["thinking","Em nhớ nha: boss phút 15 mở vùng, boss phút 30 mới kết màn.","Remember, cousin: the 15-minute boss opens the next region; the 30-minute boss ends the map."]],
+  tease:[["wink","Em họ, đứng ngắm gì vậy? Quái tới kìa, né chút coi!","Cousin, what are you staring at? Monsters incoming!"],["happy","Đi thôi em, anh theo kịp mà!","Keep moving, cousin. I'll keep up!"]],
+  danger:[["panic","Máu đỏ rồi em họ! Rút khỏi giữa bầy để anh hồi cho!","Low HP, cousin! Get out of the crowd so I can heal you."],["angry","Em tính cân nguyên bầy thiệt hả? Bớt làm anh hùng giùm anh cái!","Trying to fight the whole horde? Leave the heroics for later!"]],
+  cheer:[["proud","Ủa, em họ anh nay đánh ngon dữ ta!","Wow, my little cousin is getting good!"],["happy","Đánh vậy anh tự hào ghê á!","That's my cousin! I'm proud of you!"]],
+  fossil:[["shock","Hóa thạch nè em! Lụm đem về Phòng nghiên cứu nghen.","A fossil, cousin! Take it to the Research Lab."],["proud","Em đập đá, anh chỉ đường. Hai anh em cũng có nghề ghê ha!","You break rocks, I guide you. We're quite the team!"]],
+  fossilFail:[["sigh","Hổng có gì hết trơn! Thôi em, kiếm cục khác coi.","Nothing in this one! Let's find another rock, cousin."]],
+  chest:[["shock","Mèn ơi, em họ, có rương! Coi từng món rồi chọn nghen.","A chest, cousin! Read the item effects before picking."],["wink","Rương ngon đó em, chọn món hợp build nha!","Nice chest, cousin. Pick what suits your build!"]],
+  item:[["proud","Em lụm món gì đó? Coi công dụng trước khi xài nghen.","What did you pick up, cousin? Check what it does first."]],
+  healItem:[["angry","Có đồ hồi máu đó em, nhặt đi cho anh đỡ cực!","Healing item, cousin! Grab it and give me a break."]],
+  magnetItem:[["happy","Nam châm kìa em! Cho anh mượn hút của cải xíu coi!","A magnet, cousin! Let me attract a little wealth!"]],
+  bombItem:[["shock","Mèn đét ơi, BOM! Em đừng quăng sát anh nghen!","Oh my stars, a BOMB! Keep it away from me, cousin!"]],
+  orbItem:[["proud","Orb đó em! Xem nút kích hoạt trước rồi dùng nha.","An Orb, cousin! Check its activation button before using it."]],
+  coinItem:[["wink","Xu nè! Đưa anh giữ giùm, phí thủ quỹ có chút xíu à!","Coins! Let me hold them, cousin. The treasurer fee is tiny!"]],
+  ticketItem:[["shock","Em có vé rồi! Để dành Chiêu mộ loài đã mở trong Pokédex nha.","Tickets, cousin! Save them for recruiting species unlocked in the Pokédex."]]
+ });
+ const FAMILY_WINTER_LINES=Object.freeze({
+  cheer:[["happy","Noel mà em họ anh đánh sung dữ! Xong trận về ngắm cây thông nghen.","Christmas and my cousin is fighting like a champ! Let's see the tree afterward."],["proud","Noel này anh chỉ xin em đừng nằm sân nha!","All I want for Christmas is for you to stay on your feet, cousin."],["wink","Hai anh em đi chơi Noel mà thành đi dọn quái luôn rồi!","Our Christmas outing turned into a monster hunt, cousin!"]],
+  tease:[["wink","Em họ, ngắm Noel đủ chưa? Quái tới xin quà kìa, chạy coi!","Done admiring Christmas, cousin? Those monsters want presents. Move!"],["happy","Mèn đét ơi, em tính đứng làm cây thông hả?","Are you trying to become a Christmas tree, cousin?"],["proud","Đi tiếp em! Noel chớ quái có nghỉ lễ đâu.","Keep moving, cousin! Monsters don't take Christmas off."]],
+  heal:[["love","Anh hồi máu rồi đó em. Noel này hai anh em phải về nhà nguyên vẹn nghen.","All healed, cousin! We're getting home in one piece this Christmas."],["wink","Quà Noel là hồi máu chớ hổng phải thêm một cú đấm! Né đi em.","Christmas gifts are heals, not another punch! Dodge, cousin."],["happy","Giữ sức nghen em, còn về ăn mừng Giáng sinh nữa!","Save your strength, cousin. We still have Christmas to celebrate!"]],
+  chest:[["shock","Em họ, rương kìa! Quà Noel thì cũng phải chọn đúng build nghen.","A chest, cousin! Even Christmas gifts should suit your build."],["wink","Mở rương như mở quà Noel ha em! Coi công dụng trước nha.","Opening a chest is like opening Christmas gifts, cousin! Check the effects."],["proud","Rương nè em! Noel cũng phải lựa đồ cho khôn.","A chest, cousin! Choose wisely, even at Christmas."]]
+ });
  function speechPool(G,event,english=false){
-  const classic={key:event,lines:LINES[event]||LINES.intro};
-  const seasonal=Object.prototype.hasOwnProperty.call(WINTER_LINES,event)?WINTER_LINES[event]:null;
+  const family=mistakenCousin(G?.DB?.save);
+  const localize=lines=>lines.map(([face,vi,en])=>[face,english&&en?en:vi]);
+  const classic={key:event,lines:localize((family&&FAMILY_LINES[event])||LINES[event]||LINES.intro)};
+  const seasonal=Object.prototype.hasOwnProperty.call(WINTER_LINES,event)?((family&&FAMILY_WINTER_LINES[event])||WINTER_LINES[event]):null;
   if(!seasonal||G?.PKMSVV_DECEMBER_EVENT_QA!==true||!eligible(G)||
    G.Rift?.inArena||G.Judgment?.active||G.PKMSVVBerryRescue?.active)return classic;
   // Read the native run stamp, NOT the calendar clock mid-battle.
   const stamp=G.PKMSVVSeason?.state?.();
   if(stamp?.active!==true||stamp.mode!=='solo'||stamp.seasonId!=='winter-lights-2026')return classic;
-  return {key:'winter:'+event,lines:seasonal.map(([face,vi,en])=>[face,english?en:vi])};
+  return {key:'winter:'+event,lines:localize(seasonal)};
  }
 
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number.isFinite(+n)?+n:min));
@@ -430,6 +469,7 @@
      (Number(G.Game?.st?.time??G.Game?.time)||run.now)<run.sleepUntil)
    return {triggered:false,reason:'not-real-hit'};
   const now=Math.max(run.now,Number(G.Game?.st?.time??G.Game?.time)||run.now);
+  if(!cousinStoryReady(G.DB?.save))return {triggered:false,reason:'locked-story',chance:0};
   const learnedLevel=data(G.DB?.save).training.cousin;
   // Explicit 100% QA flag is injected ONLY into the isolated Beta's HTML
   // during PKMSVV_FOSSIL_NATIVE_QA packaging, never into PC/Android/production.
@@ -1384,7 +1424,7 @@
    };
   }
   installHasteGetter(G);
-  const api={installed:true,refund,migrate,data,rank,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinChance,eligible:()=>eligible(G),
+  const api={installed:true,refund,migrate,data,rank,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,eligible:()=>eligible(G),
    tryRevive:revive,tick,show:say,reactPickup,
    get visual(){return {renderMode:nativeWorldReady?'native-world':'fallback',
     nativeWorldReady,worldAnimatorReady:!!worldAnimator,
@@ -1417,5 +1457,5 @@
   }
   return api;
  }
- return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
+ return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
 });

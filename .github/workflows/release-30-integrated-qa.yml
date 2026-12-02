@@ -14,6 +14,10 @@ on:
       - 'src/pkmsvv-legendary-raid-*.js'
       - 'src/pkmsvv-special-power-qa.js'
       - 'src/pkmsvv-mega-phase3.js'
+      - 'src/pkmsvv-story.js'
+      - 'src/pkmsvv-pippi*.js'
+      - 'src/pkmsvv-wiki.js'
+      - 'tests/pippi-story-arc*.cjs'
       - 'lan-server/server.cjs'
       - 'tests/raid-lan-*.cjs'
       - 'tests/raid-local-capability*.cjs'
@@ -107,6 +111,12 @@ jobs:
       - name: Integrated native boot and full feature inventory
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 60s node tests/big-update-boot-browser.cjs
+      - name: Pippi story milestone, contextual speech and training invariants
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: node --test tests/pippi-story-arc.test.cjs tests/story-intro.test.cjs tests/pippi-guide.test.cjs tests/pippi-companion.test.cjs tests/winter-pippi.test.cjs
+      - name: Actual Chapter 5 reunion, locked training UI, touch learning and reload
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 110s node tests/pippi-story-arc-browser.cjs
       - name: Chapter 10 finale and controller navigation
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 110s node tests/controller-story-sweep-browser.cjs

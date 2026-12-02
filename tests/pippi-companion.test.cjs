@@ -264,7 +264,7 @@ test('Pippi shield, revive, buff and cousin each have distinct bounded support c
   assert.ok(logs.length<=9,'effects are event-limited and do not spawn loops');
   assert.equal(player.atkMul,old,'cosmetic effects must not affect combat stats');
  }
- const s={pkmsvvPippi:{xp:14,training:{cousin:3}}};
+ const s={pkmsvvChapter5Seen:true,pkmsvvPippi:{xp:14,training:{cousin:3}}};
  G.DB.save=s;G.Game.st.time=20;player.hp=100;player.maxHp=100;
  const foe={x:125,y:125,dead:false,applyStun(v){this.stun=v;}};
  G.EnemyMgr.all=()=>[foe];logs.length=0;
@@ -531,7 +531,7 @@ test('Pippi training enforces Bond unlocks, max rank and transactional save roll
  assert.equal(P.train(save,'heal',()=>true).reason,'max');
 });
 test('Training Reset Candy consumes exactly one Bag item; save failure restores the training tree',()=>{
- const s={coins:4242,bag:{pippiReset:2,mint:1},pkmsvvPippi:{xp:54}};
+ const s={pkmsvvChapter5Seen:true,coins:4242,bag:{pippiReset:2,mint:1},pkmsvvPippi:{xp:54}};
  for(const key of ['heal','buff','cousin'])assert.equal(P.train(s,key,()=>true).ok,true);
  const old={...P.data(s).training};
  assert.equal(P.resetTraining(s,()=>false).reason,'save');
@@ -628,13 +628,13 @@ test('Em họ Pikachu: 5%, 10%, 15% per real HP loss, never before training',()=
  assert.equal(P.cousinChance(0),0);assert.equal(P.cousinChance(1),.05);
  assert.equal(P.cousinChance(2),.10);assert.equal(P.cousinChance(3),.15);
  assert.equal(P.cousinChance(999),.15);
- const s={coins:500,pkmsvvPippi:{xp:14}}; // Bond 5
+ const s={pkmsvvChapter5Seen:true,coins:500,pkmsvvPippi:{xp:14}}; // Bond 5, reunion seen
  for(let i=1;i<=3;i++)assert.equal(P.train(s,'cousin',()=>true).ok,true);
  assert.equal(P.train(s,'cousin',()=>true).reason,'max');
  assert.equal(P.trainingPoints(s),1);assert.equal(s.coins,500);
 });
 test('Pikachu stuns only on actual HP loss in Explore, not on dodges or Co-op',()=>{
- const s={pkmsvvPippi:{xp:14,training:{cousin:1}}};
+ const s={pkmsvvChapter5Seen:true,pkmsvvPippi:{xp:14,training:{cousin:1}}};
  const enemy={x:124,y:100,dead:false,applyStun(t){this.stun=t;}};
  const pl={x:100,y:100,hp:100,maxHp:100,dead:false};
  const G={DB:{save:s},Game:{state:'playing',player:pl,st:{time:20}},
@@ -808,6 +808,8 @@ test('Beta-only Pikachu QA is 100% on real HP loss without spending skill points
  const run=P.newRun(pl,25);
  assert.equal(P.cousinChance(0),0,'production normal rate remains unchanged');
  assert.equal(P.rollCousinOnHit(G,run,pl,100,100,()=>.9999).triggered,false);
+ assert.equal(P.rollCousinOnHit(G,run,pl,100,90,()=>0).reason,'locked-story');
+ G.DB.save.pkmsvvChapter5Seen=true;
  let result=P.rollCousinOnHit(G,run,pl,100,90,()=>.9999);
  assert.equal(result.triggered,true);assert.equal(result.chance,1);
  G.Coop.active=true;
