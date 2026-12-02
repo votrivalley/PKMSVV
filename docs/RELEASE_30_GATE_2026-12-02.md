@@ -1,0 +1,32 @@
+# PKMSVV 3.0 — integrated release gate (2026-12-02)
+
+Scope freeze. Do not add gameplay or update public changelog before exact release verification. Do not publish automatically. Current live Beta has not been changed by this checkpoint.
+
+## Verified individual suites
+
+Exact tested commit: `e9caaccc5a2463103d20941cd41bf95d6584cc16`.
+
+| Suite | GitHub Actions run | Conclusion |
+|---|---:|---|
+| December #49 | 46912488893 | SUCCESS |
+| National roster #48 | 46912488861 | SUCCESS |
+| Original Web G-Max #41 | 46912488665 | SUCCESS |
+| Big Update #148 | 46912488855 | SUCCESS |
+
+Actual independent native Blastoise profiles: HP 169 vs 321; attack multipliers 1.41856 vs 2.2704; CD .9215 vs .704; defense .06 vs .20; crit .03 vs .23; distinct Adamant/Torrent vs Modest/Rain Dish; 1 vs 2 starting attacks. Saves identical after quit. No Solo Rank leakage. Existing regional no-upgrade policy retained. Five native Raid powers previously passed. This completes the bounded per-trainer upgrades slice.
+
+## One compiled integration gate
+
+`.github/workflows/release-30-integrated-qa.yml` combines all existing winter/engine/roster/regional/G-Max/Raid flags in one local Node-served build and executes real native browser regressions against the same compiled bytes. Frozen G-Max manifest is read-only: 208 exact sprite hashes, 32 forms/64 variants, no newly imported live JS. Record exact SHA and file hashes. Upload structured test evidence only, delete ephemeral source and compiled game, no deployment token or publish job. A green result is a local integration QA result, **not** a public 3.0 build or device certification.
+
+## Explicit remaining release blockers
+
+- Integrated workflow result and any actual failure fixes.
+- Distribution and attribution of third-party G-Max assets, including the noncommercial basis of upstream code and sprite rights. The existing private QA and prior maintainer confirmation are not independent permission from the third-party rights holders. Do not automatically enable a publish job or monetize third-party resources.
+- Platform packaging: public Beta uses existing WebRTC survival. New native Raid human multiplayer currently uses the opt-in same-origin local Node WebSocket adapter (`?pkmsvvRaidLanQA=1`); a static Cloudflare Pages site does not itself provide `/lan/ws`. Existing old full-Beta publish workflow does not enable the new Raid/December/engine flags and still uses live G-Max source pin. Do not pretend that workflow will ship all 3.0 features. Explicitly choose a supported public Web Raid transport/hosting plan or honestly scope the local Raid feature to compatible hosts; verify actual routes before release.
+- Real Windows/Android/Steam Deck and physical controller checks (browser keyboard/touch/emulated controller already covered); no physical device claims from CI.
+- Exact platform release-candidate package, stable save identity/upgrade, current live backup, and byte-verified rollback before any authorized Web deployment. Keep production version and public changelog unchanged until release approval.
+
+## Next
+
+Resolve integrated QA failures, then finalize the existing release gates. No new feature work, public deployment, or rights claims.
