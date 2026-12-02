@@ -2,7 +2,8 @@
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 (async()=>{
- const out=path.resolve('dist/december-season-qa');fs.mkdirSync(out,{recursive:true});
+ const regional=process.env.PKMSVV_REGIONAL_FORMS_QA==='1';
+ const out=path.resolve(regional?'dist/roster59-qa':'dist/december-season-qa');fs.mkdirSync(out,{recursive:true});
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0,raidPilot:true});
  let browser;const errors=[];
  try{
@@ -23,21 +24,27 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    });
    await page.goto('http://127.0.0.1:'+server.port+'/game/?pkmsvvRaidLanQA=1',{waitUntil:'domcontentloaded',timeout:40000});
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVRaidLanQA,null,{timeout:40000});
-   await page.evaluate(dex=>{
+   await page.evaluate(({dex,regional})=>{
     const s=G.DB.save;Object.assign(s,{partner:dex,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
     s.owned={...s.owned,25:{at:1},[dex]:{at:1}};
-    if(dex===9){
+    if(!regional&&dex===9){
      s.pupg={...s.pupg,9:{start:1}};s.pstart={...s.pstart,9:'ice-beam'};
      s.ptm={...s.ptm,9:['ice-beam']};s.pnat={...s.pnat,9:['modest',1]};s.pabil={...s.pabil,9:[2,1]};
      if(G.startMoveOf(9)!=='ice-beam')throw Error('Selected starter TM unavailable');
     }
     G.DB.commit(true);G.Flow.goMenu();
-   },dex);
+    if(regional){
+     const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(x=>x.slug===(dex===25?'raichu-alola':'vulpix-alola'));
+     const pick={baseDex:f.baseDex,formId:f.id,shiny:dex===25};
+     G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:raid-qa:'+dex,...pick});
+     G.PKMSVVRegionalSelectionQA.select(pick);
+    }
+   },{dex,regional});
    await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:10000});
   }
   const [host,guest]=pages,pre=await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save))));
-  const id=await host.evaluate(()=>G.PKMSVVRaidLanQA.create(150,'normal',true));
-  assert.equal(await guest.evaluate(id=>G.PKMSVVRaidLanQA.join(id),id),true);
+  const id=await host.evaluate(regional=>G.PKMSVVRaidLanQA.create(150,'normal',true,regional),regional);
+  assert.equal(await guest.evaluate(q=>G.PKMSVVRaidLanQA.join(q.id,q.regional),{id,regional}),true);
   await host.evaluate(()=>G.PKMSVVRaidLanQA.lock());
   await host.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.PKMSVVRaidPartyQA.actors().length===1,null,{timeout:15000});
   const initial=await host.evaluate(()=>{
@@ -45,13 +52,29 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    // Temporary health buffers for this disposable QA scene only.
    hero.maxHp=100000;hero.hp=hero.maxHp;hero.moves=[];hero.slots=[];
    peer.maxHp=100000;peer.hp=peer.maxHp;
-   return {uid:peer.uid,dex:peer.dex,native:peer instanceof G.Player,x:peer.x,y:peer.y,bossId:boss.id,maxHp:boss.maxHp,
-    move:peer.moves[0]?.id,nature:peer.mon.nature,ability:peer.abilId,saMultiplier:peer.mon.sa/G.DEX_BY[9].sa};
+   return {uid:peer.uid,dex:peer.dex,regional:peer.regionalIdentity,hero:hero.regionalIdentity,anim:peer.anim.dex,native:peer instanceof G.Player,x:peer.x,y:peer.y,bossId:boss.id,maxHp:boss.maxHp,
+    move:peer.moves[0]?.id,nature:peer.mon.nature,ability:peer.abilId,
+    saMultiplier:peer.mon.sa/(peer.regionalIdentity?G.PKMSVVRegionalActorsQA.resolve(peer.regionalIdentity).mon.sa:G.DEX_BY[9].sa)};
   });
-  assert.equal(initial.native,true);assert.equal(initial.dex,9);assert.equal(initial.maxHp,5760);
-  assert.equal(initial.move,'ice-beam');assert.equal(initial.nature,'modest');assert.equal(initial.ability,'rain-dish');
-  assert.ok(Math.abs(initial.saMultiplier-1.1)<1e-9);
-  await guest.waitForFunction(()=>G.PKMSVVRaidLanQA.status().seq>0&&G.Game.player?.dex===9&&G.PKMSVVRaidPartyQA.actors().length===1,null,{timeout:15000});
+  assert.equal(initial.native,true);assert.equal(initial.maxHp,5760);assert.equal(initial.move,'ice-beam');
+  if(regional){
+   assert.deepEqual(initial.regional,{baseDex:37,formId:500037,shiny:false});
+   assert.deepEqual(initial.hero,{baseDex:26,formId:500026,shiny:true});
+   assert.equal(initial.dex,initial.regional.formId);assert.equal(initial.anim,initial.regional.formId);
+   assert.equal(initial.saMultiplier,1);
+  }else{
+   assert.equal(initial.dex,9);assert.equal(initial.nature,'modest');assert.equal(initial.ability,'rain-dish');
+   assert.ok(Math.abs(initial.saMultiplier-1.1)<1e-9);
+  }
+  await guest.waitForFunction(dex=>G.PKMSVVRaidLanQA.status().seq>0&&G.Game.player?.dex===dex&&G.PKMSVVRaidPartyQA.actors().length===1,initial.dex,{timeout:15000});
+  if(regional){
+   const view=await guest.evaluate(()=>{
+    const p=G.PKMSVVRaidPartyQA.actors()[0],s=G.PKMSVVRaidLanQA.status();
+    return {form:p.regionalIdentity,anim:p.anim.dex,shiny:p.anim.shiny,frame:s.frame.team.map(({dex,formId,shiny})=>({dex,formId,shiny}))};
+   });
+   assert.deepEqual(view.form,initial.hero);assert.equal(view.anim,initial.hero.formId);assert.equal(view.shiny,true);
+   assert.deepEqual(view.frame,[{dex:26,formId:500026,shiny:true},{dex:37,formId:500037,shiny:false}]);
+  }
   await guest.bringToFront();
   await guest.keyboard.down('d');
   try{

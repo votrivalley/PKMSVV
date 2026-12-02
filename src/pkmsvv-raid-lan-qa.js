@@ -14,13 +14,23 @@
  function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant&&(r.raidPlay===true)===s.play;}
  function gate(dex,variant){return combat.canStart(dex,variant,false,false);}
  async function verify(dex,variant){await G.PKMSVVLegendaryRaidQA.verify(dex);if(!gate(dex,variant))throw Error('Raid asset or postgame gate rejected');}
- function ownMember(play){
+ function ownMember(play,useRegional=false){
+  if(useRegional){
+   const form=play&&G.PKMSVVRegionalSelectionQA?.current();
+   if(!form)throw Error('Select an owned regional form in PokéBox first');
+   return {raidProtocol:1,dex:form.baseDex,formId:form.formId,shiny:form.shiny};
+  }
   const save=G.DB.save,dex=save.partner;
   const raidKit=play?{move:G.startMoveOf(dex),nature:G.Mons.natureOf(dex).id,ability:G.Mons.abilityOf(dex).id}:null;
   return {raidProtocol:1,dex,shiny:!!save.partnerShiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex),...(raidKit?{raidKit}: {})};
  }
  function ownSelection(lan){
-  const member=lan.members.find(m=>m.uid===lan.uid),pick=ownMember(true);
+  const member=lan.members.find(m=>m.uid===lan.uid);
+  if(member?.formId){
+   const form=G.PKMSVVRegionalSelectionQA?.current();
+   return form?.formId===member.formId&&form.baseDex===member.dex&&form.shiny===member.shiny;
+  }
+  const pick=ownMember(true);
   return member?.dex===pick.dex&&member.shiny===pick.shiny&&
    (!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
  }
@@ -176,19 +186,20 @@
    if((room||session)&&!beginRecovery()){error='Raid link closed';stop();}
   }else if(m.t==='room-closed'&&room&&m.id===room.id){error=m.reason||'Raid link closed';stop();}
  });
- async function create(dex,variant,play=false){
+ async function create(dex,variant,play=false,useRegional=false){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;recoverCount=0;await verify(dex,variant);await bus.connect();
-  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,...ownMember(play===true)});
+  room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,...ownMember(play===true,useRegional===true)});
   ready=true;return room.id;
  }
- async function join(id){
+ async function join(id,useRegional=false){
   if(room||session||combat.active)throw Error('Raid busy');
   error=null;recoverCount=0;await bus.connect();
-  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,...ownMember(true)});
+  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,...ownMember(true,useRegional===true)});
   ticket=typeof raidResumeToken==='string'&&/^[0-9a-f]{64}$/.test(raidResumeToken)?raidResumeToken:null;room=joined;
   try{
    if(room.mode!=='raid'||!room.open)throw Error('Not an open Raid room');
+   if(useRegional===true&&!room.raidPlay)throw Error('Regional forms require a playable Raid room');
    await verify(room.raid.dex,room.raid.variant);ready=true;locked();return true;
   }catch(err){await leave();throw err;}
  }

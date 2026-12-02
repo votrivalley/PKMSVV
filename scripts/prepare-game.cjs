@@ -1111,12 +1111,15 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
  // canonical partner and using global upgrades only for the trial. Do not
  // import another species' bindings, bans, personal upgrades or Rank.
  patch('js/game.js','    const perks = G.GlobalPower.combine(G.Upgrades.perks(G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));',
-  '    const regionalTrial=G.PKMSVVRegionalSelectionQA.take(save,coop);\n'+
-  '    const perks = G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
+  '    const regionalRaid=G.PKMSVVLegendaryRaidCombatQA?.regionalLoadout();\n'+
+  '    const regionalTrial=regionalRaid||G.PKMSVVRegionalSelectionQA.take(save,coop);\n'+
+  '    const perks = regionalRaid?{}:G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
  patch('js/game.js','    pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));',
   '    pl = regionalTrial?G.PKMSVVRegionalSelectionQA.create(regionalTrial,perks):new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));');
  patch('js/game.js','    pl.addMove(G.startMoveOf(mon.dex));',
   '    if(regionalTrial)pl.bind={};\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));');
+ patch('js/game.js','    pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
+  '    if(!regionalRaid)pl.setAbility(G.Mons.abilityOf(mon.dex).id);');
  patch('js/game.js','G.Moves.poolFor(mon).filter(id =>',
   'G.Moves.poolFor(pl.mon).filter(id =>');
  patch('js/game.js','G.Sprites.preload([mon.dex], 8000, pl.shiny);','G.Sprites.preload([pl.dex], 8000, pl.shiny);');

@@ -172,7 +172,7 @@
   return true;
  }
  function startLanView(frame,lan=null){
-  if(!frame||frame.terminal||!start(frame.dex,frame.variant,false,false))return false;
+  if(!frame||frame.terminal||!start(frame.dex,frame.variant,false,false,lan,true))return false;
   const s=run;
   try{
    s.mirror=true;s.mirrorSeq=0;
@@ -184,7 +184,6 @@
    for(const key of ['hurt','die','applyBurn','applyPoison','applySlow','applyStun','applySleep'])e[key]=()=>{};
    s.player.moves=[];s.player.slots=[];G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
    if(lan){
-    s.lan=lan;
     if(!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,true))throw Error('Native guest roster failed');
     // Guest renders Host coordinates and HP, never runs local movement or damage.
     s.player.update=function(dt){this.anim.update(dt);};
@@ -377,7 +376,16 @@
    const old=e[key];if(typeof old==='function')e[key]=function(t,...args){return old.call(this,Math.min(cap,t),...args);};
   }
  }
- function start(dex,variant,reward=false,party=false,lan=null){
+ function regionalLoadout(){
+  if(!run?.starting||!run.lan)return null;
+  const member=run.lan.members.find(m=>m.uid===run.lan.uid);
+  if(!member?.formId)return null;
+  const form=G.PKMSVVRegionalSelectionQA?.current();
+  if(!form||form.baseDex!==member.dex||form.formId!==member.formId||form.shiny!==member.shiny)
+   throw Error('Selected Raid form is no longer available');
+  return form;
+ }
+ function start(dex,variant,reward=false,party=false,lan=null,mirror=false){
   if(lan&&(reward!==false||party!==false||!G.PKMSVVRaidSocketQA||!Array.isArray(lan.members)||lan.members.length<2||lan.members.length>4))return false;
   if(!canStart(dex,variant,reward,party))return false;
   let draw=null;
@@ -398,7 +406,7 @@
    if(G.EnemyMgr.get(e.id)!==e)throw Error('Native Raid actor not registered');
    G.Sprites?.preload?.([dex],8000,variant==='shiny');
    if(s.party&&!G.PKMSVVRaidPartyQA.start(s.player,e))throw Error('Native Raid party failed to spawn');
-   if(lan&&!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,false))throw Error('Native Raid peer party failed to spawn');
+   if(lan&&!mirror&&!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,false))throw Error('Native Raid peer party failed to spawn');
    s.damageBook=createDamageBook([s.player,...(G.PKMSVVRaidPartyQA?.actors()||[])]);
    makeHUD(s);paint(s);return true;
   }catch(err){
@@ -456,5 +464,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

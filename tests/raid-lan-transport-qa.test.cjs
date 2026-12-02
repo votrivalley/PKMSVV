@@ -174,23 +174,40 @@ test('raid visuals relay bounded native-only geometry; strips hit power and reje
 async function until(fn,ms=2500){
  const end=Date.now()+ms;while(Date.now()<end){const value=fn();if(value)return value;await new Promise(r=>setTimeout(r,15));}throw Error('Timed out waiting for Raid reconnect event');
 }
-async function recoverRoom(connect){
+async function recoverRoom(connect,selection={dex:9}){
  const host=await connect(),guest=await connect();
  const room=(await host.req('create',{...config,raidPlay:true})).result;
- const joined=await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,raidResume:true,dex:9});
+ const joined=await guest.req('join',{id:room.id,raidProtocol:1,raidPlay:true,raidResume:true,...selection});
  assert.equal(joined.ok,true);const token=joined.result.raidResumeToken;
  assert.match(token,/^[0-9a-f]{64}$/);
  await host.req('open',{open:false});await host.req('hello');
  const locked=host.messages.filter(m=>m.t==='room').at(-1).room;
  assert.equal(JSON.stringify(host.messages).includes(token),false,'resume secret never broadcast');
  const scope={serial:locked.matchSerial,seed:locked.raidMatch.seed};
- const team=locked.members.map(m=>({uid:m.uid,dex:m.dex,shiny:m.shiny,x:0,y:100,hp:100,maxHp:100,dead:false,walking:false,aim:0}));
+ const team=locked.members.map(m=>({uid:m.uid,dex:m.dex,shiny:m.shiny,...(m.formId?{formId:m.formId}: {}),x:0,y:100,hp:100,maxHp:100,dead:false,walking:false,aim:0}));
  const frame={k:kind,room:room.id,host:host.uid,...scope,dex:150,variant:'normal',seq:1,bossId:1,hp:5760,maxHp:5760,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null,team};
  assert.equal((await host.req('raidState',{state:frame})).ok,true);
  const input={k:'pkmsvv-raid-input-v1',room:room.id,...scope,seq:1,ax:1,ay:0};
  assert.equal((await guest.req('raidInput',{input})).ok,true);
  return {host,guest,room,frame,scope,input,token,credential:{id:room.id,uid:guest.uid,token,...scope}};
 }
+test('regional visual identity stays paired with its national dex and Shiny flag after reconnect',async()=>{
+ await fixture(true,async connect=>{
+  const pick={dex:37,formId:500037,shiny:true};
+  const {host,guest,frame,credential}=await recoverRoom(connect,pick);
+  for(const change of [{formId:undefined},{formId:500026},{dex:500037},{shiny:false}]){
+   const team=[frame.team[0],{...frame.team[1],...change}];
+   assert.equal((await host.req('raidState',{state:{...frame,seq:2,team}})).ok,false);
+  }
+  guest.ws.terminate();
+  await until(()=>host.messages.some(m=>m.t==='raid-peer-away'&&m.uid===guest.uid));
+  const replacement=await connect(),res=await replacement.req('raidResume',credential);
+  assert.equal(res.ok,true);
+  assert.deepEqual(res.result.frame,frame);
+  const {dex,formId,shiny}=res.result.room.members.find(m=>m.uid===guest.uid);
+  assert.deepEqual({dex,formId,shiny},pick);
+ });
+});
 test('confirmed playable win issues one private draw per slot and returns it unchanged on reconnect',async()=>{
  await fixture(true,async connect=>{
   const {host,guest,frame,scope,credential}=await recoverRoom(connect);

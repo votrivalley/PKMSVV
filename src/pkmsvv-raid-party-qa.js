@@ -105,25 +105,36 @@
      (slots.length?!slots.includes(ability):ability!==''))throw Error('Invalid native Raid peer kit');
   return {mon:G.Mons.monFor(m.dex,n),move,ability};
  }
+ function actorPick(p){
+  const form=p.regionalIdentity;
+  return form?{dex:form.baseDex,formId:form.formId,shiny:form.shiny}:{dex:p.dex,shiny:!!p.shiny};
+ }
+ function matchesPick(p,m){
+  const pick=actorPick(p);
+  return pick.dex===m.dex&&pick.formId===m.formId&&pick.shiny===m.shiny;
+ }
  function startPeers(human,boss,members,uid,mirror=false){
   stop();if(!human||!boss||G.Coop?.active||!peerRoster(members,uid))return false;
   try{
    const self=members.find(m=>m.uid===uid);
-   if(human.dex!==self.dex||human.shiny!==self.shiny)throw Error('Raid player selection changed');
+   if(!matchesPick(human,self))throw Error('Raid player selection changed');
    human.uid=uid;human.reviveT=0;human.revLabel=G.I18n?.lang==='en'?'Stay nearby to rescue':'Đứng cạnh để cứu';
    for(const m of members.filter(m=>m.uid!==uid)){
-    const {mon,move,ability}=peerKit(m),p=new G.Player(mon,{},m.shiny);
+    const kit=m.formId?null:peerKit(m);
+    const p=kit?new G.Player(kit.mon,{},m.shiny):G.PKMSVVRegionalActorsQA?.createPlayer({baseDex:m.dex,formId:m.formId,shiny:m.shiny});
+    if(!p||!matchesPick(p,m))throw Error('Invalid native Raid peer identity');
+    const mon=p.mon,move=kit?kit.move:G.Moves.startFor(mon);
     p.remote=true;p.lanBot=!mirror;p.pkmsvvRaidPeer=true;p.uid=m.uid;p.tag=String(m.name||mon.name).slice(0,24);
     p.tagColor='#83d7ff';p.lanBotAxis=[0,0];p.reviveT=0;p.revLabel=human.revLabel;
     if(!mirror){
      p.maxMoves=Math.max(1,p.maxMoves);
      if(!move||!p.addMove(move)||!p.moves.some(x=>x.id===move))throw Error('Native peer move unavailable');
-     if(ability)p.setAbility(ability);
+     if(kit?.ability)p.setAbility(kit.ability);
      const point=spawnPoint(p,human,entries.length);if(!point)throw Error('No legal Raid peer spawn');
      p.x=point.x;p.y=point.y;p.invuln=1.5;
     }
     entries.push({player:p,spec:{dex:m.dex,name:mon.name},peer:true,seq:0,inputAt:-Infinity,axis:[0,0]});
-    G.Sprites?.preload?.([m.dex],8000,m.shiny);
+    G.Sprites?.preload?.([p.dex],8000,p.shiny);
    }
    session={human,boss,kind:mirror?'mirror':'peers',members:members.map(m=>({...m}))};return entries.length===members.length-1;
   }catch(err){console.warn('[Raid peers] start failed',err);stop();return false;}
@@ -168,14 +179,14 @@
  }
  function team(){
   if(session?.kind!=='peers')return null;
-  return [session.human,...actors()].map(p=>({uid:p.uid,dex:p.dex,shiny:!!p.shiny,x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0}));
+  return [session.human,...actors()].map(p=>({uid:p.uid,...actorPick(p),x:p.x,y:p.y,hp:Math.max(0,p.hp),maxHp:p.maxHp,dead:!!p.dead,reviveT:p.dead?Math.min(RESCUE_TIME,Math.max(0,p.reviveT||0)):0,walking:!!p.walking,aim:Number.isFinite(p.aim)?p.aim:0,anim:peerAnims.includes(p.anim.cur)?p.anim.cur:'Idle',dir:Number.isInteger(p.anim.dir)&&p.anim.dir>=0&&p.anim.dir<=7?p.anim.dir:0}));
  }
  function applyTeam(rows){
   if(session?.kind!=='mirror'||!Array.isArray(rows)||rows.length!==entries.length+1)return false;
   const all=[session.human,...actors()],updates=[],seen=new Set();
   for(const a of rows){
    const p=all.find(p=>p.uid===a?.uid);
-   if(!p||seen.has(p)||p.dex!==a.dex||!!p.shiny!==a.shiny||
+   if(!p||seen.has(p)||!matchesPick(p,a)||
       ![a.x,a.y,a.hp,a.maxHp,a.aim].every(Number.isFinite)||a.hp<0||a.maxHp<1||a.hp>a.maxHp||
       typeof a.dead!=='boolean'||typeof a.walking!=='boolean'||
       (a.reviveT!==undefined&&(!Number.isFinite(a.reviveT)||a.reviveT<0||a.reviveT>RESCUE_TIME||!a.dead&&a.reviveT!==0)))return false;
