@@ -1,86 +1,79 @@
 /* Pokémon Chuyển Sinh: one continuous bilingual What's New entry.
  * Both languages are editorial text, never machine translated.
  * Historical per-version details remain in repository history.
+ * Entry date is the QA editorial date, not a public release authorization.
  */
 G.CHANGELOG = [
   {
-    "d": "2026-11-03",
+    "d": "2026-12-03",
     "title": [
       "Pokémon Chuyển Sinh",
       "Pokémon Chuyển Sinh"
     ],
     "subtitle": [
-      "Có gì mới — Một hành trình mới bắt đầu!",
-      "What’s New — A new journey begins!"
+      "Có gì mới — Hành trình 3.0",
+      "What’s New — The 3.0 adventure"
     ],
     "new": [
       [
-        "Pokémon Sống Sót chính thức đổi tên thành Pokémon Chuyển Sinh! Từ những trận sinh tồn, người chơi bước vào cốt truyện 10 chương để tìm lại ký ức đã mất.",
-        "Pokémon Survival is now Pokémon Chuyển Sinh! Beyond survival battles, embark on a ten-chapter story to recover lost memories."
+        "Pokémon Sống Sót chính thức đổi tên thành Pokémon Chuyển Sinh! Tỉnh giấc trong hình hài Pikachu, bạn đồng hành cùng Pippi qua cốt truyện 10 chương để tìm lại ký ức.",
+        "Pokémon Survival is now Pokémon Chuyển Sinh! Wake up as Pikachu and join Pippi on a ten-chapter adventure to recover your memories."
       ],
       [
-        "Mỗi chương có tranh minh họa, nhiệm vụ và điều kiện mở khóa riêng; mục Ký Ức giúp xem lại hành trình đã khám phá.",
-        "Each chapter features illustrations, missions and unlock requirements; Memories lets you revisit unlocked chapters."
+        "Mỗi chương có tranh minh họa, nhiệm vụ và điều kiện mở khóa riêng; xem lại hành trình trong mục Ký Ức.",
+        "Each chapter features illustrations, missions and unlock requirements; revisit your adventure in Memories."
       ],
       [
-        "Hành Trình Vương Miện đưa người chơi vượt qua 10 Champion, thu thập Ấn Chứng và tiến đến trận chiến Rayquaza trên bầu trời hắc hóa.",
-        "The Crown Journey challenges you to defeat ten Champions, earn their emblems and face Rayquaza beneath a darkening sky."
+        "Khám phá các vùng từ Gen 1–9, Pokédex 1.025 loài, Huy hiệu Vùng và Boss ở mốc 15, 30 phút.",
+        "Explore Generations 1–9, with a 1,025-species Pokédex, regional badges and boss milestones at 15 and 30 minutes."
       ],
       [
-        "Mở rộng lên 15 Nâng cấp Toàn Đội; thêm sao lưu và khôi phục tiến trình bằng file JSON.",
-        "Expanded to 15 permanent Team Powerups, with JSON backup and restore."
+        "PokéBox có đội hình 6 Pokémon, bản sao, Rank, Shiny và hình thái vùng đã sở hữu. Cửa hàng Kecleon, Túi đồ, Nature, Ability và TM giúp tùy biến Pokémon.",
+        "PokéBox supports six-member teams, duplicates, Rank, Shiny and owned regional forms. The Kecleon Shop, Bag, Natures, Abilities and TMs let you customize your Pokémon."
       ],
       [
-        "Cửa hàng Kecleon và Túi đồ mở rộng tùy biến Pokémon với 25 Nature, Ability, Hidden Ability và TM.",
-        "Kecleon Shop and the Bag expand Pokémon customization with 25 Natures, Abilities, Hidden Abilities and TMs."
+        "Năm loại sức mạnh đặc biệt: Mega Evolution, Dynamax, Gigantamax, Z-Move và Terastal. Bộ Mega được mở rộng với 36 dạng thường và 32 dạng Shiny đã xác minh.",
+        "Five special power systems: Mega Evolution, Dynamax, Gigantamax, Z-Moves and Terastal. The expanded Mega pack includes 36 regular and 32 verified Shiny forms."
       ],
       [
-        "Thêm các chế độ Sống Sót, Sống Còn và Tranh Trứng; cuộc đua giành 10 quả trứng có bảng xếp hạng cuối trận.",
-        "New Survival, Survival Royale and Egg Rush modes; race for ten eggs and see the final rankings."
+        "Thu thập và ấp trứng, nâng Tinh thông, chọn Pokémon hỗ trợ, phát triển tình bạn và kết hợp kỹ năng qua Fusion.",
+        "Collect and hatch eggs, build Mastery, recruit support Pokémon, deepen friendships and combine moves through Fusion."
       ],
       [
-        "Pokémon đồng hành có thể nhặt và ấp từ trứng; Ditto, Mew và đồng hành Shiny sở hữu khả năng hỗ trợ đặc biệt.",
-        "Find and hatch companion Pokémon; Ditto, Mew and Shiny companions bring special support abilities."
+        "Sống Sót, Sống Còn, Tranh Trứng và Giải Cứu Berry tiếp tục thử thách bạn; Arena có đấu Solo, Champion và các trận đấu đối kháng.",
+        "Survival, Survival Royale, Egg Rush and Berry Rescue keep challenging you; Arena includes Solo, Champion and competitive battles."
       ],
       [
-        "Giải Cứu Berry: tối đa bốn người bảo vệ ba cây Berry trong tám phút, cùng các Berry mới có hiệu ứng hỗ trợ chiến đấu.",
-        "Berry Rescue: up to four players protect three Berry trees for eight minutes, with new Berries that grant combat effects."
+        "Hành Trình Vương Miện và Tháp Thiên Không dẫn đến hồi kết cốt truyện. Sau chương 10, mở Thử thách Huyền thoại và hành trình săn Shiny Legendary, với thử thách riêng cho Mewtwo và Rayquaza.",
+        "The Crown Journey and Sky Tower lead to the story finale. Complete Chapter 10 to unlock Legendary Challenges and Shiny Legendary hunting, with separate Mewtwo and Rayquaza encounters."
       ],
       [
-        "Arena mở rộng đấu Solo với AI hoặc người chơi thật, giải Champion và các đấu trường theo từng vùng.",
-        "Arena adds Solo battles against AI or real players, Champion tournaments and region-themed battlefields."
+        "Raid có thể chơi cùng AI. Raid LAN người thật cần Host nội bộ tương thích; Web tĩnh và Android standalone không cung cấp Node Raid Host.",
+        "Raid with AI companions. Human LAN Raids require a compatible local Host; static Web and standalone Android do not provide a Node Raid Host."
       ],
       [
-        "Tiến Hóa Mega có máy quay Mega Stone riêng, khả năng biến hình trong trận và bộ sprite chiến đấu 36 dạng thường, 32 dạng Shiny.",
-        "Mega Evolution features its own Mega Stone gacha, in-battle transformations and 36 regular plus 32 Shiny battle sprites."
+        "Mùa đông có phòng nghiên cứu Noel, lịch quà, nhiệm vụ mùa đông và 7 skin Pokémon, trong đó 3 skin có bản Shiny gốc. Skin chỉ thay ngoại hình khi Khám phá Solo; phần thưởng đã mở khóa được giữ theo save.",
+        "Winter brings a Christmas research lab, a gift calendar, a winter mission and seven Pokémon costumes, three with authentic Shiny versions. Costumes are visual-only in Solo Explore; unlocked rewards are retained with your save."
       ],
       [
-        "Fusion cho phép kết hợp kỹ năng đã học, với 10 cặp gợi ý và thông báo khi có thể ghép.",
-        "Fusion combines learned moves, with ten suggested pairings and notifications when moves can be linked."
-      ],
-      [
-        "Mở rộng thử thách Arceus, các đợt boss, Mystery Orb, Gacha, bảo hiểm lượt quay và Shiny Charm.",
-        "Expanded Arceus challenges, boss waves, Mystery Orbs, Gacha, pity protection and Shiny Charms."
-      ],
-      [
-        "Gameplay được phát triển đồng nhất trên PC, Android và Web, với Host/Join, chơi cùng AI và kết nối mạng nội bộ.",
-        "Unified gameplay across PC, Android and Web, with Host/Join, AI teammates and local-network play."
+        "Các thử thách Arceus, Mystery Orb, Chiêu mộ, bảo hiểm lượt quay và Shiny Charm tiếp tục có mặt trong hành trình.",
+        "Arceus challenges, Mystery Orbs, Recruitment, pity protection and Shiny Charms remain part of the adventure."
       ]
     ],
     "chg": [
       [
-        "Tinh chỉnh sức mạnh AI, nhịp độ trận đấu, kỹ năng, Pokémon hỗ trợ và điều khiển để các chế độ cân bằng, thử thách hơn.",
-        "Retuned AI strength, match pacing, moves, companions and controls for better-balanced, more challenging modes."
+        "Tinh chỉnh AI, kỹ năng, Pokémon hỗ trợ, giao diện và điều khiển; đồng nhất nội dung gameplay trên PC, Android và Web trong phạm vi chế độ mỗi nền tảng hỗ trợ.",
+        "Retuned AI, moves, companions, interfaces and controls; shared gameplay across PC, Android and Web within each platform's supported modes."
+      ],
+      [
+        "Hệ thống bảo vệ dữ liệu hỗ trợ sao lưu và nhập lại tiến trình JSON. Hãy sao lưu trước khi cập nhật; không xóa save cũ.",
+        "Save protection supports JSON backups and restores. Back up before updating; do not delete your existing save."
       ]
     ],
     "fix": [
       [
-        "Sửa lỗi save cũ khiến trận thường bị treo khi có Berry và dùng tiếng Việt; khắc phục cả bảng chọn Berry lẫn thanh hiệu ứng trong trận mà không làm mất tiến trình.",
-        "Fixed a legacy-save freeze when starting Solo with Berries in Vietnamese, including the pre-run picker and in-battle Berry HUD, without deleting progress."
-      ],
-      [
-        "Cải thiện giao diện, hiển thị Mega, Arena, chơi nhiều người và độ ổn định trên các nền tảng.",
-        "Improved UI, Mega visibility, Arena, multiplayer and stability across platforms."
+        "Sửa lỗi save cũ khiến trận thường bị treo khi chọn Berry và dùng tiếng Việt, cùng các lỗi chọn kỹ năng, hiển thị hình thái, kết nối và đồng bộ phần thưởng.",
+        "Fixed the legacy-save freeze involving Berries in Vietnamese, along with move-selection, form-display, connection and reward-sync issues."
       ]
     ],
     "credit": [

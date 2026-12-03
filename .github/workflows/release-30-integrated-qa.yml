@@ -9,6 +9,11 @@ on:
       - 'tests/release-30-android-root-browser.cjs'
       - 'tests/lan-electron-smoke.cjs'
       - 'scripts/prepare-game.cjs'
+      - 'package.json'
+      - 'scripts/patch-v15-menu-qa.cjs'
+      - 'src/pkmsvv-changelog-history.js'
+      - 'tests/release-30-presentation.test.cjs'
+      - 'tests/pkmsvv-release-locale.test.cjs'
       - 'scripts/import-winter-costumes-qa.cjs'
       - 'data/qa/winter-costumes-pinned-685936d8b4.json'
       - 'src/pkmsvv-winter-costume-runtime.cjs'
@@ -93,6 +98,8 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Candidate version, bilingual news and permanent signer policy
+        run: node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs tests/android-signing-identity.test.cjs
       - name: Winter costume pin, ownership and visual isolation units
         run: node --test tests/winter-costume-policy.test.cjs tests/winter-costume-native.test.cjs
       - name: Release-blocking units — frozen imports, save, powers, story, progression and actual LAN sockets
@@ -120,6 +127,11 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Compiled 3.0.0 Settings and bilingual news with real cache fingerprint
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        env:
+          PKMSVV_TEST_PREPARED_30: '1'
+        run: node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
       - name: Verify full existing 36 normal and 32 Shiny Mega packs, metadata and contributor credits
         run: node --test tests/mega-forms.test.cjs tests/mega-shiny.test.cjs
       - name: Global upgrades, terrain and opening moves against prepared native source
@@ -347,6 +359,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          if (!(Test-Path 'dist/lan-windows/PKMSVV-LAN-3.0.0-Windows-x64.exe')) { throw 'Expected exact 3.0.0 QA executable' }
           $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
           $env:PKMSVV_TEST_RAID_AUTO='1'
           npm run test:lan:pc
@@ -394,7 +407,7 @@ jobs:
           (cd android && ./gradlew --no-daemon :app:assembleDebug)
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "^package: name='com.votrivalley.pkmsvv.fulllan'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "^package: name='com.votrivalley.pkmsvv.fulllan' versionCode='3000000' versionName='3.0.0'"
           unzip -p "$apk" assets/public/js/app.min.js | cmp - dist/lan/game/js/app.min.js
           unzip -p "$apk" assets/public/index.html | cmp - mobile/www/index.html
           unzip -p "$apk" assets/public/js/ui/pkmsvv-raid-local-capability.js | cmp - mobile/www/js/ui/pkmsvv-raid-local-capability.js

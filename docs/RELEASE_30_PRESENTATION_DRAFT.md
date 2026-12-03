@@ -23,3 +23,6 @@ Credit: Pokémon Chuyển Sinh là dự án Việt hóa và mở rộng phi thư
 - Keep technical upstream `game/version.json` / cache digests generated from actual bundle bytes. Do not overwrite them with semantic marketing version or re-enable the upstream updater.
 - Keep player-facing language truthful: only seven Normal and three genuine Shiny costumes; skin battle scope Solo Explore, Stantler Faint fallback; local preference and permanent saved receipt. No promises of new public human Raid transport.
 - Confirm actual device/controller and save migration, credits/distribution rights, exact public Web scope and fresh verified rollback before publishing. No date for launch until authorized.
+
+## QA candidate implementation
+The 3.0.0 editorial update is now applied to the isolated QA branch; see src/pkmsvv-changelog-history.js and scripts/patch-v15-menu-qa.cjs. It is not authorization to distribute. New integrated and package evidence is required. The previous frozen reproduction remains a verified fallback.

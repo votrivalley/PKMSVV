@@ -1,8 +1,8 @@
 {
   "name": "pkmsvv-offline",
-  "version": "1.5.93",
+  "version": "3.0.0",
   "private": true,
-  "description": "Pokémon Chuyển Sinh v1.5.93: old-save Berry crash fix, bilingual changelog QA and signed in-place Android update",
+  "description": "Pokémon Chuyển Sinh 3.0: ten-chapter adventure, regional exploration, special powers, Legendary Raids and winter costumes",
   "author": "Votri Valley (Vietnamese translation/gameplay mods); original PokéSurvivor by JPTER78",
   "main": "desktop/main.cjs",
   "scripts": {
