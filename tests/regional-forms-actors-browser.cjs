@@ -54,10 +54,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      ok(e.def.dex===f.id&&e.r===G.Sprites.bodyRadius(f.id,e.scale)&&e.bodyH===G.Sprites.bodyHeight(f.id,e.scale)&&e.flying===G.Sprites.hovers(f.id),'Enemy form geometry '+f.id);
      ok(e.maxHp===10000*(shiny?2:1),'Native shiny HP applied exactly once '+f.id+'/'+shiny);
      ok(p.baseAtk===f.mon.atk&&p.baseSpd===f.mon.spd,'Player form stat '+f.id);
+     const ability=api.defaultAbility(f);
+     ok((p.abilId||'')===ability,'Wrong form-specific native ability '+f.id);
+     // Keep base-defense and ability tests distinct. A second fresh native
+     // actor isolates the exact same mon without AbilityFX; no save mutation.
+     const neutral=new G.Player({...f.mon,types:f.mon.types.slice()}, {}, shiny);
+     neutral.invuln=0;
+     const baseHp=neutral.hp;
+     const hitType='fire',expected=Math.max(1,8*G.Stats.taken(f.mon,'special')*G.Types.mult(hitType,f.mon.types)*G.Weather.mult(hitType)*(1-neutral.reduction));
+     neutral.hurt(8,hitType,false,'special');
+     ok(Math.abs((baseHp-neutral.hp)-expected)<1e-6&&!neutral.dead,'Native base type/defense damage '+f.id+' actual='+(baseHp-neutral.hp)+' expected='+expected);
      p.x=spot.x;p.y=spot.y;p.aim=0;p.critChance=0;p.invuln=0;
-     const hitType='fire',expected=Math.max(1,8*G.Stats.taken(f.mon,'special')*G.Types.mult(hitType,f.mon.types)*G.Weather.mult(hitType)*(1-p.reduction));
      const playerHp=p.hp;p.hurt(8,hitType,false,'special');
-     ok(Math.abs((playerHp-p.hp)-expected)<1e-6&&!p.dead,'Native type/defense damage '+f.id+' actual='+(playerHp-p.hp)+' expected='+expected);
+     ok(Number.isFinite(p.hp)&&p.hp<=playerHp&&!p.dead,'Invalid ability-adjusted damage '+f.id);
+     if(!ability)ok(Math.abs(playerHp-p.hp-expected)<1e-6,'Unexpected ability-less damage '+f.id);
+     if(f.slug==='voltorb-hisui'&&ability==='soundproof')ok(Math.abs((playerHp-p.hp)-expected*.9)<1e-6,'Soundproof damage regression');
      // Controlled QA move, not an approved learnset. Do not demand positive
      // damage from a Normal attack against a potentially immune Ghost form.
      const id=['tackle','vine-whip','shadow-claw'].find(id=>{
@@ -69,7 +80,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const enemyHp=e.hp;G.Combat.tick(0.05,p,G.Game.st.time);
      ok(e.hp<enemyHp&&!e.dead&&p.dmgDealt>0&&m.dealt>0,'Native nonlethal cast '+f.id);
      ok(!G.DEX_BY[f.id]&&!G.getPokemon(f.id),'Regional visual key leaked into national Dex');
-     rows.push({...identity,move:id,received:playerHp-p.hp,inflicted:enemyHp-e.hp});
+     rows.push({...identity,ability,move:id,received:playerHp-p.hp,baseReceived:baseHp-neutral.hp,inflicted:enemyHp-e.hp});
     }
     ok(G.Game.player===live&&G.DEX.length===1025&&JSON.stringify(G.DB.save)===before,'Detached QA changed live actor or save');
     return {forms:forms.length,variants:rows.length,players:rows.length,enemies:rows.length,receivedHits:rows.length,nativeCasts:rows.length,national:1025,constructorWithGenFilter:true,saveUnchanged:true,rows};

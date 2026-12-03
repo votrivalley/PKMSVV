@@ -60,3 +60,6 @@ Owner requested standalone regional entries analogous to evolution links, with t
 
 ## Owner correction — random Legendary Raid through common Co-op
 The live screenshot exposed the QA boss and variant selector. The owner explicitly expects random boss encounters, a chance to encounter Shiny, and the same Create room / Join / Play with AI flow as other Co-op modes. Supersede the earlier direct old-hub gateway plan. See [revised Raid concept](RELEASE_30_RANDOM_RAID_PLAN.md). Preserve Chapter 10, native LAN ready/recovery, rewards and save guards; no boss/variant picker in public UI. Proposed encounter odds, guarantee semantics and expanded boss roster are not yet approved or implemented. Regional independent-profile candidate b8f2544 is blocked by integrated 47186903848 and roster 47186903901 (real ability affects damage expectation; old ownership DOM assertion). Do not deploy a red candidate. This is a docs-only checkpoint.
+
+## Raid stage 1 / regional QA repair
+Owner explicitly removes the duplicate main-menu Legendary Raid entry. Only Co-op should expose Raid. Pure encounter resolver and boundary tests added; no production random start/reward or LAN integration yet. Regional actor/ownership browser tests adjusted for actual native ability and distinct cards. Do not publish interim QA; complete random match integration first.

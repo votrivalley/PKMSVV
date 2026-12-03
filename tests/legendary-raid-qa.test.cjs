@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{PILOT,ACTIONS,sheets,plan}=require('../src/pkmsvv-legendary-raid-qa.js');
+const test=require('node:test'),assert=require('node:assert/strict'),{PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE}=require('../src/pkmsvv-legendary-raid-qa.js');
 const meta={a:Object.fromEntries(ACTIONS.map(a=>[a,{}])),sh:true,sm:[]};
 test('pilot is restricted to actual two candidates; Shiny requires independent complete metadata and files',()=>{
  assert.deepEqual(PILOT,[150,384]);assert.equal(sheets(meta),true);assert.equal(sheets(meta,true),true);
@@ -13,4 +13,21 @@ test('pilot is restricted to actual two candidates; Shiny requires independent c
  assert.equal(plan(150,'hunt',meta,{normal:true,shiny:false}).hunt,false);
  assert.equal(plan(384,'collected',meta,both).collected,true);
  assert.equal(plan(384,'hunt',meta).normal,false);
+});
+
+test('random encounter is species-first, independent of personal hunt/ownership, with verified variant assets',()=>{
+ const pool=[{dex:150,normal:true,shiny:true,hunt:false},{dex:384,normal:true,shiny:true,hunt:true}];
+ const pick=(rolls,rows=pool,rate=ENCOUNTER_SHINY_RATE)=>{let i=0;const p=pickEncounter(rows,()=>rolls[i++],rate);assert.equal(i,p?2:0);return p;};
+ assert.deepEqual(pick([0,0]),{dex:150,variant:'shiny'});
+ assert.deepEqual(pick([.49999,.04999]),{dex:150,variant:'shiny'});
+ assert.deepEqual(pick([.5,.05]),{dex:384,variant:'normal'});
+ assert.deepEqual(pick([.999,.999]),{dex:384,variant:'normal'});
+ assert.deepEqual(pick([.5,0],[pool[0],{...pool[1],shiny:false}]),{dex:384,variant:'normal'});
+ assert.deepEqual(pick([0,0],[{...pool[0],normal:false},pool[1]]),{dex:384,variant:'shiny'});
+ assert.equal(pick([],[]),null);
+ assert.ok(Object.isFrozen(pick([0,0])));
+ assert.throws(()=>pickEncounter([pool[0],pool[0]],()=>0),/catalog/);
+ assert.throws(()=>pickEncounter([{...pool[0],dex:999}],()=>0),/catalog/);
+ for(const v of [-1,1,NaN,Infinity])assert.throws(()=>pickEncounter(pool,()=>v),/roll/);
+ for(const rate of [-1,1.1,NaN])assert.throws(()=>pickEncounter(pool,()=>0,rate),/configuration/);
 });

@@ -11,7 +11,23 @@
   const normal=sheets(meta)&&assets?.normal===true,shiny=sheets(meta,true)&&assets?.shiny===true;
   return {dex,progress,normal,shiny,hunt:normal&&shiny&&(progress==='hunt'||progress==='collected'),collected:progress==='collected'};
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan};
+ // Stage one: pure encounter resolver. Caller must invoke it exactly once
+ // at authoritative match start; not during lobby render or reward retry.
+ // Both variants are verified independently; never roll an unavailable Shiny.
+ const ENCOUNTER_SHINY_RATE=.05;
+ function pickEncounter(catalog,random,rate=ENCOUNTER_SHINY_RATE){
+  if(!Array.isArray(catalog)||typeof random!=='function'||!Number.isFinite(rate)||rate<0||rate>1)throw Error('Invalid Raid encounter configuration');
+  const seen=new Set(),pool=[];
+  for(const c of catalog){
+   if(!c||!PILOT.includes(c.dex)||seen.has(c.dex)||typeof c.normal!=='boolean'||typeof c.shiny!=='boolean')throw Error('Invalid Raid encounter catalog');
+   seen.add(c.dex);if(c.normal)pool.push(c);
+  }
+  if(!pool.length)return null;
+  const roll=()=>{const v=random();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid Raid encounter roll');return v;};
+  const c=pool[Math.floor(roll()*pool.length)],shiny=roll()<rate&&c.shiny;
+  return Object.freeze({dex:c.dex,variant:shiny?'shiny':'normal'});
+ }
+ if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE};
  if(typeof document==='undefined'||typeof G==='undefined'||!G.PKMSVVStory?.legendaryRaidProgress)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
@@ -271,16 +287,14 @@
   return true;
  }
  function mount(){
-  const list=document.querySelector('#scr-menu .menu-right .menu-list');
-  let b=document.getElementById(entryId);
-  if(!list||!unlocked()){b?.remove();return;}
-  if(!b){b=button('',()=>{void open();},'menu-item');b.id=entryId;list.append(b);}
-  b.textContent=tr('⚔ Thử thách Huyền thoại','⚔ Legendary Raid');
+  // Raid belongs to Co-op only, even after Chapter 10. Clean up stale
+  // buttons from older menu mounts without touching the other entries.
+  document.getElementById(entryId)?.remove();
  }
  const old=G.MenuUI?.open;
  if(typeof old==='function')G.MenuUI.open=function(...args){const r=old.apply(this,args);mount();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
- G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,open,close,mount,refreshResult(){if(root)render();},
+ G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,pickEncounter,ENCOUNTER_SHINY_RATE,open,close,mount,refreshResult(){if(root)render();},
   refreshLobby(){
    if(!root||!lobbyView||lobbyBusy)return;
    const room=G.PKMSVVRaidLanQA?.lobby(),section=root.querySelector('.pkmsvv-raid-lobby');

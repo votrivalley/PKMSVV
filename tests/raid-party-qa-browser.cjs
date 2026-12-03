@@ -28,7 +28,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   console.log('RAID_PARTY_MENU_INITIALIZED='+JSON.stringify(initialized));
   const hub=page.locator('#pkmsvv-legendary-raid-hub');
   const open=async(reward=false)=>{
-   await page.locator('#pkmsvv-legendary-raid-entry').click();
+   assert.equal(await page.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await page.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
    await hub.locator('[data-raid-dex="150"]').click();
    await hub.locator('[data-raid-party="team"]:not([disabled])').click();
    const startButton=hub.locator(reward?'[data-raid-rewarded]:not([disabled])':'[data-raid-practice]:not([disabled])');

@@ -45,6 +45,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.equal(await p.evaluate(()=>G.PKMSVVLegendaryRaidQA.open()),false);
     await p.locator('#pkmsvv-coop-close').click();
     await p.evaluate(()=>{const s=G.DB.save;s.pkmsvvChapter10Done=true;s.pkmsvvChapter10Seen=true;G.DB.commit(true);G.Flow.goMenu();});
+    assert.equal(await p.locator('#pkmsvv-legendary-raid-entry').count(),0,'no duplicate main-menu Raid entry after Ch10');
     await menuCoop.click({timeout:15000});
     await tile.waitFor({state:'visible'});
     assert.equal(await tile.isEnabled(),true);

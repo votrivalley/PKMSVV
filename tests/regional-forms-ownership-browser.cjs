@@ -64,33 +64,43 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>{const h=document.querySelector('#pkmbx-profile .pkmbx-hub-hero'),r=document.querySelector('#pkmbx-regional-collection');return h?.nextElementSibling===r&&(!G.PKMSVVSpecialPowerQA||r.nextElementSibling?.matches('[data-box-power]'));}),true,'regional collection follows portrait and precedes power');
   assert.equal(await page.locator('.pkmbx-hub-left #pkmbx-regional-collection').count(),0,'regional collection cannot consume national-grid height');
   assert.equal(await page.locator('#pkmbx-regional-extra').isVisible(),false);
-  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'one species slot even without its national form');
+  const regional=page.locator('#pkmbx-grid [data-regional-base="52"]');
+  assert.equal(await regional.count(),2,'independent owned form cards');
+  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),0,'no phantom national ownership');
   const gen=page.locator('#pkmbx-box-gen');
   if(!await gen.isVisible())await page.locator('#pkmbx-box-filter-toggle').click();
   for(const n of ['7','8']){
    await gen.selectOption(n);
-   assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'owned regional form matches introduction Gen '+n);
+   assert.equal(await regional.count(),1,'owned regional form matches introduction Gen '+n);
    assert.equal(await page.locator('#pkmbx-grid [data-dex="25"]').count(),0);
   }
-  await gen.selectOption('9');
-  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),0,'regional form cannot match wrong generation');
+  await gen.selectOption('9');assert.equal(await regional.count(),0,'no wrong-generation forms');
   await gen.selectOption('0');
-  await page.locator('#pkmbx-grid [data-regional-base="52"]').click();
-  const cards=collection.locator('[data-regional-owned-form]');
-  assert.equal(await cards.count(),2);
-  assert.equal(await cards.filter({hasText:'Alola'}).getAttribute('data-shiny'),'true');
-  assert.equal(await cards.filter({hasText:'Galar'}).getAttribute('data-shiny'),'false');
   const galar=after.owned.find(x=>!x.shiny),alola=after.owned.find(x=>x.shiny);
   const beforeUI=await page.evaluate(()=>JSON.stringify(G.DB.save));
+  await page.locator('#pkmbx-grid [data-regional-form-id="'+alola.formId+'"]').click();
+  const profile=page.locator('#pkmbx-profile');
+  assert.equal(await profile.getAttribute('data-regional-profile'),String(alola.formId));
+  assert.equal(await profile.locator('[data-regional-variant-view="shiny"]').isEnabled(),true);
+  await profile.locator('[data-regional-variant-view="shiny"]').click();
+  assert.equal(await profile.locator('[data-regional-play="shiny"]').count(),1);
   await page.setViewportSize({width:844,height:390});
-  assert.equal(await collection.isVisible(),true);
-  assert.equal(await cards.count(),2);
+  await profile.locator('[data-regional-link="'+galar.formId+'"]').click();
+  assert.equal(await profile.getAttribute('data-regional-profile'),String(galar.formId));
+  assert.equal(await profile.locator('[data-regional-variant-view="shiny"]').isDisabled(),true);
+  assert.equal(await profile.locator('[data-regional-stats]').count(),1);
+  assert.equal(await profile.locator('[data-regional-skills]').count(),1);
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),beforeUI);
-  // Add a base Pokémon through the existing native grant path in this disposable fixture.
+  // Native grant of the original adds a third independent card, no alias.
   await page.evaluate(()=>{G.DB.grant(52,'qa');G.DB.commit(true);G.PKMSVVBoxHubUI.closeBox();G.PKMSVVBoxHubUI.openBox();});
-  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1,'owning the original form must not create a duplicate card');
-  await page.locator('#pkmbx-grid [data-dex="52"]').first().click();
-  await collection.locator('summary').click();assert.equal(await collection.locator('[data-regional-owned-form]').count(),2);
+  assert.equal(await page.locator('#pkmbx-grid [data-dex="52"]').count(),1);
+  assert.equal(await regional.count(),2);
+  await page.locator('#pkmbx-grid [data-dex="52"]').click();
+  assert.equal(await collection.locator('[data-regional-link]').count(),2);
+  await collection.locator('[data-regional-link="'+alola.formId+'"]').click();
+  assert.equal(await profile.getAttribute('data-regional-profile'),String(alola.formId));
+  await profile.locator('[data-regional-national-link="52"]').click();
+  assert.equal(await profile.getAttribute('data-regional-profile'),null);
   await page.locator('#pkmbx-grid [data-dex="25"]').first().click();assert.equal(await collection.isVisible(),false);
   await page.locator('#pkmbx-grid [data-dex="52"]').first().click();assert.equal(await collection.isVisible(),true);
   // Reveal the already-discovered base for this UI fixture only. Never

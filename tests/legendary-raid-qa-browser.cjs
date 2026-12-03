@@ -23,7 +23,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.deepEqual(gate.assets,{'150':{normal:true,shiny:true},'384':{normal:true,shiny:true}});
   assert.equal(gate.after.find(c=>c.dex===150).hunt,true);assert.equal(gate.after.find(c=>c.dex===384).hunt,false);
   const before=await page.evaluate(()=>JSON.stringify(G.DB.save));
-  await page.locator('#pkmsvv-legendary-raid-entry').click();
+  assert.equal(await page.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await page.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
   const root=page.locator('#pkmsvv-legendary-raid-hub');await root.locator('[data-raid-variant="shiny"]:not([disabled])').waitFor();
   await root.locator('[data-raid-variant="shiny"]').click();
   await page.waitForFunction(()=>{const c=document.querySelector('[data-raid-preview="shiny"]');if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v>0);});
@@ -44,7 +45,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   for(const [dex,variant,outcome] of [[150,'normal','win'],[150,'shiny','win'],[150,'shiny','quit'],[384,'normal','win'],[384,'shiny','win'],[384,'shiny','quit']]){
    if(dex===384)await page.evaluate(()=>{G.DB.save.owned[384]={at:1};});
-   await page.locator('#pkmsvv-legendary-raid-entry').click();
+   assert.equal(await page.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await page.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
    const hub=page.locator('#pkmsvv-legendary-raid-hub');
    await hub.locator('[data-raid-dex="'+dex+'"]').click();
    await hub.locator('[data-raid-variant="'+variant+'"]:not([disabled])').click();
@@ -105,7 +107,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   // Shiny on fixture's 15th clear. Use actual actor combat and native grant,
   // not direct calls to settle. No live user profile is involved.
   const openRewarded=async (variant,dex=150)=>{
-   await page.locator('#pkmsvv-legendary-raid-entry').click();
+   assert.equal(await page.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await page.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
    const hub=page.locator('#pkmsvv-legendary-raid-hub');
    await hub.locator('[data-raid-dex="'+dex+'"]').click();
    await hub.locator('[data-raid-variant="'+variant+'"]:not([disabled])').click();

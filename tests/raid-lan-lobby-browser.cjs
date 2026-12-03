@@ -33,7 +33,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const [host,guest,third,fourth]=pages;
   const original=await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save))));
   const ctl=(p,id)=>p.locator('[data-raid-lobby-control="'+id+'"]');
-  await host.locator('#pkmsvv-legendary-raid-entry').press('Enter');
+  assert.equal(await host.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await host.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
   await host.locator('[data-raid-lobby-entry]:enabled').press('Enter');
   await host.locator('[data-raid-lobby-control="create"]:enabled').waitFor();
   await ctl(host,'create').press('Enter');
@@ -50,7 +51,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    Image.prototype.decode=function(...args){const result=decode.apply(this,args);return result.then(v=>gate.then(()=>v));};
    window.__raidReleaseDecode=()=>{Image.prototype.decode=decode;release();delete window.__raidReleaseDecode;};
   });
-  await guest.locator('#pkmsvv-legendary-raid-entry').tap();
+  assert.equal(await guest.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await guest.evaluate(()=>{void G.PKMSVVLegendaryRaidQA.open();});
   await guest.locator('#pkmsvv-legendary-raid-hub[data-raid-verifying="1"]').waitFor();
   assert.equal(await guest.locator('[data-raid-lobby-entry]').isDisabled(),true,'early touch must not target a soon-replaced entry');
   assert.equal(await guest.locator('#pkmsvv-legendary-raid-hub [data-back]').isEnabled(),true,'can close while verifying');
@@ -70,7 +72,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    window.__raidPad.buttons[n]={pressed:false,value:0};G.Pad.poll(.016);
   },n);
   const joinFrom=async p=>{
-   await p.locator('#pkmsvv-legendary-raid-entry').press('Enter');
+   assert.equal(await p.locator('#pkmsvv-legendary-raid-entry').count(),0);
+  await p.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
    await p.locator('[data-raid-lobby-entry]:enabled').press('Enter');
    await ctl(p,'code').fill(code);
    await ctl(p,'join').press('Enter');
