@@ -1,5 +1,21 @@
 # PKMSVV repository rules
 
+## Game development agent skills — repository-local
+
+Read [docs/GAMEDEV_AGENT_SKILLS.md](docs/GAMEDEV_AGENT_SKILLS.md) and select
+the relevant one to three skills from `.agents/skills/` before implementing,
+reviewing or testing a game-development task. Agents without automatic
+discovery should read the selected local SKILL.md and necessary references.
+PKMSVV uses its own JavaScript/Canvas engine; adapt principles to existing
+code and tests instead of migrating engines or copying engine-specific APIs.
+All project rules, current user decisions and existing QA/release gates take
+precedence over generic examples. Review bundled helpers before running in
+isolated QA workspaces. No automatic remote script execution, dependency
+installs, skill updates, signing, main merges or production deployment.
+Source pin, Apache-2.0 LICENSE, NOTICE and file integrity manifest are under
+`docs/third-party/gamedev-agent-skills/`.
+
+
 ## Permanent Android release identity
 
 - The user authorized one permanent FULL LAN Android signing identity on 2026-10-28.

@@ -1,0 +1,309 @@
+{
+  "schema": 1,
+  "upstream": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+  "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+  "imported": "2026-12-03",
+  "license": "Apache-2.0",
+  "skills": [
+    "create-game-assets",
+    "game-ai",
+    "save-systems",
+    "input-systems",
+    "game-feel",
+    "game-ui-ux",
+    "performance-optimization",
+    "roguelike",
+    "rpg",
+    "dialogue-systems",
+    "game-docs"
+  ],
+  "files": [
+    {
+      "source": "LICENSE",
+      "path": "docs/third-party/gamedev-agent-skills/LICENSE",
+      "blobSha": "c7fc0c6d59cb8129a0e30fe13f5a6118f3933c44",
+      "mode": "100644",
+      "bytes": 11395
+    },
+    {
+      "source": "NOTICE",
+      "path": "docs/third-party/gamedev-agent-skills/NOTICE",
+      "blobSha": "d4204881c3f79f39151a53a6aae476b188a8c51f",
+      "mode": "100644",
+      "bytes": 883
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/SKILL.md",
+      "path": ".agents/skills/create-game-assets/SKILL.md",
+      "blobSha": "c6217f52c1fa979a41d406630ad200728c78b97c",
+      "mode": "100644",
+      "bytes": 12844
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/agents/openai.yaml",
+      "path": ".agents/skills/create-game-assets/agents/openai.yaml",
+      "blobSha": "cba4fa772706ab7d0dac58426d47dc22d969926e",
+      "mode": "100644",
+      "bytes": 231
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/assets/art-direction-brief.md",
+      "path": ".agents/skills/create-game-assets/assets/art-direction-brief.md",
+      "blobSha": "faf39aea6196fcc9e97c6ea249da57f1149cd8eb",
+      "mode": "100644",
+      "bytes": 858
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/assets/asset-manifest.json",
+      "path": ".agents/skills/create-game-assets/assets/asset-manifest.json",
+      "blobSha": "548ee4867df3f4a9d49a5134e18b0759d046fd7c",
+      "mode": "100644",
+      "bytes": 969
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/references/art-direction.md",
+      "path": ".agents/skills/create-game-assets/references/art-direction.md",
+      "blobSha": "3cc0543a7f5d58805ff03d133a3881a66e67b21b",
+      "mode": "100644",
+      "bytes": 3876
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/references/provenance.md",
+      "path": ".agents/skills/create-game-assets/references/provenance.md",
+      "blobSha": "a62a0d2a1fe7e14ab57a6487b332ca5f190f8770",
+      "mode": "100644",
+      "bytes": 2605
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/references/raster-pipeline.md",
+      "path": ".agents/skills/create-game-assets/references/raster-pipeline.md",
+      "blobSha": "b3847203522812b119f1094c0421f38fb55e1e72",
+      "mode": "100644",
+      "bytes": 4261
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/references/three-d-pipeline.md",
+      "path": ".agents/skills/create-game-assets/references/three-d-pipeline.md",
+      "blobSha": "2ea07a3a9b5395aa58542c15bd1b623fe4a4c1d1",
+      "mode": "100644",
+      "bytes": 3163
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/scripts/asset_report.py",
+      "path": ".agents/skills/create-game-assets/scripts/asset_report.py",
+      "blobSha": "55277537cc260e9c541d11fb6825472c28794f46",
+      "mode": "100755",
+      "bytes": 5476
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/scripts/build_preview_sheet.py",
+      "path": ".agents/skills/create-game-assets/scripts/build_preview_sheet.py",
+      "blobSha": "de7c5f6826870788558079065dc7bfb0dba872c4",
+      "mode": "100755",
+      "bytes": 3437
+    },
+    {
+      "source": "skills/disciplines/create-game-assets/scripts/requirements.txt",
+      "path": ".agents/skills/create-game-assets/scripts/requirements.txt",
+      "blobSha": "7b8376b4b2b25afe71534d694f72004cb66ca220",
+      "mode": "100644",
+      "bytes": 15
+    },
+    {
+      "source": "skills/disciplines/dialogue-systems/SKILL.md",
+      "path": ".agents/skills/dialogue-systems/SKILL.md",
+      "blobSha": "f7532646b266159ff927afaf41ae38f522416edb",
+      "mode": "100644",
+      "bytes": 10767
+    },
+    {
+      "source": "skills/disciplines/dialogue-systems/references/ink-and-yarn.md",
+      "path": ".agents/skills/dialogue-systems/references/ink-and-yarn.md",
+      "blobSha": "80b2a455aee890d5daf0b85d870f73af0299615b",
+      "mode": "100644",
+      "bytes": 6223
+    },
+    {
+      "source": "skills/disciplines/dialogue-systems/references/runner.md",
+      "path": ".agents/skills/dialogue-systems/references/runner.md",
+      "blobSha": "eafe14283d0f47d6015e9b52accdb073168c8ffb",
+      "mode": "100644",
+      "bytes": 7964
+    },
+    {
+      "source": "skills/disciplines/game-ai/SKILL.md",
+      "path": ".agents/skills/game-ai/SKILL.md",
+      "blobSha": "44832c77908c2707538dbf819ea736380c8cde43",
+      "mode": "100644",
+      "bytes": 7928
+    },
+    {
+      "source": "skills/disciplines/game-ai/references/fsm-perception-steering.md",
+      "path": ".agents/skills/game-ai/references/fsm-perception-steering.md",
+      "blobSha": "3f6edc938e3b55f923ae525cd842f588ae4a6f1e",
+      "mode": "100644",
+      "bytes": 6618
+    },
+    {
+      "source": "skills/disciplines/game-ai/references/pathfinding.md",
+      "path": ".agents/skills/game-ai/references/pathfinding.md",
+      "blobSha": "76a02e86d61cda26787388b77e76be7c4c40ab23",
+      "mode": "100644",
+      "bytes": 7667
+    },
+    {
+      "source": "skills/disciplines/game-feel/SKILL.md",
+      "path": ".agents/skills/game-feel/SKILL.md",
+      "blobSha": "2dd1df236afdf076b75efea8ee27bd286915f655",
+      "mode": "100644",
+      "bytes": 9574
+    },
+    {
+      "source": "skills/disciplines/game-feel/references/feedback-recipes.md",
+      "path": ".agents/skills/game-feel/references/feedback-recipes.md",
+      "blobSha": "2167a37ed7c5e2c3ac34a0313ed494ef170a066d",
+      "mode": "100644",
+      "bytes": 5529
+    },
+    {
+      "source": "skills/disciplines/game-ui-ux/SKILL.md",
+      "path": ".agents/skills/game-ui-ux/SKILL.md",
+      "blobSha": "c1b5103e58870bc67300c0e51ba54aae59f82e1b",
+      "mode": "100644",
+      "bytes": 10287
+    },
+    {
+      "source": "skills/disciplines/game-ui-ux/references/layout-and-flow.md",
+      "path": ".agents/skills/game-ui-ux/references/layout-and-flow.md",
+      "blobSha": "024a83b6bbd4a938acfb316bece35f633f597cd6",
+      "mode": "100644",
+      "bytes": 7677
+    },
+    {
+      "source": "skills/disciplines/input-systems/SKILL.md",
+      "path": ".agents/skills/input-systems/SKILL.md",
+      "blobSha": "06f41674a3469e24a39d83c4aa689671f42c3b65",
+      "mode": "100644",
+      "bytes": 13781
+    },
+    {
+      "source": "skills/disciplines/input-systems/references/buffering-and-accessibility.md",
+      "path": ".agents/skills/input-systems/references/buffering-and-accessibility.md",
+      "blobSha": "6ba8875651873572c2bb35b65745e06094c29d25",
+      "mode": "100644",
+      "bytes": 4065
+    },
+    {
+      "source": "skills/disciplines/performance-optimization/SKILL.md",
+      "path": ".agents/skills/performance-optimization/SKILL.md",
+      "blobSha": "b2520760eed18339765aeccf52fb13eb2922541a",
+      "mode": "100644",
+      "bytes": 12756
+    },
+    {
+      "source": "skills/disciplines/performance-optimization/references/profiling-and-budgets.md",
+      "path": ".agents/skills/performance-optimization/references/profiling-and-budgets.md",
+      "blobSha": "993070ba8175bf8295e11503b07135f568cc558e",
+      "mode": "100644",
+      "bytes": 8020
+    },
+    {
+      "source": "skills/disciplines/save-systems/SKILL.md",
+      "path": ".agents/skills/save-systems/SKILL.md",
+      "blobSha": "f01f75fe536802f5093aa707b3115042b8d0a654",
+      "mode": "100644",
+      "bytes": 11764
+    },
+    {
+      "source": "skills/disciplines/save-systems/references/versioning-and-migration.md",
+      "path": ".agents/skills/save-systems/references/versioning-and-migration.md",
+      "blobSha": "84ff706bbf6cd60e500502a6b65b75db743a6570",
+      "mode": "100644",
+      "bytes": 6822
+    },
+    {
+      "source": "skills/genres/roguelike/SKILL.md",
+      "path": ".agents/skills/roguelike/SKILL.md",
+      "blobSha": "df87b11ed1726524a41d65946a6c3811af082660",
+      "mode": "100644",
+      "bytes": 7295
+    },
+    {
+      "source": "skills/genres/roguelike/references/run-seeds-fov.md",
+      "path": ".agents/skills/roguelike/references/run-seeds-fov.md",
+      "blobSha": "ba290c3bc54eaa57d2d34338ac10f913ff2ec0ee",
+      "mode": "100644",
+      "bytes": 6867
+    },
+    {
+      "source": "skills/genres/rpg/SKILL.md",
+      "path": ".agents/skills/rpg/SKILL.md",
+      "blobSha": "5bc9913945421621b2c9348500ab41cd9989e597",
+      "mode": "100644",
+      "bytes": 7483
+    },
+    {
+      "source": "skills/genres/rpg/references/stats-combat-quests.md",
+      "path": ".agents/skills/rpg/references/stats-combat-quests.md",
+      "blobSha": "94e6e9d45d62a17dc738adacc04320cd258b0efc",
+      "mode": "100644",
+      "bytes": 5382
+    },
+    {
+      "source": "skills/workflows/game-docs/SKILL.md",
+      "path": ".agents/skills/game-docs/SKILL.md",
+      "blobSha": "849f6e2fa5bbe10409b5a97fc06b71caa4f1ab9c",
+      "mode": "100644",
+      "bytes": 9386
+    },
+    {
+      "source": "skills/workflows/game-docs/agents/openai.yaml",
+      "path": ".agents/skills/game-docs/agents/openai.yaml",
+      "blobSha": "a641d55e3b513d47fa28c61bfde0c12d5300277f",
+      "mode": "100644",
+      "bytes": 228
+    },
+    {
+      "source": "skills/workflows/game-docs/references/architecture-template.md",
+      "path": ".agents/skills/game-docs/references/architecture-template.md",
+      "blobSha": "6f9fc8efb9bdb1dc1a2196f8fc72f429cb7f7e77",
+      "mode": "100644",
+      "bytes": 2601
+    },
+    {
+      "source": "skills/workflows/game-docs/references/doc-rules.md",
+      "path": ".agents/skills/game-docs/references/doc-rules.md",
+      "blobSha": "ceccd244b1417bb7724e05e5ad70c9a4b3bc6586",
+      "mode": "100644",
+      "bytes": 4566
+    },
+    {
+      "source": "skills/workflows/game-docs/references/feature-templates.md",
+      "path": ".agents/skills/game-docs/references/feature-templates.md",
+      "blobSha": "8006e9d28efb4fdfc8d1a96dae2a7eb2bb9ae6c0",
+      "mode": "100644",
+      "bytes": 4253
+    },
+    {
+      "source": "skills/workflows/game-docs/references/gdd-template.md",
+      "path": ".agents/skills/game-docs/references/gdd-template.md",
+      "blobSha": "c34bf67e38cce562baef493cac693226ece8f80f",
+      "mode": "100644",
+      "bytes": 3712
+    },
+    {
+      "source": "skills/workflows/game-docs/references/workflow-modes.md",
+      "path": ".agents/skills/game-docs/references/workflow-modes.md",
+      "blobSha": "0840a6bc6ca68eaf9e98ce5dc34cf0dfab180a42",
+      "mode": "100644",
+      "bytes": 8607
+    },
+    {
+      "source": "skills/workflows/game-docs/scripts/check_docs.py",
+      "path": ".agents/skills/game-docs/scripts/check_docs.py",
+      "blobSha": "a39b70b4e409ffc593b9dcafe548b8a18103714c",
+      "mode": "100644",
+      "bytes": 29851
+    }
+  ]
+}
