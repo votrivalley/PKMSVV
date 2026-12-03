@@ -39,7 +39,7 @@ fs.copyFileSync(path.join(root,'src','pkmsvv-story.js'),path.join(game,'js','ui'
 patch('dev.html','<script defer src="js/ui/test.js"></script>',
  '<script defer src="js/ui/test.js"></script>\n<script defer src="js/ui/pkmsvv-story.js"></script>');
 const page=[
- '<section id="scr-pkmsvv-story" class="scr dim hidden notranslate" translate="no" aria-label="Pokémon Chuyển Sinh">',
+ '<section id="scr-pkmsvv-story" class="scr dim hidden notranslate" translate="no" aria-label="Pokémon Sống Sót Chapter 1">',
  ' <div class="pkmsvv-story-screen">',
  '  <div id="pkmsvv-story-frame" class="pkmsvv-story-frame">',
  '   <img id="pkmsvv-story-image" src="assets/story/eyes.webp" alt="Cinematic pixel-art awakening" decoding="async">',
