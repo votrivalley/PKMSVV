@@ -563,7 +563,13 @@ test('Legacy Box Select immediately invokes same home redraw without an intermed
  assert.match(ui,/function legacySelect\(it\)\{[\s\S]*?legacyCommit\(s=>[\s\S]*?PKMSVVMenuCleanQA\?\.restorePartner\?\.\(\)/);
  assert.match(src,/function restorePartner\(\)/);
  assert.match(src,/portrait\.dataset\.pkmsvvPortraitKey!==portraitKey/);
- assert.match(src,/G\.UI\.sprite\(portrait,Number\(s\.partner\)/);
+ // A regional choice now supplies the displayed identity independently of the
+ // national fallback. Keep both paths under the same redraw/portrait-key guard.
+ assert.match(src,/const identity=G\.PKMSVVRegionalSelectionQA\?\.current\?\.\(\)/);
+ assert.match(src,/const form=identity&&G\.PKMSVV_REGIONAL_FORMS_QA\?\.forms\?\.find\(f=>f\.id===identity\.formId\)/);
+ assert.match(src,/const displayDex=form\?\.id\|\|Number\(s\.partner\),displayShiny=form\?identity\.shiny:!!s\.partnerShiny/);
+ assert.match(src,/const portraitKey=String\(displayDex\)\+':'\+String\(displayShiny\)/);
+ assert.match(src,/G\.UI\.sprite\(portrait,displayDex,\{hero:true,lively:true,spin:false,scale:3,shiny:displayShiny\}\)/);
 });
 
 
