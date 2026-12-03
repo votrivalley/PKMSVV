@@ -16,3 +16,6 @@
 #pkmsvv-winter-calendar-entry{margin:3px auto 6px;flex:0 0 auto}
 @media(max-width:520px){#pkmsvv-winter-calendar .pkmsvv-winter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:landscape) and (max-height:430px){#pkmsvv-winter-calendar .pkmsvv-winter-panel{padding:9px}#pkmsvv-winter-calendar h2{font-size:16px}#pkmsvv-winter-calendar .pkmsvv-winter-gift{min-height:53px;padding:4px 2px;gap:1px}#pkmsvv-winter-calendar .pkmsvv-winter-gift strong{font-size:15px}#pkmsvv-winter-calendar p{font-size:11px;margin:4px 0}}
+#pkmsvv-winter-calendar .pkmsvv-winter-summary{margin:6px 0 8px;padding-inline-start:20px;font:600 13px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+#pkmsvv-winter-calendar .pkmsvv-winter-summary li{margin:3px 0}
+@media(orientation:landscape) and (max-height:430px){#pkmsvv-winter-calendar .pkmsvv-winter-summary{font-size:11px;line-height:1.35}}

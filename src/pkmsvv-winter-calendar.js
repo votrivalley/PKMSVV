@@ -61,8 +61,20 @@
   back.type='button';back.className='btn small ghost';back.dataset.back='';back.textContent=tr('Đóng','Close');back.onclick=close;
   header.append(h,back);panel.append(header);
   const intro=document.createElement('p');
-  intro.textContent=tr('Lịch quà Giáng sinh: mở 24 ô quà từ 01–24/12. Nhận bù đến hết 06/01 (UTC). Mỗi ngày chỉ nhận một lần.','Christmas Calendar: open 24 gifts Dec 1–24. Catch up through Jan 6 (UTC). One claim per day.');
+  intro.textContent=tr('Lịch quà Giáng sinh: 24 ô quà (01–24/12). Nhận bù đến hết 06/01 (UTC), mỗi ô một lần.','Christmas Calendar: 24 gifts (Dec 1–24). Catch up through Jan 6 (UTC); claim each once.');
   panel.append(intro);
+  const summary=document.createElement('ul');summary.className='pkmsvv-winter-summary';summary.dataset.winterSummary='';
+  const rows=[
+   tr('01/12–06/01 (UTC): cảnh tuyết, phòng nghiên cứu Noel và lời thoại Pippi theo mùa.','Dec 1–Jan 6 (UTC): snowy maps, Christmas lab decor and seasonal Pippi dialogue.'),
+   tr('24 ô quà: tổng 3.550 PokéCoins + 8 vé chiêu mộ.','24 gifts: 3,550 PokéCoins + 8 recruitment tickets in total.')
+  ];
+  if(G.PKMSVVWinterCostumeQA&&G.PKMSVV_WINTER_COSTUME_ART){
+   rows.push(tr('7 skin Pokémon (3 có Shiny), chỉ đổi ngoại hình khi Khám phá Solo.','7 Pokémon costumes (3 with Shiny versions), visual-only in Solo Explore.'));
+   rows.push(tr('Skin ngày 4: Piplup; 8: Glaceon; 12: Stantler; 16: Primarina; 20: Lopunny; 24: Tropius.','Costumes: day 4 Piplup; 8 Glaceon; 12 Stantler; 16 Primarina; 20 Lopunny; 24 Tropius.'));
+   rows.push(tr('Skin Snorlax: hoàn thành nhiệm vụ mùa đông. Xem và mặc skin trong PokéBox.','Snorlax costume: complete the winter mission. Preview and equip in PokéBox.'));
+  }
+  for(const text of rows){const item=document.createElement('li');item.textContent=text;summary.append(item);}
+  panel.append(summary);
   const note=document.createElement('p');note.className='pkmsvv-winter-note';note.setAttribute('aria-live','polite');
   note.textContent=message||(!claims?tr('Dữ liệu lịch quà không hợp lệ. Hãy giữ bản sao save.','Invalid calendar data. Keep a save backup.'):!limit?tr('Sự kiện đã kết thúc hoặc chưa bắt đầu.','Event is not active.'):!eligible()?tr('Chỉ nhận quà trên hồ sơ offline chính, ngoài trận.','Claim on the main offline profile, outside a run.'):tr('Đã nhận '+Object.keys(claims).length+'/24 ngày.','Claimed '+Object.keys(claims).length+'/24 days.'));
   panel.append(note);
@@ -72,12 +84,12 @@
   mission.style.cssText='border:1px solid #d9b86a;border-radius:8px;padding:8px;color:#ffe7ad';
   let state='locked';
   try{state=G.PKMSVVBigUpdateQA?.winterStatus?.()||'locked';}catch(_){state='invalid';}
-  mission.textContent=tr('❄ Thử thách mùa đông: Hạ Boss vùng phút 15 trong Khám phá Solo, rồi kết thúc trận. Thưởng 1 trứng Baby (một lần).','❄ Winter challenge: Defeat the 15-minute regional boss in Solo Explore, then finish the run. Reward: 1 Baby egg (once).')+' · '+
+  mission.textContent=tr('❄ Nhiệm vụ: hạ Boss vùng phút 15 trong Khám phá Solo, kết thúc trận → 1 trứng Baby (một lần).','❄ Mission: defeat the 15-minute regional boss in Solo Explore and finish the run → 1 Baby egg (once).')+' · '+
    (state==='claimed'?tr('Đã nhận','Claimed'):state==='pending'?tr('Hoàn thành · Nhận tại máy ấp','Complete · Claim at incubator'):state==='invalid'?tr('Cần kiểm tra save','Check save'):tr('Chưa hoàn thành','Incomplete'));
   panel.append(mission);
   const boss=document.createElement('p');boss.dataset.winterEncounter='snow-king';
   boss.style.cssText='border:1px solid #84c9ef;border-radius:8px;padding:8px;color:#d9f3ff;line-height:1.5';
-  boss.textContent=tr('Vua Tuyết Abomasnow: Hạ Boss vùng phút 15, đợi từ phút 20 trong Khám phá Solo. Ba giai đoạn, khiên Snorunt và Bão Tuyết. Hạ trước 29:30 để nhặt 2 vé chiêu mộ thưởng thêm. Boss vùng phút 30 vẫn xuất hiện bình thường.','Snow King Abomasnow: Defeat the 15-minute regional boss, then look for the encounter from minute 20 in Solo Explore. Three phases, Snorunt shield and Blizzard. Win before 29:30 to collect 2 bonus tickets. The regular 30-minute boss remains unchanged.');
+  boss.textContent=tr('Vua Tuyết Abomasnow: hạ Boss phút 15, gặp từ phút 20 trong Khám phá Solo. 3 giai đoạn, khiên Snorunt và Bão Tuyết. Hạ trước 29:30, nhặt 2 vé; Boss phút 30 vẫn giữ nguyên.','Snow King Abomasnow: defeat the 15-minute boss; encounter from minute 20 in Solo Explore. 3 phases, Snorunt shield and Blizzard. Win before 29:30, collect 2 tickets; regular 30-minute boss unchanged.');
   if(G.PKMSVVWinterBoss)panel.append(boss);
   const grid=document.createElement('div');grid.className='pkmsvv-winter-grid';panel.append(grid);
   for(let day=1;day<=24;day++){

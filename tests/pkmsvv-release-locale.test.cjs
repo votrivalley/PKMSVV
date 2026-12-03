@@ -21,10 +21,11 @@ test('What’s New is a single bilingual delta from 2.0 to 3.0',()=>{
  assert.match(items[0].new[0][0],/59 Pokémon.*1\.025 loài/);
  assert.ok(items[0].chg.some(pair=>pair[0].includes('10 chương')));
  const allVi=JSON.stringify(items.map(v=>[v.new,v.chg,v.fix].flat().map(x=>x?.[0])));
- for(const name of ['Kecleon','Mega','Champion','Fusion','Berry','Tranh Trứng','Tinh thông','Hóa thạch'.toLowerCase(),'Sự kiện Giáng sinh','Thử thách Huyền thoại']){
+ for(const name of ['Kecleon','Mega','Champion','Fusion','Berry','Tranh Trứng','Tinh thông','Hóa thạch'.toLowerCase(),'Legendary Raid','57 hình thái','Pippi','73 kỹ năng']){
   assert.ok(allVi.includes(name),name+' missing from 2.0-to-3.0 delta');
  }
  assert.doesNotMatch(JSON.stringify(items),/\bv1\.\d+(?:\.\d+)?\b/,'no per-patch version headings');
+ assert.doesNotMatch(JSON.stringify(items),/giáng sinh|noel|mùa đông|christmas|winter|abomasnow/i,'seasonal content belongs only to the event dialog');
 });
 
 test('Every player-visible release note is a pair with correctly separated VI and English',()=>{
@@ -115,13 +116,11 @@ test('The rendered What’s New dialog never translates an English entry through
   if(lang==='vi'){
    assert.match(html,/59 Pokémon.*1\.025 loài/);
    assert.match(html,/Cửa hàng Kecleon/);
-   assert.match(html,/Sự kiện Giáng sinh/);
-   assert.doesNotMatch(html,/Christmas Event|3\.0 vs 2\.0/);
+   assert.doesNotMatch(html,/Giáng sinh|Noel|mùa đông|Christmas|Winter|Abomasnow|3\.0 vs 2\.0/i);
   }else{
    assert.match(html,/59 additional Pokémon.*1,025 species/);
    assert.match(html,/Kecleon Shop/);
-   assert.match(html,/Christmas Event/);
-   assert.doesNotMatch(html,/Sự kiện Giáng sinh/);
+   assert.doesNotMatch(html,/Giáng sinh|Noel|mùa đông|Christmas|Winter|Abomasnow/i);
    assert.doesNotMatch(html,vietnamese);
   }
  }

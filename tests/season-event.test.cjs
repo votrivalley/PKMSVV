@@ -111,5 +111,8 @@ test('December menu uses explicit Christmas Event title without altering season 
  assert.match(s,/Sự kiện Giáng sinh · Ánh Đèn Mùa Đông/);assert.match(s,/Christmas Event · Winter Lights/);
  assert.match(s,/mist-memory-2026/);assert.match(s,/winter-lights-2026/);
  assert.match(c,/🎄 Sự kiện Giáng sinh/);assert.match(c,/🎄 Christmas Event/);
- assert.match(c,/Lịch quà Giáng sinh: mở 24 ô quà/);
+ assert.match(c,/Lịch quà Giáng sinh: 24 ô quà/);
+ assert.match(c,/3\.550 PokéCoins \+ 8 vé chiêu mộ/);
+ assert.match(c,/if\(G\.PKMSVVWinterCostumeQA&&G\.PKMSVV_WINTER_COSTUME_ART\)/);
+ for(const name of ['Piplup','Glaceon','Stantler','Primarina','Lopunny','Tropius','Snorlax','Abomasnow'])assert.ok(c.includes(name));
 });
