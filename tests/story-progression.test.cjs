@@ -179,7 +179,16 @@ test('Chapter 5 uses its own two uploaded cinematic scenes, not Chapter 2 or Cha
  const scene=story.split('  chapter5:[')[1]?.split('  // Chapter 6')[0];
  assert.ok(scene,'Chapter 5 scene exists');
  assert.equal(scene.split('{art:16,').length-1,3,'Companion Gate tells the first three beats');
- assert.equal(scene.split('{art:17,').length-1,6,'three-mode trials tell the following six beats');
+ const context={G:{}};
+ vm.runInNewContext(story.replace(' let lines=[],idx=0',' G.__storyScript=chapters;\n let lines=[],idx=0'),context);
+ const beats=context.G.__storyScript.chapter5;
+ for(const starter of [25,1]){
+  const actual=beats.filter(l=>!(l.pikachuOnly&&starter!==25)&&!(l.legacyOnly&&starter===25));
+  assert.ok(actual.slice(3).every(l=>l.art===17),'trials and reunion use only the approved second Chapter 5 scene');
+  const cousin=actual.findIndex(l=>l.cousin===true),call=actual.findIndex(l=>/Gọi Em Họ/.test(l.text[0]));
+  assert.ok(cousin>=3&&call>cousin,'actual reunion precedes the training explanation');
+  for(const instruction of ['Sống Sót đồng đội, Sống Còn và Tranh Trứng','Mew/Jirachi 20','Tranh Trứng là thử thách tự chọn'])assert.ok(actual.some(l=>l.text[0].includes(instruction)),instruction);
+ }
  assert.ok(!scene.includes('{art:10,'),'old memory artwork cannot appear in Chapter 5');
  assert.match(story,/16:'chapter5-gate', 17:'chapter5-trials'/);
  for(const name of ['chapter5-gate','chapter5-trials']){
@@ -254,4 +263,17 @@ test('Raid and Shiny Hunter share the actual Chapter 10 completion gate and per-
  assert.equal(api.legendaryRaidProgress(249),'normal','one Legendary does not unlock another species hunt');
  const old={pkmsvvChapter10Done:true,owned:{249:{at:3}},shiny:{}};
  assert.equal(api.endgameUnlocked(old),true);assert.equal(api.legendaryRaidProgress(249,old),'hunt');
+});
+
+
+test('Story unlock hints use the actual eight learned skills and six used Orb rules',()=>{
+ const h=setup({stats:{pkmsvvOrbTypeMask:5}}),hints=h.api.chapterUnlockHints();
+ assert.match(hints.chapter1,/trận đầu tiên/);
+ assert.match(hints.chapter2,/Học đủ 8 kỹ năng trong một trận/);
+ assert.match(hints.chapter3,/Sử dụng đủ 6 loại Mystery Orb: 2\/6/);
+ const source=read('src/pkmsvv-story.js'),orbs=read('src/v14/orbs.js');
+ assert.match(source,/nhặt Orb ngay từ đầu trận/);
+ assert.match(orbs,/function notifyUnlock\(p\)/);
+ assert.match(orbs,/!hasEightSkills\(p\)/);
+ assert.match(orbs,/function useNext\(pl\)/);
 });
