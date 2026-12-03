@@ -295,6 +295,21 @@
    normalizeLauncherGrid(button,art,type);
   }
  }
+ function syncEvent(menu){
+  const event=menu?.querySelector('.pkmsvv-v15-event');
+  if(!event)return;
+  if(G.PKMSVVWinterCalendar?.mount?.())return;
+  const season=G.PKMSVVSeason?.currentSeason?.()?.id;
+  const label=event.querySelector(':scope > span'),heading=event.querySelector(':scope > strong'),button=event.querySelector(':scope > button');
+  const title=L('Sự kiện','Event');
+  const expected=season==='mist-memory-2026'?L('Sương Ký Ức · 01–30/11 · 3 cảnh quan ngẫu nhiên','Memory Mist · Nov 1–30 · 3 landscape variants'):
+    season==='winter-lights-2026'?L('Giáng sinh · 01/12–06/01','Christmas · Dec 1–Jan 6'):
+    L('Chưa có sự kiện mới','No current events');
+  for(const [el,value] of [[heading,title],[label,expected]])if(el){
+   el.setAttribute('translate','no');if(el.textContent!==value)el.textContent=value;
+  }
+  if(button){button.hidden=!!season;button.disabled=true;}
+ }
  function syncHome(){
   const menu=$('#scr-menu');if(!menu)return;
   if(menu.querySelector('#pkmsvv-menu-wiki')){
@@ -321,13 +336,7 @@
    banner.setAttribute('translate','no');banner.lang=isEn()?'en':'vi';
    const backupLabel=L('💾 Nhớ sao lưu thường xuyên để tránh mất dữ liệu!','💾 Back up regularly to avoid losing your save!');if(banner.textContent!==backupLabel)banner.textContent=backupLabel;
    left.querySelector('.pkmsvv-offline-save-note')?.remove();
-   const event=menu.querySelector('.pkmsvv-v15-event');
-   if(event){
-    const label=event.querySelector('span'),button=event.querySelector('button');
-    const live=!!G.PKMSVVSeason?.nowActive?.();
-    if(label){const expected=live?L('Sương Ký Ức · 01–30/11 · 3 cảnh quan ngẫu nhiên','Memory Mist · Nov 1–30 · 3 landscape variants'):L('Chưa có sự kiện mới','No current events');label.setAttribute('translate','no');if(label.textContent!==expected)label.textContent=expected;}
-    if(button)button.hidden=live;
-   }
+   syncEvent(menu);
   }
   restorePartner();
  }
@@ -354,11 +363,10 @@
    if(observerBusy)return;
    observerBusy=true;
    try{
-    const event=$('#scr-menu .pkmsvv-v15-event span'),live=!!G.PKMSVVSeason?.nowActive?.();
-    const expected=live?L('Sương Ký Ức · 01–30/11 · 3 cảnh quan ngẫu nhiên','Memory Mist · Nov 1–30 · 3 landscape variants'):L('Chưa có sự kiện mới','No current events');
+    syncEvent($('#scr-menu'));
     const banner=$('#scr-menu .pkmsvv-save-banner');
     const expectedBanner=L('💾 Nhớ sao lưu thường xuyên để tránh mất dữ liệu!','💾 Back up regularly to avoid losing your save!');
-    if((event&&event.textContent!==expected)||(banner&&banner.textContent!==expectedBanner))syncHome();
+    if(banner&&banner.textContent!==expectedBanner)syncHome();
     mountPC();
    }finally{observerBusy=false;}
   });

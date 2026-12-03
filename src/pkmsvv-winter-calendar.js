@@ -115,12 +115,46 @@
   render();return true;
  }
  function mount(){
-  const banner=document.querySelector('#scr-menu .pkmsvv-season-banner');
-  let entry=document.getElementById(entryId);
-  if(!unlocked()||!banner){entry?.remove();return;}
-  if(!entry){entry=document.createElement('button');entry.id=entryId;entry.type='button';entry.className='btn small gold';entry.onclick=open;banner.insertAdjacentElement('afterend',entry);}
+  // Reuse the existing v1.5 Event card, not a second calendar button.
+  const tile=document.querySelector('#scr-menu .pkmsvv-v15-event');
+  const existing=document.getElementById(entryId);
+  if(existing&&existing.parentElement!==tile)existing.remove();
+  if(!tile)return false;
+  const entry=tile.querySelector(':scope > button');
+  if(!entry)return false;
+  const active=unlocked()>0&&G.PKMSVVSeason?.currentSeason?.()?.id==='winter-lights-2026';
+  const mounted=entry.id===entryId;
+  if(!active){
+   if(mounted){
+    const heading=entry.querySelector('strong'),label=entry.querySelector('span');
+    if(heading)tile.insertBefore(heading,entry);
+    if(label)tile.insertBefore(label,entry);
+    entry.removeAttribute('id');entry.removeAttribute('aria-haspopup');
+    entry.className='btn small';entry.onclick=null;entry.disabled=true;
+    entry.textContent=tr('Sắp diễn ra','Coming soon');
+    delete tile.dataset.winterEvent;
+    G.PKMSVVModalNavQA?.invalidate?.();
+   }
+   return false;
+  }
+  if(!mounted){
+   const heading=tile.querySelector(':scope > strong'),label=tile.querySelector(':scope > span');
+   if(!heading||!label)return false;
+   entry.replaceChildren(heading,label);
+   entry.id=entryId;entry.type='button';entry.className='pkmsvv-winter-event-card';
+   entry.onclick=open;entry.setAttribute('aria-haspopup','dialog');
+   tile.dataset.winterEvent='true';
+   G.PKMSVVModalNavQA?.invalidate?.();
+  }
+  entry.disabled=false;entry.hidden=false;
+  const heading=entry.querySelector('strong'),label=entry.querySelector('span');
   const n=receipts(G.DB?.save?.[KEY]);
-  entry.textContent=tr('🎄 Sự kiện Giáng sinh','🎄 Christmas Event')+(n?' · '+Object.keys(n).length+'/24':'');
+  const title=tr('🎄 Sự kiện Giáng sinh','🎄 Christmas Event');
+  const detail=tr('01/12–06/01 · Quà ','Dec 1–Jan 6 · Gifts ')+(n?Object.keys(n).length+'/24':'—');
+  for(const [el,value] of [[heading,title],[label,detail]]){
+   if(el){el.setAttribute('translate','no');if(el.textContent!==value)el.textContent=value;}
+  }
+  return true;
  }
  function install(){
   if(!G.MenuUI||typeof G.MenuUI.open!=='function')return;

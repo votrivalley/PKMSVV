@@ -22,6 +22,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   const entry=page.locator('#pkmsvv-winter-calendar-entry'),first=page.locator('[data-winter-day="1"]');
   assert.match(await entry.innerText(),/Sự kiện Giáng sinh|Christmas Event/);
+  assert.equal(await page.locator('#scr-menu .pkmsvv-v15-event > #pkmsvv-winter-calendar-entry').count(),1);
+  assert.equal(await page.locator('#scr-menu .pkmsvv-v15-event button').count(),1);
+  assert.doesNotMatch(await page.locator('#scr-menu .pkmsvv-v15-event').innerText(),/Sương Ký Ức|Memory Mist/i);
   await entry.click();
   assert.match(await page.locator('#pkmsvv-winter-calendar h2').innerText(),/Sự kiện Giáng sinh|Christmas Event/);
   assert.equal(await page.locator('#pkmsvv-winter-calendar [data-winter-day]').count(),24);
@@ -37,6 +40,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.screenshot({path:path.join(out,'winter-calendar.png')});
   // Escape closes through shared modal navigation (not a click substitute).
   await page.keyboard.press('Escape');await page.locator('#pkmsvv-winter-calendar').waitFor({state:'detached'});
+  assert.match(await entry.innerText(),/1\/24/);
   const other=await context.newPage();other.on('pageerror',e=>errors.push(String(e)));
   await other.goto(url,{waitUntil:'domcontentloaded'});
   await other.waitForFunction(()=>!!G.DB?.save?.pkmsvvWinterCalendar2026?.[1]&&!!G.PKMSVVWinterCalendar,null,{timeout:40000});

@@ -116,3 +116,13 @@ test('December menu uses explicit Christmas Event title without altering season 
  assert.match(c,/if\(G\.PKMSVVWinterCostumeQA&&G\.PKMSVV_WINTER_COSTUME_ART\)/);
  for(const name of ['Piplup','Glaceon','Stantler','Primarina','Lopunny','Tropius','Snorlax','Abomasnow'])assert.ok(c.includes(name));
 });
+
+test('Christmas reuses the original Event card and November only follows its own season',()=>{
+ const c=read('src/pkmsvv-winter-calendar.js'),m=read('src/pkmsvv-pc-menu-clean-qa.js'),css=read('src/pkmsvv-winter-calendar.css');
+ assert.match(c,/querySelector\('#scr-menu \.pkmsvv-v15-event'\)/);
+ assert.match(c,/entry\.replaceChildren\(heading,label\)/);
+ assert.doesNotMatch(c,/banner\.insertAdjacentElement\('afterend',entry\)/);
+ assert.match(m,/if\(G\.PKMSVVWinterCalendar\?\.mount\?\.\(\)\)return/);
+ assert.match(m,/season==='mist-memory-2026'\?L\('Sương Ký Ức/);
+ assert.match(css,/\.pkmsvv-v15-event\[data-winter-event="true"\]\{\s*display:flex!important/);
+});

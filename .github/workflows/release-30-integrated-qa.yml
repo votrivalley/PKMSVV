@@ -15,6 +15,8 @@ on:
       - 'src/pkmsvv-changelog-history.js'
       - 'src/pkmsvv-season-event.js'
       - 'src/pkmsvv-winter-calendar.js'
+      - 'src/pkmsvv-winter-calendar.css'
+      - 'src/pkmsvv-pc-menu-clean-qa.js'
       - 'tests/season-event.test.cjs'
       - 'tests/winter-calendar-browser.cjs'
       - 'tests/release-30-presentation.test.cjs'
@@ -515,11 +517,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '46472177750'
-      BACKUP_ID: '15405265763'
-      BACKUP_COMMIT: dff61bbb4c0024b80667ef34f74e8f0249975d63
-      BACKUP_DIGEST: sha256:4ce1615b454f8829f8821752707e4d57a7155da247bff3adc6edc54d57f5737d
-      BACKUP_NAME: PKMSVV-Big-Update-Full-Verified-Beta
+      # Current verified live 3.0.0, not the older pre-3.0 Beta.
+      BACKUP_RUN: '47156903417'
+      BACKUP_ID: '15751129189'
+      BACKUP_COMMIT: 507bc6ab138ee283bd50030921f9008b4e039c23
+      BACKUP_DIGEST: sha256:668c2b39b57583278db1a3df42b02bed724e52fb40f66d3875323cf3e9a2f446
+      BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
         with:
@@ -544,13 +547,22 @@ jobs:
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN" | jq -e --arg sha "$BACKUP_COMMIT" '.conclusion=="success" and .head_sha==$sha'
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and .workflow_run.head_sha==$sha'
-          mkdir -p dist/old
+          mkdir -p dist/previous-verified
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID/zip" > "$RUNNER_TEMP/beta-before.zip"
           echo "$(echo "$BACKUP_DIGEST" | cut -d: -f2)  $RUNNER_TEMP/beta-before.zip" | sha256sum --check
           unzip -tq "$RUNNER_TEMP/beta-before.zip"
-          unzip -q "$RUNNER_TEMP/beta-before.zip" -d dist/old
+          unzip -q "$RUNNER_TEMP/beta-before.zip" -d dist/previous-verified
+          mv dist/previous-verified/lan dist/old
+          node - <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),{inventory}=require('./scripts/release-30-reproduction-report.cjs');
+          const e=JSON.parse(fs.readFileSync('dist/previous-verified/release-30-web-test-evidence.json'));
+          assert.equal(e.commit,process.env.BACKUP_COMMIT);assert.equal(e.run,Number(process.env.BACKUP_RUN));
+          assert.equal(e.scope,'existing-beta-only');assert.equal(e.production,false);
+          assert.deepEqual(inventory('dist/old'),e.tree);
+          console.log('PREVIOUS_WEB_30_TREE_VERIFIED='+JSON.stringify(e.tree));
+          NODE
           jq -e --arg sha "$BACKUP_COMMIT" '.qaCommit==$sha and .production==false and .previewBranch=="beta"' dist/old/build-info.json
-          for f in build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png; do
+          for f in build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
             cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
           done
@@ -632,7 +644,7 @@ jobs:
           exit 1
       - name: Clean transient deployment files
         if: always()
-        run: rm -rf dist/old dist/lan dist/promotion "$RUNNER_TEMP/beta-before.zip" "$RUNNER_TEMP/beta-live"
+        run: rm -rf dist/old dist/lan dist/promotion dist/previous-verified "$RUNNER_TEMP/beta-before.zip" "$RUNNER_TEMP/beta-live"
 
   rollback_audit:
     if: ${{ contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}

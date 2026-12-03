@@ -25,12 +25,19 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await page.evaluate(()=>G.I18n.lang),lang);
    const event=page.locator('#pkmsvv-winter-calendar-entry'),eventLabel=lang==='vi'?'Sự kiện Giáng sinh':'Christmas Event';
    await event.waitFor({state:'visible',timeout:15000});assert.ok((await event.innerText()).includes(eventLabel));
-   // The compact menu may consume the decorative banner after mounting its
-   // actionable event button. The visible button and real dialog are mandatory.
-   // Source tests still check the banner copy.
-   const banner=page.locator('#scr-menu .pkmsvv-season-banner');
-   if(await banner.count())assert.ok((await banner.textContent()).includes(eventLabel));
-   await event.click();const dialog=page.locator('#pkmsvv-winter-calendar');await dialog.waitFor({state:'visible'});
+   // Owner screenshot regression: one original tile, no extra gold button.
+   const card=page.locator('#scr-menu .pkmsvv-v15-bottom > .pkmsvv-v15-event');
+   assert.equal(await card.count(),1);assert.equal(await event.count(),1);
+   assert.equal(await card.locator(':scope > #pkmsvv-winter-calendar-entry').count(),1);
+   assert.equal(await card.locator('button').count(),1);
+   assert.doesNotMatch(await card.innerText(),/Sương Ký Ức|Memory Mist|01–30\/11|Nov 1–30/i);
+   assert.match(await event.innerText(),/0\/24/);
+   assert.equal(await event.isEnabled(),true);
+   await page.setViewportSize({width:620,height:390});
+   assert.equal(await event.isVisible(),true);
+   await event.scrollIntoViewIfNeeded();await event.focus();
+   await page.keyboard.press('Enter');
+   const dialog=page.locator('#pkmsvv-winter-calendar');await dialog.waitFor({state:'visible'});
    assert.equal(await dialog.getAttribute('aria-label'),eventLabel);assert.ok((await dialog.locator('h2').innerText()).includes(eventLabel));
    assert.equal(await dialog.locator('[data-winter-day]').count(),24);
    assert.equal(await dialog.locator('[data-winter-summary] li').count(),5);
@@ -41,7 +48,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const eventBounds=await dialog.locator('.pkmsvv-winter-panel').evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth}));
    assert.ok(eventBounds.width>0&&eventBounds.scrollWidth<=eventBounds.width+2,'Event overflows horizontally');
    await dialog.locator('header button').click();
+   assert.equal(await event.evaluate(el=>document.activeElement===el),true,'focus returns to original tile');
    await page.setViewportSize({width:1280,height:800});
+   const dates=await page.evaluate(()=>{
+    const original=Date.now,menu=()=>document.querySelector('#scr-menu .pkmsvv-v15-event');
+    try{
+     return ['2026-11-15T12:00:00Z','2027-01-08T12:00:00Z'].map(d=>{
+      Date.now=()=>Date.parse(d);G.Flow.goMenu();
+      return {text:menu()?.textContent,entry:!!document.getElementById('pkmsvv-winter-calendar-entry')};
+     });
+    }finally{Date.now=original;G.Flow.goMenu();}
+   });
+   assert.equal(dates[0].entry,false);assert.match(dates[0].text,/Sương Ký Ức|Memory Mist/);
+   assert.equal(dates[1].entry,false);assert.match(dates[1].text,/Chưa có sự kiện mới|No current events/);
+   assert.equal(await card.locator(':scope > #pkmsvv-winter-calendar-entry').count(),1);
+   assert.doesNotMatch(await card.innerText(),/Sương Ký Ức|Memory Mist/i);
    await page.evaluate(()=>G.SettingsUI.open('about'));
    const about=page.locator('#scr-settings .about-logo');await about.waitFor({state:'visible'});
    assert.equal(await about.innerText(),'Pokémon Chuyển Sinh');
@@ -59,7 +80,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const bounds=await body.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
    assert.ok(bounds.width>0&&bounds.height>0&&bounds.scrollWidth<=bounds.width+2,'News overflows horizontally');
    assert.ok(bounds.scrollHeight>=bounds.height);
-   assert.deepEqual(errors,[]);results.push({lang,version,oneEntry:true,eventLabel,eventBounds,seasonalNewsExcluded:true,mobile:bounds});
+   assert.deepEqual(errors,[]);results.push({lang,version,oneEntry:true,eventLabel,eventBounds,oneOriginalEventTile:true,narrowMenu:true,focusRestored:true,dateTransitions:dates,seasonalNewsExcluded:true,mobile:bounds});
    await context.close();
   }
   fs.mkdirSync('dist/release-30-qa',{recursive:true});
