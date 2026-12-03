@@ -27,6 +27,10 @@ on:
       - 'src/pkmsvv-winter-costume-runtime.cjs'
       - 'src/pkmsvv-winter-costume-policy.cjs'
       - 'src/pkmsvv-box-hub-ui.js'
+      - 'src/pkmsvv-box-hub.css'
+      - 'src/pkmsvv-regional-actors-qa.js'
+      - 'scripts/import-regional-forms-qa.cjs'
+      - 'tests/regional-forms-actors.test.cjs'
       - 'src/pkmsvv-box-hub.js'
       - 'src/pkmsvv-regional-selection-qa.js'
       - 'src/story-art/chapter5-trials.webp'
@@ -207,7 +211,7 @@ jobs:
         run: timeout 160s node tests/regional-forms-actors-browser.cjs
       - name: Regional selection and ready-team storage invariants
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
-        run: node --test tests/regional-forms-selection.test.cjs tests/pokebox-hub.test.cjs
+        run: node --test tests/regional-forms-selection.test.cjs tests/regional-forms-actors.test.cjs tests/pokebox-hub.test.cjs
       - name: Regional-only captures from existing save, home portrait, six-slot team and actual Solo launch
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 180s node tests/regional-existing-save-browser.cjs
@@ -532,11 +536,11 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      # Current verified live 3.0.0, not the older pre-3.0 Beta.
-      BACKUP_RUN: '47169427275'
-      BACKUP_ID: '15759141446'
-      BACKUP_COMMIT: d95a47060e3d609e6a4ce9cb184521ee8316517f
-      BACKUP_DIGEST: sha256:3eff302966abc7056c0924c3d9551c12a7bbf1dc576ec925bf71cbcdb6886970
+      # Current verified live 3.0.0 after the regional and Co-op Raid hotfix.
+      BACKUP_RUN: '47182286793'
+      BACKUP_ID: '15764661233'
+      BACKUP_COMMIT: 8a9632323aae159ecf062ed9124483297fcea8b5
+      BACKUP_DIGEST: sha256:bf029f1e7c5fe7b77e688bce076d390711c350254a39d7087a263d2e09730553
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

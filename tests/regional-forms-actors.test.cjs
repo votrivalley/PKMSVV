@@ -23,3 +23,11 @@ test('reject forged base, visual/national alias, coercion, unknown id and disabl
  assert.throws(()=>a.resolve(identity(f,true)),/unavailable/);
  G.DEX_BY[f.id]={};assert.throws(()=>a.resolve(i),/collision/);
 });
+
+test('regional default ability is form-specific and never borrowed from the saved national partner',()=>{
+ const f={...catalog.forms.find(f=>f.slug==='meowth-galar'),abilities:['pickup','tough-claws','unnerve']};
+ const G={PKMSVV_REGIONAL_FORMS_QA:{previewOnly:true,forms:[f]},DEX_BY:{[f.baseDex]:{name:'Meowth'}},SPRITE_META:{[f.id]:f.sprite},Sprites:{hasShiny:()=>false},ABIL:{pickup:['Pickup']},
+  Player:class{constructor(mon,perks,shiny){this.dex=mon.dex;this.mon=mon;this.shiny=shiny;this.anim={dex:mon.dex,shiny};}setAbility(id){this.abilId=id;}}};
+ const a=forGame(G);assert.equal(a.name(f),'Meowth Galar');assert.equal(a.defaultAbility(f),'pickup');
+ assert.equal(a.createPlayer(identity(f)).abilId,'pickup');delete G.ABIL.pickup;assert.equal(a.defaultAbility(f),'');assert.equal(a.createPlayer(identity(f)).abilId,undefined);
+});

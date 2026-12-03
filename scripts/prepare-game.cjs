@@ -1119,7 +1119,7 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
  patch('js/game.js','    pl.addMove(G.startMoveOf(mon.dex));',
   '    if(regionalTrial)pl.bind={};\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));');
  patch('js/game.js','    pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
-  '    if(!regionalRaid)pl.setAbility(G.Mons.abilityOf(mon.dex).id);');
+  '    if(!regionalTrial)pl.setAbility(G.Mons.abilityOf(mon.dex).id);');
  patch('js/game.js','G.Moves.poolFor(mon).filter(id =>',
   'G.Moves.poolFor(pl.mon).filter(id =>');
  patch('js/game.js','G.Sprites.preload([mon.dex], 8000, pl.shiny);','G.Sprites.preload([pl.dex], 8000, pl.shiny);');
@@ -1180,8 +1180,8 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
   if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
    patch('js/game.js','    const perks = regionalRaid?{}:G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));',
     '    const perks = raidPick?G.PKMSVVRaidPartyQA.nativePerks(raidPick):regionalRaid?{}:G.GlobalPower.combine(G.Upgrades.perks(regionalTrial?{}:G.DB.upgradesOf(mon.dex)),G.GlobalPower.effectiveLevels(save));');
-   patch('js/game.js','    if(!regionalRaid)pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
-    '    if(!regionalRaid)pl.setAbility(raidPick?.raidKit?.ability??G.Mons.abilityOf(mon.dex).id);');
+   patch('js/game.js','    if(!regionalTrial)pl.setAbility(G.Mons.abilityOf(mon.dex).id);',
+    '    if(!regionalTrial)pl.setAbility(raidPick?.raidKit?.ability??G.Mons.abilityOf(mon.dex).id);');
    patch('js/game.js','    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):G.startMoveOf(mon.dex));',
     '    if(raidPick)pl.bind={};\n    pl.addMove(regionalTrial?G.Moves.startFor(pl.mon):(raidPick?.raidKit?.move||G.startMoveOf(mon.dex)));');
   }else{

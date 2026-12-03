@@ -28,6 +28,14 @@
       (identity.shiny&&!G.Sprites.hasShiny(f.id)))throw Error('Regional actor unavailable or collision');
    return f;
   }
+  function name(f){
+   const base=G.DEX_BY?.[f.baseDex]?.name;
+   const n=Array.isArray(base)?base[G.I18n?.lang==='en'?1:0]:base;
+   const en=G.I18n?.lang==='en';
+   return (n||f.mon.name)+' '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
+    (f.slug.includes('aqua-breed')?(en?' (Aqua)':' (Thủy)'):f.slug.includes('blaze-breed')?(en?' (Blaze)':' (Hỏa)'):f.slug.includes('combat-breed')?(en?' (Combat)':' (Chiến đấu)'):'');
+  }
+  function defaultAbility(f){const id=f?.abilities?.[0];return typeof id==='string'&&G.ABIL?.[id]?id:'';}
   function nativeMon(f){
    // Clone source metadata so actor mutation never affects the catalogue.
    return {...f.mon,types:f.mon.types.slice()};
@@ -44,7 +52,9 @@
   }
   function createPlayer(identity,perks={}){
    const f=checked(identity);
-   return tag(new G.Player(nativeMon(f),perks,identity.shiny),f,identity.shiny,true);
+   const p=tag(new G.Player(nativeMon(f),perks,identity.shiny),f,identity.shiny,true);
+   const ability=defaultAbility(f);if(ability)p.setAbility?.(ability);
+   return p;
   }
   function createEnemy(identity,def,x,y,sc){
    const f=checked(identity),mon=nativeMon(f);
@@ -71,9 +81,10 @@
    if(p.dex!==f.id||p.mon?.dex!==f.id||p.anim?.dex!==f.id||p.shiny!==before.shiny||p.anim?.shiny!==before.shiny)
     throw Error('Regional evolution visual identity mismatch');
    regionalPlayers.set(p,Object.freeze({baseDex:f.baseDex,formId:f.id,shiny:before.shiny}));
+   p.setAbility?.(defaultAbility(f));
    return true;
   }
-  return Object.freeze({resolve:checked,createPlayer,createEnemy,isEnemy:e=>!!e&&regionalEnemies.has(e),isPlayer:p=>!!p&&regionalPlayers.has(p),finishEvolution});
+  return Object.freeze({resolve:checked,name,defaultAbility,createPlayer,createEnemy,isEnemy:e=>!!e&&regionalEnemies.has(e),isPlayer:p=>!!p&&regionalPlayers.has(p),finishEvolution});
  }
  return {resolve,forGame};
 });

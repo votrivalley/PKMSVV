@@ -24,7 +24,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   assert.equal(await page.locator('#pkmbx-regional-collection').isVisible(),false);
   assert.equal(await page.locator('#pkmbx-regional-extra').isVisible(),false);
-  await page.locator('#pkmbx-grid [data-regional-base="'+before.baseDex+'"]').click();
+  await page.locator('#pkmbx-grid [data-regional-form-id="'+before.formId+'"]').click();
+  await page.locator('#pkmbx-profile [data-regional-variant-view="shiny"]').click();
   const card=page.locator('#pkmbx-profile [data-regional-owned-form="'+before.formId+'"]');
   await card.locator('[data-regional-play="shiny"]').click();
   assert.equal(await card.locator('[data-regional-play="shiny"]').getAttribute('aria-pressed'),'true');

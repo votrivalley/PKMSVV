@@ -87,7 +87,7 @@
   }
   const monName=typeof mon.name==='string'?mon.name:Array.isArray(mon.name)?mon.name[isEn()?1:0]:'Pokémon #'+s.partner;
   // Always update: previous species' text can remain after returning from battle.
-  if(name)name.textContent=monName+(form?' · '+form.region.charAt(0).toUpperCase()+form.region.slice(1):'');
+  if(name)name.textContent=form?(G.PKMSVVRegionalActorsQA?.name?.(form)||monName):monName;
   const portrait=menu.querySelector('#menu-partner');
   const portraitKey=String(displayDex)+':'+String(displayShiny);
   if(portrait&&portrait.dataset.pkmsvvPortraitKey!==portraitKey&&G.UI?.sprite){

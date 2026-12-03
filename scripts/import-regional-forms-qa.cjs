@@ -30,11 +30,25 @@ function validateManifest(manifest=m){
 function verified(file,sha,size){
  const b=fs.readFileSync(file);ensure((size===undefined||b.length===size)&&blobHash(b)===sha,'source digest '+file);return b;
 }
+// Read only the ability table from the exact hash-verified 3DS source.
+function sourceAbilities(text,packs=m.packs){
+ const lines=text.split(/\r?\n/);
+ const defs=lines.find(s=>s.startsWith('const AbilDef kAbils[] = ')),slots=lines.find(s=>s.startsWith('const int16_t kDexAbil['));
+ ensure(defs&&slots,'ability table missing');
+ const names=[...defs.matchAll(/\{"([a-z0-9-]+)",/g)].map(x=>x[1]);
+ const rows=[...slots.matchAll(/\{(-?\d+),\s*(-?\d+),\s*(-?\d+)\}/g)].map(x=>x.slice(1).map(Number));
+ ensure(names.length===302&&new Set(names).size===302&&rows.length===1200,'ability table layout');
+ return Object.fromEntries(packs.map(f=>{
+  const row=rows[f.sourceDex];
+  ensure(row&&row[0]>=0&&row.every(n=>n===-1||n>=0&&n<names.length),'form ability '+f.id);
+  return [f.id,row.map(n=>n<0?null:names[n])];
+ }));
+}
 function sourceCheck(source,game){
  const ids=validateManifest();
  const git=args=>execFileSync('git',['-C',source,...args],{encoding:'utf8'}).trim();
  ensure(git(['rev-parse','HEAD'])===m.pin&&git(['rev-parse','HEAD^{tree}'])===m.tree,'source pin');
- verified(path.join(source,'src/gen/gamedata.cpp'),m.gamedataBlob);
+ const abilities=sourceAbilities(verified(path.join(source,'src/gen/gamedata.cpp'),m.gamedataBlob).toString('utf8'));
  const mapping=JSON.parse(verified(path.join(source,'assets-src/formas/formas.json'),m.formsBlob).toString('utf8')).formas;
  ensure(mapping.length===57&&mapping.every(f=>ids.has(f.id)),'source mapping');
  const credits=verified(path.join(source,'CREDITS.md'),m.creditsBlob).toString('utf8'),license=verified(path.join(source,'LICENSE-NONCOMMERCIAL.md'),m.licenseBlob).toString('utf8');
@@ -43,7 +57,7 @@ function sourceCheck(source,game){
  vm.runInNewContext(fs.readFileSync(path.join(game,'js/data/pokedex.js'),'utf8'),{G});vm.runInNewContext(metaText,{G});
  ensure(G.DEX.length===1025&&G.PKMSVV_ROSTER_59_QA&&G.DEX.every(p=>p.dex<=1025),'full national QA required');
  for(const f of m.packs)ensure(G.DEX_BY[f.baseDex]&&!G.DEX_BY[f.id]&&!G.SPRITE_META[f.id],'national/visual collision '+f.id);
- return {metaPath,metaText,credits,license};
+ return {metaPath,metaText,credits,license,abilities};
 }
 async function install(source,game){
  const plan=sourceCheck(source,game),assetsRoot=path.join(game,'assets/pokemon'),stage=fs.mkdtempSync(path.join(assetsRoot,'.regional-'));
@@ -69,7 +83,7 @@ async function install(source,game){
   if(fs.existsSync(notice))ensure(fs.readFileSync(notice,'utf8')===noticeText,'credit collision');
   for(const f of m.packs){const dest=path.join(assetsRoot,String(f.id));if(!fs.existsSync(dest)){fs.renameSync(path.join(stage,String(f.id)),dest);installed.push(dest);}}
   if(!fs.existsSync(notice)){fs.writeFileSync(notice,noticeText,{flag:'wx'});installed.push(notice);}
-  const catalog={pin:m.pin,previewOnly:true,forms:m.packs.map(({id,sourceDex,baseDex,slug,region,mon,sprite})=>({id,sourceDex,baseDex,slug,region,mon,shiny:!!sprite.sh}))};
+  const catalog={pin:m.pin,previewOnly:true,forms:m.packs.map(({id,sourceDex,baseDex,slug,region,mon,sprite})=>({id,sourceDex,baseDex,slug,region,mon,shiny:!!sprite.sh,abilities:plan.abilities[id]}))};
   const sprites=Object.fromEntries(m.packs.map(f=>[f.id,f.sprite]));
   const snippet='\n// Isolated regional preview visual IDs only. Never modify national DEX.\nfor(const [id,meta] of Object.entries('+JSON.stringify(sprites)+')){if(G.SPRITE_META[id])throw Error("Regional visual collision");G.SPRITE_META[id]=meta;}\nG.PKMSVV_REGIONAL_FORMS_QA='+JSON.stringify(catalog)+';\n';
   try{fs.writeFileSync(plan.metaPath,plan.metaText+snippet);}catch(e){fs.writeFileSync(plan.metaPath,plan.metaText);throw e;}
@@ -83,5 +97,5 @@ async function main(){
  const out=path.join(root,'dist/roster59-qa');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'regional-source-report.json'),JSON.stringify(result,null,2));
  console.log('REGIONAL_FORMS_SOURCE_PASS='+JSON.stringify({...result,report:undefined}));
 }
-module.exports={validateManifest,install};
+module.exports={validateManifest,sourceAbilities,install};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

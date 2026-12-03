@@ -26,8 +26,8 @@
  // Existing in-game AbilityText has localized descriptions of the ACTUAL
  // PokéSurvivor mechanics (Blaze low HP, Compound Eyes critical +6%, etc).
  // G.ABIL arrays contain language NAMES [es,en,fr,...], NOT descriptions.
- function abilityBenefit(id,dex){
-  const mon=G.DEX_BY?.[Number(dex)]||{types:['normal']};
+ function abilityBenefit(id,dex,formMon){
+  const mon=formMon||G.DEX_BY?.[Number(dex)]||{types:['normal']};
   const english=G.I18n?.lang==='en';
   try{
    const fx=G.AbilityFX?.of?.(id,mon);
@@ -47,6 +47,7 @@
  const PAGE=30,DEX_PAGE=35;
  // Cache read-only preview until the next full Box render/save action.
  let boxItemsCache=null;
+ const regionalPalette=new Map();let regionalDexFocus=null;
  const TYPE_FRAME_COLORS={normal:'#a7a9af',fire:'#ff7c48',water:'#4aabff',
   electric:'#ffd447',grass:'#64d884',ice:'#7fe5ea',fighting:'#ec876a',
   poison:'#bf80e8',ground:'#d6af67',flying:'#a6bffb',psychic:'#f982b4',
@@ -151,7 +152,7 @@
   const it=items.find(x=>x.id===id);
   if(focused===id)return;
   if(String(id).startsWith('regional:')||regionalFocus()!==null){
-   if(!it&&!regionalGroups(s).has(Number(String(id).slice(9))))return;
+   if(!it&&!(String(id).startsWith('regional:')&&regionalRecord(s,Number(String(id).slice(9)))))return;
    focused=id;renderBox();return;
   }
   if(!it)return;
@@ -256,7 +257,7 @@
   holder.replaceChildren();
   const active=Hub.valid(s)?Hub.active(s)?.id:
    byId.get('b1-'+s?.partner+(s?.partnerShiny?'-s':'-n'))?.id;
-  const focusedId=focusedItem()?.id,regionalActive=selection?.current();
+  const focusedId=focusedItem()?.id,regionalActive=selection?.current(),focusedRegional=regionalRecord(s,regionalFocus());
   for(let i=0;i<Hub.TEAM_MAX;i++){
    const id=team[i],it=id?byId.get(id):null;
    const ri=i>=team.length?regional[i-team.length]:null,rf=ri?regionalDefinition(ri.formId):null;
@@ -265,13 +266,13 @@
    b.className='pkmbx-team-slot'+(it?.id===focused?' focused':'')+(it?.id===active?' active':'');
    if(ri&&rf){
     const name=regionalFormName(rf),chosen=regionalActive?.formId===ri.formId&&regionalActive.shiny===ri.shiny;
-    b.dataset.boxId='regional:'+ri.baseDex;b.dataset.regionalTeamSlot=ri.formId+':'+Number(ri.shiny);
-    b.classList.toggle('active',chosen);b.classList.toggle('focused',regionalFocus()===ri.baseDex);
+    b.dataset.boxId='regional:'+ri.formId;b.dataset.regionalTeamSlot=ri.formId+':'+Number(ri.shiny);
+    b.classList.toggle('active',chosen);b.classList.toggle('focused',regionalFocus()===ri.formId);
     b.title=L('Sử dụng ','Use ')+name+(ri.shiny?' Shiny':'')+' · Solo';
     b.setAttribute('aria-label',b.title);
     b.innerHTML='<canvas width="56" height="56"></canvas><span>'+clean(name)+(ri.shiny?' ✨':'')+'</span><small>Solo</small>';
     b.disabled=!!G.DB?.guest;
-    b.onclick=()=>saveAction(()=>{selection.select(ri);focused='regional:'+ri.baseDex;G.UI?.toast?.(L('Đã chọn ','Selected ')+name,2200);});
+    b.onclick=()=>saveAction(()=>{selection.select(ri);focused='regional:'+ri.formId;regionalPalette.set(ri.formId,ri.shiny);G.UI?.toast?.(L('Đã chọn ','Selected ')+name,2200);});
     draw(b.querySelector('canvas'),ri.formId,ri.shiny);
    }else if(it){
     b.classList.toggle('active',!regionalActive&&it.id===active);
@@ -281,12 +282,14 @@
     b.innerHTML='<canvas width="56" height="56"></canvas><span>'+clean(monName(it.dex))+'</span>';
     b.onclick=()=>chooseFocus(it.id);
    }else{
-    const canAdd=!!focusedId&&!team.includes(focusedId)&&!G.DB?.guest;
+    const rf=focusedRegional&&regionalDefinition(focusedRegional.formId),shiny=rf?regionalVariant(focusedRegional):false;
+     const addRegional=rf&&selection&&!regional.some(x=>x.formId===rf.id&&x.shiny===shiny);
+     const canAdd=(addRegional||!!focusedId&&!team.includes(focusedId))&&!G.DB?.guest;
     b.title=canAdd?L('Thêm Pokémon đang chọn','Add selected Pokémon'):L('Ô trống','Empty slot');
     b.setAttribute('aria-label',b.title);
     b.innerHTML='<span class="pkmbx-team-empty">+</span>';
     b.disabled=!canAdd;
-    if(canAdd)b.onclick=()=>saveAction(()=>Hub.toggleTeam(focusedId));
+    if(canAdd)b.onclick=()=>saveAction(()=>addRegional?selection.toggleTeam({baseDex:rf.baseDex,formId:rf.id,shiny}):Hub.toggleTeam(focusedId));
    }
    holder.appendChild(b);
    if(it)draw(b.querySelector('canvas'),it.dex,it.shiny);
@@ -296,10 +299,9 @@
  function slot(it,selected,pre=false,members,progress,duplicates=1){
   const b=doc.createElement('button');b.type='button';
   b.dataset.boxId=it.id;b.dataset.dex=String(it.dex);
-  const forms=regionalGroups(currentSave()).get(it.dex)||[],active=G.PKMSVVRegionalSelectionQA?.current?.();
-  const formActive=active?.baseDex===it.dex&&forms.some(r=>r.formId===active.formId);
+  const forms=regionalGroups(currentSave()).get(it.dex)||[];
   b.className='pkmbx-slot pkmbx-hub-slot'+(it.id===focused?' focused':'')+
-   (it.id===selected||formActive?' selected':'')+(progress?.canRank?' rank-ready':'');
+   (it.id===selected?' selected':'')+(progress?.canRank?' rank-ready':'');
   const team=(members||new Set(Hub.team(currentSave()))).has(it.id);
   b.innerHTML='<canvas width="76" height="76"></canvas>'+
    '<span class="pkmbx-name">'+clean(monName(it.dex))+'</span>'+
@@ -309,10 +311,10 @@
      L('Số Pokémon thường cùng loài. Shiny không tính bản trùng.',
        'Number of ordinary individuals of the same species. Shiny does not count.')+'">×'+duplicates+'</span>':'')+
    '<span class="pkmbx-mini-icons">'+(it.favorite?'★ ':'')+(team?'⑥ ':'')+
-    (it.id===selected||formActive?'✓':'')+'</span>';
+    (it.id===selected?'✓':'')+'</span>';
   b.onclick=()=>chooseFocus(it.id);
   b.setAttribute('aria-label',monName(it.dex)+' '+badgeText(it));
-  draw(b.querySelector('canvas'),formActive?active.formId:it.dex,formActive?active.shiny:it.shiny);
+  draw(b.querySelector('canvas'),it.dex,it.shiny);
   return b;
  }
  function renderStats(root,it,ready){
@@ -325,15 +327,10 @@
   const regional=profile.querySelector('#pkmbx-regional-collection')||doc.createElement('section');
   if(!regional.id){regional.id='pkmbx-regional-collection';regional.hidden=true;regional.setAttribute('translate','no');}
   regional.remove();
+  delete profile.dataset.regionalProfile;
   if(!it&&regionalFocus()!==null){
-   const base=regionalFocus(),records=regionalGroups(s).get(base)||[],active=G.PKMSVVRegionalSelectionQA?.current?.();
-   const r=records.find(x=>x.formId===active?.formId)||records[0],f=regionalDefinition(r?.formId);
-   if(f){
-    profile.innerHTML='<div class="pkmbx-hub-hero"><div class="pkmbx-hero-title"><strong>'+clean(regionalFormName(f))+'</strong><span>'+L('Hình thái vùng đã sở hữu','Owned regional forms')+'</span></div><div class="pkmbx-hero-stage"><canvas id="pkmbx-regional-hero" width="176" height="176"></canvas><div class="pkmbx-type-pills">'+f.mon.types.map(t=>'<span>'+clean(typeName(t))+'</span>').join(' · ')+'</div></div></div>';
-    profile.append(regional);
-    draw(profile.querySelector('canvas'),f.id,active?.formId===f.id?active.shiny:!r.normal,true);
-    return;
-   }
+   const r=regionalRecord(s,regionalFocus()),f=regionalDefinition(r?.formId);
+   if(r&&f){renderRegionalProfile(profile,s,r,f);return;}
   }
   if(!it){
    profile.innerHTML='<p>'+L('Chưa có Pokémon trong kho.','No Pokémon in this box.')+'</p>';
@@ -687,7 +684,7 @@
   // Rank checks scan individual copies. Only evaluate visible species,
   // unless an explicit Rank filter/sort requires the full collection.
   const regional=regionalGroups(s);
-  for(const [base,records] of regional)if(!groups.has(base))groups.set(base,[{id:'regional:'+base,dex:base,regionalOnly:true,shiny:records.some(r=>r.shiny)}]);
+  for(const records of regional.values())for(const r of records)groups.set(r.formId,[{id:'regional:'+r.formId,dex:r.formId,baseDex:r.baseDex,regionalOnly:true,shiny:r.shiny,record:r}]);
   const ranks=new Map();
   const rankFor=x=>{
    if(x.regionalOnly)return null;
@@ -695,15 +692,11 @@
    return ranks.get(x.dex);
   };
   const shown=[...groups.values()].filter(group=>{
-   const species=group[0],records=regional.get(species.dex)||[];
-   const matching=records.filter(r=>!boxGen||regionalDefinition(r.formId)?.mon?.gen===boxGen);
-   const nationalMatches=!species.regionalOnly&&(!boxGen||G.DEX_BY?.[species.dex]?.gen===boxGen);
-   return (nationalMatches||matching.length>0)&&
-    (!onlyFavorites||group.some(x=>x.favorite))&&
-    (!onlyShiny||(nationalMatches&&group.some(x=>x.shiny))||matching.some(r=>r.shiny))&&
-    (!onlyRankReady||(ready&&group.some(x=>rankFor(x)?.canRank)))&&
-    (!q||monName(species.dex).toLocaleLowerCase().includes(q)||String(species.dex).includes(q)||
-     matching.some(r=>regionalFormName(regionalDefinition(r.formId)).toLocaleLowerCase().includes(q)));
+   const species=group[0],f=species.regionalOnly?regionalDefinition(species.dex):null;
+   const mon=f?.mon||G.DEX_BY?.[species.dex],name=f?regionalFormName(f):monName(species.dex);
+   return (!boxGen||mon?.gen===boxGen)&&(!onlyFavorites||group.some(x=>x.favorite))&&
+    (!onlyShiny||group.some(x=>x.shiny))&&(!onlyRankReady||(ready&&group.some(x=>rankFor(x)?.canRank)))&&
+    (!q||String(name).toLocaleLowerCase().includes(q)||String(f?.baseDex??species.dex).includes(q));
   }).map(group=>{
    const chosen=group.find(x=>x.id===focused);
    if(group[0].regionalOnly)return group[0];
@@ -711,12 +704,15 @@
     group.find(x=>x.dex===Number(s?.partner)&&x.shiny===!!s?.partnerShiny)||
     group.find(x=>!x.shiny)||group[0];
   });
+  const boxName=x=>x.regionalOnly?regionalFormName(regionalDefinition(x.dex)):monName(x.dex);
+  const boxMon=x=>x.regionalOnly?regionalDefinition(x.dex)?.mon:G.DEX_BY?.[x.dex];
+  const dexOrder=(a,b)=>(a.baseDex??a.dex)-(b.baseDex??b.dex)||a.dex-b.dex;
   shown.sort((a,b)=>{
-   if(boxSort==='name')return monName(a.dex).localeCompare(monName(b.dex))||a.dex-b.dex;
-   if(boxSort==='rank')return (rankFor(b)?.rank||0)-(rankFor(a)?.rank||0)||a.dex-b.dex;
-   if(boxSort==='copies')return (counts.get(b.dex)||0)-(counts.get(a.dex)||0)||a.dex-b.dex;
-   if(boxSort==='rarity')return (Number(G.DEX_BY?.[b.dex]?.rarity)||0)-(Number(G.DEX_BY?.[a.dex]?.rarity)||0)||a.dex-b.dex;
-   return a.dex-b.dex;
+   if(boxSort==='name')return String(boxName(a)).localeCompare(String(boxName(b)))||dexOrder(a,b);
+   if(boxSort==='rank')return (rankFor(b)?.rank||0)-(rankFor(a)?.rank||0)||dexOrder(a,b);
+   if(boxSort==='copies')return (counts.get(b.dex)||0)-(counts.get(a.dex)||0)||dexOrder(a,b);
+   if(boxSort==='rarity')return (Number(boxMon(b)?.rarity)||0)-(Number(boxMon(a)?.rarity)||0)||dexOrder(a,b);
+   return dexOrder(a,b);
   });
   const pages=Math.max(1,Math.ceil(shown.length/PAGE));page=Math.max(0,Math.min(page,pages-1));
   const selected=G.PKMSVVRegionalSelectionQA?.current?.()?null:ready?Hub.active(s)?.id:
@@ -724,7 +720,7 @@
   const grid=boxPane.querySelector('#pkmbx-grid');grid.replaceChildren();
   const members=new Set(Hub.team(s));
   for(const x of shown.slice(page*PAGE,(page+1)*PAGE))
-   grid.appendChild(x.regionalOnly?regionalSlot(x,regional.get(x.dex)):slot(x,selected,!ready,members,rankFor(x),counts.get(x.dex)||1));
+   grid.appendChild(x.regionalOnly?regionalSlot(x,x.record):slot(x,selected,!ready,members,rankFor(x),counts.get(x.dex)||1));
   // Real PC-style boxes keep the same 6-column capacity and visible empty
   // slots instead of a floating list of cards.
   if(shown.length){
@@ -754,7 +750,7 @@
     L('💾 Sao lưu và kích hoạt PokéBox','💾 Back up & activate PokéBox')+'</button>';
    banner.querySelector('button').onclick=migrateLegacyFromBox;
   }
-  if(!focused||(!items.some(x=>x.id===focused)&&!regional.has(regionalFocus())))focused=selected||items[0]?.id||shown[0]?.id||null;
+  if(!focused||(!items.some(x=>x.id===focused)&&!regionalRecord(s,regionalFocus())))focused=selected||items[0]?.id||shown[0]?.id||null;
   boxPane.querySelector('#pkmbx-box-label').textContent='BOX '+(page+1)+' · '+
    L('Kho Pokémon','Collection');
   boxPane.querySelector('#pkmbx-pagenum').textContent=(page+1)+' / '+pages;
@@ -878,7 +874,8 @@
   page=0;query='';onlyFavorites=false;onlyShiny=false;onlyRankReady=false;boxGen=0;boxSort='dex';
   const s=currentSave();
   const active=G.PKMSVVRegionalSelectionQA?.current?.(),items=listPreview();
-  focused=active?(items.find(x=>x.dex===active.baseDex)?.id||'regional:'+active.baseDex):
+  regionalPalette.clear();regionalDexFocus=null;
+  focused=active?'regional:'+active.formId:
    Hub.active(s)?.id||items.find(x=>x.dex===Number(s?.partner)&&x.shiny===!!s?.partnerShiny)?.id||null;
   ensureBox();
   boxPane.querySelector('#pkmbx-query').value='';
@@ -980,7 +977,9 @@
  // never feed a regional web sprite key to ownership, Rank, recruitment,
  // region pools, save migration or the normal species evolution actions.
  function regionalFormName(f){
-  return monName(f.baseDex)+' · '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
+  if(!f)return '—';
+  if(G.PKMSVVRegionalActorsQA?.name)return G.PKMSVVRegionalActorsQA.name(f);
+  return monName(f.baseDex)+' '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
    (f.slug.includes('aqua-breed')?L(' (Thủy)',' (Aqua)'):f.slug.includes('blaze-breed')?L(' (Hỏa)',' (Blaze)'):f.slug.includes('combat-breed')?L(' (Chiến đấu)',' (Combat)'):'');
  }
  function regionalOwnedState(s){
@@ -1002,16 +1001,97 @@
   }
   return out;
  }
- function regionalSlot(it,records){
-  const active=G.PKMSVVRegionalSelectionQA?.current?.(),matches=records.filter(r=>!boxGen||regionalDefinition(r.formId)?.mon?.gen===boxGen);
-  const r=matches.find(x=>x.formId===active?.formId)||matches.find(x=>!onlyShiny||x.shiny)||records[0],f=regionalDefinition(r.formId);
-  const chosen=active?.baseDex===it.dex;
-  const b=doc.createElement('button');b.type='button';b.dataset.boxId=it.id;b.dataset.dex=String(it.dex);b.dataset.regionalBase=String(it.dex);
-  b.className='pkmbx-slot pkmbx-hub-slot'+(focused===it.id?' focused':'')+(chosen?' selected':'');
-  b.innerHTML='<canvas width="76" height="76"></canvas><span class="pkmbx-name">'+clean(monName(it.dex))+'</span><small>'+clean([...new Set(records.map(x=>regionalDefinition(x.formId).region))].map(x=>x[0].toUpperCase()+x.slice(1)).join(' / '))+'</small><span class="pkmbx-mini-icons">'+((G.PKMSVVRegionalSelectionQA?.team(currentSave())||[]).some(x=>x.baseDex===it.dex)?'⑥ ':'')+(chosen?'✓':'')+'</span>';
-  b.setAttribute('aria-label',regionalFormName(f));b.onclick=()=>chooseFocus(it.id);
-  draw(b.querySelector('canvas'),f.id,active?.formId===f.id?active.shiny:onlyShiny&&r.shiny||!r.normal);
-  return b;
+ function regionalRecord(s,id){
+  if(!Number.isSafeInteger(id))return null;
+  return (regionalOwnedState(s)?.owned||[]).find(r=>r.formId===id&&regionalDefinition(id))||null;
+ }
+ function regionalVariant(r){
+  if(onlyShiny&&r.shiny)return true;
+  const preview=regionalPalette.get(r.formId);
+  if(typeof preview==='boolean'&&r[preview?'shiny':'normal'])return preview;
+  const active=G.PKMSVVRegionalSelectionQA?.current?.();
+  return active?.formId===r.formId?active.shiny:!r.normal;
+ }
+ function regionalSlot(it,r){
+  const f=regionalDefinition(r.formId),active=G.PKMSVVRegionalSelectionQA?.current?.(),shiny=regionalVariant(r);
+  const chosen=active?.formId===f.id&&active.shiny===shiny;
+  const b=doc.createElement('button');b.type='button';b.dataset.boxId=it.id;b.dataset.dex=String(f.id);
+  b.dataset.regionalBase=String(f.baseDex);b.dataset.regionalFormId=String(f.id);
+  b.className='pkmbx-slot pkmbx-hub-slot pkmbx-regional-slot'+(focused===it.id?' focused':'')+(chosen?' selected':'');
+  b.innerHTML='<canvas width="76" height="76"></canvas><span class="pkmbx-regional-name">'+clean(regionalFormName(f))+'</span><small>#'+f.baseDex+(shiny?' ✨':'')+'</small><span class="pkmbx-mini-icons">'+((G.PKMSVVRegionalSelectionQA?.team(currentSave())||[]).some(x=>x.formId===f.id&&x.shiny===shiny)?'⑥ ':'')+(chosen?'✓':'')+'</span>';
+  b.setAttribute('aria-label',regionalFormName(f)+(shiny?' Shiny':''));b.onclick=()=>chooseFocus(it.id);
+  draw(b.querySelector('canvas'),f.id,shiny);return b;
+ }
+ function regionalStatsMarkup(f){
+  const m=f.mon,rows=[
+   ['hp','♥',L('Máu','HP'),m.hp,255],['damage','✦',L('Sát thương cơ bản','Base attack'),m.atk,2],
+   ['speed','➤',L('Tốc độ','Speed'),m.spd,255],['defense','▣',L('Phòng thủ','Defense'),m.df,255],
+   ['spdef','◇',L('Đặc thủ','Sp. Def'),m.sd,255]
+  ];
+  return '<section class="pkmbx-hub-stats" data-regional-stats><h3>▥ '+L('Chỉ số','Stats')+'</h3>'+
+   rows.map(([key,icon,label,v,max])=>'<div class="pkmbx-stat-meter" data-stat="'+key+'" data-value="'+v+'"><span class="pkmbx-meter-label"><i aria-hidden="true">'+icon+'</i>'+label+'</span><span class="pkmbx-meter-track" role="progressbar" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="'+Math.max(max,v)+'" aria-valuenow="'+v+'"><span class="pkmbx-meter-fill pkmbx-meter-'+key+'" style="width:'+Math.min(100,v/max*100).toFixed(1)+'%"></span></span><strong>'+clean(String(v))+'</strong></div>').join('')+
+   '<p class="pkmbx-stat-caption">'+L('Hệ số chiêu vật lý: ','Physical move fit: ')+m.pa+' · '+L('Hệ số chiêu đặc biệt: ','Special move fit: ')+m.sa+'</p></section>';
+ }
+ function regionalMoveName(id){const move=G.Moves?.BY_ID?.[id];return move?(G.T?.(move.name,'move')||id):id;}
+ function regionalSkillsMarkup(f){
+  const m=f.mon,start=G.Moves?.startFor?.(m),pool=[...new Set(G.Moves?.poolFor?.(m)||[])].filter(id=>G.Moves?.BY_ID?.[id]&&(!G.Moves.BY_ID[id].only?.length||G.Moves.BY_ID[id].only.includes(f.id)));
+  const ability=G.PKMSVVRegionalActorsQA?.defaultAbility?.(f)||'',possibilities=(f.abilities||[]).filter(Boolean);
+  return '<section class="pkmbx-hub-info pkmbx-regional-skills" data-regional-skills><h3>'+L('Kỹ năng và đặc tính','Moves and Ability')+'</h3>'+
+   '<p data-regional-starter="'+clean(start||'')+'"><b>'+L('Chiêu khởi đầu','Starting move')+':</b> '+clean(start?regionalMoveName(start):'—')+'</p>'+
+   '<details><summary>'+L('Kho chiêu theo hệ','Type-based move pool')+' ('+pool.length+')</summary><div class="pkmbx-regional-moves">'+pool.map(id=>'<span data-regional-move="'+clean(id)+'">'+clean(regionalMoveName(id))+'</span>').join('')+'</div></details>'+
+   '<p data-regional-ability="'+clean(ability)+'"><b>'+L('Đặc tính mặc định','Default Ability')+':</b> '+clean(ability?abilityName(ability):L('Chưa hỗ trợ','Not supported'))+'</p>'+
+   (ability?'<p class="pkmbx-ability-effect">'+clean(abilityBenefit(ability,f.id,m))+'</p>':'')+
+   '<p><b>'+L('Đặc tính của hình thái','Form abilities')+':</b> '+clean(possibilities.map(id=>G.ABIL?.[id]?abilityName(id):id).join(', ')||'—')+'</p>'+
+   '<p class="pkmbx-hint">'+L('Kho chiêu lấy từ hệ của hình thái này. Chưa hỗ trợ đổi Nature, Ability, TM hoặc Rank cho hình thái vùng.','Moves use this form’s types. Nature, Ability changes, TMs and Rank are not supported for regional forms yet.')+'</p></section>';
+ }
+ function regionalHeroMarkup(f,shiny,owned){
+  const types=f.mon.types.map(t=>'<span class="pkmbx-type-pill" style="--pkmbx-pill:'+(TYPE_FRAME_COLORS[t]||TYPE_FRAME_COLORS.normal)+'">'+clean(typeName(t))+'</span>').join('');
+  return '<div class="pkmbx-hub-hero"><div class="pkmbx-hero-title"><strong>#'+f.baseDex+' · '+clean(regionalFormName(f))+'</strong><span>Gen '+f.mon.gen+' · '+(owned?L('Đã sở hữu','Owned'):L('Chưa sở hữu','Not owned'))+(shiny?' ✨ Shiny':'')+'</span></div><div class="pkmbx-hero-stage"><canvas data-regional-hero="'+f.id+'" width="176" height="176"></canvas><div class="pkmbx-type-pills">'+types+'</div></div></div>';
+ }
+ function openRegionalDex(id){const f=regionalDefinition(id);if(!f)return;regionalDexFocus=id;dexShinyView=false;infoDex=f.baseDex;showPC('dex');}
+ function openNationalDex(id){
+  regionalDexFocus=null;infoDex=id;dexShinyView=false;dexQuery='';dexGen=0;dexRarity=0;dexStatus='all';dexType='';dexFavorites=false;dexSort='num';dexPage=Math.floor((id-1)/DEX_PAGE);
+  ensureDex();for(const [key,value] of [['search',''],['gen','0'],['status','all'],['rarity','0'],['type',''],['order','num']]){const el=dexPane.querySelector('#pkmbx-dex-'+key);if(el)el.value=value;}
+  showPC('dex');
+ }
+ function openRelatedForm(id){if(regionalRecord(currentSave(),id)){focused='regional:'+id;showPC('box');}else openRegionalDex(id);}
+ function openRelatedNational(id){
+  const items=listPreview(),it=items.find(x=>x.dex===id&&!x.shiny)||items.find(x=>x.dex===id);
+  if(it){focused=it.id;showPC('box');}else openNationalDex(id);
+ }
+ function relatedButton(host,label,attribute,id,onClick){
+  const b=doc.createElement('button');b.type='button';b.className='btn small';b.setAttribute(attribute,String(id));b.textContent=label;b.onclick=onClick;host.append(b);
+ }
+ function renderRegionalLinks(host,f){
+  const forms=G.PKMSVV_REGIONAL_FORMS_QA?.forms||[],s=currentSave(),links=doc.createElement('section');
+  links.className='pkmbx-regional-links';links.innerHTML='<h3>'+L('Hình thái liên quan','Related forms')+'</h3>';
+  relatedButton(links,String(monName(f.baseDex))+' · '+L('Dạng gốc','Base form'),'data-regional-national-link',f.baseDex,()=>openRelatedNational(f.baseDex));
+  for(const other of forms.filter(x=>x.baseDex===f.baseDex&&x.id!==f.id))relatedButton(links,regionalFormName(other)+(regionalRecord(s,other.id)?' ✓':''),'data-regional-link',other.id,()=>openRelatedForm(other.id));
+  host.append(links);
+  const routes=(G.PKMSVVRegionalProgressionQA?.RULES||[]).filter(r=>r.from===f.id||r.to===f.id);
+  const evolution=doc.createElement('section');evolution.className='pkmbx-regional-links';evolution.innerHTML='<h3>'+L('Tiến hóa trong trận','In-run evolution')+'</h3>';
+  for(const r of routes){const target=regionalDefinition(r.from===f.id?r.to:r.from);if(!target)continue;
+   relatedButton(evolution,(r.from===f.id?'→ ':'← ')+regionalFormName(target)+' · '+evoLabel(r),'data-regional-evolution-link',target.id,()=>openRelatedForm(target.id));}
+  if(!evolution.querySelector('button'))evolution.insertAdjacentHTML('beforeend','<p>'+L('Chưa có tuyến tiến hóa được triển khai cho hình thái này trong game.','No evolution route has been implemented for this form in the game yet.')+'</p>');
+  host.append(evolution);
+ }
+ function renderRegionalProfile(profile,s,r,f){
+  const selection=G.PKMSVVRegionalSelectionQA,shiny=regionalVariant(r),active=selection?.current(),identity={baseDex:f.baseDex,formId:f.id,shiny};
+  const chosen=active?.formId===f.id&&active.shiny===shiny,member=selection?.team(s).some(x=>x.formId===f.id&&x.shiny===shiny);
+  const primary=f.mon.types[0]||'normal';profile.dataset.regionalProfile=String(f.id);profile.dataset.pkmType=primary;
+  profile.style.setProperty('--pkmbx-type',TYPE_FRAME_COLORS[primary]||TYPE_FRAME_COLORS.normal);profile.style.setProperty('--pkmbx-type-dark','#35596c');
+  profile.innerHTML='<div class="pkmbx-hub-buttons" data-regional-owned-form="'+f.id+'"><button type="button" class="btn small gold" id="pkmbx-use" data-regional-play="'+(shiny?'shiny':'normal')+'" aria-pressed="'+chosen+'">'+(chosen?L('✓ Đang sử dụng','✓ In use'):L('✓ Sử dụng','✓ Use'))+'</button><button type="button" class="btn small" id="pkmbx-team" data-regional-team="'+(shiny?'shiny':'normal')+'" aria-pressed="'+!!member+'">'+(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button>'+(chosen?'<button type="button" class="btn small" data-regional-cancel>'+L('Bỏ chọn','Clear selection')+'</button>':'')+'</div>'+
+   regionalHeroMarkup(f,shiny,true)+'<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon palette')+'"><button type="button" data-regional-variant-view="normal" class="btn small'+(!shiny?' gold':'')+'" '+(!r.normal?'disabled':'')+'>'+L('Bình thường','Normal')+'</button><button type="button" data-regional-variant-view="shiny" class="btn small'+(shiny?' gold':'')+'" '+(!r.shiny?'disabled':'')+'>✨ Shiny</button></div>'+
+   regionalStatsMarkup(f)+regionalSkillsMarkup(f)+'<section class="pkmbx-regional-links"><h3>'+L('Tinh thông','Mastery')+'</h3><p data-regional-mastery="'+f.id+'"></p><p class="pkmbx-hint">'+L('Dùng trong Khám phá Solo và chọn riêng ở sảnh Raid LAN tương thích. Rank/Arena chưa hỗ trợ.','Available in Solo Explore and compatible LAN Raid lobbies. Rank/Arena are not supported yet.')+'</p></section>';
+  draw(profile.querySelector('[data-regional-hero]'),f.id,shiny,true);
+  try{const m=G.PKMSVVRegionalProgressionQA.summary(s,f.id);profile.querySelector('[data-regional-mastery]').textContent=m.points+(m.next===null?' MAX':' / '+m.next)+' · '+L('Bậc ','Tier ')+m.tier;}catch(_){profile.querySelector('[data-regional-mastery]').textContent='—';}
+  const use=profile.querySelector('[data-regional-play]'),team=profile.querySelector('[data-regional-team]');
+  use.disabled=!selection||!!G.DB?.guest;team.disabled=!selection||!!G.DB?.guest||(!member&&Hub.team(s).length+(selection?.team(s).length||0)>=Hub.TEAM_MAX);
+  use.onclick=()=>saveAction(()=>{selection.select(identity);regionalPalette.set(f.id,shiny);});
+  team.onclick=()=>saveAction(()=>selection.toggleTeam(identity));
+  const cancel=profile.querySelector('[data-regional-cancel]');if(cancel)cancel.onclick=()=>saveAction(()=>selection.clear());
+  for(const b of profile.querySelectorAll('[data-regional-variant-view]'))b.onclick=()=>{regionalPalette.set(f.id,b.dataset.regionalVariantView==='shiny');renderBox();};
+  renderRegionalLinks(profile,f);
  }
  function refreshRegionalExtra(s){
   const b=boxPane?.querySelector('#pkmbx-regional-extra');if(!b)return;
@@ -1021,83 +1101,20 @@
   b.disabled=!!state?.invalid;
   b.onclick=()=>{G.PKMSVVRegionalEncountersQA?.retryPending?.();renderBox();};
  }
- function renderRegionalBox(s,baseDex=regionalFocus()??focusedItem()?.dex,host=boxPane?.querySelector('#pkmbx-profile > #pkmbx-regional-collection')){
-  if(!host)return;
-  const state=regionalOwnedState(s),extra=false,catalog=G.PKMSVV_REGIONAL_FORMS_QA?.forms||[];
-  const owned=(state?.owned||[]).filter(r=>catalog.some(f=>f.id===r.formId&&Number(f.baseDex)===Number(baseDex)));
-  const encounters=G.PKMSVVRegionalEncountersQA,count=extra?(encounters?.pendingCount?.()||0):0;
-  const selection=G.PKMSVVRegionalSelectionQA,active=selection?.current(),selected=owned.some(r=>r.formId===active?.formId)?active:null;
-  if(!state||(!owned.length&&(!extra||(!state.invalid&&!count)))){host.hidden=true;host.replaceChildren();delete host.dataset.regionalScope;return;}
-  const scope=extra?'extra':String(baseDex),wasOpen=host.dataset.regionalScope===scope&&host.querySelector('details')?.open===true;
-  host.dataset.regionalScope=scope;
-  const redraw=()=>{renderBox();};
-  host.hidden=false;host.replaceChildren();
-  const detail=doc.createElement('details');detail.open=regionalFocus()!==null||wasOpen;host.append(detail);
-  const title=doc.createElement('summary');title.textContent=L('Hình thái vùng','Regional forms')+' ('+owned.length+')';detail.append(title);
-  const note=doc.createElement('p');note.textContent=state.invalid?
-   L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
-   L('Sử dụng hình thái trong Khám phá Solo hoặc thêm vào đội hình để chọn nhanh. Rank và Arena chưa hỗ trợ hình thái vùng.','Use forms in Solo Explore or add them to your ready team for quick selection. Regional Rank and Arena are not supported yet.');
-  detail.append(note);
-  if(count){
-   detail.open=true;
-   const warn=doc.createElement('p');warn.textContent=L('⚠ '+count+' hình thái chưa lưu. Đừng tắt game.','⚠ '+count+' unsaved form(s). Keep the game open.');
-   const retry=doc.createElement('button');retry.type='button';retry.className='btn small';retry.textContent=L('Thử lưu lại','Retry save');
-   retry.onclick=()=>{encounters.retryPending();redraw();};detail.append(warn,retry);
-  }
-  if(state.invalid)return;
-  if(selected){
-   const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.id===selected.formId);
-   const notice=doc.createElement('p');notice.dataset.regionalSelection='1';
-   notice.textContent=L('Đang dùng khi Khám phá: ','Selected for Explore: ')+regionalFormName(f)+(selected.shiny?' ✨':'');
-   const cancel=doc.createElement('button');cancel.type='button';cancel.className='btn small';cancel.dataset.regionalCancel='1';
-   cancel.textContent=L('Bỏ chọn','Cancel selection');cancel.onclick=()=>{try{selection.clear();redraw();}catch(err){G.UI?.toast?.(L('Không lưu được lựa chọn.','Could not save selection.'),2800);}};
-   detail.open=true;detail.append(notice,cancel);
-  }
-  const grid=doc.createElement('div');grid.className='pkmbx-regional-owned-grid';detail.append(grid);
-  for(const r of owned){
-   const f=catalog.find(f=>f.id===r.formId);
-   if(!f)continue;
-   const card=doc.createElement('article');card.className='pkmbx-regional-owned-card';card.dataset.regionalOwnedForm=String(f.id);
-   card.dataset.normal=String(r.normal);card.dataset.shiny=String(r.shiny);
-   const cv=doc.createElement('canvas');cv.width=cv.height=64;card.append(cv);
-   const label=doc.createElement('div'),name=doc.createElement('strong');name.textContent=regionalFormName(f);label.append(name);
-   const variants=doc.createElement('small');variants.textContent=[r.normal?L('Bình thường','Normal'):null,r.shiny?'✨ Shiny':null].filter(Boolean).join(' · ');label.append(variants);
-   if(G.PKMSVVRegionalProgressionQA){
-    const progress=doc.createElement('small');progress.dataset.regionalMastery=String(f.id);progress.style.display='block';
-    try{const m=G.PKMSVVRegionalProgressionQA.summary(s,f.id);progress.textContent=L('Tinh thông','Mastery')+' · '+m.points+(m.next===null?' MAX':' / '+m.next)+' · '+L('Bậc ','Tier ')+m.tier;}
-    catch(_){progress.textContent=L('Tinh thông: dữ liệu không hợp lệ','Mastery: invalid data');}
-    label.append(progress);
-    const routes=G.PKMSVVRegionalProgressionQA.RULES.filter(r=>r.from===f.id);
-    if(routes.length){const next=doc.createElement('small');next.style.display='block';next.textContent=L('Tiến hóa trong trận: ','In-run evolution: ')+routes.map(r=>regionalFormName(catalog.find(x=>x.id===r.to))).join(' / ');label.append(next);}
-   }
-   if(selection){
-    const controls=doc.createElement('div');controls.className='pkmbx-regional-play-controls';
-    for(const shiny of [false,true]){
-     if(!r[shiny?'shiny':'normal'])continue;
-     const b=doc.createElement('button');b.type='button';b.className='btn small';
-     b.dataset.regionalPlay=shiny?'shiny':'normal';
-     const active=selected?.formId===f.id&&selected.shiny===shiny;
-     b.classList.toggle('gold',active);b.setAttribute('aria-pressed',String(active));
-     const identity={baseDex:f.baseDex,formId:f.id,shiny};
-     b.textContent=active?L('✓ Đang sử dụng','✓ In use')+(shiny?' ✨':''):shiny?L('✨ Sử dụng Shiny','✨ Use Shiny'):L('Sử dụng','Use');
-     b.disabled=!!G.DB?.guest;
-     b.onclick=()=>saveAction(()=>{
-      selection.select(identity);
-      G.UI?.toast?.(L('Đã chọn ','Selected ')+regionalFormName(f)+(shiny?' ✨':'')+' · Solo',2400);
-     });
-     const member=selection.team(s).some(x=>x.formId===f.id&&x.shiny===shiny);
-     const teamBtn=doc.createElement('button');teamBtn.type='button';teamBtn.className='btn small';
-     teamBtn.dataset.regionalTeam=shiny?'shiny':'normal';teamBtn.setAttribute('aria-pressed',String(member));
-     teamBtn.textContent=(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+(shiny?' ✨':'');
-     teamBtn.disabled=!!G.DB?.guest||(!member&&Hub.team(s).length+selection.team(s).length>=Hub.TEAM_MAX);
-     teamBtn.onclick=()=>saveAction(()=>selection.toggleTeam(identity));
-     controls.append(b,teamBtn);
-    }
-    label.append(controls);
-   }
-   card.append(label);grid.append(card);draw(cv,f.id,!r.normal&&r.shiny,false,false);
-  }
-  if(!owned.length){const empty=doc.createElement('p');empty.textContent=L('Chưa có hình thái vùng.','No regional forms owned yet.');detail.append(empty);}
+ function renderRegionalBox(s,baseDex=focusedItem()?.dex,host=boxPane?.querySelector('#pkmbx-profile > #pkmbx-regional-collection')){
+  if(!host)return;host.replaceChildren();
+  const forms=(G.PKMSVV_REGIONAL_FORMS_QA?.forms||[]).filter(f=>f.baseDex===baseDex);host.hidden=!forms.length;
+  if(!forms.length)return;
+  const title=doc.createElement('strong');title.textContent=L('Hình thái liên quan','Related forms');host.append(title);
+  for(const f of forms)relatedButton(host,regionalFormName(f)+(regionalRecord(s,f.id)?' ✓':' · '+L('Chưa sở hữu','Not owned')),'data-regional-link',f.id,()=>openRelatedForm(f.id));
+ }
+ function renderRegionalDexProfile(detail,f,s){
+  const r=regionalRecord(s,f.id),shiny=!!r&&!r.normal&&r.shiny;
+  detail.classList.remove('pkmbx-dex-undefeated');detail.style.setProperty('--pkmbx-type',TYPE_FRAME_COLORS[f.mon.types[0]]||TYPE_FRAME_COLORS.normal);
+  detail.innerHTML=regionalHeroMarkup(f,shiny,!!r)+(r?regionalStatsMarkup(f)+regionalSkillsMarkup(f):'<p>'+L('Hãy thu phục hình thái này trong Khám phá để mở hồ sơ đầy đủ.','Capture this form in Explore to unlock its complete profile.')+'</p>');
+  draw(detail.querySelector('[data-regional-hero]'),f.id,shiny,true,!r);
+  if(r)relatedButton(detail,L('Xem trong PokéBox','View in PokéBox'),'data-regional-box-link',f.id,()=>openRelatedForm(f.id));
+  renderRegionalLinks(detail,f);
  }
  function renderRegionalForms(host,baseDex){
   const catalog=G.PKMSVV_REGIONAL_FORMS_QA;
@@ -1149,6 +1166,7 @@
     body.append(status);
    }
    if(!canShiny){const locked=doc.createElement('small');locked.textContent=L('Chưa có sprite Shiny đã xác minh.','No verified Shiny sprite available.');body.append(locked);}
+   relatedButton(body,L('Xem hồ sơ riêng','Open separate profile'),'data-regional-dex-link',f.id,()=>openRegionalDex(f.id));
    draw(canvas,f.id,shiny,true,false);
   }
   select.onchange=()=>{shiny=false;render();};render();
@@ -1183,7 +1201,7 @@
    const b=doc.createElement('button');b.type='button';
    b.className='pkmbx-dex-card'+(infoDex===dex?' focused':'')+(has(dex)?'':' is-undefeated');
    b.innerHTML='<canvas width="56" height="56"></canvas><span>#'+dex+(favorites.has(dex)&&has(dex)?' ★':'')+'</span><b>'+ (has(dex)?clean(monName(dex)):'???')+'</b>';
-   b.onclick=()=>{infoDex=dex;dexShinyView=false;renderDex();};
+   b.onclick=()=>{regionalDexFocus=null;infoDex=dex;dexShinyView=false;renderDex();};
    host.appendChild(b);draw(b.querySelector('canvas'),dex,false,false,!has(dex));
   }
   dexPane.querySelector('#pkmbx-dex-pages').textContent=(dexPage+1)+' / '+pages;
@@ -1195,6 +1213,7 @@
   discoveredButton.setAttribute('aria-pressed',String(dexStatus==='owned'));
   const favButton=dexPane.querySelector('#pkmbx-dex-fav');favButton.classList.toggle('gold',dexFavorites);
   favButton.setAttribute('aria-pressed',String(dexFavorites));
+  if(regionalDexFocus!==null){const f=regionalDefinition(regionalDexFocus);if(f){renderRegionalDexProfile(dexPane.querySelector('#pkmbx-dex-details'),f,s);return;}regionalDexFocus=null;}
   if(!list.includes(infoDex))infoDex=list[0]||null;
   const mon=G.DEX_BY?.[infoDex],detail=dexPane.querySelector('#pkmbx-dex-details');
   const primaryDexType=String(mon?.types?.[0]||'normal').toLowerCase();
@@ -1251,7 +1270,7 @@
    dexShinyView=variant.dataset.dexVariant==='shiny';renderDex();
   };
   for(const button of detail.querySelectorAll('[data-evo-dex]'))button.onclick=()=>{
-   infoDex=Number(button.dataset.evoDex);dexQuery='';dexPane.querySelector('#pkmbx-dex-search').value='';dexGen=0;dexStatus='all';
+   regionalDexFocus=null;infoDex=Number(button.dataset.evoDex);dexQuery='';dexPane.querySelector('#pkmbx-dex-search').value='';dexGen=0;dexStatus='all';
    dexPage=0;dexPane.querySelector('#pkmbx-dex-gen').value='0';dexPane.querySelector('#pkmbx-dex-status').value='all';
    dexRarity=0;dexType='';dexFavorites=false;
    dexPane.querySelector('#pkmbx-dex-rarity').value='0';dexPane.querySelector('#pkmbx-dex-type').value='';

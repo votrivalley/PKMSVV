@@ -15,18 +15,29 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const forms=await page.evaluate(()=>{
    const s=G.DB.save;
    Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true,pkmsvvChapter7Seen:true});
-   s.owned={25:{at:1},30:{at:2},150:{at:3}};s.shiny={};s.pkmsvvExploreSeals={Kanto:true};
+   s.owned={25:{at:1},30:{at:2},150:{at:3},19:{at:4}};s.shiny={};s.pkmsvvExploreSeals={Kanto:true};
    delete s.pkmsvvBoxSchema;delete s.pkmsvvBox;delete s.pkmsvvSelectedInstanceId;delete s.pkmsvvTeam6;
    s.pkmsvvLegacyReady6=['b1-25-n','b1-30-n','b1-150-n'];G.PKMSVVBox.persistMigration();
    const ids=[510052,500079,500263];
    const forms=ids.map(id=>G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.id===id));
    if(forms.some(f=>!f))throw Error('Missing reported forms');
    forms.forEach((f,j)=>G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:existing-form-qa:'+(j+1),baseDex:f.baseDex,formId:f.id,shiny:false}));
+   const rattata=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.slug==='rattata-alola');
+   for(const [j,shiny] of [[4,false],[5,true]])G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:existing-form-qa:'+j,baseDex:rattata.baseDex,formId:rattata.id,shiny});
    G.DB.commit(true);G.Flow.goMenu();G.PKMSVVBoxHubUI.openBox();
    return forms.map(f=>({baseDex:f.baseDex,formId:f.id,shiny:false}));
   });
   const select=async(i,add=true)=>{
-   await page.locator('#pkmbx-grid [data-regional-base="'+i.baseDex+'"]').click();
+   await page.locator('#pkmbx-grid [data-regional-form-id="'+i.formId+'"]').click();
+   const profile=page.locator('#pkmbx-profile[data-regional-profile="'+i.formId+'"]');
+   await profile.waitFor({state:'visible'});
+   const expected=await page.evaluate(id=>{const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.id===id);return {name:G.PKMSVVRegionalActorsQA.name(f),hp:String(f.mon.hp),damage:String(f.mon.atk),speed:String(f.mon.spd),starter:G.Moves.startFor(f.mon),ability:G.PKMSVVRegionalActorsQA.defaultAbility(f),sourceAbility:f.abilities[0]};},i.formId);
+   for(const stat of ['hp','damage','speed'])assert.equal(await profile.locator('[data-stat="'+stat+'"]').getAttribute('data-value'),expected[stat]);
+   assert.ok((await profile.locator('.pkmbx-hero-title').innerText()).includes(expected.name));
+   assert.equal(await profile.locator('[data-regional-starter]').getAttribute('data-regional-starter'),expected.starter);
+   assert.equal(await profile.locator('[data-regional-ability]').getAttribute('data-regional-ability'),expected.ability);
+   assert.equal(expected.sourceAbility,i.baseDex===79?'gluttony':'pickup');
+   assert.equal(await profile.locator('[data-regional-national-link]').count(),1);
    const card=page.locator('[data-regional-owned-form="'+i.formId+'"]');
    await card.locator('[data-regional-play="normal"]').click();
    assert.equal(await card.locator('[data-regional-play="normal"]').getAttribute('aria-pressed'),'true');
@@ -34,14 +45,35 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await page.locator('#menu-partner').getAttribute('data-pkmsvv-portrait-key'),i.formId+':false');
    if(add){await card.locator('[data-regional-team="normal"]').click();assert.equal(await card.locator('[data-regional-team="normal"]').getAttribute('aria-pressed'),'true');}
   };
+  // A national entry and its regional form are separate cards; related links
+  // and palette previews must not equip either Pokémon or mutate ownership.
+  const ledgerBefore=await page.evaluate(()=>JSON.stringify(G.DB.save[G.PKMSVVRegionalOwnershipQA.FIELD]));
+  const rattata=page.locator('#pkmbx-grid [data-dex="19"]'),alolanRattata=page.locator('#pkmbx-grid [data-regional-form-id="500019"]');
+  assert.equal(await rattata.count(),1);assert.equal(await alolanRattata.count(),1);
+  await rattata.click();await page.locator('#pkmbx-profile [data-regional-link="500019"]').click();
+  assert.equal(await page.locator('#pkmbx-profile').getAttribute('data-regional-profile'),'500019');
+  await page.locator('[data-regional-variant-view="shiny"]').click();
+  assert.equal(await page.locator('#pkmbx-profile [data-regional-play="shiny"]').count(),1);
+  assert.equal(await page.evaluate(()=>G.PKMSVVRegionalSelectionQA.current()),null);
+  await page.locator('[data-regional-national-link="19"]').click();
+  assert.equal(await page.locator('#pkmbx-profile').getAttribute('data-regional-profile'),null);
+  assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save[G.PKMSVVRegionalOwnershipQA.FIELD])),ledgerBefore);
   for(const i of forms)await select(i);
+  const alola=await page.evaluate(()=>{const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.slug==='meowth-alola');G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:existing-form-qa:6',baseDex:f.baseDex,formId:f.id,shiny:false});G.PKMSVVBoxHubUI.renderBox();return f.id;});
+  assert.equal(await page.locator('#pkmbx-grid [data-regional-base="52"]').count(),2);
+  await page.locator('#pkmbx-grid [data-regional-form-id="'+forms[0].formId+'"]').click();
+  await page.locator('#pkmbx-profile [data-regional-link="'+alola+'"]').click();
+  assert.equal(await page.locator('#pkmbx-profile').getAttribute('data-regional-profile'),String(alola));
+  await page.locator('#pkmbx-profile [data-regional-link="'+forms[0].formId+'"]').click();
+  assert.equal(await page.locator('#pkmbx-profile').getAttribute('data-regional-profile'),String(forms[0].formId));
+  await page.locator('#pkmbx-grid [data-regional-form-id="'+forms[2].formId+'"]').click();
   assert.equal(await page.locator('#pkmbx-team-count').innerText(),'6/6');
   assert.equal(await page.locator('#pkmbx-six [data-regional-team-slot]').count(),3);
   assert.equal(await page.locator('[data-regional-owned-form="'+forms[2].formId+'"] [data-regional-team="normal"]').isEnabled(),true);
   const team=await page.evaluate(()=>({regional:G.PKMSVVRegionalSelectionQA.team(),arena:G.PKMSVVBoxHub.arenaReady(),owned:Object.keys(G.DB.save.owned).sort(),box:G.DB.save.pkmsvvBox.map(x=>x.dex)}));
-  assert.deepEqual(team.regional,forms);assert.deepEqual(team.owned,['150','25','30']);
+  assert.deepEqual(team.regional,forms);assert.deepEqual(team.owned,['150','19','25','30']);
   assert.equal(team.arena.length,3);assert.ok(team.arena.every(x=>[25,30,150].includes(x.dex)));
-  assert.ok(team.box.every(d=>[25,30,150].includes(d)));
+  assert.ok(team.box.every(d=>[19,25,30,150].includes(d)));
   // Direct click on the existing six-slot team equips the exact form.
   await page.locator('#pkmbx-six [data-regional-team-slot="'+forms[0].formId+':0"]').click();
   assert.deepEqual(await page.evaluate(()=>G.PKMSVVRegionalSelectionQA.current()),forms[0]);
@@ -62,10 +94,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const actual=await page.evaluate(()=>{
    clearInterval(window.__regionalExistingKeep);
    const p=G.Game.player,s=G.DB.save;
-   return {dex:p.dex,anim:p.anim.dex,identity:p.regionalIdentity,shiny:p.shiny,partner:s.partner,owned:Object.keys(s.owned).sort()};
+   const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.id===p.dex);
+   return {dex:p.dex,anim:p.anim.dex,identity:p.regionalIdentity,shiny:p.shiny,partner:s.partner,owned:Object.keys(s.owned).sort(),starter:p.moves[0]?.id,expectedStarter:G.Moves.startFor(f.mon),ability:p.abilId||'',expectedAbility:G.PKMSVVRegionalActorsQA.defaultAbility(f)};
   });
   assert.equal(actual.dex,forms[0].formId);assert.equal(actual.anim,actual.dex);assert.deepEqual(actual.identity,forms[0]);assert.equal(actual.shiny,false);
-  assert.equal(actual.partner,25);assert.deepEqual(actual.owned,['150','25','30']);assert.deepEqual(errors,[]);
+  assert.equal(actual.partner,25);assert.deepEqual(actual.owned,['150','19','25','30']);assert.equal(actual.starter,actual.expectedStarter);assert.equal(actual.ability,actual.expectedAbility);assert.deepEqual(errors,[]);
   const report={forms,teamSlots:6,regionalSlots:3,arenaNationalOnly:true,reload:true,actual};
   fs.mkdirSync('dist/release-30-qa',{recursive:true});fs.writeFileSync('dist/release-30-qa/regional-existing-save.json',JSON.stringify(report,null,2));
   console.log('REGIONAL_EXISTING_SAVE_PASS='+JSON.stringify(report));
