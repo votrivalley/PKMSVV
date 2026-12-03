@@ -18,6 +18,8 @@ on:
       - 'src/pkmsvv-pippi*.js'
       - 'src/pkmsvv-wiki.js'
       - 'tests/pippi-story-arc*.cjs'
+      - 'tests/mega-forms.test.cjs'
+      - 'tests/mega-shiny.test.cjs'
       - 'lan-server/server.cjs'
       - 'tests/raid-lan-*.cjs'
       - 'tests/raid-local-capability*.cjs'

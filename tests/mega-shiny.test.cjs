@@ -48,13 +48,110 @@ test('all shipped Shiny Mega animations are genuinely eight-direction offline PN
  assert.match(sprites,/hasShiny\(dex\)/);
  assert.match(sprites,/shiny \? 's\/'/);
 });
-test('Shiny Mega gameplay preserves original Shiny flag and solo-only isolation',()=>{
+test('Shiny Mega never writes the save flag; legacy Lucario remains solo-only',()=>{
  const a=read('src/pkmsvv-mega-lucario.js'),b=read('src/pkmsvv-mega-phase3.js');
  assert.match(a,/G\.Sprites\.hasShiny\?\.\(SPRITE\)/);
  assert.match(a,/G\.Sprites\.preload\(\[SPRITE\],3500,!!p\.shiny\)/);
- assert.match(b,/G\.Sprites\.preload\(\[f\.spriteId\],3500,!!p\.shiny\)/);
- assert.match(b,/!G\.Coop\?\.active/);
+ assert.match(a,/!\(G\.Coop&&G\.Coop\.active\)/);
  assert.match(a,/!p\.shiny\|\|/);
  assert.doesNotMatch(a,/G\.DB\.save\.shiny\s*=/);
  assert.doesNotMatch(b,/G\.DB\.save\.shiny\s*=/);
+});
+
+// Execute the current real Phase 3 module, not a copy of its activation logic.
+// The only mocked boundary is the engine/sprite loader; browser and LAN
+// integration are exercised independently by the full candidate pipeline.
+function phase3Fixture(shiny=true,hasShiny=true){
+ const stats={atk:130,def:110,spa:130,spd:100,spe:100};
+ const f={key:'charizardmegax',dex:6,spriteId:10006,stats,artReady:true,storyLocked:true};
+ const alt={...f,key:'charizardmegay',spriteId:10007};
+ const p={dex:6,shiny,_megaEnergy:100,cdMul:1,baseAtk:100,baseSpd:100,
+  mon:{pa:100,sa:100,df:100,sd:100,spd:100,types:['fire','flying']},anim:{dir:3},moves:[]};
+ const calls=[],frames=[];
+ let finish;
+ const G={
+  Game:{player:p,state:'playing'},Coop:{active:false},
+  DB:{save:{owned:{6:true},shiny:{6:shiny},pkmsvvChapter7Seen:true,
+   megaStoryCleared:{charizardmegax:true,charizardmegay:true}}},
+  PKMSVV_MEGA_CATALOG:[f],
+  SPRITE_META:{10006:{a:{Idle:{r:8}}},10007:{a:{Idle:{r:8}}}},
+  Sprites:{
+   hasShiny:()=>hasShiny,
+   preload:(ids,ms,s)=>{calls.push([[...ids],ms,s]);return new Promise(resolve=>{finish=resolve;});},
+   sheet:(id,action,s)=>{frames.push([id,action,s]);return {ready:true};},
+   playerScale:()=>1,playerRadius:()=>1,bodyHeight:()=>1,
+   Animator:function(dex,scale,shiny){Object.assign(this,{dex,scale,shiny});}
+  }
+ };
+ vm.runInNewContext(read('src/pkmsvv-mega-phase3.js'),{
+  G,document:{readyState:'loading',addEventListener(){}},setInterval(){}
+ });
+ return {G,p,f,alt,calls,frames,api:G.PKMSVVMegaPhase3,
+  finish:()=>{assert.equal(typeof finish,'function','expected pending preload');finish();}};
+}
+for(const shiny of [false,true]){
+ test('Phase 3 loads the exact '+(shiny?'Shiny':'normal')+' sheet and preserves species/save through Mega and revert',async()=>{
+  const {G,p,f,calls,frames,api,finish}=phase3Fixture(shiny);
+  const before=JSON.stringify(G.DB.save),oldMon=p.mon;
+  const pending=api.tryActivate();
+  assert.deepEqual(calls,[[[f.spriteId],3500,shiny]]);
+  assert.equal(p._megaActive,undefined);
+  finish();
+  assert.equal(await pending,true);
+  assert.deepEqual(frames,[[f.spriteId,'Idle',shiny]]);
+  assert.equal(p.anim.dex,f.spriteId);
+  assert.equal(p.anim.shiny,shiny);
+  assert.equal(p.dex,6);
+  assert.equal(p.shiny,shiny);
+  assert.equal(api.stop(p),true);
+  assert.equal(p.mon,oldMon);
+  assert.equal(p.anim.dex,6);
+  assert.equal(p.anim.shiny,shiny);
+  assert.equal(JSON.stringify(G.DB.save),before);
+ });
+}
+for(const [name,change] of [
+ ['player replacement',({G,p})=>{G.Game.player={...p};}],
+ ['Shiny flag changed',({p})=>{p.shiny=false;}],
+ ['selected form changed',({G,alt})=>{G.PKMSVV_MEGA_CATALOG=[alt];}],
+ ['run no longer playing',({G})=>{G.Game.state='paused';}]
+]){
+ test('Phase 3 rejects stale Mega after '+name+' while loading',async()=>{
+  const fx=phase3Fixture(),{G,p,api,calls,frames,finish}=fx;
+  const before=JSON.stringify(G.DB.save);
+  const pending=api.tryActivate();
+  assert.equal(calls.length,1);
+  change(fx);
+  finish();
+  assert.equal(await pending,false);
+  assert.equal(p._megaActive,undefined);
+  assert.equal(G.Game.player._megaActive,undefined);
+  assert.equal(p._megaEnergy,100);
+  assert.equal(frames.length,0);
+  assert.equal(JSON.stringify(G.DB.save),before);
+ });
+}
+test('Phase 3 does not substitute a normal Mega sheet for missing Shiny art',async()=>{
+ const {p,api,calls}=phase3Fixture(true,false);
+ assert.equal(api.formFor(p),undefined);
+ assert.equal(await api.tryActivate(),false);
+ assert.equal(calls.length,0);
+ assert.equal(p._megaEnergy,100);
+ assert.equal(p._megaActive,undefined);
+});
+test('Private recovered-art Mega remains isolated to solo exploration',()=>{
+ const {G,p,api}=phase3Fixture();
+ const f={key:'slowbromega',dex:80,spriteId:10080,artReady:false};
+ p.dex=80;
+ G.PKMSVV_MEGA_RECOVERY_BATTLE_QA=true;
+ G.PKMSVVQuickRegion={active:true};
+ G.PKMSVV_MEGA_RECOVERY_PREVIEW={[f.key]:{spriteId:f.spriteId,distinctCore:true,source:'spritecollab'}};
+ const actions=Object.fromEntries(['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].map(k=>[k,{r:8}]));
+ G.SPRITE_META[f.spriteId]={a:actions,sh:true,sa:actions};
+ assert.equal(api.recoveryBattle(f,p),true);
+ G.Coop.active=true;
+ assert.equal(api.recoveryBattle(f,p),false);
+ G.Coop.active=false;
+ G.PKMSVVQuickRegion.active=false;
+ assert.equal(api.recoveryBattle(f,p),false);
 });
