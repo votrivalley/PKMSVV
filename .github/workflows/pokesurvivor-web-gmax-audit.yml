@@ -8,6 +8,7 @@ on:
       - 'tests/pokesurvivor-web-gmax-audit.test.cjs'
       - '.github/workflows/pokesurvivor-web-gmax-audit.yml'
       - 'scripts/audit-winter-costumes.cjs'
+      - 'scripts/inspect-winter-padded-meta.cjs'
       - 'data/qa/winter-costumes-2026.json'
       - 'tests/winter-costumes-source.test.cjs'
       - 'src/pkmsvv-winter-costume-policy.cjs'

@@ -6,6 +6,7 @@ const fs=require('node:fs'),crypto=require('node:crypto');
 const {geometry,ACTIONS,pngSize}=require('./inspect-web-gmax-ast.cjs');
 const {bundleUrls}=require('./audit-pokesurvivor-web-gmax.cjs');
 const manifest=require('../data/qa/winter-costumes-2026.json');
+const padded=require('./inspect-winter-padded-meta.cjs');
 const ORIGIN='https://pokesurvivor.com';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 function tasks(skins=manifest.skins){
@@ -282,6 +283,12 @@ async function main(){
   report.diagnostics=diagnostics(ast);
   report.entryShapes=entryShapes(ast);
   const candidates=geometryCandidates(ast);
+  const base=padded.baseTable(ast);
+  report.baseTable=base;
+  report.padConstants=padded.padConstants(ast);
+  const inferred=Object.fromEntries(manifest.skins.map(s=>[s.id,padded.derive(s,base.base?.[s.dex])]));
+  report.paddedCandidates=inferred;
+  console.log('WINTER_COSTUME_PADDED_META='+JSON.stringify({tables:base.tables,unique:base.unique,constants:report.padConstants,candidates:inferred}));
   report.assetPathEvidence=assetPathEvidence(ast);
   report.rendererEvidence=rendererEvidence(ast,app.bytes.toString('utf8'));
   console.log('WINTER_COSTUME_RENDERER_TRACE='+JSON.stringify(report.rendererEvidence));
@@ -293,13 +300,16 @@ async function main(){
    try{
     const r=await read(ORIGIN+t.path,8*1024*1024);if(r.status!==200)return {...t,http:r.status,ok:false};
     const size=pngSize(r.bytes);if(!size||size.width*size.height>20*1024*1024||size.width>8192||size.height>8192)return {...t,http:200,ok:false,error:'Invalid or oversized PNG'};
-    const png=PNG.sync.read(r.bytes),meta=report.metadata[t.id]?.metadata,g=t.shiny?(meta?.sa?.[t.action]||(!meta?.sm?.includes(t.action)?meta?.a?.[t.action]:null)):meta?.a?.[t.action],shape=g||t.wikiIdle;
+    const png=PNG.sync.read(r.bytes),direct=report.metadata[t.id]?.metadata,meta=direct||inferred[t.id]?.metadata,g=t.shiny?(meta?.sa?.[t.action]||(!meta?.sm?.includes(t.action)?meta?.a?.[t.action]:null)):meta?.a?.[t.action],shape=g||t.wikiIdle;
     const stats=pixels(png,shape);
-    return {...t,http:200,...size,sha256:sha(r.bytes),bytes:r.bytes.length,geometry:g||null,geometryVerified:!!g&&!!stats,previewGeometryOnly:!g&&!!stats,pixelStats:stats,ok:true};
+    return {...t,http:200,...size,sha256:sha(r.bytes),bytes:r.bytes.length,geometry:g||null,geometryVerified:!!g&&!!stats,geometrySource:direct?'skin-table':g?'base-plus-padding':null,previewGeometryOnly:!g&&!!stats,pixelStats:stats,ok:true};
    }catch(e){return {...t,ok:false,error:String(e).slice(0,300)};}
   }
   for(let i=0;i<all.length;i+=4)report.assets.push(...await Promise.all(all.slice(i,i+4).map(inspect)));
   report.correlations=correlateCandidates(candidates,report.assets);
+  report.paddedCoverage=manifest.skins.map(s=>{const p=inferred[s.id],rows=report.assets.filter(x=>x.id===s.id&&x.ok),n=rows.filter(x=>!x.shiny&&x.geometryVerified&&x.pixelStats?.nonemptyRows===8),sh=rows.filter(x=>x.shiny&&x.geometryVerified&&x.pixelStats?.nonemptyRows===8);return {id:s.id,padding:p?.padding,normal:n.length,shiny:sh.length,normalDistinct:n.map(x=>[x.action,x.pixelStats.distinctRows]),shinyDistinct:sh.map(x=>[x.action,x.pixelStats.distinctRows]),mismatch:rows.filter(x=>!x.geometryVerified).map(x=>({action:x.action,shiny:x.shiny,w:x.width,h:x.height,expected:x.geometry?[x.geometry.w*x.geometry.n,x.geometry.h*x.geometry.r]:null}))};});
+  console.log('WINTER_COSTUME_PADDED_COVERAGE='+JSON.stringify(report.paddedCoverage));
+  console.log('WINTER_COSTUME_NUMERIC_ASSETS='+JSON.stringify(report.assets.filter(x=>x.ok).map(({id,dex,action,shiny,path,sha256,bytes,width,height,geometry,geometryVerified,pixelStats})=>({id,dex,action,shiny,path,sha256,bytes,width,height,geometry,geometryVerified,pixelStats}))));
   console.log('WINTER_COSTUME_GEOMETRY_CORRELATION='+JSON.stringify(report.correlations));
   report.coverage=manifest.skins.map(s=>{const rows=report.assets.filter(a=>a.id===s.id),normal=rows.filter(a=>a.ok&&!a.shiny),shiny=rows.filter(a=>a.ok&&a.shiny);return {dex:s.dex,id:s.id,name:s.name,normal:normal.length,shiny:shiny.length,exactMetadata:report.metadata[s.id]?.matches===1,normalExact:normal.filter(x=>x.geometryVerified&&x.pixelStats?.nonemptyRows===8).length,shinyExact:shiny.filter(x=>x.geometryVerified&&x.pixelStats?.nonemptyRows===8).length,identicalPaletteActions:shiny.filter(x=>normal.some(n=>n.action===x.action&&n.sha256===x.sha256)).map(x=>x.action),runtimeReady:false};});
   // Verify version remained stable during the audit; changed upstream cannot

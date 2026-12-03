@@ -19,3 +19,6 @@ Run 47043470080 failed before source fetch because string replacement expanded a
 
 ## Audit #5 — PASS (47047606210)
 9/9 tests passed. Confirmed 70 decoded PNGs; scanning all static action tables yielded no complete geometry match for the seven candidates. The upstream renderer constructs costume paths with literal assets/pokemon/ and k-; direct renderer-scope tracing is the next step, rather than guessing geometry from unrelated species. Only bounded public-source diagnostic snippets and metadata; no execution, art redistribution or changes to the frozen game.
+
+## Audit #6 — SUCCESS (47047729179)
+9 tests green. Breakthrough: upstream sheet renderer uses the same species/action metadata and a costume draw transform (a3): w += 2*horizontal padding, h += PAD_T, ax += horizontal padding, ay += PAD_T. Skin directory is a visual-only path selector. This explains why no exact separate skin table matched. Derive candidate frame geometry from exact numeric species metadata and wiki Idle dimensions, preserve animation durations/frame count/row order/anchors, and check every real PNG against it. The renderer trace alone does not yet establish exact padding or actual all-action geometry; keep runtime disabled pending the report. Added two tests, numeric per-file SHA/geometry evidence and PAD constant diagnostics. No publication.
