@@ -57,11 +57,11 @@
   root.replaceChildren();
   const panel=document.createElement('section');panel.className='pkmsvv-winter-panel';root.append(panel);
   const header=document.createElement('header'),h=document.createElement('h2'),back=document.createElement('button');
-  h.textContent=tr('🎄 Lịch quà Giáng sinh','🎄 Christmas Calendar');
+  h.textContent=tr('🎄 Sự kiện Giáng sinh','🎄 Christmas Event');
   back.type='button';back.className='btn small ghost';back.dataset.back='';back.textContent=tr('Đóng','Close');back.onclick=close;
   header.append(h,back);panel.append(header);
   const intro=document.createElement('p');
-  intro.textContent=tr('Mở 24 ô quà từ 01–24/12. Nhận bù đến hết 06/01 (UTC). Mỗi ngày chỉ nhận một lần.','Open 24 gifts Dec 1–24. Catch up through Jan 6 (UTC). One claim per day.');
+  intro.textContent=tr('Lịch quà Giáng sinh: mở 24 ô quà từ 01–24/12. Nhận bù đến hết 06/01 (UTC). Mỗi ngày chỉ nhận một lần.','Christmas Calendar: open 24 gifts Dec 1–24. Catch up through Jan 6 (UTC). One claim per day.');
   panel.append(intro);
   const note=document.createElement('p');note.className='pkmsvv-winter-note';note.setAttribute('aria-live','polite');
   note.textContent=message||(!claims?tr('Dữ liệu lịch quà không hợp lệ. Hãy giữ bản sao save.','Invalid calendar data. Keep a save backup.'):!limit?tr('Sự kiện đã kết thúc hoặc chưa bắt đầu.','Event is not active.'):!eligible()?tr('Chỉ nhận quà trên hồ sơ offline chính, ngoài trận.','Claim on the main offline profile, outside a run.'):tr('Đã nhận '+Object.keys(claims).length+'/24 ngày.','Claimed '+Object.keys(claims).length+'/24 days.'));
@@ -99,7 +99,7 @@
  }
  function open(){
   if(!menu()||!unlocked())return false;
-  if(!root){root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',tr('Lịch quà Giáng sinh','Christmas Calendar'));document.body.append(root);}
+  if(!root){root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',tr('Sự kiện Giáng sinh','Christmas Event'));document.body.append(root);}
   render();return true;
  }
  function mount(){
@@ -108,7 +108,7 @@
   if(!unlocked()||!banner){entry?.remove();return;}
   if(!entry){entry=document.createElement('button');entry.id=entryId;entry.type='button';entry.className='btn small gold';entry.onclick=open;banner.insertAdjacentElement('afterend',entry);}
   const n=receipts(G.DB?.save?.[KEY]);
-  entry.textContent=tr('🎁 Lịch quà Giáng sinh','🎁 Christmas Calendar')+(n?' · '+Object.keys(n).length+'/24':'');
+  entry.textContent=tr('🎄 Sự kiện Giáng sinh','🎄 Christmas Event')+(n?' · '+Object.keys(n).length+'/24':'');
  }
  function install(){
   if(!G.MenuUI||typeof G.MenuUI.open!=='function')return;

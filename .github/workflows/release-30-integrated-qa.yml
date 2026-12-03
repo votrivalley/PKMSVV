@@ -12,6 +12,10 @@ on:
       - 'package.json'
       - 'scripts/patch-v15-menu-qa.cjs'
       - 'src/pkmsvv-changelog-history.js'
+      - 'src/pkmsvv-season-event.js'
+      - 'src/pkmsvv-winter-calendar.js'
+      - 'tests/season-event.test.cjs'
+      - 'tests/winter-calendar-browser.cjs'
       - 'tests/release-30-presentation.test.cjs'
       - 'tests/release-30-presentation-browser.cjs'
       - 'tests/pkmsvv-release-locale.test.cjs'
@@ -102,7 +106,7 @@ jobs:
       - name: Candidate version, bilingual news and permanent signer policy
         env:
           PKMSVV_TEST_PREPARED_30: '0'
-        run: node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs tests/android-signing-identity.test.cjs
+        run: node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs tests/android-signing-identity.test.cjs tests/season-event.test.cjs
       - name: Winter costume pin, ownership and visual isolation units
         run: node --test tests/winter-costume-policy.test.cjs tests/winter-costume-native.test.cjs
       - name: Release-blocking units — frozen imports, save, powers, story, progression and actual LAN sockets

@@ -21,7 +21,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.Flow.goMenu();
   });
   const entry=page.locator('#pkmsvv-winter-calendar-entry'),first=page.locator('[data-winter-day="1"]');
+  assert.match(await entry.innerText(),/Sự kiện Giáng sinh|Christmas Event/);
   await entry.click();
+  assert.match(await page.locator('#pkmsvv-winter-calendar h2').innerText(),/Sự kiện Giáng sinh|Christmas Event/);
   assert.equal(await page.locator('#pkmsvv-winter-calendar [data-winter-day]').count(),24);
   const balance=()=>page.evaluate(()=>({coins:G.DB.save.coins,tickets:G.DB.save.tickets.t1,claimed:Object.keys(G.DB.save.pkmsvvWinterCalendar2026||{}).length}));
   const before=await balance();await first.click();const after=await balance();

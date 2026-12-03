@@ -15,8 +15,8 @@ test('3.0.0 candidate version and immutable signing identity; previous QA lock i
 test('single bilingual 3.0 news is scoped to verified features and keeps original attribution',()=>{
  const items=news('src/pkmsvv-changelog-history.js');assert.equal(items.length,1);
  const n=items[0],vi=[...n.new,...n.chg,...n.fix].map(p=>p[0]).join('\n'),en=[...n.new,...n.chg,...n.fix].map(p=>p[1]).join('\n');
- for(const v of ['Pikachu','Pippi','10 chương','1.025','PokéBox','Dynamax','Gigantamax','Terastal','Z-Move','Mewtwo','Rayquaza','7 skin','3 skin','Khám phá Solo','Node Raid Host'])assert.ok(vi.includes(v),v);
- for(const v of ['Pikachu','Pippi','ten-chapter','1,025','Dynamax','Gigantamax','Terastal','Z-Moves','seven Pokémon costumes','three with authentic Shiny versions','Solo Explore','do not provide a Node Raid Host'])assert.ok(en.includes(v),v);
+ for(const v of ['59 Pokémon','73 kỹ năng','176','Pikachu','Pippi','10 chương','1.025','PokéBox','Dynamax','Gigantamax','Terastal','Z-Move','Mewtwo','Rayquaza','7 skin','3 skin','Khám phá Solo','Node Raid Host','Sự kiện Giáng sinh','Vua Tuyết Abomasnow','Tinh thông','hóa thạch'])assert.ok(vi.includes(v),v);
+ for(const v of ['59 additional Pokémon','73 moves','176','Pikachu','Pippi','ten-chapter','1,025','Dynamax','Gigantamax','Terastal','Z-Moves','seven Pokémon costumes','three with authentic Shiny versions','Solo Explore','do not provide a Node Raid Host','Christmas Event','Snow King Abomasnow'])assert.ok(en.includes(v),v);
  for(const key of ['new','chg','fix'])for(const pair of n[key]){assert.equal(pair.length,2);assert.ok(pair.every(x=>typeof x==='string'&&x.trim()));assert.doesNotMatch(pair[1],/[ăâđêôơưĂÂĐÊÔƠƯ]/u);}
  assert.ok(n.credit.every(x=>x.includes('JPTER78')&&x.includes('Votri Valley')));
 });

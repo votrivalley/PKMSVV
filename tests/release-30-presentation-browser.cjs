@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   for(const lang of ['vi','en']){
    const context=await browser.newContext({viewport:{width:1280,height:800}});
-   await context.addInitScript(l=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',l);},lang);
+   await context.addInitScript(l=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',l);const now=Date.now.bind(Date),offset=Date.parse('2026-12-24T12:00:00Z')-now();Date.now=()=>now()+offset;},lang);
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(String(e)));
    await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
@@ -21,18 +21,26 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await about.innerText(),'Pokémon Chuyển Sinh');
    const version=await page.locator('#scr-settings .about-logo + p').innerText();
    assert.match(version,/\b3\.0\.0\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
-   await page.evaluate(()=>{G.SettingsUI.close();G.NewsUI.open();});
+   await page.evaluate(()=>G.SettingsUI.close());
+   const banner=page.locator('#scr-menu .pkmsvv-season-banner'),event=page.locator('#pkmsvv-winter-calendar-entry');
+   const eventLabel=lang==='vi'?'Sự kiện Giáng sinh':'Christmas Event';
+   await banner.waitFor({state:'visible'});assert.ok((await banner.innerText()).includes(eventLabel));
+   await event.click();const dialog=page.locator('#pkmsvv-winter-calendar');await dialog.waitFor({state:'visible'});
+   assert.equal(await dialog.getAttribute('aria-label'),eventLabel);assert.ok((await dialog.locator('h2').innerText()).includes(eventLabel));
+   assert.equal(await dialog.locator('[data-winter-day]').count(),24);
+   await dialog.locator('header button').click();
+   await page.evaluate(()=>G.NewsUI.open());
    const body=page.locator('#news-body');await body.waitFor({state:'visible'});
    assert.equal(await body.locator('.news-day').count(),1);
    const text=await body.innerText();
-   const required=lang==='vi'?['Có gì mới — Hành trình 3.0','10 chương','1.025 loài','7 skin Pokémon','Khám phá Solo','Cửa hàng Kecleon']:['What’s New — The 3.0 adventure','ten-chapter','1,025-species','seven Pokémon costumes','Solo Explore','Kecleon Shop'];
+   const required=lang==='vi'?['Có gì mới — 3.0 so với 2.0','10 chương','1.025 loài','7 skin Pokémon','Khám phá Solo','Cửa hàng Kecleon','Sự kiện Giáng sinh','73 kỹ năng']:['What’s New — 3.0 vs 2.0','ten-chapter','1,025 species','seven Pokémon costumes','Solo Explore','Kecleon Shop','Christmas Event','73 moves'];
    for(const v of required)assert.ok(text.includes(v),lang+' missing '+v);
-   assert.ok(!text.includes(lang==='vi'?'What’s New — The 3.0 adventure':'Có gì mới — Hành trình 3.0'));
+   assert.ok(!text.includes(lang==='vi'?'What’s New — 3.0 vs 2.0':'Có gì mới — 3.0 so với 2.0'));
    await page.setViewportSize({width:844,height:390});
    const bounds=await body.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
    assert.ok(bounds.width>0&&bounds.height>0&&bounds.scrollWidth<=bounds.width+2,'News overflows horizontally');
    assert.ok(bounds.scrollHeight>=bounds.height);
-   assert.deepEqual(errors,[]);results.push({lang,version,oneEntry:true,mobile:bounds});
+   assert.deepEqual(errors,[]);results.push({lang,version,oneEntry:true,eventLabel,mobile:bounds});
    await context.close();
   }
   fs.mkdirSync('dist/release-30-qa',{recursive:true});

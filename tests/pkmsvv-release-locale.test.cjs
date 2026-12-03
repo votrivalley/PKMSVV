@@ -11,16 +11,18 @@ const vietnamese=/[ăâđêôơưĂÂĐÊÔƠƯ]/u;
 const vendorDir=path.join(root,'vendor','pokesurvivor');
 const preparedMode=process.env.PKMSVV_TEST_PREPARED_30;
 const prepared=preparedMode==='1'||(preparedMode!=='0'&&fs.existsSync(path.join(vendorDir,'js/data/pkmsvv-ui-en-coverage.js')));
-test('What’s New is a single bilingual summary of all improvements since version 1.0',()=>{
+test('What’s New is a single bilingual delta from 2.0 to 3.0',()=>{
  const items=getHistory();
  assert.equal(items.length,1,'no separate release-by-release articles');
  assert.equal(items[0].title[0],'Pokémon Chuyển Sinh');
  assert.equal(items[0].title[1],'Pokémon Chuyển Sinh');
- assert.match(items[0].new[0][0],/Pokémon Sống Sót.*Pokémon Chuyển Sinh/);
- assert.match(items[0].new[0][0],/10 chương/);
+ assert.equal(items[0].subtitle[0],'Có gì mới — 3.0 so với 2.0');
+ assert.equal(items[0].subtitle[1],'What’s New — 3.0 vs 2.0');
+ assert.match(items[0].new[0][0],/59 Pokémon.*1\.025 loài/);
+ assert.ok(items[0].chg.some(pair=>pair[0].includes('10 chương')));
  const allVi=JSON.stringify(items.map(v=>[v.new,v.chg,v.fix].flat().map(x=>x?.[0])));
- for(const name of ['Kecleon','Mega','Champion','Fusion','Berry','Tranh Trứng','Nature','Arceus']){
-  assert.ok(allVi.includes(name),name+' missing from SVV-vs-original summary');
+ for(const name of ['Kecleon','Mega','Champion','Fusion','Berry','Tranh Trứng','Tinh thông','Hóa thạch'.toLowerCase(),'Sự kiện Giáng sinh','Thử thách Huyền thoại']){
+  assert.ok(allVi.includes(name),name+' missing from 2.0-to-3.0 delta');
  }
  assert.doesNotMatch(JSON.stringify(items),/\bv1\.\d+(?:\.\d+)?\b/,'no per-patch version headings');
 });
@@ -111,13 +113,15 @@ test('The rendered What’s New dialog never translates an English entry through
   G.NewsUI.init();G.NewsUI.open();
   const html=controls['news-body'].innerHTML;
   if(lang==='vi'){
-   assert.match(html,/Pokémon Sống Sót.*Pokémon Chuyển Sinh/);
+   assert.match(html,/59 Pokémon.*1\.025 loài/);
    assert.match(html,/Cửa hàng Kecleon/);
-   assert.doesNotMatch(html,/From Pokémon Survival to Pokémon Reincarnation/);
+   assert.match(html,/Sự kiện Giáng sinh/);
+   assert.doesNotMatch(html,/Christmas Event|3\.0 vs 2\.0/);
   }else{
-   assert.match(html,/Pokémon Survival.*Pokémon Chuyển Sinh/);
+   assert.match(html,/59 additional Pokémon.*1,025 species/);
    assert.match(html,/Kecleon Shop/);
-   assert.doesNotMatch(html,/Pokémon Sống Sót chính thức/);
+   assert.match(html,/Christmas Event/);
+   assert.doesNotMatch(html,/Sự kiện Giáng sinh/);
    assert.doesNotMatch(html,vietnamese);
   }
  }

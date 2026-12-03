@@ -105,3 +105,11 @@ test('Winter decor follows actual graphics quality and calm; zero gameplay or sa
  }
  assert.equal(JSON.stringify(G.DB.save),before);
 });
+
+test('December menu uses explicit Christmas Event title without altering season ids or windows',()=>{
+ const s=read('src/pkmsvv-season-event.js'),c=read('src/pkmsvv-winter-calendar.js');
+ assert.match(s,/Sự kiện Giáng sinh · Ánh Đèn Mùa Đông/);assert.match(s,/Christmas Event · Winter Lights/);
+ assert.match(s,/mist-memory-2026/);assert.match(s,/winter-lights-2026/);
+ assert.match(c,/🎄 Sự kiện Giáng sinh/);assert.match(c,/🎄 Christmas Event/);
+ assert.match(c,/Lịch quà Giáng sinh: mở 24 ô quà/);
+});
