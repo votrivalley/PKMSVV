@@ -76,7 +76,7 @@ test('story skip and resume use the fixed grant path, without replacing an exist
  assert.match(p,/return startFixed\(\)/);
  assert.match(s,/pikachuOnly:true/);
  const ch5=s.slice(s.indexOf('  chapter5:['),s.indexOf('  // Chapter 6:'));
- assert.match(ch5,/Chắc tui nhận lộn người rồi/);
+ assert.match(ch5,/chắc tui nhận lộn người rồi/i);
  assert.match(ch5,/Từ nay ní là bạn tui/);
  assert.doesNotMatch(s.slice(s.indexOf('  chapter1:['),s.indexOf('  chapter5:[')),/nhận lộn người rồi|Từ nay ní là bạn tui/);
  assert.match(s,/type==='prologue'&&replay\?\[\.\.\.chapters.prologue,\.\.\.chapters.reveal\]/);

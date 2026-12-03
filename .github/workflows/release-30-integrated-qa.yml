@@ -29,6 +29,8 @@ permissions:
   contents: read
 jobs:
   native:
+    outputs:
+      app_sha: ${{ steps.final_identity.outputs.app_sha }}
     if: ${{ !contains(github.event.head_commit.message || '', '[package-30-qa]') && !contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -175,6 +177,7 @@ jobs:
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 110s node tests/coop-rift-resync-browser.cjs
       - name: Write exact build identity and report-only release gate
+        id: final_identity
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         shell: bash
         run: |
@@ -191,6 +194,7 @@ jobs:
           const report={commit:process.env.GITHUB_SHA,qaOnly:true,publicDeploy:false,flags,checks,transport:'local Node WebSocket Raid; existing WebRTC survival regression only',releaseBlockers:['public Web Raid transport/packaging','physical device/controller tests','third-party G-Max distribution permission','production packaging and rollback verification']};
           fs.writeFileSync('dist/release-30-qa/build-identity.json',JSON.stringify(report,null,2));
           console.log('INTEGRATED_30_BUILD_IDENTITY='+JSON.stringify(report));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'app_sha='+checks['game/js/app.min.js'].sha256+'\n');
           NODE
       - name: Upload only numeric and structured QA reports — never a game package
         uses: actions/upload-artifact@v4
@@ -211,7 +215,11 @@ jobs:
         run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game dist/ios dist/cloudflare
 
   package_qa:
-    if: ${{ contains(github.event.head_commit.message || '', '[package-30-qa]') }}
+    needs: native
+    if: ${{ !cancelled() && ((contains(github.event.head_commit.message || '', '[final-30-qa]') && needs.native.result == 'success') || (contains(github.event.head_commit.message || '', '[package-30-qa]') && needs.native.result == 'skipped')) }}
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -222,6 +230,7 @@ jobs:
       run:
         shell: bash
     env:
+      PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_FOSSIL_NATIVE_QA: '1'
       PKMSVV_STANDALONE_AI: '1'
       PKMSVV_BETA_176_SKILLS_QA: '1'
@@ -283,7 +292,13 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
-      - name: Check static Pages payload against integrated #5 engine
+      - name: Require exact same-run integrated app identity for final candidate
+        if: ${{ contains(github.event.head_commit.message || '', '[final-30-qa]') }}
+        run: |
+          set -euo pipefail
+          test -n "$PKMSVV_FINAL_NATIVE_SHA"
+          echo "$PKMSVV_FINAL_NATIVE_SHA  dist/lan/game/js/app.min.js" | sha256sum --check
+      - name: Check static Pages payload against browser-tested story revision
         if: runner.os == 'Linux'
         run: node scripts/verify-release-30-package-qa.cjs web
       - name: Generate native app icons
@@ -352,6 +367,51 @@ jobs:
           unzip -p "$apk" assets/public/index.html | cmp - mobile/www/index.html
           unzip -p "$apk" assets/public/js/ui/pkmsvv-raid-local-capability.js | cmp - mobile/www/js/ui/pkmsvv-raid-local-capability.js
           node scripts/verify-release-30-package-qa.cjs android
+      - name: Compare verified previous Beta artwork inventory against the final candidate (read-only)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_ID: '15405265763'
+          BACKUP_SHA: dff61bbb4c0024b80667ef34f74e8f0249975d63
+          BACKUP_DIGEST: sha256:4ce1615b454f8829f8821752707e4d57a7155da247bff3adc6edc54d57f5737d
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_SHA" --arg digest "$BACKUP_DIGEST" '.expired==false and .digest==$digest and .workflow_run.head_sha==$sha'
+          temp="$RUNNER_TEMP/final-30-beta"
+          mkdir -p "$temp"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID/zip" > "$temp/archive.zip"
+          echo "${BACKUP_DIGEST#sha256:}  $temp/archive.zip" | sha256sum --check
+          unzip -tq "$temp/archive.zip"
+          unzip -q "$temp/archive.zip" -d "$temp/site"
+          jq -e --arg sha "$BACKUP_SHA" '.qaCommit==$sha and .production==false and .previewBranch=="beta"' "$temp/site/build-info.json"
+          node - <<'NODE'
+          const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+          const old=path.join(process.env.RUNNER_TEMP,'final-30-beta/site'),next='dist/lan';
+          const scopes=['game/assets/pokemon','game/images/regions','game/images/pippi','game/images/coop-lab/research-v3','game/assets/story'];
+          const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+          const inventory=(root,rel)=>fs.existsSync(path.join(root,rel))?fs.readdirSync(path.join(root,rel),{withFileTypes:true}).flatMap(e=>e.isDirectory()?inventory(root,path.join(rel,e.name)):[path.join(rel,e.name)]).sort():[];
+          const missing=[],changed=[],groups=[];
+          for(const scope of scopes){
+            const before=inventory(old,scope),after=inventory(next,scope),set=new Set(after);
+            if(!before.length)throw Error('Verified Beta baseline missing required artwork directory '+scope);
+            let retained=0,changedCount=0;
+            for(const rel of before){
+              if(!set.has(rel)||fs.statSync(path.join(next,rel)).size===0){missing.push(rel);continue;}
+              retained++;
+              const a=hash(path.join(old,rel)),b=hash(path.join(next,rel));
+              if(a!==b){changed.push({path:rel,before:a,after:b});changedCount++;}
+            }
+            groups.push({scope,before:before.length,after:after.length,retained,missing:before.length-retained,changed:changedCount,added:after.filter(p=>!before.includes(p)).length});
+          }
+          const report={qaOnly:true,publicDeploy:false,backupCommit:process.env.BACKUP_SHA,backupArtifact:Number(process.env.BACKUP_ID),candidateCommit:process.env.GITHUB_SHA,groups,missing,changed,pass:missing.length===0,note:'Path retention gate only; changed file hashes require review, not proof of visual equivalence. No asset redistribution or live deploy.'};
+          fs.mkdirSync('dist/release-30-package-qa',{recursive:true});
+          fs.writeFileSync('dist/release-30-package-qa/beta-asset-retention.json',JSON.stringify(report,null,2)+'\n');
+          console.log('FINAL_30_BETA_ASSET_AUDIT='+JSON.stringify({groups,missingCount:missing.length,changedCount:changed.length,firstMissing:missing.slice(0,30)}));
+          if(missing.length)process.exitCode=1;
+          NODE
+      - name: Remove ephemeral verified Beta archive
+        if: ${{ always() && runner.os == 'Linux' }}
+        run: rm -rf "$RUNNER_TEMP/final-30-beta"
       - name: Upload numerical package evidence only — no source assets, APK, executable or site
         uses: actions/upload-artifact@v4
         if: always()

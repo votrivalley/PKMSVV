@@ -77,7 +77,7 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
-      - name: Check static Pages payload against integrated #5 engine
+      - name: Check static Pages payload against browser-tested story revision
         if: runner.os == 'Linux'
         run: node scripts/verify-release-30-package-qa.cjs web
       - name: Generate native app icons

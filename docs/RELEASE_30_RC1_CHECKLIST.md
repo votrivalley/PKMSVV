@@ -48,3 +48,6 @@ Read-only rollback audit #9 (46965155641) SUCCESS at 2026-12-02 20:36:28 UTC / 2
 
 ## User-requested Pippi story correction after RC1 freeze
 User requested final narrative rewrite and learning Call Cousin only after the real cousin reunion. See docs/PIPPI_STORY_ARC_2026-12-03.md. This bounded change supersedes RC1 source for the next candidate; existing #5/#7/#9 are historical evidence only. Require fresh integrated results and package verification before release. No public release approved.
+
+## Final gameplay scope review and combined candidate gate (2026-12-03)
+See [FINAL_30_GAMEPLAY_REVIEW_2026-12-03.md](FINAL_30_GAMEPLAY_REVIEW_2026-12-03.md). Story revision #11 browser tests including real reunion and skill persistence PASS; overall #11 failed one stale case-sensitive text assertion. December #54 SUCCESS. Fix assertion; no runtime change. Final marker chains native green QA to both package jobs with exact same-run app hash plus frozen browser-tested digest, and verified Beta artwork inventory audit. Await results; previous package evidence is historical. No public upload or version stamp.
