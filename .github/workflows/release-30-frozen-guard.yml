@@ -4,6 +4,7 @@ on:
     branches: [feature/gmax-power-qa-20261127]
     paths:
       - 'config/release-30-frozen.json'
+      - 'config/release-30-rc1.json'
       - 'config/release-30-fallback-no-costumes.json'
       - 'scripts/verify-release-30-frozen.cjs'
       - 'tests/release-30-frozen.test.cjs'

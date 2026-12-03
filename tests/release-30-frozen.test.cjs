@@ -33,3 +33,18 @@ test('real filesystem inspection detects modified bytes, extra files and symlink
   fs.rmSync(path.join(dir,'extra'));if(process.platform!=='win32'){fs.symlinkSync(path.join(dir,'assets/a.png'),path.join(dir,'link'));assert.throws(()=>inspect(dir,f));}
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('actual green 3.0.0 RC1 lock matches reports and preserves previous Noel and pre-Noel fallback',()=>{
+ const rc=require('../config/release-30-rc1.json'),pin=require('../config/android-signing-identity.json');
+ assert.equal(rc.qaRun,47081947680);assert.equal(rc.sourceCommit,'8bb9bff9d727ec6af3bb741a2e69dc4adbd64470');assert.equal(rc.qaVersion,'3.0.0');
+ assert.equal(rc.qaOnly,true);assert.equal(rc.approvedForDistribution,false);assert.equal(rc.fallback.sourceCommit,lock.sourceCommit);assert.equal(rc.fallback.qaRun,lock.qaRun);
+ assert.deepEqual(rc.flags,lock.flags);assert.deepEqual(rc.artwork,lock.artwork);
+ assert.equal(rc.android.qaVersionCode,3000000);assert.equal(rc.android.previousQaVersionCode,lock.android.qaVersionCode);assert.equal(rc.android.appId,pin.applicationId);assert.equal(rc.android.certificateSha256,pin.certificateSha256);
+ assert.equal(rc.packageEvidence.windows.name,'PKMSVV-LAN-3.0.0-Windows-x64.exe');assert.equal(rc.packageEvidence.android.debugOnly,true);assert.equal(rc.packageEvidence.android.updateable,false);
+ assert.equal(rc.presentation.browser.length,2);assert.ok(rc.presentation.browser.every(x=>x.version.includes('3.0.0')&&x.oneEntry&&x.mobile.width===x.mobile.scrollWidth));
+ assert.equal(Object.keys(rc.site.hashes).length,78);assert.equal(rc.site.files,lock.site.files);
+ const changed=Object.keys(rc.site.hashes).filter(k=>rc.site.hashes[k]!==lock.site.hashes[k]).sort();
+ assert.deepEqual(changed,['ai/game/index.html','game/index.html','game/js/app.min.js']);
+ const actual={files:rc.site.files,bytes:rc.site.bytes,hashes:{...rc.site.hashes},artwork:rc.artwork.map(g=>({scope:g.scope,files:g.after}))};
+ assert.equal(verify(rc,actual),true);assert.throws(()=>verify(lock,actual));assert.throws(()=>verify(rc,fixture()));
+});

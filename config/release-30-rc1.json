@@ -1,0 +1,243 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "approvedForDistribution": false,
+  "sourceCommit": "8bb9bff9d727ec6af3bb741a2e69dc4adbd64470",
+  "qaRun": 47081947680,
+  "qaVersion": "3.0.0",
+  "proposedVersion": "3.0.0",
+  "flags": [
+    "PKMSVV_MEGA_SPRITE_PACK",
+    "PKMSVV_FOSSIL_NATIVE_QA",
+    "PKMSVV_STANDALONE_AI",
+    "PKMSVV_BETA_176_SKILLS_QA",
+    "PKMSVV_BIG_UPDATE_QA",
+    "PKMSVV_ENGINE_P0_QA",
+    "PKMSVV_DECEMBER_EVENT_QA",
+    "PKMSVV_WINTER_COSTUME_QA",
+    "PKMSVV_ROSTER_59_QA",
+    "PKMSVV_REGIONAL_FORMS_QA",
+    "PKMSVV_WEB_GMAX_QA",
+    "PKMSVV_LEGENDARY_RAID_QA",
+    "PKMSVV_RAID_LAN_QA"
+  ],
+  "site": {
+    "files": 16104,
+    "bytes": 132234380,
+    "hashes": {
+      "game/index.html": "fba58f79af2e73f7524320decb8f334b549a1eb4832040faac5c279dedba18da",
+      "game/js/app.min.js": "1685e488b6cac1e18b5910707855d38b61b7eb647ab8e309409de952367df857",
+      "ai/game/index.html": "ec226e47f2fdaf89af845a3c1bacc5a959cc2749cbe8a810f148c23f385ea1bd",
+      "game/js/ui/pkmsvv-raid-local-capability.js": "09c3e855d64fd7fdb6d6ee742314fad11c9ea114185d6cf27a319cc60b9603b2",
+      "game/js/ui/pkmsvv-legendary-raid-qa.js": "3671f6845f0f41ea10d43ccc200850ad5563049ddfc004f0e98fdf43d4515c33",
+      "game/js/ui/pkmsvv-raid-lan-qa.js": "32af76a89ccd9e791eeb701d249139bd7a9d6ddd4e8ec852d0bdb55739701a15",
+      "game/js/ui/pkmsvv-raid-party-qa.js": "44aea0bb274597e405d079e7e3eb496cb979f6a4ea0ac0866131f323f3cfaa86",
+      "game/assets/pokemon/150025/Idle.png": "c567c44e384cb15c404ced1aece9e1ac51dcb0e403a5531bace647190f345cee",
+      "game/assets/pokemon/500037/Idle.png": "4b5098ad1ec6258ded8274fb509d1a322f5e578491aba0be689f0be2b7a20d90",
+      "game/assets/pokemon/700143/Idle.png": "ed2dbae4466341f81b7094a255b644e3ae8881cea243115821333fbb4bba2980",
+      "game/assets/pokemon/700143/Walk.png": "efa71a518ee2f5cf45f1f3816bad68c58af2153db0f2349e444b2f5a145ba7c4",
+      "game/assets/pokemon/700143/Attack.png": "8fd7abc7bc7a1fb8966b7bca734c125d4f8d8201cd4b18b55f810edad377f154",
+      "game/assets/pokemon/700143/Hurt.png": "9d8a1cb424aece7ab3006335c4e878e6f3a46da3c4709df6ddc7dfd5288a38e9",
+      "game/assets/pokemon/700143/Shoot.png": "c24f7dd76cb582a2f0d81594856ea511b2434cbcfaebd4b27314e4a5ffdc0264",
+      "game/assets/pokemon/700143/Charge.png": "d3eddaa8a6f09002a9f46f6615f2657d44d6b0b91b57e414e1eb465b25e1c12b",
+      "game/assets/pokemon/700143/Faint.png": "9d8a1cb424aece7ab3006335c4e878e6f3a46da3c4709df6ddc7dfd5288a38e9",
+      "game/assets/pokemon/700393/Idle.png": "b7e109ad8c2a97290a137a761f932f814e5ef490e80cc0b33048effade070665",
+      "game/assets/pokemon/700393/Walk.png": "eb31455de962950a96576ae4d86e913c179c66a744d71b909ac626f35947e5cc",
+      "game/assets/pokemon/700393/Attack.png": "eadd668de2bc03aa88d9f9bb3bab5a9f3ce18cf712cbd48b8640b854b6a59995",
+      "game/assets/pokemon/700393/Hurt.png": "aea6ceb37fa62d5811e393eb36f4fa70f565316c4f4a7be05e313e9aa43373b6",
+      "game/assets/pokemon/700393/Shoot.png": "2c2b8f9630d48fbceb20d4ab6cb7601fe805070645bd6a96ff4f2309b5a97789",
+      "game/assets/pokemon/700393/Charge.png": "0b6cc7c8f82c2f163248dc8608dd4691bfd3fb192953dae7b156a5cec3554405",
+      "game/assets/pokemon/700393/Faint.png": "789307ce1d0004e03ab9e6be8e644c7943d588a3ea2f8eef1724d95e48250b93",
+      "game/assets/pokemon/700393/s/Idle.png": "5cee0b4fd178004acaa061bc5f8f71a33991cf03d55578f0806884d2d9ac1723",
+      "game/assets/pokemon/700393/s/Walk.png": "f83162411034a9ad75d6dddb50183c481fe6a885eb871ae663352189f66821ac",
+      "game/assets/pokemon/700393/s/Attack.png": "0e886126850f20980ab673e3d240b7533fd7f6c7d484ce6b2a2ee48dfa2a5b58",
+      "game/assets/pokemon/700393/s/Hurt.png": "463f562fc56dd7fdf92ce924aca8619e84dd50be4c1f3456d6f0734662a79400",
+      "game/assets/pokemon/700393/s/Shoot.png": "d5858207143c3952393c62a0b64ec6eac3cfe731803a35040e01c4d910af3bf5",
+      "game/assets/pokemon/700393/s/Charge.png": "243e951ecb6d0042bc69eba3cd5f1800e9347fd24cb3e8bacfe254e1c64208a5",
+      "game/assets/pokemon/700393/s/Faint.png": "aa303548513682f28ab96e90c389740e1ce07b38931e0677d7fe2a8e9cff6e44",
+      "game/assets/pokemon/700471/Idle.png": "52ea6d7eff8697dbb6c070e4c61c7529c3644514edd9f3d6488df97cbb39040a",
+      "game/assets/pokemon/700471/Walk.png": "c8b06ac2977582e06720df64012eb4462e2bd1ecf1d0478fd11317fd62fb9978",
+      "game/assets/pokemon/700471/Attack.png": "9d8295e47514f4d9309d00ce78f514edf56068568421e39baec4e423d594200b",
+      "game/assets/pokemon/700471/Hurt.png": "31e4e75777ae679edc65a854332ca3c675caa469701a1c19e5e0272e7bf0a7f6",
+      "game/assets/pokemon/700471/Shoot.png": "edffc3ea66d0b2021cbd7db6defe232a5b326bd69e653a9e0584566dc5072350",
+      "game/assets/pokemon/700471/Charge.png": "13ae26ecc096554ff1501377fc5d2e986430cf07817aed1b299ecc02c5b8aca2",
+      "game/assets/pokemon/700471/Faint.png": "fe3cb70e4f62457b0358f0fac81f919340666474b4b1cdda91986bc32d2937b4",
+      "game/assets/pokemon/700234/Idle.png": "fc3ba6645428d3559f509992cb59541237f04c603e4ecdcbce23437837ab5e1b",
+      "game/assets/pokemon/700234/Walk.png": "af934db727e3c9f9c1e314a167f957f42e02d6bdf631288202d992ea894dc97a",
+      "game/assets/pokemon/700234/Attack.png": "7604feb039309bacea85e36d1779a253e831ce942bb292186936cd690297e2a9",
+      "game/assets/pokemon/700234/Hurt.png": "e223ec54547b7d6ca0e7e104d1f0e6503b3752c8051051d03ec71623137656f2",
+      "game/assets/pokemon/700234/Shoot.png": "094e32c8eea15123b21973a8d736606a485cc6fd7d90301adb27b857968da786",
+      "game/assets/pokemon/700234/Charge.png": "74711070070b39cc6daa0d69fa46271b412f28e56becbc3e90523e249eb2a5a9",
+      "game/assets/pokemon/700730/Idle.png": "c46aa0f24ff7e850dfdff304de0701963a565b1cabb3ffdd5b04f1f379215348",
+      "game/assets/pokemon/700730/Walk.png": "faa99410f2194a3377aac5a514f38137a1f5f3625d73784dbd5d228b6f948b74",
+      "game/assets/pokemon/700730/Attack.png": "952fcd4ec89d01e08f6d805bfd46d52e6a292a804c9aafc9ad76d7f0e65b6e00",
+      "game/assets/pokemon/700730/Hurt.png": "9675d0397155130a291bc802cbaa8db2c8272bb148a607ad0711126964f37f64",
+      "game/assets/pokemon/700730/Shoot.png": "978cdffa415a0afd79fc492a2df188976bbcc196832a6fffd9b1f3ab38fa6309",
+      "game/assets/pokemon/700730/Charge.png": "4a49459d06a20a95a6b2a83e66deb38fae0a6e2ab8066c55496227f957776fba",
+      "game/assets/pokemon/700730/Faint.png": "9675d0397155130a291bc802cbaa8db2c8272bb148a607ad0711126964f37f64",
+      "game/assets/pokemon/700730/s/Idle.png": "b4f0f77b7fed2d2ad29db2f876f8685d932afd6f936d493c0901a5cb1e51d162",
+      "game/assets/pokemon/700730/s/Walk.png": "270bd05a18a54e1d8c35c95307c4b223843bbd0f5f2cd8314f8ea8a679070b4e",
+      "game/assets/pokemon/700730/s/Attack.png": "6f48da509d215f00b47c1af3c9ec04421642f9a0effd5ad5334ee85229995796",
+      "game/assets/pokemon/700730/s/Hurt.png": "2613575eac8b67ab93fe57c0bbd4c603f0827430aa8ca01042eefc199dfb5fa4",
+      "game/assets/pokemon/700730/s/Shoot.png": "4f5c0741f1d1b4df5c5bdebf40cc53101f532094b09acdfb9e125471e2ec9c29",
+      "game/assets/pokemon/700730/s/Charge.png": "fd1accab7fe97e23a03d03e08e6008de2f3dbc14ce0ed64ce81aca643bf466cd",
+      "game/assets/pokemon/700730/s/Faint.png": "2613575eac8b67ab93fe57c0bbd4c603f0827430aa8ca01042eefc199dfb5fa4",
+      "game/assets/pokemon/700428/Idle.png": "27fd562d90b25a722619b6b769025981e8eeaf58e505b5f4bb9463c735c3dcf0",
+      "game/assets/pokemon/700428/Walk.png": "8d3486487e43cb2aa23262b3a396f20fef723220dc5a4c24ce9e36f4a691c283",
+      "game/assets/pokemon/700428/Attack.png": "a5bff0a41fdd35aa213ef1f3c4de6e956aa975ec6adb938729f6b8762cd9ce18",
+      "game/assets/pokemon/700428/Hurt.png": "7c197f12ce8ff6699fc8866b63835c8cf5a905f48353906dae82baddb7c3b32a",
+      "game/assets/pokemon/700428/Shoot.png": "4f0018372f53ec6b2e123dfdb8201f3c6bbe4dc2f34484380d1a0568fa0862db",
+      "game/assets/pokemon/700428/Charge.png": "8a588b772cac56c0d84ed97aa95bb62a37a44165962a92fa4cd28236cf5442df",
+      "game/assets/pokemon/700428/Faint.png": "7c197f12ce8ff6699fc8866b63835c8cf5a905f48353906dae82baddb7c3b32a",
+      "game/assets/pokemon/700428/s/Idle.png": "b00286908bd080fa9f25e151d2baccd3879ce3e0bf09e9094a41528585fe6d3a",
+      "game/assets/pokemon/700428/s/Walk.png": "d31346aa3270eac1d2fada5fc31dcc41247a1a44ff55b57cf25752e3da69aeab",
+      "game/assets/pokemon/700428/s/Attack.png": "f4a55af9c124fd9a19e17575a79323409d97d4da62bdb4d3f85c7035d0518e62",
+      "game/assets/pokemon/700428/s/Hurt.png": "b9e5e228aee63097b469f96977256cdd4cb97cb174cdd3b4fc00f324ab0fddf2",
+      "game/assets/pokemon/700428/s/Shoot.png": "216148cd2e2bf2ae5f01964c3509bda908255d122db6c86117fb42b497e54873",
+      "game/assets/pokemon/700428/s/Charge.png": "cfc4a8d3ae357af8d0c7181b455edcfe8d9986290818008f5a1edc909833a70e",
+      "game/assets/pokemon/700428/s/Faint.png": "b9e5e228aee63097b469f96977256cdd4cb97cb174cdd3b4fc00f324ab0fddf2",
+      "game/assets/pokemon/700357/Idle.png": "099f8f0489a2516ccab04a601bb4d5bb0622ab04cb3e1f50419a9bcdc48d5365",
+      "game/assets/pokemon/700357/Walk.png": "e963961082e81bfba8922ba4799e7e100526d676966af8a899a57d5ee4b13abf",
+      "game/assets/pokemon/700357/Attack.png": "b64282278f2b73c47491df73e53a267953f9a5ccb9206ffcca94a8cf7bd79675",
+      "game/assets/pokemon/700357/Hurt.png": "f6861d9b60b5724bbc812aad8a0bcb5ade3331fd91ac00090fded087afdf7736",
+      "game/assets/pokemon/700357/Shoot.png": "8fcbc93ca396f26708f0a8e628f6b38c0dec024db17e624ead522b04d455d813",
+      "game/assets/pokemon/700357/Charge.png": "104195801179628ffbc2e82de16f8a060ce12800398df68b61c925ca0c87aacd",
+      "game/assets/pokemon/700357/Faint.png": "f6861d9b60b5724bbc812aad8a0bcb5ade3331fd91ac00090fded087afdf7736"
+    }
+  },
+  "artwork": [
+    {
+      "scope": "game/assets/pokemon",
+      "before": 15598,
+      "after": 15667,
+      "retained": 15598,
+      "missing": 0,
+      "changed": 0,
+      "added": 69
+    },
+    {
+      "scope": "game/images/regions",
+      "before": 10,
+      "after": 10,
+      "retained": 10,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/images/pippi",
+      "before": 21,
+      "after": 21,
+      "retained": 21,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/images/coop-lab/research-v3",
+      "before": 27,
+      "after": 27,
+      "retained": 27,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/assets/story",
+      "before": 24,
+      "after": 24,
+      "retained": 24,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    }
+  ],
+  "android": {
+    "appId": "com.votrivalley.pkmsvv.fulllan",
+    "scheme": "https",
+    "qaVersionCode": 3000000,
+    "proposedVersionCode": 3000000,
+    "certificateSha256": "bdb2c03f6eaa4906a1f4604886b6b2a2ae0562d9b1cc2953ab56147a2c8e2d26",
+    "debugOnly": true,
+    "previousQaVersionCode": 1005093
+  },
+  "backup": {
+    "artifact": 15405265763,
+    "sourceCommit": "dff61bbb4c0024b80667ef34f74e8f0249975d63",
+    "digest": "sha256:4ce1615b454f8829f8821752707e4d57a7155da247bff3adc6edc54d57f5737d",
+    "expiresAt": "2026-12-14T17:32:50Z"
+  },
+  "reports": {
+    "native": 15705863894,
+    "linux": 15707587821,
+    "windows": 15708101734
+  },
+  "pending": [
+    "distribution permission and credits",
+    "physical device/controller and old-save migration acceptance",
+    "approved release scope and publication authorization",
+    "fresh verified live rollback",
+    "permanent-signed Android APK from exact verified candidate"
+  ],
+  "winterCostumes": {
+    "sourceRun": 47051138333,
+    "sourceVersion": "685936d8b4",
+    "normal": 7,
+    "shiny": 3,
+    "usableSheets": 69,
+    "visibleActionDirections": 552,
+    "scope": "Solo Explore; local per-profile/palette preference; permanent receipt-derived unlock",
+    "fallback": "Stantler Faint uses native original sprite"
+  },
+  "packageEvidence": {
+    "windows": {
+      "name": "PKMSVV-LAN-3.0.0-Windows-x64.exe",
+      "bytes": 179354414,
+      "sha256": "18f2180bd9f3ccd0d8cdf9f97ba61c9745859e9dbd317e1f94ef924d7b59ac11"
+    },
+    "android": {
+      "bytes": 133141479,
+      "sha256": "4e2e2a5bbe50c3f7dff7d9866a1e29e76ad26b712ec2e1a7ad82842a5dece176",
+      "debugOnly": true,
+      "updateable": false
+    }
+  },
+  "fallback": {
+    "sourceCommit": "d4f4e927d0feefea002a4ca633b401b3751f4e30",
+    "qaRun": 47051805429,
+    "lock": "config/release-30-frozen.json"
+  },
+  "olderFallback": {
+    "sourceCommit": "72e13bce1305147d14f244a241dba16a5fb7d401",
+    "qaRun": 47034946927,
+    "lock": "config/release-30-fallback-no-costumes.json"
+  },
+  "presentation": {
+    "bilingual": true,
+    "settingsVersion": "3.0.0",
+    "browser": [
+      {
+        "lang": "vi",
+        "version": "Phiên bản 3.0.0",
+        "oneEntry": true,
+        "mobile": {
+          "width": 606,
+          "scrollWidth": 606,
+          "height": 241,
+          "scrollHeight": 928
+        }
+      },
+      {
+        "lang": "en",
+        "version": "Version 3.0.0",
+        "oneEntry": true,
+        "mobile": {
+          "width": 606,
+          "scrollWidth": 606,
+          "height": 241,
+          "scrollHeight": 948
+        }
+      }
+    ]
+  }
+}

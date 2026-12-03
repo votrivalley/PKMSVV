@@ -26,3 +26,6 @@ Credit: Pokémon Chuyển Sinh là dự án Việt hóa và mở rộng phi thư
 
 ## QA candidate implementation
 The 3.0.0 editorial update is now applied to the isolated QA branch; see src/pkmsvv-changelog-history.js and scripts/patch-v15-menu-qa.cjs. It is not authorization to distribute. New integrated and package evidence is required. The previous frozen reproduction remains a verified fallback.
+
+## Final 3.0.0 RC1 green and frozen
+[47081947680](https://github.com/votrivalley/PKMSVV/actions/runs/47081947680) is SUCCESS at `8bb9bff9d727ec6af3bb741a2e69dc4adbd64470`: actual version 3.0.0, native gameplay and compiled bilingual/mobile presentation, Web, Windows portable and Android debug package checks all PASS. Exact 3.0.0 lock: [config/release-30-rc1.json](../config/release-30-rc1.json); previous Noel and no-costume locks preserved. Stop scope expansion. See [RELEASE_30_RC1_CHECKLIST.md](RELEASE_30_RC1_CHECKLIST.md) and [RELEASE_30_FINAL_HANDOFF.md](RELEASE_30_FINAL_HANDOFF.md) for verified evidence and remaining owner approval, credits, real-device, signing and release gates. No production publication.

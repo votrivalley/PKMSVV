@@ -40,9 +40,10 @@ function inspect(site,selected=lock){
 if(require.main===module){
  try{
   const args=process.argv.slice(2);
-  const fallback=args[0]==='--fallback';
-  const selected=fallback?require('../config/release-30-fallback-no-costumes.json'):lock;
-  if(args.length!==(fallback?2:1))throw Error('Usage: node scripts/verify-release-30-frozen.cjs [--fallback] <unmodified QA site directory>');
+  const mode=args[0]==='--rc1'?'rc1':args[0]==='--fallback'?'fallback':'prestamp';
+  const selected=mode==='rc1'?require('../config/release-30-rc1.json'):mode==='fallback'?require('../config/release-30-fallback-no-costumes.json'):lock;
+  if(args.length!==(mode==='prestamp'?1:2))throw Error('Usage: node scripts/verify-release-30-frozen.cjs [--rc1|--fallback] <unmodified QA site directory>');
+  if(mode==='prestamp')console.log('Historical pre-stamp Noel checkpoint; use --rc1 for the 3.0.0 candidate.');
   verify(selected,inspect(args.at(-1),selected));
   console.log('Frozen QA run '+selected.qaRun+' site identity checks PASS; this is not permission to distribute.');
  }catch(e){console.error(e.message);process.exitCode=1;}
