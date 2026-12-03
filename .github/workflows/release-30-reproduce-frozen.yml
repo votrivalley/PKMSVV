@@ -1,0 +1,117 @@
+name: PKMSVV 3.0 — reproduce exact frozen Noel site (no distribution)
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths:
+      - '.github/workflows/release-30-reproduce-frozen.yml'
+      - 'scripts/release-30-reproduction-report.cjs'
+      - 'tests/release-30-reproduction-report.test.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pkmsvv-frozen-noel-reproduction
+  cancel-in-progress: false
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PKMSVV_MEGA_SPRITE_PACK: '1'
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_ENGINE_P0_QA: '1'
+      PKMSVV_DECEMBER_EVENT_QA: '1'
+      PKMSVV_WINTER_COSTUME_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_REGIONAL_FORMS_QA: '1'
+      PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_LEGENDARY_RAID_QA: '1'
+      PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate read-only QA lock and release rehearsal units
+        id: lock
+        run: |
+          node --test tests/release-30-frozen.test.cjs tests/release-30-reproduction-report.test.cjs
+          node -e 'const fs=require("node:fs"),l=require("./config/release-30-frozen.json");if(l.qaOnly!==true||l.approvedForDistribution!==false||!/^[a-f0-9]{40}$/.test(l.sourceCommit)||l.flags.length!==13||!l.flags.every(f=>process.env[f]==="1"))throw Error("Frozen QA lock/flags differ");fs.appendFileSync(process.env.GITHUB_OUTPUT,"source="+l.sourceCommit+"\n");'
+      - name: Check out only the exact previously green source (separate directory)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.lock.outputs.source }}
+          path: frozen-source
+          persist-credentials: false
+      - name: Fetch exact pinned native Web base
+        shell: bash
+        working-directory: frozen-source
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          for mirror in https://github.com/ovolee37/pokesurvivor-ayn-thor.git https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then break; fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+      - name: Install native build dependencies
+        working-directory: frozen-source
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
+        working-directory: frozen-source
+        run: node scripts/fetch-web-gmax-pinned-qa.cjs
+      - name: Fetch pinned national roster and verified regional forms
+        shell: bash
+        working-directory: frozen-source
+        run: |
+          set -euo pipefail
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+          node -e 'const m=require("./data/qa/roster-59-3ds-manifest.json"),r=require("./data/qa/regional-forms-3ds-manifest.json"); console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp\n/assets-src/formas/formas.json"); for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/"); for(const p of r.packs)console.log("/assets-src/pokemon/"+p.sourceDex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout set --no-cone --stdin
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
+      - name: Fetch existing required Pippi resources
+        working-directory: frozen-source
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Reconstruct one exact QA site, preserve source revision cache keys
+        working-directory: frozen-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN="$(node -p 'require("../config/release-30-frozen.json").sourceCommit')"
+          test "$(git rev-parse HEAD)" = "$PIN"
+          GITHUB_SHA="$PIN" npm run prepare:lan
+      - name: Verify actual frozen site and all 69 costume hashes, then record whole-tree identity
+        run: |
+          node scripts/verify-release-30-frozen.cjs frozen-source/dist/lan
+          node scripts/release-30-reproduction-report.cjs frozen-source/dist/lan frozen-source
+      - name: Save numerical proof only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-frozen-Noel-reproduction-report-only
+          path: dist/release-30-reproduction/report.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Remove reconstructed source and site
+        if: always()
+        run: rm -rf frozen-source
