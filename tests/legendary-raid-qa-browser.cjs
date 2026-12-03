@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   assert.deepEqual(gate.before,{open:false,entry:false,catalog:0});
   console.log('RAID_ASSET_GATE='+JSON.stringify(gate.assets));
-  assert.deepEqual(gate.assets,{'150':{normal:true,shiny:true},'384':{normal:true,shiny:true}});
+  assert.deepEqual(gate.assets,Object.fromEntries([150,384,144,145,146,249,250,382,383,483,484,487].map(d=>[d,{normal:true,shiny:true}])));assert.equal(gate.after.length,12);
   assert.equal(gate.after.find(c=>c.dex===150).hunt,true);assert.equal(gate.after.find(c=>c.dex===384).hunt,false);
   const before=await page.evaluate(()=>JSON.stringify(G.DB.save));
   assert.equal(await page.locator('#pkmsvv-legendary-raid-entry').count(),0);

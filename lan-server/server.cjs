@@ -52,7 +52,7 @@ function raidVisuals(raw){
 }
 function raidConfig(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==2||
-    ![150,384].includes(raw.dex)||!['normal','shiny'].includes(raw.variant))return null;
+    !RANDOM_RAID_DEXES.includes(raw.dex)||!['normal','shiny'].includes(raw.variant))return null;
  return Object.freeze({dex:raw.dex,variant:raw.variant});
 }
 function readRaidKit(raw){
@@ -116,7 +116,7 @@ function readRaidForm(m,play){
   return m.raidPower;
  }
  function raidScope(r){return r.raidMatch&&{serial:r.matchSerial,seed:r.raidMatch.seed,roster:[...r.raidMatch.roster]};}
-const RANDOM_RAID_DEXES=Object.freeze([150,384]),RANDOM_RAID_SHINY_RATE=.05;
+const RANDOM_RAID_DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487]),RANDOM_RAID_SHINY_RATE=.05;
 function raidPity(raw){
  if(!Array.isArray(raw)||raw.length>RANDOM_RAID_DEXES.length||new Set(raw).size!==raw.length||raw.some(d=>!RANDOM_RAID_DEXES.includes(d)))return null;
  return [...raw].sort((a,b)=>a-b);

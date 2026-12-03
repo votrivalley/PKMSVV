@@ -17,8 +17,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.evaluate(host=>{
     const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;
     Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
-    s.owned={...s.owned,25:{at:1},...(host?{150:{at:1},384:{at:1}}:{})};s.shiny={};delete s[R.KEY];
-    if(host){const ledger={};for(const [i,dex] of [150,384].entries())ledger[dex]={normal:null,hunts:Array.from({length:14},(_,j)=>({id:(1+i*14+j).toString(16).padStart(32,'0'),won:false}))};s[R.KEY]=ledger;}
+    s.owned={...s.owned,25:{at:1},...(host?Object.fromEntries(R.DEXES.map(d=>[d,{at:1}])):{})};s.shiny={};delete s[R.KEY];
+    if(host){const ledger={};for(const [i,dex] of R.DEXES.entries())ledger[dex]={normal:null,hunts:Array.from({length:14},(_,j)=>({id:(1+i*14+j).toString(16).padStart(32,'0'),won:false}))};s[R.KEY]=ledger;}
     G.DB.commit(true);G.Flow.goMenu();
    },host);
    await p.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);

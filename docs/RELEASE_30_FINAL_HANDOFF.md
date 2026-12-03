@@ -66,3 +66,6 @@ Owner explicitly removes the duplicate main-menu Legendary Raid entry. Only Co-o
 
 ## Random Raid stage 2 candidate
 Co-op mode, native AI start, random LAN lobby and immutable server-selected species/variant, actual encounter settlement and old pity receipt compatibility implemented for the two existing verified boss profiles. New tests cover common menu, mixed-ownership LAN rewards, no second draw, hidden lobby encounter and legacy API regression. Proposed shared pity / 5% rate are provisional. Expand roster and complete CI before publishing Web. No main-menu shortcut.
+
+## Expanded Raid roster candidate
+Integrated #29, roster #56 and progression #155 passed the random Co-op and independent-form fixes. Expanded candidate now has 12 boss profiles and unified allowlists, 20 new native signature patterns and both-variant native AI regression, source metadata verified but compiled assets, tests and manual balance pending. Keep 8a96323 Web Beta untouched until green and backward save compatibility is resolved; two-boss rollback can reject new species receipts under the existing V1 key. See random Raid plan. No publish flag.

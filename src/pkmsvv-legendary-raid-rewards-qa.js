@@ -4,7 +4,7 @@
  * No repeat normal/Shiny awards, no arbitrary unbounded run log. */
 (function(){
  'use strict';
- const DEXES=Object.freeze([150,384]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1';
+ const DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1';
  const object=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
  const copy=o=>JSON.parse(JSON.stringify(o));
@@ -127,7 +127,7 @@
  }
  function pityDexes(save){
   validateProfile(save);
-  return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed);
+  return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed).sort((a,b)=>a-b);
  }
  const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,validateProfile,progress,pityDexes,planClear,retains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;

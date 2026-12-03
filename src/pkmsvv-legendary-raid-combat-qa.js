@@ -8,14 +8,29 @@
   normal:Object.freeze({hp:4800,dmg:26,spd:92}),
   shiny:Object.freeze({hp:7200,dmg:34,spd:101})
  });
- // Fixed pilot roster. Each boss has its own arena and combat profile;
- // identical phase gates and receipt policy avoid species-specific exploits.
+ // Distinct species profiles, immutable across the encounter. All values
+ // are PKMSVV Raid balance candidates, not canonical main-series stats.
+ function profile(dex,name,type,behavior,hp,dmg,spd,phase1,signatures,color){
+  const normal=Object.freeze({hp,dmg,spd}),shiny=Object.freeze({hp:Math.round(hp*1.5),dmg:Math.round(dmg*1.3),spd:Math.round(spd*1.1)});
+  return Object.freeze({dex,name,type,behavior,profiles:Object.freeze({normal,shiny}),phase1:Object.freeze(phase1),signatures:Object.freeze(signatures),color});
+ }
+ // Native phase floors and eight-minute cap remain identical for every boss.
  const BOSSES=Object.freeze({
   150:Object.freeze({dex:150,name:'Mewtwo',type:'psychic',behavior:'ranged',profiles:PROFILES}),
   384:Object.freeze({dex:384,name:'Rayquaza',type:'dragon',behavior:'charger',profiles:Object.freeze({
    normal:Object.freeze({hp:6000,dmg:30,spd:104}),
    shiny:Object.freeze({hp:9000,dmg:39,spd:115})
-  })})
+  })}),
+  144:profile(144,'Articuno','ice','ranged',5000,26,96,['beam','volley'],['Blizzard','Sheer Cold'],'#a6e8ff'),
+  145:profile(145,'Zapdos','electric','charger',4900,28,112,['dash','volley'],['Thunder','Discharge'],'#f6d94f'),
+  146:profile(146,'Moltres','fire','ranged',5100,29,102,['nova','leap'],['Heat Wave','Fire Blast'],'#ff9460'),
+  249:profile(249,'Lugia','flying','ranged',6500,27,92,['beam','nova'],['Aeroblast','Hurricane'],'#b4dbea'),
+  250:profile(250,'Ho-Oh','fire','charger',6300,31,98,['dash','rain'],['Sacred Fire','Brave Bird'],'#ffb44e'),
+  382:profile(382,'Kyogre','water','ranged',6600,30,86,['beam','rain'],['Origin Pulse','Water Spout'],'#71b4ff'),
+  383:profile(383,'Groudon','ground','charger',7000,32,80,['slam','dash'],['Precipice Blades','Earthquake'],'#db9863'),
+  483:profile(483,'Dialga','steel','ranged',6900,32,86,['volley','slam'],['Roar of Time','Flash Cannon'],'#95bbff'),
+  484:profile(484,'Palkia','water','charger',6400,33,100,['dash','beam'],['Spacial Rend','Hydro Pump'],'#e4acf5'),
+  487:profile(487,'Giratina','ghost','charger',7200,30,93,['leap','nova'],['Shadow Force','Dragon Pulse'],'#c3a0f6')
  });
  function bossProfile(dex,variant){
   if(!Number.isSafeInteger(dex)||!Object.hasOwn(BOSSES,dex)||!Object.hasOwn(PROFILES,variant))return null;
@@ -36,6 +51,71 @@
   }
   const count=shiny?5:3;
   return Array.from({length:count},(_,i)=>({...common,kind:'beam',x:boss.x,y:boss.y,angle:angle+(i-(count-1)/2)*.46,len:440,w:shiny?33:30,delay:1.15,dmg:damage*1.17}));
+ }
+ // Freeze target/boss positions once per cast. New bosses use distinct
+ // staggered geometry; no instantaneous damage, invisible hits, or OHKO.
+ // All shapes use native Hazards and the existing LAN visual allowlist.
+ function signaturePattern(dex,phase,shiny,boss,target,damage){
+  if(dex===384)return dragonPattern(phase,shiny,boss,target,damage);
+  const b=BOSSES[dex];
+  if(!b?.signatures||![2,3].includes(phase)||!Number.isFinite(damage)||damage<=0||
+    ![boss?.x,boss?.y,target?.x,target?.y].every(Number.isFinite))return [];
+  const angle=Math.atan2(target.y-boss.y,target.x-boss.x),cx=Math.cos(angle),cy=Math.sin(angle);
+  const x=target.x,y=target.y,n=shiny?5:3,rows=[];
+  const signature=b.signatures[phase-2].toLowerCase().replaceAll(' ','-');
+  const type=dex===483&&phase===2||dex===484&&phase===2||dex===487&&phase===3?'dragon':b.type;
+  const common={type,color:b.color,pkmsvvRaidSignature:signature};
+  const pos=(ox,oy)=>({x:x+cx*ox-cy*oy,y:y+cy*ox+cx*oy});
+  const zone=(px,py,r,delay,m=1)=>rows.push({...common,kind:'zone',x:px,y:py,r,delay,dmg:damage*m,vis:'pillar'});
+  const beam=(px,py,a,len,w,delay,m=1)=>rows.push({...common,kind:'beam',x:px,y:py,angle:Math.atan2(Math.sin(a),Math.cos(a)),len,w,delay,dmg:damage*m});
+  const ring=(px,py,count,radius,size,delay,step=.12,turn=0)=>{
+   for(let i=0;i<count;i++){const a=angle+turn+i*Math.PI*2/count;zone(px+Math.cos(a)*radius,py+Math.sin(a)*radius,size,delay+i*step,1.06);}
+  };
+  const lane=(ox,oy,len,w,delay,m=1,a=angle)=>{const p=pos(ox,oy);beam(p.x,p.y,a,len,w,delay,m);};
+  switch(dex){
+   case 144:
+    if(phase===2){zone(x,y,40,1.2);ring(x,y,n+2,116,34,1.45,.13);}
+    else{for(let i=0;i<n;i++)lane(-180,(i-(n-1)/2)*83,390,32,1.45+(i%2)*.28,1.15);}
+    break;
+   case 145:
+    if(phase===2){for(let i=0;i<n+2;i++){const p=pos((i-(n+1)/2)*48,i%2?65:-65);zone(p.x,p.y,35,1.2+i*.16,1.12);}}
+    else{for(let i=0;i<n+3;i++)beam(boss.x,boss.y,angle+i*Math.PI*2/(n+3),385,26,1.3+(i%2)*.24,1.12);}
+    break;
+   case 146:
+    if(phase===2){for(let i=0;i<n;i++){const p=pos((i-(n-1)/2)*65,i%2?78:-78);zone(p.x,p.y,43,1.3+i*.18,1.12);}}
+    else{zone(x,y,47,1.35,1.18);for(let i=0;i<n;i++){const a=angle+i*Math.PI*2/n;zone(x+Math.cos(a)*100,y+Math.sin(a)*100,36,1.8,1.14);}}
+    break;
+   case 249:
+    if(phase===2){for(let i=0;i<n;i++)beam(boss.x,boss.y,angle+(i-(n-1)/2)*.25,520,23,1.32+Math.abs(i-(n-1)/2)*.13,1.17);}
+    else{ring(x,y,n+4,125,32,1.2,.2,.55);zone(x,y,48,2.45,1.12);}
+    break;
+   case 250:
+    if(phase===2){ring(boss.x,boss.y,n+3,130,42,1.3,.1);zone(x,y,42,1.75,1.16);}
+    else{for(let i=0;i<n;i++)lane(-210,(i-(n-1)/2)*102,420,38,1.2+i*.22,1.2);}
+    break;
+   case 382:
+    if(phase===2){for(let i=0;i<n;i++)lane(-245,(i-(n-1)/2)*94,490,36,1.38,1.15);}
+    else{ring(x,y,n+1,84,32,1.25,.06);ring(x,y,n+3,166,40,2,.06,.6);}
+    break;
+   case 383:
+    if(phase===2){for(let i=0;i<n+4;i++){const p=pos(-144+i*48,i%2?34:-34);zone(p.x,p.y,34,1.2+i*.14,1.12);}}
+    else{zone(boss.x,boss.y,72,1.3,1.18);ring(boss.x,boss.y,n+3,162,47,1.9,.05);ring(boss.x,boss.y,n+5,270,45,2.55,.03,.3);}
+    break;
+   case 483:
+    if(phase===2){zone(x,y,60,2.05,1.3);ring(x,y,n+1,135,36,1.25,.09);}
+    else{for(let i=0;i<n;i++)beam(boss.x,boss.y,angle+(i-(n-1)/2)*.38,500,29,1.4+i*.22,1.2);}
+    break;
+   case 484:
+    if(phase===2){for(let i=0;i<n;i++)lane(-145,(i-(n-1)/2)*96,360,26,1.4+(i%2)*.35,1.17,angle+Math.PI/3);}
+    else{beam(boss.x,boss.y,angle,555,48,1.55,1.23);for(let i=0;i<n;i++){const p=pos(70+i*36,i%2?82:-82);zone(p.x,p.y,35,1.85+i*.12,1.08);}}
+    break;
+   case 487:
+    if(phase===2){ring(x,y,n,105,39,1.2,.2,.4);zone(x,y,58,2.35,1.22);}
+    else{for(let i=0;i<n+2;i++)beam(boss.x,boss.y,angle+(i-(n+1)/2)*.39,470,27,1.3+i*.17,1.15);zone(x,y,36,2.6,1.15);}
+    break;
+  }
+  // Network validation caps 32 hazards, beam length <=1200 and radius <=500.
+  return rows;
  }
  const phaseHp=(max,phase)=>Math.round(max*(FLOORS[phase-1]??0));
  function boundedDamage(amount,hp,max,phase,shield=0){
@@ -62,7 +142,7 @@
   }
   return {record,snapshot};
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,phaseHp,boundedDamage,createDamageBook};
+ if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,signaturePattern,phaseHp,boundedDamage,createDamageBook};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  let run=null,last=null,pending=null,awaitingAward=false,lastLanSnapshot=null;
@@ -307,10 +387,10 @@
   if(e.ai){e.ai.cast=null;e.ai.cd=1.6;e.ai.fury=s.phase===3;}
   if(s.phase===2){
    e.dmg=s.stats.dmg*1.08;
-   G.Spawner?.say?.(s.dex===384?tr('Giai đoạn 2 · Draco Meteor! Né những điểm thiên thạch rơi!','Phase 2 · Draco Meteor! Dodge the impact zones!'):tr('Giai đoạn 2 · Vực Tâm Linh! Né các vùng Psychic!','Phase 2 · Psychic Domain! Dodge the psychic zones!'),3,true);
+   G.Spawner?.say?.(s.stats.signatures?tr('Giai đoạn 2 · ','Phase 2 · ')+s.stats.signatures[0]+'!':s.dex===384?tr('Giai đoạn 2 · Draco Meteor! Né những điểm thiên thạch rơi!','Phase 2 · Draco Meteor! Dodge the impact zones!'):tr('Giai đoạn 2 · Vực Tâm Linh! Né các vùng Psychic!','Phase 2 · Psychic Domain! Dodge the psychic zones!'),3,true);
   }else{
    e.spd=s.stats.spd*1.12;e.dmg=s.stats.dmg*1.22;
-   G.Spawner?.say?.(s.dex===384?tr('Giai đoạn 3 · Dragon Ascent! Cẩn thận chùm tia Rồng!','Phase 3 · Dragon Ascent! Watch the dragon beams!'):tr('Giai đoạn 3 · Cuồng Nộ! Cẩn thận chùm tia!','Phase 3 · Fury! Watch the beam fan!'),3,true);
+   G.Spawner?.say?.(s.stats.signatures?tr('Giai đoạn 3 · ','Phase 3 · ')+s.stats.signatures[1]+'!':s.dex===384?tr('Giai đoạn 3 · Dragon Ascent! Cẩn thận chùm tia Rồng!','Phase 3 · Dragon Ascent! Watch the dragon beams!'):tr('Giai đoạn 3 · Cuồng Nộ! Cẩn thận chùm tia!','Phase 3 · Fury! Watch the beam fan!'),3,true);
   }
   G.FX?.ring?.(e.x,e.y,12,150,'#c9a4ff',.8,5);
   paint(s);return true;
@@ -365,6 +445,18 @@
      }
     }
     return originalStart.call(this,s.phase===2?'leap':'dash',pl);
+   }
+   if(s.stats.signatures){
+    if(s.phase===1)return originalStart.call(this,s.stats.phase1[(casts-1)%s.stats.phase1.length],pl);
+    if(casts%2===1){
+     const hazards=signaturePattern(s.dex,s.phase,s.variant==='shiny',this,pl,this.shotDmg());
+     if(hazards.length&&this.ai){
+      this.ai.cast={id:'pkmsvv-raid-signature',t:0,wind:Math.max(...hazards.map(h=>h.delay)),after:.35,ang:Math.atan2(pl.y-this.y,pl.x-this.x)};
+      for(const h of hazards)this.hazard(h);
+      this.anim.play('Charge',{speed:1.1});return;
+     }
+    }
+    return originalStart.call(this,s.stats.phase1[(casts/2-1)%s.stats.phase1.length],pl);
    }
    // Real native telegraphs and hit/collision resolution; phase 2 alternates
    // zone rain, phase 3 alternates enraged native beam fan.
@@ -488,5 +580,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,lanActive:()=>!!run?.lan,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,signaturePattern,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,lanActive:()=>!!run?.lan,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

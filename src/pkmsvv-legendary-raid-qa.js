@@ -2,7 +2,7 @@
  * Mewtwo/Rayquaza solo have practice and isolated rewarded QA routes. */
 (function(){
  'use strict';
- const PILOT=Object.freeze([150,384]),ACTIONS=Object.freeze(['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']);
+ const PILOT=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487]),ACTIONS=Object.freeze(['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']);
  function sheets(meta,shiny=false){
   return !!meta&&(!shiny||meta.sh===1||meta.sh===true)&&ACTIONS.every(a=>!!meta.a?.[a]&&(!shiny||!meta.sm?.includes(a)));
  }
@@ -242,7 +242,7 @@
    const entry=button(tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA'),()=>{lobbyView=true;lobbyError='';render();});
    entry.dataset.raidLobbyEntry='1';entry.disabled=loading;panel.append(entry);
   }
-  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo và Rayquaza, 3 phase, 8 phút. Thưởng lưu trong hồ sơ QA.','QA · Mewtwo and Rayquaza, three phases, 8 minutes. Rewards persist in the QA profile.');panel.append(preview);
+  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · 12 boss, 3 phase, 8 phút. Thưởng lưu trong hồ sơ QA.','QA · 12 bosses, three phases, 8 minutes. Rewards persist in the QA profile.');panel.append(preview);
   }
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;

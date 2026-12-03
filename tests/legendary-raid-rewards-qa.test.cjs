@@ -67,3 +67,16 @@ test('actual random encounters preserve old receipts, award Shiny without anothe
  assert.equal(R.retains(s[R.KEY],old),true);assert.deepEqual(R.pityDexes(s),[]);assert.equal(q(150,'shiny',116),null);
  s.owned[384]={at:1};const ray=q(384,'shiny',117,{roll:.999});assert.equal(ray.grant.shiny,true);
 });
+
+test('expanded species receipts are independent and preserve old history without schema migration',()=>{
+ const s=profile();apply(s,clear(s,150,'normal',200));const old=JSON.parse(JSON.stringify(s[R.KEY]));
+ let n=201;
+ for(const dex of R.DEXES.filter(d=>d!==150)){
+  const req={dex,variant:'normal',reason:'win',receipt:id(n++),encounter:true};
+  const p=R.planClear(s,req);assert.equal(p.grant.dex,dex);apply(s,p);
+  const q=R.planClear(s,{...req,variant:'shiny',receipt:id(n++)});assert.equal(q.grant.shiny,true);apply(s,q);
+  assert.equal(R.planClear(s,req),null);
+ }
+ assert.equal(R.retains(s[R.KEY],old),true);assert.equal(Object.keys(R.validateProfile(s)).length,12);
+ assert.equal(R.progress(s,150).clears,0);
+});
