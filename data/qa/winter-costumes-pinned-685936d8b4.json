@@ -1,0 +1,2351 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "version": "685936d8b4",
+  "bundleSha256": "2e5e9ebc3ea11a1eccf0e8732b9852395df364c6028dc3b8d4859fc31c7a83a7",
+  "run": 47051138333,
+  "job": 144063075718,
+  "padding": {
+    "x": 8,
+    "y": 16
+  },
+  "source": "https://pokesurvivor.com",
+  "forms": [
+    {
+      "id": "guardian-snorlax",
+      "dex": 143,
+      "spriteId": 700143,
+      "normalReady": true,
+      "shinyReady": false,
+      "normalFallback": [],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Idle.png",
+          "sha256": "ed2dbae4466341f81b7094a255b644e3ae8881cea243115821333fbb4bba2980",
+          "bytes": 51459,
+          "width": 288,
+          "height": 640,
+          "geometry": {
+            "w": 48,
+            "h": 80,
+            "n": 6,
+            "r": 8,
+            "d": [
+              40,
+              1,
+              3,
+              4,
+              3,
+              1
+            ],
+            "ax": 23.5,
+            "ay": 51.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Walk.png",
+          "sha256": "efa71a518ee2f5cf45f1f3816bad68c58af2153db0f2349e444b2f5a145ba7c4",
+          "bytes": 30076,
+          "width": 192,
+          "height": 512,
+          "geometry": {
+            "w": 48,
+            "h": 64,
+            "n": 4,
+            "r": 8,
+            "d": [
+              8,
+              10,
+              8,
+              10
+            ],
+            "ax": 23.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Attack.png",
+          "sha256": "8fd7abc7bc7a1fb8966b7bca734c125d4f8d8201cd4b18b55f810edad377f154",
+          "bytes": 90513,
+          "width": 800,
+          "height": 832,
+          "geometry": {
+            "w": 80,
+            "h": 104,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              8,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 39.5,
+            "ay": 61.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Hurt.png",
+          "sha256": "9d8a1cb424aece7ab3006335c4e878e6f3a46da3c4709df6ddc7dfd5288a38e9",
+          "bytes": 17239,
+          "width": 128,
+          "height": 640,
+          "geometry": {
+            "w": 64,
+            "h": 80,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 49.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Shoot.png",
+          "sha256": "c24f7dd76cb582a2f0d81594856ea511b2434cbcfaebd4b27314e4a5ffdc0264",
+          "bytes": 85899,
+          "width": 672,
+          "height": 576,
+          "geometry": {
+            "w": 56,
+            "h": 72,
+            "n": 12,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 27.5,
+            "ay": 46.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 7
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Charge.png",
+          "sha256": "d3eddaa8a6f09002a9f46f6615f2657d44d6b0b91b57e414e1eb465b25e1c12b",
+          "bytes": 63549,
+          "width": 480,
+          "height": 512,
+          "geometry": {
+            "w": 48,
+            "h": 64,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 24.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/143/k-guardian-snorlax/Faint.png",
+          "sha256": "9d8a1cb424aece7ab3006335c4e878e6f3a46da3c4709df6ddc7dfd5288a38e9",
+          "bytes": 17239,
+          "width": 128,
+          "height": 640,
+          "geometry": {
+            "w": 64,
+            "h": 80,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 49.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "gorro-piplup",
+      "dex": 393,
+      "spriteId": 700393,
+      "normalReady": true,
+      "shinyReady": true,
+      "normalFallback": [],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Idle.png",
+          "sha256": "b7e109ad8c2a97290a137a761f932f814e5ef490e80cc0b33048effade070665",
+          "bytes": 9588,
+          "width": 240,
+          "height": 448,
+          "geometry": {
+            "w": 40,
+            "h": 56,
+            "n": 6,
+            "r": 8,
+            "d": [
+              40,
+              2,
+              4,
+              4,
+              4,
+              2
+            ],
+            "ax": 19.5,
+            "ay": 39.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Walk.png",
+          "sha256": "eb31455de962950a96576ae4d86e913c179c66a744d71b909ac626f35947e5cc",
+          "bytes": 6881,
+          "width": 160,
+          "height": 384,
+          "geometry": {
+            "w": 40,
+            "h": 48,
+            "n": 4,
+            "r": 8,
+            "d": [
+              8,
+              10,
+              8,
+              10
+            ],
+            "ax": 19.5,
+            "ay": 35.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Attack.png",
+          "sha256": "eadd668de2bc03aa88d9f9bb3bab5a9f3ce18cf712cbd48b8640b854b6a59995",
+          "bytes": 21916,
+          "width": 1120,
+          "height": 640,
+          "geometry": {
+            "w": 80,
+            "h": 80,
+            "n": 14,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              4,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 39.5,
+            "ay": 51.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Hurt.png",
+          "sha256": "aea6ceb37fa62d5811e393eb36f4fa70f565316c4f4a7be05e313e9aa43373b6",
+          "bytes": 5981,
+          "width": 112,
+          "height": 576,
+          "geometry": {
+            "w": 56,
+            "h": 72,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 27.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Shoot.png",
+          "sha256": "2c2b8f9630d48fbceb20d4ab6cb7601fe805070645bd6a96ff4f2309b5a97789",
+          "bytes": 13978,
+          "width": 576,
+          "height": 448,
+          "geometry": {
+            "w": 48,
+            "h": 56,
+            "n": 12,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 23.5,
+            "ay": 38.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Charge.png",
+          "sha256": "0b6cc7c8f82c2f163248dc8608dd4691bfd3fb192953dae7b156a5cec3554405",
+          "bytes": 7360,
+          "width": 400,
+          "height": 384,
+          "geometry": {
+            "w": 40,
+            "h": 48,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 20.5,
+            "ay": 35.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/393/k-gorro-piplup/Faint.png",
+          "sha256": "789307ce1d0004e03ab9e6be8e644c7943d588a3ea2f8eef1724d95e48250b93",
+          "bytes": 9362,
+          "width": 192,
+          "height": 384,
+          "geometry": {
+            "w": 48,
+            "h": 48,
+            "n": 4,
+            "r": 8,
+            "d": [
+              8,
+              12,
+              4,
+              10
+            ],
+            "ax": 23.5,
+            "ay": 35.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 10
+          }
+        },
+        {
+          "action": "Idle",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Idle.png",
+          "sha256": "5cee0b4fd178004acaa061bc5f8f71a33991cf03d55578f0806884d2d9ac1723",
+          "bytes": 10105,
+          "width": 240,
+          "height": 448,
+          "geometry": {
+            "w": 40,
+            "h": 56,
+            "n": 6,
+            "r": 8,
+            "d": [
+              40,
+              2,
+              4,
+              4,
+              4,
+              2
+            ],
+            "ax": 19.5,
+            "ay": 39.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Walk.png",
+          "sha256": "f83162411034a9ad75d6dddb50183c481fe6a885eb871ae663352189f66821ac",
+          "bytes": 7060,
+          "width": 160,
+          "height": 384,
+          "geometry": {
+            "w": 40,
+            "h": 48,
+            "n": 4,
+            "r": 8,
+            "d": [
+              8,
+              10,
+              8,
+              10
+            ],
+            "ax": 19.5,
+            "ay": 35.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Attack.png",
+          "sha256": "0e886126850f20980ab673e3d240b7533fd7f6c7d484ce6b2a2ee48dfa2a5b58",
+          "bytes": 22670,
+          "width": 1120,
+          "height": 640,
+          "geometry": {
+            "w": 80,
+            "h": 80,
+            "n": 14,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              4,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 39.5,
+            "ay": 51.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Hurt.png",
+          "sha256": "463f562fc56dd7fdf92ce924aca8619e84dd50be4c1f3456d6f0734662a79400",
+          "bytes": 6092,
+          "width": 112,
+          "height": 576,
+          "geometry": {
+            "w": 56,
+            "h": 72,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 27.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Shoot.png",
+          "sha256": "d5858207143c3952393c62a0b64ec6eac3cfe731803a35040e01c4d910af3bf5",
+          "bytes": 14439,
+          "width": 576,
+          "height": 448,
+          "geometry": {
+            "w": 48,
+            "h": 56,
+            "n": 12,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 23.5,
+            "ay": 38.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Charge.png",
+          "sha256": "243e951ecb6d0042bc69eba3cd5f1800e9347fd24cb3e8bacfe254e1c64208a5",
+          "bytes": 7557,
+          "width": 400,
+          "height": 384,
+          "geometry": {
+            "w": 40,
+            "h": 48,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 20.5,
+            "ay": 35.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": true,
+          "path": "/assets/pokemon/393/k-gorro-piplup/s/Faint.png",
+          "sha256": "aa303548513682f28ab96e90c389740e1ce07b38931e0677d7fe2a8e9cff6e44",
+          "bytes": 9482,
+          "width": 192,
+          "height": 384,
+          "geometry": {
+            "w": 48,
+            "h": 48,
+            "n": 4,
+            "r": 8,
+            "d": [
+              8,
+              12,
+              4,
+              10
+            ],
+            "ax": 23.5,
+            "ay": 35.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "navideno-glaceon",
+      "dex": 471,
+      "spriteId": 700471,
+      "normalReady": true,
+      "shinyReady": false,
+      "normalFallback": [],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Idle.png",
+          "sha256": "52ea6d7eff8697dbb6c070e4c61c7529c3644514edd9f3d6488df97cbb39040a",
+          "bytes": 9424,
+          "width": 288,
+          "height": 448,
+          "geometry": {
+            "w": 48,
+            "h": 56,
+            "n": 6,
+            "r": 8,
+            "d": [
+              60,
+              10,
+              18,
+              10,
+              4,
+              10
+            ],
+            "ax": 23.5,
+            "ay": 39.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Walk.png",
+          "sha256": "c8b06ac2977582e06720df64012eb4462e2bd1ecf1d0478fd11317fd62fb9978",
+          "bytes": 9758,
+          "width": 192,
+          "height": 448,
+          "geometry": {
+            "w": 48,
+            "h": 56,
+            "n": 4,
+            "r": 8,
+            "d": [
+              10,
+              10,
+              10,
+              10
+            ],
+            "ax": 23.5,
+            "ay": 39.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Attack.png",
+          "sha256": "9d8295e47514f4d9309d00ce78f514edf56068568421e39baec4e423d594200b",
+          "bytes": 32336,
+          "width": 1120,
+          "height": 768,
+          "geometry": {
+            "w": 80,
+            "h": 96,
+            "n": 14,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 39.5,
+            "ay": 57.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Hurt.png",
+          "sha256": "31e4e75777ae679edc65a854332ca3c675caa469701a1c19e5e0272e7bf0a7f6",
+          "bytes": 7194,
+          "width": 128,
+          "height": 640,
+          "geometry": {
+            "w": 64,
+            "h": 80,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 49.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Shoot.png",
+          "sha256": "edffc3ea66d0b2021cbd7db6defe232a5b326bd69e653a9e0584566dc5072350",
+          "bytes": 16334,
+          "width": 672,
+          "height": 512,
+          "geometry": {
+            "w": 56,
+            "h": 64,
+            "n": 12,
+            "r": 8,
+            "d": [
+              1,
+              2,
+              6,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 27.5,
+            "ay": 42.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Charge.png",
+          "sha256": "13ae26ecc096554ff1501377fc5d2e986430cf07817aed1b299ecc02c5b8aca2",
+          "bytes": 9448,
+          "width": 480,
+          "height": 448,
+          "geometry": {
+            "w": 48,
+            "h": 56,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 24.5,
+            "ay": 39.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/471/k-navideno-glaceon/Faint.png",
+          "sha256": "fe3cb70e4f62457b0358f0fac81f919340666474b4b1cdda91986bc32d2937b4",
+          "bytes": 11658,
+          "width": 192,
+          "height": 448,
+          "geometry": {
+            "w": 48,
+            "h": 56,
+            "n": 4,
+            "r": 8,
+            "d": [
+              8,
+              12,
+              4,
+              10
+            ],
+            "ax": 23.5,
+            "ay": 39.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 2,
+            "edgePixels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "navideno-stantler",
+      "dex": 234,
+      "spriteId": 700234,
+      "normalReady": true,
+      "shinyReady": false,
+      "normalFallback": [
+        "Faint"
+      ],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Idle.png",
+          "sha256": "fc3ba6645428d3559f509992cb59541237f04c603e4ecdcbce23437837ab5e1b",
+          "bytes": 12762,
+          "width": 784,
+          "height": 512,
+          "geometry": {
+            "w": 56,
+            "h": 64,
+            "n": 14,
+            "r": 8,
+            "d": [
+              60,
+              10,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              10
+            ],
+            "ax": 27.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Walk.png",
+          "sha256": "af934db727e3c9f9c1e314a167f957f42e02d6bdf631288202d992ea894dc97a",
+          "bytes": 14500,
+          "width": 336,
+          "height": 640,
+          "geometry": {
+            "w": 56,
+            "h": 80,
+            "n": 6,
+            "r": 8,
+            "d": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6
+            ],
+            "ax": 27.5,
+            "ay": 51.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Attack.png",
+          "sha256": "7604feb039309bacea85e36d1779a253e831ce942bb292186936cd690297e2a9",
+          "bytes": 23899,
+          "width": 968,
+          "height": 832,
+          "geometry": {
+            "w": 88,
+            "h": 104,
+            "n": 11,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              4,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 43.5,
+            "ay": 63.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Hurt.png",
+          "sha256": "e223ec54547b7d6ca0e7e104d1f0e6503b3752c8051051d03ec71623137656f2",
+          "bytes": 6537,
+          "width": 160,
+          "height": 768,
+          "geometry": {
+            "w": 80,
+            "h": 96,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 39.5,
+            "ay": 55.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Shoot.png",
+          "sha256": "094e32c8eea15123b21973a8d736606a485cc6fd7d90301adb27b857968da786",
+          "bytes": 18915,
+          "width": 672,
+          "height": 576,
+          "geometry": {
+            "w": 56,
+            "h": 72,
+            "n": 12,
+            "r": 8,
+            "d": [
+              2,
+              4,
+              4,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 27.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Charge.png",
+          "sha256": "74711070070b39cc6daa0d69fa46271b412f28e56becbc3e90523e249eb2a5a9",
+          "bytes": 9152,
+          "width": 480,
+          "height": 512,
+          "geometry": {
+            "w": 48,
+            "h": 64,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 24.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/234/k-navideno-stantler/Faint.png",
+          "sha256": "7a9ceb9a745e27610e932eade152c49fa2739f5cda32f20cdf9e307cefbb483a",
+          "bytes": 1782,
+          "width": 160,
+          "height": 768,
+          "geometry": {
+            "w": 80,
+            "h": 96,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 39.5,
+            "ay": 55.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 1,
+            "distinctRows": 2,
+            "edgePixels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "rodolfo-primarina",
+      "dex": 730,
+      "spriteId": 700730,
+      "normalReady": true,
+      "shinyReady": true,
+      "normalFallback": [],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Idle.png",
+          "sha256": "c46aa0f24ff7e850dfdff304de0701963a565b1cabb3ffdd5b04f1f379215348",
+          "bytes": 19124,
+          "width": 384,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 6,
+            "r": 8,
+            "d": [
+              30,
+              12,
+              8,
+              12,
+              8,
+              12
+            ],
+            "ax": 31.5,
+            "ay": 47.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 9
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Walk.png",
+          "sha256": "faa99410f2194a3377aac5a514f38137a1f5f3625d73784dbd5d228b6f948b74",
+          "bytes": 30392,
+          "width": 448,
+          "height": 640,
+          "geometry": {
+            "w": 64,
+            "h": 80,
+            "n": 7,
+            "r": 8,
+            "d": [
+              8,
+              6,
+              6,
+              6,
+              10,
+              8,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 50.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 3
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Attack.png",
+          "sha256": "952fcd4ec89d01e08f6d805bfd46d52e6a292a804c9aafc9ad76d7f0e65b6e00",
+          "bytes": 46963,
+          "width": 880,
+          "height": 832,
+          "geometry": {
+            "w": 88,
+            "h": 104,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              4,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 43.5,
+            "ay": 61.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 56
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Hurt.png",
+          "sha256": "9675d0397155130a291bc802cbaa8db2c8272bb148a607ad0711126964f37f64",
+          "bytes": 14564,
+          "width": 144,
+          "height": 704,
+          "geometry": {
+            "w": 72,
+            "h": 88,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 35.5,
+            "ay": 53.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Shoot.png",
+          "sha256": "978cdffa415a0afd79fc492a2df188976bbcc196832a6fffd9b1f3ab38fa6309",
+          "bytes": 67910,
+          "width": 936,
+          "height": 896,
+          "geometry": {
+            "w": 72,
+            "h": 112,
+            "n": 13,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              4,
+              1,
+              2,
+              2,
+              3,
+              2,
+              2,
+              2,
+              2,
+              3,
+              2
+            ],
+            "ax": 35.5,
+            "ay": 71.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 8
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Charge.png",
+          "sha256": "4a49459d06a20a95a6b2a83e66deb38fae0a6e2ab8066c55496227f957776fba",
+          "bytes": 18195,
+          "width": 560,
+          "height": 512,
+          "geometry": {
+            "w": 56,
+            "h": 64,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 28.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 190
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/Faint.png",
+          "sha256": "9675d0397155130a291bc802cbaa8db2c8272bb148a607ad0711126964f37f64",
+          "bytes": 14564,
+          "width": 144,
+          "height": 704,
+          "geometry": {
+            "w": 72,
+            "h": 88,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 35.5,
+            "ay": 53.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Idle",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Idle.png",
+          "sha256": "b4f0f77b7fed2d2ad29db2f876f8685d932afd6f936d493c0901a5cb1e51d162",
+          "bytes": 19684,
+          "width": 384,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 6,
+            "r": 8,
+            "d": [
+              30,
+              12,
+              8,
+              12,
+              8,
+              12
+            ],
+            "ax": 31.5,
+            "ay": 47.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 9
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Walk.png",
+          "sha256": "270bd05a18a54e1d8c35c95307c4b223843bbd0f5f2cd8314f8ea8a679070b4e",
+          "bytes": 30996,
+          "width": 448,
+          "height": 640,
+          "geometry": {
+            "w": 64,
+            "h": 80,
+            "n": 7,
+            "r": 8,
+            "d": [
+              8,
+              6,
+              6,
+              6,
+              10,
+              8,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 50.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 3
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Attack.png",
+          "sha256": "6f48da509d215f00b47c1af3c9ec04421642f9a0effd5ad5334ee85229995796",
+          "bytes": 46917,
+          "width": 880,
+          "height": 832,
+          "geometry": {
+            "w": 88,
+            "h": 104,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              4,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 43.5,
+            "ay": 61.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 56
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Hurt.png",
+          "sha256": "2613575eac8b67ab93fe57c0bbd4c603f0827430aa8ca01042eefc199dfb5fa4",
+          "bytes": 14888,
+          "width": 144,
+          "height": 704,
+          "geometry": {
+            "w": 72,
+            "h": 88,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 35.5,
+            "ay": 53.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Shoot.png",
+          "sha256": "4f5c0741f1d1b4df5c5bdebf40cc53101f532094b09acdfb9e125471e2ec9c29",
+          "bytes": 69528,
+          "width": 936,
+          "height": 896,
+          "geometry": {
+            "w": 72,
+            "h": 112,
+            "n": 13,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              4,
+              1,
+              2,
+              2,
+              3,
+              2,
+              2,
+              2,
+              2,
+              3,
+              2
+            ],
+            "ax": 35.5,
+            "ay": 71.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 8
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Charge.png",
+          "sha256": "fd1accab7fe97e23a03d03e08e6008de2f3dbc14ce0ed64ce81aca643bf466cd",
+          "bytes": 18184,
+          "width": 560,
+          "height": 512,
+          "geometry": {
+            "w": 56,
+            "h": 64,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 28.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 190
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": true,
+          "path": "/assets/pokemon/730/k-rodolfo-primarina/s/Faint.png",
+          "sha256": "2613575eac8b67ab93fe57c0bbd4c603f0827430aa8ca01042eefc199dfb5fa4",
+          "bytes": 14888,
+          "width": 144,
+          "height": 704,
+          "geometry": {
+            "w": 72,
+            "h": 88,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 35.5,
+            "ay": 53.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "mrsclaus-lopunny",
+      "dex": 428,
+      "spriteId": 700428,
+      "normalReady": true,
+      "shinyReady": true,
+      "normalFallback": [],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Idle.png",
+          "sha256": "27fd562d90b25a722619b6b769025981e8eeaf58e505b5f4bb9463c735c3dcf0",
+          "bytes": 13560,
+          "width": 336,
+          "height": 576,
+          "geometry": {
+            "w": 48,
+            "h": 72,
+            "n": 7,
+            "r": 8,
+            "d": [
+              20,
+              4,
+              2,
+              4,
+              4,
+              2,
+              6
+            ],
+            "ax": 23.5,
+            "ay": 47.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Walk.png",
+          "sha256": "8d3486487e43cb2aa23262b3a396f20fef723220dc5a4c24ce9e36f4a691c283",
+          "bytes": 16393,
+          "width": 504,
+          "height": 640,
+          "geometry": {
+            "w": 56,
+            "h": 80,
+            "n": 9,
+            "r": 8,
+            "d": [
+              6,
+              2,
+              2,
+              4,
+              4,
+              4,
+              4,
+              6,
+              4
+            ],
+            "ax": 27.5,
+            "ay": 49.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Attack.png",
+          "sha256": "a5bff0a41fdd35aa213ef1f3c4de6e956aa975ec6adb938729f6b8762cd9ce18",
+          "bytes": 29299,
+          "width": 880,
+          "height": 832,
+          "geometry": {
+            "w": 88,
+            "h": 104,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              2,
+              2,
+              4,
+              4,
+              2,
+              2
+            ],
+            "ax": 43.5,
+            "ay": 61.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Hurt.png",
+          "sha256": "7c197f12ce8ff6699fc8866b63835c8cf5a905f48353906dae82baddb7c3b32a",
+          "bytes": 6375,
+          "width": 128,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Shoot.png",
+          "sha256": "4f0018372f53ec6b2e123dfdb8201f3c6bbe4dc2f34484380d1a0568fa0862db",
+          "bytes": 14880,
+          "width": 672,
+          "height": 576,
+          "geometry": {
+            "w": 56,
+            "h": 72,
+            "n": 12,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 27.5,
+            "ay": 46.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Charge.png",
+          "sha256": "8a588b772cac56c0d84ed97aa95bb62a37a44165962a92fa4cd28236cf5442df",
+          "bytes": 10123,
+          "width": 560,
+          "height": 512,
+          "geometry": {
+            "w": 56,
+            "h": 64,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 28.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/Faint.png",
+          "sha256": "7c197f12ce8ff6699fc8866b63835c8cf5a905f48353906dae82baddb7c3b32a",
+          "bytes": 6375,
+          "width": 128,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Idle",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Idle.png",
+          "sha256": "b00286908bd080fa9f25e151d2baccd3879ce3e0bf09e9094a41528585fe6d3a",
+          "bytes": 14799,
+          "width": 336,
+          "height": 576,
+          "geometry": {
+            "w": 48,
+            "h": 72,
+            "n": 7,
+            "r": 8,
+            "d": [
+              20,
+              4,
+              2,
+              4,
+              4,
+              2,
+              6
+            ],
+            "ax": 23.5,
+            "ay": 47.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Walk.png",
+          "sha256": "d31346aa3270eac1d2fada5fc31dcc41247a1a44ff55b57cf25752e3da69aeab",
+          "bytes": 18467,
+          "width": 504,
+          "height": 640,
+          "geometry": {
+            "w": 56,
+            "h": 80,
+            "n": 9,
+            "r": 8,
+            "d": [
+              6,
+              2,
+              2,
+              4,
+              4,
+              4,
+              4,
+              6,
+              4
+            ],
+            "ax": 27.5,
+            "ay": 49.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Attack.png",
+          "sha256": "f4a55af9c124fd9a19e17575a79323409d97d4da62bdb4d3f85c7035d0518e62",
+          "bytes": 34892,
+          "width": 880,
+          "height": 832,
+          "geometry": {
+            "w": 88,
+            "h": 104,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              2,
+              2,
+              4,
+              4,
+              2,
+              2
+            ],
+            "ax": 43.5,
+            "ay": 61.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Hurt.png",
+          "sha256": "b9e5e228aee63097b469f96977256cdd4cb97cb174cdd3b4fc00f324ab0fddf2",
+          "bytes": 6949,
+          "width": 128,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Shoot.png",
+          "sha256": "216148cd2e2bf2ae5f01964c3509bda908255d122db6c86117fb42b497e54873",
+          "bytes": 18153,
+          "width": 672,
+          "height": 576,
+          "geometry": {
+            "w": 56,
+            "h": 72,
+            "n": 12,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              6,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 27.5,
+            "ay": 46.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Charge.png",
+          "sha256": "cfc4a8d3ae357af8d0c7181b455edcfe8d9986290818008f5a1edc909833a70e",
+          "bytes": 11295,
+          "width": 560,
+          "height": 512,
+          "geometry": {
+            "w": 56,
+            "h": 64,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 28.5,
+            "ay": 43.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": true,
+          "path": "/assets/pokemon/428/k-mrsclaus-lopunny/s/Faint.png",
+          "sha256": "b9e5e228aee63097b469f96977256cdd4cb97cb174cdd3b4fc00f324ab0fddf2",
+          "bytes": 6949,
+          "width": 128,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "celestial-tropius",
+      "dex": 357,
+      "spriteId": 700357,
+      "normalReady": true,
+      "shinyReady": false,
+      "normalFallback": [],
+      "assets": [
+        {
+          "action": "Idle",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Idle.png",
+          "sha256": "099f8f0489a2516ccab04a601bb4d5bb0622ab04cb3e1f50419a9bcdc48d5365",
+          "bytes": 80196,
+          "width": 768,
+          "height": 704,
+          "geometry": {
+            "w": 64,
+            "h": 88,
+            "n": 12,
+            "r": 8,
+            "d": [
+              30,
+              3,
+              5,
+              4,
+              5,
+              4,
+              5,
+              4,
+              5,
+              4,
+              4,
+              4
+            ],
+            "ax": 31.5,
+            "ay": 55.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 177
+          }
+        },
+        {
+          "action": "Walk",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Walk.png",
+          "sha256": "e963961082e81bfba8922ba4799e7e100526d676966af8a899a57d5ee4b13abf",
+          "bytes": 17333,
+          "width": 256,
+          "height": 576,
+          "geometry": {
+            "w": 64,
+            "h": 72,
+            "n": 4,
+            "r": 8,
+            "d": [
+              10,
+              14,
+              10,
+              14
+            ],
+            "ax": 31.5,
+            "ay": 47.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 58
+          }
+        },
+        {
+          "action": "Attack",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Attack.png",
+          "sha256": "b64282278f2b73c47491df73e53a267953f9a5ccb9206ffcca94a8cf7bd79675",
+          "bytes": 39284,
+          "width": 960,
+          "height": 768,
+          "geometry": {
+            "w": 96,
+            "h": 96,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              6,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 47.5,
+            "ay": 58.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 63
+          }
+        },
+        {
+          "action": "Hurt",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Hurt.png",
+          "sha256": "f6861d9b60b5724bbc812aad8a0bcb5ade3331fd91ac00090fded087afdf7736",
+          "bytes": 10663,
+          "width": 128,
+          "height": 704,
+          "geometry": {
+            "w": 64,
+            "h": 88,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 53.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Shoot",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Shoot.png",
+          "sha256": "8fcbc93ca396f26708f0a8e628f6b38c0dec024db17e624ead522b04d455d813",
+          "bytes": 40633,
+          "width": 880,
+          "height": 576,
+          "geometry": {
+            "w": 80,
+            "h": 72,
+            "n": 11,
+            "r": 8,
+            "d": [
+              2,
+              6,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 39.5,
+            "ay": 45.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 137
+          }
+        },
+        {
+          "action": "Charge",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Charge.png",
+          "sha256": "104195801179628ffbc2e82de16f8a060ce12800398df68b61c925ca0c87aacd",
+          "bytes": 26678,
+          "width": 560,
+          "height": 640,
+          "geometry": {
+            "w": 56,
+            "h": 80,
+            "n": 10,
+            "r": 8,
+            "d": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "ax": 28.5,
+            "ay": 51.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        },
+        {
+          "action": "Faint",
+          "shiny": false,
+          "path": "/assets/pokemon/357/k-celestial-tropius/Faint.png",
+          "sha256": "f6861d9b60b5724bbc812aad8a0bcb5ade3331fd91ac00090fded087afdf7736",
+          "bytes": 10663,
+          "width": 128,
+          "height": 704,
+          "geometry": {
+            "w": 64,
+            "h": 88,
+            "n": 2,
+            "r": 8,
+            "d": [
+              2,
+              8
+            ],
+            "ax": 31.5,
+            "ay": 53.5
+          },
+          "geometryVerified": true,
+          "pixelStats": {
+            "nonemptyRows": 8,
+            "distinctRows": 8,
+            "edgePixels": 0
+          }
+        }
+      ]
+    }
+  ]
+}

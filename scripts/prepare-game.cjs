@@ -1198,6 +1198,14 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
    'new G.Player(mon, perks, raidPick ? raidPick.shiny : !!save.partnerShiny && G.DB.ownsShiny(mon.dex))');
  }
 }
+// User-approved December Pokémon costumes, isolated integrated QA only.
+if(process.env.PKMSVV_WINTER_COSTUME_QA==='1'){
+ execFileSync(process.execPath,[path.join(project,'scripts','import-winter-costumes-qa.cjs')],{cwd:project,stdio:'inherit'});
+ patch('js/game.js','    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);',
+  '    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);\n    G.PKMSVVWinterCostumeQA?.begin(save,pl,coop);');
+ patch('js/entities/player.js',"    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });",
+  "    if(!G.PKMSVVWinterCostumeQA?.draw(this,ctx,this.x,this.y,{flash:this.flash>0,softFlash:true,alpha,color:'#ffcb3d'})) this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });");
+}
 // Voluntary creator support is a native Settings tab in shared Web/PC/
 // Android source, not the old upstream SupportUI or a separate overlay.
 fs.copyFileSync(path.join(project,'src','pkmsvv-support-settings.js'),path.join(game,'js','ui','pkmsvv-support-settings.js'));

@@ -411,7 +411,8 @@
      (progress.canRank?L('Có thể nâng Rank','Rank available'):L('Chưa đủ nguyên liệu nâng Rank','Not enough Rank duplicates'))+'">⭐ Rank</button>'+
     (G.PKMSVVBigUpdateQA?'<button type="button" class="btn small'+(view==='mastery'?' gold':'')+'" data-box-tab="mastery" aria-pressed="'+(view==='mastery')+'">✦ '+L('Tinh thông','Mastery')+'</button>':'')+'</div>'+
     '<div class="pkmbx-hub-tab-content" id="pkmbx-tab-content"></div>';
-  draw(profile.querySelector('#pkmbx-hero'),it.dex,it.shiny,true);
+  draw(profile.querySelector('#pkmbx-hero'),G.PKMSVVWinterCostumeQA?.preview(it,s)||it.dex,it.shiny,true);
+  G.PKMSVVWinterCostumeQA?.mount(profile,it,renderBox);
   G.PKMSVVBigUpdateQA?.applyMasteryPortrait(profile.querySelector('#pkmbx-hero'),it.dex);
   for(const b of profile.querySelectorAll('[data-box-variant]'))b.onclick=()=>{
    const variant=b.dataset.boxVariant==='shiny'?shinyForm:normalForm;
