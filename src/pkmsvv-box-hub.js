@@ -95,7 +95,7 @@
    const original=clone(s),draft=clone(s),ready=legacyTeam(draft),index=ready.indexOf(id);
    if(index>=0)ready.splice(index,1);
    else{
-    if(ready.length>=TEAM_MAX)throw Error('Team of six is full');
+    if(ready.length+(G.PKMSVVRegionalSelectionQA?.team(draft).length||0)>=TEAM_MAX)throw Error('Team of six is full');
     ready.push(id);
    }
    draft.pkmsvvLegacyReady6=ready;
@@ -116,7 +116,7 @@
    const list=team(draft),idx=list.indexOf(id);
    if(idx>=0)list.splice(idx,1);
    else{
-    if(list.length>=TEAM_MAX)throw Error('Team of six is full');
+    if(list.length+(G.PKMSVVRegionalSelectionQA?.team(draft).length||0)>=TEAM_MAX)throw Error('Team of six is full');
     list.push(id); // Team membership is separate from Favorite
    }
    draft.pkmsvvTeam6=list;

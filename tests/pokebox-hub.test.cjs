@@ -613,3 +613,10 @@ test('PokéBox exposes a single prominent Special Power action for the focused P
  assert.doesNotMatch(ui,/topActions\.after\(powerButton\)/);
  assert.equal((ui.match(/powerButton\.dataset\.boxPower=/g)||[]).length,1);
 });
+
+test('national additions honor space occupied by regional shortcuts without putting form ids in Arena',()=>{
+ const h=setup();G.PKMSVVRegionalSelectionQA={team:()=>Array.from({length:5},(_,i)=>({formId:500000+i,shiny:false}))};
+ const before=JSON.stringify(h.s);
+ assert.throws(()=>hub.toggleTeam('b1-25-n',h.s),/full/);assert.equal(JSON.stringify(h.s),before);
+ assert.deepEqual(hub.arenaReady(h.s).map(x=>x.id),['b1-6-n']);
+});

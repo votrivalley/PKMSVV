@@ -10,32 +10,68 @@
 })(typeof globalThis==='object'?globalThis:this,function(){
  'use strict';
  function forGame(G){
-  const FIELD='pkmsvvRegionalPartner';
+  const FIELD='pkmsvvRegionalPartner',TEAM='pkmsvvRegionalTeam6';
   const local=()=>G.DB?.mode==='local'&&!G.DB?.guest&&!!G.DB?.save;
   const competitive=()=>!!(G.Coop?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||
    G.PKMSVVArenaPvp?.active||G.Arena?.active||G.Royale?.active||G.EggRush?.active||G.PKMSVVBerryRescue?.active||
    G.PKMSVVFossilCoop?.active||G.Rift?.inArena||G.Judgment?.active);
-  function checked(s,i){
-   if(!local()||s!==G.DB.save)throw Error('Regional selection requires local solo Explore');
+  function ownedIdentity(s,i){
    const f=G.PKMSVVRegionalActorsQA.resolve(i),a=G.PKMSVVRegionalOwnershipQA;
    const r=a.owned(s[a.FIELD]).find(x=>x.formId===f.id);
    if(!r?.[i.shiny?'shiny':'normal'])throw Error('Regional variant not owned');
    return {baseDex:f.baseDex,formId:f.id,shiny:i.shiny};
   }
-  function write(s,next){
+  function checked(s,i){
    if(!local()||s!==G.DB.save)throw Error('Regional selection requires local solo Explore');
-   const had=Object.hasOwn(s,FIELD),before=s[FIELD];
-   if(next===null)delete s[FIELD];else s[FIELD]=next;
+   return ownedIdentity(s,i);
+  }
+  function refreshHome(){
+   try{G.PKMSVVMenuCleanQA?.restorePartner?.();}
+   catch(err){console.warn('[Regional home portrait]',err);}
+  }
+  function write(s,next,field=FIELD){
+   if(!local()||s!==G.DB.save)throw Error('Regional selection requires local solo Explore');
+   const had=Object.hasOwn(s,field),before=s[field];
+   if(next===null)delete s[field];else s[field]=next;
    try{
     if(G.DB.commit(true)!==true)throw Error('Regional selection save failed');
-   }catch(err){if(had)s[FIELD]=before;else delete s[FIELD];throw err;}
+   }catch(err){if(had)s[field]=before;else delete s[field];throw err;}
+  }
+  const identityKey=i=>i.formId+':'+Number(i.shiny);
+  function readTeam(s){
+   const raw=s?.[TEAM];if(raw===undefined)return [];
+   if(!Array.isArray(raw)||raw.length>6)throw Error('Invalid regional ready team; keep save unchanged');
+   const seen=new Set();
+   return raw.map(i=>{
+    if(!i||Object.keys(i).length!==3)throw Error('Invalid regional team identity');
+    const v=ownedIdentity(s,i),k=identityKey(v);
+    if(seen.has(k))throw Error('Duplicate regional team identity');
+    seen.add(k);return v;
+   });
+  }
+  function team(s=G.DB?.save){
+   try{return readTeam(s);}catch(_){return [];}
+  }
+  function toggleTeam(i){
+   if(!['ui','over'].includes(G.Game?.state)||G.Coop?.active)throw Error('Select regional form in menu');
+   const s=G.DB.save,v=checked(s,i),list=readTeam(s),idx=list.findIndex(x=>identityKey(x)===identityKey(v));
+   if(idx>=0)list.splice(idx,1);
+   else{
+    if(list.length+(G.PKMSVVBoxHub?.team(s).length||0)>=6)throw Error('Team of six is full');
+    list.push(v);
+   }
+   write(s,list,TEAM);
+   return {team:list,added:idx<0};
   }
   function select(i){
-   if(!['ui','over'].includes(G.Game?.state)||competitive())throw Error('Select regional form in menu');
+   // A stale end-of-match arena/Rift flag must not prevent a menu choice.
+   // Actual native run dispatch below still excludes unsupported modes.
+   if(!['ui','over'].includes(G.Game?.state)||G.Coop?.active)throw Error('Select regional form in menu');
    const s=G.DB.save,identity=checked(s,i);
    const next={...identity,partner:Number(s.partner),partnerShiny:!!s.partnerShiny};
    const old=current();
    if(!old||old.formId!==identity.formId||old.shiny!==identity.shiny)write(s,next);
+   refreshHome();
    return {...identity};
   }
   function current(){
@@ -46,7 +82,7 @@
   }
   function clear(){
    const s=G.DB?.save;if(!s||!Object.hasOwn(s,FIELD))return false;
-   write(s,null);return true;
+   write(s,null);refreshHome();return true;
   }
   // Normal modes keep the canonical partner without erasing the preferred
   // Explore form. No mutation while starting or finishing a run.
@@ -60,7 +96,7 @@
    checked(G.DB.save,i);
    return G.PKMSVVRegionalActorsQA.createPlayer(i,perks);
   }
-  return Object.freeze({select,current,clear,take,create});
+  return Object.freeze({select,current,clear,take,create,team,toggleTeam});
  }
  return {forGame};
 });

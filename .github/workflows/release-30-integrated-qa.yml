@@ -27,6 +27,11 @@ on:
       - 'src/pkmsvv-winter-costume-runtime.cjs'
       - 'src/pkmsvv-winter-costume-policy.cjs'
       - 'src/pkmsvv-box-hub-ui.js'
+      - 'src/pkmsvv-box-hub.js'
+      - 'src/pkmsvv-regional-selection-qa.js'
+      - 'src/story-art/chapter5-trials.webp'
+      - 'tests/regional-forms-selection*.cjs'
+      - 'tests/regional-existing-save-browser.cjs'
       - 'tests/winter-costume-native.test.cjs'
       - 'tests/winter-costume-native-browser.cjs'
       - 'scripts/prepare-lan.cjs'
@@ -199,6 +204,12 @@ jobs:
       - name: Regional actors and identity
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 160s node tests/regional-forms-actors-browser.cjs
+      - name: Regional selection and ready-team storage invariants
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: node --test tests/regional-forms-selection.test.cjs tests/pokebox-hub.test.cjs
+      - name: Regional-only captures from existing save, home portrait, six-slot team and actual Solo launch
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 180s node tests/regional-existing-save-browser.cjs
       - name: Regional evolution and saved progression
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 160s node tests/regional-forms-progression-browser.cjs
@@ -605,7 +616,7 @@ jobs:
           set -euo pipefail
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/CREDITS.md; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi

@@ -7,12 +7,17 @@ const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'
 const flags=lock.flags;
 const commit=process.env.GITHUB_SHA,app=process.env.PKMSVV_FINAL_NATIVE_SHA;
 const [mode,root,arg]=process.argv.slice(2);
+const APPROVED_STORY='game/assets/story/chapter5-trials.webp';
+const OLD_STORY_BLOB='d2f52c27153d8a258b2dd78ce0f97c2fd7aec4e0';
+const NEW_STORY_SHA='f4c157a74bde717ba5962224ba15baed48bdf3a91beb7b2736249f43919deddb';
+function gitBlob(file){const data=fs.readFileSync(file);return crypto.createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');}
 function validate(){
  assert.match(commit,/^[a-f0-9]{40}$/);assert.match(app,/^[a-f0-9]{64}$/);
  assert.equal(sha(path.join(root,'game/js/app.min.js')),app,'actual QA-tested engine required');
  assert.equal(fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js'),'utf8'),'window.PKMSVVRaidHostCapability=null;\n');
  assert.match(fs.readFileSync(path.join(root,'ai/game/index.html'),'utf8'),/<base href="\/game\/">/);
  assert.ok(!fs.existsSync(path.join(root,'sw.js')));
+ assert.equal(sha(path.join(root,APPROVED_STORY)),NEW_STORY_SHA,'owner-approved Chapter 5 image required');
  for(const [rel,expected] of Object.entries(lock.site.hashes)){
   if(['game/index.html','game/js/app.min.js','ai/game/index.html'].includes(rel))continue;
   assert.equal(sha(path.join(root,rel)),expected,'RC1 pinned bytes changed: '+rel);
@@ -26,7 +31,7 @@ if(mode==='prepare'){
  assert.equal(require('../package.json').version,'3.0.0');
  assert.ok(flags.every(f=>process.env[f]==='1'),'all 13 flags required');
  validate();
- const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:176,nationalSpecies:1025,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports Legendary Raid Solo/AI; human Raid needs compatible local Node Host.','Regional Rank and teams unavailable.','Christmas costumes visual-only in Solo Explore.','PC/Android release awaits approval.']};
+ const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:176,nationalSpecies:1025,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports Legendary Raid Solo/AI; human Raid needs compatible local Node Host.','Regional forms support Solo Explore and quick-selection team slots; regional Rank and Arena remain unsupported.','Christmas costumes visual-only in Solo Explore.','PC/Android release awaits approval.']};
  const notice=['Pokémon Chuyển Sinh — 3.0.0 Web Test, noncommercial fan project.','Web Beta test approved by maintainer; independent third-party distribution rights not independently verified.','Original PokéSurvivor code: JPTER78, PolyForm Noncommercial 1.0.0; see game/CREDITS.md and LICENSE-NONCOMMERCIAL.md.','59 nationals and 57 regional forms: pinned PokéSurvivor 3DS, Pokémon Edición Reloaded F3R and collaborators incl. Jhony_Ryu; see original ROSTER-59-QA-CREDITS.txt and REGIONAL-PREVIEW-QA-CREDITS.txt.','Gigantamax and Christmas costumes: pinned original Web sprites, original contributor notices retained in game/CREDITS.md; Christmas version 685936d8b4 and wiki Advent catalogue. Individual costume artists not independently established. No official endorsement.'].join('\n\n')+'\n';
  for(const f of ['build-info.json','game/build-info.json'])fs.writeFileSync(path.join(root,f),JSON.stringify(info,null,2)+'\n');
  for(const f of ['asset-credits-big-update.txt','game/asset-credits-big-update.txt'])fs.writeFileSync(path.join(root,f),notice);
@@ -42,7 +47,19 @@ if(mode==='prepare'){
  console.log('WEB_30_TEST_ARTIFACT_VERIFIED='+JSON.stringify(e.tree));
 }else if(mode==='art'){
  let retained=0;
- function walk(rel){for(const e of fs.readdirSync(path.join(root,rel),{withFileTypes:true})){const p=path.posix.join(rel,e.name);if(e.isDirectory())walk(p);else{assert.ok(e.isFile());assert.equal(sha(path.join(root,p)),sha(path.join(arg,p)),'old art changed '+p);retained++;}}}
+ let approved=0;
+ function walk(rel){for(const e of fs.readdirSync(path.join(root,rel),{withFileTypes:true})){
+  const p=path.posix.join(rel,e.name);if(e.isDirectory()){walk(p);continue;}
+  assert.ok(e.isFile());const before=path.join(root,p),after=path.join(arg,p);
+  if(sha(before)===sha(after)){retained++;continue;}
+  // Exact owner-approved replacement only; no blanket bypass of asset checks.
+  assert.equal(p,APPROVED_STORY,'old art changed '+p);
+  assert.equal(gitBlob(before),OLD_STORY_BLOB,'unexpected previous story art');
+  assert.equal(sha(after),NEW_STORY_SHA,'unexpected replacement story art');
+  approved++;
+ }}
+
  for(const g of lock.artwork){assert.ok(fs.readdirSync(path.join(root,g.scope)).length);walk(g.scope);}
- console.log('WEB_30_BETA_ART_RETAINED='+retained);
+ assert.ok(approved<=1);assert.equal(sha(path.join(arg,APPROVED_STORY)),NEW_STORY_SHA);
+ console.log('WEB_30_BETA_ART_RETAINED='+retained);console.log('WEB_30_APPROVED_ART_REPLACEMENTS='+approved);
 }else throw Error('Expected prepare, verify or art');

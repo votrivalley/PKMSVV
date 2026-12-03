@@ -48,3 +48,27 @@ test('other modes retain saved Explore preference and refuse guest or changed pa
  G.DB.save={partner:25,regional:[]};assert.equal(api.current(),null);
  G.DB.guest=true;assert.throws(()=>api.select(id(a)),/local solo/);
 });
+
+test('regional team uses independent exact variant identities, shared capacity and transactional writes',()=>{
+ const {G,save,api}=fixture();G.PKMSVVBoxHub={team:()=>['one','two','three','four']};
+ let refreshed=0;G.PKMSVVMenuCleanQA={restorePartner:()=>refreshed++};
+ const original=JSON.stringify(save.regional);
+ api.select(id(b));assert.equal(refreshed,1);assert.deepEqual(api.current(),id(b));
+ api.toggleTeam(id(b));api.toggleTeam(id(a,true));
+ assert.deepEqual(api.team(),[id(b),id(a,true)]);
+ assert.throws(()=>api.toggleTeam(id(a)),/full/);
+ assert.throws(()=>api.toggleTeam(id(b,true)),/Unavailable/);
+ assert.equal(JSON.stringify(save.regional),original);assert.equal(save.partner,25);
+ const snapshot=JSON.stringify(save);G.DB.commit=()=>false;
+ assert.throws(()=>api.toggleTeam(id(b)),/save failed/);assert.equal(JSON.stringify(save),snapshot);
+ G.DB.commit=()=>true;G.DB.save=JSON.parse(snapshot);
+ assert.deepEqual(forGame(G).team(),[id(b),id(a,true)]);
+ assert.deepEqual(forGame(G).current(),id(b));
+ assert.equal(api.toggleTeam(id(b)).added,false);api.clear();assert.equal(refreshed,2);
+ assert.deepEqual(api.team(),[id(a,true)]);
+});
+test('menu selection can recover after old Arena result flag, while actual dispatch still excludes that mode',()=>{
+ const {G,save,api}=fixture();G.Arena={active:true};api.select(id(a));assert.deepEqual(api.current(),id(a));
+ assert.equal(api.take(save,null),null);G.Arena.active=false;assert.deepEqual(api.take(save,null),id(a));
+ G.Coop.active=true;assert.throws(()=>api.select(id(b)),/menu/);
+});

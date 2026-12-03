@@ -250,18 +250,31 @@
   }finally{rankBusy=false;}
  }
  function renderTeam(root,s,items){
+  const selection=G.PKMSVVRegionalSelectionQA,regional=selection?.team(s)||[];
   const team=Hub.team(s),holder=root.querySelector('#pkmbx-six');
   const byId=new Map(items.map(x=>[x.id,x]));
   holder.replaceChildren();
   const active=Hub.valid(s)?Hub.active(s)?.id:
    byId.get('b1-'+s?.partner+(s?.partnerShiny?'-s':'-n'))?.id;
-  const focusedId=focusedItem()?.id;
+  const focusedId=focusedItem()?.id,regionalActive=selection?.current();
   for(let i=0;i<Hub.TEAM_MAX;i++){
    const id=team[i],it=id?byId.get(id):null;
+   const ri=i>=team.length?regional[i-team.length]:null,rf=ri?regionalDefinition(ri.formId):null;
    const b=doc.createElement('button');
    b.type='button';
    b.className='pkmbx-team-slot'+(it?.id===focused?' focused':'')+(it?.id===active?' active':'');
-   if(it){
+   if(ri&&rf){
+    const name=regionalFormName(rf),chosen=regionalActive?.formId===ri.formId&&regionalActive.shiny===ri.shiny;
+    b.dataset.boxId='regional:'+ri.baseDex;b.dataset.regionalTeamSlot=ri.formId+':'+Number(ri.shiny);
+    b.classList.toggle('active',chosen);b.classList.toggle('focused',regionalFocus()===ri.baseDex);
+    b.title=L('Sử dụng ','Use ')+name+(ri.shiny?' Shiny':'')+' · Solo';
+    b.setAttribute('aria-label',b.title);
+    b.innerHTML='<canvas width="56" height="56"></canvas><span>'+clean(name)+(ri.shiny?' ✨':'')+'</span><small>Solo</small>';
+    b.disabled=!!G.DB?.guest;
+    b.onclick=()=>saveAction(()=>{selection.select(ri);focused='regional:'+ri.baseDex;G.UI?.toast?.(L('Đã chọn ','Selected ')+name,2200);});
+    draw(b.querySelector('canvas'),ri.formId,ri.shiny);
+   }else if(it){
+    b.classList.toggle('active',!regionalActive&&it.id===active);
     b.dataset.boxId=it.id;
     b.title=monName(it.dex)+(it.shiny?' Shiny':'');
     b.setAttribute('aria-label',L('Xem ','View ')+monName(it.dex));
@@ -278,7 +291,7 @@
    holder.appendChild(b);
    if(it)draw(b.querySelector('canvas'),it.dex,it.shiny);
   }
-  root.querySelector('#pkmbx-team-count').textContent=team.length+'/'+Hub.TEAM_MAX;
+  root.querySelector('#pkmbx-team-count').textContent=Math.min(Hub.TEAM_MAX,team.length+regional.length)+'/'+Hub.TEAM_MAX;
  }
  function slot(it,selected,pre=false,members,progress,duplicates=1){
   const b=doc.createElement('button');b.type='button';
@@ -316,7 +329,7 @@
    const base=regionalFocus(),records=regionalGroups(s).get(base)||[],active=G.PKMSVVRegionalSelectionQA?.current?.();
    const r=records.find(x=>x.formId===active?.formId)||records[0],f=regionalDefinition(r?.formId);
    if(f){
-    profile.innerHTML='<div class="pkmbx-hub-hero"><div class="pkmbx-hero-title"><strong>'+clean(monName(base))+'</strong><span>'+L('Hình thái vùng đã sở hữu','Owned regional forms')+'</span></div><div class="pkmbx-hero-stage"><canvas id="pkmbx-regional-hero" width="176" height="176"></canvas><div class="pkmbx-type-pills">'+f.mon.types.map(t=>'<span>'+clean(typeName(t))+'</span>').join(' · ')+'</div></div></div>';
+    profile.innerHTML='<div class="pkmbx-hub-hero"><div class="pkmbx-hero-title"><strong>'+clean(regionalFormName(f))+'</strong><span>'+L('Hình thái vùng đã sở hữu','Owned regional forms')+'</span></div><div class="pkmbx-hero-stage"><canvas id="pkmbx-regional-hero" width="176" height="176"></canvas><div class="pkmbx-type-pills">'+f.mon.types.map(t=>'<span>'+clean(typeName(t))+'</span>').join(' · ')+'</div></div></div>';
     profile.append(regional);
     draw(profile.querySelector('canvas'),f.id,active?.formId===f.id?active.shiny:!r.normal,true);
     return;
@@ -612,6 +625,7 @@
    '<div class="pkmbx-hub-main"><div class="pkmbx-hub-left">'+
    '<div class="pkmbx-hub-team-title"><h3>'+L('Đội hình 6 Pokémon sẵn sàng','Ready Team of 6')+'</h3><b id="pkmbx-team-count">0/6</b></div>'+
    '<div id="pkmbx-six" class="pkmbx-team-six"></div>'+
+   '<small>'+L('Hình thái vùng trong đội: chọn nhanh cho Khám phá Solo.','Regional team slots: quick selection for Solo Explore.')+'</small>'+
    '<div class="pkmbx-actions pkmbx-hub-tools">'+
    '<input type="search" id="pkmbx-query" autocomplete="off" placeholder="'+L('Tìm Pokémon / #Dex','Search Pokémon / #Dex')+'"/>'+ 
    '<button type="button" class="btn small pkmbx-box-filter-toggle" id="pkmbx-box-filter-toggle" aria-expanded="false" aria-controls="pkmbx-box-filter-fields">'+L('☷ Lọc','☷ Filter')+'</button>'+ 
@@ -994,7 +1008,7 @@
   const chosen=active?.baseDex===it.dex;
   const b=doc.createElement('button');b.type='button';b.dataset.boxId=it.id;b.dataset.dex=String(it.dex);b.dataset.regionalBase=String(it.dex);
   b.className='pkmbx-slot pkmbx-hub-slot'+(focused===it.id?' focused':'')+(chosen?' selected':'');
-  b.innerHTML='<canvas width="76" height="76"></canvas><span class="pkmbx-name">'+clean(monName(it.dex))+'</span><small>'+clean([...new Set(records.map(x=>regionalDefinition(x.formId).region))].map(x=>x[0].toUpperCase()+x.slice(1)).join(' / '))+'</small><span class="pkmbx-mini-icons">'+(chosen?'✓':'')+'</span>';
+  b.innerHTML='<canvas width="76" height="76"></canvas><span class="pkmbx-name">'+clean(monName(it.dex))+'</span><small>'+clean([...new Set(records.map(x=>regionalDefinition(x.formId).region))].map(x=>x[0].toUpperCase()+x.slice(1)).join(' / '))+'</small><span class="pkmbx-mini-icons">'+((G.PKMSVVRegionalSelectionQA?.team(currentSave())||[]).some(x=>x.baseDex===it.dex)?'⑥ ':'')+(chosen?'✓':'')+'</span>';
   b.setAttribute('aria-label',regionalFormName(f));b.onclick=()=>chooseFocus(it.id);
   draw(b.querySelector('canvas'),f.id,active?.formId===f.id?active.shiny:onlyShiny&&r.shiny||!r.normal);
   return b;
@@ -1022,7 +1036,7 @@
   const title=doc.createElement('summary');title.textContent=L('Hình thái vùng','Regional forms')+' ('+owned.length+')';detail.append(title);
   const note=doc.createElement('p');note.textContent=state.invalid?
    L('Dữ liệu hình thái không hợp lệ. Hãy giữ bản sao save; chưa thể hiển thị.','Invalid form data. Preserve your save export; cannot display.'):
-   L('Chọn hình thái để dùng trong các trận Khám phá Solo. Lựa chọn được lưu. Tinh thông riêng; chưa hỗ trợ Rank, đội hình và chế độ khác.','Select a form for Solo Explore; your choice is saved. Separate Mastery; Rank, teams and other modes are not supported yet.');
+   L('Sử dụng hình thái trong Khám phá Solo hoặc thêm vào đội hình để chọn nhanh. Rank và Arena chưa hỗ trợ hình thái vùng.','Use forms in Solo Explore or add them to your ready team for quick selection. Regional Rank and Arena are not supported yet.');
   detail.append(note);
   if(count){
    detail.open=true;
@@ -1064,12 +1078,20 @@
      b.dataset.regionalPlay=shiny?'shiny':'normal';
      const active=selected?.formId===f.id&&selected.shiny===shiny;
      b.classList.toggle('gold',active);b.setAttribute('aria-pressed',String(active));
-     b.textContent=active?L('✓ Đã chọn','✓ Selected')+(shiny?' ✨':''):shiny?'✨ Shiny':L('Chọn Normal','Select Normal');
-     b.onclick=()=>{
-      try{selection.select({baseDex:f.baseDex,formId:f.id,shiny});redraw();}
-      catch(err){G.UI?.toast?.(L('Chưa thể chọn hình thái này.','Cannot select this form yet.'),2800);}
-     };
-     controls.append(b);
+     const identity={baseDex:f.baseDex,formId:f.id,shiny};
+     b.textContent=active?L('✓ Đang sử dụng','✓ In use')+(shiny?' ✨':''):shiny?L('✨ Sử dụng Shiny','✨ Use Shiny'):L('Sử dụng','Use');
+     b.disabled=!!G.DB?.guest;
+     b.onclick=()=>saveAction(()=>{
+      selection.select(identity);
+      G.UI?.toast?.(L('Đã chọn ','Selected ')+regionalFormName(f)+(shiny?' ✨':'')+' · Solo',2400);
+     });
+     const member=selection.team(s).some(x=>x.formId===f.id&&x.shiny===shiny);
+     const teamBtn=doc.createElement('button');teamBtn.type='button';teamBtn.className='btn small';
+     teamBtn.dataset.regionalTeam=shiny?'shiny':'normal';teamBtn.setAttribute('aria-pressed',String(member));
+     teamBtn.textContent=(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+(shiny?' ✨':'');
+     teamBtn.disabled=!!G.DB?.guest||(!member&&Hub.team(s).length+selection.team(s).length>=Hub.TEAM_MAX);
+     teamBtn.onclick=()=>saveAction(()=>selection.toggleTeam(identity));
+     controls.append(b,teamBtn);
     }
     label.append(controls);
    }

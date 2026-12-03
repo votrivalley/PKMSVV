@@ -72,7 +72,10 @@
  function format(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');}
  function restorePartner(){
   const menu=$('#scr-menu'),s=G.DB?.save;if(!menu||!s||!Number.isFinite(Number(s.partner)))return;
-  const mon=G.DEX_BY?.[s.partner],meta=menu.querySelector('.pkmsvv-v15-meta');if(!mon||!meta)return;
+  const identity=G.PKMSVVRegionalSelectionQA?.current?.();
+  const form=identity&&G.PKMSVV_REGIONAL_FORMS_QA?.forms?.find(f=>f.id===identity.formId);
+  const mon=form?.mon||G.DEX_BY?.[s.partner],meta=menu.querySelector('.pkmsvv-v15-meta');if(!mon||!meta)return;
+  const displayDex=form?.id||Number(s.partner),displayShiny=form?identity.shiny:!!s.partnerShiny;
   const name=meta.querySelector('#menu-partner-name'),info=meta.querySelector('#menu-partner-info'),stats=meta.querySelector('#menu-stats');
   // Native localization can rerun after closing PokéBox/PC/Gacha. Keep only
   // these already-localized labels out of translation; data saves stay intact.
@@ -84,11 +87,11 @@
   }
   const monName=typeof mon.name==='string'?mon.name:Array.isArray(mon.name)?mon.name[isEn()?1:0]:'Pokémon #'+s.partner;
   // Always update: previous species' text can remain after returning from battle.
-  if(name)name.textContent=monName;
+  if(name)name.textContent=monName+(form?' · '+form.region.charAt(0).toUpperCase()+form.region.slice(1):'');
   const portrait=menu.querySelector('#menu-partner');
-  const portraitKey=String(s.partner)+':'+String(!!s.partnerShiny);
+  const portraitKey=String(displayDex)+':'+String(displayShiny);
   if(portrait&&portrait.dataset.pkmsvvPortraitKey!==portraitKey&&G.UI?.sprite){
-   try{G.UI.sprite(portrait,Number(s.partner),{hero:true,lively:true,spin:false,scale:3,shiny:!!s.partnerShiny});
+   try{G.UI.sprite(portrait,displayDex,{hero:true,lively:true,spin:false,scale:3,shiny:displayShiny});
     portrait.dataset.pkmsvvPortraitKey=portraitKey;
    }catch(err){console.warn('[Pokemon home portrait]',err);}
   }
@@ -109,6 +112,7 @@
    const runs=number(st,['runs']),best=number(st,['bestTime']),lines=[];
    if(runs!==null)lines.push(L('Lượt chơi ','Runs ')+runs.toLocaleString(isEn()?'en-US':'vi-VN'));
    if(best!==null)lines.push(L('Kỷ lục sống sót ','Best survival ')+format(best));
+   if(form)lines.unshift(L('Hình thái vùng · Khám phá Solo','Regional form · Solo Explore'));
    info.textContent=lines.join(' · ');
   }
   if(stats){
@@ -344,7 +348,7 @@
   if(!G.MenuUI||G.MenuUI._pkmsvvPcUnified)return;
   G.MenuUI._pkmsvvPcUnified=true;
   const old=G.MenuUI.open;
-  if(typeof old==='function')G.MenuUI.open=function(...args){const result=old.apply(this,args);syncHome();return result;};
+  if(typeof old==='function')G.MenuUI.open=function(...args){const result=old.apply(this,args);const portrait=$('#menu-partner');if(portrait)delete portrait.dataset.pkmsvvPortraitKey;syncHome();return result;};
   // PKMSVV_POKEMON_HUB_GUARD_255 — keep the old native [data-go=dex] click
   // from reopening the legacy Pokémon chooser if the PokéBox module is stale.
   // The installed PokéBox handler normally runs first and consumes this click.
