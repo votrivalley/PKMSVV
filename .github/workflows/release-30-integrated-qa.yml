@@ -59,6 +59,7 @@ on:
       - 'lan-server/server.cjs'
       - 'tests/raid-lan-*.cjs'
       - 'tests/raid-local-capability*.cjs'
+      - 'tests/raid-random-browser.cjs'
       - 'scripts/fetch-web-gmax-pinned-qa.cjs'
       - 'scripts/import-web-gmax-qa.cjs'
       - 'data/qa/web-gmax-pinned-4355c81065.json.gz.b64'
@@ -245,6 +246,8 @@ jobs:
       - name: Four independent trainer profiles and ready controls
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: PKMSVV_TEST_RAID_AUTO=1 timeout 120s node tests/raid-lan-lobby-browser.cjs
+      - name: Random Raid through shared Co-op and native LAN rewards
+        run: timeout 160s node tests/raid-random-browser.cjs
       - name: Existing WebRTC survival host/join regression
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs

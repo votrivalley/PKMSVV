@@ -54,12 +54,30 @@
  // settlement inputs must be supplied by the actual trusted local battle
  // owner in a later integration. This function alone is NOT proof of victory.
  // Returns a new draft and grant intent. Original save is never mutated.
- function planClear(save,{dex,variant,reason,receipt,roll}={}){
+ function planClear(save,{dex,variant,reason,receipt,roll,encounter=false}={}){
   if(save?.pkmsvvChapter10Done!==true||!DEXES.includes(dex)||!['normal','shiny'].includes(variant)||reason!=='win'||!validId(receipt))return null;
   const log=validateProfile(save);
   if(contains(log,receipt))return null;
   const prev=history(save,dex);
   if(prev.normal&&!save.owned?.[dex]||prev.hunts.some(h=>h.won)&&!save.shiny?.[dex])bad();
+  if(encounter===true){
+   // Actual encounter rewards: no second Shiny draw. Preserve every
+   // existing receipt and cap unsuccessful hunts at fourteen.
+   if(save.shiny?.[dex]||prev.hunts.some(h=>h.won))return null;
+   const next=copy(log),row=next[dex]||(next[dex]={normal:null,hunts:[]});
+   let grant=null,guaranteed=false;
+   if(!save.owned?.[dex]){row.normal=receipt;grant={dex,shiny:false,from:'legendary-raid'};}
+   else if(variant==='shiny'){
+    if(row.hunts.length>=GUARANTEE)return null;
+    guaranteed=row.hunts.length===GUARANTEE-1;
+    row.hunts.push({id:receipt,won:true});grant={dex,shiny:true,from:'legendary-raid'};
+   }else{
+    if(row.hunts.length>=GUARANTEE-1)return null;
+    row.hunts.push({id:receipt,won:false});
+   }
+   validate(next);return {ledger:next,grant,clears:row.hunts.length,guaranteed};
+  }
+  if(encounter!==false)return null;
   if(variant==='normal'&&(save.owned?.[dex]||prev.normal))return null;
   if(variant==='shiny'&&(!save.owned?.[dex]||save.shiny?.[dex]||prev.hunts.some(h=>h.won)||prev.hunts.length>=GUARANTEE||
      !Number.isFinite(roll)||roll<0||roll>=1))return null;
@@ -107,7 +125,11 @@
    },save);
   }catch(_){return null;}
  }
- const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,validateProfile,progress,planClear,retains,settle});
+ function pityDexes(save){
+  validateProfile(save);
+  return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed);
+ }
+ const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,validateProfile,progress,pityDexes,planClear,retains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined')G.PKMSVVLegendaryRaidRewardsQA=api;
 })();

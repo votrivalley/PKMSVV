@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const tile=p.locator('#pkmsvv-coop-modes [data-raid-coop-entry]');
     await tile.waitFor({state:'visible'});
     assert.equal(await p.locator('#pkmsvv-coop-modes .pkmsvv-mode-card').count(),6);
-    assert.equal(await p.locator('#pkmsvv-coop-modes [data-mode]').count(),5);
+    assert.equal(await p.locator('#pkmsvv-coop-modes [data-mode]').count(),6);
     assert.equal(await tile.isDisabled(),true);
     assert.match(await tile.innerText(),/Mở sau Chương 10|Unlock after Chapter 10/);
     assert.equal(await p.evaluate(()=>G.PKMSVVLegendaryRaidQA.open()),false);
@@ -52,13 +52,24 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.doesNotMatch(await tile.innerText(),/Raid LAN|LAN Raid/);
     await p.setViewportSize({width:620,height:390});await tile.scrollIntoViewIfNeeded();await tile.focus();
     await p.keyboard.press('Enter');
-    await p.locator('#pkmsvv-unified-coop').waitFor({state:'detached'});
-    await p.locator('#pkmsvv-legendary-raid-hub[data-raid-verifying="0"] [data-raid-rewarded]:enabled').waitFor();
-    assert.equal(await p.locator('[data-raid-party="team"]').count(),1);
-    assert.equal(await p.locator('[data-raid-party="team"]').isEnabled(),true);
-    state.coopRaidGateway={actualMenuClick:true,lockedBefore:true,openedAfter:true,existingModes:5,staticAi:true};
-    assert.equal(await p.locator('[data-raid-lobby-entry]').count(),0);
-    state.soloAvailable=true;
+    assert.equal(await tile.getAttribute('aria-pressed'),'true');
+    assert.equal(await p.locator('#pkmsvv-legendary-raid-hub').count(),0);
+    for(const role of ['host','join','ai'])assert.equal(await p.locator('#pkmsvv-coop-actions [data-role="'+role+'"]').isEnabled(),true);
+    await p.locator('[data-role="host"]').click();
+    assert.match(await p.locator('#pkmsvv-coop-detail').innerText(),/PC Host/);
+    await p.locator('[data-role="join"]').click();
+    assert.equal(await p.locator('#pkmsvv-coop-detail input').count(),1);
+    await p.locator('[data-role="ai"]').click();
+    await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.status()?.random===true,null,{timeout:30000});
+    const encounter=await p.evaluate(()=>{const s=G.PKMSVVLegendaryRaidCombatQA.status(),e=G.EnemyMgr.get(s.bossId);return {dex:s.dex,variant:s.variant,actor:e.dex,shiny:e.shiny,party:s.partySize,reward:s.rewardedMode};});
+    assert.ok([150,384].includes(encounter.dex));assert.equal(encounter.actor,encounter.dex);assert.equal(encounter.shiny,encounter.variant==='shiny');assert.equal(encounter.party,4);assert.equal(encounter.reward,true);
+    await p.evaluate(()=>G.Game.quit());
+    await p.locator('[data-raid-result="quit"]').waitFor();
+    assert.equal(await p.locator('[data-raid-dex],[data-raid-variant],[data-raid-practice],[data-raid-rewarded],.pkmsvv-raid-qa-note').count(),0);
+    await p.locator('#pkmsvv-legendary-raid-hub [data-back]').click();
+    await tile.waitFor({state:'visible'});assert.equal(await tile.getAttribute('aria-pressed'),'true');
+    state.coopRaidGateway={actualMenuClick:true,lockedBefore:true,openedAfter:true,existingModes:5,staticAi:true,randomBattle:encounter,noQaPicker:true};
+
    }
    assert.deepEqual(errors,[]);reports.push({route,...state});await ctx.close();
   }

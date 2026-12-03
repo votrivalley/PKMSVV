@@ -31,3 +31,12 @@ test('random encounter is species-first, independent of personal hunt/ownership,
  for(const v of [-1,1,NaN,Infinity])assert.throws(()=>pickEncounter(pool,()=>v),/roll/);
  for(const rate of [-1,1.1,NaN])assert.throws(()=>pickEncounter(pool,()=>0,rate),/configuration/);
 });
+
+test('pity is species-specific and does not force an unavailable shiny',()=>{
+ const pool=[{dex:150,normal:true,shiny:true},{dex:384,normal:true,shiny:true}];
+ const pick=(v,pity,rows=pool)=>{let i=0;return pickEncounter(rows,()=>v[i++],.05,pity);};
+ assert.deepEqual(pick([0,.9],[150]),{dex:150,variant:'shiny'});
+ assert.deepEqual(pick([.9,.9],[150]),{dex:384,variant:'normal'});
+ assert.deepEqual(pick([0,.9],[150],[{...pool[0],shiny:false},pool[1]]),{dex:150,variant:'normal'});
+ assert.throws(()=>pick([0,.9],[150,150]),/pity/);
+});

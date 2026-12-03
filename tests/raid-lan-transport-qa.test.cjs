@@ -428,3 +428,33 @@ test('Raid upgrade ranks are bounded, frozen and never allow raw stats, economy 
   assert.equal((await guest.req('raidReady',{...sent,raidUpgrades:{pokemon:{},global:{}}})).ok,false);
  });
 });
+
+test('random Raid chooses once when all ready; no client-selected boss, no mixed protocol or pre-start reveal',async()=>{
+ const {randomRaidEncounter}=require('../lan-server/server.cjs');
+ const pick=(rolls,pity=[])=>{let i=0;return randomRaidEncounter(pity,()=>rolls[i++]);};
+ assert.deepEqual(pick([0,.05]),{dex:150,variant:'normal'});
+ assert.deepEqual(pick([.5,.049]),{dex:384,variant:'shiny'});
+ assert.deepEqual(pick([.5,.99],[384]),{dex:384,variant:'shiny'});
+ assert.deepEqual(pick([0,.99],[384]),{dex:150,variant:'normal'});
+ await fixture(true,async connect=>{
+  const host=await connect(),guest=await connect();
+  const random={mode:'raid',raidProtocol:1,raidPlay:true,raidLobby:true,raidRandom:true};
+  assert.equal((await host.req('create',{...random,raid:{dex:150,variant:'shiny'}})).ok,false);
+  const created=await host.req('create',random);assert.equal(created.ok,true);
+  const room=created.result;assert.equal(room.raid,null);assert.equal(room.raidMatch,null);
+  const join={id:room.id,raidProtocol:1,raidPlay:true,raidLobby:true};
+  assert.equal((await guest.req('join',join)).ok,false);
+  const joined=await guest.req('join',{...join,raidRandom:true});assert.equal(joined.ok,true);assert.equal(joined.result.raid,null);
+  const ready={dex:25,shiny:false,ready:true,raidKit:{move:'thunder-shock',nature:'hardy',ability:'static'}};
+  assert.equal((await host.req('raidReady',{...ready,raidPity:[999]})).ok,false);
+  assert.equal((await host.req('raidReady',{...ready,raidPity:[150,384]})).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,false);
+  assert.equal((await guest.req('raidReady',{...ready,raidPity:[]})).ok,true);
+  assert.equal((await host.req('open',{open:false})).ok,true);
+  const snapshot=async p=>{for(let i=0;i<60;i++){const m=p.messages.findLast(m=>m.t==='room'&&!m.room.open);if(m)return m.room;await new Promise(r=>setTimeout(r,10));}throw Error('No frozen random room');};
+  const [a,b]=await Promise.all([snapshot(host),snapshot(guest)]);
+  assert.deepEqual(a.raid,b.raid);assert.equal(a.raid.variant,'shiny');assert.ok([150,384].includes(a.raid.dex));assert.deepEqual(a.raidMatch,b.raidMatch);
+  assert.equal((await guest.req('open',{open:false})).ok,false);
+  assert.equal((await host.req('raidReady',{...ready,raidPity:[]})).ok,false);
+ });
+});

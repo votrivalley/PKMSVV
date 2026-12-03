@@ -15,8 +15,9 @@
  // at authoritative match start; not during lobby render or reward retry.
  // Both variants are verified independently; never roll an unavailable Shiny.
  const ENCOUNTER_SHINY_RATE=.05;
- function pickEncounter(catalog,random,rate=ENCOUNTER_SHINY_RATE){
+ function pickEncounter(catalog,random,rate=ENCOUNTER_SHINY_RATE,pity=[]){
   if(!Array.isArray(catalog)||typeof random!=='function'||!Number.isFinite(rate)||rate<0||rate>1)throw Error('Invalid Raid encounter configuration');
+  if(!Array.isArray(pity)||new Set(pity).size!==pity.length||pity.some(d=>!PILOT.includes(d)))throw Error('Invalid Raid pity configuration');
   const seen=new Set(),pool=[];
   for(const c of catalog){
    if(!c||!PILOT.includes(c.dex)||seen.has(c.dex)||typeof c.normal!=='boolean'||typeof c.shiny!=='boolean')throw Error('Invalid Raid encounter catalog');
@@ -24,7 +25,7 @@
   }
   if(!pool.length)return null;
   const roll=()=>{const v=random();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid Raid encounter roll');return v;};
-  const c=pool[Math.floor(roll()*pool.length)],shiny=roll()<rate&&c.shiny;
+  const c=pool[Math.floor(roll()*pool.length)],chance=roll(),shiny=c.shiny&&(chance<rate||pity.includes(c.dex));
   return Object.freeze({dex:c.dex,variant:shiny?'shiny':'normal'});
  }
  if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE};
@@ -33,7 +34,7 @@
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
  const verified=new Map();
  let root=null,selected=150,variant='normal',serial=0,party=false,verifying=false;
- let lobbyView=false,lobbyBusy=false,lobbyCode='',lobbyError='',lobbyFocus='';
+ let lobbyView=false,lobbyBusy=false,lobbyCode='',lobbyError='',lobbyFocus='',viewKind='qa',lobbyRole='join';
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const unlocked=()=>!G.DB?.guest&&G.PKMSVVStory.endgameUnlocked();
  function catalog(){
@@ -61,7 +62,7 @@
  }
  function close(){
   serial++;verifying=false;
-  lobbyView=false;lobbyError='';lobbyFocus='';
+  lobbyView=false;lobbyError='';lobbyFocus='';viewKind='qa';
   if(root){root.remove();root=null;G.PKMSVVModalNavQA?.invalidate?.();}
   document.getElementById(entryId)?.focus?.({preventScroll:true});
  }
@@ -79,7 +80,7 @@
  function syncLobbyRoom(section,room){
   const title=section.querySelector('[data-raid-lobby-title]');
   const list=section.querySelector('[data-raid-lobby-members]');
-  if(title)title.textContent=G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':'')+' · '+room.members.length+'/4';
+  if(title)title.textContent=(room.random?tr('Boss ngẫu nhiên','Random boss'):G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':''))+' · '+room.members.length+'/4';
   if(list){
    const rows=room.members.map((m,i)=>{
     const row=document.createElement('li');
@@ -105,28 +106,29 @@
  }
  function renderLobby(panel,lan,combat,back,heading){
   const room=lan.lobby();
-  heading.textContent=tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA');
+  const random=viewKind==='lobby';
+  heading.textContent=random?tr('Đấu Boss Huyền thoại','Legendary Raid'):tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA');
   back.textContent=tr('Quay lại','Back');back.disabled=lobbyBusy;
-  back.onclick=()=>{lobbyView=false;lobbyError='';render();};
+  back.onclick=random?()=>void returnToCoop():()=>{lobbyView=false;lobbyError='';render();};
   const section=document.createElement('div');section.className='pkmsvv-raid-lobby';panel.append(section);
   const actions=document.createElement('div');actions.className='pkmsvv-raid-tabs';section.append(actions);
   function action(key,label,fn,disabled=false){
-   const b=button(label,()=>void lobbyAction(fn));b.dataset.raidLobbyControl=key;b.disabled=lobbyBusy||disabled;actions.append(b);return b;
+   const b=button(label,()=>void lobbyAction(fn));b.dataset.raidLobbyControl=key;b.disabled=verifying||lobbyBusy||disabled;actions.append(b);return b;
   }
   function field(el,label,key){
-   const wrap=document.createElement('label');el.dataset.raidLobbyControl=key;el.disabled=lobbyBusy;el.setAttribute('aria-label',label);
+   const wrap=document.createElement('label');el.dataset.raidLobbyControl=key;el.disabled=verifying||lobbyBusy;el.setAttribute('aria-label',label);
    wrap.append(label,el);section.insertBefore(wrap,actions);
   }
   if(!room){
    const label=document.createElement('p');
-   label.textContent=G.DEX_BY[selected].name+' · '+(variant==='shiny'?'Shiny':tr('Raid thường','Normal Raid'));
+   label.textContent=random?tr('Boss sẽ xuất hiện ngẫu nhiên khi bắt đầu trận.','The boss is revealed when the match begins.'):G.DEX_BY[selected].name+' · '+(variant==='shiny'?'Shiny':tr('Raid thường','Normal Raid'));
    section.prepend(label);
    const code=document.createElement('input');code.type='text';code.maxLength=16;code.autocomplete='off';code.spellcheck=false;code.value=lobbyCode;
-   const submit=()=>lan.join(lobbyCode.trim(),false,true);
-   code.oninput=()=>{lobbyCode=code.value;join.disabled=!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim());};
+   const submit=()=>lan.join(lobbyCode.trim(),random&&!!G.PKMSVVRegionalSelectionQA?.current(),true,random);
+   code.oninput=()=>{lobbyCode=code.value;join.disabled=verifying||lobbyBusy||!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim());};
    code.onkeydown=e=>{if(e.key==='Enter'&&!join.disabled){e.preventDefault();join.click();}};
    field(code,tr('Mã phòng','Room code'),'code');
-   action('create',tr('Tạo phòng','Create room'),()=>lan.create(selected,variant,true,false,true),!combat?.canStart(selected,variant,false,false));
+   if(!random||lobbyRole==='host')action('create',tr('Tạo phòng','Create room'),()=>random?lan.createRandom():lan.create(selected,variant,true,false,true),random?false:!combat?.canStart(selected,variant,false,false));
    const join=action('join',tr('Vào phòng','Join room'),submit,!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim()));
   }else{
    section.dataset.raidRoom=room.id;
@@ -134,6 +136,7 @@
    const title=document.createElement('p');title.dataset.raidLobbyTitle='1';section.prepend(title);
    const code=document.createElement('input');code.type='text';code.value=room.id;code.readOnly=true;
    field(code,tr('Mã phòng để chia sẻ','Room code to share'),'share');
+   if(random){const invite=new URL('/game/',location.origin);invite.search=new URLSearchParams({pkmsvvRole:'join',pkmsvvMode:'raid',pkmsvvCode:room.id}).toString();const link=document.createElement('input');link.type='text';link.readOnly=true;link.value=invite.href;field(link,tr('Link mời cùng Wi-Fi','Wi-Fi invitation link'),'invite');}
    const list=document.createElement('ul');list.dataset.raidLobbyMembers='1';section.insertBefore(list,actions);
    const self=room.members.find(m=>m.uid===room.uid);
    if(room.open&&self){
@@ -154,7 +157,7 @@
     },!choice());
     if(room.host===room.uid)action('start',tr('Bắt đầu Raid','Start Raid'),()=>lan.lock(),room.members.length<2||room.members.some(p=>!p.ready));
    }
-   action('leave',tr('Rời phòng','Leave room'),()=>lan.leave());
+   if(random){const b=button(tr('Rời phòng','Leave room'),()=>void returnToCoop());b.dataset.raidLobbyControl='leave';b.disabled=lobbyBusy;actions.append(b);}else action('leave',tr('Rời phòng','Leave room'),()=>lan.leave());
    syncLobbyRoom(section,room);
   }
   const status=document.createElement('p');status.setAttribute('role','status');status.dataset.raidLobbyStatus='1';
@@ -171,7 +174,8 @@
   root.replaceChildren();
   const panel=document.createElement('section');panel.className='pkmsvv-raid-panel';root.append(panel);
   const head=document.createElement('header'),h=document.createElement('h2'),back=button(tr('Đóng','Close'),close,'btn small ghost');
-  h.textContent=tr('Thử thách Huyền thoại','Legendary Raid');back.dataset.back='1';head.append(h,back);panel.append(head);
+  h.textContent=viewKind==='result'?tr('Kết quả Raid','Raid results'):tr('Đấu Boss Huyền thoại','Legendary Raid');back.dataset.back='1';
+  if(viewKind==='result'){back.textContent=tr('Về Co-op','Back to Co-op');back.onclick=()=>void returnToCoop();const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();back.disabled=!!(result?.awaitingAward||result?.rewardPending);}head.append(h,back);panel.append(head);
   const lan=G.PKMSVVRaidLanQA,combat=G.PKMSVVLegendaryRaidCombatQA;
   if(lobbyView&&lan){
    renderLobby(panel,lan,combat,back,h);
@@ -180,6 +184,7 @@
     root.querySelector('[data-raid-lobby-control="pick"]:not([disabled])')||back).focus({preventScroll:true});
    return;
   }
+  if(viewKind==='qa'){
   const intro=document.createElement('p');intro.textContent=tr('Endgame sau Chương 10 · Thắng Raid thường, rồi săn Shiny của đúng Pokémon đã sở hữu.','Postgame after Chapter 10 · Clear Normal Raid, then hunt the Shiny of that species.');panel.append(intro);
   const cards=document.createElement('div');cards.className='pkmsvv-raid-roster';panel.append(cards);
   for(const c of choices){
@@ -238,6 +243,7 @@
    entry.dataset.raidLobbyEntry='1';entry.disabled=loading;panel.append(entry);
   }
   const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · Mewtwo và Rayquaza, 3 phase, 8 phút. Thưởng lưu trong hồ sơ QA.','QA · Mewtwo and Rayquaza, three phases, 8 minutes. Rewards persist in the QA profile.');panel.append(preview);
+  }
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;
    const reward=result.reward;
@@ -276,15 +282,50 @@
   G.PKMSVVModalNavQA?.invalidate?.();
   (panel.querySelector('[data-raid-dex][aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});
  }
- async function open(){
+ async function open(kind='qa',role='join'){
   if(!menu()||!unlocked())return false;
-  if(root)return true;
+  if(root)return viewKind===kind;
+  viewKind=kind;lobbyView=kind==='lobby';lobbyRole=role;
   root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('translate','no');document.body.append(root);
   const last=G.PKMSVVLegendaryRaidCombatQA?.result?.();
-  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;verifying=true;render();
+  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;verifying=kind!=='result';render();
+  if(kind==='result')return true;
   try{await Promise.all([...PILOT.map(verify),G.PKMSVVRaidPartyQA?.verify()]);}
   finally{if(root&&turn===serial){verifying=false;render();}}
+  return !!root&&turn===serial;
+ }
+ async function prepareRandom(team=true){
+  const save=G.DB?.save;
+  if(!menu()||!unlocked()||!save||G.PKMSVVRaidLanQA?.lobby())return false;
+  await Promise.all([...PILOT.map(verify),G.PKMSVVRaidPartyQA?.verify()]);
+  const c=G.PKMSVVLegendaryRaidCombatQA;
+  return G.DB.save===save&&catalog().length===PILOT.length&&catalog().every(x=>x.normal&&x.shiny&&c?.canStart(x.dex,'normal',true,team,true)&&c?.canStart(x.dex,'shiny',true,team,true));
+ }
+ function startRandom(team=true){
+  const save=G.DB?.save,api=G.PKMSVVLegendaryRaidRewardsQA,c=G.PKMSVVLegendaryRaidCombatQA,rows=catalog();
+  if(!menu()||!unlocked()||G.PKMSVVRaidLanQA?.lobby()||rows.length!==PILOT.length||!rows.every(x=>x.normal&&x.shiny&&c?.canStart(x.dex,'normal',true,team,true)&&c?.canStart(x.dex,'shiny',true,team,true)))return false;
+  const encounter=pickEncounter(rows,()=>globalThis.crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,ENCOUNTER_SHINY_RATE,api.pityDexes(save));
+  return !!encounter&&c.start(encounter.dex,encounter.variant,true,team,null,false,true);
+ }
+ async function openLobby(role='join',code=''){
+  const lan=G.PKMSVVRaidLanQA;if(!lan||!['host','join'].includes(role))return false;
+  lobbyCode=code;
+  if(!await open('lobby',role))return false;
+  if(!root||viewKind!=='lobby')return false;
+  if(!lan.lobby()){
+   if(role==='host')await lobbyAction(()=>lan.createRandom());
+   else if(/^[A-Za-z0-9_-]{16}$/.test(code))await lobbyAction(()=>lan.join(code,!!G.PKMSVVRegionalSelectionQA?.current(),true,true));
+  }
   return true;
+ }
+ function openResult(){return open('result');}
+ async function returnToCoop(){
+  if(lobbyBusy)return;
+  const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
+  if(viewKind==='result'&&(result?.awaitingAward||result?.rewardPending))return;
+  lobbyBusy=true;
+  try{if(G.PKMSVVRaidLanQA?.lobby())await G.PKMSVVRaidLanQA.leave();close();window.PKMSVVCoop?.open('raid');}
+  finally{lobbyBusy=false;}
  }
  function mount(){
   // Raid belongs to Co-op only, even after Chapter 10. Clean up stale
@@ -294,7 +335,7 @@
  const old=G.MenuUI?.open;
  if(typeof old==='function')G.MenuUI.open=function(...args){const r=old.apply(this,args);mount();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
- G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,pickEncounter,ENCOUNTER_SHINY_RATE,open,close,mount,refreshResult(){if(root)render();},
+ G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,pickEncounter,ENCOUNTER_SHINY_RATE,prepareRandom,startRandom,openLobby,openResult,open,close,mount,refreshResult(){if(root)render();},
   refreshLobby(){
    if(!root||!lobbyView||lobbyBusy)return;
    const room=G.PKMSVVRaidLanQA?.lobby(),section=root.querySelector('.pkmsvv-raid-lobby');

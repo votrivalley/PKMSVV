@@ -63,3 +63,6 @@ The live screenshot exposed the QA boss and variant selector. The owner explicit
 
 ## Raid stage 1 / regional QA repair
 Owner explicitly removes the duplicate main-menu Legendary Raid entry. Only Co-op should expose Raid. Pure encounter resolver and boundary tests added; no production random start/reward or LAN integration yet. Regional actor/ownership browser tests adjusted for actual native ability and distinct cards. Do not publish interim QA; complete random match integration first.
+
+## Random Raid stage 2 candidate
+Co-op mode, native AI start, random LAN lobby and immutable server-selected species/variant, actual encounter settlement and old pity receipt compatibility implemented for the two existing verified boss profiles. New tests cover common menu, mixed-ownership LAN rewards, no second draw, hidden lobby encounter and legacy API regression. Proposed shared pity / 5% rate are provisional. Expand roster and complete CI before publishing Web. No main-menu shortcut.

@@ -53,3 +53,17 @@ test('native transactional grant intent rolls back collection and receipt on fai
  assert.equal(R.settle(s,shiny,db,shop).unchanged,true);assert.equal(commits,2);
  const lost={...shiny,receipt:id(32),reason:'lost'};assert.equal(R.settle(s,lost,db,shop).unchanged,true);
 });
+
+test('actual random encounters preserve old receipts, award Shiny without another roll, and retain normal-first eligibility',()=>{
+ const s=profile(),q=(dex,variant,n,extra={})=>R.planClear(s,{dex,variant,receipt:id(n),reason:'win',encounter:true,...extra});
+ assert.equal(q(150,'shiny',100,{reason:'lost'}),null);
+ apply(s,q(150,'shiny',100));
+ assert.ok(s.owned[150]);assert.equal(s.shiny[150],undefined);
+ const old=JSON.parse(JSON.stringify(s[R.KEY]));
+ for(let n=101;n<=114;n++){const p=q(150,'normal',n);assert.equal(p.grant,null);apply(s,p);assert.equal(q(150,'normal',n),null);}
+ assert.deepEqual(R.pityDexes(s),[150]);assert.equal(R.progress(s,384).clears,0);
+ assert.equal(q(150,'normal',115),null);
+ const final=q(150,'shiny',115,{roll:.999});assert.equal(final.grant.shiny,true);assert.equal(final.guaranteed,true);apply(s,final);
+ assert.equal(R.retains(s[R.KEY],old),true);assert.deepEqual(R.pityDexes(s),[]);assert.equal(q(150,'shiny',116),null);
+ s.owned[384]={at:1};const ray=q(384,'shiny',117,{roll:.999});assert.equal(ray.grant.shiny,true);
+});

@@ -68,15 +68,15 @@
  let run=null,last=null,pending=null,awaitingAward=false,lastLanSnapshot=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);
- function canStart(dex,variant,reward=false,party=false){
+ function canStart(dex,variant,reward=false,party=false,encounter=false){
   if(typeof party!=='boolean'||party&&!G.PKMSVVRaidPartyQA?.available())return false;
   if(run||pending||awaitingAward||!idleMenu()||otherMode()||G.DB?.mode!=='local'||G.DB?.guest||!G.PKMSVVStory?.endgameUnlocked?.()||!bossProfile(dex,variant))return false;
   const s=G.DB.save,c=G.PKMSVVLegendaryRaidQA.catalog().find(x=>x.dex===dex);
-  if(!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||c.hunt)))return false;
+  if(!(s?.owned?.[s.partner]&&G.DEX_BY?.[s.partner]&&c?.normal&&(variant==='normal'||(encounter===true?c.shiny:c.hunt))))return false;
   if(reward===true){
    if(pending||!globalThis.crypto?.getRandomValues||!G.Shop?.transaction||!G.PKMSVVLegendaryRaidRewardsQA)return false;
    try{G.PKMSVVLegendaryRaidRewardsQA.validateProfile(s);}catch(_){return false;}
-   return variant==='normal'?c.progress==='normal':c.progress==='hunt';
+   return encounter===true||(variant==='normal'?c.progress==='normal':c.progress==='hunt');
   }
   return reward===false;
  }
@@ -207,10 +207,10 @@
   clearCombat();G.World?.setArena?.(null);
   if(Number.isFinite(s.biome))G.World?.setBiome?.(s.biome,true);
  }
- function secureDraw(){
+ function secureDraw(encounter=false){
   const bytes=globalThis.crypto.getRandomValues(new Uint8Array(16));
-  const roll=globalThis.crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-  return {receipt:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),roll};
+  const receipt=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  return encounter?{receipt}:{receipt,roll:globalThis.crypto.getRandomValues(new Uint32Array(1))[0]/4294967296};
  }
  function saveAward(s,request){
   if(G.DB?.save!==s||G.DB.guest||G.DB.mode!=='local')return null;
@@ -231,7 +231,7 @@
  }
  function applyAward(outcome,profile,draw){
   if(!draw||G.DB.save!==profile)return;
-  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',...draw});
+  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,...draw});
   const reward=saveAward(profile,request);
   if(reward)outcome.reward=reward;
   else{outcome.rewardPending=true;pending={profile,request,result:{...outcome}};}
@@ -244,7 +244,7 @@
   queueMicrotask(()=>{
    if(s!==run)return;
    const earned=s.reward===true&&reason==='win'&&valid(s)&&s.phase===3&&s.boss?.dead===true&&s.boss.hp<=0&&!s.player.dead&&s.elapsed<LIMIT;
-   const outcome={dex:s.dex,variant:s.variant,reason,seconds:s.elapsed,phase:s.phase,party:s.party,allies:G.PKMSVVRaidPartyQA?.info()||[],skillStats:s.damageBook?.snapshot()||[],rewardedMode:s.reward===true,reward:null,rewardPending:false};
+   const outcome={dex:s.dex,variant:s.variant,reason,random:s.random===true,seconds:s.elapsed,phase:s.phase,party:s.party,allies:G.PKMSVVRaidPartyQA?.info()||[],skillStats:s.damageBook?.snapshot()||[],rewardedMode:s.reward===true,reward:null,rewardPending:false};
    const lanVictory=reason==='win'&&s.lan?.award;
    if(lanVictory){outcome.rewardedMode=true;outcome.awaitingAward=true;awaitingAward=true;}
    lastLanSnapshot=nativeSnapshot(s,reason);
@@ -252,7 +252,7 @@
    if(earned)applyAward(outcome,s.profile,s.draw);
    last=Object.freeze(outcome);
    G.Flow?.goMenu?.();
-   void G.PKMSVVLegendaryRaidQA.open();
+   void (s.random?G.PKMSVVLegendaryRaidQA.openResult():G.PKMSVVLegendaryRaidQA.open());
    if(lanVictory)void lanVictory.then(draw=>{
     awaitingAward=false;
     const settled={...outcome,awaitingAward:false};
@@ -386,7 +386,8 @@
   return run.lan.members.find(m=>m.uid===run.lan.uid)||null;
  }
  function regionalLoadout(){
-  if(!run?.starting||!run.lan)return null;
+  if(!run?.starting)return null;
+  if(!run.lan)return run.random?G.PKMSVVRegionalSelectionQA?.current()||null:null;
   const member=run.lan.members.find(m=>m.uid===run.lan.uid);
   if(!member?.formId)return null;
   if(run.lan.lobby)return {baseDex:member.dex,formId:member.formId,shiny:member.shiny};
@@ -395,12 +396,13 @@
    throw Error('Selected Raid form is no longer available');
   return form;
  }
- function start(dex,variant,reward=false,party=false,lan=null,mirror=false){
+ function start(dex,variant,reward=false,party=false,lan=null,mirror=false,encounter=false){
+  const random=encounter===true||lan?.random===true;
   if(lan&&(reward!==false||party!==false||!G.PKMSVVRaidSocketQA||!Array.isArray(lan.members)||lan.members.length<2||lan.members.length>4))return false;
-  if(!canStart(dex,variant,reward,party))return false;
+  if(!canStart(dex,variant,reward,party,random))return false;
   let draw=null;
-  if(reward===true)try{draw=secureDraw();}catch(_){return false;}
-  const s={dex,variant,reward,party,lan,draw,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
+  if(reward===true)try{draw=secureDraw(random);}catch(_){return false;}
+  const s={dex,variant,reward,party,lan,draw,random,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
   run=s;last=null;lastLanSnapshot=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;
@@ -424,7 +426,7 @@
    G.Game?.toUI?.();G.Flow?.goMenu?.();return false;
   }
  }
- function status(){const s=run;return s?{dex:s.dex,variant:s.variant,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending,party:s.party,partySize:1+(G.PKMSVVRaidPartyQA?.actors().length||0),rewardedMode:s.reward===true}:null;}
+ function status(){const s=run;return s?{dex:s.dex,variant:s.variant,random:s.random===true,bossId:s.boss?.id,phase:s.phase,lock:s.lock,seconds:s.elapsed,limit:LIMIT,ending:s.ending,party:s.party,partySize:1+(G.PKMSVVRaidPartyQA?.actors().length||0),rewardedMode:s.reward===true}:null;}
  function wrap(obj,key,fn){const old=obj?.[key];if(typeof old==='function')obj[key]=function(...args){return fn.call(this,old,args);};}
  // Native upgradesOf lazily writes an empty species upgrade bag. Raid must
  // only read the existing bag, so return a detached snapshot while active.

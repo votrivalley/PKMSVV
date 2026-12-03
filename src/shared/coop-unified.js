@@ -13,7 +13,8 @@
   ['champion','Champion · Đấu người chơi','2 người thật',6,'Charizard','Đấu Champion PvP qua Host/Join. Champion AI và hành trình 16 người ở Arena → Champion → Đấu với AI.']];
  const arenaMode=id=>id==='arena'||id==='champion';
  const berryMode=id=>id==='berry'||id==='berryeasy';
- const validMode=id=>modes.some(m=>m[0]===id)||arenaMode(id)||id==='berryeasy';
+ const raidReady=()=>!!G.PKMSVVLegendaryRaidQA&&!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true;
+ const validMode=id=>modes.some(m=>m[0]===id)||arenaMode(id)||id==='berryeasy'||id==='raid'&&!!G.PKMSVVLegendaryRaidQA;
  let mode='coop',lastCoopMode='coop',view=null,detail=null,busy=false,previousFocus=null,viewArena=false;
  const lan=()=>window.PKMSVV_LOCAL_UI_MODE==='lan'&&!!window.G?.LanBus;
  function close(){view?.remove();view=detail=null;previousFocus?.focus?.();}
@@ -45,37 +46,29 @@
  function raidCard(){
   const api=G.PKMSVVLegendaryRaidQA;
   if(!api||typeof api.open!=='function')return;
-  // Raid is a postgame gateway, NOT a generic Social/LanBus room mode.
-  // Keep the chapter gate and use the actual existing reward/transport hub.
-  const ready=!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true;
+  const ready=raidReady();
   const b=document.createElement('button');b.type='button';
-  b.className='pkmsvv-mode-card raid';b.dataset.raidCoopEntry='1';
+  b.className='pkmsvv-mode-card raid';b.dataset.raidCoopEntry='1';b.dataset.mode='raid';
   b.disabled=!ready;b.setAttribute('aria-disabled',String(!ready));
   const art=document.createElement('span');art.className='pkmsvv-mode-art';
   const copy=document.createElement('span');copy.className='pkmsvv-mode-copy';
   const title=document.createElement('strong');title.textContent=L('Đấu Boss Huyền thoại','Legendary Raid');
   const cap=document.createElement('small');cap.className='pkmsvv-mode-cap';
-  cap.textContent=ready?L('Solo · Đội AI · Raid LAN','Solo · AI team · LAN Raid'):L('🔒 Mở sau Chương 10','🔒 Unlock after Chapter 10');
-  if(ready&&!G.PKMSVVRaidLanQA)cap.textContent=L('Solo · Đội AI','Solo · AI team');
+  cap.textContent=ready?L('2–4 người · Boss ngẫu nhiên','2–4 players · Random boss'):L('🔒 Mở sau Chương 10','🔒 Unlock after Chapter 10');
   const desc=document.createElement('small');desc.className='pkmsvv-mode-description';
-  desc.textContent=ready?L('Đấu Boss nhiều giai đoạn và săn Pokémon Huyền thoại. Nhấn để vào Thử thách Huyền thoại.','Battle multi-phase bosses and hunt legendary Pokémon. Open Legendary Raid.'):
+  desc.textContent=ready?L('Cùng đồng đội đấu Boss Huyền thoại ngẫu nhiên, có cơ hội gặp Shiny.','Fight random legendary bosses with teammates, with a chance to encounter a Shiny.'):
    L('Hoàn thành cốt truyện để mở thử thách này.','Complete the story to unlock this challenge.');
   if(ready){const cv=document.createElement('canvas');cv.width=cv.height=144;cv.setAttribute('aria-hidden','true');art.append(cv);}
   else{const lock=document.createElement('span');lock.className='pkmsvv-raid-lock';lock.textContent='🔒';lock.setAttribute('aria-hidden','true');art.append(lock);}
   copy.append(title,cap,desc);b.append(art,copy);
-  b.onclick=async()=>{
-   if(!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true){
-    close();
-    try{if(!await api.open())throw Error('Raid unavailable');}
-    catch(_){open();info(L('Chưa mở được Thử thách Huyền thoại.','Could not open Legendary Raid.'));}
-   }
-  };
+  b.onclick=()=>{if(raidReady()){mode='raid';repaint();}};
   view.querySelector('#pkmsvv-coop-modes').append(b);
   if(ready)G.UI?.sprite?.(art.querySelector('canvas'),150,{lively:true,scale:2,hero:true});
  }
  function open(preselect){
   if(validMode(preselect))mode=preselect;
   else if(arenaMode(mode))mode=lastCoopMode; // Preserve existing Co-op choice after Arena.
+  if(mode==='raid'&&!raidReady())mode='coop';
   const requestedArena=arenaMode(mode);
   if(view&&viewArena!==requestedArena)close();
   if(view){repaint();return;}
@@ -203,8 +196,37 @@
    advanced.append(summary);addressEntry('join',advanced);detail.append(advanced);
   }catch(e){info(L('Không thể tìm phòng: ','Could not find rooms: ')+e.message);}
  }
+ async function raidAction(role){
+  if(!raidReady()){info(L('Mở sau Chương 10.','Unlock after Chapter 10.'));return;}
+  const api=G.PKMSVVLegendaryRaidQA;
+  if(role==='ai'){
+   const currentView=view;busy=true;
+   info(L('Đang chuẩn bị đội hình và Boss…','Preparing your team and boss…'));
+   try{
+    if(!await api.prepareRandom(true))throw Error(L('Chưa thể bắt đầu Raid.','Raid is not ready.'));
+    if(view!==currentView||mode!=='raid')return;
+    close();if(!api.startRandom(true))throw Error(L('Không thể bắt đầu Raid.','Could not start Raid.'));
+   }catch(e){if(view===currentView||!view&&G.Game.state==='ui'){open('raid');info(e.message);}}
+   finally{busy=false;}
+   return;
+  }
+  if(G.PKMSVVRaidLanQA){
+   busy=true;close();
+   try{
+    const code=new URLSearchParams(location.search).get('pkmsvvCode')||'';
+    if(!await api.openLobby(role,code))throw Error(L('Không mở được sảnh Raid.','Could not open Raid lobby.'));
+    if(code&&G.PKMSVVRaidLanQA.lobby())history.replaceState(null,'',location.pathname);
+   }catch(e){open('raid');info(e.message);}
+   finally{busy=false;}
+   return;
+  }
+  detail.replaceChildren();
+  const hint=document.createElement('p');hint.textContent=L('Raid với người thật cần PC Host tương thích cùng Wi-Fi. Dán link mời hoặc IP Host.','Human Raid requires a compatible PC Host on the same Wi-Fi. Paste an invitation or Host IP.');
+  detail.append(hint);addressEntry(role);
+ }
  async function action(role){
   if(busy)return;
+  if(mode==='raid')return raidAction(role);
   if(arenaMode(mode)&&role==='ai'){info(L('Arena PvP chỉ nhận người chơi thật. Hãy chọn Đấu với AI trong Arena.','Arena PvP requires real players. Choose Fight AI in Arena instead.'));return;}
   // Never fall back from Fossil Expedition to generic Survival: the room
   // must carry fossil_lab end-to-end, or mission rewards are disallowed.
@@ -319,7 +341,7 @@
   if(lan()&&['host','join','ai'].includes(role)){
    let attempts=0;const timer=setInterval(()=>{
     if(++attempts>90){clearInterval(timer);return;}
-    if(G.DB?.save&&G.Social){clearInterval(timer);open(validMode(routeMode)?routeMode:mode);void action(role);}
+    if(G.DB?.save&&G.Social&&(routeMode!=='raid'||G.PKMSVVLegendaryRaidQA)){clearInterval(timer);open(validMode(routeMode)?routeMode:mode);if(routeMode!=='raid'||mode==='raid')void action(role);}
    },200);
   }
  }

@@ -12,9 +12,17 @@
  let room=null,session=null,timer=null,flight=false,error=null,ready=false,generation=0;
  let ticket=null,recovering=false,recoverTimer=null,recoverDeadline=0,recoverCount=0;
  const current=()=>room?.mode==='raid'&&room.open===false&&room.raidMatch;
- function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant&&(r.raidPlay===true)===s.play;}
+ function same(r,s){return !!r&&!!s&&r.id===s.room&&r.host===s.host&&r.matchSerial===s.serial&&r.raidMatch?.seed===s.seed&&r.raid?.dex===s.dex&&r.raid?.variant===s.variant&&(r.raidPlay===true)===s.play&&(r.raidRandom===true)===s.random;}
  function gate(dex,variant){return combat.canStart(dex,variant,false,false);}
  async function verify(dex,variant){await G.PKMSVVLegendaryRaidQA.verify(dex);if(!gate(dex,variant))throw Error('Raid asset or postgame gate rejected');}
+ async function verifyRandom(){
+  const api=G.PKMSVVLegendaryRaidQA;
+  await Promise.all(api.PILOT.map(api.verify));
+  if(api.catalog().length!==api.PILOT.length||api.catalog().some(c=>!c.normal||!c.shiny)||api.PILOT.some(d=>!combat.canStart(d,'normal',false,false,true)))
+   throw Error('Raid assets or postgame gate rejected');
+  G.PKMSVVLegendaryRaidRewardsQA.validateProfile(G.DB.save);
+ }
+ const ownPity=()=>G.PKMSVVLegendaryRaidRewardsQA.pityDexes(G.DB.save);
  function ownMember(play,useRegional=false,pick=null){
   if(pick?.formId){
    const ownership=G.PKMSVVRegionalOwnershipQA;
@@ -65,6 +73,7 @@
   if(lan.lobby){
    try{
     const pick=ownMember(true,false,member);
+    if(lan.random&&JSON.stringify(member?.raidPity)!==JSON.stringify(ownPity()))return false;
     return !!member?.ready&&member.raidPower===pick.raidPower&&member.raidPowerType===pick.raidPowerType&&member.raidPowerForm===pick.raidPowerForm&&G.PKMSVVRaidPartyQA.sameUpgrades(member.raidUpgrades,pick.raidUpgrades)&&(!member.raidKit||['move','nature','ability'].every(key=>member.raidKit[key]===pick.raidKit[key]));
    }catch(_){return false;}
   }
@@ -145,8 +154,8 @@
  function confirmAward(s,terminal,award){
   if(!terminal||!s.resolveAward)return;
   const valid=terminal==='win'&&typeof award?.receipt==='string'&&/^[a-f0-9]{32}$/.test(award.receipt)&&
-   Number.isFinite(award.roll)&&award.roll>=0&&award.roll<1;
-  s.resolveAward(valid?{receipt:award.receipt,roll:award.roll}:null);
+   (s.random?award.roll===undefined:Number.isFinite(award.roll)&&award.roll>=0&&award.roll<1);
+  s.resolveAward(valid?{receipt:award.receipt,...(s.random?{}:{roll:award.roll})}:null);
  }
  function consume(from,d,award){
   const s=session;if(!s||s.isHost||from!==s.host||!same(room,s)||!current()||!validate(d,s))return false;
@@ -215,10 +224,10 @@
   if(!ready||!current()||session)return;
   const match=room.raidMatch,ids=match.roster;
   if(!Array.isArray(ids)||ids.length<2||ids.length>4||!ids.includes(bus.uid)||!ids.includes(room.host)||
-     !Number.isSafeInteger(room.matchSerial)||room.matchSerial!==match.serial||!Number.isSafeInteger(match.seed)){
+     !Number.isSafeInteger(room.matchSerial)||room.matchSerial!==match.serial||!Number.isSafeInteger(match.seed)||!room.raid||!G.PKMSVVLegendaryRaidQA.PILOT.includes(room.raid.dex)||!['normal','shiny'].includes(room.raid.variant)){
    fail('Invalid frozen Raid room');return;
   }
-  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,lan:{uid:bus.uid,lobby:room.raidLobby,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null,manual:false,powerPress:false};
+  session={room:room.id,host:room.host,serial:room.matchSerial,seed:match.seed,dex:room.raid.dex,variant:room.raid.variant,isHost:room.host===bus.uid,play:room.raidPlay===true,random:room.raidRandom===true,lan:{uid:bus.uid,lobby:room.raidLobby,random:room.raidRandom===true,members:room.members.map(m=>({...m}))},inputSeq:0,seq:0,frame:null,terminal:null,manual:false,powerPress:false};
   if(session.play){
    const s=session;
    if(!ownSelection(s.lan)){fail('Raid player selection changed');return;}
@@ -251,15 +260,25 @@
   room=await bus.request('create',{mode:'raid',visibility:'private',raid:{dex,variant},raidPlay:play===true,raidLobby:lobby,...ownMember(play===true,useRegional===true)});
   ready=true;return room.id;
  }
- async function join(id,useRegional=false,lobby=false){
+ async function createRandom(){
   if(room||session||combat.active)throw Error('Raid busy');
-  error=null;recoverCount=0;await bus.connect();
-  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,raidLobby:lobby,...ownMember(true,useRegional===true)});
+  error=null;recoverCount=0;await verifyRandom();await bus.connect();
+  const useRegional=!!G.PKMSVVRegionalSelectionQA?.current();
+  room=await bus.request('create',{mode:'raid',visibility:'private',raidRandom:true,raidPlay:true,raidLobby:true,...ownMember(true,useRegional)});
+  if(room.raidRandom!==true||room.raid!==null){await leave();throw Error('Host chưa hỗ trợ Raid ngẫu nhiên.');}
+  ready=true;return room.id;
+ }
+ async function join(id,useRegional=false,lobby=false,random=false){
+  if(room||session||combat.active)throw Error('Raid busy');
+  error=null;recoverCount=0;if(random)await verifyRandom();await bus.connect();
+  const {raidResumeToken,...joined}=await bus.request('join',{id,raidPlay:true,raidResume:true,raidLobby:lobby,...(random?{raidRandom:true}:{}),...ownMember(true,useRegional===true)});
   ticket=typeof raidResumeToken==='string'&&/^[0-9a-f]{64}$/.test(raidResumeToken)?raidResumeToken:null;room=joined;
   try{
    if(room.mode!=='raid'||!room.open)throw Error('Not an open Raid room');
    if(useRegional===true&&!room.raidPlay)throw Error('Regional forms require a playable Raid room');
-   await verify(room.raid.dex,room.raid.variant);ready=true;locked();return true;
+   if(random){if(room.raidRandom!==true||room.raid!==null)throw Error('Not an open random Raid room');}
+    else await verify(room.raid.dex,room.raid.variant);
+    ready=true;locked();return true;
   }catch(err){await leave();throw err;}
  }
  async function lock(){
@@ -268,10 +287,10 @@
  }
  async function setReady(pick,value){
   if(!ready||!room?.raidLobby||!room.open)throw Error('Sảnh Raid đã khóa.');
-  await bus.request('raidReady',{ready:value,...ownMember(true,false,pick)});
+  await bus.request('raidReady',{ready:value,...(room.raidRandom?{raidPity:ownPity()}:{}),...ownMember(true,false,pick)});
  }
  function lobby(){
-  return room?.raidLobby?{id:room.id,uid:bus.uid,host:room.host,open:room.open,raid:{...room.raid},
+  return room?.raidLobby?{id:room.id,uid:bus.uid,host:room.host,open:room.open,raid:room.raid?{...room.raid}:null,random:room.raidRandom===true,
    members:room.members.map(({uid,dex,formId,shiny,ready})=>({uid,dex,formId,shiny,ready}))}:null;
  }
  async function sync(){
@@ -282,5 +301,5 @@
   return consume(s.host,frame,synced.award);
  }
  function status(){return {room:room?.id||null,roster:room?.members?.map(m=>m.uid)||[],locked:!!current(),isHost:session?.isHost??null,play:session?.play||false,inputSeq:session?.inputSeq||0,seq:session?.seq||0,frame:session?.frame&&{...session.frame},terminal:session?.terminal||null,recovering,recoverCount,away:[...(session?.away||[])],error};}
- G.PKMSVVRaidLanQA=Object.freeze({create,join,lock,sync,leave,status,setReady,lobby,choices,queueManual,queuePower});
+ G.PKMSVVRaidLanQA=Object.freeze({create,createRandom,join,lock,sync,leave,status,setReady,lobby,choices,queueManual,queuePower});
 })();
