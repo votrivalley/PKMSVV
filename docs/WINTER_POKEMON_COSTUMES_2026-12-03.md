@@ -13,3 +13,6 @@ Same exact upstream SHA, 70 valid decoded files, no new runtime-ready art. All s
 
 ## Source audit #3 — unit + source gates PASS (47043317290)
 8 tests passed, including all four pure entitlement checks. The exact seven dictionary entries are confirmed owner/name records only; upstream declares sh:1 exactly for Piplup, Primarina, Lopunny, matching 21 successful Shiny files. No action metadata in that dictionary. Next audit scans all static action metadata tables against known Idle geometry AND all seven actual PNG dimensions, logs candidate owner paths and actual asset-path/metadata filename evidence, without treating matching dimensions as an authoritative mapping. Original runtime remains disabled. No fabricated animations or new full build.
+
+## Audit #4 syntax regression and correction
+Run 47043470080 failed before source fetch because string replacement expanded a JavaScript replacement token into the audit source. Four entitlement tests still PASS. Reconstructed the diagnostic insertion from the preceding green source using literal replacements; added explicit node --check before tests, and verified only one read/main/export definition remains. No actual metadata or runtime integration result is claimed from the failed run.

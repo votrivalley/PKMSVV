@@ -183,7 +183,17 @@ function assetPathEvidence(ast){
  const rows=[],seen=new Set(),todo=[[ast,[]]];
  while(todo.length){
   const [n,parents]=todo.pop();if(!n?.type)continue;
-  let v=n.type==='Literal'&&typeof n.value==='string'?n.value:n.type==='TemplateLiteral'?n.quasis.map(q=>q.value.cooked||'').join('
+  const v=n.type==='Literal'&&typeof n.value==='string'?n.value:n.type==='TemplateLiteral'?n.quasis.map(q=>q.value.cooked||'').join(String.fromCharCode(36)):null;
+  if(typeof v==='string'&&v.length<=160&&(/assets\/pokemon|(?:skin|costume|sprite|cosmetic).{0,45}\.json|^k-$|^SKIN_META$/i.test(v))){
+   const route=parents.slice(-6).map(p=>({type:p.type,key:p.type==='Property'?key(p.key):p.type==='VariableDeclarator'?key(p.id):p.type==='AssignmentExpression'?key(p.left?.property):null}));
+   const row={literal:v,route},sig=JSON.stringify(row);if(!seen.has(sig)&&rows.length<50){seen.add(sig);rows.push(row);}
+  }
+  for(const x of Object.values(n)){if(Array.isArray(x)){for(const y of x)if(y?.type)todo.push([y,[...parents,n].slice(-6)]);}else if(x?.type)todo.push([x,[...parents,n].slice(-6)]);}
+ }
+ return rows;
+}
+
+async function read(url,max=25*1024*1024){
  const u=new URL(url);if(u.origin!==ORIGIN)throw Error('Off-origin URL');
  for(let attempt=1;attempt<=3;attempt++){
   const res=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(25000)});
@@ -247,72 +257,3 @@ async function main(){
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={tasks,extractMetadata,entryShapes,geometryCandidates,correlateCandidates,assetPathEvidence,pixels};
-):null;
-  if(typeof v==='string'&&v.length<=160&&(/assets\/pokemon|(?:skin|costume|sprite|cosmetic).{0,45}\.json|^k-$|^SKIN_META$/i.test(v))){
-   const route=parents.slice(-6).map(p=>({type:p.type,key:p.type==='Property'?key(p.key):p.type==='VariableDeclarator'?key(p.id):p.type==='AssignmentExpression'?key(p.left?.property):null}));
-   const row={literal:v,route},sig=JSON.stringify(row);if(!seen.has(sig)&&rows.length<50){seen.add(sig);rows.push(row);}
-  }
-  for(const x of Object.values(n)){if(Array.isArray(x)){for(const y of x)if(y?.type)todo.push([y,[...parents,n].slice(-6)]);}else if(x?.type)todo.push([x,[...parents,n].slice(-6)]);}
- }
- return rows;
-}
-
-async function read(url,max=25*1024*1024){
- const u=new URL(url);if(u.origin!==ORIGIN)throw Error('Off-origin URL');
- for(let attempt=1;attempt<=3;attempt++){
-  const res=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(25000)});
-  if(!res.ok){await res.body?.cancel();if(attempt<3&&[429,502,503,504].includes(res.status)){await new Promise(r=>setTimeout(r,attempt*1200));continue;}return {status:res.status};}
-  let n=0;const chunks=[];for await(const b of res.body){n+=b.length;if(n>max)throw Error('Response too large '+u.pathname);chunks.push(Buffer.from(b));}
-  return {status:res.status,bytes:Buffer.concat(chunks)};
- }
-}
-function pixels(png,g){
- if(!g||g.r!==8||png.width!==g.w*g.n||png.height!==g.h*g.r)return null;
- const rows=[],hashes=[];
- for(let r=0;r<8;r++){
-  let opaque=0,edge=0;const digest=crypto.createHash('sha256');
-  for(let y=r*g.h;y<(r+1)*g.h;y++){
-   const start=y*png.width*4;digest.update(png.data.subarray(start,start+png.width*4));
-   for(let x=0;x<png.width;x++){const a=png.data[start+x*4+3];if(a){opaque++;if(y===r*g.h||y===(r+1)*g.h-1||x%g.w===0||x%g.w===g.w-1)edge++;}}
-  }
-  rows.push({opaque,edge});hashes.push(digest.digest('hex'));
- }
- return {nonemptyRows:rows.filter(r=>r.opaque>0).length,distinctRows:new Set(hashes).size,edgePixels:rows.reduce((n,r)=>n+r.edge,0)};
-}
-async function main(){
- const out='dist/winter-costumes-source-audit';fs.mkdirSync(out,{recursive:true});
- const report={qaOnly:true,gameplayEnabled:false,source:ORIGIN,wikiVersion:manifest.wikiVersion,assets:[],metadata:{},ownerAuthorizedQA:true};
- try{
-  const idx=await read(ORIGIN+'/'),version=await read(ORIGIN+'/version.json');
-  if(idx.status!==200||version.status!==200)throw Error('Public index/version unavailable');
-  report.version=JSON.parse(version.bytes.toString('utf8'));
-  const urls=bundleUrls(idx.bytes.toString('utf8'));if(urls.length!==1)throw Error('Expected one app bundle');
-  const app=await read(urls[0]);if(app.status!==200)throw Error('Public app unavailable');
-  report.bundle={url:urls[0],bytes:app.bytes.length,sha256:sha(app.bytes)};
-  const ast=require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
-  report.metadata=extractMetadata(ast);
-  report.diagnostics=diagnostics(ast);
-  report.entryShapes=entryShapes(ast);
-  console.log('WINTER_COSTUME_ENTRY_SHAPES='+JSON.stringify(report.entryShapes));
-  console.log('WINTER_COSTUME_METADATA_DIAGNOSTICS='+JSON.stringify(Object.fromEntries(Object.entries(report.diagnostics).map(([k,v])=>[k,v.slice(0,4)]))));
-  const {PNG}=require('pngjs'),all=tasks();
-  async function inspect(t){
-   try{
-    const r=await read(ORIGIN+t.path,8*1024*1024);if(r.status!==200)return {...t,http:r.status,ok:false};
-    const size=pngSize(r.bytes);if(!size||size.width*size.height>20*1024*1024||size.width>8192||size.height>8192)return {...t,http:200,ok:false,error:'Invalid or oversized PNG'};
-    const png=PNG.sync.read(r.bytes),meta=report.metadata[t.id]?.metadata,g=t.shiny?(meta?.sa?.[t.action]||(!meta?.sm?.includes(t.action)?meta?.a?.[t.action]:null)):meta?.a?.[t.action],shape=g||t.wikiIdle;
-    const stats=pixels(png,shape);
-    return {...t,http:200,...size,sha256:sha(r.bytes),bytes:r.bytes.length,geometry:g||null,geometryVerified:!!g&&!!stats,previewGeometryOnly:!g&&!!stats,pixelStats:stats,ok:true};
-   }catch(e){return {...t,ok:false,error:String(e).slice(0,300)};}
-  }
-  for(let i=0;i<all.length;i+=4)report.assets.push(...await Promise.all(all.slice(i,i+4).map(inspect)));
-  report.coverage=manifest.skins.map(s=>{const rows=report.assets.filter(a=>a.id===s.id),normal=rows.filter(a=>a.ok&&!a.shiny),shiny=rows.filter(a=>a.ok&&a.shiny);return {dex:s.dex,id:s.id,name:s.name,normal:normal.length,shiny:shiny.length,exactMetadata:report.metadata[s.id]?.matches===1,normalExact:normal.filter(x=>x.geometryVerified&&x.pixelStats?.nonemptyRows===8).length,shinyExact:shiny.filter(x=>x.geometryVerified&&x.pixelStats?.nonemptyRows===8).length,identicalPaletteActions:shiny.filter(x=>normal.some(n=>n.action===x.action&&n.sha256===x.sha256)).map(x=>x.action),runtimeReady:false};});
-  // Verify version remained stable during the audit; changed upstream cannot
-  // be pinned from a mixed capture.
-  const end=await read(ORIGIN+'/version.json');if(end.status!==200||sha(end.bytes)!==sha(version.bytes))throw Error('Upstream version changed during audit');
- }catch(e){report.error=String(e);process.exitCode=1;}
- fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)+'\n');
- console.log('WINTER_COSTUME_SOURCE_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,checks:report.assets.length,coverage:report.coverage,metadataMatches:Object.fromEntries(Object.entries(report.metadata).map(([k,v])=>[k,v.matches])),error:report.error,gameplayEnabled:false}));
-}
-if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={tasks,extractMetadata,entryShapes,pixels};

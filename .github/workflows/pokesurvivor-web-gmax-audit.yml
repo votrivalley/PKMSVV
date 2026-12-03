@@ -57,6 +57,8 @@ jobs:
           node-version: 22
       - name: Install pinned static parser and PNG decoder
         run: npm install --prefix "$RUNNER_TEMP/skin-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0 pngjs@7.0.0
+      - name: Check audit JavaScript syntax
+        run: node --check scripts/audit-winter-costumes.cjs
       - name: Unit test exact source paths and metadata fail-closed checks
         run: node --test tests/winter-costumes-source.test.cjs tests/winter-costume-policy.test.cjs
         env:
