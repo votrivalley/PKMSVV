@@ -25,12 +25,12 @@ const hashes=Object.fromEntries(files.map(rel=>[rel,digest(file(site,rel))]));
 const marker='window.PKMSVVRaidHostCapability=null;\n';
 assert.equal(fs.readFileSync(path.join(site,files[3]),'utf8'),marker);
 assert.match(fs.readFileSync(path.join(site,files[2]),'utf8'),/<base href="\/game\/">/);
-const expected='84071bd1047c7b774ce667c24741a11b5ce62cca5a1de8984d7ca638a2bb6799';
 const appSha=hashes[files[1]];
-assert.equal(appSha,expected,'Core app differs from browser-tested story revision #11; review and repin only after full QA');
 const passedSha=process.env.PKMSVV_FINAL_NATIVE_SHA;
-if(passedSha){assert.match(passedSha,/^[a-f0-9]{64}$/);assert.equal(appSha,passedSha,'Package differs from the same-run green integrated build');}
-const report={commit:process.env.GITHUB_SHA,baseline:'9c26ae22045c14e3578052867cd03632ed882d44',browserTestedBaselineRun:47023228269,baselineNote:'Native #11 browser gates passed; one stale text-case assertion failed. Final-30 job requires same-run green native QA.',integratedRun:passedSha?Number(process.env.GITHUB_RUN_ID):null,sameRunIntegratedMatch:!!passedSha,mode,qaOnly:true,publicDeploy:false,hashes};
+assert.equal(process.env.PKMSVV_MEGA_SPRITE_PACK,'1','Full reviewed Mega pack is mandatory for final packaging');
+assert.match(passedSha||'',/^[a-f0-9]{64}$/,'Expected digest from green same-run native QA is required');
+assert.equal(appSha,passedSha,'Package differs from the same-run green integrated build');
+const report={commit:process.env.GITHUB_SHA,baseline:process.env.GITHUB_SHA,integratedRun:Number(process.env.GITHUB_RUN_ID),sameRunIntegratedMatch:true,fullMegaPackRequired:true,mode,qaOnly:true,publicDeploy:false,hashes};
 if(mode==='web'){
  const all=walk(site),total=all.reduce((s,e)=>s+e.size,0),max=all.reduce((a,b)=>a.size>b.size?a:b);
  assert.ok(all.length<=20000,'Pages file limit: '+all.length);

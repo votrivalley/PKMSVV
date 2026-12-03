@@ -25,17 +25,28 @@ on:
       - 'scripts/import-web-gmax-qa.cjs'
       - 'data/qa/web-gmax-pinned-4355c81065.json.gz.b64'
   workflow_dispatch:
+    inputs:
+      full_package:
+        description: Build report-only packages after green native QA
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      full_package:
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
   native:
     outputs:
       app_sha: ${{ steps.final_identity.outputs.app_sha }}
-    if: ${{ !contains(github.event.head_commit.message || '', '[package-30-qa]') && !contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_MEGA_SPRITE_PACK: '1'
       PKMSVV_STANDALONE_AI: '1'
       PKMSVV_BETA_176_SKILLS_QA: '1'
       PKMSVV_BIG_UPDATE_QA: '1'
@@ -97,6 +108,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Verify full existing 36 normal and 32 Shiny Mega packs, metadata and contributor credits
+        run: node --test tests/mega-forms.test.cjs tests/mega-shiny.test.cjs
       - name: Global upgrades, terrain and opening moves against prepared native source
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: node --test tests/global-upgrades.test.cjs
@@ -188,7 +201,7 @@ jobs:
             const b=fs.readFileSync(path.join(root,f));
             return [f,{bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex')}];
           }));
-          const flags=['FOSSIL_NATIVE_QA','STANDALONE_AI','BETA_176_SKILLS_QA','BIG_UPDATE_QA','ENGINE_P0_QA','DECEMBER_EVENT_QA','ROSTER_59_QA','REGIONAL_FORMS_QA','WEB_GMAX_QA','LEGENDARY_RAID_QA','RAID_LAN_QA'];
+          const flags=['MEGA_SPRITE_PACK','FOSSIL_NATIVE_QA','STANDALONE_AI','BETA_176_SKILLS_QA','BIG_UPDATE_QA','ENGINE_P0_QA','DECEMBER_EVENT_QA','ROSTER_59_QA','REGIONAL_FORMS_QA','WEB_GMAX_QA','LEGENDARY_RAID_QA','RAID_LAN_QA'];
           if(!flags.every(f=>process.env['PKMSVV_'+f]==='1'))throw Error('Incomplete integrated build flags');
           fs.mkdirSync('dist/release-30-qa',{recursive:true});
           const report={commit:process.env.GITHUB_SHA,qaOnly:true,publicDeploy:false,flags,checks,transport:'local Node WebSocket Raid; existing WebRTC survival regression only',releaseBlockers:['public Web Raid transport/packaging','physical device/controller tests','third-party G-Max distribution permission','production packaging and rollback verification']};
@@ -216,7 +229,7 @@ jobs:
 
   package_qa:
     needs: native
-    if: ${{ !cancelled() && ((contains(github.event.head_commit.message || '', '[final-30-qa]') && needs.native.result == 'success') || (contains(github.event.head_commit.message || '', '[package-30-qa]') && needs.native.result == 'skipped')) }}
+    if: ${{ !cancelled() && needs.native.result == 'success' && (inputs.full_package == true || contains(github.event.head_commit.message || '', '[final-30-qa]') || contains(github.event.head_commit.message || '', '[package-30-qa]')) }}
     permissions:
       contents: read
       actions: read
@@ -232,6 +245,7 @@ jobs:
     env:
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_MEGA_SPRITE_PACK: '1'
       PKMSVV_STANDALONE_AI: '1'
       PKMSVV_BETA_176_SKILLS_QA: '1'
       PKMSVV_BIG_UPDATE_QA: '1'
@@ -292,13 +306,14 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Verify full Mega resource pack on packaging runner
+        run: node --test tests/mega-forms.test.cjs tests/mega-shiny.test.cjs
       - name: Require exact same-run integrated app identity for final candidate
-        if: ${{ contains(github.event.head_commit.message || '', '[final-30-qa]') }}
         run: |
           set -euo pipefail
           test -n "$PKMSVV_FINAL_NATIVE_SHA"
           echo "$PKMSVV_FINAL_NATIVE_SHA  dist/lan/game/js/app.min.js" | sha256sum --check
-      - name: Check static Pages payload against browser-tested story revision
+      - name: Check static Pages payload against same-run full-pack native QA
         if: runner.os == 'Linux'
         run: node scripts/verify-release-30-package-qa.cjs web
       - name: Generate native app icons
