@@ -4,24 +4,29 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 (async()=>{
+ const remote=process.env.PKMSVV_RAID_REMOTE_URL||'';
+ if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev')throw Error('Unexpected remote Raid test origin');
  const root=path.resolve('dist/lan');
  const marker=path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js');
- assert.equal(fs.readFileSync(marker,'utf8'),'window.PKMSVVRaidHostCapability=null;\n');
+ if(!remote)assert.equal(fs.readFileSync(marker,'utf8'),'window.PKMSVVRaidHostCapability=null;\n');
  let disabled,enabled,browser;
  try{
-  disabled=await startServer({root,host:'127.0.0.1',port:0});
-  enabled=await startServer({root,host:'127.0.0.1',port:0,raidPilot:true,raidAuto:true});
+  if(!remote){
+   disabled=await startServer({root,host:'127.0.0.1',port:0});
+   enabled=await startServer({root,host:'127.0.0.1',port:0,raidPilot:true,raidAuto:true});
+  }
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const reports=[];
-  for(const [server,route,expected] of [[disabled,'/game/?pkmsvvRaidLanQA=1',null],[enabled,'/ai/game/?pkmsvvWifi=1',{protocol:1,auto:true}]]){
+  const cases=remote?[[null,'/game/',null]]:[[disabled,'/game/?pkmsvvRaidLanQA=1',null],[enabled,'/ai/game/?pkmsvvWifi=1',{protocol:1,auto:true}]];
+  for(const [server,route,expected] of cases){
    const ctx=await browser.newContext({viewport:{width:1280,height:800}}),p=await ctx.newPage(),errors=[];
    p.on('pageerror',e=>errors.push(String(e)));
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
-   await p.goto('http://127.0.0.1:'+server.port+route,{waitUntil:'domcontentloaded',timeout:40000});
+   await p.goto((remote||'http://127.0.0.1:'+server.port)+route,{waitUntil:'domcontentloaded',timeout:40000});
    await p.waitForFunction(()=>!!window.G?.PKMSVVLegendaryRaidQA,null,{timeout:40000});
    const state=await p.evaluate(()=>({capability:window.PKMSVVRaidHostCapability,socket:!!G.PKMSVVRaidSocketQA,lan:!!G.PKMSVVRaidLanQA}));
    assert.deepEqual(state,{capability:expected,socket:false,lan:false});
-   if(server===disabled){
+   if(remote||server===disabled){
     await p.waitForFunction(()=>!!G.DB?.save,null,{timeout:20000});
     await p.evaluate(()=>{
      const s=G.DB.save;Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:false,pkmsvvChapter10Seen:false,pkmsvvRayquazaDefeated:true});
@@ -29,7 +34,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     });
     await p.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);
     await p.waitForFunction(()=>!!window.PKMSVVCoop?.open);
-    await p.evaluate(()=>window.PKMSVVCoop.open('coop'));
+    const menuCoop=p.locator('#scr-menu [data-go="multiplayer"]:visible,#scr-menu [data-go="online"]:visible,#pkmsvv-coop-lan-entry:visible,#pkmsvv-full-lan-entry:visible').first();
+    await menuCoop.click({timeout:15000});
     const tile=p.locator('#pkmsvv-coop-modes [data-raid-coop-entry]');
     await tile.waitFor({state:'visible'});
     assert.equal(await p.locator('#pkmsvv-coop-modes .pkmsvv-mode-card').count(),6);
@@ -38,7 +44,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.match(await tile.innerText(),/Mở sau Chương 10|Unlock after Chapter 10/);
     assert.equal(await p.evaluate(()=>G.PKMSVVLegendaryRaidQA.open()),false);
     await p.locator('#pkmsvv-coop-close').click();
-    await p.evaluate(()=>{const s=G.DB.save;s.pkmsvvChapter10Done=true;s.pkmsvvChapter10Seen=true;G.DB.commit(true);G.Flow.goMenu();window.PKMSVVCoop.open('coop');});
+    await p.evaluate(()=>{const s=G.DB.save;s.pkmsvvChapter10Done=true;s.pkmsvvChapter10Seen=true;G.DB.commit(true);G.Flow.goMenu();});
+    await menuCoop.click({timeout:15000});
+    await tile.waitFor({state:'visible'});
     assert.equal(await tile.isEnabled(),true);
     assert.doesNotMatch(await tile.innerText(),/Raid LAN|LAN Raid/);
     await p.setViewportSize({width:620,height:390});await tile.scrollIntoViewIfNeeded();await tile.focus();
@@ -47,7 +55,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await p.locator('#pkmsvv-legendary-raid-hub[data-raid-verifying="0"] [data-raid-rewarded]:enabled').waitFor();
     assert.equal(await p.locator('[data-raid-party="team"]').count(),1);
     assert.equal(await p.locator('[data-raid-party="team"]').isEnabled(),true);
-    state.coopRaidGateway={lockedBefore:true,openedAfter:true,existingModes:5,staticAi:true};
+    state.coopRaidGateway={actualMenuClick:true,lockedBefore:true,openedAfter:true,existingModes:5,staticAi:true};
     assert.equal(await p.locator('[data-raid-lobby-entry]').count(),0);
     state.soloAvailable=true;
    }

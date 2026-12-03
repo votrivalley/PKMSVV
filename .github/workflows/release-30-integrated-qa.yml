@@ -32,6 +32,7 @@ on:
       - 'src/story-art/chapter5-trials.webp'
       - 'tests/regional-forms-selection*.cjs'
       - 'tests/regional-existing-save-browser.cjs'
+      - 'tests/pokebox-hub.test.cjs'
       - 'tests/winter-costume-native.test.cjs'
       - 'tests/winter-costume-native-browser.cjs'
       - 'scripts/prepare-lan.cjs'
@@ -632,6 +633,10 @@ jobs:
         env:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
+      - name: Live Beta Co-op Legendary Raid gateway (locked, unlocked, Solo/AI)
+        env:
+          PKMSVV_RAID_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 120s node tests/raid-local-capability-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
