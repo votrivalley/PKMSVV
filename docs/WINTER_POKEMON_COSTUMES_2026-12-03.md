@@ -7,3 +7,6 @@ Proposed UX: six Advent skins derived from existing calendar receipts for days 4
 
 ## Source audit #1 — SUCCESS
 Run 47041334636: three unit tests green, 98 paths checked, 49 valid Normal PNGs (all seven), 21 genuine Shiny PNGs (Piplup, Primarina, Lopunny). No successful Shiny PNG for Snorlax, Glaceon, Stantler, Tropius. Upstream version 685936d8b4, bundle SHA256 2e5e9ebc3ea11a1eccf0e8732b9852395df364c6028dc3b8d4859fc31c7a83a7. No exact runtime metadata matches; none battle-ready yet. Add static structural diagnostics around exact costume slugs and JSON dictionaries. No art export or runtime integration. Proposed unlock design unchanged.
+
+## Source audit #2 — SUCCESS (47041529516)
+Same exact upstream SHA, 70 valid decoded files, no new runtime-ready art. All seven skin slugs are literal keys in one upstream dictionary (minified q). Previous diagnostics omitted the large parent dictionary value and did not identify the actual entry payload. Add bounded entry value/indirection diagnostics and static fixture. Implement pure calendar/winter proof-derived entitlement and palette/owner guard with four tests; no writes, no duplicated rewards, no clock dependency once unlocked. Native UI and appearance are still pending actual verified animation metadata and visual QA. No full game build or deployment.

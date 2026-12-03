@@ -10,6 +10,8 @@ on:
       - 'scripts/audit-winter-costumes.cjs'
       - 'data/qa/winter-costumes-2026.json'
       - 'tests/winter-costumes-source.test.cjs'
+      - 'src/pkmsvv-winter-costume-policy.cjs'
+      - 'tests/winter-costume-policy.test.cjs'
   workflow_dispatch:
     inputs:
       winter_costumes:
@@ -56,7 +58,7 @@ jobs:
       - name: Install pinned static parser and PNG decoder
         run: npm install --prefix "$RUNNER_TEMP/skin-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0 pngjs@7.0.0
       - name: Unit test exact source paths and metadata fail-closed checks
-        run: node --test tests/winter-costumes-source.test.cjs
+        run: node --test tests/winter-costumes-source.test.cjs tests/winter-costume-policy.test.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/skin-parser/node_modules
       - name: Audit public December costume sheets, no art export

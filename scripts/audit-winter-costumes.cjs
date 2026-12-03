@@ -29,6 +29,39 @@ function val(n,depth=0){
  if(n.type==='CallExpression'&&n.callee?.type==='MemberExpression'&&key(n.callee.object)==='JSON'&&key(n.callee.property)==='parse'){const s=val(n.arguments[0],depth+1);if(typeof s==='string'&&s.length<25*1024*1024){try{return JSON.parse(s);}catch(_){}}}
  return undefined;
 }
+// Inspect only the seven exact skin entries. If the actual table stores an
+// indirect reference, report its bounded AST shape and matching definitions.
+// No evaluation, execution or arbitrary runtime lookups.
+function entryShapes(ast,skins=manifest.skins){
+ const entries=Object.fromEntries(skins.map(x=>[x.id,[]])),defs=new Map();
+ const describe=(n,d=0)=>{
+  if(!n||d>6)return null;
+  if(n.type==='Literal')return typeof n.value==='string'?n.value.slice(0,120):n.value;
+  if(n.type==='Identifier')return {identifier:n.name};
+  if(n.type==='ObjectExpression')return Object.fromEntries(n.properties.slice(0,25).filter(p=>p.type==='Property'&&!p.computed).map(p=>[key(p.key),describe(p.value,d+1)]));
+  if(n.type==='ArrayExpression')return {arrayLength:n.elements.length,first:n.elements.slice(0,5).map(v=>describe(v,d+1))};
+  if(n.type==='CallExpression')return {call:describe(n.callee,d+1),args:n.arguments.slice(0,8).map(x=>describe(x,d+1))};
+  if(n.type==='MemberExpression')return {member:describe(n.object,d+1),property:describe(n.property,d+1),computed:n.computed};
+  if(n.type==='UnaryExpression')return {unary:n.operator,arg:describe(n.argument,d+1)};
+  return {type:n.type};
+ };
+ const todo=[ast],found=[];
+ while(todo.length){
+  const n=todo.pop();if(!n?.type)continue;
+  if(n.type==='VariableDeclarator'&&n.id?.type==='Identifier'&&n.init){const key=n.id.name;const rows=defs.get(key)||[];rows.push(n.init);defs.set(key,rows);}
+  if(n.type==='Property')for(const skin of skins)if(key(n.key)===skin.id||key(n.key)==='k-'+skin.id)found.push({skin,node:n.value});
+  for(const v of Object.values(n)){if(Array.isArray(v)){for(const x of v)if(x?.type)todo.push(x);}else if(v?.type)todo.push(v);}
+ }
+ for(const {skin,node} of found){
+  if(entries[skin.id].length>=6)continue;
+  const refs=new Set(),stack=[node];while(stack.length){const n=stack.pop();if(!n?.type)continue;if(n.type==='Identifier')refs.add(n.name);for(const v of Object.values(n)){if(Array.isArray(v)){for(const x of v)if(x?.type)stack.push(x);}else if(v?.type)stack.push(v);}}
+  const definitions={};
+  for(const name of [...refs].slice(0,12)){const list=defs.get(name)||[];if(list.length===1){const n=list[0];definitions[name]=describe(n.type==='ObjectExpression'&&n.properties.length>25?{type:'ObjectExpression',properties:n.properties.filter(p=>key(p.key)===skin.id||key(p.key)===String(skin.dex)).slice(0,4)}:n,0);}else if(list.length)definitions[name]={definitionCount:list.length};}
+  entries[skin.id].push({value:describe(node),definitions});
+ }
+ return entries;
+}
+
 function extractMetadata(ast,skins=manifest.skins){
  const candidates=Object.fromEntries(skins.map(s=>[s.id,new Map()]));
  const match=(k,s)=>typeof k==='string'&&(k===s.id||k==='k-'+s.id||[s.dex+':'+s.id,s.dex+'/k-'+s.id,s.dex+':k-'+s.id,s.dex+'-'+s.id,s.dex+'_'+s.id].includes(k));
@@ -123,6 +156,8 @@ async function main(){
   const ast=require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
   report.metadata=extractMetadata(ast);
   report.diagnostics=diagnostics(ast);
+  report.entryShapes=entryShapes(ast);
+  console.log('WINTER_COSTUME_ENTRY_SHAPES='+JSON.stringify(report.entryShapes));
   console.log('WINTER_COSTUME_METADATA_DIAGNOSTICS='+JSON.stringify(Object.fromEntries(Object.entries(report.diagnostics).map(([k,v])=>[k,v.slice(0,4)]))));
   const {PNG}=require('pngjs'),all=tasks();
   async function inspect(t){
@@ -144,4 +179,4 @@ async function main(){
  console.log('WINTER_COSTUME_SOURCE_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,checks:report.assets.length,coverage:report.coverage,metadataMatches:Object.fromEntries(Object.entries(report.metadata).map(([k,v])=>[k,v.matches])),error:report.error,gameplayEnabled:false}));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={tasks,extractMetadata,pixels};
+module.exports={tasks,extractMetadata,entryShapes,pixels};
