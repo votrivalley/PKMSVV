@@ -193,6 +193,58 @@ function assetPathEvidence(ast){
  return rows;
 }
 
+// Trace only the renderer scopes containing the observed official path.
+// Source snippets are capped and public; never execute or import live code.
+function rendererEvidence(ast,source){
+ const functions=[],strings=[],seen=new Set(),todo=[[ast,[]]];
+ const fn=n=>/^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/.test(n?.type||'');
+ const cap=(n,max=2400)=>source.slice(n.start,Math.min(n.end,n.start+max));
+ const ref=n=>n?.type==='FunctionDeclaration'?key(n.id):n?.type==='VariableDeclarator'?key(n.id):n?.type==='Property'?key(n.key):n?.type==='AssignmentExpression'?key(n.left?.property)||key(n.left):null;
+ const scopes=[];
+ while(todo.length){
+  const [n,parents]=todo.pop();if(!n?.type)continue;
+  const literal=n.type==='Literal'&&typeof n.value==='string'?n.value:null;
+  if(literal==='assets/pokemon/'||literal==='k-'){
+   const nearest=[...parents].reverse().find(fn);
+   if(nearest&&!scopes.some(x=>x.node===nearest))scopes.push({node:nearest,parents:parents.slice(0,parents.indexOf(nearest)),literal});
+  }
+  if(literal&&literal.length<180&&(/(?:sprite|skin|costume|meta|anim).*\.(?:json|js)(?:\?|$)/i.test(literal)||/^.*(?:skin|costume).*meta.*$/i.test(literal))){
+   if(!seen.has(literal)&&strings.length<40){seen.add(literal);strings.push(literal);}
+  }
+  if(n.type==='Property'||n.type==='AssignmentExpression'){
+   const k=n.type==='Property'?key(n.key):key(n.left?.property);
+   if(k&&/^(?:animMeta|spriteMeta|sheet|meta|hasShiny|skinMeta|costumeMeta|skinOf|costumeOf|SPRITE_META|SKIN_META|COSTUME_META)$/i.test(k)){
+    const v=n.type==='Property'?n.value:n.right;
+    if(functions.length<36)functions.push({key:k,type:v?.type,length:v?.end-v?.start,code:cap(v,600)});
+   }
+  }
+  for(const v of Object.values(n)){if(Array.isArray(v)){for(const x of v)if(x?.type)todo.push([x,[...parents,n]]);}else if(v?.type)todo.push([v,[...parents,n]]);}
+ }
+ const renderer=scopes.map(({node,parents,literal})=>{
+  const outer=[...parents].reverse().find(fn);
+  let body=outer?.body?.body||[];
+  const related=[];
+  for(const statement of body){
+   const defs=statement.type==='VariableDeclaration'?statement.declarations:[statement];
+   for(const d of defs){
+    const v=d.type==='VariableDeclarator'?d.init:d;
+    if(!v)continue;
+    const k=ref(d)||ref(v);
+    if(v===node)continue;
+    if(fn(v)){
+     const code=cap(v,1600);
+     if(related.length<30&&(/\.a\b|\.sa\b|\.sm\b|\.sh\b|\.Idle\b|Idle|Walk|meta|sprite|costume|skin|\.w\b|\.h\b|\.ax\b|\.ay\b|\.json/i.test(code)))related.push({key:k,code});
+    }else if(v.type==='ObjectExpression'||v.type==='ArrayExpression'||v.type==='CallExpression'){
+     const code=cap(v,350);
+     if(related.length<30&&/Idle|Walk|skin|costume|meta|sprite/i.test(code))related.push({key:k,type:v.type,length:v.end-v.start,code});
+    }
+   }
+  }
+  return {literal,owner:ref(parents.at(-1)),function:cap(node,3500),outerLength:outer?.end-outer?.start,related};
+ });
+ return {renderer,functions,strings};
+}
+
 async function read(url,max=25*1024*1024){
  const u=new URL(url);if(u.origin!==ORIGIN)throw Error('Off-origin URL');
  for(let attempt=1;attempt<=3;attempt++){
@@ -231,6 +283,8 @@ async function main(){
   report.entryShapes=entryShapes(ast);
   const candidates=geometryCandidates(ast);
   report.assetPathEvidence=assetPathEvidence(ast);
+  report.rendererEvidence=rendererEvidence(ast,app.bytes.toString('utf8'));
+  console.log('WINTER_COSTUME_RENDERER_TRACE='+JSON.stringify(report.rendererEvidence));
   console.log('WINTER_COSTUME_ASSET_PATHS='+JSON.stringify(report.assetPathEvidence));
   console.log('WINTER_COSTUME_ENTRY_SHAPES='+JSON.stringify(report.entryShapes));
   console.log('WINTER_COSTUME_METADATA_DIAGNOSTICS='+JSON.stringify(Object.fromEntries(Object.entries(report.diagnostics).map(([k,v])=>[k,v.slice(0,4)]))));
