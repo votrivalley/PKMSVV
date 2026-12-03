@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),acorn=require('acorn');
+const {tasks,extractMetadata,pixels}=require('../scripts/audit-winter-costumes.cjs');
+const {skins}=require('../data/qa/winter-costumes-2026.json');
+test('exact seven owner paths and 98 bounded candidates',()=>{const rows=tasks();assert.equal(rows.length,98);assert.equal(new Set(rows.map(x=>x.path)).size,98);assert.equal(rows.filter(x=>x.shiny).length,49);assert.throws(()=>tasks([{...skins[0],id:'../bad'}]));});
+test('static matching accepts exact unique metadata, rejects competing records',()=>{const s=skins[1],m={...s.idle,d:Array(s.idle.n).fill(4),ax:4,ay:8};const node=v=>acorn.parse('const a='+JSON.stringify(v),{ecmaVersion:'latest'});assert.equal(extractMetadata(node({[s.id]:{a:{Idle:m}}}),[s])[s.id].matches,1);assert.equal(extractMetadata(node({[s.id]:{a:{Idle:{...m,r:4}}}}),[s])[s.id].matches,0);const ast=acorn.parse('const a='+JSON.stringify({[s.id]:{a:{Idle:m}}})+';const b='+JSON.stringify({[s.id]:{a:{Idle:{...m,ax:5}}}}),{ecmaVersion:'latest'});assert.equal(extractMetadata(ast,[s])[s.id].metadata,null);});
+test('pixel check detects empty and duplicate direction rows, mismatched geometry',()=>{const g={w:2,h:2,n:1,r:8};const data=Buffer.alloc(2*16*4);data[3]=255;data[2*2*4+3]=255;const x=pixels({width:2,height:16,data},g);assert.equal(x.nonemptyRows,2);assert.equal(x.distinctRows,2);assert.equal(pixels({width:2,height:15,data},g),null);});

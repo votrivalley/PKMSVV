@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "source": "https://pokesurvivor.com/",
+  "wiki": "https://github.com/pika28samson/pokesurvivor-wiki/blob/main/helpful_tools/advent-data.js",
+  "wikiBlob": "5127cf7bf5c994bebf932d73c0e053144fed1eb4",
+  "wikiVersion": "685936d8b4",
+  "ownerAuthorizedQA": true,
+  "gameplayEnabled": false,
+  "qaOnly": true,
+  "skins": [
+    {
+      "dex": 143,
+      "id": "guardian-snorlax",
+      "name": "Forest Guardian Snorlax",
+      "menu": true,
+      "advent": false,
+      "unlock": {
+        "kind": "winter-mission",
+        "note": "proposed local reward, pending runtime integration"
+      },
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/143/k-guardian-snorlax/Idle.png?g=d4b9m1"
+    },
+    {
+      "dex": 393,
+      "id": "gorro-piplup",
+      "name": "Santa Hat Piplup",
+      "menu": false,
+      "advent": true,
+      "unlock": {
+        "kind": "calendar-day",
+        "day": 4
+      },
+      "idle": {
+        "w": 40,
+        "h": 56,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/393/k-gorro-piplup/Idle.png?g=xbhsu2"
+    },
+    {
+      "dex": 471,
+      "id": "navideno-glaceon",
+      "name": "Christmas Glaceon",
+      "menu": false,
+      "advent": true,
+      "unlock": {
+        "kind": "calendar-day",
+        "day": 8
+      },
+      "idle": {
+        "w": 48,
+        "h": 56,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/471/k-navideno-glaceon/Idle.png?g=1vf8bjz"
+    },
+    {
+      "dex": 234,
+      "id": "navideno-stantler",
+      "name": "Christmas Stantler",
+      "menu": false,
+      "advent": true,
+      "unlock": {
+        "kind": "calendar-day",
+        "day": 12
+      },
+      "idle": {
+        "w": 56,
+        "h": 64,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/234/k-navideno-stantler/Idle.png?g=7u03lj"
+    },
+    {
+      "dex": 730,
+      "id": "rodolfo-primarina",
+      "name": "Rudolph Primarina",
+      "menu": false,
+      "advent": true,
+      "unlock": {
+        "kind": "calendar-day",
+        "day": 16
+      },
+      "idle": {
+        "w": 64,
+        "h": 72,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/730/k-rodolfo-primarina/Idle.png?g=1nlcc4t"
+    },
+    {
+      "dex": 428,
+      "id": "mrsclaus-lopunny",
+      "name": "Mrs. Claus Lopunny",
+      "menu": false,
+      "advent": true,
+      "unlock": {
+        "kind": "calendar-day",
+        "day": 20
+      },
+      "idle": {
+        "w": 48,
+        "h": 72,
+        "n": 7,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/428/k-mrsclaus-lopunny/Idle.png?g=12qbub5"
+    },
+    {
+      "dex": 357,
+      "id": "celestial-tropius",
+      "name": "Celestial Tropius",
+      "menu": false,
+      "advent": true,
+      "unlock": {
+        "kind": "calendar-day",
+        "day": 24
+      },
+      "idle": {
+        "w": 64,
+        "h": 88,
+        "n": 12,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/357/k-celestial-tropius/Idle.png?g=19833et"
+    }
+  ]
+}

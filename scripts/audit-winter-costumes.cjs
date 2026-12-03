@@ -1,0 +1,115 @@
+'use strict';
+// Bounded, static costume source audit. Never execute upstream JS or export art.
+// Explicit 7 candidate directories, 7 actions, normal + shiny. A candidate PNG
+// is not battle-ready until exact metadata and frame review are verified.
+const fs=require('node:fs'),crypto=require('node:crypto');
+const {geometry,ACTIONS,pngSize}=require('./inspect-web-gmax-ast.cjs');
+const {bundleUrls}=require('./audit-pokesurvivor-web-gmax.cjs');
+const manifest=require('../data/qa/winter-costumes-2026.json');
+const ORIGIN='https://pokesurvivor.com';
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function tasks(skins=manifest.skins){
+ const seen=new Set(),out=[];
+ for(const s of skins){
+  if(!Number.isInteger(s.dex)||s.dex<1||s.dex>1025||!/^[-a-z0-9]{1,50}$/.test(s.id)||seen.has(s.id))throw Error('Invalid or duplicate skin identity');
+  seen.add(s.id);
+  const base='/assets/pokemon/'+s.dex+'/k-'+s.id+'/';
+  if(new URL(s.preview).origin!==ORIGIN||new URL(s.preview).pathname!==base+'Idle.png'||s.idle.r!==8)throw Error('Idle source mismatch '+s.id);
+  for(const shiny of [false,true])for(const action of ACTIONS)out.push({dex:s.dex,id:s.id,shiny,action,path:base+(shiny?'s/':'')+action+'.png',...(action==='Idle'&&!shiny?{wikiIdle:s.idle}:{})});
+ }
+ return out;
+}
+function key(n){return n?.type==='Identifier'?n.name:n?.type==='Literal'?String(n.value):null;}
+function val(n,depth=0){
+ if(!n||depth>12)return undefined;
+ if(n.type==='Literal'&&['string','number','boolean'].includes(typeof n.value))return n.value;
+ if(n.type==='UnaryExpression'&&['-','+','!'].includes(n.operator)){const v=val(n.argument,depth+1);return v===undefined?undefined:n.operator==='-'?-v:n.operator==='+'?+v:!v;}
+ if(n.type==='ArrayExpression')return n.elements.map(x=>val(x,depth+1));
+ if(n.type==='ObjectExpression'){const o=Object.create(null);for(const p of n.properties){const k=p.type==='Property'&&!p.method&&!p.computed?key(p.key):null;if(k!==null)o[k]=val(p.value,depth+1);}return o;}
+ if(n.type==='CallExpression'&&n.callee?.type==='MemberExpression'&&key(n.callee.object)==='JSON'&&key(n.callee.property)==='parse'){const s=val(n.arguments[0],depth+1);if(typeof s==='string'&&s.length<25*1024*1024){try{return JSON.parse(s);}catch(_){}}}
+ return undefined;
+}
+function extractMetadata(ast,skins=manifest.skins){
+ const candidates=Object.fromEntries(skins.map(s=>[s.id,new Map()]));
+ const match=(k,s)=>typeof k==='string'&&(k===s.id||k==='k-'+s.id||[s.dex+':'+s.id,s.dex+'/k-'+s.id,s.dex+':k-'+s.id,s.dex+'-'+s.id,s.dex+'_'+s.id].includes(k));
+ function add(s,obj){
+  if(!obj||typeof obj!=='object'||Array.isArray(obj))return;
+  const candidatesMeta=[obj,obj.meta,obj.metadata,obj.sprite,obj.sprites,obj.spriteMeta,obj.animations];
+  for(const v of candidatesMeta){
+   if(!v||typeof v!=='object')continue;
+   const a={},sa={};
+   for(const name of ACTIONS){const n=geometry(v.a?.[name]||v[name]),sh=geometry(v.sa?.[name]);if(n)a[name]=n;if(sh)sa[name]=sh;}
+   if(!a.Idle||a.Idle.r!==8||!['w','h','n','r'].every(k=>a.Idle[k]===s.idle[k]))continue;
+   const m={a,sa,sh:v.sh===true||v.sh===1,sm:Array.isArray(v.sm)?v.sm.filter(k=>ACTIONS.includes(k)):[],s:Number.isFinite(v.s)?v.s:1,hv:v.hv===true||v.hv===1};
+   candidates[s.id].set(JSON.stringify(m),m);
+  }
+ }
+ function inspectObject(o,depth=0){
+  if(!o||typeof o!=='object'||depth>18)return;
+  for(const s of skins){if(['id','key','skin','skinId','costume','slug'].some(k=>match(o[k],s)))add(s,o);}
+  for(const [k,v] of Object.entries(o)){for(const s of skins)if(match(k,s))add(s,v);if(v&&typeof v==='object')inspectObject(v,depth+1);}
+ }
+ const stack=[ast];
+ while(stack.length){
+  const n=stack.pop();if(!n||typeof n.type!=='string')continue;
+  if(n.type==='Property')for(const s of skins)if(match(key(n.key),s))add(s,val(n.value));
+  if(n.type==='ObjectExpression'&&n.properties.some(p=>p.type==='Property'&&skins.some(s=>match(key(p.value),s))))inspectObject(val(n));
+  if(n.type==='CallExpression'&&n.callee?.type==='MemberExpression'&&key(n.callee.object)==='JSON'&&key(n.callee.property)==='parse'){const raw=val(n.arguments[0]);if(typeof raw==='string'&&skins.some(s=>raw.includes(s.id)))inspectObject(val(n));}
+  for(const v of Object.values(n)){if(Array.isArray(v)){for(const x of v)if(x?.type)stack.push(x);}else if(v?.type)stack.push(v);}
+ }
+ return Object.fromEntries(skins.map(s=>{const values=[...candidates[s.id].values()];return [s.id,{matches:values.length,metadata:values.length===1?values[0]:null}];}));
+}
+async function read(url,max=25*1024*1024){
+ const u=new URL(url);if(u.origin!==ORIGIN)throw Error('Off-origin URL');
+ for(let attempt=1;attempt<=3;attempt++){
+  const res=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(25000)});
+  if(!res.ok){await res.body?.cancel();if(attempt<3&&[429,502,503,504].includes(res.status)){await new Promise(r=>setTimeout(r,attempt*1200));continue;}return {status:res.status};}
+  let n=0;const chunks=[];for await(const b of res.body){n+=b.length;if(n>max)throw Error('Response too large '+u.pathname);chunks.push(Buffer.from(b));}
+  return {status:res.status,bytes:Buffer.concat(chunks)};
+ }
+}
+function pixels(png,g){
+ if(!g||g.r!==8||png.width!==g.w*g.n||png.height!==g.h*g.r)return null;
+ const rows=[],hashes=[];
+ for(let r=0;r<8;r++){
+  let opaque=0,edge=0;const digest=crypto.createHash('sha256');
+  for(let y=r*g.h;y<(r+1)*g.h;y++){
+   const start=y*png.width*4;digest.update(png.data.subarray(start,start+png.width*4));
+   for(let x=0;x<png.width;x++){const a=png.data[start+x*4+3];if(a){opaque++;if(y===r*g.h||y===(r+1)*g.h-1||x%g.w===0||x%g.w===g.w-1)edge++;}}
+  }
+  rows.push({opaque,edge});hashes.push(digest.digest('hex'));
+ }
+ return {nonemptyRows:rows.filter(r=>r.opaque>0).length,distinctRows:new Set(hashes).size,edgePixels:rows.reduce((n,r)=>n+r.edge,0)};
+}
+async function main(){
+ const out='dist/winter-costumes-source-audit';fs.mkdirSync(out,{recursive:true});
+ const report={qaOnly:true,gameplayEnabled:false,source:ORIGIN,wikiVersion:manifest.wikiVersion,assets:[],metadata:{},ownerAuthorizedQA:true};
+ try{
+  const idx=await read(ORIGIN+'/'),version=await read(ORIGIN+'/version.json');
+  if(idx.status!==200||version.status!==200)throw Error('Public index/version unavailable');
+  report.version=JSON.parse(version.bytes.toString('utf8'));
+  const urls=bundleUrls(idx.bytes.toString('utf8'));if(urls.length!==1)throw Error('Expected one app bundle');
+  const app=await read(urls[0]);if(app.status!==200)throw Error('Public app unavailable');
+  report.bundle={url:urls[0],bytes:app.bytes.length,sha256:sha(app.bytes)};
+  report.metadata=extractMetadata(require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true}));
+  const {PNG}=require('pngjs'),all=tasks();
+  async function inspect(t){
+   try{
+    const r=await read(ORIGIN+t.path,8*1024*1024);if(r.status!==200)return {...t,http:r.status,ok:false};
+    const size=pngSize(r.bytes);if(!size||size.width*size.height>20*1024*1024||size.width>8192||size.height>8192)return {...t,http:200,ok:false,error:'Invalid or oversized PNG'};
+    const png=PNG.sync.read(r.bytes),meta=report.metadata[t.id]?.metadata,g=t.shiny?(meta?.sa?.[t.action]||(!meta?.sm?.includes(t.action)?meta?.a?.[t.action]:null)):meta?.a?.[t.action],shape=g||t.wikiIdle;
+    const stats=pixels(png,shape);
+    return {...t,http:200,...size,sha256:sha(r.bytes),bytes:r.bytes.length,geometry:g||null,geometryVerified:!!g&&!!stats,previewGeometryOnly:!g&&!!stats,pixelStats:stats,ok:true};
+   }catch(e){return {...t,ok:false,error:String(e).slice(0,300)};}
+  }
+  for(let i=0;i<all.length;i+=4)report.assets.push(...await Promise.all(all.slice(i,i+4).map(inspect)));
+  report.coverage=manifest.skins.map(s=>{const rows=report.assets.filter(a=>a.id===s.id),normal=rows.filter(a=>a.ok&&!a.shiny),shiny=rows.filter(a=>a.ok&&a.shiny);return {dex:s.dex,id:s.id,name:s.name,normal:normal.length,shiny:shiny.length,exactMetadata:report.metadata[s.id]?.matches===1,normalExact:normal.filter(x=>x.geometryVerified&&x.pixelStats?.nonemptyRows===8).length,shinyExact:shiny.filter(x=>x.geometryVerified&&x.pixelStats?.nonemptyRows===8).length,identicalPaletteActions:shiny.filter(x=>normal.some(n=>n.action===x.action&&n.sha256===x.sha256)).map(x=>x.action),runtimeReady:false};});
+  // Verify version remained stable during the audit; changed upstream cannot
+  // be pinned from a mixed capture.
+  const end=await read(ORIGIN+'/version.json');if(end.status!==200||sha(end.bytes)!==sha(version.bytes))throw Error('Upstream version changed during audit');
+ }catch(e){report.error=String(e);process.exitCode=1;}
+ fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)+'\n');
+ console.log('WINTER_COSTUME_SOURCE_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,checks:report.assets.length,coverage:report.coverage,metadataMatches:Object.fromEntries(Object.entries(report.metadata).map(([k,v])=>[k,v.matches])),error:report.error,gameplayEnabled:false}));
+}
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={tasks,extractMetadata,pixels};

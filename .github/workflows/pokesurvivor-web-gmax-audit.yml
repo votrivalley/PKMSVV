@@ -7,11 +7,20 @@ on:
       - 'scripts/inspect-web-gmax-ast.cjs'
       - 'tests/pokesurvivor-web-gmax-audit.test.cjs'
       - '.github/workflows/pokesurvivor-web-gmax-audit.yml'
+      - 'scripts/audit-winter-costumes.cjs'
+      - 'data/qa/winter-costumes-2026.json'
+      - 'tests/winter-costumes-source.test.cjs'
   workflow_dispatch:
+    inputs:
+      winter_costumes:
+        description: Audit seven December costumes instead of G-Max
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   public-release-audit:
+    if: ${{ !contains(github.event.head_commit.message || '', '[winter-skins-audit]') && inputs.winter_costumes != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -34,3 +43,30 @@ jobs:
           path: dist/pokesurvivor-web-gmax-audit/
           if-no-files-found: warn
           retention-days: 7
+
+  winter-costumes:
+    if: ${{ contains(github.event.head_commit.message || '', '[winter-skins-audit]') || inputs.winter_costumes == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned static parser and PNG decoder
+        run: npm install --prefix "$RUNNER_TEMP/skin-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0 pngjs@7.0.0
+      - name: Unit test exact source paths and metadata fail-closed checks
+        run: node --test tests/winter-costumes-source.test.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/skin-parser/node_modules
+      - name: Audit public December costume sheets, no art export
+        run: node scripts/audit-winter-costumes.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/skin-parser/node_modules
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PKMSVV-winter-costume-source-audit-report
+          path: dist/winter-costumes-source-audit/report.json
+          if-no-files-found: warn
+          retention-days: 14
