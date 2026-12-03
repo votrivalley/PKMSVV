@@ -1,6 +1,6 @@
 'use strict';
 // Read-only exact QA checkpoint guard. Not authorization to sign or deploy.
-// Checks nine frozen hashes, full site size/count and the five art group
+// Checks pinned gameplay and costume hashes, full site size/count and five art group
 // counts. Re-run byte-level Beta art comparison and device tests separately.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const lock=require('../config/release-30-frozen.json');
@@ -19,8 +19,9 @@ function verify(lock,actual){
  }
  return true;
 }
-function inspect(site){
+function inspect(site,selected=lock){
  const root=path.resolve(site);
+ if(!fs.lstatSync(root).isDirectory()||fs.lstatSync(root).isSymbolicLink())throw Error('Expected real site directory');
  function walk(dir){
   let files=0,bytes=0;
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
@@ -32,15 +33,18 @@ function inspect(site){
   return {files,bytes};
  }
  const actual=walk(root);
- actual.hashes=Object.fromEntries(Object.keys(lock.site.hashes).map(rel=>[rel,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,rel))).digest('hex')]));
- actual.artwork=lock.artwork.map(g=>({scope:g.scope,files:walk(path.join(root,g.scope)).files}));
+ actual.hashes=Object.fromEntries(Object.keys(selected.site.hashes).map(rel=>[rel,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,rel))).digest('hex')]));
+ actual.artwork=selected.artwork.map(g=>({scope:g.scope,files:walk(path.join(root,g.scope)).files}));
  return actual;
 }
 if(require.main===module){
  try{
-  if(process.argv.length!==3)throw Error('Usage: node scripts/verify-release-30-frozen.cjs <unmodified QA site directory>');
-  verify(lock,inspect(process.argv[2]));
-  console.log('Frozen QA #14 site identity checks PASS; this is not permission to distribute.');
+  const args=process.argv.slice(2);
+  const fallback=args[0]==='--fallback';
+  const selected=fallback?require('../config/release-30-fallback-no-costumes.json'):lock;
+  if(args.length!==(fallback?2:1))throw Error('Usage: node scripts/verify-release-30-frozen.cjs [--fallback] <unmodified QA site directory>');
+  verify(selected,inspect(args.at(-1),selected));
+  console.log('Frozen QA run '+selected.qaRun+' site identity checks PASS; this is not permission to distribute.');
  }catch(e){console.error(e.message);process.exitCode=1;}
 }
 module.exports={verify,inspect};

@@ -1,0 +1,24 @@
+name: PKMSVV frozen 3.0 checkpoint guard — read only
+on:
+  push:
+    branches: [feature/gmax-power-qa-20261127]
+    paths:
+      - 'config/release-30-frozen.json'
+      - 'config/release-30-fallback-no-costumes.json'
+      - 'scripts/verify-release-30-frozen.cjs'
+      - 'tests/release-30-frozen.test.cjs'
+      - '.github/workflows/release-30-frozen-guard.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/verify-release-30-frozen.cjs
+      - run: node --test tests/release-30-frozen.test.cjs

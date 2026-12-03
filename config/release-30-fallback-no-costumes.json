@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "approvedForDistribution": false,
+  "sourceCommit": "72e13bce1305147d14f244a241dba16a5fb7d401",
+  "qaRun": 47034946927,
+  "qaVersion": "1.5.93",
+  "proposedVersion": "3.0.0",
+  "flags": [
+    "PKMSVV_MEGA_SPRITE_PACK",
+    "PKMSVV_FOSSIL_NATIVE_QA",
+    "PKMSVV_STANDALONE_AI",
+    "PKMSVV_BETA_176_SKILLS_QA",
+    "PKMSVV_BIG_UPDATE_QA",
+    "PKMSVV_ENGINE_P0_QA",
+    "PKMSVV_DECEMBER_EVENT_QA",
+    "PKMSVV_ROSTER_59_QA",
+    "PKMSVV_REGIONAL_FORMS_QA",
+    "PKMSVV_WEB_GMAX_QA",
+    "PKMSVV_LEGENDARY_RAID_QA",
+    "PKMSVV_RAID_LAN_QA"
+  ],
+  "site": {
+    "files": 16033,
+    "bytes": 130648771,
+    "hashes": {
+      "game/index.html": "a8729213e05ced6577ee10d342693b060ef7928a37b4207fcc0657c5ec9614c3",
+      "game/js/app.min.js": "4cd40634992f8bad5d848c5134cf5978a4fd4c993f9a7b5fa7fa98989f7ebb0a",
+      "ai/game/index.html": "a62b5deca5d6e13d34a0a7ca7da852ea87caca8cb3dee519513eeae9ab4ad37f",
+      "game/js/ui/pkmsvv-raid-local-capability.js": "09c3e855d64fd7fdb6d6ee742314fad11c9ea114185d6cf27a319cc60b9603b2",
+      "game/js/ui/pkmsvv-legendary-raid-qa.js": "3671f6845f0f41ea10d43ccc200850ad5563049ddfc004f0e98fdf43d4515c33",
+      "game/js/ui/pkmsvv-raid-lan-qa.js": "32af76a89ccd9e791eeb701d249139bd7a9d6ddd4e8ec852d0bdb55739701a15",
+      "game/js/ui/pkmsvv-raid-party-qa.js": "44aea0bb274597e405d079e7e3eb496cb979f6a4ea0ac0866131f323f3cfaa86",
+      "game/assets/pokemon/150025/Idle.png": "c567c44e384cb15c404ced1aece9e1ac51dcb0e403a5531bace647190f345cee",
+      "game/assets/pokemon/500037/Idle.png": "4b5098ad1ec6258ded8274fb509d1a322f5e578491aba0be689f0be2b7a20d90"
+    }
+  },
+  "artwork": [
+    {
+      "scope": "game/assets/pokemon",
+      "before": 15598,
+      "after": 15598,
+      "retained": 15598,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/images/regions",
+      "before": 10,
+      "after": 10,
+      "retained": 10,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/images/pippi",
+      "before": 21,
+      "after": 21,
+      "retained": 21,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/images/coop-lab/research-v3",
+      "before": 27,
+      "after": 27,
+      "retained": 27,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    },
+    {
+      "scope": "game/assets/story",
+      "before": 24,
+      "after": 24,
+      "retained": 24,
+      "missing": 0,
+      "changed": 0,
+      "added": 0
+    }
+  ],
+  "android": {
+    "appId": "com.votrivalley.pkmsvv.fulllan",
+    "scheme": "https",
+    "qaVersionCode": 1005093,
+    "proposedVersionCode": 3000000,
+    "certificateSha256": "bdb2c03f6eaa4906a1f4604886b6b2a2ae0562d9b1cc2953ab56147a2c8e2d26",
+    "debugOnly": true
+  },
+  "backup": {
+    "artifact": 15405265763,
+    "sourceCommit": "dff61bbb4c0024b80667ef34f74e8f0249975d63",
+    "digest": "sha256:4ce1615b454f8829f8821752707e4d57a7155da247bff3adc6edc54d57f5737d",
+    "expiresAt": "2026-12-14T17:32:50Z"
+  },
+  "reports": {
+    "native": 15684513692,
+    "linux": 15686068864,
+    "windows": 15685708100
+  },
+  "pending": [
+    "distribution permission and credits",
+    "explicit release version and Web scope",
+    "permanent-signed APK",
+    "physical devices and save migration",
+    "fresh verified live rollback",
+    "explicit publication authorization"
+  ]
+}
