@@ -39,8 +39,10 @@ test('Beginner guide is first, expanded, and only hidden at permanent 8 of 8',()
 });
 test('Chapter 5 names modes and AI LAN join entirely in Vietnamese',()=>{
  const story=read('src/pkmsvv-story.js');
- assert.match(story,/Sống Sót đồng đội, Sống Còn và Tranh Trứng là ba thử thách khác nhau/);
+ assert.match(story,/Sống Sót, Sống Còn và Tranh Trứng là những thử thách khác nhau/);
  assert.match(story,/Nếu thiếu người, các huấn luyện viên máy sẽ tham gia/);
+ assert.match(story,/một bạn đồng hành Huyền thoại/);
+ assert.match(story,/scene\.setAttribute\('translate','no'\)/);
  assert.doesNotMatch(story,/Survival Royale, Egg Rush và Co-op|Có thể Connect chung mạng LAN/);
  const menu=read('src/pkmsvv-pc-menu-clean-qa.js');
  assert.match(menu,/function removeOldMenuGlyphs/);

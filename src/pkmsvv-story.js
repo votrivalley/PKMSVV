@@ -86,11 +86,11 @@ G.PKMSVVStory=(()=>{
    {art:17,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Tìm được em họ rồi, nhưng tui còn cả chuyến phiêu lưu với ní. Đâu có chuyện gặp lại gia đình là bỏ bạn bè!","I found my cousin, but I still have an adventure with you. Finding family doesn't mean leaving friends behind!"]},
    {art:17,cousin:true,speaker:["Pikachu · Em họ","Pikachu · Cousin"],text:["Anh cứ đi cùng bạn đi. Khi cần cứu nguy thì gọi em! Em sẽ giáng sét giúp hai người rồi về.","Keep traveling with your friend. Call me if you're in trouble! I'll strike with lightning and then head home."]},
    {art:17,pippi:true,speaker:["Pippi","Pippi"],text:["Nghe chưa ní? Về góc Bạn đồng hành học Gọi Em Họ khi Thân thiết đạt 4. Tui phải luyện cách gọi nó cho đàng hoàng!","Hear that? At Bond 4, train Call Cousin in the Companion corner. I have to learn the proper call!"]},
-   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Sót đồng đội, Sống Còn và Tranh Trứng là ba thử thách khác nhau.','Co-op Survival, Battle Royale and Egg Rush are three different challenges.']},
+   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Sót, Sống Còn và Tranh Trứng là những thử thách khác nhau. Ngươi có thể hợp sức hoặc tranh tài cùng bạn bè.','Survival, Survival Royale and Egg Rush are different trials. You can team up with friends or compete against them.']},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Bạn có thể kết nối cùng bạn bè qua mạng nội bộ (LAN). Nếu thiếu người, các huấn luyện viên máy sẽ tham gia.','Join on a local network. AI trainers can fill empty slots.']},
-   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Tranh Trứng chỉ tính điểm khi trứng nở cuối trận: Mew/Jirachi 20, Ditto 10, còn lại 5, Shiny nhân đôi. Nhiều trứng chưa chắc đã thắng.','Egg Rush reveals points at match end: Mew/Jirachi 20, Ditto 10, others 5, Shiny doubles points. More eggs do not guarantee victory.']},
-   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Còn và Tranh Trứng không chờ chọn kỹ năng; chỉ chế độ Sống Sót đồng đội mới có thể đợi nhau.','Survival and Egg Rush never pause for your skill choices; only Co-op can wait together.']},
-   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hoàn thành Sống Sót và Sống Còn để mở Chương 6: Bí Mật Berry. Tranh Trứng là thử thách tự chọn. Dùng đủ năm loại Berry để mở Đấu Trường ở Chương 7.','Complete Co-op Survival and Battle Royale for Chapter 6 Berry Secrets. Egg Rush is optional. Use five Berry types to open Chapter 7 Arena.']},
+   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Trong Tranh Trứng, điểm số chỉ được tính khi trứng nở. Nếu may mắn, ngươi còn có thể gặp được một bạn đồng hành Huyền thoại!','In Egg Rush, points are counted only when the eggs hatch. If fortune favors you, you may even encounter a legendary companion!']},
+   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Còn và Tranh Trứng không chờ chọn kỹ năng; chỉ Sống Sót mới có thể đợi nhau.','Survival Royale and Egg Rush never pause for your skill choices; only Survival can wait together.']},
+   {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hoàn thành Sống Sót và Sống Còn để mở Chương 6: Bí Mật Berry. Tranh Trứng là thử thách tự chọn. Dùng đủ năm loại Berry để mở Đấu Trường ở Chương 7.','Complete Survival and Survival Royale for Chapter 6 Berry Secrets. Egg Rush is optional. Use five Berry types to open Chapter 7 Arena.']},
    {art:17,speaker:["Tôi","Me"],text:["Lần này mình sẽ tìm lại ký ức cùng những người bạn!","This time I will recover my memories with friends!"]}
   ],
   // Chapter 6: independent Berry journey; previous Arena/Mega save flags stay untouched.
@@ -292,7 +292,7 @@ G.PKMSVVStory=(()=>{
      key==='chapter3-nest'?tr('Ổ trứng còn sót lại giữa vùng đất ký ức','An abandoned nest in the land of lost memories'):
     key==='chapter3-hatch'?tr('Quả trứng nở, Pokémon con đi theo người sống sót','An egg hatches and a baby Pokémon joins the survivor'):
     key==='chapter5-gate'?tr('Cổng Đồng Hành mở ra giữa vùng đất ký ức','The Gate of Companions opens in the land of lost memories'):
-    key==='chapter5-trials'?tr('Ba thử thách Sống Sót, Sống Còn và Tranh Trứng','Three challenges: Co-op, Survival and Egg Rush'):
+    key==='chapter5-trials'?tr('Ba thử thách Sống Sót, Sống Còn và Tranh Trứng','Three challenges: Survival, Survival Royale and Egg Rush'):
     key==='chapter6-arena'?tr('Đấu trường vương miện xuất hiện giữa bầu trời','A crown arena rises into the sky'):
     key==='chapter6-champion'?tr('Trận thách đấu Champion quyết định Ấn Chứng Vương Miện','A Champion duel for the Crown Seal'):
     key==='chapter7-seal'?tr('Ấn Chứng đầu tiên đánh thức sức mạnh Mega','The first Crown Seal awakens Mega power'):
@@ -360,6 +360,10 @@ G.PKMSVVStory=(()=>{
   chosenDex=starter;
   const script=type==='prologue'&&replay?[...chapters.prologue,...chapters.reveal]:chapters[type];
   lines=script.filter(item=>!((item.pikachuOnly&&starter!==25)||(item.legacyOnly&&starter===25)));
+  // All story strings are explicit bilingual authored pairs. Prevent the
+  // global fragment translator from rewriting mode names during typing.
+  const scene=$('scr-pkmsvv-story');scene.setAttribute('translate','no');
+  scene.classList.add('notranslate');scene.lang=en()?'en':'vi';
   G.UI.chrome(false);G.UI.show('scr-pkmsvv-story');G.PKMSVVModalNavQA?.invalidate?.();
   // Preload once; optional offline fallbacks remain available.
   for(const name of ['eyes','gate','reveal','chapter1-echo','chapter1-fragments','chapter2-orbs','chapter2-shadow','chapter3-nest','chapter3-hatch','chapter5-gate','chapter5-trials','chapter6-arena','chapter6-champion','chapter7-seal','chapter7-mega','chapter6-berry-grove','chapter6-berry-rescue']){const preload=new Image();preload.src='assets/story/'+name+'.webp';}

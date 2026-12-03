@@ -187,8 +187,9 @@ test('Chapter 5 uses its own two uploaded cinematic scenes, not Chapter 2 or Cha
   assert.ok(actual.slice(3).every(l=>l.art===17),'trials and reunion use only the approved second Chapter 5 scene');
   const cousin=actual.findIndex(l=>l.cousin===true),call=actual.findIndex(l=>/Gọi Em Họ/.test(l.text[0]));
   assert.ok(cousin>=3&&call>cousin,'actual reunion precedes the training explanation');
-  for(const instruction of ['Sống Sót đồng đội, Sống Còn và Tranh Trứng','Mew/Jirachi 20','Tranh Trứng là thử thách tự chọn'])assert.ok(actual.some(l=>l.text[0].includes(instruction)),instruction);
+  for(const instruction of ['Sống Sót, Sống Còn và Tranh Trứng','một bạn đồng hành Huyền thoại','Tranh Trứng là thử thách tự chọn'])assert.ok(actual.some(l=>l.text[0].includes(instruction)),instruction);
  }
+ assert.doesNotMatch(scene,/Mew\/Jirachi|Ditto 10|Shiny nhân đôi|Shiny doubles points/,'keep the egg rewards mysterious');
  assert.ok(!scene.includes('{art:10,'),'old memory artwork cannot appear in Chapter 5');
  assert.match(story,/16:'chapter5-gate', 17:'chapter5-trials'/);
  for(const name of ['chapter5-gate','chapter5-trials']){

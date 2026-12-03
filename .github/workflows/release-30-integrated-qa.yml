@@ -35,6 +35,9 @@ on:
       - 'src/pkmsvv-special-power-qa.js'
       - 'src/pkmsvv-mega-phase3.js'
       - 'src/pkmsvv-story.js'
+      - 'scripts/patch-story.cjs'
+      - 'src/shared/coop-unified.js'
+      - 'src/shared/coop-unified.css'
       - 'src/pkmsvv-pippi*.js'
       - 'src/pkmsvv-wiki.js'
       - 'tests/pippi-story-arc*.cjs'
@@ -518,10 +521,10 @@ jobs:
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
       # Current verified live 3.0.0, not the older pre-3.0 Beta.
-      BACKUP_RUN: '47156903417'
-      BACKUP_ID: '15751129189'
-      BACKUP_COMMIT: 507bc6ab138ee283bd50030921f9008b4e039c23
-      BACKUP_DIGEST: sha256:668c2b39b57583278db1a3df42b02bed724e52fb40f66d3875323cf3e9a2f446
+      BACKUP_RUN: '47169427275'
+      BACKUP_ID: '15759141446'
+      BACKUP_COMMIT: d95a47060e3d609e6a4ce9cb184521ee8316517f
+      BACKUP_DIGEST: sha256:3eff302966abc7056c0924c3d9551c12a7bbf1dc576ec925bf71cbcdb6886970
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

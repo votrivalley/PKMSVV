@@ -55,3 +55,8 @@
 #pkmsvv-unified-coop .pkmsvv-berry-difficulty{margin:10px 0 16px;animation:pkmsvv-berry-expand .16s ease-out}
 #pkmsvv-unified-coop .pkmsvv-berry-difficulty button{font-size:clamp(12px,1.35vw,15px)}
 @keyframes pkmsvv-berry-expand{from{opacity:.5;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+/* Sixth Co-op tile is a postgame gateway to the existing Raid hub. */
+#pkmsvv-coop-modes .pkmsvv-mode-card.raid{background:#eee8f9;border-color:#b39bd8}
+#pkmsvv-coop-modes .raid .pkmsvv-mode-art{background:radial-gradient(circle,#e0c7f3,#9a8ac3);border-color:#9a84ba}
+#pkmsvv-coop-modes .raid:disabled{cursor:default;opacity:.82}
+#pkmsvv-coop-modes .pkmsvv-raid-lock{font-size:clamp(24px,5vmin,48px);line-height:1}

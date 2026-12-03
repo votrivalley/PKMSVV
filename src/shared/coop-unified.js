@@ -42,6 +42,37 @@
    view.querySelector('#pkmsvv-coop-modes')?.after(line);
   }
  }
+ function raidCard(){
+  const api=G.PKMSVVLegendaryRaidQA;
+  if(!api||typeof api.open!=='function')return;
+  // Raid is a postgame gateway, NOT a generic Social/LanBus room mode.
+  // Keep the chapter gate and use the actual existing reward/transport hub.
+  const ready=!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true;
+  const b=document.createElement('button');b.type='button';
+  b.className='pkmsvv-mode-card raid';b.dataset.raidCoopEntry='1';
+  b.disabled=!ready;b.setAttribute('aria-disabled',String(!ready));
+  const art=document.createElement('span');art.className='pkmsvv-mode-art';
+  const copy=document.createElement('span');copy.className='pkmsvv-mode-copy';
+  const title=document.createElement('strong');title.textContent=L('Đấu Boss Huyền thoại','Legendary Raid');
+  const cap=document.createElement('small');cap.className='pkmsvv-mode-cap';
+  cap.textContent=ready?L('Solo · Đội AI · Raid LAN','Solo · AI team · LAN Raid'):L('🔒 Mở sau Chương 10','🔒 Unlock after Chapter 10');
+  if(ready&&!G.PKMSVVRaidLanQA)cap.textContent=L('Solo · Đội AI','Solo · AI team');
+  const desc=document.createElement('small');desc.className='pkmsvv-mode-description';
+  desc.textContent=ready?L('Đấu Boss nhiều giai đoạn và săn Pokémon Huyền thoại. Nhấn để vào Thử thách Huyền thoại.','Battle multi-phase bosses and hunt legendary Pokémon. Open Legendary Raid.'):
+   L('Hoàn thành cốt truyện để mở thử thách này.','Complete the story to unlock this challenge.');
+  if(ready){const cv=document.createElement('canvas');cv.width=cv.height=144;cv.setAttribute('aria-hidden','true');art.append(cv);}
+  else{const lock=document.createElement('span');lock.className='pkmsvv-raid-lock';lock.textContent='🔒';lock.setAttribute('aria-hidden','true');art.append(lock);}
+  copy.append(title,cap,desc);b.append(art,copy);
+  b.onclick=async()=>{
+   if(!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true){
+    close();
+    try{if(!await api.open())throw Error('Raid unavailable');}
+    catch(_){open();info(L('Chưa mở được Thử thách Huyền thoại.','Could not open Legendary Raid.'));}
+   }
+  };
+  view.querySelector('#pkmsvv-coop-modes').append(b);
+  if(ready)G.UI?.sprite?.(art.querySelector('canvas'),150,{lively:true,scale:2,hero:true});
+ }
  function open(preselect){
   if(validMode(preselect))mode=preselect;
   else if(arenaMode(mode))mode=lastCoopMode; // Preserve existing Co-op choice after Arena.
@@ -78,6 +109,7 @@
    b.onclick=()=>{mode=id;repaint();G.PKMSVVPippiGuide?.openMode?.(id);};view.querySelector('#pkmsvv-coop-modes').append(b);
    G.UI?.sprite?.(b.querySelector('canvas'),dex,{lively:true,scale:2,hero:true});
   }
+  if(!viewArena)raidCard();
   view.querySelector('#pkmsvv-coop-close').onclick=close;
   view.addEventListener('click',e=>{if(e.target===view)close();});
   for(const b of view.querySelectorAll('[data-role]'))b.onclick=()=>action(b.dataset.role);

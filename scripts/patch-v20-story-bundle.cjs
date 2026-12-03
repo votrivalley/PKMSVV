@@ -19,8 +19,9 @@ function patchStoryBundle(bundle,source){
   throw Error('Expected precisely one compiled Story assignment');
  const end=findEnd(bundle,a,'old-story'),srcEnd=findEnd(source,b,'new-story');
  const next=bundle.slice(0,a)+source.slice(b,srcEnd)+bundle.slice(end);
- if(!next.includes('Sống Sót đồng đội, Sống Còn và Tranh Trứng là ba thử thách khác nhau.')||
-     !next.includes('Nếu thiếu người, các huấn luyện viên máy sẽ tham gia.'))
+ if(!next.includes('Sống Sót, Sống Còn và Tranh Trứng là những thử thách khác nhau.')||
+     !next.includes('Nếu thiếu người, các huấn luyện viên máy sẽ tham gia.')||
+     !next.includes('một bạn đồng hành Huyền thoại!'))
    throw Error('Chapter 5 Vietnamese mode dialogue still stale in compiled bundle');
   if(!next.includes('Fusion là cộng hưởng giữa hai kỹ năng đã luyện MAX'))
   throw Error('Fusion source not installed');
