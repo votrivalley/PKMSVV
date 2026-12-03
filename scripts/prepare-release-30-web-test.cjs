@@ -1,0 +1,48 @@
+'use strict';
+// Owner-approved Web test only. No APK, EXE, save or production changes.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const {inventory}=require('./release-30-reproduction-report.cjs');
+const lock=require('../config/release-30-rc1.json');
+const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const flags=lock.flags;
+const commit=process.env.GITHUB_SHA,app=process.env.PKMSVV_FINAL_NATIVE_SHA;
+const [mode,root,arg]=process.argv.slice(2);
+function validate(){
+ assert.match(commit,/^[a-f0-9]{40}$/);assert.match(app,/^[a-f0-9]{64}$/);
+ assert.equal(sha(path.join(root,'game/js/app.min.js')),app,'actual QA-tested engine required');
+ assert.equal(fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js'),'utf8'),'window.PKMSVVRaidHostCapability=null;\n');
+ assert.match(fs.readFileSync(path.join(root,'ai/game/index.html'),'utf8'),/<base href="\/game\/">/);
+ assert.ok(!fs.existsSync(path.join(root,'sw.js')));
+ for(const [rel,expected] of Object.entries(lock.site.hashes)){
+  if(['game/index.html','game/js/app.min.js','ai/game/index.html'].includes(rel))continue;
+  assert.equal(sha(path.join(root,rel)),expected,'RC1 pinned bytes changed: '+rel);
+ }
+ for(const rel of ['game/CREDITS.md','game/LICENSE-NONCOMMERCIAL.md','game/assets/pokemon/ROSTER-59-QA-CREDITS.txt','game/assets/pokemon/REGIONAL-PREVIEW-QA-CREDITS.txt'])assert.ok(fs.statSync(path.join(root,rel)).size>0,rel);
+ assert.match(fs.readFileSync(path.join(root,'game/CREDITS.md'),'utf8'),/guardian-snorlax/);
+ return inventory(root);
+}
+if(mode==='prepare'){
+ assert.equal(process.env.PKMSVV_WEB_TEST_APPROVED,'1');
+ assert.equal(require('../package.json').version,'3.0.0');
+ assert.ok(flags.every(f=>process.env[f]==='1'),'all 13 flags required');
+ validate();
+ const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:176,nationalSpecies:1025,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports Legendary Raid Solo/AI; human Raid needs compatible local Node Host.','Regional Rank and teams unavailable.','Christmas costumes visual-only in Solo Explore.','PC/Android release awaits approval.']};
+ const notice=['Pokémon Chuyển Sinh — 3.0.0 Web Test, noncommercial fan project.','Web Beta test approved by maintainer; independent third-party distribution rights not independently verified.','Original PokéSurvivor code: JPTER78, PolyForm Noncommercial 1.0.0; see game/CREDITS.md and LICENSE-NONCOMMERCIAL.md.','59 nationals and 57 regional forms: pinned PokéSurvivor 3DS, Pokémon Edición Reloaded F3R and collaborators incl. Jhony_Ryu; see original ROSTER-59-QA-CREDITS.txt and REGIONAL-PREVIEW-QA-CREDITS.txt.','Gigantamax and Christmas costumes: pinned original Web sprites, original contributor notices retained in game/CREDITS.md; Christmas version 685936d8b4 and wiki Advent catalogue. Individual costume artists not independently established. No official endorsement.'].join('\n\n')+'\n';
+ for(const f of ['build-info.json','game/build-info.json'])fs.writeFileSync(path.join(root,f),JSON.stringify(info,null,2)+'\n');
+ for(const f of ['asset-credits-big-update.txt','game/asset-credits-big-update.txt'])fs.writeFileSync(path.join(root,f),notice);
+ const evidence={schema:1,commit,run:Number(process.env.GITHUB_RUN_ID),version:'3.0.0',scope:'existing-beta-only',appSha256:app,flags,tree:validate(),production:false};
+ fs.writeFileSync('dist/release-30-web-test-evidence.json',JSON.stringify(evidence,null,2)+'\n');
+ console.log('WEB_30_TEST_CANDIDATE='+JSON.stringify(evidence));
+}else if(mode==='verify'){
+ const e=JSON.parse(fs.readFileSync(arg,'utf8'));
+ assert.equal(e.commit,commit);assert.equal(e.run,Number(process.env.GITHUB_RUN_ID));assert.equal(e.version,'3.0.0');assert.equal(e.scope,'existing-beta-only');assert.equal(e.production,false);assert.equal(e.appSha256,app);assert.deepEqual(e.flags,flags);assert.deepEqual(validate(),e.tree);
+ const info=JSON.parse(fs.readFileSync(path.join(root,'build-info.json'),'utf8'));
+ assert.equal(info.qaCommit,commit);assert.equal(info.appSha256,app);assert.equal(info.version,'3.0.0');assert.equal(info.production,false);assert.equal(info.previewBranch,'beta');assert.equal(info.releaseType,'owner-approved-web-test');assert.deepEqual(info.flags,flags);
+ assert.equal(sha(path.join(root,'build-info.json')),sha(path.join(root,'game/build-info.json')));
+ console.log('WEB_30_TEST_ARTIFACT_VERIFIED='+JSON.stringify(e.tree));
+}else if(mode==='art'){
+ let retained=0;
+ function walk(rel){for(const e of fs.readdirSync(path.join(root,rel),{withFileTypes:true})){const p=path.posix.join(rel,e.name);if(e.isDirectory())walk(p);else{assert.ok(e.isFile());assert.equal(sha(path.join(root,p)),sha(path.join(arg,p)),'old art changed '+p);retained++;}}}
+ for(const g of lock.artwork){assert.ok(fs.readdirSync(path.join(root,g.scope)).length);walk(g.scope);}
+ console.log('WEB_30_BETA_ART_RETAINED='+retained);
+}else throw Error('Expected prepare, verify or art');

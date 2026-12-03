@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/release-30-integrated-qa.yml'
       - 'scripts/verify-release-30-package-qa.cjs'
+      - 'scripts/prepare-release-30-web-test.cjs'
       - 'scripts/prepare-full-lan-android.cjs'
       - 'tests/release-30-android-root-browser.cjs'
       - 'tests/lan-electron-smoke.cjs'
@@ -261,13 +262,33 @@ jobs:
             dist/big-update-progression-qa/native-boot.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Prepare and verify exact authorized Web test payload only
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/feature/gmax-power-qa-20261127' && contains(github.event.head_commit.message || '', '[publish-30-web-test]') }}
+        env:
+          PKMSVV_WEB_TEST_APPROVED: '1'
+          PKMSVV_FINAL_NATIVE_SHA: ${{ steps.final_identity.outputs.app_sha }}
+        run: |
+          set -euo pipefail
+          node scripts/prepare-release-30-web-test.cjs prepare dist/lan
+          node scripts/verify-release-30-package-qa.cjs web
+      - name: Retain the exact green Web test payload and full-tree evidence
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/feature/gmax-power-qa-20261127' && contains(github.event.head_commit.message || '', '[publish-30-web-test]') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-3.0-Web-Test-Verified-Beta
+          path: |
+            dist/lan/
+            dist/release-30-web-test-evidence.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Remove ephemeral source art, cache and all compiled game routes
         if: always()
         run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game dist/ios dist/cloudflare
 
   package_qa:
     needs: native
-    if: ${{ !cancelled() && needs.native.result == 'success' && (inputs.full_package == true || contains(github.event.head_commit.message || '', '[final-30-qa]') || contains(github.event.head_commit.message || '', '[package-30-qa]')) }}
+    if: ${{ !cancelled() && !contains(github.event.head_commit.message || '', '[publish-30-web-test]') && needs.native.result == 'success' && (inputs.full_package == true || contains(github.event.head_commit.message || '', '[final-30-qa]') || contains(github.event.head_commit.message || '', '[package-30-qa]')) }}
     permissions:
       contents: read
       actions: read
@@ -478,6 +499,140 @@ jobs:
       - name: Remove all ephemeral game and binary outputs
         if: always()
         run: rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game dist/lan-windows mobile/www android
+
+  publish_web_test:
+    needs: native
+    if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/feature/gmax-power-qa-20261127' && contains(github.event.head_commit.message || '', '[publish-30-web-test]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: pkmsvv-native-176-beta-publish
+      cancel-in-progress: false
+    env:
+      BETA_URL: https://beta.pkmsvv-web.pages.dev
+      PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+      BACKUP_RUN: '46472177750'
+      BACKUP_ID: '15405265763'
+      BACKUP_COMMIT: dff61bbb4c0024b80667ef34f74e8f0249975d63
+      BACKUP_DIGEST: sha256:4ce1615b454f8829f8821752707e4d57a7155da247bff3adc6edc54d57f5737d
+      BACKUP_NAME: PKMSVV-Big-Update-Full-Verified-Beta
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-3.0-Web-Test-Verified-Beta
+          path: dist/promotion
+      - name: Verify exact QA-passed site without rebuilding
+        run: |
+          set -euo pipefail
+          mv dist/promotion/lan dist/lan
+          node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
+          PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
+      - name: Verify old live Beta and exact rollback archive before promotion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN" | jq -e --arg sha "$BACKUP_COMMIT" '.conclusion=="success" and .head_sha==$sha'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and .workflow_run.head_sha==$sha'
+          mkdir -p dist/old
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID/zip" > "$RUNNER_TEMP/beta-before.zip"
+          echo "$(echo "$BACKUP_DIGEST" | cut -d: -f2)  $RUNNER_TEMP/beta-before.zip" | sha256sum --check
+          unzip -tq "$RUNNER_TEMP/beta-before.zip"
+          unzip -q "$RUNNER_TEMP/beta-before.zip" -d dist/old
+          jq -e --arg sha "$BACKUP_COMMIT" '.qaCommit==$sha and .production==false and .previewBranch=="beta"' dist/old/build-info.json
+          for f in build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png; do
+            curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
+            cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
+          done
+          node scripts/prepare-release-30-web-test.cjs art dist/old dist/lan
+          echo "WEB_30_ROLLBACK_VERIFIED=$BACKUP_COMMIT"
+      - name: Retain refreshed rollback payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-3.0-Web-Test-Previous-Beta
+          path: dist/old/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install browser test dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Deploy only to existing Beta alias
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feature/gmax-power-qa-20261127" --jq '.object.sha')
+          test "$current" = "$GITHUB_SHA" || { echo "::error::Superseded candidate; no deploy"; exit 1; }
+          curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?preflight=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
+          cmp "$RUNNER_TEMP/beta-live" dist/old/build-info.json
+          curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/game/js/app.min.js?preflight=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
+          cmp "$RUNNER_TEMP/beta-live" dist/old/game/js/app.min.js
+          node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
+          touch .beta-upload-started
+          npx --yes wrangler@4 pages deploy dist/lan --project-name pkmsvv-web --branch beta
+      - name: Verify actual deployed bytes
+        run: |
+          set -euo pipefail
+          for n in $(seq 1 24); do
+            ok=yes
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/CREDITS.md; do
+              if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
+            done
+            if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi
+            sleep 5
+          done
+          echo '::error::Live Web test bytes not verified'
+          exit 1
+      - name: Live bilingual Settings, event and compact news
+        env:
+          PKMSVV_PRESENTATION_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 150s node tests/release-30-presentation-browser.cjs
+      - name: Live Beta WebRTC Host and Join
+        env:
+          PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
+      - name: Record actual successful Web test deployment
+        run: |
+          echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
+          echo "### 3.0.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Android and PC builds intentionally not run. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore exact previous Beta on failed promotion
+        if: ${{ failure() }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -e .beta-upload-started ]; then echo 'No upload attempted; existing Beta untouched'; exit 0; fi
+          test -s dist/old/build-info.json
+          npx --yes wrangler@4 pages deploy dist/old --project-name pkmsvv-web --branch beta
+          for n in $(seq 1 24); do
+            if curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" && cmp -s "$RUNNER_TEMP/beta-live" dist/old/build-info.json &&
+               curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/game/js/app.min.js?rollback=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" && cmp -s "$RUNNER_TEMP/beta-live" dist/old/game/js/app.min.js; then
+              echo 'PREVIOUS_BETA_ROLLBACK_VERIFIED'; exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Previous Beta rollback not verified'
+          exit 1
+      - name: Clean transient deployment files
+        if: always()
+        run: rm -rf dist/old dist/lan dist/promotion "$RUNNER_TEMP/beta-before.zip" "$RUNNER_TEMP/beta-live"
 
   rollback_audit:
     if: ${{ contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}

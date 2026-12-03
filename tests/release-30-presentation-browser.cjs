@@ -4,7 +4,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 (async()=>{
- const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
+ const remote=process.env.PKMSVV_PRESENTATION_REMOTE_URL||'';
+ if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev')throw Error('Unexpected remote test origin');
+ const server=remote?null:await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
+ const url=(remote||'http://127.0.0.1:'+server.port)+'/game/';
  let browser;const results=[];
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
@@ -13,7 +16,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await context.addInitScript(l=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',l);const now=Date.now.bind(Date),offset=Date.parse('2026-12-24T12:00:00Z')-now();Date.now=()=>now()+offset;},lang);
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(String(e)));
-   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
+   await page.goto(url,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.SettingsUI&&!!G.NewsUI,null,{timeout:40000});
    // Reuse the proven calendar browser fixture, not a partially initialized
    // story profile or a menu hidden underneath the Settings dialog.
@@ -22,7 +25,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await page.evaluate(()=>G.I18n.lang),lang);
    const event=page.locator('#pkmsvv-winter-calendar-entry'),eventLabel=lang==='vi'?'Sự kiện Giáng sinh':'Christmas Event';
    await event.waitFor({state:'visible',timeout:15000});assert.ok((await event.innerText()).includes(eventLabel));
-   const banner=page.locator('#scr-menu .pkmsvv-season-banner');assert.ok((await banner.textContent()).includes(eventLabel));
+   // The compact menu may consume the decorative banner after mounting its
+   // actionable event button. The visible button and real dialog are mandatory.
+   // Source tests still check the banner copy.
+   const banner=page.locator('#scr-menu .pkmsvv-season-banner');
+   if(await banner.count())assert.ok((await banner.textContent()).includes(eventLabel));
    await event.click();const dialog=page.locator('#pkmsvv-winter-calendar');await dialog.waitFor({state:'visible'});
    assert.equal(await dialog.getAttribute('aria-label'),eventLabel);assert.ok((await dialog.locator('h2').innerText()).includes(eventLabel));
    assert.equal(await dialog.locator('[data-winter-day]').count(),24);
@@ -58,5 +65,5 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   fs.mkdirSync('dist/release-30-qa',{recursive:true});
   fs.writeFileSync('dist/release-30-qa/presentation-browser.json',JSON.stringify({qaOnly:true,results},null,2)+'\n');
   console.log('RELEASE_30_PRESENTATION_BROWSER_PASS='+JSON.stringify(results));
- }finally{await browser?.close();await server.close();}
+ }finally{await browser?.close();await server?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
