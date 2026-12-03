@@ -153,6 +153,9 @@ jobs:
       - name: Winter calendar and reward receipts
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/winter-calendar-browser.cjs
+      - name: Seven original Christmas costumes — real renderer, PokéBox, reload and Solo Explore
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 200s node tests/winter-costume-native-browser.cjs
       - name: Christmas laboratory geometry and hit targets
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 180s node tests/winter-lab-browser.cjs
