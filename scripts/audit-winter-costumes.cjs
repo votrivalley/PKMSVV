@@ -59,6 +59,35 @@ function extractMetadata(ast,skins=manifest.skins){
  }
  return Object.fromEntries(skins.map(s=>{const values=[...candidates[s.id].values()];return [s.id,{matches:values.length,metadata:values.length===1?values[0]:null}];}));
 }
+
+function diagnostics(ast){
+ const result=Object.fromEntries(manifest.skins.map(s=>[s.id,[]]));
+ function shape(o,d=0){
+  if(!o||typeof o!=='object'||d>2)return typeof o;
+  if(Array.isArray(o))return {length:o.length,first:o.length?shape(o[0],d+1):null};
+  return Object.fromEntries(Object.entries(o).slice(0,18).map(([k,v])=>[k.slice(0,90),shape(v,d+1)]));
+ }
+ function add(s,o){const rows=result[s.id];if(rows.length<12&&!rows.some(x=>JSON.stringify(x)===JSON.stringify(o)))rows.push(o);}
+ function scan(o,p=[],d=0){
+  if(!o||typeof o!=='object'||d>22)return;
+  for(const [k,v] of Object.entries(o)){
+   const route=[...p,k.slice(0,120)];
+   for(const s of manifest.skins)if(k.includes(s.id)||typeof v==='string'&&v.length<200&&v.includes(s.id))add(s,{path:route.slice(-5),kind:'json',shape:shape(typeof v==='object'?v:o)});
+   if(v&&typeof v==='object')scan(v,route,d+1);
+  }
+ }
+ const todo=[[ast,[]]];
+ while(todo.length){
+  const [n,parents]=todo.pop();if(!n||!n.type)continue;
+  if(n.type==='Literal'&&typeof n.value==='string'&&manifest.skins.some(s=>n.value.includes(s.id))){
+   if(n.value.length>240){try{scan(JSON.parse(n.value));}catch(_){}}
+   else for(const s of manifest.skins)if(n.value.includes(s.id))add(s,{kind:'literal',ref:n.value.slice(0,180),around:parents.slice(-4).reverse().map(p=>({type:p.type,key:p.type==='Property'?key(p.key):p.type==='VariableDeclarator'?key(p.id):null,shape:p.type==='ObjectExpression'&&p.properties.length<50?shape(val(p)):null}))});
+  }
+  for(const v of Object.values(n)){if(Array.isArray(v)){for(const x of v)if(x?.type)todo.push([x,[...parents,n].slice(-4)]);}else if(v?.type)todo.push([v,[...parents,n].slice(-4)]);}
+ }
+ return result;
+}
+
 async function read(url,max=25*1024*1024){
  const u=new URL(url);if(u.origin!==ORIGIN)throw Error('Off-origin URL');
  for(let attempt=1;attempt<=3;attempt++){
@@ -91,7 +120,10 @@ async function main(){
   const urls=bundleUrls(idx.bytes.toString('utf8'));if(urls.length!==1)throw Error('Expected one app bundle');
   const app=await read(urls[0]);if(app.status!==200)throw Error('Public app unavailable');
   report.bundle={url:urls[0],bytes:app.bytes.length,sha256:sha(app.bytes)};
-  report.metadata=extractMetadata(require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true}));
+  const ast=require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
+  report.metadata=extractMetadata(ast);
+  report.diagnostics=diagnostics(ast);
+  console.log('WINTER_COSTUME_METADATA_DIAGNOSTICS='+JSON.stringify(Object.fromEntries(Object.entries(report.diagnostics).map(([k,v])=>[k,v.slice(0,4)]))));
   const {PNG}=require('pngjs'),all=tasks();
   async function inspect(t){
    try{
