@@ -7,6 +7,10 @@ const getHistory=()=>{
 };
 const localized=(pair,lang)=>pair[lang==='en'?1:0];
 const vietnamese=/[ăâđêôơưĂÂĐÊÔƠƯ]/u;
+// Raw pinned upstream already has index.html. That is NOT proof of preparation.
+const vendorDir=path.join(root,'vendor','pokesurvivor');
+const preparedMode=process.env.PKMSVV_TEST_PREPARED_30;
+const prepared=preparedMode==='1'||(preparedMode!=='0'&&fs.existsSync(path.join(vendorDir,'js/data/pkmsvv-ui-en-coverage.js')));
 test('What’s New is a single bilingual summary of all improvements since version 1.0',()=>{
  const items=getHistory();
  assert.equal(items.length,1,'no separate release-by-release articles');
@@ -82,8 +86,9 @@ test('English-specific dictionary and consolidated changelog reach all three bui
  assert.ok(web.includes('pkmsvv-changelog-history.js'),'Web needs the same public history');
  assert.match(prepare,/lang-vi\.js/);
  assert.match(prepare,/G\.I18n\.lang === 'vi' \? pair\[0\] : pair\[1\]/);
- const vendor=path.join(root,'vendor','pokesurvivor');
- if(!fs.existsSync(path.join(vendor,'index.html')))return;
+});
+test('Prepared source actually contains the shared dictionary and consolidated changelog',{skip:!prepared},()=>{
+ assert.ok(fs.existsSync(path.join(vendorDir,'index.html')),'Prepared index missing');
  const html=read('vendor/pokesurvivor/dev.html'),
        news=read('vendor/pokesurvivor/js/data/changelog.js');
  assert.match(html,/js\/data\/pkmsvv-ui-en-coverage\.js/);
@@ -93,15 +98,15 @@ test('English-specific dictionary and consolidated changelog reach all three bui
  assert.equal(G.CHANGELOG[0].title[0],'Pokémon Chuyển Sinh');
  assert.equal(G.CHANGELOG.length,1);
 });
-test('The rendered What’s New dialog never translates an English entry through Vietnamese or vice versa',()=>{
+test('The rendered What’s New dialog never translates an English entry through Vietnamese or vice versa',{skip:!prepared},()=>{
  const vendor=path.join(root,'vendor','pokesurvivor/js/ui/news-ui.js');
- if(!fs.existsSync(vendor))return;
  const newsJs=fs.readFileSync(vendor,'utf8');
+ assert.match(newsJs,/G\.I18n\.lang === 'vi' \? pair\[0\] : pair\[1\]/);
  for(const lang of ['vi','en']){
   const controls={};
   const element=id=>controls[id] ||= {id,innerHTML:'',scrollTop:0,classList:{toggle(){},add(){},remove(){}},onclick:null};
   const G={CHANGELOG:getHistory(),I18n:{lang,locale:lang==='vi'?'vi-VN':'en-GB'},
-   UI:{$:element},Icons:{html:()=>''},T:x=>x};
+   UI:{$:element},Icons:{html:()=>''},T:()=>{throw Error('Bilingual release text must not be translated again');}};
   vm.runInNewContext(newsJs,{G,Date,localStorage:{getItem(){return null},setItem(){}}});
   G.NewsUI.init();G.NewsUI.open();
   const html=controls['news-body'].innerHTML;

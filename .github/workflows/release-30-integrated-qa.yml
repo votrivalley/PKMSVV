@@ -13,6 +13,7 @@ on:
       - 'scripts/patch-v15-menu-qa.cjs'
       - 'src/pkmsvv-changelog-history.js'
       - 'tests/release-30-presentation.test.cjs'
+      - 'tests/release-30-presentation-browser.cjs'
       - 'tests/pkmsvv-release-locale.test.cjs'
       - 'scripts/import-winter-costumes-qa.cjs'
       - 'data/qa/winter-costumes-pinned-685936d8b4.json'
@@ -99,6 +100,8 @@ jobs:
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Candidate version, bilingual news and permanent signer policy
+        env:
+          PKMSVV_TEST_PREPARED_30: '0'
         run: node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs tests/android-signing-identity.test.cjs
       - name: Winter costume pin, ownership and visual isolation units
         run: node --test tests/winter-costume-policy.test.cjs tests/winter-costume-native.test.cjs
@@ -174,6 +177,9 @@ jobs:
       - name: Winter boss encounter and settlement
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 180s node tests/winter-boss-encounter-browser.cjs
+      - name: Real 3.0.0 Settings and bilingual news on desktop/mobile browser
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 120s node tests/release-30-presentation-browser.cjs
       - name: Voluntary support tab and controls
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 90s node tests/support-settings-browser.cjs
