@@ -44,7 +44,8 @@ const KEY='pkmsvvLegendaryRaidV1',EX='pkmsvvLegendaryRaidExpansionV1';
   assert.deepEqual(expected.rawLegacy,expected.legacy);assert.deepEqual(expected.rawExpansion,expected.extension);
   assert.deepEqual(expected.backupLegacy,expected.legacy);assert.deepEqual(expected.backupExpansion,expected.extension);
   await stop(page);page=await boot(old);
-  assert.deepEqual(await page.evaluate(()=>G.PKMSVVLegendaryRaidRewardsQA.DEXES),[150,384]);
+  // Rollback target is the last verified twelve-boss Beta, not the old two-boss pilot.
+  assert.deepEqual(await page.evaluate(()=>G.PKMSVVLegendaryRaidRewardsQA.DEXES),[150,384,144,145,146,249,250,382,383,483,484,487]);
   assert.deepEqual(await read(page),expected,'old build must read both fields unchanged');
   assert.equal(await page.evaluate(()=>{const s=G.DB.save;s.coins-=1;const ok=G.DB.commit(true);window.PKMSVVSaveGuardian.snapshot('rollback-spending');return ok;}),true);
   assert.deepEqual(await read(page),expected,'old native commit and backup must preserve opaque extension');

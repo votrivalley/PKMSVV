@@ -190,6 +190,9 @@ jobs:
       - name: Actual Chapter 5 reunion, locked training UI, touch learning and reload
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 110s node tests/pippi-story-arc-browser.cjs
+      - name: Canonical Pikachu onboarding and legacy-save Memories / Pippi arc
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 180s node tests/pippi-story-arc-onboarding-browser.cjs
       - name: Chapter 10 finale and controller navigation
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 110s node tests/controller-story-sweep-browser.cjs
@@ -553,11 +556,11 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      # Current verified live 3.0.0 after the regional and Co-op Raid hotfix.
-      BACKUP_RUN: '47182286793'
-      BACKUP_ID: '15764661233'
-      BACKUP_COMMIT: 8a9632323aae159ecf062ed9124483297fcea8b5
-      BACKUP_DIGEST: sha256:bf029f1e7c5fe7b77e688bce076d390711c350254a39d7087a263d2e09730553
+      # Current verified live 3.0.0: twelve-boss Raid and independent regional profiles.
+      BACKUP_RUN: '47251495088'
+      BACKUP_ID: '15801376475'
+      BACKUP_COMMIT: 57b404f08f0a2c8f655ae1c8e0f938c49026aaf0
+      BACKUP_DIGEST: sha256:714d830cfd6225de85605dff08c25c41564f7eb90267986eaa64a57bc05a6f4b
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -640,7 +643,7 @@ jobs:
           set -euo pipefail
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi
@@ -664,6 +667,10 @@ jobs:
         env:
           PKMSVV_REGIONAL_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 120s node tests/regional-existing-save-browser.cjs
+      - name: Live Beta canonical Pikachu onboarding and legacy-save Memories
+        env:
+          PKMSVV_STORY_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 180s node tests/pippi-story-arc-onboarding-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"

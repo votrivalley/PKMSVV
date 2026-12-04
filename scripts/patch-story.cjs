@@ -113,14 +113,18 @@ patch('js/ui/test.js',
  "  function startFixed() {\n"+
  "    const s=G.DB.save;if(!s)return;\n"+
  "    if(s.partner){G.Flow.goMenu();return;}\n"+
- "    const dex=Number(s.starter)||25;\n"+
- "    if(s.starter&&G.DB.owns(dex)){s.partner=dex;G.DB.commit();G.PKMSVVStory.reveal(dex,()=>G.Flow.goMenu());return;}\n"+
- "    scores={};result=null;picked=null;choose(dex);\n"+
+ "    const previous=Number(s.starter);\n"+
+ "    if(previous&&G.DB.owns(previous)){s.partner=previous;G.DB.commit();G.PKMSVVStory.reveal(25,()=>G.Flow.goMenu());return;}\n"+
+ "    const dex=25;scores={};result=null;picked=null;choose(dex);\n"+
  "  }\n"+
  "  return { init, start, skipToStarters, startFixed };");
 patch('js/ui/test.js',
  '    G.Flow.goMenu();',
  '    G.PKMSVVStory.reveal(dex,()=>G.Flow.goMenu());');
+// Even a stale legacy quiz button cannot reroll an established profile.
+patch('js/ui/test.js',
+ '  function choose(dex) {\n    const save = G.DB.save;',
+ '  function choose(dex) {\n    const save = G.DB.save;\n    if(!save)return;\n    if(save.partner){G.Flow.goMenu();return;}\n    if(save.starter&&G.DB.owns(Number(save.starter))){startFixed();return;}\n    dex=25;result=null;scores={};');
 patch('js/ui/test.js',
  '    idx = 0; scores = {}; result = null;\n    G.UI.chrome(false);\n    G.UI.show(\'scr-test\');\n    render();',
  '    return startFixed();');

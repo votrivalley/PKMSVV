@@ -261,7 +261,7 @@
  }
 });
  function familyVoice(save){
-  return Number(save?.starter||save?.partner)===25&&save?.pkmsvvChapter5Seen!==true&&save?.pkmsvvChapter10Done!==true;
+  return G.PKMSVVPippi?.mistakenCousin?.(save)??(!!save&&save.pkmsvvChapter5Seen!==true&&save.pkmsvvChapter10Done!==true);
  }
  let active=null,root=null,lastExplorePlayer=null,scheduled=null,queued=null;
  // A large portrait dialogue is modal. Only solo Explore may pause its own

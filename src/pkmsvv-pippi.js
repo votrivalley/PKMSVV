@@ -14,7 +14,9 @@
  const TRAINING_MAX=3;
  // Existing story-completion flag; preserve previously spent training levels.
  function cousinStoryReady(save){return save?.pkmsvvChapter5Seen===true||save?.pkmsvvChapter10Done===true;}
- function mistakenCousin(save){return Number(save?.starter||save?.partner)===25&&!cousinStoryReady(save);}
+ // Every profile follows the canonical Pikachu story; the original starter
+ // remains gameplay history only. Recognition is a chapter milestone.
+ function mistakenCousin(save){return !!save&&!cousinStoryReady(save);}
  // One free training point per Thân thiết level beyond level 1; no new currency.
  function trainingPoints(save){
   const p=data(save);

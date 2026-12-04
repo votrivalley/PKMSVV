@@ -3,7 +3,7 @@ G.PKMSVVStory=(()=>{
  const $=id=>document.getElementById(id),en=()=>G.I18n&&G.I18n.lang==='en';
  const tr=(vi,eng)=>en()?eng:vi;
  // Three independent pictures: approved eye/gate art stays in the prologue,
- // while a third scene shows the Pokémon awakening, now fixed to Pikachu on fresh saves.
+ // while a third scene shows the canonical Pikachu awakening for every profile.
  const VISUALS=Object.freeze({
    1:'eyes', 2:'eyes', 3:'eyes',
    4:'gate', 5:'reveal',
@@ -37,7 +37,7 @@ G.PKMSVVStory=(()=>{
    {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Fusion là cộng hưởng giữa hai kỹ năng đã luyện MAX! Hãy luyện cả hai chiêu để mở một phản ứng đặc biệt.','Fusion creates a reaction between two MAX-level moves without replacing either move!']},
    {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi trận Khám phá Solo chọn một cộng hưởng. Hai chiêu vẫn giữ nguyên; phản ứng tự kích hoạt khi đánh trúng đúng dấu.','Choose one resonance per Solo Explore run. Keep both moves; the reaction triggers automatically when the matching mark is hit.']},
    {art:11,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đừng nhầm với Tiến Hóa Kỹ Năng: đó là cường hóa một chiêu. Fusion tạo phản ứng giữa hai chiêu. Bond từ Khe Nứt là hệ thống riêng, không cho thêm lượt Fusion.','Skill Evolution strengthens one move; Fusion creates a reaction between two moves. Rift Bonds remain a separate system and do not grant an extra Fusion.']},
-   {art:11,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Ủa, em họ anh hồi trước có biết xài mấy chiêu này đâu ta? Mà thôi, mất trí nhớ chứ có mất tài năng đâu ha!','Huh, my cousin never used those moves before. Well, losing your memory doesn’t mean you’ve lost your talent!']}
+   {art:11,pippi:true,speaker:['Pippi','Pippi'],text:['Ủa, em họ anh hồi trước có biết xài mấy chiêu này đâu ta? Mà thôi, mất trí nhớ chứ có mất tài năng đâu ha!','Huh, my cousin never used those moves before. Well, losing your memory doesn’t mean you’ve lost your talent!']}
   ],
   chapter2:[
    {art:6,speaker:['Tôi','Me'],text:['Tám kỹ năng... Mình đã học đủ cả tám. Sao mặt đất lại phát sáng?','Eight skills... I have learned all eight. Why is the ground glowing?']},
@@ -52,9 +52,9 @@ G.PKMSVVStory=(()=>{
    {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Không phải ai đã lấy ký ức của ngươi. Chúng bị cuốn vào dòng chảy của vùng đất này. Những người canh giữ nó sẽ giúp ngươi tìm ra lối đi.","No one stole your memories. They were swept into this land's currents. Its guardians can help you find the way."]},
    {art:7,speaker:['Tôi','Me'],text:['Mình vừa nhìn thấy một bóng trắng... Arceus sao?','I saw a white silhouette... was that Arceus?']},
    {art:7,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Khi tìm được đường đến nơi những dòng ký ức hội tụ, ngươi sẽ hiểu vì sao mình có mặt ở đây.","When you reach the place where those currents meet, you will understand why you are here."]},
-   {art:7,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Em họ à, hồi nhỏ em sợ sấm lắm mà giờ dám lao vô giữa bầy quái. Mất trí nhớ làm em gan hơn hay sao ta?","Little cousin, you used to be afraid of thunder. Now you charge into monsters. Did losing your memory make you braver?"]},
-   {art:7,pikachuOnly:true,speaker:["Tôi","Me"],text:["Mình muốn nhớ lại mọi chuyện... nhưng những nơi Pippi kể, mình thấy xa lạ quá.","I want to remember everything... but the places Pippi talks about feel so unfamiliar."]},
-   {art:7,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Hổng sao đâu em. Chừng nào nhớ thì nhớ. Anh còn ở đây mà!","That's all right, cousin. Take your time. I'm right here!"]}
+   {art:7,pippi:true,speaker:["Pippi","Pippi"],text:["Em họ à, hồi nhỏ em sợ sấm lắm mà giờ dám lao vô giữa bầy quái. Mất trí nhớ làm em gan hơn hay sao ta?","Little cousin, you used to be afraid of thunder. Now you charge into monsters. Did losing your memory make you braver?"]},
+   {art:7,speaker:["Tôi","Me"],text:["Mình muốn nhớ lại mọi chuyện... nhưng những nơi Pippi kể, mình thấy xa lạ quá.","I want to remember everything... but the places Pippi talks about feel so unfamiliar."]},
+   {art:7,pippi:true,speaker:["Pippi","Pippi"],text:["Hổng sao đâu em. Chừng nào nhớ thì nhớ. Anh còn ở đây mà!","That's all right, cousin. Take your time. I'm right here!"]}
   ],
   chapter3:[
    {art:8,speaker:['Tôi','Me'],text:['Sáu loại Orb... Mình đã dùng hết rồi. Nhưng có gì đó đang đáp lại từ lòng đất.','All six types of Orbs... I have used them. But something beneath the earth is answering.']},
@@ -67,23 +67,20 @@ G.PKMSVVStory=(()=>{
    {art:9,speaker:['Tôi','Me'],text:['Một Pokémon bé nhỏ... Nó đang đi theo mình!','A tiny Pokémon... It is following me!']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Chúng có thể chữa lành, bảo vệ hoặc cùng ngươi chiến đấu.','They can heal, shield, or fight beside you.']},
    {art:9,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngay từ đầu, ngươi đã có thể đồng hành cùng tối đa hai Pokémon nở từ trứng. Hãy bảo vệ chúng và để tình bạn lớn lên qua mỗi hành trình.','From the beginning, up to two Pokémon hatched from eggs can accompany you. Protect them and let your bond grow on every journey.']},
-   {art:9,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Em họ nghe anh nè: hai ô hỗ trợ trong trận không tính anh đâu! Trứng thu phục đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.","Listen, cousin: I don't use either battle support slot! Recruitment eggs go into the Lab incubator and hatch as you defeat enemies."]},
-   {art:9,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Hai ô hỗ trợ trong trận không tính tui đâu! Trứng thu phục đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.","I don't use either battle support slot! Recruitment eggs go into the Lab incubator and hatch as you defeat enemies."]},
+   {art:9,pippi:true,speaker:["Pippi","Pippi"],text:["Em họ nghe anh nè: hai ô hỗ trợ trong trận không tính anh đâu! Trứng thu phục đem về Máy ấp trứng & hỗ trợ rồi hạ quái để ấp.","Listen, cousin: I don't use either battle support slot! Recruitment eggs go into the Lab incubator and hatch as you defeat enemies."]},
    {art:9,speaker:['Tôi','Me'],text:['Có Pippi rồi, giờ còn có thêm những người bạn bé nhỏ. Mình không phải chiến đấu một mình nữa.','I already have Pippi, and now more little friends. I don’t have to fight alone anymore.']},
-   {art:9,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Hồi trước em toàn giấu Berry ngon nhất cho anh. Giờ em lại lo cho mấy đứa nhỏ trước. Kỳ ghê... mà anh thích vậy!","You used to save the best Berries for me, cousin. Now you put the little ones first. Strange... but I like that!"]},
-   {art:9,pikachuOnly:true,speaker:["Tôi","Me"],text:["Mình không biết có đúng là em họ của Pippi không. Nhưng được đi cùng Pippi, mình thấy vui.","I don't know if I'm really Pippi's cousin. But I'm glad we're traveling together."]}
+   {art:9,pippi:true,speaker:["Pippi","Pippi"],text:["Hồi trước em toàn giấu Berry ngon nhất cho anh. Giờ em lại lo cho mấy đứa nhỏ trước. Kỳ ghê... mà anh thích vậy!","You used to save the best Berries for me, cousin. Now you put the little ones first. Strange... but I like that!"]},
+   {art:9,speaker:["Tôi","Me"],text:["Mình không biết có đúng là em họ của Pippi không. Nhưng được đi cùng Pippi, mình thấy vui.","I don't know if I'm really Pippi's cousin. But I'm glad we're traveling together."]}
   ],
   chapter5:[
    {art:16,speaker:['Tôi','Me'],text:['Dưới chân mình... có dấu chân của những Pokémon khác!','There are other Pokémon footprints here!']},
    {art:16,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Cánh cửa Đồng Hành đã mở. Ngươi không cần chiến đấu một mình nữa.','The Gate of Companions is open. You need not fight alone.']},
    {art:16,speaker:['Tôi','Me'],text:['Mình có thể đi cùng bạn bè và thử sức với họ sao?','I can team up with friends, or compete with them?']},
-   {art:17,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Ê em họ, lại đây coi! Hình như có ai đang gọi anh bên kia cổng...","Hey, little cousin, come here! Someone's calling me from the other side of the gate..."]},
+   {art:17,pippi:true,speaker:["Pippi","Pippi"],text:["Ê em họ, lại đây coi! Hình như có ai đang gọi anh bên kia cổng...","Hey, little cousin, come here! Someone's calling me from the other side of the gate..."]},
    {art:17,cousin:true,speaker:["Pikachu · Em họ","Pikachu · Cousin"],text:["Anh Pippi! Em mắc kẹt bên kia cổng từ bữa lạc nhau đó! Còn hai quả Oran anh nợ em nữa, nhớ hông?","Pippi! I've been stuck beyond this gate since we got separated! Remember the two Oran Berries you owe me?"]},
-   {art:17,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Ủa?! Em nhớ cả hai quả Oran? Vậy mà anh đi tìm em bấy lâu... Khoan, còn Pikachu đi với tui là... Mèn ơi, chắc tui nhận lộn người rồi!","Huh?! You even remember the two Oran Berries! I've been looking for you all this time... Wait, then the Pikachu traveling with me is... Oh my stars, I mistook you for my cousin!"]},
-   {art:17,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, em họ! Anh tìm em muốn xỉu. Hên là anh có người bạn đi cùng tới đây.","Oh my stars, cousin! I've been looking everywhere. I'm glad I had a friend with me on the way."]},
-   {art:17,pikachuOnly:true,speaker:["Tôi","Me"],text:["Mình cũng chưa biết mình là ai. Pippi đã tìm được em họ thật rồi... vậy hai đứa mình phải chia tay sao?","I still don't know who I am. You've found your real cousin... does that mean we have to say goodbye?"]},
-   {art:17,pippi:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Ủa, ai nói? Hồi đầu tui đi theo vì tưởng ní là em họ. Còn bây giờ... tui đi theo vì ní là ní. Từ nay ní là bạn tui, nghen!","Who said that? At first I followed because I thought you were my cousin. Now I stay because you're you. You're my friend, okay?"]},
-   {art:17,pippi:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Tìm được em họ rồi, nhưng tui còn cả chuyến phiêu lưu với ní. Đâu có chuyện gặp lại gia đình là bỏ bạn bè!","I found my cousin, but I still have an adventure with you. Finding family doesn't mean leaving friends behind!"]},
+   {art:17,pippi:true,speaker:["Pippi","Pippi"],text:["Ủa?! Em nhớ cả hai quả Oran? Vậy mà anh đi tìm em bấy lâu... Khoan, còn Pikachu đi với tui là... Mèn ơi, chắc tui nhận lộn người rồi!","Huh?! You even remember the two Oran Berries! I've been looking for you all this time... Wait, then the Pikachu traveling with me is... Oh my stars, I mistook you for my cousin!"]},
+   {art:17,speaker:["Tôi","Me"],text:["Mình cũng chưa biết mình là ai. Pippi đã tìm được em họ thật rồi... vậy hai đứa mình phải chia tay sao?","I still don't know who I am. You've found your real cousin... does that mean we have to say goodbye?"]},
+   {art:17,pippi:true,speaker:["Pippi","Pippi"],text:["Ủa, ai nói? Hồi đầu tui đi theo vì tưởng ní là em họ. Còn bây giờ... tui đi theo vì ní là ní. Từ nay ní là bạn tui, nghen!","Who said that? At first I followed because I thought you were my cousin. Now I stay because you're you. You're my friend, okay?"]},
    {art:17,cousin:true,speaker:["Pikachu · Em họ","Pikachu · Cousin"],text:["Anh cứ đi cùng bạn đi. Khi cần cứu nguy thì gọi em! Em sẽ giáng sét giúp hai người rồi về.","Keep traveling with your friend. Call me if you're in trouble! I'll strike with lightning and then head home."]},
    {art:17,pippi:true,speaker:["Pippi","Pippi"],text:["Nghe chưa ní? Về góc Bạn đồng hành học Gọi Em Họ khi Thân thiết đạt 4. Tui phải luyện cách gọi nó cho đàng hoàng!","Hear that? At Bond 4, train Call Cousin in the Companion corner. I have to learn the proper call!"]},
    {art:17,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sống Sót, Sống Còn và Tranh Trứng là những thử thách khác nhau. Ngươi có thể hợp sức hoặc tranh tài cùng bạn bè.','Survival, Survival Royale and Egg Rush are different trials. You can team up with friends or compete against them.']},
@@ -143,17 +140,15 @@ G.PKMSVVStory=(()=>{
    {art:4,speaker:['Arceus','Arceus'],text:["Ta là Arceus, giọng nói đã dẫn ngươi qua cánh cổng. Khi cuộc đời cũ của ngươi kết thúc, ta đã cho linh hồn ngươi cơ hội sống thêm một lần trong hình hài Pokémon.","I am Arceus, the voice that led you through the gate. When your old life ended, I gave your soul a chance to live again as a Pokémon."]},
    {art:4,speaker:['Arceus','Arceus'],text:["Khi ngươi chuyển sinh, ký ức cũ bị cuốn vào dòng chảy hỗn loạn. Nay chúng đã trở về. Ngươi không cần chứng minh mình xứng đáng tồn tại ở đây; từ nay, con đường ấy thuộc về ngươi.","When you were reborn, your old memories were swept into the disturbed currents. They have returned now. You do not need to prove that you belong here; the path is yours."]},
    {art:5,speaker:['Tôi','Me'],text:["Mình nhớ rồi... từng có một cuộc đời khác, từng có những người rất quan trọng. Mình sẽ không quên họ. Nhưng ở đây mình cũng có những người muốn bảo vệ. Mình muốn sống tiếp, ở thế giới này.","I remember... I had another life, and people who mattered to me. I won't forget them. But here, too, there are people I want to protect. I want to keep living in this world."]},
-   {art:5,pippiFinal:true,pikachuOnly:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, giờ tui mới hiểu vì sao hồi đó ní hổng nhớ chuyện của em họ tui. Hóa ra ní có cả một cuộc đời khác! Còn với tui, ní là bạn thân của tui từ lâu rồi.","Now I understand why you couldn't remember my cousin's past. You had a whole other life! To me, you've been my best friend for a long time."]},
-   {art:5,pippiFinal:true,legacyOnly:true,speaker:["Pippi","Pippi"],text:["Vậy là ní nhớ lại cuộc đời trước rồi ha. Còn tui nhớ hết chuyến đi của hai đứa mình. Có bạn như ní, tui lời dữ thần!","You've remembered your old life. I remember every step of our journey. Having you as a friend was a wonderful gift."]},
+   {art:5,pippiFinal:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, giờ tui mới hiểu vì sao hồi đó ní hổng nhớ chuyện của em họ tui. Hóa ra ní có cả một cuộc đời khác! Còn với tui, ní là bạn thân của tui từ lâu rồi.","Now I understand why you couldn't remember my cousin's past. You had a whole other life! To me, you've been my best friend for a long time."]},
    {art:5,pippiFinal:true,speaker:['Pippi','Pippi'],text:["Từ nay đi chơi vì mình thích nghen! Ní muốn thách đấu Pokémon Huyền Thoại hay săn Shiny thì cứ thử sức. Còn vô Khám phá, tui vẫn đi theo ní như bữa đầu!","Now we can travel because we want to! Challenge Legendary Pokémon or hunt Shiny friends if you like. And in Explore, I'll still follow you like on our first day!"]},
    {art:4,speaker:['Tôi','Me'],text:['Cuộc chuyển sinh của mình đã có câu trả lời. Cảm ơn vì đã đồng hành. HẾT — Chương 10.','My rebirth has found its answer. Thank you for sharing this journey. THE END — Chapter 10.']}
   ],
   reveal:[
    {art:5,speaker:['Tôi','Me'],text:['Mình... đã biến thành một Pokémon?!','I... turned into a Pokémon?!']},
-   {art:5,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['Mèn đét ơi! Pikachu! Em họ cưng của anh, đi đâu mà anh kiếm nãy giờ vậy?','Oh my stars! Pikachu! My little cousin! Where have you been? I’ve been looking everywhere!']},
-   {art:5,pikachuOnly:true,speaker:['Tôi','Me'],text:['Em... họ? Khoan đã, mình không nhớ gì hết. Đây là đâu vậy?','Your... cousin? Wait, I can’t remember anything. Where are we?']},
-   {art:5,pippi:true,pikachuOnly:true,speaker:['Pippi','Pippi'],text:['U là trời, chắc té đập đầu rồi! Anh là Pippi nè. Thôi, đi sát anh nghen, chừng nào nhớ lại thì tính.','Oh dear, you must have bumped your head! It’s me, Pippi. Stay close, okay? We’ll figure it out when your memory comes back.']},
-   {art:5,pippi:true,legacyOnly:true,speaker:['Pippi','Pippi'],text:['Ủa, ní cũng lạc tới đây hả? Tui là Pippi. Nhìn ní làm tui nhớ tới một người quen quá. Đi chung cho đỡ lạc nha!','Lost here too? I’m Pippi. Something about you reminds me of someone I know. Let’s stick together!']},
+   {art:5,pippi:true,speaker:['Pippi','Pippi'],text:['Mèn đét ơi! Pikachu! Em họ cưng của anh, đi đâu mà anh kiếm nãy giờ vậy?','Oh my stars! Pikachu! My little cousin! Where have you been? I’ve been looking everywhere!']},
+   {art:5,speaker:['Tôi','Me'],text:['Em... họ? Khoan đã, mình không nhớ gì hết. Đây là đâu vậy?','Your... cousin? Wait, I can’t remember anything. Where are we?']},
+   {art:5,pippi:true,speaker:['Pippi','Pippi'],text:['U là trời, chắc té đập đầu rồi! Anh là Pippi nè. Thôi, đi sát anh nghen, chừng nào nhớ lại thì tính.','Oh dear, you must have bumped your head! It’s me, Pippi. Stay close, okay? We’ll figure it out when your memory comes back.']},
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Sức mạnh của ngươi vẫn đang ngủ yên. Ban đầu chỉ có 3 ô kỹ năng.','Your power still sleeps. At first, only 3 skill slots are open.']},
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hạ tổng cộng 50, 100 và 200 quái để mở thêm ba ô.','Defeat a total of 50, 100 and 200 enemies to unlock three more slots.']},
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đạt tổng 10 và 20 cấp nâng cấp để mở hai ô cuối. Nâng riêng hay nâng toàn đội đều được tính.','Reach 10 and 20 total upgrade ranks for the last two slots. Individual and team upgrades both count.']},
@@ -161,7 +156,10 @@ G.PKMSVVStory=(()=>{
    {art:5,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy sống sót... và tìm lại câu trả lời mà ngươi đã đánh mất.','Survive... and reclaim the answers you have lost.']}
   ]
  };
- let lines=[],idx=0,full='',visible=0,timer=null,next=null,mode='',replaying=false,chosenDex=0;
+ // Story identity is not the native gameplay starter or equipped partner.
+ // Older profiles keep every original Pokemon and every progression flag.
+ const chosenDex=25;
+ let lines=[],idx=0,full='',visible=0,timer=null,next=null,mode='',replaying=false;
  let nameFormOpen=false,nameChecking=false,nameSubmitting=false;
  const validNick=s=>/^[A-Za-z0-9_ñÑáéíóúÁÉÍÓÚ]{3,16}$/.test(s);
  const displayName=()=>String((G.Social&&G.Social.me&&G.Social.me.name)||
@@ -353,13 +351,11 @@ G.PKMSVVStory=(()=>{
   if(lines[idx]&&lines[idx].askName){askName();return;}
   idx++;draw();
  }
- function play(type,done,replay=false,dex=0){
+ function play(type,done,replay=false){
   if(!chapters[type])return;
-  stop();hideNameForm();mode=type;idx=0;next=done;replaying=replay;chosenDex=dex;
-  const starter=Number(dex||G.DB?.save?.starter||G.DB?.save?.partner)||25;
-  chosenDex=starter;
+  stop();hideNameForm();mode=type;idx=0;next=done;replaying=replay;
   const script=type==='prologue'&&replay?[...chapters.prologue,...chapters.reveal]:chapters[type];
-  lines=script.filter(item=>!((item.pikachuOnly&&starter!==25)||(item.legacyOnly&&starter===25)));
+  lines=script.slice();
   // All story strings are explicit bilingual authored pairs. Prevent the
   // global fragment translator from rewriting mode names during typing.
   const scene=$('scr-pkmsvv-story');scene.setAttribute('translate','no');
@@ -371,7 +367,8 @@ G.PKMSVVStory=(()=>{
   if(G.Pad&&G.Pad.focusFirst)G.Pad.focusFirst();
  }
  function prologue(done){play('prologue',done);}
- function reveal(dex,done){play('reveal',()=>{syncChapterPurpleRewards();if(done)done();},false,dex);}
+ // Keep the legacy public signature for the native onboarding/guide hook.
+ function reveal(_dex,done){play('reveal',()=>{syncChapterPurpleRewards();if(done)done();});}
  function chapter3Pending(){return !!(G.DB.save&&G.DB.save.pkmsvvChapter3Pending&&!G.DB.save.pkmsvvChapter3Seen);}
  function markChapter3(){
   const s=G.DB.save;

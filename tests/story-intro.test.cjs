@@ -70,11 +70,15 @@ test('Chapter 0 offers a story nickname without changing established social nick
 test('story skip and resume use the fixed grant path, without replacing an existing starter',()=>{
  const p=read('scripts/patch-story.cjs'),s=read('src/pkmsvv-story.js');
  assert.match(p,/function startFixed\(\)/);
- assert.match(p,/const dex=Number\(s.starter\)\|\|25/);
+ assert.match(p,/const dex=25;/);
+ assert.match(p,/previous&&G\.DB\.owns\(previous\)/);
+ assert.match(p,/dex=25;result=null;scores=/);
  assert.match(p,/if\(s.partner\)/);
  assert.match(p,/choose\(dex\)/);
  assert.match(p,/return startFixed\(\)/);
- assert.match(s,/pikachuOnly:true/);
+ assert.match(s,/const chosenDex=25;/);
+ assert.match(s,/lines=script\.slice\(\)/);
+ assert.doesNotMatch(s,/pikachuOnly|legacyOnly|chosenDex\s*=\s*(?:dex|starter)/);
  const ch5=s.slice(s.indexOf('  chapter5:['),s.indexOf('  // Chapter 6:'));
  assert.match(ch5,/chắc tui nhận lộn người rồi/i);
  assert.match(ch5,/Từ nay ní là bạn tui/);

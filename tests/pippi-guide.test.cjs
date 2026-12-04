@@ -240,3 +240,11 @@ test('Mega Stone machine teaches rates and cost before any spin',()=>{
  while(f.guide.isOpen)f.guide.next();
  assert.equal(f.guide.openFeature('mega_spin'),false);
 });
+
+test('legacy Psyduck save hears the canonical cousin guide until Chapter 5, never rewrites starter',()=>{
+ const f=fixture();f.save.starter=54;f.save.partner=150;
+ assert.equal(f.guide.open('starter'),true);assert.match(f.elements.line.textContent,/Em họ/);
+ while(f.guide.isOpen)f.guide.next();f.save.pkmsvvChapter5Seen=true;
+ assert.equal(f.guide.open('starter',{replay:true}),true);assert.doesNotMatch(f.elements.line.textContent,/Em họ/);
+ assert.equal(f.save.starter,54);assert.equal(f.save.partner,150);
+});
