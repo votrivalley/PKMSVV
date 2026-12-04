@@ -44,11 +44,18 @@ all native test steps from the integrated Web QA job, adding the new checks.
 No publish or package jobs. CI must be read before claiming the source build
 passes; failures must be investigated, not skipped.
 
-Broad unit audit before the final added merge regression: base 1611 tests,
-1456 passed / 135 failed / 20 skipped; candidate 1615 tests, 1460 passed /
+Broad final unit audit: base 1611 tests,
+1456 passed / 135 failed / 20 skipped; candidate 1617 tests, 1462 passed /
 same 135 failed / 20 skipped, no newly failing test names. Some require
 prepared bundles/platform artifacts or assert old source structure. This
 does not mean the whole game passed. Final scoped tests are separately green.
+
+Additional scoped regression: 38 tests passed for regional actors, ownership,
+selection, natural encounters, evolution, Rank, Raid party and skill controller
+rules. The real browser gate also catches the legacy reverse-Tab conflict;
+the shared modal navigation now owns both forward and reverse traversal.
+Selected AI sprite verification no longer lets a stale request clear a newer
+selection's readiness. Changing one selector retains its own keyboard focus.
 
 ## Remaining scope / audit findings
 

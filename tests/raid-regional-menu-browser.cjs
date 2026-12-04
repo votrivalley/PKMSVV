@@ -11,6 +11,10 @@ try{
  const p=await page();console.log('QA_BOOT_READY');
  await p.evaluate(()=>window.PKMSVVCoop.open('raid'));await p.locator('[data-role="ai"]').click();await p.locator('[data-raid-ai-pick="0"]').waitFor({timeout:90000});
  assert.equal(await p.evaluate(()=>G.Game.state),'ui');assert.equal(await p.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.active),false);
+ await p.waitForFunction(()=>document.querySelector('[data-raid-ai-start]')?.disabled===false);
+ await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.dataset.raidAiRemove),'0');
+ await p.keyboard.press('Shift+Tab');console.log('SHIFT_TAB_FOCUS '+await p.evaluate(()=>document.activeElement?.outerHTML.slice(0,250)));assert.equal(await p.evaluate(()=>document.activeElement?.dataset.raidAiPick),'0');
+ await p.keyboard.press('ArrowDown');assert.equal(await p.evaluate(()=>document.activeElement?.dataset.raidAiPick),'0');
  await p.locator('[data-raid-ai-pick="0"]').selectOption('25');await p.locator('[data-raid-ai-pick="1"]').selectOption('133');await p.locator('[data-raid-ai-remove="2"]').click();
  const expected=await p.evaluate(()=>G.PKMSVVRaidPartyQA.roster().map(x=>x.dex));assert.deepEqual(expected,[25,133]);await p.screenshot({path:path.join(out,'raid-ai-lobby.png')});
  await p.locator('[data-raid-ai-start]').click();await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.active,null,{timeout:90000});

@@ -73,11 +73,12 @@ function readRaidUpgradeRanks(raw){
       await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Missing ally sprite');
      }));
     }));
-    ready=configured===expected;
-   }catch(_){ready=false;}
-   return ready;
+    if(configured===expected)ready=true;
+   }catch(_){if(configured===expected)ready=false;}
+   return configured===expected&&ready;
   })();
-  try{return await checking;}finally{checking=null;}
+  const task=checking;
+  try{return await task;}finally{if(checking===task)checking=null;}
  }
  function actors(){return entries.map(e=>e.player);}
  function stop(){

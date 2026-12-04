@@ -325,8 +325,8 @@
    const row=document.createElement('div');row.className='pkmsvv-raid-ai-row';
    const label=document.createElement('label');label.textContent='AI '+(i+1)+' ';
    const select=document.createElement('select');select.dataset.raidAiPick=String(i);select.setAttribute('aria-label','Pokémon AI '+(i+1));
-   for(const mon of options){const name=Array.isArray(mon.name)?mon.name[0]:mon.name;select.add(new Option('#'+mon.dex+' '+name,String(mon.dex)));}
-   select.value=String(member.dex);select.onchange=()=>change(roster.map((m,j)=>j===i?Number(select.value):m.dex));
+   for(const mon of options){const name=Array.isArray(mon.name)?mon.name[0]:mon.name;const option=new Option('#'+mon.dex+' '+name,String(mon.dex));option.disabled=roster.some((r,j)=>j!==i&&r.dex===mon.dex);select.add(option);}
+   select.value=String(member.dex);select.onchange=()=>{change(roster.map((m,j)=>j===i?Number(select.value):m.dex));root?.querySelector('[data-raid-ai-pick="'+i+'"]')?.focus({preventScroll:true});};
    const remove=button(tr('Bỏ AI','Remove AI'),()=>change(roster.filter((_,j)=>j!==i).map(x=>x.dex)));remove.dataset.raidAiRemove=String(i);remove.disabled=roster.length<=1;
    label.append(select);row.append(label,remove);panel.append(row);
   }

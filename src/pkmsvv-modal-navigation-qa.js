@@ -306,7 +306,7 @@
   // Live evolution: arrows/D-pad select; WASD/left stick still move the fighter.
   if(root.classList?.contains('pkmsvv-evo-live')&&
     ['w','a','s','d'].includes(key))return;
-  const critical=key==='escape'||key==='backspace'||key==='1'||key==='2'||
+  const critical=key==='escape'||key==='backspace'||key==='tab'||key==='1'||key==='2'||
     (root.id==='scr-levelup'&&key==='tab')||
     (root.classList?.contains('pkmsvv-evo')&&(key==='enter'||key===' '));
   if(e.defaultPrevented&&!critical)return;
@@ -336,9 +336,11 @@
   if(key==='tab'){
    const opts=controls(root);if(!opts.length)return;
    const at=opts.indexOf(document.activeElement);
-   if(at<0){first(root);e.preventDefault();return;}
-   if(e.shiftKey&&at===0){setFocus(opts[opts.length-1],true);e.preventDefault();return;}
-   if(!e.shiftKey&&at===opts.length-1){setFocus(opts[0],true);e.preventDefault();return;}
+   // Own the whole traversal. The legacy PadDialogs Tab listener otherwise
+   // competes with browser defaults and can swallow reverse traversal.
+   if(at<0)first(root);
+   else setFocus(opts[(at+(e.shiftKey?-1:1)+opts.length)%opts.length],true);
+   e.preventDefault();e.stopImmediatePropagation?.();
    return;
   }
   const editing=root.contains(document.activeElement)&&isEditable(document.activeElement);

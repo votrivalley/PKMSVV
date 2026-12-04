@@ -1,4 +1,14 @@
-## Latest work v1.5.37 — Dead Royale spectators and monetary reward audit
+## Raid AI and independent regional species — 2026-12-04
+
+Current fix branch: `fix/raid-ai-lobby-20261204`, based on Web commit
+`9a9b6d7ee9bb566ce2720026265baf744c005e05`. Read
+[RAID_REGIONAL_HANDOFF_20261204.md](RAID_REGIONAL_HANDOFF_20261204.md).
+Custom PKMSVV species numbers 1026–1082 do not change saved virtual form IDs.
+Verify actual push/CI status before assuming this source is live. No public
+deployment, main merge or PC/APK release was performed in this checkpoint.
+Native 3DS Alpha09.9 is on a separate branch, not this Web build.
+
+## Historical work v1.5.37 — Dead Royale spectators and monetary reward audit
 
 The user reports a **dead Royale player remains trapped under the skill-card
 panel**. The new fix cancels the dead player's open skill, item and bond
