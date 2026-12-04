@@ -3,7 +3,9 @@
  * auto-transliterated or passed through another translation service.
  * Pokémon, species names, save keys, move IDs and user nicknames remain intact.
  */
-G.I18n.add({
+// The native engine also uses English as fallback for other locales. Registering
+// Vietnamese source keys there during VI boot would translate VI labels to EN.
+if(G.I18n.lang!=='vi')G.I18n.add({
  'Quên Kỹ Năng':'Forget a Move',
  'Chỉ xuất hiện 1 lần khi đủ 8 kỹ năng: chọn 1 trong 8 kỹ năng để quên':'Once per run after learning 8 moves: choose one move to forget',
  '1 LẦN KHI ĐỦ 8 SKILL':'ONCE AT 8 MOVES',

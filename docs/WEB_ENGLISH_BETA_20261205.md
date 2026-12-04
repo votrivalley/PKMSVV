@@ -18,6 +18,10 @@ No main merge, production-domain promotion, Android signing or PC packaging.
 - Forget-a-Move upgrade, card, picker, controller instructions and resulting
   toast choose their language at render time. Added missing English dictionary
   entries without registering English as Vietnamese fallback.
+- Fixed the actual reverse-language leak: the native engine uses English as a
+  fallback even during Vietnamese boot. The extra VI→EN dictionary must not be
+  registered in that boot; otherwise a VI upgrade label becomes "Forget a Move".
+  Both the VM regression and actual reverse-switch UI assertion cover this case.
 - New English offline profiles default to Player. Restored accounts, chosen
   names, save IDs, normal/Shiny ownership, Rank ledgers and currency are retained.
 

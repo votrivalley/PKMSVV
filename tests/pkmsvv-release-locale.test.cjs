@@ -51,10 +51,13 @@ test('Every player-visible release note is a pair with correctly separated VI an
 test('Extra translations register in English ONLY; never overwrite Vietnamese strings',()=>{
  const calls=[];
  vm.runInNewContext(read('src/pkmsvv-ui-en-coverage.js'),{
-  G:{I18n:{add:(dict,lang)=>calls.push({dict,lang})}}
+  G:{I18n:{lang:'en',add:(dict,lang)=>calls.push({dict,lang})}}
  });
  assert.equal(calls.length,1);
  assert.equal(calls[0].lang,'en');
+ const viCalls=[];
+ vm.runInNewContext(read('src/pkmsvv-ui-en-coverage.js'),{G:{I18n:{lang:'vi',add:(dict,lang)=>viCalls.push({dict,lang})}}});
+ assert.deepEqual(viCalls,[],'English fallback must never receive VI keys during Vietnamese boot');
  const d=calls[0].dict;
  assert.ok(Object.keys(d).length>=135);
  assert.equal(d['Giải Cứu Berry'],'Berry Rescue');

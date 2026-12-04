@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const profile=p.locator('[data-regional-profile="500037"]');
     if(lang==='en'){assert.match(await profile.innerText(),/Alolan Vulpix/);assert.match(await profile.innerText(),/Rank branch: Offense/);assert.doesNotMatch(await profile.innerText(),/Rank are not supported/);}
     else {assert.match(await profile.innerText(),/Vulpix Alola/);assert.match(await profile.innerText(),/Hướng Rank: Tấn công/);}
-    await p.locator('[data-regional-upgrades] summary').click();await inspect('regional-rank-upgrades-moves-abilities',lang);await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-regional.png')});
+    await p.locator('[data-regional-upgrades] summary').click();assert.match(await p.locator('[data-regional-upgrade="forget"]').locator('..').innerText(),lang==='en'?/Forget a Move/:/Quên Kỹ Năng/);await inspect('regional-rank-upgrades-moves-abilities',lang);await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-regional.png')});
     await close();assert.equal(await p.evaluate(()=>{const actor=new G.Player(G.DEX_BY[133],G.Upgrades.perks({}),false);actor.level=100;G.PKMSVVEvo.reset(actor);actor.pkmEvoShards=1;return G.PKMSVVEvo.tryOpen(actor,30,()=>{});}),true);
     await inspect('actual-evolution-picker',lang);await p.locator('.pkmsvv-evo-skip').click();
     await close();await p.evaluate(()=>{G.DB.save.pupg[25]={...G.DB.save.pupg[25],forget:1};window.__localeBerry=setInterval(()=>{[...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(b=>/Không dùng Berry|No Berry/.test(b.textContent))?.click();},100);if(!G.PKMSVVQuickRegion.choose(0))throw Error('Could not start locale battle');});
