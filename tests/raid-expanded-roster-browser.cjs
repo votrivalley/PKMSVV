@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{
    const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;
    Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
-   s.owned={...s.owned,25:{at:1}};s.shiny={...s.shiny};delete s[R.KEY];for(const d of R.DEXES){delete s.owned[d];delete s.shiny[d];}
+   s.owned={...s.owned,25:{at:1}};s.shiny={...s.shiny};delete s[R.KEY];delete s[R.EXPANSION_KEY];for(const d of R.DEXES){delete s.owned[d];delete s.shiny[d];}
    G.DB.commit(true);G.Flow.goMenu();
   });
   await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);
@@ -58,8 +58,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await page.locator('#pkmsvv-coop-close').click();
    }
   }
-  const ledger=await page.evaluate(()=>{const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;return {keys:Object.keys(R.validateProfile(s)).map(Number),won:R.DEXES.filter(d=>s.shiny[d])};});
-  assert.equal(ledger.keys.length,10);assert.equal(ledger.won.length,10);assert.equal(rows.length,20);assert.deepEqual(errors,[]);
+  const ledger=await page.evaluate(()=>{const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;return {keys:Object.keys(R.validateProfile(s)).map(Number),legacy:Object.keys(s[R.KEY]||{}),expanded:Object.keys(s[R.EXPANSION_KEY]||{}),won:R.DEXES.filter(d=>s.shiny[d])};});
+  assert.equal(ledger.keys.length,10);assert.equal(ledger.legacy.length,0);assert.equal(ledger.expanded.length,10);assert.equal(ledger.won.length,10);assert.equal(rows.length,20);assert.deepEqual(errors,[]);
   console.log('EXPANDED_RAID_ROSTER_NATIVE_PASS='+JSON.stringify({rows,ledger}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

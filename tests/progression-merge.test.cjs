@@ -114,3 +114,15 @@ test('Raid receipts merge only compatible complete profiles; no additive pity or
  const orphan=structuredClone(advanced);orphan.pkmsvvLegendaryRaidV1[150].hunts[0].won=true;
  assert.throws(()=>apply({},orphan,base),/PROGRESSION_CONFLICT/);
 });
+
+test('expanded Raid history is an independent protected prefix, not a migration of the legacy key',()=>{
+ const R=require('../src/pkmsvv-legendary-raid-rewards-qa.js');
+ const a={pkmsvvChapter10Done:true,owned:{150:{at:1},144:{at:1}},shiny:{}};
+ a[R.KEY]={150:{normal:'a'.repeat(32),hunts:[]}};a[R.EXPANSION_KEY]={144:{normal:'b'.repeat(32),hunts:[]}};
+ const b=structuredClone(a);b[R.EXPANSION_KEY][144].hunts.push({id:'c'.repeat(32),won:false});
+ const merged=apply({},b,a);assert.deepEqual(merged[R.KEY],a[R.KEY]);assert.deepEqual(merged[R.EXPANSION_KEY],b[R.EXPANSION_KEY]);
+ assert.throws(()=>apply({},a,b),/PROGRESSION_CONFLICT/);
+ const lost=structuredClone(b);delete lost[R.EXPANSION_KEY];assert.throws(()=>apply({},lost,b),/PROGRESSION_CONFLICT/);
+ const reused=structuredClone(b);reused[R.EXPANSION_KEY][144].hunts[0].id='a'.repeat(32);assert.throws(()=>apply({},reused,a),/PROGRESSION_CONFLICT/);
+ const misplaced=structuredClone(b);misplaced[R.KEY][144]=misplaced[R.EXPANSION_KEY][144];delete misplaced[R.EXPANSION_KEY][144];assert.throws(()=>apply({},misplaced,a),/PROGRESSION_CONFLICT/);
+});

@@ -4,13 +4,15 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 (async()=>{
- const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});let browser;
+ const remote=process.env.PKMSVV_REGIONAL_REMOTE_URL||'';
+ if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev')throw Error('Unexpected regional test origin');
+ const server=remote?null:await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{localStorage.setItem('ps.lang','vi');window.__pkmsvvPippiGuideQABypass=true;});
-  await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
+  await page.goto((remote||'http://127.0.0.1:'+server.port)+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBoxHubUI&&!!G.PKMSVVRegionalSelectionQA&&!!G.PKMSVVMenuCleanQA,null,{timeout:45000});
   const forms=await page.evaluate(()=>{
    const s=G.DB.save;
@@ -102,5 +104,5 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const report={forms,teamSlots:6,regionalSlots:3,arenaNationalOnly:true,reload:true,actual};
   fs.mkdirSync('dist/release-30-qa',{recursive:true});fs.writeFileSync('dist/release-30-qa/regional-existing-save.json',JSON.stringify(report,null,2));
   console.log('REGIONAL_EXISTING_SAVE_PASS='+JSON.stringify(report));
- }finally{await browser?.close();await server.close();}
+ }finally{await browser?.close();await server?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

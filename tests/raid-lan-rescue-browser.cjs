@@ -119,8 +119,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(await guest.evaluate(()=>G.DB.save.pkmsvvLegendaryRaidV1[150].hunts.length),0,'failed write rolls back Shiny progress');
   await guest.evaluate(()=>{G.DB.commit=window.__raidCommit;});
   assert.equal(await guest.evaluate(()=>G.PKMSVVRaidLanQA.sync()),true);
-  await guest.locator('[data-raid-retry]').focus();await guest.keyboard.press('Enter');
-  await guest.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.clears===1);
+  const retry=guest.locator('[data-raid-retry]');
+  assert.equal(await retry.isEnabled(),true,'pending reward is independent of asset decoding');
+  await retry.focus();assert.equal(await retry.evaluate(b=>document.activeElement===b),true);
+  await guest.keyboard.press('Enter');
+  try{await guest.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.clears===1);}
+  catch(e){console.error('RAID_RETRY_DIAGNOSTIC='+JSON.stringify(await guest.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),state:G.Game.state,focused:document.activeElement?.outerHTML?.slice(0,300),verifying:document.querySelector('#pkmsvv-legendary-raid-hub')?.dataset.raidVerifying,clears:G.DB.save.pkmsvvLegendaryRaidV1?.[150]?.hunts.length}))));throw e;}
   assert.equal(await guest.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.retryAward()),false);
   assert.equal(await guest.evaluate(()=>G.PKMSVVRaidLanQA.sync()),true);
   const awards=await Promise.all(pages.map(p=>p.evaluate(()=>{

@@ -4,7 +4,8 @@
  * No repeat normal/Shiny awards, no arbitrary unbounded run log. */
 (function(){
  'use strict';
- const DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1';
+ const DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1',EXPANSION_KEY='pkmsvvLegendaryRaidExpansionV1';
+ const LEGACY_DEXES=Object.freeze([150,384]);
  const object=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
  const copy=o=>JSON.parse(JSON.stringify(o));
@@ -31,13 +32,27 @@
   return raw;
  }
  function validateProfile(save){
-  const log=validate(save?.[KEY]);
+  const legacy=validate(save?.[KEY]),expanded=validate(save?.[EXPANSION_KEY]);
+  if(Object.keys(legacy).some(d=>!LEGACY_DEXES.includes(Number(d)))||
+     Object.keys(expanded).some(d=>LEGACY_DEXES.includes(Number(d))))bad();
+  // A combined validation also rejects reused receipt IDs across fields.
+  const log=validate({...legacy,...expanded});
   if(Object.keys(log).length&&save?.pkmsvvChapter10Done!==true)bad();
   for(const [d,row] of Object.entries(log)){
    if((row.normal||row.hunts.length)&&!save?.owned?.[d])bad();
    if(row.hunts.some(h=>h.won)&&!save?.shiny?.[d])bad();
   }
   return log;
+ }
+ // Keep the exact two-species legacy wire format. Rollback builds can
+ // still read and write that field; expanded receipts remain separate.
+ function writeLedger(save,log){
+  validate(log);
+  const legacy={},expanded={};
+  for(const [d,row] of Object.entries(log))(LEGACY_DEXES.includes(Number(d))?legacy:expanded)[d]=row;
+  if(Object.keys(legacy).length||own(save,KEY))save[KEY]=copy(legacy);
+  if(Object.keys(expanded).length||own(save,EXPANSION_KEY))save[EXPANSION_KEY]=copy(expanded);
+  return validateProfile(save);
  }
  function history(save,dex){
   const row=validateProfile(save)[dex];
@@ -120,7 +135,7 @@
      else{if(draft.owned?.[dex])return null;db.grant(dex,from);}
      if(!draft.owned?.[dex]||(shiny&&!draft.shiny?.[dex]))return null;
     }
-    draft[KEY]=current.ledger;validateProfile(draft);
+    writeLedger(draft,current.ledger);
     return {ok:true,award:current.grant,clears:current.clears,guaranteed:current.guaranteed,unchanged:false};
    },save);
   }catch(_){return null;}
@@ -129,7 +144,7 @@
   validateProfile(save);
   return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed).sort((a,b)=>a-b);
  }
- const api=Object.freeze({DEXES,RATE,GUARANTEE,KEY,validate,validateProfile,progress,pityDexes,planClear,retains,settle});
+ const api=Object.freeze({DEXES,LEGACY_DEXES,RATE,GUARANTEE,KEY,EXPANSION_KEY,validate,validateProfile,writeLedger,progress,pityDexes,planClear,retains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined')G.PKMSVVLegendaryRaidRewardsQA=api;
 })();

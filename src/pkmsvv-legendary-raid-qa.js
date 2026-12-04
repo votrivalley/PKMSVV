@@ -168,7 +168,7 @@
   if(!menu()||!unlocked()){close();return;}
   const choices=catalog(),chosen=choices.find(c=>c.dex===selected)||choices[0];
   if(chosen){selected=chosen.dex;if(!chosen.hunt)variant='normal';}
-  const focus=document.activeElement?.dataset.raidLobbyControl;
+  const focus=document.activeElement?.dataset.raidLobbyControl,focusedRetry=document.activeElement?.hasAttribute('data-raid-retry');
   if(focus)lobbyFocus=focus;
   root.dataset.raidVerifying=loading?'1':'0';
   root.replaceChildren();
@@ -278,9 +278,9 @@
   // Opening decodes sprite sheets asynchronously. Do not allow a touch or
   // key activation on a node that will be replaced when decoding finishes.
   // The close button remains usable; no change to an already-open lobby.
-  if(loading)for(const b of panel.querySelectorAll('button'))if(b!==back)b.disabled=true;
+  if(loading)for(const b of panel.querySelectorAll('button'))if(b!==back&&!b.hasAttribute('data-raid-retry'))b.disabled=true;
   G.PKMSVVModalNavQA?.invalidate?.();
-  (panel.querySelector('[data-raid-dex][aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});
+  (panel.querySelector('[data-raid-retry]:not([disabled])')||(focusedRetry&&panel.querySelector('[data-back]:not([disabled])'))||panel.querySelector('[data-raid-dex][aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});
  }
  async function open(kind='qa',role='join'){
   if(!menu()||!unlocked())return false;
@@ -288,8 +288,11 @@
   viewKind=kind;lobbyView=kind==='lobby';lobbyRole=role;
   root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('translate','no');document.body.append(root);
   const last=G.PKMSVVLegendaryRaidCombatQA?.result?.();
-  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;verifying=kind!=='result';render();
-  if(kind==='result')return true;
+  selected=PILOT.includes(last?.dex)?last.dex:150;variant='normal';party=last?.party===true;const turn=++serial;
+  // Result/receipt settlement has no dependency on sprite decoding. Never
+  // redraw the Retry button from a delayed asset-verification completion.
+  verifying=kind!=='result'&&!last?.awaitingAward&&!last?.rewardPending;render();
+  if(!verifying)return true;
   try{await Promise.all([...PILOT.map(verify),G.PKMSVVRaidPartyQA?.verify()]);}
   finally{if(root&&turn===serial){verifying=false;render();}}
   return !!root&&turn===serial;

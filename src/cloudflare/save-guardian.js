@@ -172,13 +172,17 @@
   return {invalid:false,loss:lost.length>0,before:keys(old).length,after:keys(next).length,lost,gained};
  }
  function raidLedger(s){
-  const raw=s?.pkmsvvLegendaryRaidV1;
-  if(raw===undefined)return {};
-  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+  const legacy=s?.pkmsvvLegendaryRaidV1===undefined?{}:s.pkmsvvLegendaryRaidV1;
+  const expansion=s?.pkmsvvLegendaryRaidExpansionV1===undefined?{}:s.pkmsvvLegendaryRaidExpansionV1;
+  const validObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(!validObject(legacy)||!validObject(expansion))return null;
+  if(Object.keys(legacy).some(d=>!['150','384'].includes(d))||
+     Object.keys(expansion).some(d=>!['144','145','146','249','250','382','383','483','484','487'].includes(d)))return null;
+  const raw={...legacy,...expansion};
   if(Object.keys(raw).length&&s.pkmsvvChapter10Done!==true)return null;
   const ids=new Set(),valid=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
   for(const [d,row] of Object.entries(raw)){
-   if(!['150','384'].includes(d)||!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==2||
+   if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==2||
       !(row.normal===null||valid(row.normal))||!Array.isArray(row.hunts)||row.hunts.length>15||
       (row.normal&&ids.has(row.normal))||((row.normal||row.hunts.length)&&!s.owned?.[d]))return null;
    if(row.normal)ids.add(row.normal);

@@ -167,3 +167,18 @@ test('Guardian detects missing Raid receipt and Shiny pity history without treat
  const c=structuredClone(b);c.pkmsvvLegendaryRaidV1[150].hunts[0].won=true;
  assert.equal(g.compare(JSON.stringify(b),JSON.stringify(c)).risk,true);
 });
+
+test('Guardian protects legacy plus expanded Raid receipts and refuses cross-field reuse',()=>{
+ const a=save(),R=require('../src/pkmsvv-legendary-raid-rewards-qa.js');a.pkmsvvChapter10Done=true;a.owned[150]={at:1};a.owned[144]={at:2};
+ a[R.KEY]={150:{normal:'a'.repeat(32),hunts:[]}};
+ a[R.EXPANSION_KEY]={144:{normal:'b'.repeat(32),hunts:[]}};
+ const h=setup(a),g=h.guardian,b=structuredClone(a);b[R.EXPANSION_KEY][144].hunts.push({id:'c'.repeat(32),won:false});b.coins=1;
+ assert.equal(g.regress(JSON.stringify(a),JSON.stringify(b)),false);
+ assert.equal(g.regress(JSON.stringify(b),JSON.stringify(a)),true);
+ const corrupt=structuredClone(b);corrupt[R.EXPANSION_KEY][144].hunts[0].id='a'.repeat(32);
+ assert.equal(g.regress(JSON.stringify(a),JSON.stringify(corrupt)),true);
+ const missing=structuredClone(b);delete missing[R.EXPANSION_KEY];
+ assert.equal(g.compare(JSON.stringify(b),JSON.stringify(missing)).risk,true);
+ h.data.set(SAVE,JSON.stringify(b));g.snapshot('raid-expanded-fixture');assert.deepEqual(JSON.parse(h.data.get(HEAD+'latest')),b);
+ h.data.set(SAVE,JSON.stringify(missing));assert.equal(g.snapshot('raid-expanded-loss'),false);assert.deepEqual(JSON.parse(h.data.get(HEAD+'latest')),b);
+});

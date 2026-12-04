@@ -69,3 +69,6 @@ Co-op mode, native AI start, random LAN lobby and immutable server-selected spec
 
 ## Expanded Raid roster candidate
 Integrated #29, roster #56 and progression #155 passed the random Co-op and independent-form fixes. Expanded candidate now has 12 boss profiles and unified allowlists, 20 new native signature patterns and both-variant native AI regression, source metadata verified but compiled assets, tests and manual balance pending. Keep 8a96323 Web Beta untouched until green and backward save compatibility is resolved; two-boss rollback can reject new species receipts under the existing V1 key. See random Raid plan. No publish flag.
+
+## Raid expanded release candidate / save protection
+CI #30 roster/progression passed, integrated stopped at reconnect Retry. Preserve the exact legacy receipt field and add pkmsvvLegendaryRaidExpansionV1 for ten new bosses, validate across both fields in rewards/Guardian/merge. Decouple pending reward Retry from asset verification, preserve keyboard regression. Owner-approved conditional Web Beta promotion only after green native QA and exact old-artifact native save roundtrip; live Co-op and regional profile smoke. Previous Beta remains intact on failed preflight. Old versions do not validate extension on stale imports. No real save used, no PC/Android, no version bump.

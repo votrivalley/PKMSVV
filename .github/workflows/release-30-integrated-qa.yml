@@ -61,6 +61,11 @@ on:
       - 'tests/raid-local-capability*.cjs'
       - 'tests/raid-random-browser.cjs'
       - 'tests/raid-expanded-roster-browser.cjs'
+      - 'tests/raid-save-rollback-browser.cjs'
+      - 'src/cloudflare/save-guardian.js'
+      - 'src/pkmsvv-progression-merge.js'
+      - 'tests/web-save-guardian-v2.test.cjs'
+      - 'tests/progression-merge.test.cjs'
       - 'scripts/fetch-web-gmax-pinned-qa.cjs'
       - 'scripts/import-web-gmax-qa.cjs'
       - 'data/qa/web-gmax-pinned-4355c81065.json.gz.b64'
@@ -608,6 +613,8 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
+      - name: Native save roundtrip through exact old rollback artifact before deployment
+        run: timeout 150s node tests/raid-save-rollback-browser.cjs
       - name: Deploy only to existing Beta alias
         env:
           GH_TOKEN: ${{ github.token }}
@@ -650,6 +657,10 @@ jobs:
         env:
           PKMSVV_RAID_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 120s node tests/raid-local-capability-browser.cjs
+      - name: Live Beta independent regional profiles and existing-save regression
+        env:
+          PKMSVV_REGIONAL_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 120s node tests/regional-existing-save-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"

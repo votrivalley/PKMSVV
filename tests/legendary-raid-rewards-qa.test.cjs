@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),R=require('
 const id=n=>n.toString(16).padStart(32,'0');
 const profile=()=>({pkmsvvChapter10Done:true,owned:{},shiny:{}});
 const clear=(s,dex,variant,n,roll=.99,reason='win')=>R.planClear(s,{dex,variant,reason,receipt:id(n),roll});
-function apply(s,p){assert.ok(p);s[R.KEY]=p.ledger;if(p.grant)s[p.grant.shiny?'shiny':'owned'][p.grant.dex]={at:1,from:p.grant.from};}
+function apply(s,p){assert.ok(p);if(p.grant)s[p.grant.shiny?'shiny':'owned'][p.grant.dex]={at:1,from:p.grant.from};R.writeLedger(s,p.ledger);}
 test('first Normal clear guarantees exactly that species, but only after Chapter 10 and a real success intent',()=>{
  const s=profile(),before=JSON.stringify(s);s.pkmsvvChapter10Done=false;
  assert.equal(clear(s,150,'normal',1),null);s.pkmsvvChapter10Done=true;
@@ -77,6 +77,18 @@ test('expanded species receipts are independent and preserve old history without
   const q=R.planClear(s,{...req,variant:'shiny',receipt:id(n++)});assert.equal(q.grant.shiny,true);apply(s,q);
   assert.equal(R.planClear(s,req),null);
  }
- assert.equal(R.retains(s[R.KEY],old),true);assert.equal(Object.keys(R.validateProfile(s)).length,12);
+ assert.equal(R.retains(R.validateProfile(s),old),true);assert.equal(Object.keys(R.validateProfile(s)).length,12);
+ assert.deepEqual(Object.keys(s[R.KEY]).sort(),['150','384']);assert.equal(Object.keys(s[R.EXPANSION_KEY]).length,10);
  assert.equal(R.progress(s,150).clears,0);
+});
+
+test('expanded rewards use a separate field and reject cross-field duplicates or misplaced rows',()=>{
+ const s=profile();apply(s,clear(s,150,'normal',301));const old=JSON.stringify(s[R.KEY]);
+ apply(s,clear(s,144,'normal',302));assert.equal(JSON.stringify(s[R.KEY]),old);assert.ok(s[R.EXPANSION_KEY][144]);
+ const bad=structuredClone(s);bad[R.EXPANSION_KEY][144].normal=id(301);assert.throws(()=>R.validateProfile(bad),/Invalid/);
+ const misplaced=structuredClone(s);misplaced[R.KEY][144]=misplaced[R.EXPANSION_KEY][144];delete misplaced[R.EXPANSION_KEY][144];
+ assert.throws(()=>R.validateProfile(misplaced),/Invalid/);
+ const legacyOnly=profile();apply(legacyOnly,clear(legacyOnly,384,'normal',303));assert.equal(legacyOnly[R.EXPANSION_KEY],undefined);
+ const newer=structuredClone(s);apply(newer,clear(newer,144,'shiny',304,0));
+ assert.equal(R.retains(R.validateProfile(newer),R.validateProfile(s)),true);
 });
