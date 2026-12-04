@@ -22,6 +22,10 @@ No main merge, production-domain promotion, Android signing or PC packaging.
   fallback even during Vietnamese boot. The extra VI→EN dictionary must not be
   registered in that boot; otherwise a VI upgrade label becomes "Forget a Move".
   Both the VM regression and actual reverse-switch UI assertion cover this case.
+- Added complete authored English for all 25 classic Pippi speech events before
+  the cousin reveal. Previously those rows had no English value and fell back
+  to Vietnamese or fragment translation. Expressions, event timing, support
+  behavior and original VI lines are unchanged; all rows are tested.
 - New English offline profiles default to Player. Restored accounts, chosen
   names, save IDs, normal/Shiny ownership, Rank ledgers and currency are retained.
 

@@ -194,9 +194,43 @@
   heal:[["love","Anh hồi máu rồi đó em. Noel này hai anh em phải về nhà nguyên vẹn nghen.","All healed, cousin! We're getting home in one piece this Christmas."],["wink","Quà Noel là hồi máu chớ hổng phải thêm một cú đấm! Né đi em.","Christmas gifts are heals, not another punch! Dodge, cousin."],["happy","Giữ sức nghen em, còn về ăn mừng Giáng sinh nữa!","Save your strength, cousin. We still have Christmas to celebrate!"]],
   chest:[["shock","Em họ, rương kìa! Quà Noel thì cũng phải chọn đúng build nghen.","A chest, cousin! Even Christmas gifts should suit your build."],["wink","Mở rương như mở quà Noel ha em! Coi công dụng trước nha.","Opening a chest is like opening Christmas gifts, cousin! Check the effects."],["proud","Rương nè em! Noel cũng phải lựa đồ cho khôn.","A chest, cousin! Choose wisely, even at Christmas."]]
  });
+ // Complete classic dialogue, before the cousin-reveal variants become active.
+ // Keep the authored Vietnamese lines intact; never rely on fragment translation.
+ const CLASSIC_EN={
+  intro:["Finally, there you are! I'm Pippi. I'll be tagging along. I talk a lot, but I never leave a teammate behind!","Stick with me for healing, encouragement and directions. Confidence? I've got plenty of that too!","I've always been a handful. You handle the monsters; I'll back you up!"],
+  heal:["There, all healed! Try dodging a few hits for me. I need a breather too!","Whoa, your health is dropping again! Back off a little so I can keep up!","That's better. Next time your health turns red, run first. You can thank me later."],
+  buff:["Buff's ready! Your turn to put it to good use. Don't make me look bad!","I've powered you up. Make the most of it before it wears off!","A little stronger now! Don't waste every move on one tiny monster."],
+  slow:["I've slowed them down! Now's your chance to reposition.","Chasing my friend, are you? Take a number and get in line!","They're slowed down. Don't just stand there until it wears off!"],
+  shield:["Shield's up! Keep dodging. It can't take hits forever.","That's my shield! Use it wisely. Don't charge straight into the boss.","Who said you could touch the hero's... er, Pippi's assistant?"],
+  revive:["Hey, get up! I'm not giving up on you!","Moon Miracle! Up you get. I can't carry you!","You're awake? Good! Next time, dodge a little sooner."],
+  sleep:["I'm out of magic. I'll take a little nap. Keep watch for me, okay?","Just a quick nap. Wake me if a boss shows up, and no funny business!"],
+  boss:["Here comes the boss! Watch its attacks before you rush in.","Whoa, that thing is huge! Take it slow. Don't get greedy!","It looks pretty fierce. I'll hide behind you... to guard the rear!"],
+  bond:["We're getting closer! Visit the Companions corner and see if you can upgrade a skill.","Look at us improving! Now, who said Pippi only causes trouble?"],
+  cousin:["Pikachu, cousin! Come give my friend a hand!","My cousin's here! Stand clear and let the lightning fly!","See? Pippi's family lightning service. Free of charge for friends!"],
+  evolve:["Two seconds as a gorgeous Clefable. Try not to get jealous!","Transformation magic! No photos while I'm changing!"],
+  tutorial:["Quick reminder: beat the 15-minute boss to unlock the next region. Beat the 30-minute boss to finish the run.","The 15-minute boss only opens the way. You'll still need to beat the 30-minute boss to finish!"],
+  tease:["Why are you standing still? Monsters are coming. Get moving!","Lost? Have a look at the map. I'm still keeping up!","Stay still too long and the monsters will gather. Let's go! I can keep up."],
+  danger:["Your health is red! Get out of that crowd and let me heal you!","Barely any health left! Run, and let me give you a hand!","Are you really trying to fight the whole horde? Ease up on the heroics!"],
+  cheer:["Hey, nice fighting! The spotlight's still mine, though.","Wow, you've learned a thing or two! I'm actually impressed!","Now that's a worthy traveling partner for Pippi!"],
+  fossil:["A fossil! Take it back to the Research Lab. Don't lose it!","Found one! I give directions, you break rocks. We're quite the team!","See? Travel with Pippi and even a rock will spill its secrets!"],
+  fossilFail:["All that smashing and nothing at all! Let's try another rock.","Keep smashing! Those rocks will crumble before Pippi's ego does!"],
+  chest:["A chest! Look over the items before you choose. Don't fall for every shiny thing!","Nice chest! Pick something that suits your build, not just something sparkly.","See? I can smell money from a mile away. This golden nose is no joke!"],
+  item:["What did you pick up? Check what it does before you use it!","A new item! Keep it safe. Don't drop it and blame Pippi!","New supplies! No wasteful spending. Listen to Pippi, your financial adviser."],
+  healItem:["There's a healing item! Pick it up and make my job easier.","That was quick! Good to see you taking survival seriously!"],
+  magnetItem:["Whoa, a treasure magnet! Can I borrow it for a second?","That magnet's just like me: irresistibly attractive!"],
+  bombItem:["A BOMB! Don't throw it next to me. Are you trying to send me flying?","Give them a blast! I'll stand back... for expert observation!"],
+  orbItem:["An Orb! Check the activation button before you use it.","Got an Orb? Don't just mash buttons and make it go boom!"],
+  coinItem:["Coins! Let Pippi, your treasurer, hold them. My fee's only tiny!","That jingling sound makes my heart want to dance!"],
+  ticketItem:["Recruitment tickets! Save them for species you've unlocked in the Pokédex.","Tickets! If you recruit another Rattata, don't look at me like that!"]
+ };
+ const CLASSIC_TRANSLATIONS=new Map();
+ for(const [event,lines] of Object.entries(LINES)){
+  if(CLASSIC_EN[event]?.length!==lines.length)throw Error('Missing English Pippi dialogue: '+event);
+  lines.forEach((line,i)=>CLASSIC_TRANSLATIONS.set(line[1],CLASSIC_EN[event][i]));
+ }
  function speechPool(G,event,english=false){
   const family=mistakenCousin(G?.DB?.save);
-  const localize=lines=>lines.map(([face,vi,en])=>[face,english&&en?en:vi]);
+  const localize=lines=>lines.map(([face,vi,en])=>[face,english?(en||CLASSIC_TRANSLATIONS.get(vi)):vi]);
   const classic={key:event,lines:localize((family&&FAMILY_LINES[event])||LINES[event]||LINES.intro)};
   const seasonal=Object.prototype.hasOwnProperty.call(WINTER_LINES,event)?((family&&FAMILY_WINTER_LINES[event])||WINTER_LINES[event]):null;
   if(!seasonal||G?.PKMSVV_DECEMBER_EVENT_QA!==true||!eligible(G)||
