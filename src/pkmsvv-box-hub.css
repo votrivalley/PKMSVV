@@ -906,7 +906,6 @@
 #pkmsvv-pokebox-overlay [data-regional-extra-dialog] .pkmbx-regional-owned-grid{max-height:none;overflow:visible;grid-template-columns:minmax(0,1fr)}
 
 /* Regional forms are independent, readable Box cards and full profiles. */
-#pkmsvv-pokebox-overlay .pkmbx-regional-slot .pkmbx-regional-name{display:block!important;font-size:11px;font-weight:750;line-height:1.2;white-space:normal;overflow-wrap:anywhere;color:#e8f7fb;text-align:center;max-width:100%}
 #pkmsvv-pokebox-overlay .pkmbx-regional-links{margin:8px 0;padding:8px;border:1px solid #7babb2;border-radius:8px;min-width:0}
 #pkmsvv-pokebox-overlay .pkmbx-regional-links h3,#pkmsvv-pokebox-overlay .pkmbx-regional-skills h3{font-size:14px;margin:0 0 6px}
 #pkmsvv-pokebox-overlay .pkmbx-regional-links button,#pkmbx-regional-collection button{display:block;width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;margin:4px 0}
@@ -915,8 +914,6 @@
 #pkmsvv-pokebox-overlay .pkmbx-meter-defense,#pkmsvv-pokebox-overlay .pkmbx-meter-spdef{background:linear-gradient(90deg,#6c9cb2,#acd9e0)}
 
 /* Independent regional species retain the same compact card geometry. */
-.pkmbx-regional-slot{padding-bottom:18px;}
-.pkmbx-regional-slot .pkmbx-regional-rank{position:absolute;bottom:3px;left:4px;right:4px;font-size:10px;line-height:12px;text-align:center;color:#ffe69a;}
 .pkmbx-regional-upgrade-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:5px 0;}
 [data-regional-upgrades] label{display:block;margin:8px 0;}
 [data-regional-upgrades] select{max-width:100%;}

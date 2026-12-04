@@ -319,6 +319,67 @@
   draw(b.querySelector('canvas'),it.dex,it.shiny);
   return b;
  }
+ function profileStatsMarkup(mon,rank){
+  const bonuses=G.PKMSVVBox2?.formatRank?.(rank)||{hp:0,damage:0,cooldown:0};
+  const number=k=>Number.isFinite(Number(mon?.[k]))?Number(mon[k]):null;
+  // The actual combat engine uses mon.atk as base attack. The pa/sa
+  // coefficients belong to the physical/special category fit, NOT a damage stat.
+  // Display the same number used by Player.baseAtk instead of a misleading "1".
+  const hp=number('hp'),baseAttack=number('atk');
+  const attack=baseAttack!==null&&baseAttack>0?baseAttack:
+   Math.max(number('pa')||0,number('sa')||0);
+  const speed=number('spd'),cooldown=Number(bonuses.cooldown)||0;
+  const rows=[
+   ['hp','♥',L('Máu','HP'),hp,hp===null?'—':String(Math.round(hp))+' · +'+bonuses.hp+'%',hp===null?0:hp/255*100],
+   ['damage','✦',L('Sát thương','Damage'),attack,attack?String(Number(attack.toFixed(3)))+' · +'+bonuses.damage+'%':'—',attack/255*100],
+   ['speed','➤',L('Tốc độ','Speed'),speed,speed===null?'—':String(Math.round(speed)),speed===null?0:speed/255*100],
+   ['cooldown','⌛',L('Hồi chiêu','Cooldown'),cooldown,'−'+cooldown+'%',cooldown/20*100]
+  ];
+  const statRows=rows.map(([key,icon,label,value,display,width])=>
+   '<div class="pkmbx-stat-meter" data-stat="'+key+'" data-value="'+(value===null?'':value)+'">'+
+    '<span class="pkmbx-meter-label"><i aria-hidden="true">'+icon+'</i>'+label+'</span>'+
+    '<span class="pkmbx-meter-track" role="progressbar" aria-label="'+label+
+    '" aria-valuemin="0" aria-valuemax="'+(key==='cooldown'?20:255)+'" aria-valuenow="'+
+    Math.max(0,Number(value)||0)+'"><span class="pkmbx-meter-fill pkmbx-meter-'+key+
+    '" style="width:'+Math.min(100,Math.max(0,width)).toFixed(1)+'%"></span></span>'+
+    '<strong>'+clean(display)+'</strong></div>').join('');
+  return '<section class="pkmbx-hub-stats" aria-label="'+L('Chỉ số Pokémon','Pokémon stats')+'">'+
+      '<h3>▥ '+L('Chỉ số','Stats')+'</h3>'+statRows+
+      '<p class="pkmbx-stat-caption">'+L('Thanh thể hiện chỉ số cơ bản. Tăng Rank cộng thêm sức mạnh khi chiến đấu.',
+       'Bars show base stats. Rank grants combat bonuses.')+'</p></section>';
+ }
+ function profilePalette(profile,types){
+  const PALETTE={
+   normal:['#a7a9af','#515d72'],fire:['#ff7c48','#7c302f'],
+   water:['#4aabff','#174d83'],electric:['#ffd447','#806420'],
+   grass:['#64d884','#245b44'],ice:['#7fe5ea','#306b83'],
+   fighting:['#ec876a','#773b37'],poison:['#bf80e8','#603a86'],
+   ground:['#d6af67','#795d30'],flying:['#a6bffb','#546a9d'],
+   psychic:['#f982b4','#783853'],bug:['#aad36d','#53672d'],
+   rock:['#c5ac83','#685845'],ghost:['#aa90e7','#4b397c'],
+   dragon:['#9681ff','#473c96'],dark:['#9e8a9c','#413b55'],
+   steel:['#b0d1da','#466678'],fairy:['#ffabd7','#965675']
+  };
+  const primary=String(types[0]||'normal').toLowerCase();
+  const palette=PALETTE[primary]||PALETTE.normal;
+  profile.dataset.pkmType=primary;
+  profile.style.setProperty('--pkmbx-type',palette[0]);
+  profile.style.setProperty('--pkmbx-type-dark',palette[1]);
+  const typePills=types.map(t=>{
+   const color=(PALETTE[String(t).toLowerCase()]||PALETTE.normal)[0];
+   return '<span class="pkmbx-type-pill" style="--pkmbx-pill:'+color+'">'+
+    clean(typeName(t))+'</span>';
+  }).join('');
+  return typePills;
+ }
+ function profileTabsMarkup(progress){
+  return '<div class="pkmbx-hub-tabs" role="group" aria-label="'+L('Chi tiết Pokémon','Pokémon details')+'">'+
+    '<button type="button" class="btn small'+(view==='info'?' gold':'')+'" data-box-tab="info" aria-pressed="'+(view==='info')+'">'+L('Thông tin','Details')+'</button>'+
+    '<button type="button" class="btn small pkmbx-rank-tab'+(view==='rank'?' gold':'')+(progress.canRank?'':' rank-disabled')+'" data-box-tab="rank" aria-pressed="'+(view==='rank')+'" aria-label="'+
+     (progress.canRank?L('Có thể nâng Rank','Rank available'):L('Chưa đủ nguyên liệu nâng Rank','Not enough Rank duplicates'))+'">⭐ Rank</button>'+
+    (G.PKMSVVBigUpdateQA?'<button type="button" class="btn small'+(view==='mastery'?' gold':'')+'" data-box-tab="mastery" aria-pressed="'+(view==='mastery')+'">✦ '+L('Tinh thông','Mastery')+'</button>':'')+'</div>'+
+    '<div class="pkmbx-hub-tab-content" id="pkmbx-tab-content"></div>';
+ }
  function renderStats(root,it,ready){
   const s=currentSave(),selected=Hub.active(s);
   const isCurrent=!!(it&&(ready?selected?.id===it.id:
@@ -347,55 +408,13 @@
    L('Tăng 10% ','+10% ')+attr[nature.up]+L(' · Giảm 10% ',' · −10% ')+attr[nature.down]:
    L('Tính cách trung tính, không tăng/giảm chỉ số.','Neutral Nature: no stat increases or penalties.');
   const mon=G.DEX_BY?.[it.dex],types=Array.isArray(mon?.types)?mon.types:[];
-  const PALETTE={
-   normal:['#a7a9af','#515d72'],fire:['#ff7c48','#7c302f'],
-   water:['#4aabff','#174d83'],electric:['#ffd447','#806420'],
-   grass:['#64d884','#245b44'],ice:['#7fe5ea','#306b83'],
-   fighting:['#ec876a','#773b37'],poison:['#bf80e8','#603a86'],
-   ground:['#d6af67','#795d30'],flying:['#a6bffb','#546a9d'],
-   psychic:['#f982b4','#783853'],bug:['#aad36d','#53672d'],
-   rock:['#c5ac83','#685845'],ghost:['#aa90e7','#4b397c'],
-   dragon:['#9681ff','#473c96'],dark:['#9e8a9c','#413b55'],
-   steel:['#b0d1da','#466678'],fairy:['#ffabd7','#965675']
-  };
-  const primary=String(types[0]||'normal').toLowerCase();
-  const palette=PALETTE[primary]||PALETTE.normal;
-  profile.dataset.pkmType=primary;
-  profile.style.setProperty('--pkmbx-type',palette[0]);
-  profile.style.setProperty('--pkmbx-type-dark',palette[1]);
-  const typePills=types.map(t=>{
-   const color=(PALETTE[String(t).toLowerCase()]||PALETTE.normal)[0];
-   return '<span class="pkmbx-type-pill" style="--pkmbx-pill:'+color+'">'+
-    clean(typeName(t))+'</span>';
-  }).join('');
+  const typePills=profilePalette(profile,types);
   const team=Hub.team(s),member=team.includes(it.id);
   const progress=Hub.rankOverview(s,it);
   const allForms=(boxItemsCache||listPreview()).filter(x=>x.dex===it.dex);
   const normalForm=allForms.find(x=>!x.shiny),shinyForm=allForms.find(x=>x.shiny);
   const sharedFav=allForms.some(x=>x.favorite);
-  const bonuses=G.PKMSVVBox2?.formatRank?.(progress.rank)||{hp:0,damage:0,cooldown:0};
-  const number=k=>Number.isFinite(Number(mon?.[k]))?Number(mon[k]):null;
-  // The actual combat engine uses mon.atk as base attack. The pa/sa
-  // coefficients belong to the physical/special category fit, NOT a damage stat.
-  // Display the same number used by Player.baseAtk instead of a misleading "1".
-  const hp=number('hp'),baseAttack=number('atk');
-  const attack=baseAttack!==null&&baseAttack>0?baseAttack:
-   Math.max(number('pa')||0,number('sa')||0);
-  const speed=number('spd'),cooldown=Number(bonuses.cooldown)||0;
-  const rows=[
-   ['hp','♥',L('Máu','HP'),hp,hp===null?'—':String(Math.round(hp))+' · +'+bonuses.hp+'%',hp===null?0:hp/255*100],
-   ['damage','✦',L('Sát thương','Damage'),attack,attack?String(Math.round(attack))+' · +'+bonuses.damage+'%':'—',attack/255*100],
-   ['speed','➤',L('Tốc độ','Speed'),speed,speed===null?'—':String(Math.round(speed)),speed===null?0:speed/255*100],
-   ['cooldown','⌛',L('Hồi chiêu','Cooldown'),cooldown,'−'+cooldown+'%',cooldown/20*100]
-  ];
-  const statRows=rows.map(([key,icon,label,value,display,width])=>
-   '<div class="pkmbx-stat-meter" data-stat="'+key+'">'+
-    '<span class="pkmbx-meter-label"><i aria-hidden="true">'+icon+'</i>'+label+'</span>'+
-    '<span class="pkmbx-meter-track" role="progressbar" aria-label="'+label+
-    '" aria-valuemin="0" aria-valuemax="'+(key==='cooldown'?20:255)+'" aria-valuenow="'+
-    Math.max(0,Number(value)||0)+'"><span class="pkmbx-meter-fill pkmbx-meter-'+key+
-    '" style="width:'+Math.min(100,Math.max(0,width)).toFixed(1)+'%"></span></span>'+
-    '<strong>'+clean(display)+'</strong></div>').join('');
+  const statMarkup=profileStatsMarkup(mon,progress.rank);
   profile.innerHTML='<div class="pkmbx-hub-hero">'+
     '<div class="pkmbx-hero-title"><strong>#'+it.dex+' · '+clean(monName(it.dex))+'</strong>'+
       '<span>'+L('Pokémon đã sở hữu','Owned Pokémon')+(it.shiny?' ✨ Shiny':'')+
@@ -406,10 +425,7 @@
     '<button type="button" data-box-variant="normal" class="btn small'+(!it.shiny?' gold':'')+'" '+(!normalForm?'disabled':'')+'>'+L('Bình thường','Normal')+'</button>'+
     '<button type="button" data-box-variant="shiny" class="btn small'+(it.shiny?' gold':'')+'" '+(!shinyForm?'disabled':'')+'>✨ Shiny</button></div>'+
     rankBlock(it,progress)+
-    '<section class="pkmbx-hub-stats" aria-label="'+L('Chỉ số Pokémon','Pokémon stats')+'">'+
-      '<h3>▥ '+L('Chỉ số','Stats')+'</h3>'+statRows+
-      '<p class="pkmbx-stat-caption">'+L('Thanh thể hiện chỉ số cơ bản. Tăng Rank cộng thêm sức mạnh khi chiến đấu.',
-       'Bars show base stats. Rank grants combat bonuses.')+'</p></section>'+
+    statMarkup+
     '<div class="pkmbx-hub-buttons">'+
     '<button class="btn small gold" id="pkmbx-use" '+(G.DB?.guest||(isCurrent&&!G.PKMSVVRegionalSelectionQA?.current?.())?'disabled':'')+'>'+
      (isCurrent?L('✓ Sử dụng','✓ Use'):L('✓ Sử dụng','✓ Use'))+'</button>'+
@@ -417,12 +433,7 @@
      (sharedFav?L('★ Bỏ yêu thích','★ Unfavorite'):L('☆ Yêu thích','☆ Favorite'))+'</button>'+
     '<button class="btn small" id="pkmbx-team" '+(G.DB?.guest?'disabled':'')+'>'+
      (member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button></div>'+
-    '<div class="pkmbx-hub-tabs" role="group" aria-label="'+L('Chi tiết Pokémon','Pokémon details')+'">'+
-    '<button type="button" class="btn small'+(view==='info'?' gold':'')+'" data-box-tab="info" aria-pressed="'+(view==='info')+'">'+L('Thông tin','Details')+'</button>'+
-    '<button type="button" class="btn small pkmbx-rank-tab'+(view==='rank'?' gold':'')+(progress.canRank?'':' rank-disabled')+'" data-box-tab="rank" aria-pressed="'+(view==='rank')+'" aria-label="'+
-     (progress.canRank?L('Có thể nâng Rank','Rank available'):L('Chưa đủ nguyên liệu nâng Rank','Not enough Rank duplicates'))+'">⭐ Rank</button>'+
-    (G.PKMSVVBigUpdateQA?'<button type="button" class="btn small'+(view==='mastery'?' gold':'')+'" data-box-tab="mastery" aria-pressed="'+(view==='mastery')+'">✦ '+L('Tinh thông','Mastery')+'</button>':'')+'</div>'+
-    '<div class="pkmbx-hub-tab-content" id="pkmbx-tab-content"></div>';
+    profileTabsMarkup(progress);
   draw(profile.querySelector('#pkmbx-hero'),G.PKMSVVWinterCostumeQA?.preview(it,s)||it.dex,it.shiny,true);
   G.PKMSVVWinterCostumeQA?.mount(profile,it,renderBox);
   G.PKMSVVBigUpdateQA?.applyMasteryPortrait(profile.querySelector('#pkmbx-hero'),it.dex);
@@ -595,24 +606,26 @@
 
  // Rank tab remains informative. One confirmation automatically picks usable
  // Gacha duplicates; no checkbox step and no Convert-to-Shards action.
- function renderRank(host,it,ready){
-  const save=currentSave(),progress=Hub.rankOverview(save,it);
-  const total=(boxItemsCache||listPreview()).filter(x=>x.dex===it.dex).length;
+ function rankDetailsMarkup(progress,total){
   const stock=progress.copies+progress.protectedForms;
   const next=progress.rank+1;
-  host.innerHTML='<section class="pkmbx-hub-rank">'+
+  return '<section class="pkmbx-hub-rank">'+
    '<h3>⭐ Rank '+progress.rank+'/5</h3>'+
    '<p class="pkmbx-rank-material-summary"><b>'+L('Đang sở hữu: ','Owned: ')+
     total+L(' cá thể · Bản trùng khả dụng: ',' individuals · Usable duplicates: ')+stock+'</b></p>'+
    (progress.fragments?'<p>'+L('Mảnh Rank cũ: ','Old Rank shards: ')+progress.fragments+'</p>':'')+
-   '<p>'+L('Lên Rank ','Next Rank ')+next+L(' cần thêm ',' requires ')+progress.cost+
+   (progress.rank>=5?'<p>'+L('Đã đạt Rank tối đa.','Maximum Rank reached.')+'</p>':'<p>'+L('Lên Rank ','Next Rank ')+next+L(' cần thêm ',' requires ')+progress.cost+
     L(' bản trùng. ',' duplicates. ')+
-    (progress.canRank?L('✓ Đã đủ.','✓ Ready.'):L('Còn thiếu ','Missing ')+progress.missing+'.')+'</p>'+
+    (progress.canRank?L('✓ Đã đủ.','✓ Ready.'):L('Còn thiếu ','Missing ')+progress.missing+'.')+'</p>')+
    '<p class="pkmbx-rank-auto-note">'+L('Các bản trùng từ Chiêu mộ tự động nằm trong kho nguyên liệu. Không cần đổi Pokémon thành Mảnh Rank. Chỉ trừ nguyên liệu khi bạn xác nhận nâng cấp.',
      'Duplicate Recruitment pulls are automatically available for Rank. No shard conversion. Materials are spent only after your confirmation.')+'</p>'+
    '<button type="button" id="pkmbx-rank-direct" class="btn'+(progress.canRank?' gold':' rank-disabled')+'" '+
     (!progress.canRank||G.DB?.guest?'disabled':'')+'>'+
     L('⬆ Nâng Rank','⬆ Rank Up')+'</button></section>';
+ }
+ function renderRank(host,it,ready){
+  const progress=Hub.rankOverview(currentSave(),it);
+  host.innerHTML=rankDetailsMarkup(progress,(boxItemsCache||listPreview()).filter(x=>x.dex===it.dex).length);
   host.querySelector('#pkmbx-rank-direct').onclick=()=>performRank(it,ready);
  }
  function ensureBox(){
@@ -1022,8 +1035,12 @@
   const b=doc.createElement('button');b.type='button';b.dataset.boxId=it.id;b.dataset.dex=String(f.id);
   b.dataset.regionalBase=String(f.baseDex);b.dataset.regionalFormId=String(f.id);
   b.className='pkmbx-slot pkmbx-hub-slot pkmbx-regional-slot'+(focused===it.id?' focused':'')+(chosen?' selected':'');
-  b.innerHTML='<canvas width="76" height="76"></canvas><span class="pkmbx-regional-name">'+clean(regionalFormName(f))+'</span><small>PKMSVV #'+regionalDexNumber(f)+(shiny?' ✨':'')+'</small><span class="pkmbx-mini-icons">'+((G.PKMSVVRegionalSelectionQA?.team(currentSave())||[]).some(x=>x.formId===f.id&&x.shiny===shiny)?'⑥ ':'')+(chosen?'✓':'')+'</span>';
-  try{const p=G.PKMSVVRegionalProgressionQA.rankState(currentSave(),f.id);const rank=doc.createElement('small');rank.dataset.regionalRankStars=String(p.rank);rank.className='pkmbx-regional-rank';rank.textContent='★'.repeat(p.rank)+'☆'.repeat(5-p.rank)+(p.copies>1?' ×'+p.copies:'');b.append(rank);}catch(_){}
+  const plan=G.PKMSVVRegionalProgressionQA.rankState(currentSave(),f.id);
+  b.classList.toggle('rank-ready',plan.canRank);
+  b.innerHTML='<canvas width="76" height="76"></canvas><span class="pkmbx-name">'+clean(regionalFormName(f))+'</span><small>#'+regionalDexNumber(f)+(shiny?' ✨':'')+'</small>'+
+   '<span class="pkmbx-slot-meta" data-regional-rank-stars="'+plan.rank+'">'+rankStars(plan.rank)+'</span>'+
+   (plan.copies>1?'<span class="pkmbx-stack pkmbx-stack-count">×'+plan.copies+'</span>':'')+
+   '<span class="pkmbx-mini-icons">'+(G.PKMSVVRegionalSelectionQA?.favorites(currentSave()).includes(f.id)?'★ ':'')+((G.PKMSVVRegionalSelectionQA?.team(currentSave())||[]).some(x=>x.formId===f.id&&x.shiny===shiny)?'⑥ ':'')+(chosen?'✓':'')+'</span>';
   b.setAttribute('aria-label',regionalFormName(f)+(shiny?' Shiny':''));b.onclick=()=>chooseFocus(it.id);
   draw(b.querySelector('canvas'),f.id,shiny);return b;
  }
@@ -1081,35 +1098,46 @@
   host.append(evolution);
  }
  function renderRegionalProfile(profile,s,r,f){
-  const selection=G.PKMSVVRegionalSelectionQA,shiny=regionalVariant(r),active=selection?.current(),identity={baseDex:f.baseDex,formId:f.id,shiny};
+  const selection=G.PKMSVVRegionalSelectionQA,progression=G.PKMSVVRegionalProgressionQA;
+  const shiny=regionalVariant(r),active=selection?.current(),identity={baseDex:f.baseDex,formId:f.id,shiny};
   const chosen=active?.formId===f.id&&active.shiny===shiny,member=selection?.team(s).some(x=>x.formId===f.id&&x.shiny===shiny);
-  const primary=f.mon.types[0]||'normal';profile.dataset.regionalProfile=String(f.id);profile.dataset.pkmType=primary;
-  profile.style.setProperty('--pkmbx-type',TYPE_FRAME_COLORS[primary]||TYPE_FRAME_COLORS.normal);profile.style.setProperty('--pkmbx-type-dark','#35596c');
-  profile.innerHTML='<div class="pkmbx-hub-buttons" data-regional-owned-form="'+f.id+'"><button type="button" class="btn small gold" id="pkmbx-use" data-regional-play="'+(shiny?'shiny':'normal')+'" aria-pressed="'+chosen+'">'+(chosen?L('✓ Đang sử dụng','✓ In use'):L('✓ Sử dụng','✓ Use'))+'</button><button type="button" class="btn small" id="pkmbx-team" data-regional-team="'+(shiny?'shiny':'normal')+'" aria-pressed="'+!!member+'">'+(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button>'+(chosen?'<button type="button" class="btn small" data-regional-cancel>'+L('Bỏ chọn','Clear selection')+'</button>':'')+'</div>'+
-   regionalHeroMarkup(f,shiny,true)+'<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon palette')+'"><button type="button" data-regional-variant-view="normal" class="btn small'+(!shiny?' gold':'')+'" '+(!r.normal?'disabled':'')+'>'+L('Bình thường','Normal')+'</button><button type="button" data-regional-variant-view="shiny" class="btn small'+(shiny?' gold':'')+'" '+(!r.shiny?'disabled':'')+'>✨ Shiny</button></div>'+
-   regionalStatsMarkup(f)+regionalSkillsMarkup(f)+'<section class="pkmbx-regional-links"><h3>'+L('Tinh thông','Mastery')+'</h3><p data-regional-mastery="'+f.id+'"></p><p class="pkmbx-hint">'+L('Dùng trong Khám phá Solo và chọn riêng ở sảnh Raid LAN tương thích. Rank riêng theo hình thái; Arena chưa hỗ trợ.','Available in Solo Explore and compatible LAN Raid lobbies. Rank is tracked per form; Arena is not supported yet.')+'</p></section>';
+  const favorite=selection?.favorites(s).includes(f.id),plan=progression.rankState(s,f.id);
+  const progress={rank:plan.rank,max:5,cost:plan.cost,copies:plan.available.length,protectedForms:0,fragments:0,
+   available:Math.min(plan.cost,plan.available.length),missing:Math.max(0,plan.cost-plan.available.length),enabled:true,canRank:plan.canRank};
+  profile.dataset.regionalProfile=String(f.id);profilePalette(profile,f.mon.types);
+  profile.innerHTML='<div class="pkmbx-hub-buttons" data-regional-owned-form="'+f.id+'">'+
+   '<button type="button" class="btn small gold" id="pkmbx-use" data-regional-play="'+(shiny?'shiny':'normal')+'" aria-pressed="'+chosen+'">'+L('✓ Sử dụng','✓ Use')+'</button>'+
+   '<button type="button" class="btn small" id="pkmbx-star" data-regional-favorite="'+f.id+'">'+(favorite?L('★ Bỏ yêu thích','★ Unfavorite'):L('☆ Yêu thích','☆ Favorite'))+'</button>'+
+   '<button type="button" class="btn small" id="pkmbx-team" data-regional-team="'+(shiny?'shiny':'normal')+'" aria-pressed="'+!!member+'">'+(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button></div>'+
+   regionalHeroMarkup(f,shiny,true)+'<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon form')+'"><button type="button" data-regional-variant-view="normal" class="btn small'+(!shiny?' gold':'')+'" '+(!r.normal?'disabled':'')+'>'+L('Bình thường','Normal')+'</button><button type="button" data-regional-variant-view="shiny" class="btn small'+(shiny?' gold':'')+'" '+(!r.shiny?'disabled':'')+'>✨ Shiny</button></div>'+
+   rankBlock(null,progress)+profileStatsMarkup(f.mon,plan.rank)+profileTabsMarkup(progress);
+  profile.querySelector('.pkmbx-hub-stats').setAttribute('data-regional-stats','');
+  const rankPanel=profile.querySelector('.pkmbx-rank-overview');rankPanel.dataset.regionalRank=String(f.id);
+  rankPanel.querySelector('.pkmbx-rank-auto-note').textContent=L('Bản trùng cùng Pokémon tự động được tính làm nguyên liệu. Không cần đổi thành Mảnh Rank.','Duplicates of this Pokémon count as materials automatically. No shard conversion needed.');
+  const up=rankPanel.querySelector('#pkmbx-rank-shortcut');up.dataset.regionalRankUp=String(f.id);up.onclick=()=>saveAction(()=>progression.rankUp(f.id));
+  if(plan.rank>=3&&!plan.branch)for(const branch of plan.branches){const b=doc.createElement('button');b.type='button';b.className='btn small';b.dataset.regionalBranch=branch;b.textContent=L('Chọn hướng: ','Choose branch: ')+branchName(branch);b.onclick=()=>saveAction(()=>progression.chooseRankBranch(f.id,branch));rankPanel.append(b);}
+  if(plan.branch){const label=doc.createElement('p');label.textContent=L('Hướng Rank: ','Rank branch: ')+branchName(plan.branch);rankPanel.append(label);}
   draw(profile.querySelector('[data-regional-hero]'),f.id,shiny,true);
-  try{const m=G.PKMSVVRegionalProgressionQA.summary(s,f.id);profile.querySelector('[data-regional-mastery]').textContent=m.points+(m.next===null?' MAX':' / '+m.next)+' · '+L('Bậc ','Tier ')+m.tier;}catch(_){profile.querySelector('[data-regional-mastery]').textContent='—';}
-  const use=profile.querySelector('[data-regional-play]'),team=profile.querySelector('[data-regional-team]');
-  use.disabled=!selection||!!G.DB?.guest;team.disabled=!selection||!!G.DB?.guest||(!member&&Hub.team(s).length+(selection?.team(s).length||0)>=Hub.TEAM_MAX);
+  const use=profile.querySelector('#pkmbx-use'),team=profile.querySelector('#pkmbx-team'),star=profile.querySelector('#pkmbx-star');
+  use.disabled=!selection||!!G.DB?.guest||chosen;star.disabled=!selection||!!G.DB?.guest;
+  team.disabled=!selection||!!G.DB?.guest||(!member&&Hub.team(s).length+(selection?.team(s).length||0)>=Hub.TEAM_MAX);
   use.onclick=()=>saveAction(()=>{selection.select(identity);regionalPalette.set(f.id,shiny);});
-  team.onclick=()=>saveAction(()=>selection.toggleTeam(identity));
-  const cancel=profile.querySelector('[data-regional-cancel]');if(cancel)cancel.onclick=()=>saveAction(()=>selection.clear());
+  team.onclick=()=>saveAction(()=>selection.toggleTeam(identity));star.onclick=()=>saveAction(()=>selection.toggleFavorite(f.id));
   for(const b of profile.querySelectorAll('[data-regional-variant-view]'))b.onclick=()=>{regionalPalette.set(f.id,b.dataset.regionalVariantView==='shiny');renderBox();};
-  const favorite=doc.createElement('button');favorite.type='button';favorite.className='btn small';favorite.dataset.regionalFavorite=String(f.id);favorite.textContent=(selection?.favorites(s).includes(f.id)?'★ ':'☆ ')+L('Yêu thích','Favorite');favorite.onclick=()=>saveAction(()=>selection.toggleFavorite(f.id));profile.querySelector('.pkmbx-hub-buttons').append(favorite);
-  const progression=G.PKMSVVRegionalProgressionQA;
-  const rankPanel=doc.createElement('section');rankPanel.className='pkmbx-hub-info';rankPanel.dataset.regionalRank=String(f.id);
-  try{
-   const plan=progression.rankState(s,f.id),bonus=G.PKMSVVBox2.formatRank(plan.rank);
-   const title=doc.createElement('h3');title.textContent='Rank '+plan.rank+'/5';rankPanel.append(title);
-   const note=doc.createElement('p');note.textContent=L('Bản sao thường cùng hình thái: ','Available Normal copies of this form: ')+plan.available.length+' / '+plan.cost+' · HP +'+bonus.hp+'% · ATK +'+bonus.damage+'%';rankPanel.append(note);
-   const up=doc.createElement('button');up.type='button';up.className='btn small'+(plan.canRank?' gold':'');up.dataset.regionalRankUp=String(f.id);up.textContent=L('Nâng Rank','Rank up');up.disabled=!plan.canRank||!!G.DB?.guest;
-   up.onclick=()=>saveAction(()=>progression.rankUp(f.id));rankPanel.append(up);
-   if(plan.rank>=3&&!plan.branch)for(const branch of plan.branches){const b=doc.createElement('button');b.type='button';b.className='btn small';b.dataset.regionalBranch=branch;b.textContent=L('Chọn hướng: ','Choose branch: ')+branchName(branch);b.onclick=()=>saveAction(()=>progression.chooseRankBranch(f.id,branch));rankPanel.append(b);}
-   if(plan.branch){const label=doc.createElement('p');label.textContent=L('Hướng Rank: ','Rank branch: ')+branchName(plan.branch);rankPanel.append(label);}
-
-  }catch(e){rankPanel.textContent=L('Dữ liệu Rank cần kiểm tra: ','Rank data needs review: ')+e.message;}
-  profile.append(rankPanel);
+  for(const b of profile.querySelectorAll('[data-box-tab]'))b.onclick=()=>{view=b.dataset.boxTab;renderBox();boxPane?.querySelector('[data-box-tab="'+view+'"]')?.focus();};
+  const content=profile.querySelector('#pkmbx-tab-content');
+  if(view==='rank'){
+   content.innerHTML=rankDetailsMarkup(progress,plan.copies+(s.pkmsvvRegionalOwnershipQA?.entries||[]).filter(x=>x.formId===f.id&&x.shiny).length);
+   content.querySelector('#pkmbx-rank-direct').dataset.regionalRankDirect=String(f.id);
+   content.querySelector('#pkmbx-rank-direct').onclick=()=>saveAction(()=>progression.rankUp(f.id));
+   return;
+  }
+  if(view==='mastery'){
+   const m=progression.summary(s,f.id);
+   content.innerHTML='<section class="pkmbx-hub-info"><h3>✦ '+L('Tinh thông','Mastery')+'</h3><p data-regional-mastery="'+f.id+'">'+m.points+(m.next===null?' MAX':' / '+m.next)+' · '+L('Bậc ','Tier ')+m.tier+'</p></section>';
+   return;
+  }
+  content.innerHTML=regionalSkillsMarkup(f);
   const shop=doc.createElement('details');shop.className='pkmbx-hub-info';shop.dataset.regionalUpgrades=String(f.id);
   const heading=doc.createElement('summary');heading.textContent=L('Nâng cấp riêng bằng PokéCoins','Individual upgrades with PokéCoins');shop.append(heading);
   try{
@@ -1133,9 +1161,9 @@
     pick.onchange=()=>saveAction(()=>progression.setMovePreference(f.id,'banned',[...pick.selectedOptions].map(o=>o.value)));label.append(pick);shop.append(label);
    }
   }catch(e){const note=doc.createElement('p');note.textContent=e.message;shop.append(note);}
-  profile.append(shop);
-
-  renderRegionalLinks(profile,f);
+  content.append(shop);
+  renderRegionalLinks(content,f);
+  if(chosen){const cancel=doc.createElement('button');cancel.type='button';cancel.className='btn small';cancel.dataset.regionalCancel='';cancel.textContent=L('Bỏ chọn','Clear selection');cancel.onclick=()=>saveAction(()=>selection.clear());content.append(cancel);}
  }
  function refreshRegionalExtra(s){
   const b=boxPane?.querySelector('#pkmbx-regional-extra');if(!b)return;

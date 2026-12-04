@@ -41,6 +41,31 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     for(const [name,action] of screens){await close();await p.evaluate(action);await inspect(name,lang);}
     await close();await p.evaluate(()=>G.PKMSVVBoxHubUI.openBox());if(!await p.locator('#pkmbx-box-gen').isVisible())await p.locator('#pkmbx-box-filter-toggle').click();await p.locator('#pkmbx-box-gen').selectOption('7');if(touch)await p.locator('#pkmbx-box-filter-toggle').click();await p.locator('[data-regional-form-id="500037"]').click();
     const profile=p.locator('[data-regional-profile="500037"]');
+    const layout=()=>p.locator('#pkmbx-profile').evaluate(el=>({
+     sections:[...el.children].filter(x=>!x.hidden&&!x.matches('#pkmbx-regional-collection,.pkmbx-power-action')).map(x=>x.className),
+     actions:[...el.querySelector('.pkmbx-hub-buttons').children].map(x=>x.id),
+     stats:[...el.querySelectorAll('.pkmbx-stat-meter')].map(x=>({key:x.dataset.stat,label:x.querySelector('.pkmbx-meter-label').textContent})),
+     tabs:[...el.querySelectorAll('[data-box-tab]')].map(x=>({key:x.dataset.boxTab,text:x.textContent})),
+     rankClass:el.querySelector('.pkmbx-rank-heading').className,
+     stars:el.querySelector('.pkmbx-rank-heading .pkmbx-rank-stars').className
+    }));
+    const regionalLayout=await layout();
+    assert.deepEqual(regionalLayout.actions,['pkmbx-use','pkmbx-star','pkmbx-team']);
+    assert.deepEqual(regionalLayout.stats.map(x=>x.key),['hp','damage','speed','cooldown']);
+    await p.locator('[data-box-tab="rank"]').click();assert.match(await p.locator('#pkmbx-tab-content').innerText(),/Rank 3\/5/);
+    await p.locator('[data-box-tab="mastery"]').click();assert.ok(await p.locator('[data-regional-mastery]').isVisible());
+    await p.locator('[data-box-tab="info"]').click();
+    // Compare to the existing normal Pokémon format, including actual DOM order.
+    await p.evaluate(()=>G.PKMSVVBoxHubUI.closeBox());await p.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
+    if(!await p.locator('#pkmbx-box-gen').isVisible())await p.locator('#pkmbx-box-filter-toggle').click();
+    await p.locator('#pkmbx-box-gen').selectOption('1');if(touch)await p.locator('#pkmbx-box-filter-toggle').click();
+    await p.locator('#pkmbx-grid [data-dex="37"]').first().click();
+    assert.deepEqual(await layout(),regionalLayout,'normal and regional profiles must share one format');
+    await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-normal-profile.png')});
+    if(!await p.locator('#pkmbx-box-gen').isVisible())await p.locator('#pkmbx-box-filter-toggle').click();
+    await p.locator('#pkmbx-box-gen').selectOption('7');if(touch)await p.locator('#pkmbx-box-filter-toggle').click();
+    await p.locator('[data-regional-form-id="500037"]').click();
+
     if(lang==='en'){assert.match(await profile.innerText(),/Alolan Vulpix/);assert.match(await profile.innerText(),/Rank branch: Offense/);assert.doesNotMatch(await profile.innerText(),/Rank are not supported/);}
     else {assert.match(await profile.innerText(),/Vulpix Alola/);assert.match(await profile.innerText(),/Hướng Rank: Tấn công/);}
     await p.locator('[data-regional-upgrades] summary').click();assert.match(await p.locator('[data-regional-upgrade="forget"]').locator('..').innerText(),lang==='en'?/Forget a Move/:/Quên Kỹ Năng/);await inspect('regional-rank-upgrades-moves-abilities',lang);await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-regional.png')});

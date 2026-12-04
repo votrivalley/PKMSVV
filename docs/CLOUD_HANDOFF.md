@@ -1,3 +1,20 @@
+## Shared normal/regional Pokémon profile — 2026-12-05
+
+The owner requested one existing Pokémon profile format for regional species.
+`src/pkmsvv-box-hub-ui.js` now shares Rank overview, Rank tab, four stat meters,
+type palette and Details/Rank/Mastery tabs. Primary actions use the same
+Use / Favorite / Team order. Box cards use the ordinary star colors and spacing.
+Regional move/Ability information, personal upgrades and related links are in
+Details; regional Mastery retains its own actual points and tier.
+
+No progression costs, save IDs, independent ledgers, encounters or gameplay rules
+changed. The locale browser gate compares normal and regional DOM order, actions,
+stat labels and tabs in English/Vietnamese on desktop/touch, and exercises both
+tabs. Existing Rank 0→5, branch, copy protection, saved upgrades and native combat
+checks remain enabled. Promotion uses the previously verified `21feb6a6` Beta
+artifact for rollback and runs all existing compiled/browser gates before publish.
+Verify the latest workflow and live `build-info.json` before claiming deployment.
+
 ## English cleanup and authorized Web Beta deployment — 2026-12-05
 
 Read [WEB_ENGLISH_BETA_20261205.md](WEB_ENGLISH_BETA_20261205.md).
