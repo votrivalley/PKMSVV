@@ -49,6 +49,18 @@ def main():
     for name in ['3DS_NATIVE_PORT_PIPELINE.md', '3DS_WEB_PARITY_MATRIX.md',
                  '3DS_UPSTREAM_SYNC.md', '3DS_PERFORMANCE_REPORT.md', '3DS_HANDOFF.md']:
         payload['docs/'+name] = (repo/'docs'/name).read_bytes()
+    payload['data/regions-v1.json'] = (repo/'data/3ds-native/regions-v1.json').read_bytes()
+    payload['CHANGELOG.txt'] = ('Alpha09.9 — native experimental QA\n\n'
+        '- Add versioned Web region JSON and compact C++ export.\n'
+        '- Consume mascot, clock, HP, damage and chance in six native regions.\n'
+        '- Reuse reviewed upstream Quick Arceus summon balancing.\n'
+        '- Add actual runtime probes, six-region host boss gates, two-boot\n'
+        '  isolated save QA and five-minute eight-skill gameplay test.\n'
+        '- Retain Alpha09.8 Fusion/touch/save behavior and native save identity.\n'
+        '- Normalize source provenance hashing across Windows CRLF/Linux LF.\n\n'
+        'Not included: four later regions, full Web story/items/forms parity,\n'
+        'Web save import, configurable Web Raid lobby or independent regional\n'
+        'Rank. Those Web fixes are a separate source branch.\n').encode('utf8')
     for f in evidence.iterdir():
         if f.suffix in ('.log', '.csv', '.json'):
             payload['qa/'+f.name] = f.read_bytes()
