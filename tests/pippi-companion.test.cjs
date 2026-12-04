@@ -3,12 +3,16 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const P=require('../src/pkmsvv-pippi.js');
 
-test('every classic Pippi event has complete authored English, preserving VI lines and expressions',()=>{
- const G={DB:{save:{}}};
+test('classic, cousin and winter Pippi events have complete English with unchanged VI expressions',()=>{
+ for(const postReveal of [false,true])for(const winter of [false,true]){
+ const G=game({pkmsvvChapter10Done:postReveal}).G;
+ G.PKMSVV_DECEMBER_EVENT_QA=winter;
+ G.PKMSVVSeason={state:()=>({active:true,mode:'solo',seasonId:'winter-lights-2026'})};
  for(const event of ['intro','heal','buff','slow','shield','revive','sleep','boss','bond','cousin','evolve','tutorial','tease','danger','cheer','fossil','fossilFail','chest','item','healItem','magnetItem','bombItem','orbItem','coinItem','ticketItem']){
   const vi=P.speechPool(G,event,false).lines,en=P.speechPool(G,event,true).lines;
   assert.equal(en.length,vi.length,event);assert.deepEqual(en.map(x=>x[0]),vi.map(x=>x[0]));
   for(let i=0;i<en.length;i++){assert.ok(typeof en[i][1]==='string'&&en[i][1].length>10,event);assert.notEqual(en[i][1],vi[i][1],event);assert.doesNotMatch(en[i][1],/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/u);}
+ }
  }
 });
 function save(xp=0){return {coins:711,globalUpgrades:{power:2,revive:1},
