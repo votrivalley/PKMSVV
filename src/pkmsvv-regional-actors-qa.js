@@ -38,7 +38,7 @@
   function defaultAbility(f){const id=f?.abilities?.[0];return typeof id==='string'&&G.ABIL?.[id]?id:'';}
   function nativeMon(f){
    // Clone source metadata so actor mutation never affects the catalogue.
-   return {...f.mon,types:f.mon.types.slice()};
+   return {...f.mon,gen:({alola:7,galar:8,hisui:8,paldea:9})[f.region],types:f.mon.types.slice()};
   }
   function tag(actor,f,shiny,player=false){
    if(actor.dex!==f.id||actor.anim?.dex!==f.id||actor.shiny!==shiny||actor.anim?.shiny!==shiny)
@@ -52,7 +52,7 @@
   }
   function createPlayer(identity,perks={}){
    const f=checked(identity);
-   const p=tag(new G.Player(nativeMon(f),perks,identity.shiny),f,identity.shiny,true);
+   const p=tag(new G.Player(G.PKMSVVRegionalProgressionQA?.rankMon?.(nativeMon(f),f.id)||nativeMon(f),perks,identity.shiny),f,identity.shiny,true);
    const ability=defaultAbility(f);if(ability)p.setAbility?.(ability);
    return p;
   }

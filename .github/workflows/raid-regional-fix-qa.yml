@@ -1,0 +1,295 @@
+name: Raid AI lobby and independent regional species — full Web QA
+'on':
+  push:
+    branches:
+      - fix/raid-ai-lobby-20261204
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: raid-regional-fix-qa
+  cancel-in-progress: true
+jobs:
+  native:
+    outputs:
+      app_sha: ${{ steps.final_identity.outputs.app_sha }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[rollback-30-qa]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_MEGA_SPRITE_PACK: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_REGIONAL_FORMS_QA: '1'
+      PKMSVV_ENGINE_P0_QA: '1'
+      PKMSVV_DECEMBER_EVENT_QA: '1'
+      PKMSVV_WINTER_COSTUME_QA: '1'
+      PKMSVV_LEGENDARY_RAID_QA: '1'
+      PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact pinned native Web base
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          for mirror in https://github.com/ovolee37/pokesurvivor-ayn-thor.git https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then break; fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+      - name: Install native build dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Candidate version, bilingual news and permanent signer policy
+        env:
+          PKMSVV_TEST_PREPARED_30: '0'
+        run: >-
+          node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
+          tests/android-signing-identity.test.cjs tests/season-event.test.cjs
+      - name: Winter costume pin, ownership and visual isolation units
+        run: node --test tests/winter-costume-policy.test.cjs tests/winter-costume-native.test.cjs
+      - name: Release-blocking units — frozen imports, save, powers, story, progression and actual LAN sockets
+        run: >-
+          node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs
+          tests/winter-calendar.test.cjs tests/winter-boss-encounter.test.cjs tests/winter-lab.test.cjs
+          tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/pokebox-stage2.test.cjs
+          tests/pokebox-stage4.test.cjs tests/regional-forms-qa.test.cjs tests/legendary-raid-qa.test.cjs
+          tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs
+          tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs
+      - name: Exact import plan, fallback and pixel validation units
+        run: >-
+          node --test tests/web-gmax-native.test.cjs tests/web-gmax-native-pinned.test.cjs
+          tests/special-power-qa.test.cjs tests/web-gmax-native-waves.test.cjs tests/progression-merge.test.cjs
+      - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
+        run: node scripts/fetch-web-gmax-pinned-qa.cjs
+      - name: Fetch pinned national roster and verified regional forms
+        shell: bash
+        run: >
+          set -euo pipefail
+
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+
+          node -e 'const
+          m=require("./data/qa/roster-59-3ds-manifest.json"),r=require("./data/qa/regional-forms-3ds-manifest.json");
+          console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp\n/assets-src/formas/formas.json");
+          for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/"); for(const p of
+          r.packs)console.log("/assets-src/pokemon/"+p.sourceDex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout
+          set --no-cone --stdin
+
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
+      - name: Fetch existing required Pippi resources
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Compile ONE integrated full-feature local QA game (never deploy)
+        id: native_compile
+        run: npm run prepare:lan
+      - name: Independent regional Rank, save safety and Raid AI lobby acceptance
+        run: >-
+          node --test tests/regional-rank-upgrades.test.cjs tests/save-guardian-regression.test.cjs
+          tests/regional-forms-qa.test.cjs
+
+          node tests/raid-regional-menu-browser.cjs
+      - name: Compiled 3.0.0 Settings and bilingual news with real cache fingerprint
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        env:
+          PKMSVV_TEST_PREPARED_30: '1'
+        run: node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
+      - name: Verify full existing 36 normal and 32 Shiny Mega packs, metadata and contributor credits
+        run: node --test tests/mega-forms.test.cjs tests/mega-shiny.test.cjs
+      - name: Global upgrades, terrain and opening moves against prepared native source
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: node --test tests/global-upgrades.test.cjs
+      - name: Mega machine tests against the prepared offline bundle
+        run: node --test tests/mega-arena-gacha.test.cjs
+      - name: Native Research Lab and localized five-power dialog, Max Soup rollback and preview
+        run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
+      - name: Real native animation renders and local transformation trials
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 420s node tests/web-gmax-native-browser.cjs
+      - name: Native Mega and genuine G-Max in two independent LAN profiles
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 160s node tests/raid-lan-transform-browser.cjs
+      - name: Integrated native boot and full feature inventory
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 60s node tests/big-update-boot-browser.cjs
+      - name: Pippi story milestone, contextual speech and training invariants
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: >-
+          node --test tests/pippi-story-arc.test.cjs tests/story-intro.test.cjs tests/pippi-guide.test.cjs
+          tests/pippi-companion.test.cjs tests/winter-pippi.test.cjs
+      - name: Actual Chapter 5 reunion, locked training UI, touch learning and reload
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 110s node tests/pippi-story-arc-browser.cjs
+      - name: Canonical Pikachu onboarding and legacy-save Memories / Pippi arc
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 240s node tests/pippi-story-arc-onboarding-browser.cjs
+      - name: Chapter 10 finale and controller navigation
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 110s node tests/controller-story-sweep-browser.cjs
+      - name: Winter scene desktop and touch
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 150s node tests/december-season-native-browser.cjs
+      - name: Winter calendar and reward receipts
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 150s node tests/winter-calendar-browser.cjs
+      - name: Seven original Christmas costumes — real renderer, PokéBox, reload and Solo Explore
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 200s node tests/winter-costume-native-browser.cjs
+      - name: Christmas laboratory geometry and hit targets
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 180s node tests/winter-lab-browser.cjs
+      - name: Winter boss encounter and settlement
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 180s node tests/winter-boss-encounter-browser.cjs
+      - name: Real 3.0.0 Settings and bilingual news on desktop/mobile browser
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 120s node tests/release-30-presentation-browser.cjs
+      - name: Voluntary support tab and controls
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 90s node tests/support-settings-browser.cjs
+      - name: National 1025 roster in real engine
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 160s node tests/roster-59-native-browser.cjs
+      - name: Regional actors and identity
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 160s node tests/regional-forms-actors-browser.cjs
+      - name: Regional selection and ready-team storage invariants
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: >-
+          node --test tests/regional-forms-selection.test.cjs tests/regional-forms-actors.test.cjs
+          tests/pokebox-hub.test.cjs
+      - name: Regional-only captures from existing save, home portrait, six-slot team and actual Solo launch
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 180s node tests/regional-existing-save-browser.cjs
+      - name: Regional evolution and saved progression
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 160s node tests/regional-forms-progression-browser.cjs
+      - name: Mewtwo and Rayquaza practice and personal reward settlement
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 220s node tests/legendary-raid-qa-browser.cjs
+      - name: Native local 4-trainer AI raid
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 140s node tests/raid-party-qa-browser.cjs
+      - name: Regional Raid LAN peer, damage and reconnect
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 140s node tests/raid-lan-play-browser.cjs
+      - name: Normal Raid LAN F/X, Dynamax, Terastal and Z-Power in same full build
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: PKMSVV_REGIONAL_FORMS_QA=0 timeout 140s node tests/raid-lan-play-browser.cjs
+      - name: Raid LAN personal upgrade parity
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 100s node tests/raid-lan-upgrades-browser.cjs
+      - name: Raid LAN rescue, wipe and independent rewards
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 120s node tests/raid-lan-rescue-browser.cjs
+      - name: Local capability fail-closed browser gate on disabled and Wi-Fi routes
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 100s node tests/raid-local-capability-browser.cjs
+      - name: Four independent trainer profiles and ready controls
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: PKMSVV_TEST_RAID_AUTO=1 timeout 120s node tests/raid-lan-lobby-browser.cjs
+      - name: Random Raid through shared Co-op and native LAN rewards
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 180s node tests/raid-random-browser.cjs
+      - name: Ten new bosses, both actual variants and native AI rewards
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 300s node tests/raid-expanded-roster-browser.cjs
+      - name: Existing WebRTC survival host/join regression
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
+      - name: Existing co-op Rift clock and recovery
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        run: timeout 110s node tests/coop-rift-resync-browser.cjs
+      - name: Write exact build identity and report-only release gate
+        id: final_identity
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        shell: bash
+        run: >
+          node - <<'NODE'
+
+          const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
+
+          const
+          root='dist/lan',files=['game/index.html','game/js/app.min.js','ai/game/index.html','game/js/ui/pkmsvv-raid-lan-qa.js','game/js/ui/pkmsvv-raid-party-qa.js'];
+
+          const checks=Object.fromEntries(files.map(f=>{
+            const b=fs.readFileSync(path.join(root,f));
+            return [f,{bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex')}];
+          }));
+
+          const
+          flags=['MEGA_SPRITE_PACK','FOSSIL_NATIVE_QA','STANDALONE_AI','BETA_176_SKILLS_QA','BIG_UPDATE_QA','ENGINE_P0_QA','DECEMBER_EVENT_QA','WINTER_COSTUME_QA','ROSTER_59_QA','REGIONAL_FORMS_QA','WEB_GMAX_QA','LEGENDARY_RAID_QA','RAID_LAN_QA'];
+
+          if(!flags.every(f=>process.env['PKMSVV_'+f]==='1'))throw Error('Incomplete integrated build flags');
+
+          fs.mkdirSync('dist/release-30-qa',{recursive:true});
+
+          const report={commit:process.env.GITHUB_SHA,qaOnly:true,publicDeploy:false,flags,checks,transport:'local Node
+          WebSocket Raid; existing WebRTC survival regression only',releaseBlockers:['public Web Raid
+          transport/packaging','physical device/controller tests','third-party G-Max distribution
+          permission','production packaging and rollback verification']};
+
+          fs.writeFileSync('dist/release-30-qa/build-identity.json',JSON.stringify(report,null,2));
+
+          console.log('INTEGRATED_30_BUILD_IDENTITY='+JSON.stringify(report));
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'app_sha='+checks['game/js/app.min.js'].sha256+'\n');
+
+          NODE
+      - name: Upload only numeric and structured QA reports — never a game package
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PKMSVV-3.0-integrated-report-only
+          path: |
+            dist/release-30-qa/*.json
+            dist/december-season-qa/*.json
+            dist/winter-costume-native-qa/*.json
+            dist/roster59-qa/*.json
+            dist/gmax-web-native-qa/*.json
+            dist/pokesurvivor-web-gmax-audit/report.json
+            dist/big-update-progression-qa/native-boot.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Retain new regression evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Raid-regional-regression-evidence
+          path: dist/raid-regional-menu-qa/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Remove ephemeral source art, cache and all compiled game routes
+        if: always()
+        run: >-
+          rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game
+          dist/ios dist/cloudflare

@@ -51,20 +51,29 @@ function readRaidUpgradeRanks(raw){
  }
  if(typeof module!=='undefined'&&module.exports)module.exports={ROSTER,PARTY_HP,scaledHp,goalFor,RAID_UPGRADE_CAPS,readRaidUpgradeRanks,sameUpgrades,packUpgrades};
  if(typeof G==='undefined'||typeof document==='undefined')return;
- let entries=[],session=null,ready=false,checking=null;
+ let entries=[],session=null,ready=false,checking=null,configured=ROSTER;
+ function choices(){return Object.values(G.DEX_BY||{}).filter(m=>Number.isInteger(m.dex)&&m.dex>0&&m.dex<=1025&&G.baseStartOf(m.dex)&&assets.every(a=>G.SPRITE_META?.[m.dex]?.a?.[a])).sort((a,b)=>a.dex-b.dex);}
+ function configure(dexes){
+  if(session||!Array.isArray(dexes)||dexes.length<1||dexes.length>3||new Set(dexes).size!==dexes.length)throw Error('Choose one to three different AI Pokémon');
+  const valid=new Map(choices().map(m=>[m.dex,m]));
+  const next=dexes.map(d=>{const m=valid.get(d);if(!m)throw Error('AI Pokémon unavailable');return Object.freeze(ROSTER.find(r=>r.dex===d)||{dex:d,name:Array.isArray(m.name)?m.name[0]:m.name,range:140,color:'#83d59a'});});
+  configured=Object.freeze(next);ready=false;checking=null;return configured;
+ }
+ function roster(){return configured.map(x=>({...x}));}
  const assets=['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint'];
  async function verify(){
   if(ready)return true;if(checking)return checking;
+  const expected=configured;
   checking=(async()=>{
    try{
-    await Promise.all(ROSTER.map(async spec=>{
+    await Promise.all(expected.map(async spec=>{
      if(!G.DEX_BY?.[spec.dex]||!G.baseStartOf(spec.dex)||!assets.every(a=>G.SPRITE_META?.[spec.dex]?.a?.[a]))throw Error('Incomplete native ally '+spec.dex);
      await Promise.all(assets.map(async action=>{
       const img=new Image();img.src='assets/pokemon/'+spec.dex+'/'+action+'.png';
       await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Missing ally sprite');
      }));
     }));
-    ready=true;
+    ready=configured===expected;
    }catch(_){ready=false;}
    return ready;
   })();
@@ -101,7 +110,7 @@ function readRaidUpgradeRanks(raw){
  function start(human,boss){
   stop();if(!available()||!human||!boss||G.Coop?.active)return false;
   try{
-   for(const [i,spec] of ROSTER.entries()){
+   for(const [i,spec] of configured.entries()){
     // Never read or change an account's owned forms to fill the team.
     // Fixed role roster and bounded baseline stats are provisional QA tuning.
     const p=new G.Player(G.DEX_BY[spec.dex],{atkMul:.8,regen:.2},false);
@@ -120,7 +129,7 @@ function readRaidUpgradeRanks(raw){
     entries.push({player:p,spec,index:i,think:0,axis:[0,0],evading:false});
     G.Sprites?.preload?.([spec.dex],8000,false);
    }
-   session={human,boss};return entries.length===3;
+   session={human,boss};return entries.length===configured.length;
   }catch(err){console.warn('[Raid party] start failed',err);stop();return false;}
  }
  // Peer actors use the same tested native Player steering/projectile
@@ -444,5 +453,5 @@ function readRaidUpgradeRanks(raw){
   }
  }
  function info(){return entries.map(({player:p,spec,evading,peer,seq})=>({dex:p.dex,name:spec.name,hp:p.hp,maxHp:p.maxHp,dead:p.dead,x:p.x,y:p.y,damage:p.dmgDealt,evading,move:p.moves[0]?.id,...(peer?{uid:p.uid,peer:true,inputSeq:seq}: {})}));}
- G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,selectedForm,powerLoadout,powerType,mirrorPower,ownUpgrades,nativePerks,sameUpgrades,addOpening,stop,actors,move,tick,info});
+ G.PKMSVVRaidPartyQA=Object.freeze({ROSTER,PARTY_HP,scaledHp,available,verify,configure,choices,roster,start,startPeers,peerInput,peerAway,groupActive,rescue,rescueInfo,team,applyTeam,mirrorManual,authority,selectedPower,selectedForm,powerLoadout,powerType,mirrorPower,ownUpgrades,nativePerks,sameUpgrades,addOpening,stop,actors,move,tick,info});
 })();

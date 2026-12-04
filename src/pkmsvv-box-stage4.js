@@ -32,6 +32,8 @@
    G.Rift?.inArena);
  }
  function forPlayer(pl,db){
+  if(typeof G!=='undefined'&&pl?.regionalIdentity&&G.PKMSVVRegionalActorsQA?.isPlayer?.(pl)&&eligibleMode())
+   return G.PKMSVVRegionalProgressionQA?.rankItem?.(db?.save,pl.regionalIdentity.formId)||null;
   const item=box()?.selected?.(db?.save);
   const dex=Number(pl?.mon?.dex??pl?.dex);
   return item&&dex===item.dex&&eligibleMode()?item:null;

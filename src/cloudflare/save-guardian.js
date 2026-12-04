@@ -146,6 +146,31 @@
    if(!/^[1-9][0-9]*$/.test(k)||!Number.isSafeInteger(v)||v<0||v>1000000)return null;
   return raw;
  }
+ function regionalProgressRows(raw,kind){
+  if(raw===undefined)return {};
+  if(!record(raw)||raw.schema!==1||Object.keys(raw).length!==2||!record(raw.forms)||keys(raw.forms).length>2048)return null;
+  for(const [id,row] of Object.entries(raw.forms)){
+   if(!/^[1-9][0-9]*$/.test(id)||!record(row))return null;
+   if(kind==='rank'){
+    if(keys(row).some(k=>!['rank','used','branch','base'].includes(k))||!Number.isInteger(row.rank)||row.rank<0||row.rank>5||!Array.isArray(row.used)||row.used.length!==row.rank*(row.rank+1)/2||new Set(row.used).size!==row.used.length||row.used.some(x=>typeof x!=='string'||!/^regional:[A-Za-z0-9_-]{1,64}:[1-9][0-9]{0,8}$/.test(x))||row.branch!==undefined&&row.branch!==null&&typeof row.branch!=='string')return null;
+   }else{
+    if(keys(row).length!==3||!record(row.levels)||keys(row.levels).length>20||Object.values(row.levels).some(n=>!Number.isSafeInteger(n)||n<0||n>100)||row.start!==null&&typeof row.start!=='string'||!Array.isArray(row.banned)||row.banned.length>3||row.banned.some(x=>typeof x!=='string')||new Set(row.banned).size!==row.banned.length)return null;
+   }
+  }
+  return raw.forms;
+ }
+ function regionalProgressLoss(a,b){
+  for(const [field,kind] of [['pkmsvvRegionalRanksQA','rank'],['pkmsvvRegionalUpgradesQA','upgrades']]){
+   const old=regionalProgressRows(a[field],kind),next=regionalProgressRows(b[field],kind);if(!old||!next)return true;
+   for(const [id,row] of Object.entries(old)){
+    const n=next[id];if(!n)return true;
+    if(kind==='rank'){
+     if(n.rank<row.rank||row.base&&n.base!==row.base||row.used.some(k=>!n.used.includes(k))||row.branch&&n.branch!==row.branch)return true;
+    }else if(Object.entries(row.levels).some(([key,value])=>(n.levels[key]||0)<value))return true;
+   }
+  }
+  return false;
+ }
  function regionalDelta(a,b){
   const before=regionalReceipts(a.pkmsvvRegionalOwnershipQA),after=regionalReceipts(b.pkmsvvRegionalOwnershipQA);
   const m0=regionalMastery(a.pkmsvvRegionalMasteryQA),m1=regionalMastery(b.pkmsvvRegionalMasteryQA);
@@ -153,7 +178,7 @@
   const lost=[...before].filter(([id,identity])=>after.get(id)!==identity).map(([id])=>id);
   const gained=[...after].filter(([id])=>!before.has(id)).map(([id])=>id);
   const masteryLost=keys(m0).filter(k=>(m1[k]??0)<m0[k]);
-  return {invalid:false,loss:lost.length>0||masteryLost.length>0,before:before.size,after:after.size,lost,gained,masteryLost,m0,m1};
+  return {invalid:false,loss:lost.length>0||masteryLost.length>0||regionalProgressLoss(a,b),before:before.size,after:after.size,lost,gained,masteryLost,m0,m1};
  }
  function winterReceipts(raw){
   if(raw===undefined)return {};

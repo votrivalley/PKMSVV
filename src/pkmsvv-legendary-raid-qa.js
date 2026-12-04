@@ -180,6 +180,12 @@
   h.textContent=viewKind==='result'?tr('Kết quả Raid','Raid results'):tr('Đấu Boss Huyền thoại','Legendary Raid');back.dataset.back='1';
   if(viewKind==='result'){back.textContent=tr('Về Co-op','Back to Co-op');back.onclick=()=>void returnToCoop();const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();back.disabled=!!(result?.awaitingAward||result?.rewardPending);}head.append(h,back);panel.append(head);
   const lan=G.PKMSVVRaidLanQA,combat=G.PKMSVVLegendaryRaidCombatQA;
+  if(viewKind==='ai'){
+   h.textContent=tr('Phòng Raid · AI','Raid lobby · AI');
+   back.textContent=tr('Về Co-op','Back to Co-op');back.onclick=()=>void returnToCoop();
+   renderAiLobby(panel);G.PKMSVVModalNavQA?.invalidate?.();
+   (root.querySelector('[data-raid-ai-pick]')||back).focus({preventScroll:true});return;
+  }
   if(lobbyView&&lan){
    renderLobby(panel,lan,combat,back,h);
    G.PKMSVVModalNavQA?.invalidate?.();
@@ -310,6 +316,32 @@
   finally{if(root&&turn===serial){verifying=false;render();}}
   return !!root&&turn===serial;
  }
+ function renderAiLobby(panel){
+  const api=G.PKMSVVRaidPartyQA,roster=api.roster(),options=api.choices();
+  const hint=document.createElement('p');hint.textContent=tr('Chọn 1–3 đồng đội AI rồi bấm Bắt đầu. Boss được chọn ngẫu nhiên khi bắt đầu trận.','Choose 1–3 AI teammates, then Start. The boss is rolled only at match start.');panel.append(hint);
+  const error=document.createElement('p');error.setAttribute('role','status');panel.append(error);
+  function change(dexes){try{api.configure(dexes);render();}catch(e){error.textContent=e.message;}}
+  for(const [i,member] of roster.entries()){
+   const row=document.createElement('div');row.className='pkmsvv-raid-ai-row';
+   const label=document.createElement('label');label.textContent='AI '+(i+1)+' ';
+   const select=document.createElement('select');select.dataset.raidAiPick=String(i);select.setAttribute('aria-label','Pokémon AI '+(i+1));
+   for(const mon of options){const name=Array.isArray(mon.name)?mon.name[0]:mon.name;select.add(new Option('#'+mon.dex+' '+name,String(mon.dex)));}
+   select.value=String(member.dex);select.onchange=()=>change(roster.map((m,j)=>j===i?Number(select.value):m.dex));
+   const remove=button(tr('Bỏ AI','Remove AI'),()=>change(roster.filter((_,j)=>j!==i).map(x=>x.dex)));remove.dataset.raidAiRemove=String(i);remove.disabled=roster.length<=1;
+   label.append(select);row.append(label,remove);panel.append(row);
+  }
+  const add=button(tr('+ Thêm AI','+ Add AI'),()=>{const next=options.find(m=>!roster.some(r=>r.dex===m.dex));if(next)change([...roster.map(m=>m.dex),next.dex]);});add.dataset.raidAiAdd='1';add.disabled=roster.length>=3;panel.append(add);
+  const start=button(tr('Bắt đầu Raid','Start Raid'),async()=>{
+   const turn=serial;start.disabled=true;error.textContent=tr('Đang chuẩn bị…','Preparing…');
+   try{if(!await prepareRandom(true))throw Error(tr('Đội hình chưa sẵn sàng.','Party is not ready.'));if(!root||turn!==serial||viewKind!=='ai')return;
+    if(!startRandom(true))throw Error(tr('Không thể bắt đầu Raid.','Could not start Raid.'));
+   }catch(e){if(root&&turn===serial){start.disabled=false;error.textContent=e.message;}}
+  },'btn gold');start.dataset.raidAiStart='1';start.disabled=verifying;panel.append(start);
+ }
+ async function openAiLobby(){
+  if(!menu()||!unlocked()||G.PKMSVVRaidLanQA?.lobby()||!G.PKMSVVRaidPartyQA?.configure)return false;
+  return open('ai');
+ }
  async function prepareRandom(team=true){
   const save=G.DB?.save;
   if(!menu()||!unlocked()||!save||G.PKMSVVRaidLanQA?.lobby())return false;
@@ -351,7 +383,7 @@
  const old=G.MenuUI?.open;
  if(typeof old==='function')G.MenuUI.open=function(...args){const r=old.apply(this,args);mount();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
- G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,pickEncounter,ENCOUNTER_SHINY_RATE,prepareRandom,startRandom,openLobby,openResult,open,close,mount,refreshResult(){if(root)render();},
+ G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,pickEncounter,ENCOUNTER_SHINY_RATE,prepareRandom,startRandom,openAiLobby,openLobby,openResult,open,close,mount,refreshResult(){if(root)render();},
   refreshLobby(){
    if(!root||!lobbyView||lobbyBusy)return;
    const room=G.PKMSVVRaidLanQA?.lobby(),section=root.querySelector('.pkmsvv-raid-lobby');

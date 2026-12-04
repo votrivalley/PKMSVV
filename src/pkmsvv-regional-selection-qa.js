@@ -52,6 +52,13 @@
   function team(s=G.DB?.save){
    try{return readTeam(s);}catch(_){return [];}
   }
+  const FAVORITES='pkmsvvRegionalFavorites';
+  function favorites(s=G.DB?.save){const raw=s?.[FAVORITES];if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>57||new Set(raw).size!==raw.length||raw.some(id=>!G.PKMSVV_REGIONAL_FORMS_QA?.forms?.some(f=>f.id===id)))throw Error('Invalid regional favorites');return raw.slice();}
+  function toggleFavorite(id){
+   if(!['ui','over'].includes(G.Game?.state)||G.Coop?.active)throw Error('Favorite requires menu');
+   const s=G.DB?.save,list=favorites(s);if(!G.PKMSVVRegionalOwnershipQA.owned(s?.[G.PKMSVVRegionalOwnershipQA.FIELD]).some(f=>f.formId===id))throw Error('Form not owned');
+   const idx=list.indexOf(id);if(idx<0)list.push(id);else list.splice(idx,1);write(s,list,FAVORITES);return idx<0;
+  }
   function toggleTeam(i){
    if(!['ui','over'].includes(G.Game?.state)||G.Coop?.active)throw Error('Select regional form in menu');
    const s=G.DB.save,v=checked(s,i),list=readTeam(s),idx=list.findIndex(x=>identityKey(x)===identityKey(v));
@@ -94,9 +101,9 @@
   function create(i,perks){
    if(!i)return null;
    checked(G.DB.save,i);
-   return G.PKMSVVRegionalActorsQA.createPlayer(i,perks);
+   return G.PKMSVVRegionalActorsQA.createPlayer(i,G.PKMSVVRegionalProgressionQA?.actorPerks?.(i.formId,perks)||perks);
   }
-  return Object.freeze({select,current,clear,take,create,team,toggleTeam});
+  return Object.freeze({select,current,clear,take,create,team,toggleTeam,favorites,toggleFavorite});
  }
  return {forGame};
 });

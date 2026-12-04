@@ -179,3 +179,11 @@ test('Guardian preserves exact regional capture receipts and Mastery, not the eq
   assert.deepEqual(h.read(K),stale,'Guardian must not silently replace valid active save');
  }
 });
+
+test('Guardian blocks lost independent regional Rank receipts or purchased upgrades',()=>{
+ const original=save();original.pkmsvvRegionalRanksQA={schema:1,forms:{500037:{rank:1,base:'regional:g:1',used:['regional:g:2'],branch:null}}};
+ original.pkmsvvRegionalUpgradesQA={schema:1,forms:{500037:{levels:{hp:1},start:null,banned:[]}}};
+ const g=run(original).guardian;
+ for(const field of ['pkmsvvRegionalRanksQA','pkmsvvRegionalUpgradesQA']){const next=structuredClone(original);delete next[field];assert.equal(g.regress(JSON.stringify(original),JSON.stringify(next)),true);}
+ const next=structuredClone(original);next.pkmsvvRegionalUpgradesQA.forms[500037].levels.hp=2;next.coins-=100;assert.equal(g.regress(JSON.stringify(original),JSON.stringify(next)),false);
+});

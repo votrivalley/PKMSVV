@@ -60,6 +60,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await p.locator('[data-role="join"]').click();
     assert.equal(await p.locator('#pkmsvv-coop-detail input').count(),1);
     await p.locator('[data-role="ai"]').click();
+    await p.locator('[data-raid-ai-pick="0"]').waitFor();
+    assert.equal(await p.evaluate(()=>G.Game.state),'ui','AI choice opens lobby before gameplay');
+    await p.locator('[data-raid-ai-start]').click();
     await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.status()?.random===true,null,{timeout:30000});
     const encounter=await p.evaluate(()=>{const s=G.PKMSVVLegendaryRaidCombatQA.status(),e=G.EnemyMgr.get(s.bossId);return {dex:s.dex,variant:s.variant,actor:e.dex,shiny:e.shiny,party:s.partySize,reward:s.rewardedMode};});
     assert.ok([150,384,144,145,146,249,250,382,383,483,484,487].includes(encounter.dex));assert.equal(encounter.actor,encounter.dex);assert.equal(encounter.shiny,encounter.variant==='shiny');assert.equal(encounter.party,4);assert.equal(encounter.reward,true);

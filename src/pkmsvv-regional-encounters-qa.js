@@ -89,9 +89,9 @@
    try{
     const api=ownership(),i=r.identity;
     const existing=api.owned(r.profile[api.FIELD]).find(x=>x.formId===i.formId);
-    // Natural encounters grant a new variant only. Repeated catches never
-    // exhaust the bounded ledger, mint Rank materials, or pay currency.
-    result=r.natural&&existing?.[i.shiny?'shiny':'normal']?
+    // Natural encounters grant a new variant only. Each new ordinary capture keeps its receipt for per-form Rank.
+    // Repeated Shiny never creates ordinary materials or pays currency.
+    result=r.natural&&i.shiny&&existing?.shiny?
      {changed:false,unlocked:false,alreadyOwned:true}:api.persistLocalReceipt(r.event);
    }catch(_){
     const first=r.state!=='pending';r.state='pending';pending.set(r.event.receipt,r);

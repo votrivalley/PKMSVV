@@ -205,7 +205,7 @@
    try{
     if(!await api.prepareRandom(true))throw Error(L('Chưa thể bắt đầu Raid.','Raid is not ready.'));
     if(view!==currentView||mode!=='raid')return;
-    close();if(!api.startRandom(true))throw Error(L('Không thể bắt đầu Raid.','Could not start Raid.'));
+    close();await api.openAiLobby(); // Closing while sprites load is cancellation, not a failed start.
    }catch(e){if(view===currentView||!view&&G.Game.state==='ui'){open('raid');info(e.message);}}
    finally{busy=false;}
    return;

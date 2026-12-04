@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "namespace": "pkmsvv-regional-v1",
+  "nationalDexMax": 1025,
+  "sourceCommit": "24d35fe7cc91c64da71aad603f2ff1dcb81ca482",
+  "species": [
+    {
+      "formId": 500019,
+      "pkmsvvDex": 1026,
+      "baseNationalDex": 19,
+      "region": "alola",
+      "slug": "rattata-alola"
+    },
+    {
+      "formId": 500020,
+      "pkmsvvDex": 1027,
+      "baseNationalDex": 20,
+      "region": "alola",
+      "slug": "raticate-alola"
+    },
+    {
+      "formId": 500026,
+      "pkmsvvDex": 1028,
+      "baseNationalDex": 26,
+      "region": "alola",
+      "slug": "raichu-alola"
+    },
+    {
+      "formId": 500027,
+      "pkmsvvDex": 1029,
+      "baseNationalDex": 27,
+      "region": "alola",
+      "slug": "sandshrew-alola"
+    },
+    {
+      "formId": 500028,
+      "pkmsvvDex": 1030,
+      "baseNationalDex": 28,
+      "region": "alola",
+      "slug": "sandslash-alola"
+    },
+    {
+      "formId": 500037,
+      "pkmsvvDex": 1031,
+      "baseNationalDex": 37,
+      "region": "alola",
+      "slug": "vulpix-alola"
+    },
+    {
+      "formId": 500038,
+      "pkmsvvDex": 1032,
+      "baseNationalDex": 38,
+      "region": "alola",
+      "slug": "ninetales-alola"
+    },
+    {
+      "formId": 500050,
+      "pkmsvvDex": 1033,
+      "baseNationalDex": 50,
+      "region": "alola",
+      "slug": "diglett-alola"
+    },
+    {
+      "formId": 500051,
+      "pkmsvvDex": 1034,
+      "baseNationalDex": 51,
+      "region": "alola",
+      "slug": "dugtrio-alola"
+    },
+    {
+      "formId": 500052,
+      "pkmsvvDex": 1035,
+      "baseNationalDex": 52,
+      "region": "alola",
+      "slug": "meowth-alola"
+    },
+    {
+      "formId": 510052,
+      "pkmsvvDex": 1036,
+      "baseNationalDex": 52,
+      "region": "galar",
+      "slug": "meowth-galar"
+    },
+    {
+      "formId": 500053,
+      "pkmsvvDex": 1037,
+      "baseNationalDex": 53,
+      "region": "alola",
+      "slug": "persian-alola"
+    },
+    {
+      "formId": 500058,
+      "pkmsvvDex": 1038,
+      "baseNationalDex": 58,
+      "region": "hisui",
+      "slug": "growlithe-hisui"
+    },
+    {
+      "formId": 500059,
+      "pkmsvvDex": 1039,
+      "baseNationalDex": 59,
+      "region": "hisui",
+      "slug": "arcanine-hisui"
+    },
+    {
+      "formId": 500074,
+      "pkmsvvDex": 1040,
+      "baseNationalDex": 74,
+      "region": "alola",
+      "slug": "geodude-alola"
+    },
+    {
+      "formId": 500075,
+      "pkmsvvDex": 1041,
+      "baseNationalDex": 75,
+      "region": "alola",
+      "slug": "graveler-alola"
+    },
+    {
+      "formId": 500076,
+      "pkmsvvDex": 1042,
+      "baseNationalDex": 76,
+      "region": "alola",
+      "slug": "golem-alola"
+    },
+    {
+      "formId": 500077,
+      "pkmsvvDex": 1043,
+      "baseNationalDex": 77,
+      "region": "galar",
+      "slug": "ponyta-galar"
+    },
+    {
+      "formId": 500078,
+      "pkmsvvDex": 1044,
+      "baseNationalDex": 78,
+      "region": "galar",
+      "slug": "rapidash-galar"
+    },
+    {
+      "formId": 500079,
+      "pkmsvvDex": 1045,
+      "baseNationalDex": 79,
+      "region": "galar",
+      "slug": "slowpoke-galar"
+    },
+    {
+      "formId": 500080,
+      "pkmsvvDex": 1046,
+      "baseNationalDex": 80,
+      "region": "galar",
+      "slug": "slowbro-galar"
+    },
+    {
+      "formId": 500083,
+      "pkmsvvDex": 1047,
+      "baseNationalDex": 83,
+      "region": "galar",
+      "slug": "farfetchd-galar"
+    },
+    {
+      "formId": 500088,
+      "pkmsvvDex": 1048,
+      "baseNationalDex": 88,
+      "region": "alola",
+      "slug": "grimer-alola"
+    },
+    {
+      "formId": 500089,
+      "pkmsvvDex": 1049,
+      "baseNationalDex": 89,
+      "region": "alola",
+      "slug": "muk-alola"
+    },
+    {
+      "formId": 500100,
+      "pkmsvvDex": 1050,
+      "baseNationalDex": 100,
+      "region": "hisui",
+      "slug": "voltorb-hisui"
+    },
+    {
+      "formId": 500101,
+      "pkmsvvDex": 1051,
+      "baseNationalDex": 101,
+      "region": "hisui",
+      "slug": "electrode-hisui"
+    },
+    {
+      "formId": 500103,
+      "pkmsvvDex": 1052,
+      "baseNationalDex": 103,
+      "region": "alola",
+      "slug": "exeggutor-alola"
+    },
+    {
+      "formId": 500105,
+      "pkmsvvDex": 1053,
+      "baseNationalDex": 105,
+      "region": "alola",
+      "slug": "marowak-alola"
+    },
+    {
+      "formId": 500110,
+      "pkmsvvDex": 1054,
+      "baseNationalDex": 110,
+      "region": "galar",
+      "slug": "weezing-galar"
+    },
+    {
+      "formId": 500122,
+      "pkmsvvDex": 1055,
+      "baseNationalDex": 122,
+      "region": "galar",
+      "slug": "mr-mime-galar"
+    },
+    {
+      "formId": 500128,
+      "pkmsvvDex": 1056,
+      "baseNationalDex": 128,
+      "region": "paldea",
+      "slug": "tauros-paldea-aqua-breed"
+    },
+    {
+      "formId": 510128,
+      "pkmsvvDex": 1057,
+      "baseNationalDex": 128,
+      "region": "paldea",
+      "slug": "tauros-paldea-blaze-breed"
+    },
+    {
+      "formId": 520128,
+      "pkmsvvDex": 1058,
+      "baseNationalDex": 128,
+      "region": "paldea",
+      "slug": "tauros-paldea-combat-breed"
+    },
+    {
+      "formId": 500144,
+      "pkmsvvDex": 1059,
+      "baseNationalDex": 144,
+      "region": "galar",
+      "slug": "articuno-galar"
+    },
+    {
+      "formId": 500145,
+      "pkmsvvDex": 1060,
+      "baseNationalDex": 145,
+      "region": "galar",
+      "slug": "zapdos-galar"
+    },
+    {
+      "formId": 500146,
+      "pkmsvvDex": 1061,
+      "baseNationalDex": 146,
+      "region": "galar",
+      "slug": "moltres-galar"
+    },
+    {
+      "formId": 500157,
+      "pkmsvvDex": 1062,
+      "baseNationalDex": 157,
+      "region": "hisui",
+      "slug": "typhlosion-hisui"
+    },
+    {
+      "formId": 510194,
+      "pkmsvvDex": 1063,
+      "baseNationalDex": 194,
+      "region": "paldea",
+      "slug": "wooper-paldea"
+    },
+    {
+      "formId": 500199,
+      "pkmsvvDex": 1064,
+      "baseNationalDex": 199,
+      "region": "galar",
+      "slug": "slowking-galar"
+    },
+    {
+      "formId": 500211,
+      "pkmsvvDex": 1065,
+      "baseNationalDex": 211,
+      "region": "hisui",
+      "slug": "qwilfish-hisui"
+    },
+    {
+      "formId": 500215,
+      "pkmsvvDex": 1066,
+      "baseNationalDex": 215,
+      "region": "hisui",
+      "slug": "sneasel-hisui"
+    },
+    {
+      "formId": 500222,
+      "pkmsvvDex": 1067,
+      "baseNationalDex": 222,
+      "region": "galar",
+      "slug": "corsola-galar"
+    },
+    {
+      "formId": 500263,
+      "pkmsvvDex": 1068,
+      "baseNationalDex": 263,
+      "region": "galar",
+      "slug": "zigzagoon-galar"
+    },
+    {
+      "formId": 500264,
+      "pkmsvvDex": 1069,
+      "baseNationalDex": 264,
+      "region": "galar",
+      "slug": "linoone-galar"
+    },
+    {
+      "formId": 500503,
+      "pkmsvvDex": 1070,
+      "baseNationalDex": 503,
+      "region": "hisui",
+      "slug": "samurott-hisui"
+    },
+    {
+      "formId": 500549,
+      "pkmsvvDex": 1071,
+      "baseNationalDex": 549,
+      "region": "hisui",
+      "slug": "lilligant-hisui"
+    },
+    {
+      "formId": 500554,
+      "pkmsvvDex": 1072,
+      "baseNationalDex": 554,
+      "region": "galar",
+      "slug": "darumaka-galar"
+    },
+    {
+      "formId": 500555,
+      "pkmsvvDex": 1073,
+      "baseNationalDex": 555,
+      "region": "galar",
+      "slug": "darmanitan-galar-standard"
+    },
+    {
+      "formId": 500562,
+      "pkmsvvDex": 1074,
+      "baseNationalDex": 562,
+      "region": "galar",
+      "slug": "yamask-galar"
+    },
+    {
+      "formId": 500570,
+      "pkmsvvDex": 1075,
+      "baseNationalDex": 570,
+      "region": "hisui",
+      "slug": "zorua-hisui"
+    },
+    {
+      "formId": 500571,
+      "pkmsvvDex": 1076,
+      "baseNationalDex": 571,
+      "region": "hisui",
+      "slug": "zoroark-hisui"
+    },
+    {
+      "formId": 500618,
+      "pkmsvvDex": 1077,
+      "baseNationalDex": 618,
+      "region": "galar",
+      "slug": "stunfisk-galar"
+    },
+    {
+      "formId": 500628,
+      "pkmsvvDex": 1078,
+      "baseNationalDex": 628,
+      "region": "hisui",
+      "slug": "braviary-hisui"
+    },
+    {
+      "formId": 500705,
+      "pkmsvvDex": 1079,
+      "baseNationalDex": 705,
+      "region": "hisui",
+      "slug": "sliggoo-hisui"
+    },
+    {
+      "formId": 500706,
+      "pkmsvvDex": 1080,
+      "baseNationalDex": 706,
+      "region": "hisui",
+      "slug": "goodra-hisui"
+    },
+    {
+      "formId": 500713,
+      "pkmsvvDex": 1081,
+      "baseNationalDex": 713,
+      "region": "hisui",
+      "slug": "avalugg-hisui"
+    },
+    {
+      "formId": 500724,
+      "pkmsvvDex": 1082,
+      "baseNationalDex": 724,
+      "region": "hisui",
+      "slug": "decidueye-hisui"
+    }
+  ]
+}

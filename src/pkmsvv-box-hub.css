@@ -913,3 +913,10 @@
 #pkmsvv-pokebox-overlay .pkmbx-regional-moves{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
 #pkmsvv-pokebox-overlay .pkmbx-regional-moves span{border:1px solid #759da9;border-radius:5px;padding:3px 5px;font-size:11px;overflow-wrap:anywhere}
 #pkmsvv-pokebox-overlay .pkmbx-meter-defense,#pkmsvv-pokebox-overlay .pkmbx-meter-spdef{background:linear-gradient(90deg,#6c9cb2,#acd9e0)}
+
+/* Independent regional species retain the same compact card geometry. */
+.pkmbx-regional-slot{padding-bottom:18px;}
+.pkmbx-regional-slot .pkmbx-regional-rank{position:absolute;bottom:3px;left:4px;right:4px;font-size:10px;line-height:12px;text-align:center;color:#ffe69a;}
+.pkmbx-regional-upgrade-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:5px 0;}
+[data-regional-upgrades] label{display:block;margin:8px 0;}
+[data-regional-upgrades] select{max-width:100%;}

@@ -4,11 +4,14 @@
 // No distribution of source art or compiled preview builds in this QA.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{execFileSync}=require('node:child_process');
 const {blobHash,validateSheet}=require('./import-roster-59-qa.cjs');
+const speciesIds=require('../data/regional-species-identities.json');
 const m=require('../data/qa/regional-forms-3ds-manifest.json'),national=require('../data/qa/roster-59-3ds-manifest.json');
 const root=path.resolve(__dirname,'..'),WANT=['Idle','Walk','Attack','Hurt','Faint'];
 const ensure=(ok,msg)=>{if(!ok)throw Error('Regional forms: '+msg);};
 function validateManifest(manifest=m){
  ensure(manifest.schema===1&&manifest.pin===national.pin&&manifest.tree===national.tree&&manifest.packs.length===57,'pinned source/count');
+ ensure(speciesIds.schema===1&&speciesIds.namespace==='pkmsvv-regional-v1'&&speciesIds.species.length===57,'independent species map');
+ const publicIds=new Set();for(const f of manifest.packs){const row=speciesIds.species.find(x=>x.formId===f.id);ensure(row&&row.baseNationalDex===f.baseDex&&row.region===f.region&&row.slug===f.slug&&Number.isInteger(row.pkmsvvDex)&&row.pkmsvvDex>=1026&&row.pkmsvvDex<=1082&&!publicIds.has(row.pkmsvvDex),'public identity '+f.id);publicIds.add(row.pkmsvvDex);}
  const ids=new Set(),src=new Set(),map=new Map(national.regionalMapping.map(f=>[f.id,f]));
  for(const f of manifest.packs){
   const expected=map.get(f.id),p=f.mon;
@@ -83,7 +86,7 @@ async function install(source,game){
   if(fs.existsSync(notice))ensure(fs.readFileSync(notice,'utf8')===noticeText,'credit collision');
   for(const f of m.packs){const dest=path.join(assetsRoot,String(f.id));if(!fs.existsSync(dest)){fs.renameSync(path.join(stage,String(f.id)),dest);installed.push(dest);}}
   if(!fs.existsSync(notice)){fs.writeFileSync(notice,noticeText,{flag:'wx'});installed.push(notice);}
-  const catalog={pin:m.pin,previewOnly:true,forms:m.packs.map(({id,sourceDex,baseDex,slug,region,mon,sprite})=>({id,sourceDex,baseDex,slug,region,mon,shiny:!!sprite.sh,abilities:plan.abilities[id]}))};
+  const catalog={pin:m.pin,previewOnly:true,forms:m.packs.map(({id,sourceDex,baseDex,slug,region,mon,sprite})=>({id,sourceDex,baseDex,slug,region,pkmsvvDex:speciesIds.species.find(f=>f.formId===id)?.pkmsvvDex,mon:{...mon,gen:({alola:7,galar:8,hisui:8,paldea:9})[region]},shiny:!!sprite.sh,abilities:plan.abilities[id]}))};
   const sprites=Object.fromEntries(m.packs.map(f=>[f.id,f.sprite]));
   const snippet='\n// Isolated regional preview visual IDs only. Never modify national DEX.\nfor(const [id,meta] of Object.entries('+JSON.stringify(sprites)+')){if(G.SPRITE_META[id])throw Error("Regional visual collision");G.SPRITE_META[id]=meta;}\nG.PKMSVV_REGIONAL_FORMS_QA='+JSON.stringify(catalog)+';\n';
   try{fs.writeFileSync(plan.metaPath,plan.metaText+snippet);}catch(e){fs.writeFileSync(plan.metaPath,plan.metaText);throw e;}

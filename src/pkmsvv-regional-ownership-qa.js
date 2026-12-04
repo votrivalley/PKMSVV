@@ -89,7 +89,7 @@
     throw err;
    }
   }
-  return Object.freeze({FIELD,owned:ledger=>owned(resolve,ledger),grant:(ledger,event)=>grant(resolve,ledger,event),
+  return Object.freeze({FIELD,read:ledger=>read(resolve,ledger),owned:ledger=>owned(resolve,ledger),grant:(ledger,event)=>grant(resolve,ledger,event),
    merge:(a,b)=>merge(resolve,a,b),mergeSave,persistLocalReceipt,persistFixture:persistLocalReceipt});
  }
  return {FIELD,MAX,read,owned,grant,merge,forGame};
