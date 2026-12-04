@@ -3,6 +3,7 @@
  * Source game: JPTER78/pokesurvivor (PolyForm Noncommercial).
  */
 G.PKMSVVEvo = (() => {
+  const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
   const RULES = (G.PKMSVV_EVOLUTION_DATA && G.PKMSVV_EVOLUTION_DATA.rules) || [];
   const BY_FROM = new Map();
   for (const r of RULES) {
@@ -68,7 +69,7 @@ G.PKMSVVEvo = (() => {
       if(liveChoiceMode()&&(G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active)){
         pl.pkmEvoLiveLevelSeen=-1;pl.pkmEvoSkipLevel=-1;
       }
-      G.Spawner.say('PKMSVV: +' + n + ' Mảnh Tiến Hóa! Mở khóa đá và trao đổi.', 3, true);
+      G.Spawner.say('PKMSVV: +' + n + L(' Mảnh Tiến Hóa! Mở khóa đá và trao đổi.',' Evolution Shards! Unlock stone and trade evolutions.'), 3, true);
     }
     pl.pkmEvoBossSeen = pl.bosses;
   }
@@ -79,6 +80,33 @@ G.PKMSVVEvo = (() => {
     return r.trigger === '2' || r.trigger === '3' || !!r.item || !!r.held;
   }
   function requirement(r) {
+    if(G.I18n?.lang==='en'){
+      const a=[],move=id=>{const name=G.Moves?.BY_ID?.[id]?.name;return name&&G.T?G.T(name,'move'):nice(id);};
+      if(r.level)a.push('Lv. '+r.level);
+      if(r.item)a.push(nice(r.item)+' (1 Evolution Shard)');
+      if(r.trigger==='2')a.push('Linking Cord (1 Evolution Shard)');
+      if(r.held)a.push(nice(r.held)+' (1 Evolution Shard)');
+      if(r.friendship)a.push('Friendship '+r.friendship);
+      if(r.beauty||r.affection)a.push('Special bond');
+      if(r.time)a.push(r.time==='night'?'Nighttime':r.time==='day'?'Daytime':nice(r.time));
+      if(r.knownType)a.push(nice(r.knownType)+' move, or 30 casts if no compatible move is available');
+      if(r.knownMove)a.push('Learn '+move(r.knownMove)+' / 20 casts as an alternative');
+      if(r.usedMove)a.push('Use '+move(r.usedMove)+' '+(r.moveCount||20)+' times / alternative casts');
+      if(r.steps)a.push('Travel '+r.steps+' steps');
+      if(r.damage)a.push('Take '+r.damage+' damage');
+      if(r.location)a.push(['Forest','Crystal Cave','Volcano'][locationBiome(r)]+' terrain (adapted requirement)');
+      if(r.rock)a.push('Crystal Cave');
+      if(r.rain)a.push('Raining');
+      if(r.flip)a.push('Reverse direction (PC adaptation)');
+      if(r.multiplayer)a.push('Defeat at least 1 boss instead of multiplayer');
+      if(r.trigger==='15')a.push('Defeat 3 bosses instead of the Kingambit challenge');
+      if(r.candy)a.push('Defeat 4 bosses instead of '+r.candy+' Meltan Candy');
+      if(r.coins)a.push('Spend '+r.coins+' PokéCoins instead of Gimmighoul Coins');
+      if(r.party||r.partyType||r.tradeSpecies)a.push('Defeat a boss instead of the party requirement');
+      if(r.expression||r.nature||r.gender||r.stat!=null)a.push('Choose a branch or variant (adapted requirement)');
+      if(r.trigger==='5')a.push('Spin in place (adapted requirement)');
+      return a.join(' · ')||'Special challenge: defeat 1 boss';
+    }
     const a = [];
     if (r.level) a.push('Lv. ' + r.level);
     if (r.item) a.push((EEVEE_STONES[r.item] || 'vật phẩm ' + nice(r.item)) + ' (1 Mảnh)');
@@ -319,7 +347,7 @@ G.PKMSVVEvo = (() => {
     const regional=!!pl?.regionalIdentity,form=regional?G.PKMSVVRegionalProgressionQA?.target(pl,r):null;
     if (!pl || pl.dead || !r || pl.dex !== r.from || (regional?!form:!G.DEX_BY[r.to]) || !G.SPRITE_META[r.to]) return false;
     if(regional&&!eligible(pl,G.Game?.st?.time||0,r))return false;
-    const after = regional?{...form.mon,types:form.mon.types.slice()}:G.DEX_BY[r.to], item = isItemEvolution(r);
+    const after = regional?{...form.mon,name:G.PKMSVVRegionalProgressionQA.name(form.id),types:form.mon.types.slice()}:G.DEX_BY[r.to], item = isItemEvolution(r);
     const eeveeChoice = pl.dex === 133 && options.convertNormal !== false;
     // Validate all existing costs before touching a live power or consuming
     // resources. Strip only the actual controller's temporary modifiers,
@@ -369,7 +397,7 @@ G.PKMSVVEvo = (() => {
     G.FX.ring(pl.x, pl.y, 8, 130, '#ffe082', 0.9, 6);
     G.FX.burst(pl.x, pl.y - pl.bodyH / 2, '#e1b9ff', 44, 270);
     G.Audio.sfx('legend');
-    G.Spawner.say('PKMSVV: ' + before.name + ' tiến hóa thành ' + after.name + '!' +
+    G.Spawner.say('PKMSVV: ' + before.name + L(' tiến hóa thành ',' evolved into ') + after.name + '!' +
       (converted ? ' ' + converted.from + ' → ' + converted.to + ' Lv.' + converted.lvl : ''), 4, true);
     return true;
   }
@@ -383,14 +411,14 @@ G.PKMSVVEvo = (() => {
   function pendingReason(pl,t,r) {
     if(eligible(pl,t,r))return '';
     const missing=[];
-    if(isItemEvolution(r) && (pl.pkmEvoShards||0)<1) missing.push('Cần 1 Mảnh Tiến Hóa (hạ boss)');
+    if(isItemEvolution(r) && (pl.pkmEvoShards||0)<1) missing.push(L('Cần 1 Mảnh Tiến Hóa (hạ boss)','Need 1 Evolution Shard (defeat a boss)'));
     const points=friendship(pl,t);
-    if(r.friendship && points<r.friendship)missing.push('Thân thiết '+points+'/'+r.friendship);
-    if(r.time && r.time!==daytime(t))missing.push('Cần '+(r.time==='day'?'ban ngày (0–4, 8–12 phút)':'ban đêm (4–8, 12–16 phút)'));
+    if(r.friendship && points<r.friendship)missing.push(L('Thân thiết ','Friendship ')+points+'/'+r.friendship);
+    if(r.time && r.time!==daytime(t))missing.push(L('Cần ','Requires ')+(r.time==='day'?L('ban ngày (0–4, 8–12 phút)','daytime (minutes 0–4, 8–12)'):L('ban đêm (4–8, 12–16 phút)','nighttime (minutes 4–8, 12–16)')));
     if(r.knownType && !pl.moves.some(m=>m.type===r.knownType)) {
       const pool=G.Moves.poolFor?G.Moves.poolFor(pl.mon):[];
       const possible=pool.some(id=>G.Moves.BY_ID[id] && G.Moves.BY_ID[id].type===r.knownType);
-      missing.push(possible?'Cần chiêu hệ '+nice(r.knownType):'Cần dùng chiêu '+(pl.pkmEvoCasts||0)+'/30 lần');
+      missing.push(possible?L('Cần chiêu hệ ','Need a move of type ')+nice(r.knownType):L('Cần dùng chiêu ','Move casts: ')+(pl.pkmEvoCasts||0)+L('/30 lần','/30'));
     }
     return missing.length?missing.join(' · '):requirement(r);
   }
@@ -401,14 +429,14 @@ G.PKMSVVEvo = (() => {
     panel.className = 'pkmsvv-evo-panel';
     modal.appendChild(panel);
     const head = document.createElement('h2');
-    head.textContent = '✨ TIẾN HÓA POKÉMON';
+    head.textContent = L('✨ TIẾN HÓA POKÉMON','✨ POKÉMON EVOLUTION');
     const sub = document.createElement('p');
-    sub.textContent = S(pl.dex) + ' · Lv. ' + pl.level + ' · ' + (pl.pkmEvoShards || 0) + ' Mảnh Tiến Hóa';
+    sub.textContent = S(pl.dex) + ' · Lv. ' + pl.level + ' · ' + (pl.pkmEvoShards || 0) + L(' Mảnh Tiến Hóa',' Evolution Shards');
     panel.appendChild(head); panel.appendChild(sub);
     const hint = document.createElement('p');
     hint.textContent = pl.dex===133
-      ? 'Eevee có 8 nhánh. Nhánh tối màu chưa đạt điều kiện; nhánh sáng có thể chọn ngay.'
-      : 'Chọn dạng tiến hóa. Các chiêu thức, cấp và nâng cấp trận này được giữ lại.';
+      ? L('Eevee có 8 nhánh. Nhánh tối màu chưa đạt điều kiện; nhánh sáng có thể chọn ngay.','Eevee has 8 branches. Dimmed branches have unmet requirements; highlighted branches are ready to choose.')
+      : L('Chọn dạng tiến hóa. Các chiêu thức, cấp và nâng cấp trận này được giữ lại.','Choose an evolution. Your moves, level and upgrades for this run are preserved.');
     panel.appendChild(hint);
     // One common skill-swap screen follows ALL successful evolutions, including Eevee.
     function exit() { modal.remove(); done(); }
@@ -428,7 +456,7 @@ G.PKMSVVEvo = (() => {
     const skip = document.createElement('button');
     skip.className = 'pkmsvv-evo-skip';
     skip.setAttribute('data-back', ''); // B button skips evolution safely
-    skip.textContent = 'Giữ nguyên dạng hiện tại (hỏi lại ở cấp sau)';
+    skip.textContent = L('Giữ nguyên dạng hiện tại (hỏi lại ở cấp sau)','Keep current form (ask again at the next level)');
     skip.addEventListener('click', () => { pl.pkmEvoSkipLevel = pl.level; exit(); });
     panel.appendChild(skip);
     document.body.appendChild(modal);

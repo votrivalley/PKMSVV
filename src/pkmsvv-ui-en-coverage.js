@@ -4,6 +4,9 @@
  * Pokémon, species names, save keys, move IDs and user nicknames remain intact.
  */
 G.I18n.add({
+ 'Quên Kỹ Năng':'Forget a Move',
+ 'Chỉ xuất hiện 1 lần khi đủ 8 kỹ năng: chọn 1 trong 8 kỹ năng để quên':'Once per run after learning 8 moves: choose one move to forget',
+ '1 LẦN KHI ĐỦ 8 SKILL':'ONCE AT 8 MOVES',
  'Có gì mới':'What’s New',
  'Có gì mới: 1.5.80':'What’s New: 1.5.80',
  'Phiên bản 1.5.80':'Version 1.5.80',

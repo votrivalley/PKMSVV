@@ -74,7 +74,7 @@ G.KecleonUI=(()=>{
  }
  function itemIcon(key,size=34){
   if(key==='blankTm')return G.Icons?.html?.('book',size)||'TM';
-  if(key==='pippiReset')return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 16 16" role="img" aria-label="Kẹo Tái Huấn Luyện" style="image-rendering:pixelated" xmlns="http://www.w3.org/2000/svg">'+
+  if(key==='pippiReset')return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 16 16" role="img" aria-label="'+L('Kẹo Tái Huấn Luyện','Training Reset Candy')+'" style="image-rendering:pixelated" xmlns="http://www.w3.org/2000/svg">'+
    '<path fill="#f7c0f4" d="M1 6h3V4h2v8H4v-2H1zm11-2h2v2h2v4h-2v2h-2z"/>'+
    '<path fill="#804c9c" d="M4 3h8v1h2v8h-2v1H4v-1H2V4h2z"/>'+
    '<path fill="#ffedf5" d="M5 4h6v1h2v6h-2v1H5v-1H3V5h2z"/>'+

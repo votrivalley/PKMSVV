@@ -28,6 +28,16 @@ function pl(dexNo,level){const mon=dex[dexNo];const p={mon,dex:dexNo,level,hp:10
  x:0,y:0,scale:1,r:16,bodyH:32,anim:{dir:0},shiny:false,moves:[],bosses:0,remote:false,
  hasMove:()=>false};evo.reset(p);return p;}
 const rule=(from,to)=>data.rules.find(r=>r.from===from&&r.to===to);
+
+test('English evolution conditions cover real rules, while Vietnamese remains unchanged',()=>{
+ sandbox.G.I18n={lang:'en'};
+ try{
+  for(const r of data.rules)assert.doesNotMatch(evo.requirement(r),/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/u);
+  assert.match(evo.requirement({item:'water-stone'}),/Water Stone \(1 Evolution Shard\)/);
+  assert.match(evo.requirement({knownMove:'ancient-power',time:'night'}),/Nighttime.*Ancient Power/);
+  sandbox.G.I18n.lang='vi';assert.match(evo.requirement({item:'water-stone'}),/Đá Nước/);
+ }finally{delete sandbox.G.I18n;}
+});
 test('966-species source, evolution links and notable Pokédex levels',()=>{
  assert.ok(data.rules.length>=440);
  assert.equal(rule(4,5).level,16);assert.equal(rule(5,6).level,36);

@@ -20,8 +20,10 @@
   dark:'Bóng tối',ghost:'Ma',rock:'Đá',ground:'Đất',dragon:'Rồng',ice:'Băng',
   fairy:'Tiên',normal:'Thường'};
  const monName=dex=>G.DEX_BY?.[dex]?.name||('#'+dex);
- const typeName=t=>G.I18n?.lang==='en'?String(t):typeVi[t]||String(t);
- const natureName=id=>G.I18n?.lang==='en'?String(id):natVi[id]||String(id);
+ const englishLabel=value=>String(value).charAt(0).toUpperCase()+String(value).slice(1);
+ const typeName=t=>G.I18n?.lang==='en'?englishLabel(t):typeVi[t]||String(t);
+ const natureName=id=>G.I18n?.lang==='en'?englishLabel(id):natVi[id]||String(id);
+ const branchName=id=>id==='offense'?L('Tấn công','Offense'):id==='defense'?L('Phòng thủ','Defense'):typeName(id);
  const abilityName=id=>G.Mons?.abilityName?.(id)||G.ABIL?.[id]?.[1]||L('Không có','None');
  // Existing in-game AbilityText has localized descriptions of the ACTUAL
  // PokéSurvivor mechanics (Blaze low HP, Compound Eyes critical +6%, etc).
@@ -765,7 +767,7 @@
   const tab=(id,label)=>'<button type="button" class="btn small pkmbx-pc-tab'+
    (selected===id?' gold':'')+'" data-pc-tab="'+id+'" role="tab" aria-selected="'+
    String(selected===id)+'">'+label+'</button>';
-  return '<nav class="pkmbx-pc-tabs" role="tablist" aria-label="Pokémon · L1/R1 chuyển tab" title="L1 / R1: PokéBox ↔ Pokédex ↔ Nâng cấp">'+
+  return '<nav class="pkmbx-pc-tabs" role="tablist" aria-label="'+L('Pokémon · L1/R1 chuyển tab','Pokémon · L1/R1 switches tabs')+'" title="'+L('L1 / R1: PokéBox ↔ Pokédex ↔ Nâng cấp','L1 / R1: PokéBox ↔ Pokédex ↔ Upgrades')+'">'+
    tab('box','📦 PokéBox')+
    tab('dex',pokedexIcon()+' Pokédex')+
    tab('upgrade','⬆️ '+L('Nâng cấp','Upgrades'))+'</nav>';
@@ -890,6 +892,7 @@
   return G.PKMSVV_EVOLUTION_DATA?.rules||[];
  }
  function evoLabel(r){
+  if(G.PKMSVVEvo?.requirement)return G.PKMSVVEvo.requirement(r);
   if(G.I18n?.lang!=='en')return G.PKMSVVEvo?.requirement?.(r)||L('Điều kiện đặc biệt','Special condition');
   const parts=[];
   if(r.level)parts.push('Lv. '+r.level);
@@ -1032,7 +1035,7 @@
   ];
   return '<section class="pkmbx-hub-stats" data-regional-stats><h3>▥ '+L('Chỉ số','Stats')+'</h3>'+
    rows.map(([key,icon,label,v,max])=>'<div class="pkmbx-stat-meter" data-stat="'+key+'" data-value="'+v+'"><span class="pkmbx-meter-label"><i aria-hidden="true">'+icon+'</i>'+label+'</span><span class="pkmbx-meter-track" role="progressbar" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="'+Math.max(max,v)+'" aria-valuenow="'+v+'"><span class="pkmbx-meter-fill pkmbx-meter-'+key+'" style="width:'+Math.min(100,v/max*100).toFixed(1)+'%"></span></span><strong>'+clean(String(v))+'</strong></div>').join('')+
-   '<p class="pkmbx-stat-caption">'+L('Hệ số chiêu vật lý: ','Physical move fit: ')+m.pa+' · '+L('Hệ số chiêu đặc biệt: ','Special move fit: ')+m.sa+'</p></section>';
+   '<p class="pkmbx-stat-caption">'+L('Hệ số chiêu vật lý: ','Physical move multiplier: ')+m.pa+' · '+L('Hệ số chiêu đặc biệt: ','Special move multiplier: ')+m.sa+'</p></section>';
  }
  function regionalMoveName(id){const move=G.Moves?.BY_ID?.[id];return move?(G.T?.(move.name,'move')||id):id;}
  function regionalSkillsMarkup(f){
@@ -1044,7 +1047,7 @@
    '<p data-regional-ability="'+clean(ability)+'"><b>'+L('Đặc tính mặc định','Default Ability')+':</b> '+clean(ability?abilityName(ability):L('Chưa hỗ trợ','Not supported'))+'</p>'+
    (ability?'<p class="pkmbx-ability-effect">'+clean(abilityBenefit(ability,f.id,m))+'</p>':'')+
    '<p><b>'+L('Đặc tính của hình thái','Form abilities')+':</b> '+clean(possibilities.map(id=>G.ABIL?.[id]?abilityName(id):id).join(', ')||'—')+'</p>'+
-   '<p class="pkmbx-hint">'+L('Kho chiêu lấy từ hệ của hình thái này. Chưa hỗ trợ đổi Nature, Ability, TM cho hình thái vùng.','Moves use this form’s types. Nature, Ability changes, TMs and Rank are not supported for regional forms yet.')+'</p></section>';
+   '<p class="pkmbx-hint">'+L('Kho chiêu lấy từ hệ của hình thái này. Chưa hỗ trợ đổi Tính cách, Đặc tính hoặc TM cho hình thái vùng.','The move pool follows this form’s types. Changing its Nature or Ability and teaching TMs are not supported yet.')+'</p></section>';
  }
  function regionalHeroMarkup(f,shiny,owned){
   const types=f.mon.types.map(t=>'<span class="pkmbx-type-pill" style="--pkmbx-pill:'+(TYPE_FRAME_COLORS[t]||TYPE_FRAME_COLORS.normal)+'">'+clean(typeName(t))+'</span>').join('');
@@ -1099,11 +1102,11 @@
   try{
    const plan=progression.rankState(s,f.id),bonus=G.PKMSVVBox2.formatRank(plan.rank);
    const title=doc.createElement('h3');title.textContent='Rank '+plan.rank+'/5';rankPanel.append(title);
-   const note=doc.createElement('p');note.textContent=L('Bản sao thường cùng hình thái: ','Ordinary copies of this exact form: ')+plan.available.length+' / '+plan.cost+' · HP +'+bonus.hp+'% · ATK +'+bonus.damage+'%';rankPanel.append(note);
+   const note=doc.createElement('p');note.textContent=L('Bản sao thường cùng hình thái: ','Available Normal copies of this form: ')+plan.available.length+' / '+plan.cost+' · HP +'+bonus.hp+'% · ATK +'+bonus.damage+'%';rankPanel.append(note);
    const up=doc.createElement('button');up.type='button';up.className='btn small'+(plan.canRank?' gold':'');up.dataset.regionalRankUp=String(f.id);up.textContent=L('Nâng Rank','Rank up');up.disabled=!plan.canRank||!!G.DB?.guest;
    up.onclick=()=>saveAction(()=>progression.rankUp(f.id));rankPanel.append(up);
-   if(plan.rank>=3&&!plan.branch)for(const branch of plan.branches){const b=doc.createElement('button');b.type='button';b.className='btn small';b.dataset.regionalBranch=branch;b.textContent=L('Chọn hướng: ','Choose branch: ')+typeName(branch);b.onclick=()=>saveAction(()=>progression.chooseRankBranch(f.id,branch));rankPanel.append(b);}
-   if(plan.branch){const label=doc.createElement('p');label.textContent=L('Hướng Rank: ','Rank branch: ')+typeName(plan.branch);rankPanel.append(label);}
+   if(plan.rank>=3&&!plan.branch)for(const branch of plan.branches){const b=doc.createElement('button');b.type='button';b.className='btn small';b.dataset.regionalBranch=branch;b.textContent=L('Chọn hướng: ','Choose branch: ')+branchName(branch);b.onclick=()=>saveAction(()=>progression.chooseRankBranch(f.id,branch));rankPanel.append(b);}
+   if(plan.branch){const label=doc.createElement('p');label.textContent=L('Hướng Rank: ','Rank branch: ')+branchName(plan.branch);rankPanel.append(label);}
 
   }catch(e){rankPanel.textContent=L('Dữ liệu Rank cần kiểm tra: ','Rank data needs review: ')+e.message;}
   profile.append(rankPanel);

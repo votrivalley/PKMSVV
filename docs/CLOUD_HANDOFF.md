@@ -1,3 +1,12 @@
+## English cleanup and authorized Web Beta deployment — 2026-12-05
+
+Read [WEB_ENGLISH_BETA_20261205.md](WEB_ENGLISH_BETA_20261205.md).
+The owner now explicitly authorized deploying the reviewed English/VI candidate
+to the existing Beta website after full QA. Native 3DS and Android signing are
+outside this promotion. Verify the actual deployment workflow result and live
+`build-info.json` before reporting completion. Use actual Settings language
+buttons/reload; never simulate a switch by merely assigning `G.I18n.lang`.
+
 ## Raid AI and independent regional species — 2026-12-04
 
 Current fix branch: `fix/raid-ai-lobby-20261204`, based on Web commit

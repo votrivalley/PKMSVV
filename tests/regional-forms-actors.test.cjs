@@ -31,3 +31,13 @@ test('regional default ability is form-specific and never borrowed from the save
  const a=forGame(G);assert.equal(a.name(f),'Meowth Galar');assert.equal(a.defaultAbility(f),'pickup');
  assert.equal(a.createPlayer(identity(f)).abilId,'pickup');delete G.ABIL.pickup;assert.equal(a.defaultAbility(f),'');assert.equal(a.createPlayer(identity(f)).abilId,undefined);
 });
+
+test('regional English names use canonical region adjectives without changing Vietnamese names or IDs',()=>{
+ const G={PKMSVV_REGIONAL_FORMS_QA:catalog,DEX_BY:{},I18n:{lang:'en'}};
+ for(const f of catalog.forms)G.DEX_BY[f.baseDex]={name:f.mon.name};
+ const a=forGame(G),prefix={alola:'Alolan',galar:'Galarian',hisui:'Hisuian',paldea:'Paldean'};
+ for(const f of catalog.forms){assert.ok(a.name(f).startsWith(prefix[f.region]+' '));assert.doesNotMatch(a.name(f),/[ăâđêôơư]/u);}
+ const f=catalog.forms.find(f=>f.slug==='vulpix-alola');
+ G.DEX_BY[f.baseDex]={name:'Vulpix'};assert.equal(a.name(f),'Alolan Vulpix');
+ G.I18n.lang='vi';assert.equal(a.name(f),'Vulpix Alola');assert.equal(f.id,500037);
+});

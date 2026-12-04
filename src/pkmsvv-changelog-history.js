@@ -19,8 +19,8 @@ G.CHANGELOG = [
         "59 additional Pokémon: all 1,025 species from Generations 1–9."
       ],
       [
-        "Thêm 57 hình thái vùng, có sở hữu, tiến hóa và Tinh thông riêng.",
-        "57 regional forms with separate ownership, evolution and Mastery."
+        "Thêm 57 hình thái vùng như loài riêng trong PokéBox và Pokédex, có tiến hóa, Tinh thông, Rank và nâng cấp riêng.",
+        "57 regional forms as separate species in PokéBox and Pokédex, with their own evolution, Mastery, Rank and upgrades."
       ],
       [
         "Thêm 73 kỹ năng từ 3DS, tổng cộng 176; nâng cấp chiêu Huyền thoại lên cấp +.",
@@ -43,8 +43,8 @@ G.CHANGELOG = [
         "Recruitment eggs: 19 Baby Pokémon, five incubator levels, up to 15 storage slots and three active slots."
       ],
       [
-        "Legendary Raid và săn Shiny: Mewtwo, Rayquaza; mở sau chương 10, bảo hiểm riêng từng loài.",
-        "Legendary Raids and Shiny hunting: Mewtwo and Rayquaza, unlocked after Chapter 10, with species-specific pity."
+        "Legendary Raid và săn Shiny: 12 boss, gồm Mewtwo và Rayquaza; mở sau chương 10, bảo hiểm riêng từng loài.",
+        "Legendary Raids and Shiny hunting: 12 bosses, including Mewtwo and Rayquaza, unlocked after Chapter 10, with species-specific pity."
       ],
       [
         "Raid LAN: tối đa 4 người, sảnh sẵn sàng, AI hỗ trợ, hồi sinh và kết nối lại.",

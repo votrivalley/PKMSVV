@@ -360,10 +360,11 @@ patch('js/core/db.js', "if (mode === 'local') { setSync('local'); return restore
   "        if (restoreLocal()) return true;\n" +
   "        const k = 'pkmsvv_offline';\n" +
   "        const accounts = read(K_ACC) || {};\n" +
-  "        if (!accounts[k]) accounts[k] = { name: 'Người chơi', created: Date.now(), localOnly: true };\n" +
-  "        if (!write(K_ACC, accounts)) throw new Error('Không thể tạo hồ sơ offline: bộ nhớ không ghi được');\n" +
+  "        const english = localStorage.getItem('ps.lang') === 'en';\n" +
+  "        if (!accounts[k]) accounts[k] = { name: english ? 'Player' : 'Người chơi', created: Date.now(), localOnly: true };\n" +
+  "        if (!write(K_ACC, accounts)) throw new Error(english ? 'Could not create an offline profile: storage is unavailable.' : 'Không thể tạo hồ sơ offline: bộ nhớ không ghi được');\n" +
   "        beginLocal(k, accounts[k].name);\n" +
-  "        if (!commit()) throw new Error('Không thể lưu hồ sơ offline');\n" +
+  "        if (!commit()) throw new Error(english ? 'Could not save the offline profile.' : 'Không thể lưu hồ sơ offline');\n" +
   "        return true;\n" +
   "      }");
 

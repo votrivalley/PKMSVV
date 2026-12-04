@@ -3,6 +3,7 @@
  */
 G.PKMSVVForgetSkill=(()=>{
  'use strict';
+ const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
  function full(p){return !!(p&&!p.dead&&!p.remote&&!p.lanBot&&p===G.Game?.player&&
    G.DB?.upgradesOf?.(p.dex)?.forget>0&&p.maxMoves>=8&&p.slots?.length>=8&&p.moves?.length>=8&&!p._pkmsvvForgetUsed);}
  function options(p){return (p?.moves||[]).slice(0,8);}
@@ -48,7 +49,7 @@ G.PKMSVVForgetSkill=(()=>{
    delete p.buffs[m.stat];
   if(p.slots.length){const keep=p.slots.indexOf(current);p.active=keep>=0?keep:Math.min(p.active,p.slots.length-1);}
   else p.active=0;
-  G.UI?.toast?.('🧠 Đã quên '+(G.T?.(m.name,'move')||m.name||m.id)+' · Có thể học chiêu mới!',2900);
+  G.UI?.toast?.(L('🧠 Đã quên ','🧠 Forgot ')+(G.T?.(m.name,'move')||m.name||m.id)+L(' · Có thể học chiêu mới!',' · You can now learn another move!'),2900);
   return true;
  }
  function open(p){
@@ -58,13 +59,13 @@ G.PKMSVVForgetSkill=(()=>{
   const old=document.getElementById('pkmsvv-forget-skill');old?.remove?.();
   const shade=document.createElement('div');shade.id='pkmsvv-forget-skill';
   shade.setAttribute('role','dialog');shade.setAttribute('aria-modal',String(!competitive()));
-  shade.setAttribute('aria-label','Quên một kỹ năng');
+  shade.setAttribute('aria-label',L('Quên một kỹ năng','Forget a move'));
   shade.className='pkmsvv-forget-skill'+(competitive()?' pkmsvv-forget-competitive':'');
   const panel=document.createElement('section');panel.className='pkmsvv-forget-panel';
-  const title=document.createElement('h2');title.textContent='🧠 QUÊN KỸ NĂNG';
-  const hint=document.createElement('p');hint.textContent='Chọn 1 trong 8 kỹ năng để quên. Chỉ xuất hiện một lần sau khi đủ 8 kỹ năng.';
+  const title=document.createElement('h2');title.textContent=L('🧠 QUÊN KỸ NĂNG','🧠 FORGET A MOVE');
+  const hint=document.createElement('p');hint.textContent=L('Chọn 1 trong 8 kỹ năng để quên. Chỉ xuất hiện một lần sau khi đủ 8 kỹ năng.','Choose one of your 8 moves to forget. This choice appears once per run after you have learned 8 moves.');
   const grid=document.createElement('div');grid.className='pkmsvv-forget-grid';
-  hint.textContent+=competitive()?' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: giữ R + X/Y/B để chọn, A sang trang.':' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: X/Y/B để chọn, A sang trang.';
+  hint.textContent+=competitive()?L(' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: giữ R + X/Y/B để chọn, A sang trang.',' Keys 1/2/3: choose; 4: next page. Controller: hold R + X/Y/B to choose; A for next page.'):L(' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: X/Y/B để chọn, A sang trang.',' Keys 1/2/3: choose; 4: next page. Controller: X/Y/B to choose; A for next page.');
   const pageLabel=document.createElement('p');
   pageLabel.className='pkmsvv-forget-page';
   panel.append(title,hint,grid,pageLabel);
@@ -86,7 +87,7 @@ G.PKMSVVForgetSkill=(()=>{
    grid.append(button);buttons.push(button);
   }
   const close=document.createElement('button');close.type='button';close.className='pkmsvv-forget-close';
-  close.textContent='Đóng';close.onclick=()=>closePicker();panel.append(close);
+  close.textContent=L('Đóng','Close');close.onclick=()=>closePicker();panel.append(close);
   picker={shade,buttons,pageLabel,page:0};
   shade.append(panel);document.body.append(shade);
   renderPage();
@@ -100,8 +101,8 @@ G.PKMSVVForgetSkill=(()=>{
    if(!full(p)||p._pkmsvvForgetOffered||!Array.isArray(out)||!out.length)return out;
    p._pkmsvvForgetOffered=true; // only one appearance per battle, even after reroll
    const card={type:'forget',key:'pkmsvv:forget',w:1000,icon:'book',color:'#d7a6ff',
-    tag:'1 LẦN KHI ĐỦ 8 SKILL',title:'Quên Kỹ Năng',
-    desc:'Chọn 1 trong 8 kỹ năng đang có (icon + tên) để quên. Chỉ xuất hiện đúng một lần sau khi đủ 8 kỹ năng.',
+    tag:L('1 LẦN KHI ĐỦ 8 SKILL','ONCE AT 8 MOVES'),title:L('Quên Kỹ Năng','Forget a Move'),
+    desc:L('Chọn 1 trong 8 kỹ năng đang có (icon + tên) để quên. Chỉ xuất hiện đúng một lần sau khi đủ 8 kỹ năng.','Choose one of your 8 current moves (icon and name) to forget. Offered once per run after learning 8 moves.'),
     apply:target=>open(target||p)};
    out[Math.min(out.length-1,Math.max(0,n-1))]=card;
    return out;

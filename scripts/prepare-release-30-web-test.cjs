@@ -21,7 +21,7 @@ function validate(){
  // RC1 is still the immutable asset baseline. The Raid UI and LAN client
  // were intentionally revised by the owner after RC1; verify their exact
  // current committed source bytes, never waive their integrity checks.
- const changedScripts=new Set(['game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js']);
+ const changedScripts=new Set(['game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js','game/js/ui/pkmsvv-raid-party-qa.js']);
  for(const [rel,expected] of Object.entries(lock.site.hashes)){
   if(['game/index.html','game/js/app.min.js','ai/game/index.html'].includes(rel))continue;
   const required=changedScripts.has(rel)?sha(path.join(__dirname,'../src',path.basename(rel))):expected;
@@ -39,17 +39,24 @@ if(mode==='prepare'){
  assert.equal(process.env.PKMSVV_WEB_TEST_APPROVED,'1');
  assert.equal(require('../package.json').version,'3.0.0');
  assert.ok(flags.every(f=>process.env[f]==='1'),'all 13 flags required');
+ const locale=JSON.parse(fs.readFileSync('dist/english-locale-qa/report.json','utf8'));
+ assert.equal(locale.appSha256,app,'English QA must exercise this exact engine');
+ assert.deepEqual(locale.errors,[]);assert.deepEqual(locale.languageSequence,['en','vi','en']);
+ assert.ok(locale.screens.length>=144&&locale.screens.every(x=>x.pass===true));
+ for(const touch of [false,true])for(const lang of ['en','vi'])for(const screen of ['settings-graphics-language','regional-rank-upgrades-moves-abilities','actual-evolution-picker','actual-forget-move-picker','actual-forget-move-toast','raid-ai-lobby'])
+  assert.ok(locale.screens.some(x=>x.touch===touch&&x.lang===lang&&x.screen===screen),'Missing bilingual UI proof: '+screen);
  validate();
- const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:176,nationalSpecies:1025,legendaryRaidBosses:12,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports random Legendary Raid with AI; human Raid needs a compatible local Node Host.','Regional forms support Solo Explore and quick-selection team slots; regional Rank and Arena remain unsupported.','Christmas costumes visual-only in Solo Explore.','PC/Android release awaits approval.']};
+ const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:176,nationalSpecies:1025,legendaryRaidBosses:12,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports random Legendary Raids with a configurable AI party; human Raid needs a compatible local Node Host.','Regional forms support independent species profiles, Rank and personal upgrades in Solo Explore; Arena remains unsupported.','Christmas costumes visual-only in Solo Explore.','PC/Android release awaits approval.']};
  const notice=['Pokémon Chuyển Sinh — 3.0.0 Web Test, noncommercial fan project.','Web Beta test approved by maintainer; independent third-party distribution rights not independently verified.','Original PokéSurvivor code: JPTER78, PolyForm Noncommercial 1.0.0; see game/CREDITS.md and LICENSE-NONCOMMERCIAL.md.','59 nationals and 57 regional forms: pinned PokéSurvivor 3DS, Pokémon Edición Reloaded F3R and collaborators incl. Jhony_Ryu; see original ROSTER-59-QA-CREDITS.txt and REGIONAL-PREVIEW-QA-CREDITS.txt.','Gigantamax and Christmas costumes: pinned original Web sprites, original contributor notices retained in game/CREDITS.md; Christmas version 685936d8b4 and wiki Advent catalogue. Individual costume artists not independently established. No official endorsement.'].join('\n\n')+'\n';
  for(const f of ['build-info.json','game/build-info.json'])fs.writeFileSync(path.join(root,f),JSON.stringify(info,null,2)+'\n');
  for(const f of ['asset-credits-big-update.txt','game/asset-credits-big-update.txt'])fs.writeFileSync(path.join(root,f),notice);
- const evidence={schema:1,commit,run:Number(process.env.GITHUB_RUN_ID),version:'3.0.0',scope:'existing-beta-only',appSha256:app,flags,tree:validate(),production:false};
+ const evidence={schema:1,commit,run:Number(process.env.GITHUB_RUN_ID),version:'3.0.0',scope:'existing-beta-only',appSha256:app,flags,tree:validate(),production:false,englishLocale:{appSha256:locale.appSha256,screens:locale.screens.length,languageSequence:locale.languageSequence,desktop:true,touch:true,pass:true}};
  fs.writeFileSync('dist/release-30-web-test-evidence.json',JSON.stringify(evidence,null,2)+'\n');
  console.log('WEB_30_TEST_CANDIDATE='+JSON.stringify(evidence));
 }else if(mode==='verify'){
  const e=JSON.parse(fs.readFileSync(arg,'utf8'));
  assert.equal(e.commit,commit);assert.equal(e.run,Number(process.env.GITHUB_RUN_ID));assert.equal(e.version,'3.0.0');assert.equal(e.scope,'existing-beta-only');assert.equal(e.production,false);assert.equal(e.appSha256,app);assert.deepEqual(e.flags,flags);assert.deepEqual(validate(),e.tree);
+ assert.equal(e.englishLocale?.appSha256,app);assert.equal(e.englishLocale.pass,true);assert.ok(e.englishLocale.screens>=144);assert.deepEqual(e.englishLocale.languageSequence,['en','vi','en']);assert.equal(e.englishLocale.desktop,true);assert.equal(e.englishLocale.touch,true);
  const info=JSON.parse(fs.readFileSync(path.join(root,'build-info.json'),'utf8'));
  assert.equal(info.qaCommit,commit);assert.equal(info.appSha256,app);assert.equal(info.version,'3.0.0');assert.equal(info.production,false);assert.equal(info.previewBranch,'beta');assert.equal(info.releaseType,'owner-approved-web-test');assert.deepEqual(info.flags,flags);
  assert.equal(sha(path.join(root,'build-info.json')),sha(path.join(root,'game/build-info.json')));

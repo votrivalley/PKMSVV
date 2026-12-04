@@ -122,7 +122,7 @@
    L('Nếu bạn bè tạo phòng trên một máy Host khác, dán link mời hoặc địa chỉ LAN ở đây:','If a friend hosts on another PC, paste their invitation link or LAN address:'):
    L('Dán link mời được Host gửi cho bạn (máy cùng Wi-Fi).','Paste the invitation sent by your Host on the same Wi-Fi.');
   const input=document.createElement('input');input.type='text';input.placeholder=L('Link mời hoặc IP nội bộ','Invitation link or local IP');
-  input.setAttribute('aria-label','IP:cổng hoặc liên kết máy Host');input.autocomplete='off';
+  input.setAttribute('aria-label',L('IP:cổng hoặc liên kết máy Host','Host IP:port or invitation link'));input.autocomplete='off';
   try{input.value=localStorage.getItem('pkmsvv.lan.host.ip')||'';}catch(_){}
   const go=document.createElement('button');go.type='button';go.textContent=L('Kết nối','Connect');
   const status=document.createElement('span');status.setAttribute('role','status');
@@ -184,7 +184,7 @@
     };detail.append(b);
    }
    const input=document.createElement('input');input.placeholder=L('Mã phòng (không phải địa chỉ IP)','Room code (not IP address)');
-   input.setAttribute('aria-label','Mã phòng trên Host hiện tại');
+   input.setAttribute('aria-label',L('Mã phòng trên Host hiện tại','Room code on the current Host'));
    const go=document.createElement('button');go.textContent=L('Vào bằng mã','Join with code');
    go.onclick=async()=>{
     if(!/^[A-Za-z0-9_-]{12,45}$/.test(input.value.trim())){info('Mã phòng không hợp lệ');return;}

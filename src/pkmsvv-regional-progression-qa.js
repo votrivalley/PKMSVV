@@ -56,7 +56,7 @@
   const local=()=>G.PKMSVV_REGIONAL_FORMS_QA?.previewOnly===true&&G.DB?.mode==='local'&&!G.DB?.guest&&!!G.DB?.save;
   const competitive=()=>!!(G.Coop?.active||G.Royale?.active||G.EggRush?.active||G.Arena?.active||G.PKMSVVChampionArena?.active||
    G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||G.Rift?.inArena||G.Judgment?.active);
-  const name=id=>forms().find(f=>f.id===id)?.mon?.name;
+  const name=id=>{const f=forms().find(f=>f.id===id);return f?(G.I18n?.lang==='en'?api()?.name?.(f)||f.mon.name:f.mon.name):undefined;};
   function owned(s,i){
    const a=G.PKMSVVRegionalOwnershipQA;
    return !!a?.owned(s[a.FIELD]).find(x=>x.formId===i.formId&&x.baseDex===i.baseDex)?.[i.shiny?'shiny':'normal'];
