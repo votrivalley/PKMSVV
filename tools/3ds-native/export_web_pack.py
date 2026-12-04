@@ -49,7 +49,8 @@ def build(source, revision=SOURCE):
                          nativeIntegrated=i < 6))
     return dict(schemaVersion=1, contentVersion='alpha099', sourceCommit=revision,
                 sourcePath='src/pkmsvv-quick-region.js',
-                sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest(), regions=rows,
+                sourceSha256=hashlib.sha256(text.encode('utf8')).hexdigest(),
+                sourceHashEncoding='utf8-lf', regions=rows,
                 limits={'damage':'Web also takes max with existing boss damage; native uses this floor',
                         'maps':'Native terrain placeholders remain; exported theme is metadata',
                         'sky':'Exported metadata only; Sky progression is not implemented'})

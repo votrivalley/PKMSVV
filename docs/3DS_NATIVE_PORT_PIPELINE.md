@@ -13,6 +13,9 @@ and reviewed formulas in `src/pkmsvv-quick-region.js`. It does not execute
 JavaScript. Output is schema-versioned JSON and a compact constexpr C++
 header in `data/3ds-native/`. The exporter rejects unsupported formula,
 mascot, boundary or probability drift; `--check` must match committed output.
+`sourceSha256` hashes decoded UTF-8 with LF line endings (`sourceHashEncoding`)
+so Windows CRLF checkout and Linux raw-source fetch have identical provenance.
+Content changes still alter the hash; dedicated cross-platform tests cover both.
 
 The header contains ten data rows, but only six existing native regions are
 integrated. `enemies.cpp` consumes generated mascot, boss clock, HP, damage

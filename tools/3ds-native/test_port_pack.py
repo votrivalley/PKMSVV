@@ -10,9 +10,27 @@ spec=importlib.util.spec_from_file_location('export_web_pack',HERE/'export_web_p
 pack=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pack)
 REPO=HERE.parents[1]
+TEMPLATE="""const NAMES=['Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea','Votri Valley'];
+const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
+const GEN_BOUNDS=[[1,151],[152,251],[252,386],[387,493],[494,649],[650,721],[722,809],[810,905],[906,1025]];
+const THEMES=Object.freeze([null,'ground','water','ice','steel','rock','bug','fighting','fire','dragon']);
+const SEAL_SECONDS=15*60; const FINAL_BOSS_SECONDS=30*60;
+Math.random()>=.15?localEpic(run.index):null;
+Math.round((final?62000:28000)+run.index*(final?14000:8000));
+Math.max((final?43:24)+run.index*4,Number(source.dmg)||0);
+"""
 
 
 class PortPackTests(unittest.TestCase):
+    def test_source_hash_is_cross_platform_without_ignoring_content(self):
+        value=TEMPLATE
+        with tempfile.TemporaryDirectory() as d:
+            a,b=Path(d)/'lf.js',Path(d)/'crlf.js'
+            a.write_bytes(value.encode('utf8'));b.write_bytes(value.replace('\n','\r\n').encode('utf8'))
+            self.assertEqual(pack.build(a,pack.SOURCE),pack.build(b,pack.SOURCE))
+            b.write_bytes((value+'\n// content changed\n').encode('utf8'))
+            self.assertNotEqual(pack.build(a,pack.SOURCE)['sourceSha256'],pack.build(b,pack.SOURCE)['sourceSha256'])
+
     def test_schema_and_actual_compiled_values(self):
         data=json.loads((REPO/'data/3ds-native/regions-v1.json').read_text(encoding='utf8'))
         self.assertEqual(data['sourceCommit'],pack.SOURCE)
@@ -26,15 +44,7 @@ class PortPackTests(unittest.TestCase):
         self.assertEqual((REPO/'data/3ds-native/pkmsvv_web_regions.h').read_text(),pack.header(data))
 
     def test_rejects_changed_rules_not_silent_defaults(self):
-        template="""const NAMES=['Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea','Votri Valley'];
-const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
-const GEN_BOUNDS=[[1,151],[152,251],[252,386],[387,493],[494,649],[650,721],[722,809],[810,905],[906,1025]];
-const THEMES=Object.freeze([null,'ground','water','ice','steel','rock','bug','fighting','fire','dragon']);
-const SEAL_SECONDS=15*60; const FINAL_BOSS_SECONDS=30*60;
-Math.random()>=.15?localEpic(run.index):null;
-Math.round((final?62000:28000)+run.index*(final?14000:8000));
-Math.max((final?43:24)+run.index*4,Number(source.dmg)||0);
-"""
+        template=TEMPLATE
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'region.js';p.write_text(template)
             self.assertEqual(pack.build(p)['regions'][5]['finalHp'],132000)
