@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  if(remote&&!['https://beta.pkmsvv-web.pages.dev','http://127.0.0.1:17869'].includes(remote))throw Error('Unexpected locale QA origin');
  const server=remote?null:await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0,raidPilot:true,raidAuto:true});
  const origin=remote||'http://127.0.0.1:'+server.port,out=path.resolve('dist/english-locale-qa');fs.mkdirSync(out,{recursive:true});
- const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'}),report=[],errors=[];let appSha256;
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'}),report=[],errors=[],saveReloads=[];let appSha256;
  try{
   for(const touch of [false,true]){
    const ctx=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:800},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const engine=await p.request.get(origin+'/game/js/app.min.js');assert.ok(engine.ok());const digest=crypto.createHash('sha256').update(await engine.body()).digest('hex');if(appSha256)assert.equal(digest,appSha256);else appSha256=digest;
    await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true,pkmsvvChapter7Seen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true,coins:1000000});s.owned={...s.owned,25:{at:1},37:{at:1}};G.PKMSVVBox.persistMigration();for(let i=1;i<=7;i++)G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:locale-copy:'+i,baseDex:37,formId:500037,shiny:false});for(let i=0;i<3;i++)G.PKMSVVRegionalProgressionQA.rankUp(500037);G.PKMSVVRegionalProgressionQA.chooseRankBranch(500037,'offense');G.PKMSVVRegionalProgressionQA.buyUpgrade(500037,'start');G.PKMSVVRegionalProgressionQA.buyUpgrade(500037,'ban');G.DB.commit(true);G.Flow.goMenu();});
    const original=await p.evaluate(()=>({name:G.DB.save.name,rank:G.PKMSVVRegionalProgressionQA.rankState(G.DB.save,500037).rank,coins:G.DB.save.coins}));
+   const snapshot=()=>p.evaluate(()=>({name:G.DB.save.name,rank:G.PKMSVVRegionalProgressionQA.rankState(G.DB.save,500037).rank,coins:G.DB.save.coins}));
    async function close(){await p.evaluate(()=>{G.NewsUI.close();G.SettingsUI.close();G.PKMSVVBoxHubUI.closeBox();G.PKMSVVQuickRegion.close();G.PKMSVVWiki.close();G.PKMSVVLegendaryRaidQA.close();G.PKMSVVWinterCalendar?.close();G.SupportUI.close();G.PKMSVVSaveUI.closeQuick();document.getElementById('pkmsvv-coop-close')?.click();G.Flow.goMenu();});}
    async function inspect(name,lang){await p.waitForTimeout(100);const attributes=await p.locator('[placeholder],[aria-label],[title]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden').flatMap(n=>['placeholder','aria-label','title'].map(k=>n.getAttribute(k)||'')));const text=await p.locator('body').innerText()+'\n'+attributes.join('\n');
     if(lang==='en'){
@@ -29,7 +30,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     report.push({touch,lang,screen:name,pass:true});
    }
    for(const lang of ['en','vi','en']){
-    if(await p.evaluate(()=>G.I18n.lang)!==lang){await close();await p.evaluate(()=>G.SettingsUI.open('gfx'));console.log('LANGUAGE_SWITCH '+lang+' touch='+touch);try{await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.locator('[data-lang="'+lang+'"]:visible').click()]);}catch(e){console.log('LANGUAGE_SWITCH_STATE '+JSON.stringify(await p.evaluate(()=>({lang:G.I18n.lang,stored:localStorage.getItem('ps.lang'),choices:G.I18n.choices}))));throw e;}await p.waitForFunction(l=>G.DB?.save&&G.I18n.lang===l,lang,{timeout:60000});await p.evaluate(()=>G.Flow.goMenu());}
+    if(await p.evaluate(()=>G.I18n.lang)!==lang){
+     await close();await p.evaluate(()=>G.SettingsUI.open('gfx'));const before=await snapshot();console.log('LANGUAGE_SWITCH '+lang+' touch='+touch);
+     try{await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.locator('[data-lang="'+lang+'"]:visible').click()]);}catch(e){console.log('LANGUAGE_SWITCH_STATE '+JSON.stringify(await p.evaluate(()=>({lang:G.I18n.lang,stored:localStorage.getItem('ps.lang'),choices:G.I18n.choices}))));throw e;}
+     await p.waitForFunction(l=>G.DB?.save&&G.PKMSVVRegionalProgressionQA&&G.I18n.lang===l,lang,{timeout:60000});await p.evaluate(()=>G.Flow.goMenu());
+     const after=await snapshot();assert.deepEqual(after,before,'language reload changed trainer, Rank or coins');saveReloads.push({touch,lang,before,after});
+    }
     assert.equal(await p.evaluate(()=>localStorage.getItem('ps.lang')),lang);
     const screens=[['menu',()=>G.Flow.goMenu()],['settings-graphics-language',()=>G.SettingsUI.open('gfx')],['settings-sound',()=>G.SettingsUI.open('sound')],['settings-controls',()=>G.SettingsUI.open('ctl')],['settings-accessibility',()=>G.SettingsUI.open('a11y')],['settings-account',()=>G.SettingsUI.open('acc')],['settings-about',()=>G.SettingsUI.open('about')],['news',()=>G.NewsUI.open()],['regions',()=>G.PKMSVVQuickRegion.open()],['recruitment',()=>G.GachaUI.open()],['shop',()=>G.KecleonUI.open()],['missions',()=>G.GoalsUI.open()],['upgrades',()=>G.PKMSVVBoxHubUI.openUpgrades()],['research',()=>G.PKMSVVWiki.open()],['fusion-guide',()=>G.PKMSVVWiki.construction()],['pippi',()=>G.PKMSVVWiki.pippiCorner()],['support',()=>G.SupportUI.open()],['save',()=>G.PKMSVVSaveUI.openQuick()],['coop',()=>window.PKMSVVCoop.open('coop')]];
     for(const [name,action] of screens){await close();await p.evaluate(action);await inspect(name,lang);}
@@ -46,10 +52,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await close();await p.evaluate(()=>window.PKMSVVCoop.open('raid'));await p.locator('[data-role="ai"]').click();await p.waitForFunction(()=>document.querySelector('[data-raid-ai-start]')?.disabled===false,null,{timeout:90000});await inspect('raid-ai-lobby',lang);
     assert.equal(await p.locator('[data-raid-ai-start]').innerText(),lang==='en'?'Start Raid':'Bắt đầu Raid');await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-raid.png')});
    }
-   const after=await p.evaluate(()=>({name:G.DB.save.name,rank:G.PKMSVVRegionalProgressionQA.rankState(G.DB.save,500037).rank,coins:G.DB.save.coins}));assert.deepEqual(after,original,'language switch changes save values');
+   const after=await snapshot();assert.deepEqual({name:after.name,rank:after.rank},{name:original.name,rank:original.rank},'language QA changed trainer or Rank');
+   // The actual battle UI tests can legitimately earn native completion rewards.
+   // Currency equality is asserted around EACH language reload above, not across battles.
+   assert.ok(after.coins>=original.coins,'unexpected loss of coins during non-purchasing UI checks');
    await ctx.close();
   }
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({appSha256,languageSequence:['en','vi','en'],screens:report,errors},null,2));console.log('ENGLISH_LOCALE_REAL_UI_PASS screens='+report.length+' desktop+touch en→vi→en save-preserved');
+  assert.deepEqual(errors,[]);assert.equal(saveReloads.length,4);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({appSha256,languageSequence:['en','vi','en'],screens:report,saveReloads,errors},null,2));console.log('ENGLISH_LOCALE_REAL_UI_PASS screens='+report.length+' desktop+touch en→vi→en save-preserved');
  }finally{await browser.close();await server?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

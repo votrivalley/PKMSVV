@@ -46,6 +46,9 @@ Rank/upgrades/move pools/Abilities, real evolution picker, in-run Forget-a-Move
 picker and toast, and Raid AI lobby. It scans visible text plus accessible names,
 placeholders and tooltips. Checks the same trainer name, coins and Rank after
 switches, and binds the report to the actual engine's SHA256.
+Money is compared immediately before/after each language reload, including
+four recorded pairs. The real battle picker checks can earn legitimate run
+rewards; those gains must not be mistaken for a language-related save mutation.
 
 Local scoped units: 56 passed, 2 prepared-source-only cases await compiled CI.
 Broad unit sweep: 1620 cases, 1465 passed, 135 failed, 20 skipped. Compare with

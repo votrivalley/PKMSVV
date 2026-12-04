@@ -42,6 +42,7 @@ if(mode==='prepare'){
  const locale=JSON.parse(fs.readFileSync('dist/english-locale-qa/report.json','utf8'));
  assert.equal(locale.appSha256,app,'English QA must exercise this exact engine');
  assert.deepEqual(locale.errors,[]);assert.deepEqual(locale.languageSequence,['en','vi','en']);
+ assert.equal(locale.saveReloads.length,4);for(const reload of locale.saveReloads)assert.deepEqual(reload.after,reload.before,'Language reload changed the save');
  assert.ok(locale.screens.length>=144&&locale.screens.every(x=>x.pass===true));
  for(const touch of [false,true])for(const lang of ['en','vi'])for(const screen of ['settings-graphics-language','regional-rank-upgrades-moves-abilities','actual-evolution-picker','actual-forget-move-picker','actual-forget-move-toast','raid-ai-lobby'])
   assert.ok(locale.screens.some(x=>x.touch===touch&&x.lang===lang&&x.screen===screen),'Missing bilingual UI proof: '+screen);
