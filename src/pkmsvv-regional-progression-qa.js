@@ -192,7 +192,7 @@
      const a=rankState(newer,f.id),b=rankState(older,f.id),pick=a.rank>=b.rank?a:b;
      if(a.rank&&b.rank&&(a.base!==b.base||a.branch&&b.branch&&a.branch!==b.branch||
        !(a.used.every(k=>b.used.includes(k))||b.used.every(k=>a.used.includes(k)))))fail('conflicting Rank histories; keep both save exports');
-     if(pick.rank)result.forms[f.id]={rank:pick.rank,base:pick.base,branch:pick.branch,used:pick.used};
+     if(pick.rank)result.forms[f.id]={rank:pick.rank,base:pick.base,branch:a.branch||b.branch||null,used:pick.used};
     }
     draft[RANK_FIELD]=result;
    }

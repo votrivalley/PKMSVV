@@ -32,7 +32,7 @@ no live Web deployment, Android signer change, PC/APK release or main merge.
 
 `node --test tests/regional-rank-upgrades.test.cjs
 tests/save-guardian-regression.test.cjs tests/regional-forms-qa.test.cjs`
-passes 19 tests. `tests/raid-regional-menu-browser.cjs` exercises actual browser
+passes 20 tests. `tests/raid-regional-menu-browser.cjs` exercises actual browser
 menu, selected Pikachu/Eevee actors, Rank 1–5, purchase, reload, actual Solo
 Alola actor stats (Rank 5/branch offense/CD .95), independent Pokédex #1031,
 ordinary-rank isolation and Shiny retention. Local engine check used Edge
@@ -45,7 +45,7 @@ No publish or package jobs. CI must be read before claiming the source build
 passes; failures must be investigated, not skipped.
 
 Broad final unit audit: base 1611 tests,
-1456 passed / 135 failed / 20 skipped; candidate 1617 tests, 1462 passed /
+1456 passed / 135 failed / 20 skipped; candidate 1618 tests, 1463 passed /
 same 135 failed / 20 skipped, no newly failing test names. Some require
 prepared bundles/platform artifacts or assert old source structure. This
 does not mean the whole game passed. Final scoped tests are separately green.
@@ -56,6 +56,8 @@ rules. The real browser gate also catches the legacy reverse-Tab conflict;
 the shared modal navigation now owns both forward and reverse traversal.
 Selected AI sprite verification no longer lets a stale request clear a newer
 selection's readiness. Changing one selector retains its own keyboard focus.
+Equal-Rank save merges retain a committed permanent branch; divergent branch
+choices fail closed instead of permitting a free branch reset.
 
 ## Remaining scope / audit findings
 

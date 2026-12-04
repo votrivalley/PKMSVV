@@ -56,3 +56,12 @@ test('save merge keeps coherent move preferences and deliberate newer clears',()
  const merged=structuredClone(f.s);f.api.mergeSave(merged,f.s,older);
  assert.equal(f.api.upgradeState(merged,500037).start,null);assert.deepEqual(f.api.upgradeState(merged,500037).banned,['snow']);
 });
+
+test('equal-rank merge retains a committed permanent branch and rejects divergent choices',()=>{
+ const f=fixture();for(let i=0;i<7;i++)f.capture();for(let rank=1;rank<=3;rank++)f.api.rankUp(500037);
+ const beforeBranch=structuredClone(f.s);f.api.chooseRankBranch(500037,'offense');
+ const merged=structuredClone(beforeBranch);f.api.mergeSave(merged,beforeBranch,f.s);
+ assert.equal(f.api.rankState(merged,500037).branch,'offense');
+ const other=structuredClone(f.s);other[f.api.RANK_FIELD].forms[500037].branch='defense';
+ assert.throws(()=>f.api.mergeSave(structuredClone(f.s),other,f.s),/conflicting Rank histories/);
+});
