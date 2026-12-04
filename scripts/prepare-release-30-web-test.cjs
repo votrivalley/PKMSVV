@@ -27,7 +27,7 @@ function validate(){
   const required=changedScripts.has(rel)?sha(path.join(__dirname,'../src',path.basename(rel))):expected;
   assert.equal(sha(path.join(root,rel)),required,'Unexpected site bytes: '+rel);
  }
- for(const name of ['pkmsvv-legendary-raid-rewards-qa.js','pkmsvv-legendary-raid-combat-qa.js','pkmsvv-box-hub-ui.js']){
+ for(const name of ['pkmsvv-legendary-raid-rewards-qa.js','pkmsvv-legendary-raid-combat-qa.js','pkmsvv-box-hub-ui.js','pkmsvv-story.js','pkmsvv-pippi.js','pkmsvv-pippi-guide.js']){
   assert.equal(sha(path.join(root,'game/js/ui',name)),sha(path.join(__dirname,'../src',name)),'Current candidate script mismatch: '+name);
  }
  assert.equal(sha(path.join(root,'game/css/pkmsvv-legendary-raid-qa.css')),sha(path.join(__dirname,'../src/pkmsvv-legendary-raid-qa.css')),'Current Raid CSS mismatch');

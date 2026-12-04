@@ -55,3 +55,39 @@ test('Pre-reunion speech is canonical for all gameplay starters; changes only af
  s.pkmsvvChapter10Done=true;assert.equal(P.mistakenCousin(s),false);
  assert.equal(P.mistakenCousin(null),false);
 });
+
+test('canonical starter migration is additive, idempotent, and does not touch an unstarted profile',()=>{
+ const ctx={G:{PKMSVVBox:require('../src/pkmsvv-box-stage1.js')},console};
+ vm.runInNewContext(source,ctx);
+ const S=ctx.G.PKMSVVStory;
+ const blank={starter:null,partner:null,owned:{},shiny:{}};
+ assert.equal(S.canonicalStarterPatch(blank),null);
+ const old={starter:54,partner:150,partnerShiny:true,created:17,owned:{54:{at:1},150:{at:2}},shiny:{150:{at:2}},coins:90,pkmsvvChapter5Seen:true};
+ const oldBox=ctx.G.PKMSVVBox.migrate(old).save;
+ const before=JSON.stringify(oldBox);
+ const next=S.canonicalStarterPatch(oldBox,100);
+ assert.equal(JSON.stringify(oldBox),before);
+ assert.equal(next.starter,25);assert.equal(next.owned[25].from,'starter');
+ assert.equal(next.owned[25].at,17);assert.deepEqual(next.owned[54],oldBox.owned[54]);
+ assert.equal(next.pkmsvvBox.length,oldBox.pkmsvvBox.length+1);
+ assert.equal(next.pkmsvvBox.at(-1).id,'b1-25-n');
+ const oldSelected=oldBox.pkmsvvSelectedInstanceId,oldTeam=JSON.stringify(oldBox.pkmsvvTeam6);
+ let writes=0;
+ ctx.G.DB={save:oldBox,commit:()=>{writes++;return false;}};
+ assert.equal(S.migrateStarter(),false);assert.equal(JSON.stringify(oldBox),before);
+ ctx.G.DB.commit=()=>{writes++;return true;};assert.equal(S.migrateStarter(),true);
+ assert.equal(oldBox.starter,25);assert.equal(oldBox.partner,150);assert.equal(oldBox.partnerShiny,true);
+ assert.equal(oldBox.pkmsvvSelectedInstanceId,oldSelected);assert.equal(JSON.stringify(oldBox.pkmsvvTeam6),oldTeam);
+ assert.equal(S.migrateStarter(),false);assert.equal(writes,2);assert.equal(S.canonicalStarterPatch(oldBox),null);
+ assert.equal(oldBox.coins,90);assert.equal(oldBox.pkmsvvChapter5Seen,true);
+ const hasPika={...old,owned:{...old.owned,25:{at:9}}};
+ assert.equal(Object.keys(S.canonicalStarterPatch(hasPika)).join(','),'starter');
+ const broken={...old,pkmsvvBoxSchema:99};assert.throws(()=>S.canonicalStarterPatch(broken),/Unrecognized/);
+});
+test('Pippi chat mute defaults off, is device local, and never disables Explore eligibility or support logic',()=>{
+ const player={hp:30,maxHp:100,dead:false};
+ let muted=false;const G={Settings:{get:k=>k==='pkmsvvMutePippiExplore'?muted:undefined},Game:{state:'playing',player},PKMSVVQuickRegion:{active:true}};
+ assert.equal(P.chatMuted({}),false);assert.equal(P.chatMuted(G),false);
+ muted=true;assert.equal(P.chatMuted(G),true);assert.equal(P.eligible(G),true);
+ assert.equal(P.heal(player,4),true);assert.ok(player.hp>30);
+});

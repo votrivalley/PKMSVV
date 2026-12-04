@@ -86,6 +86,7 @@ patch('js/game.js','    G.LoginUI.init(); G.TestUI.init(); G.MenuUI.init();',
  '    G.LoginUI.init(); G.TestUI.init(); G.PKMSVVStory.init(); G.MenuUI.init();');
 patch('js/game.js',
  '    if (!G.DB.save.partner) G.TestUI.start();',
+ '    G.PKMSVVStory.migrateStarter();\n'+
  '    if (!G.DB.save.partner) {\n'+
  '      if(G.DB.save.pkmsvvStorySeen)G.TestUI.start();\n'+
  '      else G.PKMSVVStory.prologue(skipped=>skipped?G.TestUI.skipToStarters():G.TestUI.start());\n'+
@@ -112,6 +113,7 @@ patch('js/ui/test.js',
  "  }\n"+
  "  function startFixed() {\n"+
  "    const s=G.DB.save;if(!s)return;\n"+
+ "    G.PKMSVVStory.migrateStarter();\n"+
  "    if(s.partner){G.Flow.goMenu();return;}\n"+
  "    const previous=Number(s.starter);\n"+
  "    if(previous&&G.DB.owns(previous)){s.partner=previous;G.DB.commit();G.PKMSVVStory.reveal(25,()=>G.Flow.goMenu());return;}\n"+

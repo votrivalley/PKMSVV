@@ -247,6 +247,7 @@
   p.bond=rank(p.xp);
   return {level:p.bond,leveled:p.bond>old,xp:p.xp};
  }
+ function chatMuted(G){return G?.Settings?.get?.('pkmsvvMutePippiExplore')===true;}
  function eligible(G){
   const room=String(G?.Social?.room?.mode||'').toLowerCase();
   return G?.Game?.state==='playing'&&!!G.Game.player&&!G.Game.player.dead&&
@@ -1131,11 +1132,18 @@
   // that same combat frame. Coalesce repeated speech into one deferred update,
   // and reuse one portrait image instead of decoding a new <img> on each event.
   let speechPending=null,speechTimer=null;
+  function clearSpeech(){
+   speechPending=null;
+   if(ui)ui.hidden=true;
+   if(run){run.pendingReaction=null;run.emoteUntil=0;}
+   const emote=follower?.querySelector('.pippi-world-emote');
+   if(emote)emote.hidden=true;
+  }
   function renderSpeech(job){
    const trace=w.__pkmsvvPippiStageTrace===true;
    const mark=name=>{if(trace)w.console?.log?.('QA_PIPPI_SPEECH:'+name);};
    mark('enter');
-   if(!job||job.origin!==run||!eligible(G)||visualModalOpen()){
+   if(!job||job.origin!==run||!eligible(G)||visualModalOpen()||chatMuted(G)||w.__pkmsvvPippiSpeechDisabled===true){
     mark('skip');return;
    }
    const {event,force,now}=job;
@@ -1217,6 +1225,7 @@
    mark('exit');
   }
   function say(event,force=false){
+   if(chatMuted(G)){clearSpeech();return;}
    if(!run||w.__pkmsvvPippiSpeechDisabled===true)return;
    const now=run.now;
    if(!force&&now-run.lastTalk<8)return;
@@ -1337,7 +1346,8 @@
     stage('follow-exit');
     endEffects(run,now);
     stage('effects-exit');
-    if(ui&&!ui.hidden&&(visualModalOpen()||now>=Number(ui.dataset.until)))ui.hidden=true;
+    if(chatMuted(G))clearSpeech();
+    else if(ui&&!ui.hidden&&(visualModalOpen()||now>=Number(ui.dataset.until)))ui.hidden=true;
     stage('data-enter');
     const p=data(G.DB?.save),lv=p.bond,training=p.training;
     stage('data-exit');
@@ -1427,7 +1437,7 @@
   }
   installHasteGetter(G);
   const api={installed:true,refund,migrate,data,rank,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,eligible:()=>eligible(G),
-   tryRevive:revive,tick,show:say,reactPickup,
+   tryRevive:revive,tick,show:say,reactPickup,clearSpeech,chatMuted:()=>chatMuted(G),
    get visual(){return {renderMode:nativeWorldReady?'native-world':'fallback',
     nativeWorldReady,worldAnimatorReady:!!worldAnimator,
     blocked:visualModalOpen(),blockedBy:visibleModal(),
@@ -1436,6 +1446,7 @@
      x:run.motion.x,y:run.motion.y}:null};},
    get run(){return run;}};
   G.PKMSVVPippi=api;
+  G.Settings?.on?.((key,value)=>{if(key==='pkmsvvMutePippiExplore'&&value===true)clearSpeech();});
   // One 160x160 portrait texture loads once, before entering combat.
   loadPortraitAtlas();
   // Pippi only needs four updates per second. The old self-recursing RAF
@@ -1459,5 +1470,5 @@
   }
   return api;
  }
- return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
+ return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,chatMuted,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
 });

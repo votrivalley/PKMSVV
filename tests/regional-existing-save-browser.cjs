@@ -29,6 +29,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.DB.commit(true);G.Flow.goMenu();G.PKMSVVBoxHubUI.openBox();
    return forms.map(f=>({baseDex:f.baseDex,formId:f.id,shiny:false}));
   });
+  assert.doesNotMatch(await page.locator('#pkmsvv-pokebox-overlay').innerText(),/Hình thái vùng trong đội: chọn nhanh|Regional team slots: quick selection/);
   const select=async(i,add=true)=>{
    await page.locator('#pkmbx-grid [data-regional-form-id="'+i.formId+'"]').click();
    const profile=page.locator('#pkmbx-profile[data-regional-profile="'+i.formId+'"]');

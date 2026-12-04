@@ -622,7 +622,6 @@
    '<div class="pkmbx-hub-main"><div class="pkmbx-hub-left">'+
    '<div class="pkmbx-hub-team-title"><h3>'+L('Đội hình 6 Pokémon sẵn sàng','Ready Team of 6')+'</h3><b id="pkmbx-team-count">0/6</b></div>'+
    '<div id="pkmbx-six" class="pkmbx-team-six"></div>'+
-   '<small>'+L('Hình thái vùng trong đội: chọn nhanh cho Khám phá Solo.','Regional team slots: quick selection for Solo Explore.')+'</small>'+
    '<div class="pkmbx-actions pkmbx-hub-tools">'+
    '<input type="search" id="pkmbx-query" autocomplete="off" placeholder="'+L('Tìm Pokémon / #Dex','Search Pokémon / #Dex')+'"/>'+ 
    '<button type="button" class="btn small pkmbx-box-filter-toggle" id="pkmbx-box-filter-toggle" aria-expanded="false" aria-controls="pkmbx-box-filter-fields">'+L('☷ Lọc','☷ Filter')+'</button>'+ 

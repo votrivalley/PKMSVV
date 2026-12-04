@@ -78,7 +78,20 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    s.pkmsvvPippi={...s.pkmsvvPippi,xp:14,refundReviveV1:true,training:{cousin:0}};
    G.DB.commit(true);G.Flow.goMenu();
   });
+  const old=await stable(p);assert.equal(old.starter,54);
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>!!G.DB?.save&&G.UI.isOpen('scr-menu')&&G.DB.save.starter===25,null,{timeout:40000});
+  // Reload replaces the native UI instance; reattach the same observation
+  // hook before reading actual replay sprites (no change to rendering).
+  await p.evaluate(()=>{
+   window.__storySpriteTrace=[];const original=G.UI.sprite;
+   G.UI.sprite=function(cv,dex,opts){
+    if(cv.id==='pkmsvv-story-mon')window.__storySpriteTrace.push({dex:Number(dex),shiny:!!opts?.shiny});
+    return original.call(this,cv,dex,opts);
+   };
+  });
   const before=await stable(p);
+  assert.deepEqual(before,{...old,starter:25},'normalizing an existing starter cannot overwrite the active partner or owned collection');
   assert.equal(await p.evaluate(()=>G.PKMSVVPippi.mistakenCousin(G.DB.save)),true);
   assert.equal(await p.evaluate(()=>G.PKMSVVPippi.train(G.DB.save,'cousin',()=>{throw Error('locked training wrote');}).reason),'locked-story');
   const chapter=async key=>{
@@ -112,7 +125,43 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await p.reload({waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>!!G.DB?.save&&G.UI.isOpen('scr-menu')&&!!G.PKMSVVPippi?.mistakenCousin);
   assert.deepEqual(await stable(p),after);
-  results.push({fresh:25,legacyStarter:before.starter,legacyPartner:before.partner,canonicalReplay:25,recognition,trainedAfter:true});
+  // Open actual settings, toggle, reload, and verify the persisted device preference.
+  const settings=async()=>{
+   await p.evaluate(()=>G.SettingsUI.open('sound'));
+   const cb=p.locator('#set-pippi-explore-mute');await cb.waitFor({state:'visible'});
+   assert.match(await cb.getAttribute('aria-label'),/Tắt chat Pippi/);return cb;
+  };
+  let cb=await settings();assert.equal(await cb.isChecked(),false);await cb.check();
+  assert.equal(await p.evaluate(()=>G.Settings.get('pkmsvvMutePippiExplore')),true);
+  await p.locator('#set-close').click();
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>!!G.DB?.save&&G.UI.isOpen('scr-menu')&&!!G.PKMSVVPippi?.chatMuted);
+  cb=await settings();assert.equal(await cb.isChecked(),true);await cb.uncheck();
+  assert.equal(await p.evaluate(()=>G.Settings.get('pkmsvvMutePippiExplore')),false);await cb.check();
+  await p.locator('#set-close').click();
+  // One native Explore run; muting must suppress both forced and idle
+  // dialogue while real healing still runs, and toggling off restores speech.
+  await p.evaluate(()=>{
+   window.__pkmsvvPippiGuideQABypass=true;G.Flow.goMenu();
+   if(!G.PKMSVVQuickRegion.choose(0))throw Error('Cannot enter Explore');
+   window.__muteExploreKeep=setInterval(()=>{
+    [...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();
+    if(G.Game.player)G.Game.player.invuln=2000;
+   },100);
+  });
+  await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVPippi.run,null,{timeout:28000});
+  const healed=await p.evaluate(()=>{
+   const api=G.PKMSVVPippi,pl=G.Game.player;pl.hp=pl.maxHp*.3;const before=pl.hp;
+   api.run.healAt=0;api.show('cheer',true);api.tick();
+   return {hp:pl.hp,before,muted:api.chatMuted(),eligible:api.eligible()};
+  });
+  assert.equal(healed.muted,true);assert.equal(healed.eligible,true);assert.ok(healed.hp>healed.before);
+  await p.waitForTimeout(1200);assert.equal(await p.locator('#pkmsvv-pippi:visible').count(),0);
+  await p.evaluate(()=>{G.Settings.set('pkmsvvMutePippiExplore',false);G.PKMSVVPippi.show('cheer',true);});
+  await p.locator('#pkmsvv-pippi:visible').waitFor({timeout:8000});
+  await p.evaluate(()=>{G.PKMSVVPippi.show('boss',true);G.Settings.set('pkmsvvMutePippiExplore',true);});
+  await p.waitForTimeout(1200);assert.equal(await p.locator('#pkmsvv-pippi:visible').count(),0);
+  results.push({fresh:25,legacyStarter:old.starter,normalizedStarter:before.starter,legacyPartner:before.partner,canonicalReplay:25,recognition,trainedAfter:true,mutePersistent:true,healedWhileMuted:true,resumedSpeech:true});
   await ctx.close();
   // Separate untouched profile: skipping the intro still grants only Pikachu.
   const skip=await boot(),q=skip.p;
@@ -124,7 +173,32 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await finishGuide(q);
   assert.equal((await stable(q)).starter,25);
   assert.equal(Object.keys((await stable(q)).owned).length,1);
-  await skip.ctx.close();assert.deepEqual(errors,[]);
-  console.log('CANONICAL_PIKACHU_ONBOARDING_PASS='+JSON.stringify({results,skip:true,legacyUnchanged:true}));
+  await skip.ctx.close();
+  // A genuinely old save that never caught Pikachu, with a valid individual
+  // box. Seed it before any starter grant; preserve its original Shiny and team.
+  const oldProfile=await boot(),v=oldProfile.p;
+  const legacy=await v.evaluate(()=>{
+   const s=G.DB.save;Object.assign(s,{starter:54,partner:54,partnerShiny:true,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+   G.DB.grantShiny(54,'starter');G.DB.grant(150,'qa');
+   G.PKMSVVBox.persistMigration();
+   if(!G.DB.commit(true))throw Error('Legacy fixture write failed');
+   return {owned:s.owned,shiny:s.shiny,partner:s.partner,partnerShiny:s.partnerShiny,selected:s.pkmsvvSelectedInstanceId,team:s.pkmsvvTeam6,box:s.pkmsvvBox};
+  });
+  assert.equal(legacy.owned[25],undefined);
+  await v.reload({waitUntil:'domcontentloaded'});
+  await v.waitForFunction(()=>!!G.DB?.save&&G.UI.isOpen('scr-menu')&&G.DB.save.starter===25,null,{timeout:40000});
+  const readMigrated=()=>v.evaluate(()=>{
+   const s=G.DB.save;return {starter:s.starter,owned:s.owned,shiny:s.shiny,partner:s.partner,partnerShiny:s.partnerShiny,selected:s.pkmsvvSelectedInstanceId,team:s.pkmsvvTeam6,box:s.pkmsvvBox};
+  });
+  const migrated=await readMigrated();
+  assert.equal(migrated.owned[25].from,'starter');assert.equal(migrated.starter,25);
+  assert.deepEqual(migrated.owned,{...legacy.owned,25:migrated.owned[25]});
+  for(const key of ['shiny','partner','partnerShiny','selected','team'])assert.deepEqual(migrated[key],legacy[key],key);
+  assert.deepEqual(migrated.box.slice(0,-1),legacy.box);assert.equal(migrated.box.at(-1).id,'b1-25-n');
+  await v.reload({waitUntil:'domcontentloaded'});
+  await v.waitForFunction(()=>!!G.DB?.save&&G.UI.isOpen('scr-menu'));
+  assert.deepEqual(await readMigrated(),migrated,'idempotent across real reload');
+  await oldProfile.ctx.close();assert.deepEqual(errors,[]);
+  console.log('CANONICAL_PIKACHU_ONBOARDING_PASS='+JSON.stringify({results,skip:true,legacyUnchanged:true,missingPikachuGrantedOnce:true,oldBoxPreserved:true}));
  }finally{await browser?.close();await server?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

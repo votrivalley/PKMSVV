@@ -159,6 +159,47 @@ G.PKMSVVStory=(()=>{
  // Story identity is not the native gameplay starter or equipped partner.
  // Older profiles keep every original Pokemon and every progression flag.
  const chosenDex=25;
+ // A started profile has an owned original starter or an owned partner.
+ // Do not grant anything to an untouched new profile before onboarding.
+ // Return an additive patch; the caller persists it atomically.
+ function canonicalStarterPatch(s,now=Date.now()){
+  if(!s||!s.owned||typeof s.owned!=='object'||Array.isArray(s.owned))return null;
+  const valid=d=>Number.isSafeInteger(Number(d))&&Number(d)>0&&!!s.owned[Number(d)];
+  if(!valid(s.starter)&&!valid(s.partner))return null;
+  if(s.starter===25&&s.owned[25])return null;
+  const next={starter:25};
+  if(!s.owned[25]){
+   next.owned={...s.owned,25:{at:Number.isFinite(s.created)&&s.created>0?s.created:now,from:'starter'}};
+   // Individual-schema saves need the new normal instance as well. Never
+   // remove, replace, rank, select or re-order an existing individual.
+   if(s.pkmsvvBoxSchema!==undefined){
+    const api=G.PKMSVVBox;
+    if(!api?.validBox?.(s))throw Error('Unrecognized PokéBox schema');
+    if(!s.pkmsvvBox.some(x=>x.dex===25&&!x.shiny)){
+     const item=api.listLegacy({...s,owned:{25:next.owned[25]},shiny:{}}).find(x=>x.dex===25&&!x.shiny);
+     if(!item||s.pkmsvvBox.some(x=>x.id===item.id))throw Error('Conflicting Pikachu instance');
+     next.pkmsvvBox=[...s.pkmsvvBox,item];
+    }
+   }
+  }
+  return next;
+ }
+ function migrateStarter(){
+  const s=G.DB?.save;
+  if(!s||G.DB.guest||typeof G.DB.commit!=='function')return false;
+  let before=[];
+  try{
+   const next=canonicalStarterPatch(s);if(!next)return false;
+   before=Object.keys(next).map(k=>({k,exists:Object.hasOwn(s,k),value:s[k]}));
+   Object.assign(s,next);
+   if(G.DB.commit(true)!==true)throw Error('Starter migration not saved');
+   return true;
+  }catch(error){
+   for(const {k,exists,value} of before){if(exists)s[k]=value;else delete s[k];}
+   console.warn('[PKMSVV] Canonical starter migration deferred:',error);
+   return false;
+  }
+ }
  let lines=[],idx=0,full='',visible=0,timer=null,next=null,mode='',replaying=false;
  let nameFormOpen=false,nameChecking=false,nameSubmitting=false;
  const validNick=s=>/^[A-Za-z0-9_ñÑáéíóúÁÉÍÓÚ]{3,16}$/.test(s);
@@ -742,5 +783,5 @@ G.PKMSVVStory=(()=>{
    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();skipStory();}
   },true);
  }
- return {init,prologue,reveal,replay,memories,chapterUnlockHints,syncChapterPurpleRewards,chapter1,chapter2,chapter3,chapter5,berryChapter,chapter6,chapter7,chapter8,chapter10,onChampionSeal,onMegaUnlocked,firstMegaUnlocked,championSealCount,tenChampionCompleted,endgameUnlocked,legendaryRaidProgress,multiplayerProgress,allMultiplayerCompleted,recordMultiplayerCompletion,arenaUnlocked,earnedChampion,megaUnlocked,markChapter1,markChapter2,markChapter3,chapter1Pending,chapter2Pending,chapter3Pending};
+ return {init,canonicalStarterPatch,migrateStarter,prologue,reveal,replay,memories,chapterUnlockHints,syncChapterPurpleRewards,chapter1,chapter2,chapter3,chapter5,berryChapter,chapter6,chapter7,chapter8,chapter10,onChampionSeal,onMegaUnlocked,firstMegaUnlocked,championSealCount,tenChampionCompleted,endgameUnlocked,legendaryRaidProgress,multiplayerProgress,allMultiplayerCompleted,recordMultiplayerCompletion,arenaUnlocked,earnedChampion,megaUnlocked,markChapter1,markChapter2,markChapter3,chapter1Pending,chapter2Pending,chapter3Pending};
 })();

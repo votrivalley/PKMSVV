@@ -1220,6 +1220,21 @@ patch('js/ui/settings-ui.js',
 patch('js/ui/settings-ui.js',
  "    } else if (tab === 'acc') {\n      renderAccount(box);",
  "    } else if (tab === 'donate') {\n      G.PKMSVVSupportSettings.render(box,G.I18n.lang);\n      return;\n    } else if (tab === 'acc') {\n      renderAccount(box);");
+// A native device-local checkbox, accessible from menu and pause Settings.
+// The speech gate is in Pippi, never the combat/support or story engine.
+patch('js/core/settings.js','aimManual: false','aimManual: false, pkmsvvMutePippiExplore: false');
+patch('js/ui/settings-ui.js',
+ "      G.UI.soundControls($('set-sound'));",
+ "      G.UI.soundControls($('set-sound'));\n"+
+ "      const pippiEn=G.I18n.lang==='en';\n"+
+ "      const pippiRow=document.createElement('label');pippiRow.className='set-row';pippiRow.setAttribute('translate','no');\n"+
+ "      const pippiText=document.createElement('span');pippiText.className='grow';\n"+
+ "      const pippiTitle=document.createElement('b');pippiTitle.textContent=pippiEn?'Mute Pippi in Explore':'Tắt chat Pippi khi Khám phá';\n"+
+ "      const pippiDesc=document.createElement('small');pippiDesc.textContent=pippiEn?'Hide spontaneous dialogue. Story, tutorials and support skills stay active.':'Ẩn lời thoại ngẫu nhiên. Cốt truyện, hướng dẫn và kỹ năng hỗ trợ vẫn hoạt động.';\n"+
+ "      pippiText.append(pippiTitle,pippiDesc);\n"+
+ "      const pippiToggle=document.createElement('input');pippiToggle.type='checkbox';pippiToggle.id='set-pippi-explore-mute';pippiToggle.checked=G.Settings.get('pkmsvvMutePippiExplore')===true;\n"+
+ "      pippiToggle.style.cssText='width:24px;height:24px;flex:0 0 24px;accent-color:#d9ae46;';pippiToggle.setAttribute('aria-label',pippiTitle.textContent);\n"+
+ "      pippiToggle.onchange=()=>G.Settings.set('pkmsvvMutePippiExplore',pippiToggle.checked);pippiRow.append(pippiText,pippiToggle);box.append(pippiRow);");
 // Validate real, already-patched move sources in their actual dev.html order.
 // Do not wait for every unrelated browser test to time out on a boot failure.
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1')
