@@ -1,4 +1,14 @@
-## Latest work v1.5.37 — Dead Royale spectators and monetary reward audit
+## Native Alpha09.9 continuation — 2026-12-04
+
+Current native branch: `feature/3ds-native-pipeline-alpha099`.
+Read [3DS_HANDOFF.md](3DS_HANDOFF.md) and its four linked pipeline/parity/
+upstream/performance reports before changing native code. Existing native
+Title ID, save directory and permanent Android signing rules stay intact.
+The separate Web Raid/regional fix lives on `fix/raid-ai-lobby-20261204`;
+do not confuse its features with native C++ parity. Check actual remote heads
+and CI: local checkpoints are not evidence of a successful push/deployment.
+
+## Historical work v1.5.37 — Dead Royale spectators and monetary reward audit
 
 The user reports a **dead Royale player remains trapped under the skill-card
 panel**. The new fix cancels the dead player's open skill, item and bond

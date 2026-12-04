@@ -1,0 +1,24 @@
+# Native/Web parity at Alpha09.9
+
+| Area | Native state | Evidence / remaining work |
+|---|---|---|
+| Native ARM11 runtime | Present | Rebuilt baseline and final 3DSX/CIA, actual Azahar execution |
+| Existing Kanto–Kalos regions | Present, inherited | Generated actual boss scale/gates, six-region host checks |
+| Alola/Galar/Paldea/Votri Valley | Data-only | Exported rows; no region implementation claim |
+| Boss clock 15/30 minutes, kill-gated badge/final | Present | Actual native host spawn/kill tests and Kalos emulator gate |
+| Generated region mascot/HP/damage/chance | New narrow integration | JSON/header drift tests + runtime probe |
+| Eight learned moves/Fusion/paged touch UI | Present, inherited | Native Fusion, touch and skill assertions |
+| Explore 1x/1.5x speed controls | Present, inherited | Native real-time speed QA |
+| Native save and fallback | Existing ABI retained | Native .bak fallback and separate-boot fixture write/read |
+| 1025 national species / all forms | Not certified as complete | Existing engine tables/assets retained, not a new full roster port |
+| New independent regional Rank/upgrades | Web branch only | Not implemented in native Alpha09.9 |
+| Configurable Legendary Raid AI lobby | Web branch only | Not implemented in native Alpha09.9 |
+| Web full story / Pippi / ten chapters | Not complete | Existing native slices only; no full scene parity claim |
+| All items/evolutions/Fusion combinations | Partial inherited implementation | Full table-by-table and gameplay audit remains |
+| Web save import into native | Not implemented | Do not copy Web saves into native save directory |
+| Three-mode cross-platform multiplayer | Not certified here | No PC/Web/APK/3DS crossplay claim |
+| Old 3DS / New 3DS hardware performance | Unverified | New3DS-mode Azahar only, hardware QA still required |
+| Physical touch/controller/audio/install-over | Unverified | Injected native autotest input is not physical hardware QA |
+
+Do not mark a checklist complete merely because a data row or UI label exists.
+Next slices should select one bounded feature and add actual engine acceptance.

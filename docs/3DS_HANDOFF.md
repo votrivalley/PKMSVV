@@ -1,0 +1,55 @@
+# Continue native Alpha09.9 and the separate Web fixes
+
+## Native checkpoint
+
+Branch `feature/3ds-native-pipeline-alpha099`, based on Alpha09.8
+`ff8bb1a954583159d66dc9eed197cadfbe9334ec`. Read all four companion documents:
+`3DS_NATIVE_PORT_PIPELINE.md`, `3DS_WEB_PARITY_MATRIX.md`,
+`3DS_UPSTREAM_SYNC.md`, `3DS_PERFORMANCE_REPORT.md`.
+
+Changes: versioned literal Web-region export, real native boss consumption,
+bounded reviewed upstream Quick Arceus patch, final-artifact runtime probes,
+two-boot isolated save fixtures and five-minute skill soak. Retain 22 baseline
+patches, Title ID `000400000F5B1400`, product `CTR-H-PK01`, save root
+`sdmc:/3ds/pkmsvv-kanto01/`. Never overwrite or test on the user's real saves.
+
+Local root: `C:\Users\win\Documents\ChatGPT\PKM SVV\PKMSVV`.
+Local artifacts/evidence: `dist/native099/alpha099.{cia,3dsx}` and
+`dist/native099/evidence099/`. Rebuild baseline is retained separately.
+All eight emulator scenarios and selected 22 host sanitizer cases passed.
+Do not substitute emulator success for hardware, audio, touch or full parity.
+The ZIP is an experimental build; no public release/main merge is authorized.
+
+CI: `.github/workflows/build-3ds-pipeline099.yml` builds baseline and final,
+preserves inherited tests, adds host sanitizer suites and eight emulator
+scenarios. Check its actual status before claiming CI success. No test should
+be skipped/removed just to turn a build green. Workflow artifacts bind hashes
+to that CI run, not automatically to locally built hashes.
+
+## Separate Web checkpoint
+
+Branch `fix/raid-ai-lobby-20261204`, original local commit `afc70f48`;
+base Web `9a9b6d7ee9bb566ce2720026265baf744c005e05`.
+Worktree under `dist/native099/web-fix`. Read
+`docs/RAID_REGIONAL_HANDOFF_20261204.md` in that branch.
+
+User explicitly chose regional forms as independent PKMSVV species.
+Keep public custom numbers 1026–1082 in the checked-in map; do not call them
+official National Dex numbers. Do not change existing saved virtual IDs.
+Raid AI must open a configurable lobby, not immediately start a fixed team.
+Regional Rank/upgrades use real normal copies of that exact form; never
+spend Shiny, other species, invent receipts or alter personal reward laws.
+
+The independent Web workflow retains all integrated native browser test
+steps and adds the new UI regression. It does not publish Web or package
+PC/APK. Physical platforms and the complete game remain unverified.
+
+## Resume safely
+
+1. Check branch heads and status; do not switch/reset a dirty worktree.
+2. Read live CI results. If source push is blocked by account/network, use
+   the local commits or bundled patches; do not claim GitHub is synchronized.
+3. Finish evidence/docs/package verification and hardware QA before any
+   stable release. Keep remaining parity rows explicit.
+4. Android permanent signer rules in AGENTS.md remain unchanged. No new key,
+   save key migration, 20-player limit or gameplay redesign is authorized.
