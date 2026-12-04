@@ -169,6 +169,9 @@
   const choices=catalog(),chosen=choices.find(c=>c.dex===selected)||choices[0];
   if(chosen){selected=chosen.dex;if(!chosen.hunt)variant='normal';}
   const focus=document.activeElement?.dataset.raidLobbyControl,focusedRetry=document.activeElement?.hasAttribute('data-raid-retry');
+  const scroll=root.querySelector('.pkmsvv-raid-panel')?.scrollTop||0;
+  const rosterScroll=root.querySelector('.pkmsvv-raid-roster')?.scrollTop||0;
+  const variantFocus=document.activeElement?.dataset.raidVariant;
   if(focus)lobbyFocus=focus;
   root.dataset.raidVerifying=loading?'1':'0';
   root.replaceChildren();
@@ -202,9 +205,9 @@
    if(chosen.normal&&(variant==='normal'||chosen.hunt))G.UI.sprite(view,selected,{scale:2.5,lively:true,shiny:variant==='shiny'});
    const desc=document.createElement('div'),label=document.createElement('strong');label.textContent=G.DEX_BY[selected].name+(variant==='shiny'?' · Shiny':'');
    const tabs=document.createElement('div');tabs.className='pkmsvv-raid-tabs';
-   const normal=button(tr('Raid thường','Normal Raid'),()=>{variant='normal';render();});
+   const normal=button(tr('Raid thường','Normal Raid'),()=>{variant='normal';render();revealPreview();});
    normal.dataset.raidVariant='normal';normal.setAttribute('aria-pressed',String(variant==='normal'));normal.disabled=!chosen.normal;
-   const shiny=button(tr('Săn Shiny','Shiny Hunter'),()=>{if(chosen.hunt){variant='shiny';render();}});
+   const shiny=button(tr('Săn Shiny','Shiny Hunter'),()=>{if(chosen.hunt){variant='shiny';render();revealPreview();}});
    shiny.dataset.raidVariant='shiny';shiny.setAttribute('aria-pressed',String(variant==='shiny'));shiny.disabled=!chosen.hunt;
    tabs.append(normal,shiny);const note=document.createElement('p');
    note.textContent=loading?tr('Đang xác minh tài nguyên...','Verifying sprites...'):!chosen.normal?tr('Thiếu tài nguyên chiến đấu.','Combat assets unavailable.'):chosen.progress==='normal'?tr('Cần sở hữu bản thường để mở Săn Shiny.','Own the Normal Pokémon to unlock Shiny Hunter.'):!chosen.shiny?tr('Chưa đủ sprite Shiny.','Shiny assets incomplete.'):chosen.collected?tr('Đã hoàn tất bộ sưu tập loài này.','This species collection is complete.'):tr('Đủ điều kiện săn Shiny.','Eligible for Shiny Hunter.');
@@ -280,7 +283,17 @@
   // The close button remains usable; no change to an already-open lobby.
   if(loading)for(const b of panel.querySelectorAll('button'))if(b!==back&&!b.hasAttribute('data-raid-retry'))b.disabled=true;
   G.PKMSVVModalNavQA?.invalidate?.();
-  (panel.querySelector('[data-raid-retry]:not([disabled])')||(focusedRetry&&panel.querySelector('[data-back]:not([disabled])'))||panel.querySelector('[data-raid-dex][aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});
+    panel.scrollTop=scroll;
+  const roster=panel.querySelector('.pkmsvv-raid-roster');if(roster)roster.scrollTop=rosterScroll;
+  (panel.querySelector('[data-raid-retry]:not([disabled])')||(focusedRetry&&panel.querySelector('[data-back]:not([disabled])'))||(variantFocus&&panel.querySelector('[data-raid-variant="'+variant+'"]:not([disabled])'))||panel.querySelector('[data-raid-dex][aria-pressed="true"]:not([disabled])')||back).focus({preventScroll:true});
+ }
+ // The native UI animator deliberately skips offscreen canvases. After a
+ // variant switch, the new DOM must keep its actual preview in view.
+ function revealPreview(){
+  if(viewKind!=='qa'||!root)return;
+  const preview=root.querySelector('[data-raid-preview]'),button=root.querySelector('[data-raid-variant="'+variant+'"]:not([disabled])');
+  preview?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  button?.focus({preventScroll:true});
  }
  async function open(kind='qa',role='join'){
   if(!menu()||!unlocked())return false;

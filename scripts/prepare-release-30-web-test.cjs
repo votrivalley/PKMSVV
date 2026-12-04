@@ -18,10 +18,19 @@ function validate(){
  assert.match(fs.readFileSync(path.join(root,'ai/game/index.html'),'utf8'),/<base href="\/game\/">/);
  assert.ok(!fs.existsSync(path.join(root,'sw.js')));
  assert.equal(sha(path.join(root,APPROVED_STORY)),NEW_STORY_SHA,'owner-approved Chapter 5 image required');
+ // RC1 is still the immutable asset baseline. The Raid UI and LAN client
+ // were intentionally revised by the owner after RC1; verify their exact
+ // current committed source bytes, never waive their integrity checks.
+ const changedScripts=new Set(['game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js']);
  for(const [rel,expected] of Object.entries(lock.site.hashes)){
   if(['game/index.html','game/js/app.min.js','ai/game/index.html'].includes(rel))continue;
-  assert.equal(sha(path.join(root,rel)),expected,'RC1 pinned bytes changed: '+rel);
+  const required=changedScripts.has(rel)?sha(path.join(__dirname,'../src',path.basename(rel))):expected;
+  assert.equal(sha(path.join(root,rel)),required,'Unexpected site bytes: '+rel);
  }
+ for(const name of ['pkmsvv-legendary-raid-rewards-qa.js','pkmsvv-legendary-raid-combat-qa.js','pkmsvv-box-hub-ui.js']){
+  assert.equal(sha(path.join(root,'game/js/ui',name)),sha(path.join(__dirname,'../src',name)),'Current candidate script mismatch: '+name);
+ }
+ assert.equal(sha(path.join(root,'game/css/pkmsvv-legendary-raid-qa.css')),sha(path.join(__dirname,'../src/pkmsvv-legendary-raid-qa.css')),'Current Raid CSS mismatch');
  for(const rel of ['game/CREDITS.md','game/LICENSE-NONCOMMERCIAL.md','game/assets/pokemon/ROSTER-59-QA-CREDITS.txt','game/assets/pokemon/REGIONAL-PREVIEW-QA-CREDITS.txt'])assert.ok(fs.statSync(path.join(root,rel)).size>0,rel);
  assert.match(fs.readFileSync(path.join(root,'game/CREDITS.md'),'utf8'),/guardian-snorlax/);
  return inventory(root);

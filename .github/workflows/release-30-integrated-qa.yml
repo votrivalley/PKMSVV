@@ -45,6 +45,7 @@ on:
       - 'scripts/prepare-lan.cjs'
       - 'src/pkmsvv-raid-*.js'
       - 'src/pkmsvv-legendary-raid-*.js'
+      - 'src/pkmsvv-legendary-raid-qa.css'
       - 'src/pkmsvv-special-power-qa.js'
       - 'src/pkmsvv-mega-phase3.js'
       - 'src/pkmsvv-story.js'
@@ -253,8 +254,10 @@ jobs:
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: PKMSVV_TEST_RAID_AUTO=1 timeout 120s node tests/raid-lan-lobby-browser.cjs
       - name: Random Raid through shared Co-op and native LAN rewards
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 180s node tests/raid-random-browser.cjs
       - name: Ten new bosses, both actual variants and native AI rewards
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 300s node tests/raid-expanded-roster-browser.cjs
       - name: Existing WebRTC survival host/join regression
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
@@ -637,7 +640,7 @@ jobs:
           set -euo pipefail
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi

@@ -72,3 +72,6 @@ Integrated #29, roster #56 and progression #155 passed the random Co-op and inde
 
 ## Raid expanded release candidate / save protection
 CI #30 roster/progression passed, integrated stopped at reconnect Retry. Preserve the exact legacy receipt field and add pkmsvvLegendaryRaidExpansionV1 for ten new bosses, validate across both fields in rewards/Guardian/merge. Decouple pending reward Retry from asset verification, preserve keyboard regression. Owner-approved conditional Web Beta promotion only after green native QA and exact old-artifact native save roundtrip; live Co-op and regional profile smoke. Previous Beta remains intact on failed preflight. Old versions do not validate extension on stale imports. No real save used, no PC/Android, no version bump.
+
+## Stage 5 — final Web gate repair
+CI #31 passed LAN reconnect/retry and all twelve Normal/Shiny asset decodes, but the legacy QA picker failed Shiny preview pixel assertion; expanded combat and rollback remained unrun. Bound the internal roster and preserve/reveal preview on redraw. Expanded tests now run independently of other test failures without weakening deployment gate. Compare changed Raid scripts against current committed source, retain pinned artwork bytes and exact rollback preflight. No production, PC or Android. Web conditional only.

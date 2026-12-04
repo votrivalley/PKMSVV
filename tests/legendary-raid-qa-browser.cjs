@@ -27,7 +27,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>G.PKMSVVLegendaryRaidQA.open());
   const root=page.locator('#pkmsvv-legendary-raid-hub');await root.locator('[data-raid-variant="shiny"]:not([disabled])').waitFor();
   await root.locator('[data-raid-variant="shiny"]').click();
-  await page.waitForFunction(()=>{const c=document.querySelector('[data-raid-preview="shiny"]');if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v>0);});
+  const preview=root.locator('[data-raid-preview="shiny"]');
+  await preview.waitFor({state:'visible'});assert.equal(await root.locator('[data-raid-variant="shiny"]').getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(()=>{const c=document.querySelector('[data-raid-preview="shiny"]');if(!c)return false;const b=c.getBoundingClientRect(),p=c.closest('.pkmsvv-raid-panel').getBoundingClientRect();return b.bottom>Math.max(0,p.top)&&b.top<Math.min(innerHeight,p.bottom)&&b.right>0&&b.left<innerWidth;});
+  try{await page.waitForFunction(()=>{const c=document.querySelector('[data-raid-preview="shiny"]');if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v>0);});}
+  catch(e){console.error('RAID_PREVIEW_DIAGNOSTIC='+JSON.stringify(await page.evaluate(()=>{const c=document.querySelector('[data-raid-preview="shiny"]'),p=c?.closest('.pkmsvv-raid-panel');return {preview:!!c,rect:c?.getBoundingClientRect().toJSON(),scroll:p?.scrollTop,viewport:[innerWidth,innerHeight],verify:document.querySelector('#pkmsvv-legendary-raid-hub')?.dataset.raidVerifying};})));throw e;}
   await page.screenshot({path:path.join(out,'legendary-raid-hunter-preview.png')});
   await root.locator('[data-raid-dex="384"]').click();assert.equal(await root.locator('[data-raid-variant="shiny"]').isDisabled(),true);
   assert.equal(await root.locator('[data-raid-preview="normal"]').count(),1);

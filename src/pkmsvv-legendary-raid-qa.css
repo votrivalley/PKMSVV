@@ -41,3 +41,10 @@
 #pkmsvv-raid-practice-hud [data-raid-rescue]{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pkmsvv-raid-practice-hud [data-raid-rescue]>[data-down=true] span{color:#ffbbc6}
 #pkmsvv-raid-practice-hud [data-raid-rescue]>[data-down=true] progress{accent-color:#ffcf76}
+
+/* Internal QA picker only: a larger roster cannot push the detail canvas
+ * six rows offscreen or reset the selected variant on every redraw. */
+.pkmsvv-raid-panel>.pkmsvv-raid-roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:min(32dvh,255px);min-height:0;flex-shrink:0;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.pkmsvv-raid-panel>.pkmsvv-raid-roster .pkmsvv-raid-species{min-height:112px;overflow-wrap:anywhere}
+.pkmsvv-raid-panel>.pkmsvv-raid-roster canvas{width:88px;height:72px}
+@media(max-height:490px),(max-width:520px){.pkmsvv-raid-panel>.pkmsvv-raid-roster{grid-template-columns:repeat(3,minmax(0,1fr));max-height:min(26dvh,152px)}.pkmsvv-raid-panel>.pkmsvv-raid-roster .pkmsvv-raid-species{min-height:70px;font-size:11px}.pkmsvv-raid-panel>.pkmsvv-raid-roster canvas{width:58px;height:48px}}
