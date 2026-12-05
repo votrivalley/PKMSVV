@@ -120,7 +120,7 @@ jobs:
           node tests/english-locale-browser.cjs
       - name: Offline language packs, native Settings and controller selection regressions
         run: |
-          node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs tests/kecleon.test.cjs tests/menu-pokemon-hub-regression.test.cjs tests/menu-icon-structure.test.cjs
+          node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs tests/kecleon.test.cjs tests/menu-pokemon-hub-regression.test.cjs tests/menu-icon-structure.test.cjs tests/lan-startup.test.cjs
           node tests/controller-modal-browser.cjs
           node tests/controller-settings-lobby-browser.cjs
           node tests/project-locales-browser.cjs
@@ -391,7 +391,7 @@ jobs:
           set -euo pipefail
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
-          node --test tests/project-locales.test.cjs tests/android-signing-identity.test.cjs
+          node --test tests/project-locales.test.cjs tests/android-signing-identity.test.cjs tests/lan-startup.test.cjs
           mkdir -p vendor/pokesurvivor
           node -e "require('fs').cpSync('dist/lan/game','vendor/pokesurvivor',{recursive:true})"
           npm run prepare:icons

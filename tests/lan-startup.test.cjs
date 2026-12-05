@@ -29,6 +29,23 @@ test('Windows launcher stays in native EXE window and never opens browser',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const src=fs.readFileSync(path.join(__dirname,'..','desktop/lan-main.cjs'),'utf8');
  assert.match(src,/autoHideMenuBar:true,show:!smokeTest/);
- assert.doesNotMatch(src,/shell\.openExternal|explorer\.exe|Browser fallback/);
+ assert.doesNotMatch(src,/explorer\.exe|Browser fallback/);
+ assert.match(src,/if\(url==='https:\/\/www\.paypal\.com\/paypalme\/ronvotri'\)void shell\.openExternal\(url\)/,'only the user-selected support URL opens externally');
  assert.match(src,/Game UI ready after/);
+});
+
+const {loadGameWindow}=require('../desktop/lan-startup.cjs');
+function windowFixture({error,ready=[true],url='http://127.0.0.1:37816/game/'}={}){let calls=0;return{loadURL:async()=>{if(error)throw error;},isDestroyed:()=>false,webContents:{getURL:()=>url,executeJavaScript:async()=>ready[Math.min(calls++,ready.length-1)]},get calls(){return calls;}};}
+const startupPolicy=url=>url==='http://127.0.0.1:37816/game/';
+test('Expected startup reload cancellation requires an actual ready game at a trusted URL',async()=>{
+ let clock=0;const w=windowFixture({error:Object.assign(Error('aborted'),{errno:-3,code:'ERR_ABORTED'}),ready:[false,true]});
+ const result=await loadGameWindow(w,'http://127.0.0.1:37816/game/',{allowed:startupPolicy,now:()=>clock,sleep:async ms=>{clock+=ms;}});
+ assert.equal(result.cancelled,true);assert.equal(w.calls,2);
+});
+test('Real startup failures and unexpected navigation remain errors',async()=>{
+ await assert.rejects(()=>loadGameWindow(windowFixture({error:Object.assign(Error('missing'),{code:'ENOENT'})}),'x',{allowed:startupPolicy}),/missing/);
+ await assert.rejects(()=>loadGameWindow(windowFixture({error:{errno:-3},url:'https://example.invalid/'}),'x',{allowed:startupPolicy}),/Unexpected game navigation/);
+});
+test('Cancelled startup with no game DOM fails within the bounded readiness window',async()=>{
+ let clock=0;await assert.rejects(()=>loadGameWindow(windowFixture({error:{errno:-3},ready:[false]}),'x',{allowed:startupPolicy,timeout:200,now:()=>clock,sleep:async ms=>{clock+=ms;}}),/within 200ms/);assert.equal(clock,200);
 });

@@ -7,7 +7,7 @@ const path=require('node:path');
 const fs=require('node:fs');
 const {startServer}=require('../lan-server/server.cjs');
 const {startDiscovery}=require('../lan-server/discovery.cjs');
-const {startOnAvailablePort,launchUrl}=require('./lan-startup.cjs');
+const {startOnAvailablePort,launchUrl,loadGameWindow}=require('./lan-startup.cjs');
 const {hostURL,allowedNavigation,probeHost}=require('./lan-connection.cjs');
 
 app.setAppUserModelId('com.votrivalley.pkmsvv.lan');
@@ -24,7 +24,7 @@ function fail(err,step){
  const error=err instanceof Error?err:Error(String(err));
  const message=(step?step+'\n':'')+(error.stack||error.message);
  log(message);console.error('LAN Host startup:',message);
- dialog.showErrorBox('Không thể mở Pokémon Chuyển Sinh LAN',
+ if(!smokeTest)dialog.showErrorBox('Không thể mở Pokémon Chuyển Sinh LAN',
   'Máy chủ Co-op chưa mở được.\n\n'+error.message+'\n\nLog: '+baseLog());
 }
 const lock=app.requestSingleInstanceLock();
@@ -108,13 +108,10 @@ if(!lock){
    // PC remains an EXE window. Never open Chrome/Edge as a fallback.
    // A slow disk may delay the game bundle, but Electron remains visible.
    const startedLoading=Date.now();
-   await win.loadURL(launchUrl(server.port));
+   await loadGameWindow(win,launchUrl(server.port),{allowed:target=>allowedNavigation(target,origins)});
    if(win.isDestroyed())return;
-   const loaded=await win.webContents.executeJavaScript(
-    "document.readyState!=='loading' && !!document.querySelector('#scr-menu')",true);
-   if(!loaded)throw Error('Thiếu giao diện game #scr-menu trong bộ LAN.');
    log('Game UI ready after '+(Date.now()-startedLoading)+'ms');
-   if(selected.fallback){
+   if(selected.fallback&&!smokeTest){
     dialog.showMessageBox(win,{type:'info',title:'Co-op LAN đã mở bằng cổng khác',
      message:'Cổng 37816 đang bận. Host đang dùng cổng '+server.port+'.',
      detail:'Điện thoại/iPad cùng Wi-Fi truy cập http://IP-PC:'+server.port+

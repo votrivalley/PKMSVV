@@ -33,3 +33,9 @@ The owner identified Vietnamese Nature names under a foreign language and Spanis
 `menu-shiny-locales-browser.cjs` covers 700 toggles: 25 Natures, all seven choices, desktop/touch. It checks exact Nature names, stable language, no Spanish source labels, preserved statistics/inventory/Nature/rewards, one type chip and proper Explore label. It checks panel/root opacity at opening and after settling; only transform animates. The seven-language feature matrix now covers 224 screens with no missing project keys. Existing English144 and Co-op24 remain required.
 
 Fonts are bound to exact pack hashes and contain every Han glyph in the audited dictionaries and committed Chinese packs. Reproduce only with the local pinned source fonts via `scripts/subset-project-locale-fonts.py`; no font download in normal builds. Full native linguistic review and physical hardware tests remain pending.
+
+## Native PC startup / early language reload
+
+The actual local Electron controller test exposed a loadURL race: the UI can already be interactive before the first load finishes. A language reload cancels that first load with ERR_ABORTED (-3); treating it as a fatal startup failure opened an error dialog. `loadGameWindow` now accepts cancellation only after the new page passes the existing trusted-navigation policy and has a ready game DOM plus save, with a ten-second bound. Other errors, untrusted navigation and a blank page still fail. QA mode logs real failures without a blocking native error box.
+
+Eight startup units and real local Electron controller / stalled-IP timeout / same-window retry passed. Packaged Windows must repeat this check in CI. No change to IP validation, room authority, rewards, save IDs, permanent signer or ordinary in-game controls.

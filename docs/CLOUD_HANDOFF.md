@@ -25,7 +25,10 @@ desktop/touch), unchanged language, inventory/statistics and selected Nature;
 224 foreign/native feature-screen cases; existing English144 with real save-safe
 reloads and Co-op24 all passed. Controller Settings/lobby, hold/remap/select/scroll,
 controller-story/save cancel, and the packaged Android-root browser controller
-and shared Raid AI entry passed. Real Windows packaged smoke is required in CI.
+and shared Raid AI entry passed. Real local Electron controller / stalled-IP timeout / retry also passed.
+An early-language-reload ERR_ABORTED startup race was corrected with trusted
+DOM/save verification and eight startup units. Real Windows packaged smoke is
+required in CI.
 Physical controller / phone install-over / cross-device Wi-Fi remain unverified.
 
 Five foreign project packs cover 4,006 inventoried English UI strings plus native

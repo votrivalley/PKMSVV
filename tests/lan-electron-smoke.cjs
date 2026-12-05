@@ -15,7 +15,7 @@ async function run(){
   if(raid)args.push('--raid-qa');
   app=await _electron.launch({executablePath:packaged||require('electron'),args});
   const page=await app.firstWindow();
-  await page.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVLANDesktop?.connect,{timeout:30000});
+  await page.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVLANDesktop?.connect,null,{timeout:30000});
   assert.equal(await page.evaluate(()=>window.PKMSVV_LOCAL_UI_MODE),'lan');
   if(raid){
    await page.waitForFunction(()=>!!G.PKMSVVRaidLanQA,null,{timeout:30000});
@@ -28,7 +28,7 @@ async function run(){
    await page.waitForFunction(()=>G.DB?.save&&G.PKMSVVModalNavQA,null,{timeout:40000});
    await page.evaluate(()=>{window.__auditPad={connected:true,id:'QA standard controller',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__auditPad]});});
    const proof=await page.evaluate(require('./helpers/controller-settings-lobby.cjs'));
-   console.log('PACKAGED_PC_CONTROLLER_PASS='+JSON.stringify(proof));
+   console.log((packaged?'PACKAGED_PC_CONTROLLER_PASS=':'DEV_PC_CONTROLLER_PASS=')+JSON.stringify(proof));
   }
   const initial=page.url(),start=Date.now();
   const failed=await page.evaluate(address=>window.PKMSVVLANDesktop.connect({address}), '127.0.0.1:'+stalled.address().port);
