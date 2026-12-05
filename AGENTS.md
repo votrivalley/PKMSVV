@@ -447,6 +447,24 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
 
 ## In-app update release policy — owner request 2026-12-05
 
+- **Standing owner instruction (PC/Android, including Cloud continuations):** after
+  completing an authorized game fix or feature, run the required tests, build both
+  native platforms from the same release commit, and publish through the signed
+  in-app update channel. This release work is part of the task; a source push or
+  temporary Actions artifact alone does not complete a game-change request. Do
+  not ask the owner to repeat this instruction in each chat. Follow any later
+  explicit instruction to keep a change draft/test-only or defer publication.
+- This default applies to completed player-facing game changes, not documentation,
+  research, unfinished work or diagnostic-only commits. Do not bump/rebuild/release
+  the game solely to record this policy. It authorizes the existing Beta native
+  update channel, not a main merge, production-hosting promotion or a new channel.
+- Before each release, read docs/CLOUD_HANDOFF.md and docs/APP_UPDATES.md, inspect
+  the current signed feed/highest published build and refresh the verified Web
+  rollback pin. After all mandatory gates pass, activate the signed feed and
+  independently verify its signature, release commit and PC/APK asset hashes.
+  Report immutable download links, CI evidence and remaining physical-device
+  limits, then update the handoff. If a mandatory check fails, fix it and retry;
+  leave the previous feed active and report any unresolved blocker accurately.
 - Current supported native family: LAN portable PC and permanent FULL LAN APK.
   Existing old binaries require ONE install-over bootstrap; never claim an old
   binary can acquire an updater without that first update. Android's system

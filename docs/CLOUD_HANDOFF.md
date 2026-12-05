@@ -1,3 +1,20 @@
+## Standing owner instruction for every Cloud continuation — 2026-12-05
+
+After completing an authorized game fix/feature, TEST, BUILD PC + ANDROID FROM ONE
+RELEASE COMMIT, then PUBLISH THROUGH THE EXISTING SIGNED IN-APP UPDATE CHANNEL.
+Do not stop at pushing source or uploading temporary build artifacts, and do not
+ask the owner to repeat this release instruction. Follow AGENTS.md's in-app update
+policy and docs/APP_UPDATES.md. A later explicit draft/test-only or deferred-release
+request takes precedence; documentation/research/diagnostics alone need no release.
+This default does not authorize a main merge or production-hosting promotion.
+
+Read the live feed and latest verified release below; increment both build IDs,
+keep both keys/save identities fixed, refresh rollback pins, retain all mandatory
+tests including real Android install-over, and activate only after success.
+Independently verify the public signed feed and PC/APK hashes. Update this handoff
+with the release commit, CI, durable download links and remaining device limits.
+On failure fix/retry; do not bypass checks or claim release before activation.
+
 ## VERIFIED current release: native auto-update bootstrap — 2026-12-05
 
 This section supersedes all pending/older release status below. Code commit

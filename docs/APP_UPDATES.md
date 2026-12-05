@@ -20,6 +20,21 @@ Full packages are downloaded (not binary delta patches).
 
 ## Publication
 
+Standing owner instruction, reaffirmed 2026-12-05: completing an authorized game
+fix/feature includes testing and publishing through the existing signed PC/Android
+Beta update channel. Cloud/local agents must carry this through without asking the
+owner to repeat the release request. A source-only push is not a released update.
+Honor a later explicit draft/test-only or deferred-publication instruction. Pure
+documentation, research and diagnostic-only changes do not require a player release.
+This does not authorize main merges or production-hosting promotion.
+
+Read the latest handoff and live signed feed first; choose a build above all
+published builds and refresh the verified Web rollback pin. Complete the sequence
+below, independently verify the live signature/commit and both artifact hashes,
+then record CI, immutable player download links and unverified device limits in
+the handoff. On a failed mandatory gate, fix/retry without skipping it; preserve
+the prior live update pointer until every release gate passes.
+
 Increment config/android-release-build.json versionCode and previousVersionCode,
 and config/update-channel.json build. Keep the public key and APK signer fixed.
 Use commit tags [deploy-beta-en] [package-controller] [app-update]. Full retained
