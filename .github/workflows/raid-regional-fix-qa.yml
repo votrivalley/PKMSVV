@@ -798,7 +798,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           name: PKMSVV-UPDATE-QA-OLD-CLIENT-NOT-FOR-PLAYERS
