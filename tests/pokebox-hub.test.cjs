@@ -302,7 +302,7 @@ test('Pokémon retains fast Box/Dex/Upgrades; Research Lab replaces only the for
  assert.match(src,/tab\('upgrade'/);
  assert.ok(src.indexOf("tab('box'") < src.indexOf("tab('dex'"),'PokéBox before Pokédex');
  assert.ok(src.indexOf("tab('dex'") < src.indexOf("tab('upgrade'"),'Pokédex before Nâng cấp');
- assert.match(src,/G\.MenuUI\.openUpgrades\(\)/,'original single upgrade route');
+ assert.match(src,/G\.PKMSVVUpgradeChooser\.openIndividual\(/,'single upgrade route retains its parent');
  assert.match(src,/G\.GlobalPowerUI\.open\(\)/,'original global upgrade route');
  assert.doesNotMatch(clean,/grid\.prepend\(box,dex,upgrade\)/,'PC must not duplicate Pokémon-only tabs');
  assert.doesNotMatch(clean,/menu\.querySelector\('\[data-go="dex"\]'\)\?\.remove\(\)/);

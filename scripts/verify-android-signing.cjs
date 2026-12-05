@@ -14,9 +14,15 @@ function versionCode(version){
  const [major,minor,patch]=version.split('.').map(Number),code=major*1000000+minor*1000+patch;
  if(minor>999||patch>999||code<1||code>2100000000)throw Error('Invalid Android versionCode');return code;
 }
+function releaseCode(version,release=require('../config/android-release-build.json')){
+ const base=versionCode(version);
+ if(release.versionName!==version)return base; // historical version fixtures
+ if(release.schema!==1||!Number.isSafeInteger(release.versionCode)||release.versionCode<base||release.versionCode>2100000000||!Number.isSafeInteger(release.previousVersionCode)||release.versionCode<=release.previousVersionCode)throw Error('Android release build must increase versionCode');
+ return release.versionCode;
+}
 function apkInfo(pin,text,version){
  policy(pin);const m=text.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
- if(!m||m[1]!==pin.applicationId||Number(m[2])!==versionCode(version)||m[3]!==version)throw Error('APK identity/version does not match the release');
+ if(!m||m[1]!==pin.applicationId||Number(m[2])!==releaseCode(version)||m[3]!==version)throw Error('APK identity/version does not match the release');
  if(/^application-debuggable\s*$/m.test(text))throw Error('Debug APK is not a player update');
 }
 function apkCertificates(pin,output){
@@ -41,4 +47,4 @@ if(require.main===module){
   console.log('Verified permanent Android signer: '+pin.certificateSha256);
  }catch(e){console.error(e.status!==undefined?'Android signing tool verification failed; check protected configuration.':e.message);process.exitCode=1;}
 }
-module.exports={policy,certificate,versionCode,apkInfo,apkCertificates};
+module.exports={policy,certificate,versionCode,releaseCode,apkInfo,apkCertificates};

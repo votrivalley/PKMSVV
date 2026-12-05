@@ -800,7 +800,7 @@
   }
   closeBox();
   if(single&&typeof G.MenuUI?.openUpgrades==='function'){
-   G.MenuUI.openUpgrades();
+   G.PKMSVVUpgradeChooser.openIndividual(()=>{openPC('upgrade');requestAnimationFrame(()=>$('pkmbx-upgrade-single')?.focus());});
   }else if(single){
    G.PKMSVVUpgradeChooser.open();
   }else{

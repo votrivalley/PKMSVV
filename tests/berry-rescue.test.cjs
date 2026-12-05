@@ -186,12 +186,12 @@ test('Each of three saved trees independently has a 30 percent reward roll and o
  assert.equal(h.grants.length,0);
 });
 test('Berry art is bundled as 10 offline pixel sprite assets in Kecleon with no duplicate menu button',()=>{
- const art=JSON.parse(read('src/berry-pixel-pack.json'));
- assert.equal(Object.keys(art).length,10);
- for(const [k,v] of Object.entries(art)){assert.ok(v.p.length>30,k);assert.ok(v.z.length>45,k);}
+ const manifest=JSON.parse(read('assets/berry-items/provenance.json'));
+ assert.equal(manifest.records.length,10);
+ const crypto=require('node:crypto');
+ for(const item of manifest.records)assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'assets/berry-items',item.file))).digest('hex'),item.sha256);
  const builder=read('scripts/install-berry-sprites.cjs');
- assert.match(builder,/assets','berry/);
- assert.match(builder,/32,H=32/);
+ assert.match(builder,/copyFileSync/);assert.doesNotMatch(builder,/berry-pixel-pack|deflateSync|function png/);
  const shop=read('src/kecleon/pkmsvv-kecleon-ui.js');
  assert.match(shop,/pkmk-tab-berry/);
  assert.match(shop,/G\.PKMSVVBerry\?\.kecleonHtml/);

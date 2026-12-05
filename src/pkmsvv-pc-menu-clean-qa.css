@@ -850,17 +850,17 @@
 }
 #pkmsvv-wiki-overlay .pkmsvv-fossil-rocks{
  display:flex;align-items:center;justify-content:center;
- width:100%;gap:0;
+ width:100%;gap:2px;
 }
 #pkmsvv-wiki-overlay .pkmsvv-fossil-stone{
- display:block;width:61px;height:61px;flex:0 1 auto;
+ display:block;width:60px;height:60px;flex:0 0 auto;
  image-rendering:pixelated;
 }
-#pkmsvv-wiki-overlay .pkmsvv-fossil-stone svg{
- display:block;width:100%;height:100%;
+#pkmsvv-wiki-overlay .pkmsvv-fossil-stone img{
+ display:block;width:100%;height:100%;object-fit:contain;
 }
 #pkmsvv-wiki-overlay .pkmsvv-fossil-rocks:has(.pkmsvv-fossil-stone:nth-child(2)) .pkmsvv-fossil-stone{
- width:41px;height:49px;min-width:0;
+ width:34px;height:34px;min-width:0;
 }
 #pkmsvv-wiki-overlay .pkmsvv-fossil-stone.undiscovered{
  filter:brightness(0) opacity(.9);
@@ -1386,4 +1386,8 @@
  #pkmsvv-lab-background-picker .pkmsvv-lab-background-options{grid-template-columns:1fr}
  #pkmsvv-lab-background-picker [data-lab-theme-option]{display:grid;grid-template-columns:92px 1fr;align-items:center;column-gap:9px}
  #pkmsvv-lab-background-picker [data-lab-theme-option] .pkmsvv-lab-background-thumb{grid-row:span 2}
+}
+
+@media(max-width:580px){
+ #pkmsvv-wiki-overlay .pkmsvv-fossil-rocks:has(.pkmsvv-fossil-stone:nth-child(2)) .pkmsvv-fossil-stone{width:24px;height:24px}
 }

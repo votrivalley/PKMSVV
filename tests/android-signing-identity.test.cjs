@@ -20,3 +20,10 @@ test('APK must contain one pinned signer; debug/old/other-app APKs cannot pass',
  assert.equal(check.versionCode('1.5.30'),1005030);
  assert.throws(()=>check.versionCode('1.5.bad'),/version/);
 });
+
+test('same game version Android package revision increases and old builds fail verification',()=>{
+ assert.equal(check.releaseCode('3.0.0'),3000001);
+ for(const n of [3000000,2999999])assert.throws(()=>check.releaseCode('3.0.0',{schema:1,versionName:'3.0.0',versionCode:n,previousVersionCode:3000000}),/increase/);
+ const info="package: name='com.votrivalley.pkmsvv.fulllan' versionCode='3000001' versionName='3.0.0'";
+ check.apkInfo(pin,info,'3.0.0');assert.throws(()=>check.apkInfo(pin,info.replace('3000001','3000000'),'3.0.0'),/identity/);
+});

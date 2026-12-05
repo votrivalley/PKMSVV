@@ -1,0 +1,127 @@
+{
+  "repository": "PokeAPI/sprites",
+  "commit": "d7b009d97244ac1454f6ef44ed808ad5b9f8edab",
+  "description": "Existing game item sprites, byte-for-byte copies. No redrawing/recoloring. Pokemon assets belong to Nintendo/Creatures/GAME FREAK; noncommercial fan-game use only. PokeAPI hosting is not an independent copyright grant.",
+  "records": [
+    {
+      "id": "helix_fossil",
+      "file": "helix-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/helix-fossil.png",
+      "sha256": "767985225c29056024506d43ae367adb37438241714159a337a1c08a0dfbe8e7",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "dome_fossil",
+      "file": "dome-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/dome-fossil.png",
+      "sha256": "2a8242c5b3d4f599a04863f0ceb0b469b3e2fa14442d0dd215420e334c61bb11",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "old_amber",
+      "file": "old-amber.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/old-amber.png",
+      "sha256": "f91136c27e7c920574157a3e66c0b21b0707cc581207fc5904ed855e23002acc",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "root_fossil",
+      "file": "root-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/root-fossil.png",
+      "sha256": "e9087083eb79a832727026f3d42dd32bb0cc3fb15b9ba572a0c1c707d06f87f6",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "claw_fossil",
+      "file": "claw-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/claw-fossil.png",
+      "sha256": "958ee36d7c3835d67d0146219d8939f802c0ee1f00a5e26c1c78478043d0c4a7",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "skull_fossil",
+      "file": "skull-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/skull-fossil.png",
+      "sha256": "2fcbe185e662c781526f7ece0329c2df6c0ce5e98f047c6bfeb770986d0b4777",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "armor_fossil",
+      "file": "armor-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/armor-fossil.png",
+      "sha256": "1c045becd68976f25cd34d9d0ca7e59788e600d438bf90c8ba84a900c144a566",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "cover_fossil",
+      "file": "cover-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/cover-fossil.png",
+      "sha256": "f734da5b47a4e4799972cd8257ec008565430f87cdd8747de923fb0714df3e95",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "plume_fossil",
+      "file": "plume-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/plume-fossil.png",
+      "sha256": "22c460bd003a1a2445bbb4b184c918dc6ee5e62d05a98182b5593044d06c5bac",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "jaw_fossil",
+      "file": "jaw-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/jaw-fossil.png",
+      "sha256": "12f09e78b582e483ba0a43535663cb8a88593f506cae6aaa7727cc1ebc633065",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "sail_fossil",
+      "file": "sail-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/sail-fossil.png",
+      "sha256": "2ca4b6721715eaa3a7e218f73663cfb74f2add1edf70b3b678bcf8986005c543",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "fossilized_bird",
+      "file": "fossilized-bird.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-bird.png",
+      "sha256": "4af2acdbf2fb966639d9ad318b75167463182ac67f097194beb34945eed10d25",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "id": "fossilized_fish",
+      "file": "fossilized-fish.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-fish.png",
+      "sha256": "93976476d67bceb8afd8663d813d22216c7e6184d0063daca19441c72c7c4479",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "id": "fossilized_drake",
+      "file": "fossilized-drake.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-drake.png",
+      "sha256": "e015bd259c357761228d8dfaada96bbe046d5ca308ba7d32146025a60a33ba39",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "id": "fossilized_dino",
+      "file": "fossilized-dino.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-dino.png",
+      "sha256": "c5e5be65af2f6d7154ccfd31dc3aafe497c011cfc58cbf19c04f7e2953c798fe",
+      "width": 64,
+      "height": 64
+    }
+  ]
+}

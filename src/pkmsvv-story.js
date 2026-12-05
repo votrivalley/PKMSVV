@@ -135,8 +135,8 @@ G.PKMSVVStory=(()=>{
   ],
   chapter10:[
    {art:20,speaker:['Tôi','Me'],text:["Mười Ấn Chứng Vương Miện đã hội tụ. Rayquaza đã ngừng tấn công... Những dòng ký ức quanh Tháp Thiên Không vẫn cuộn xoáy. Hóa ra nó đã phải chống chọi với chúng bấy lâu.","All ten Crown Seals converge. Rayquaza has stopped attacking... The currents of memory still swirl around Sky Pillar. It has been struggling against them all this time."]},
-   {art:21,noRayquazaFlight:true,speaker:['Tôi','Me'],text:["Rayquaza, mình không đến để cướp lấy sức mạnh của cậu. Mình đã mang đủ Ấn Chứng. Hãy để những ký ức bị giữ lại được trở về nơi chúng thuộc về!","Rayquaza, I didn't come to take your power. I've brought every seal. Let the trapped memories return to where they belong!"]},
-   {art:21,noRayquazaFlight:true,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Mười Ấn Chứng đã nối lại dòng chảy ký ức. Bóng tối đang tan. Rayquaza không còn phải chống chọi với sức mạnh ấy nữa.","The ten seals have reconnected the currents of memory. The darkness is fading. Rayquaza no longer has to struggle against that power."]},
+   {art:21,rayquazaFlight:'hover',speaker:['Tôi','Me'],text:["Rayquaza, mình không đến để cướp lấy sức mạnh của cậu. Mình đã mang đủ Ấn Chứng. Hãy để những ký ức bị giữ lại được trở về nơi chúng thuộc về!","Rayquaza, I didn't come to take your power. I've brought every seal. Let the trapped memories return to where they belong!"]},
+   {art:21,rayquazaFlight:'escape',speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Mười Ấn Chứng đã nối lại dòng chảy ký ức. Bóng tối đang tan. Rayquaza không còn phải chống chọi với sức mạnh ấy nữa.","The ten seals have reconnected the currents of memory. The darkness is fading. Rayquaza no longer has to struggle against that power."]},
    {art:4,speaker:['Arceus','Arceus'],text:["Ta là Arceus, giọng nói đã dẫn ngươi qua cánh cổng. Khi cuộc đời cũ của ngươi kết thúc, ta đã cho linh hồn ngươi cơ hội sống thêm một lần trong hình hài Pokémon.","I am Arceus, the voice that led you through the gate. When your old life ended, I gave your soul a chance to live again as a Pokémon."]},
    {art:4,speaker:['Arceus','Arceus'],text:["Khi ngươi chuyển sinh, ký ức cũ bị cuốn vào dòng chảy hỗn loạn. Nay chúng đã trở về. Ngươi không cần chứng minh mình xứng đáng tồn tại ở đây; từ nay, con đường ấy thuộc về ngươi.","When you were reborn, your old memories were swept into the disturbed currents. They have returned now. You do not need to prove that you belong here; the path is yours."]},
    {art:5,speaker:['Tôi','Me'],text:["Mình nhớ rồi... từng có một cuộc đời khác, từng có những người rất quan trọng. Mình sẽ không quên họ. Nhưng ở đây mình cũng có những người muốn bảo vệ. Mình muốn sống tiếp, ở thế giới này.","I remember... I had another life, and people who mattered to me. I won't forget them. But here, too, there are people I want to protect. I want to keep living in this world."]},
@@ -353,7 +353,9 @@ G.PKMSVVStory=(()=>{
   const rayquazaEscape=mode==='chapter10'&&item.art===21&&!item.noRayquazaFlight&&!pippiFinal;
   cv.classList.toggle('hidden',!revealScene&&!rayquazaEscape&&!pippiScene&&!cousinScene);
   cv.dataset.storyCousin=cousinScene?'1':'0';
-  cv.classList.toggle('pkmsvv-shadow-rayquaza-flight',rayquazaEscape);
+  cv.classList.remove('pkmsvv-shadow-rayquaza-flight');
+  cv.classList.toggle('pkmsvv-shadow-rayquaza',rayquazaEscape);
+  if(rayquazaEscape&&item.rayquazaFlight==='escape'){void cv.offsetWidth;cv.classList.add('pkmsvv-shadow-rayquaza-flight');}
   if(revealScene&&!pippiScene&&chosenDex&&G.UI&&G.UI.sprite)G.UI.sprite(cv,chosenDex,{lively:true,scale:3,hero:true});
   if(pippiScene&&G.UI?.sprite)G.UI.sprite(cv,35,{lively:true,scale:2,hero:true});
   if(cousinScene&&G.UI?.sprite)G.UI.sprite(cv,25,{lively:true,scale:2,hero:true});

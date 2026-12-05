@@ -171,6 +171,8 @@ jobs:
       - name: Chapter 10 finale and controller navigation
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 110s node tests/controller-story-sweep-browser.cjs
+      - name: Original fossil sprites, parent upgrade Back and restored Rayquaza visual
+        run: node --test tests/fossil-item-art.test.cjs tests/berry-rescue.test.cjs tests/android-signing-identity.test.cjs && timeout 120s node tests/fossil-upgrade-finale-browser.cjs
       - name: Winter scene desktop and touch
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/december-season-native-browser.cjs
@@ -506,10 +508,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47469292993'
-      BACKUP_ID: '15910324654'
-      BACKUP_COMMIT: addf1b2316a37df96a9dd8e6ae6f304c5e3ab8a1
-      BACKUP_DIGEST: sha256:ddf2358eef172cbe4e1faf9a20b2d379931c2d1e2ba747d58161f3e2210b7686
+      BACKUP_RUN: '47497652548'
+      BACKUP_ID: '15923203733'
+      BACKUP_COMMIT: 153001cee6f118ad8580c2502df5a94dd4d18ae3
+      BACKUP_DIGEST: sha256:c489f28a1c55af062f620314249292c31fb20326f4a22b3133c43bdf0f7a9e27
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -675,6 +677,7 @@ jobs:
           timeout 120s node tests/controller-settings-lobby-browser.cjs
           timeout 300s node tests/project-locales-browser.cjs
           timeout 180s node tests/menu-shiny-locales-browser.cjs
+          PKMSVV_FOSSIL_UI_REMOTE_URL="$BETA_URL" timeout 120s node tests/fossil-upgrade-finale-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"

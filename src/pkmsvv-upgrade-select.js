@@ -3,6 +3,18 @@ G.PKMSVVUpgradeChooser=(()=>{
  const $=id=>document.getElementById(id);
  const en=()=>G.I18n&&G.I18n.lang==='en';
  const t=(vi,eng)=>(G?.PKMSVVLocale?.text?.(vi,eng)??(en()?eng:vi));
+ let returnTo=null;
+ function openIndividual(back){
+  returnTo=typeof back==='function'?back:null;
+  G.MenuUI.openUpgrades();
+ }
+ // Native menu back handlers point directly to Home. Intercept only a child
+ // upgrade opened with a parent; keyboard/controller invoke this same button.
+ document.addEventListener('click',event=>{
+  if(!returnTo||!event.target?.closest?.('#scr-upgrades [data-back]'))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const back=returnTo;returnTo=null;G.UI.hide('scr-upgrades');back();
+ },true);
  function open(){
   $('pkmsvv-upgrade-title').textContent=t('Chọn kiểu nâng cấp','Choose upgrade type');
   $('pkmsvv-upgrade-intro').textContent=t('Hai nhóm nâng cấp khác nhau sử dụng cùng PokéCoins.','Two upgrade tracks using the same PokéCoins.');
@@ -57,7 +69,7 @@ G.PKMSVVUpgradeChooser=(()=>{
   }
   $('pkmsvv-upgrade-back').textContent=t('Trở về','Back');
   $('pkmsvv-upgrade-single').onclick=()=>{
-   G.MenuUI.openUpgrades();
+   openIndividual(()=>{open();requestAnimationFrame(()=>$('pkmsvv-upgrade-single')?.focus());});
    const note=$('pkmsvv-single-note');
    if(note)note.textContent=t('CHỈ ÁP DỤNG CHO 1 POKÉMON ĐƯỢC CHỌN — không ảnh hưởng Pokémon khác.','ONLY APPLIES TO THE SELECTED POKÉMON — other Pokémon are unaffected.');
   };
@@ -65,5 +77,5 @@ G.PKMSVVUpgradeChooser=(()=>{
   $('pkmsvv-upgrade-back').onclick=()=>G.MenuUI.open();
   G.UI.show('scr-upgrade-select',true);
  }
- return {open};
+ return {open,openIndividual};
 })();

@@ -1,0 +1,87 @@
+{
+  "repository": "PokeAPI/sprites",
+  "commit": "d7b009d97244ac1454f6ef44ed808ad5b9f8edab",
+  "description": "Existing game Berry item sprites, byte-for-byte source copies. No redrawing/recoloring. Pokemon assets belong to Nintendo/Creatures/GAME FREAK; noncommercial fan-game use only; hosting is not an independent copyright grant.",
+  "records": [
+    {
+      "id": "oran",
+      "file": "oran.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/oran-berry.png",
+      "sha256": "4d4d31e7c29a4540d5f438b87bb1762bf3cd7b0920e523fc9020f6c0bace1c1a",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "sitrus",
+      "file": "sitrus.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/sitrus-berry.png",
+      "sha256": "934d9dcfdc189fd01987f1e0356e079cf32d4d3aafac89ca3e77158c8f44c10e",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "liechi",
+      "file": "liechi.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/liechi-berry.png",
+      "sha256": "e6278b9b9db67497cf5833c964b960453cb81a34b914b8ad27cf545fec550fd1",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "salac",
+      "file": "salac.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/salac-berry.png",
+      "sha256": "822648e085456e3df9de8d342bb6969790ee7981492c4ffd0cbf68100f483a01",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "ganlon",
+      "file": "ganlon.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/ganlon-berry.png",
+      "sha256": "4f51fee468b67db200a44a3920b27cd2c9215a5fd7507f6ff1f0f7652822ad54",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "leppa",
+      "file": "leppa.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/leppa-berry.png",
+      "sha256": "69db79560fd815477f5a6901ee08c4ebaed368bb420e07547dfea0a79b5bd2f4",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "lum",
+      "file": "lum.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/lum-berry.png",
+      "sha256": "eab0124365d18b7439b553edd5cf02e17297b72495a79e37114ee5398d0e3996",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "petaya",
+      "file": "petaya.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/petaya-berry.png",
+      "sha256": "f955acdb9b3bdc652400d17d469c9e7fa5a766eabf8b680daef2e6b751e439e8",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "starf",
+      "file": "starf.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/starf-berry.png",
+      "sha256": "90af19d08bbedb5583b53976e5d2e1125d3dc3edc01a67e8963374c1e9add0a3",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "id": "enigma",
+      "file": "enigma.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/enigma-berry.png",
+      "sha256": "82def9b910844c2349f35dc83aca7eedcbf933d86263ada0f2bbd16acb8a8afe",
+      "width": 30,
+      "height": 30
+    }
+  ]
+}

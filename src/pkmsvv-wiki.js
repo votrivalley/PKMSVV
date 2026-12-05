@@ -357,33 +357,14 @@ G.PKMSVVWiki=(()=>{
   const list=document.createElement('div');list.className='pkmsvv-fossil-list';box.append(list);
   // Fossils are tangible rocks until restored; never expose undiscovered
   // Pokémon silhouettes or species names as the primary list artwork.
-  const motifs={
-   helix_fossil:'M23 34c0-12 21-16 30-4 9 15-8 26-20 18-10-6-3-16 6-11 13 5 9 17-2 16-13',
-   dome_fossil:'M14 43Q32 9 51 43M21 42V50M29 34V51M38 34V51M46 42V50',
-   old_amber:'M32 12L51 26L48 52L31 59L14 43L18 24ZM27 28L37 41M38 26L27 45',
-   root_fossil:'M30 15V34L17 48M30 34L44 47M30 32L47 23M17 48L12 55M44 47L51 54',
-   claw_fossil:'M16 47L24 19L29 46L37 14L40 47L51 22L49 52',
-   skull_fossil:'M19 43V26Q32 11 45 26V43L39 48V53H25V48Z M25 32h4m8 0h4m-9 8v6',
-   armor_fossil:'M32 14L49 23L51 42L40 53L23 52L14 36L19 23ZM32 22V51M21 32H44',
-   cover_fossil:'M16 43Q24 15 35 19Q51 22 52 44L39 54L22 51ZM27 35L43 42M35 22L31 48',
-   plume_fossil:'M17 51Q48 9 49 16Q49 48 17 51ZM20 50L45 20M27 38L42 37M34 27L48 27',
-   jaw_fossil:'M15 23L27 17L44 23L52 35L47 50L34 56L20 47ZM19 39L25 44L31 41L37 48L43 41L49 43',
-   sail_fossil:'M17 53L25 17L32 37L39 15L45 40L52 25L55 54ZM21 48H52',
-   fossilized_bird:'M14 31L29 27L38 17L42 31L53 38L40 46L23 42ZM30 34L45 42',
-   fossilized_fish:'M13 36L29 23L44 28L49 35L57 25V49L48 41L29 48ZM24 33H28',
-   fossilized_drake:'M19 49L24 23L37 16L45 28L54 32L41 41L38 54ZM30 31L39 38',
-   fossilized_dino:'M13 46L21 28L34 23L43 30L51 27L54 50L38 53L28 44ZM31 33L40 38'
-  };
+  const fossilItems=new Set(['helix_fossil','dome_fossil','old_amber','root_fossil','claw_fossil','skull_fossil','armor_fossil','cover_fossil','plume_fossil','jaw_fossil','sail_fossil','fossilized_bird','fossilized_fish','fossilized_drake','fossilized_dino']);
   function fossilStone(id,found){
    const holder=document.createElement('span');holder.className='pkmsvv-fossil-stone'+(found?'':' undiscovered');
    holder.dataset.fossilMaterial=id;holder.setAttribute('aria-hidden','true');
-   // Only known, fixed material IDs can contribute SVG paths.
-   const safePath=motifs[id]||motifs.dome_fossil;
-   holder.innerHTML='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
-    '<path d="M13 18L24 10L42 10L54 22L58 41L47 55L27 57L11 47L7 32Z" fill="#a98d69" stroke="#514435" stroke-width="4"/>'+
-    '<path d="M15 21L24 14L42 14L52 23" fill="none" stroke="#e5cb96" stroke-width="3"/>'+
-    '<path d="'+safePath+'" fill="none" stroke="#493629" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'+
-    '</svg>';
+   if(fossilItems.has(id)){
+    const sprite=document.createElement('img');sprite.src='images/fossil-items/'+id.replaceAll('_','-')+'.png';
+    sprite.alt='';sprite.width=64;sprite.height=64;sprite.decoding='async';holder.append(sprite);
+   }
    return holder;
   }
   function draw(){
@@ -1150,21 +1131,7 @@ G.PKMSVVWiki=(()=>{
     <path d="M14 25H21V20H25V25H32V29H25V35H21V29H14Z" fill="#f9e39a"/>
     <path d="M59 15H64V20H70V24H64V30H59V24H54V20H59Z" fill="#f9e39a"/>
    </svg>`,
-   berry:`<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true">
-    <ellipse cx="40" cy="74" rx="27" ry="5" fill="#101d29" opacity=".4"/>
-    <path d="M26 56H54L49 70H31Z" fill="#b5764f" stroke="#2b2b32" stroke-width="4"/>
-    <rect x="35" y="39" width="9" height="19" fill="#587e4e"/>
-    <path d="M40 39C17 37 13 25 21 18C33 17 41 25 40 39Z" fill="#80bd63" stroke="#214f43" stroke-width="3"/>
-    <path d="M42 34C44 16 58 12 65 18C66 29 54 35 42 34Z" fill="#94d36b" stroke="#214f43" stroke-width="3"/>
-    <path d="M33 45C17 44 12 52 15 59C24 63 34 55 33 45Z" fill="#68a55b" stroke="#214f43" stroke-width="3"/>
-    <path d="M44 46C57 41 66 44 67 54C60 61 50 57 44 46Z" fill="#68a55b" stroke="#214f43" stroke-width="3"/>
-    <rect x="27" y="36" width="15" height="15" rx="5" fill="#d75592" stroke="#512c5a" stroke-width="3"/>
-    <rect x="44" y="37" width="15" height="15" rx="5" fill="#8063cc" stroke="#423069" stroke-width="3"/>
-    <rect x="34" y="49" width="15" height="13" rx="5" fill="#ef7d4f" stroke="#683d45" stroke-width="3"/>
-    <rect x="30" y="39" width="4" height="4" fill="#ffe7c4"/>
-    <rect x="48" y="40" width="4" height="4" fill="#ddd2ff"/>
-    <rect x="38" y="51" width="4" height="4" fill="#fff0b6"/>
-   </svg>`,
+   berry:`<img src="assets/berry/oran.png" alt="" width="80" height="80" style="object-fit:contain;image-rendering:pixelated" aria-hidden="true">`,
    companion:`<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true">
     <ellipse cx="40" cy="74" rx="29" ry="5" fill="#111f2d" opacity=".4"/>
     <path d="M15 57L23 68H57L65 57L55 50H25Z" fill="#ae8858" stroke="#28323a" stroke-width="4"/>

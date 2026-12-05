@@ -3,8 +3,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const version=require('../package.json').version;
-const [major,minor,patch]=version.split('.').map(Number);
-const versionCode=major*1000000+minor*1000+patch;
+const versionCode=require('./verify-android-signing.cjs').releaseCode(version);
 if(!Number.isSafeInteger(versionCode)||versionCode<1)throw Error('Invalid Android release version');
 const gradle=path.join(root,'android/app/build.gradle');
 let config=fs.readFileSync(gradle,'utf8');

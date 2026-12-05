@@ -1,3 +1,34 @@
+## Active correction after 153001ce — fossil/Berry source art, Back and finale
+
+Owner rejected generated fossil and Berry item art. All 15 fossil materials and
+all 10 Berry inventory items now use unchanged pinned PokeAPI/sprites PNGs at
+`d7b009d97244ac1454f6ef44ed808ad5b9f8edab`. Manifests and SHA-256 are in
+assets/fossil-items and assets/berry-items. E:/PelipperTown.Mod was inspected;
+it has eight fossil variants and Old Amber, but not the complete Galar material
+set. Use the full canonical item set, no traced SVG or generated pixel replacement.
+The separately uploaded 3-tree/6-state minigame atlas is unchanged; do not claim
+it has verified original-game provenance. No Berry or fossil rules/save changes.
+
+Gen8 double-material icons fit separately with square aspect at desktop/mobile
+widths. Upgrade Back pops to the Pokémon Upgrades tab or legacy chooser, with
+controller B/keyboard following the same action and focus restoration. Chapter10
+holds the existing Mega Rayquaza actor at dialogue beat 2, then plays the existing
+upward escape animation at beat3; Pippi and ending/reward gates remain unchanged.
+
+Run tests/fossil-upgrade-finale-browser.cjs against local and live compiled builds:
+all 19 fossil images, actual source Berry bytes, nonoverlapping square bounds,
+actual controller/pointer Back, unchanged disposable save, actual rendered Mega
+sprite and flight class. Existing full retained release suite remains enabled.
+Local additional ux-story-knowledge-qa.test.cjs has one pre-existing source-string
+assertion failure (unrelated Skill Awakening order text transformed by locale API);
+not changed or hidden by this task. Main targeted 81 units and seven signing units
+pass; fresh full CI and native package validation are still required.
+
+Android package revision is now config/android-release-build.json: versionName
+3.0.0, versionCode 3000001 > previous 3000000, independently verified during config
+and final APK verification. Shared game version stays 3.0.0. Permanent app ID,
+alias and certificate MUST remain identical. This is no signing-key rotation.
+
 ## VERIFIED Beta and three-platform packages — 2026-12-05
 
 This section supersedes the older candidate/baseline notes below. Continue on
