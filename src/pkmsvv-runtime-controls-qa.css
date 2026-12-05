@@ -210,3 +210,8 @@
  border-radius:5px;padding:1px 4px;font:900 clamp(9px,1.4vw,13px)/1.1 sans-serif;
  text-shadow:0 1px 1px #143b2d;transform:translateY(3px)}
 #pkmsvv-auto-skill-highlight[hidden]{display:none!important}
+
+/* Square HUD: item/speed utility row sits above the eight skill slots. */
+html.pkmsvv-square-hud #pkmsvv-speed-button.pkmsvv-speed-button{bottom:var(--pkmsvv-square-speed-bottom)!important;left:var(--pkmsvv-square-speed-left)!important}
+
+html.pkmsvv-square-hud .toast{bottom:calc(var(--pkmsvv-square-speed-bottom) + 76px);max-width:calc(100vw - 24px);box-sizing:border-box}

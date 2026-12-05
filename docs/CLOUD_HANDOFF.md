@@ -1,3 +1,16 @@
+## ACTIVE release work — square HUD and contextual Co-op — 2026-12-06
+
+Candidate build 3000003 (previous 3000002): remove the result-screen Ko-fi prompt,
+keep Settings Donate unchanged; reserve eight bottom skill slots on near-square
+screens with equipped item, Orb/manual skill and speed above; move the existing
+Host/Join/AI controls below the selected Co-op card/row, including Berry difficulty.
+No save/reward/gameplay rule changes. New compiled browser gate:
+tests/square-hud-coop-browser.cjs (five square/landscape, desktop/touch profiles).
+Local checks use the verified published engine with the actual changed HUD/RunUI
+source definitions and shared Co-op source; fresh CI must rebuild the full game.
+Do not claim build 3000003 published until native/package/live/install/feed gates pass.
+The verified current live release below remains 3000002 until successful activation.
+
 ## Standing owner instruction for every Cloud continuation — 2026-12-05
 
 After completing an authorized game fix/feature, TEST, BUILD PC + ANDROID FROM ONE

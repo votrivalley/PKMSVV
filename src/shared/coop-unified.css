@@ -21,6 +21,13 @@
 #pkmsvv-coop-modes .pkmsvv-coop-pokemon{font-weight:750;color:#376356}
 #pkmsvv-coop-modes .selected{outline:3px solid #ffe27c;outline-offset:2px;border-color:#997014;background:#fff6cd}
 #pkmsvv-coop-actions button{background:#ffe078;color:#173744}
+.pkmsvv-coop-action-block{grid-column:1/-1;min-width:0;width:100%;padding-bottom:8px}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:13/10){
+ #pkmsvv-coop-modes{grid-template-columns:1fr}
+ #pkmsvv-coop-modes .pkmsvv-mode-card{min-height:132px;flex-direction:row;text-align:left;padding:10px}
+ #pkmsvv-coop-modes .pkmsvv-mode-art{width:92px;height:100px}
+ #pkmsvv-coop-modes canvas{width:90px;height:96px}
+}
 #pkmsvv-coop-detail{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
 #pkmsvv-coop-detail p{width:100%;margin:0;line-height:1.5}
 #pkmsvv-coop-detail input{box-sizing:border-box;padding:10px;min-height:44px;border:2px solid #9ed5cc;border-radius:8px;min-width:0;max-width:100%;flex:1 1 240px;background:#f1fffa;color:#12343d;font:inherit}

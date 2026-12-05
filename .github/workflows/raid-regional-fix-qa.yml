@@ -112,6 +112,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Square HUD, original Donate-only result and contextual Co-op actions
+        run: timeout 300s node tests/square-hud-coop-browser.cjs
       - name: English language isolation, real reload switching and desktop/touch UI
         run: >-
           node --test tests/pkmsvv-release-locale.test.cjs tests/regional-forms-actors.test.cjs tests/evolution.test.cjs
@@ -305,7 +307,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Raid-regional-regression-evidence
-          path: dist/raid-regional-menu-qa/
+          path: |
+            dist/raid-regional-menu-qa/
+            dist/square-hud-coop-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
@@ -537,10 +541,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47515306095'
-      BACKUP_ID: '15930792404'
-      BACKUP_COMMIT: 15945f589d43694466a84d837ad0a3c1013373d2
-      BACKUP_DIGEST: sha256:0cab5d48ebab748004f276df4586a5785114ede7dda5f6c71aa9a561b2efe502
+      BACKUP_RUN: '47518211380'
+      BACKUP_ID: '15932197282'
+      BACKUP_COMMIT: e9ef023ae02fb71168d5a72e209c67b972d7f773
+      BACKUP_DIGEST: sha256:470b13c05438da003815e71f9a8f19ef1d0e49ac5cc5d3271701d9082d456d8c
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

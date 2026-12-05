@@ -1294,3 +1294,6 @@ if(fs.existsSync(manifestPath)){
 const notice = fs.readFileSync(path.join(project, 'NOTICE.md'), 'utf8');
 fs.writeFileSync(path.join(game, 'NOTICE-PKMSVV.txt'), notice, 'utf8');
 console.log('PKMSVV READY: local source, offline cloud disabled, evolution rules (' + evolution.rules.length + ') and tuning applied.');
+
+// Shared result/HUD presentation for PC, Android and Web.
+require('./patch-square-hud.cjs').apply(game);

@@ -15,11 +15,20 @@
  const berryMode=id=>id==='berry'||id==='berryeasy';
  const raidReady=()=>!!G.PKMSVVLegendaryRaidQA&&!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true;
  const validMode=id=>modes.some(m=>m[0]===id)||arenaMode(id)||id==='berryeasy'||id==='raid'&&!!G.PKMSVVLegendaryRaidQA;
- let mode='coop',lastCoopMode='coop',view=null,detail=null,busy=false,previousFocus=null,viewArena=false;
+ let mode='coop',lastCoopMode='coop',view=null,detail=null,busy=false,previousFocus=null,viewArena=false,viewResize=null;
  const lan=()=>window.PKMSVV_LOCAL_UI_MODE==='lan'&&!!window.G?.LanBus;
- function close(){view?.remove();view=detail=null;previousFocus?.focus?.();}
+ function placeActions(){
+  const grid=view?.querySelector('#pkmsvv-coop-modes'),block=view?.querySelector('.pkmsvv-coop-action-block');
+  if(!grid||!block)return;
+  const cards=[...grid.querySelectorAll(':scope > [data-mode]')],index=cards.findIndex(c=>c.classList.contains('selected'));
+  if(index<0)return;
+  const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const anchor=cards[Math.min(cards.length-1,Math.floor(index/columns)*columns+columns-1)];
+  if(anchor.nextElementSibling!==block)anchor.after(block);
+ }
+ function close(){viewResize?.disconnect();viewResize=null;view?.remove();view=detail=null;previousFocus?.focus?.();}
  function info(x){if(detail)detail.textContent=x;}
- function repaint(){
+ function repaint(reveal=false){
   if(!arenaMode(mode))lastCoopMode=mode;
   view?.querySelectorAll('[data-mode]').forEach(e=>{
    const on=e.dataset.mode===mode||(e.dataset.mode==='berry'&&berryMode(mode));e.classList.toggle('selected',on);e.setAttribute('aria-pressed',String(on));
@@ -37,11 +46,13 @@
    ]){
     const b=document.createElement('button');b.type='button';b.dataset.difficulty=id;
     b.className=id===mode?'selected':'';b.textContent=L(title,id==='berry'?'🌳 Intense':'🍃 Gentle')+' · '+L(desc,id==='berry'?'Enemies gain 20% speed every 2 min · 30–35% reward':'Enemies 30% weaker; +15% speed every 2 min · 13–18% reward');
-    b.onclick=()=>{mode=id;repaint();};line.append(b);
+    b.onclick=()=>{mode=id;repaint(true);};line.append(b);
    }
    // Expand directly under the selected Berry card row, ABOVE room actions.
-   view.querySelector('#pkmsvv-coop-modes')?.after(line);
+   view.querySelector('.pkmsvv-coop-action-block')?.prepend(line);
   }
+  placeActions();
+  if(reveal)view?.querySelector('.pkmsvv-coop-action-block')?.scrollIntoView({block:'nearest'});
  }
  function raidCard(){
   const api=G.PKMSVVLegendaryRaidQA;
@@ -61,7 +72,7 @@
   if(ready){const cv=document.createElement('canvas');cv.width=cv.height=144;cv.setAttribute('aria-hidden','true');art.append(cv);}
   else{const lock=document.createElement('span');lock.className='pkmsvv-raid-lock';lock.textContent='🔒';lock.setAttribute('aria-hidden','true');art.append(lock);}
   copy.append(title,cap,desc);b.append(art,copy);
-  b.onclick=()=>{if(raidReady()){mode='raid';repaint();}};
+  b.onclick=()=>{if(raidReady()){mode='raid';repaint(true);}};
   view.querySelector('#pkmsvv-coop-modes').append(b);
   if(ready)G.UI?.sprite?.(art.querySelector('canvas'),150,{lively:true,scale:2,hero:true});
  }
@@ -79,10 +90,10 @@
   view.innerHTML='<section class="pkmsvv-coop-panel" role="dialog" aria-modal="true" aria-label="Co-op">'+
     '<header><h2>'+(viewArena?(mode==='champion'?'🏆 Arena · Champion':'⚔ Arena · Solo'):'🤝 Co-op')+'</h2><button type="button" id="pkmsvv-coop-close">✕</button></header>'+ 
     '<b>'+L('Chọn chế độ','Choose mode')+'</b><div id="pkmsvv-coop-modes"></div>'+
-    '<b>'+L('Chọn cách chơi','How to play')+'</b><div id="pkmsvv-coop-actions">'+
+    '<div class="pkmsvv-coop-action-block"><b>'+L('Chọn cách chơi','How to play')+'</b><div id="pkmsvv-coop-actions">'+
     '<button data-role="host">'+L('🏠 Tạo phòng','🏠 Host')+'</button><button data-role="join">'+L('🤝 Tham gia','🤝 Join')+'</button>'+
     '<button data-role="ai">'+L('🤖 Chơi với AI','🤖 Play with AI')+'</button></div>'+
-    '<div id="pkmsvv-coop-detail" role="status"></div></section>';
+    '<div id="pkmsvv-coop-detail" role="status"></div></div></section>';
   document.body.append(view);detail=view.querySelector('#pkmsvv-coop-detail');
   if(lan()&&!window.PKMSVV_STANDALONE_AI&&!window.PKMSVV_WIFI){
    const help=document.createElement('details');help.className='pkmsvv-coop-help';
@@ -99,7 +110,7 @@
    b.innerHTML='<span class="pkmsvv-mode-art"><canvas width="144" height="144" aria-hidden="true"></canvas></span>'+
     '<span class="pkmsvv-mode-copy"><strong>'+L(title,englishModes[id]?.[0]||title)+'</strong><small class="pkmsvv-mode-cap">'+L(capacity,englishModes[id]?.[1]||capacity)+'</small>'+
     '<small class="pkmsvv-coop-pokemon" translate="no">'+name+'</small><small class="pkmsvv-mode-description">'+L(description,englishModes[id]?.[2]||description)+'</small></span>';
-   b.onclick=()=>{mode=id;repaint();G.PKMSVVPippiGuide?.openMode?.(id);};view.querySelector('#pkmsvv-coop-modes').append(b);
+   b.onclick=()=>{mode=id;repaint(true);G.PKMSVVPippiGuide?.openMode?.(id);};view.querySelector('#pkmsvv-coop-modes').append(b);
    G.UI?.sprite?.(b.querySelector('canvas'),dex,{lively:true,scale:2,hero:true});
   }
   if(!viewArena)raidCard();
@@ -115,6 +126,7 @@
    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
   });
   repaint();
+  viewResize=new ResizeObserver(placeActions);viewResize.observe(view);
   view.querySelector('[data-mode="'+(berryMode(mode)?'berry':mode)+'"]').focus();
  }
  function addressEntry(role,target=detail){
