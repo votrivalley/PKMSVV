@@ -1,3 +1,19 @@
+## Follow-up: separate Galar material cards and missing Web asset staging
+
+Owner clarified that the two fossil materials should be separate visible cards.
+Each Galar recipe now shows two named ingredient cards, each with its own stock,
+joined by +, with one restoration action. Inventory and recipes are unchanged:
+Bird+Drake=Dracozolt, Bird+Dino=Arctozolt, Fish+Drake=Dracovish, Fish+Dino=Arctovish.
+See https://bulbapedia.bulbagarden.net/wiki/Fossil for original game mechanics.
+
+Run 47501472443 correctly blocked deployment: the new browser test found fossil
+images missing in a clean build. prepare-web copies assets/css/js, not arbitrary
+images subfolders. Fossils now live under assets/fossil-items, which every target
+already stages. Real browser tests verify all 25 original item hashes by HTTP,
+19 displayed fossil sprites and eight separate ingredient cards in three viewports.
+The older incremental local test had manually staged images; it did not establish
+fresh-package correctness. Keep the complete CI test, do not bypass it.
+
 ## Active correction after 153001ce — fossil/Berry source art, Back and finale
 
 Owner rejected generated fossil and Berry item art. All 15 fossil materials and

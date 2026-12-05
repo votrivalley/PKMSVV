@@ -362,7 +362,7 @@ G.PKMSVVWiki=(()=>{
    const holder=document.createElement('span');holder.className='pkmsvv-fossil-stone'+(found?'':' undiscovered');
    holder.dataset.fossilMaterial=id;holder.setAttribute('aria-hidden','true');
    if(fossilItems.has(id)){
-    const sprite=document.createElement('img');sprite.src='images/fossil-items/'+id.replaceAll('_','-')+'.png';
+    const sprite=document.createElement('img');sprite.src='assets/fossil-items/'+id.replaceAll('_','-')+'.png';
     sprite.alt='';sprite.width=64;sprite.height=64;sprite.decoding='async';holder.append(sprite);
    }
    return holder;
@@ -406,6 +406,8 @@ G.PKMSVVWiki=(()=>{
     const can=unlocked&&!!G.DEX_BY?.[formula.dex]&&!!G.SPRITE_META?.[formula.dex]&&
      !own&&formula.materialIds.every(id=>(Number(bag[id])||0)>=formula.materialIds.filter(x=>x===id).length);
     const row=document.createElement('article');row.className='pkmsvv-fossil-row';
+    const combined=!restored&&formula.materialIds.length===2;
+    row.classList.toggle('pkmsvv-fossil-combination',combined);
     row.dataset.fossilState=restored?'restored':found?'found':'unknown';
     const art=document.createElement('div');art.className='pkmsvv-fossil-art';
     if(restored){
@@ -415,9 +417,17 @@ G.PKMSVVWiki=(()=>{
      art.append(canvas);
     }else{
      const rocks=document.createElement('div');rocks.className='pkmsvv-fossil-rocks';
+     if(combined)art.classList.add('is-combination');
      for(const materialId of formula.materialIds){
       const seen=!!s?.pkmsvvFossils?.discovered?.[materialId]||(Number(bag[materialId])||0)>0;
-      rocks.append(fossilStone(materialId,seen));
+      if(combined){
+       if(rocks.children.length){const plus=document.createElement('span');plus.className='pkmsvv-fossil-plus';plus.textContent='+';plus.setAttribute('aria-hidden','true');rocks.append(plus);}
+       const card=document.createElement('div');card.className='pkmsvv-fossil-ingredient';card.dataset.materialId=materialId;
+       const material=F.materials.find(m=>m.id===materialId),label=document.createElement('span');
+       label.textContent=seen?tr(material?.nameVi||materialId,material?.nameEn||materialId):'???';
+       const count=document.createElement('strong');count.textContent='×'+(Number(bag[materialId])||0);
+       card.append(fossilStone(materialId,seen),label,count);rocks.append(card);
+      }else rocks.append(fossilStone(materialId,seen));
      }
      art.append(rocks);
     }

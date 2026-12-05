@@ -771,8 +771,8 @@ patch('js/entities/projectile.js',
  fs.copyFileSync(path.join(project,'src','pkmsvv-menu-icons.webp'),path.join(game,'images','pkmsvv-menu-icons.webp'));
  fs.copyFileSync(path.join(project,'assets','research-lab-menu-icon.png'),path.join(game,'images','pkmsvv-research-lab-icon.png'));
  fs.copyFileSync(path.join(project,'assets','research-station-icons.png'),path.join(game,'images','pkmsvv-research-station-icons.png'));
- fs.cpSync(path.join(project,'assets','fossil-items'),path.join(game,'images','fossil-items'),{recursive:true});
- fs.appendFileSync(path.join(game,'CREDITS.md'),'\n\nFossil and Berry item sprites: existing game item images hosted by PokeAPI/sprites, unchanged pinned copies; see images/fossil-items/provenance.json and assets/berry/provenance.json for source commit and hashes. Pokémon assets belong to Nintendo, Creatures and GAME FREAK; noncommercial fan-game test only.\n');
+ fs.cpSync(path.join(project,'assets','fossil-items'),path.join(game,'assets','fossil-items'),{recursive:true});
+ fs.appendFileSync(path.join(game,'CREDITS.md'),'\n\nFossil and Berry item sprites: existing game item images hosted by PokeAPI/sprites, unchanged pinned copies; see assets/fossil-items/provenance.json and assets/berry/provenance.json for source commit and hashes. Pokémon assets belong to Nintendo, Creatures and GAME FREAK; noncommercial fan-game test only.\n');
  fs.appendFileSync(path.join(game,'css','style.css'),'\n'+fs.readFileSync(path.join(project,'src','pkmsvv-pc-menu-clean-qa.css'),'utf8'));
 
  // PC and staged Web should use the exact same OFFLINE PMD animation and

@@ -12,11 +12,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await p.goto((remote||'http://127.0.0.1:'+server.port)+'/game/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVWiki&&G.PKMSVVBoxHubUI&&G.PKMSVVModalNavQA,null,{timeout:45000});
   await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{partner:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned[25]=s.owned[25]||{at:1};s.pupg[25]=s.pupg[25]||{};s.pkmsvvFossils={inventory:{},discovered:{},restored:{}};for(const m of G.PKMSVVFossils.materials){s.pkmsvvFossils.inventory[m.id]=100;s.pkmsvvFossils.discovered[m.id]=true;}G.MenuUI.open();G.PKMSVVWiki.fossilRestoration();});
   await p.waitForFunction(()=>[...document.querySelectorAll('.pkmsvv-fossil-stone img')].length===19&&[...document.querySelectorAll('.pkmsvv-fossil-stone img')].every(i=>i.complete&&i.naturalWidth>0));
+  assert.equal(await p.locator('.pkmsvv-fossil-ingredient').count(),8);
+  assert.equal(await p.locator('.pkmsvv-fossil-plus').count(),4);
   const art=await p.evaluate(()=>[...document.querySelectorAll('.pkmsvv-fossil-rocks')].map(row=>{const parent=row.parentElement.getBoundingClientRect(),images=[...row.querySelectorAll('img')].map(i=>{const b=i.getBoundingClientRect();return{src:i.getAttribute('src'),x:b.x,right:b.right,y:b.y,bottom:b.bottom,w:b.width,h:b.height};});return{parent:{x:parent.x,right:parent.right,y:parent.y,bottom:parent.bottom},images};}));
   for(const row of art){for(const i of row.images){assert.ok(Math.abs(i.w-i.h)<1,'square sprite aspect');assert.ok(i.x>=row.parent.x-1&&i.right<=row.parent.right+1,'fossil clipped');}if(row.images.length===2)assert.ok(row.images[0].right<=row.images[1].x,'combined fossils overlap');}
   await p.locator('.pkmsvv-fossil-row').last().scrollIntoViewIfNeeded();await p.screenshot({path:out+'/'+(touch?'touch-'+width:'desktop')+'-fossils.png'});
-  for(const item of require('../assets/berry-items/provenance.json').records){
-   const response=await p.request.get((remote||'http://127.0.0.1:'+server.port)+'/game/assets/berry/'+item.file);assert.equal(response.status(),200);assert.equal(require('node:crypto').createHash('sha256').update(await response.body()).digest('hex'),item.sha256,'Original Berry bytes: '+item.id);
+  for(const [folder,manifest]of [['berry',require('../assets/berry-items/provenance.json')],['fossil-items',require('../assets/fossil-items/provenance.json')]])for(const item of manifest.records){
+   const response=await p.request.get((remote||'http://127.0.0.1:'+server.port)+'/game/assets/'+folder+'/'+item.file);assert.equal(response.status(),200);assert.equal(require('node:crypto').createHash('sha256').update(await response.body()).digest('hex'),item.sha256,'Original item bytes: '+item.id);
   }
   const upgrades=await p.evaluate(async()=>{
    G.PKMSVVWiki.close();G.MenuUI.open();const before=JSON.stringify(G.DB.save),nav=G.PKMSVVModalNavQA;
