@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await pick.focus();await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');await pick.selectOption('133');
    await p.waitForFunction(uid=>G.Social.room.members.find(m=>m.uid===uid)?.dex===133,state.uid);
    const changed=await p.evaluate(uid=>({uid:G.Social.room.members.find(m=>m.bot).uid,count:G.Social.room.members.length,human:JSON.stringify(G.Social.room.members.find(m=>!m.bot)),dex:G.Social.room.members.find(m=>m.uid===uid).dex}),state.uid);
-   assert.deepEqual({...changed,dex:undefined},{...state,dex:undefined});assert.equal(changed.dex,133);
+   assert.deepEqual({...changed,dex:undefined},{...state,dex:undefined});assert.equal(changed.dex,133);assert.equal(await p.locator('[data-coop-ai-pick]').count(),1,'room updates must not duplicate species pickers');
    assert.equal(await pick.inputValue(),'133');assert.match(await pick.locator('..').innerText(),/Eevee/);
    if(mode==='fossil_lab')assert.match(await p.locator('#lobby-sub').innerText(),lang==='vi'?/Khai quật hóa thạch/:/Fossil Expedition/);
    await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-'+mode+'.png')});
