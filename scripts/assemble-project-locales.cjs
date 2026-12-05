@@ -23,7 +23,11 @@ for(const [i,lang] of locales.entries()){
  // English display aliases for already translated native labels and species.
  for(const [es,en] of Object.entries(inventory.dictionaries.en||{})){const target=inventory.dictionaries[lang]?.[es];if(typeof en==='string'&&target&&!dict[en])dict[en]=target;}
  for(const row of curated)dict[row[0]]=row[i+1];
+ for(const [name,row] of Object.entries(read('src/locales/nature-display-names.json').names))dict[name]=row[lang];
  for(const row of Object.values(regional.names))for(const key of [row.sourceEnglish,row.pokeapiEnglish])if(key)dict[key]=row[lang];
+ // Native I18n.t trims lookup text and restores surrounding whitespace.
+ // Register trimmed display aliases too; keep raw keys for exact templates.
+ for(const [key,value] of Object.entries(dict))if(key.trim()&&key!==key.trim()&&!Object.hasOwn(dict,key.trim()))dict[key.trim()]=value.trim();
  const content=JSON.stringify(dict,null,2)+'\n';fs.writeFileSync(path.join(root,'src/locales',lang+'.json'),content);
  manifest.languages[lang]={entries:Object.keys(dict).length,sha256:crypto.createHash('sha256').update(content).digest('hex')};
 }

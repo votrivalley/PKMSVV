@@ -22,6 +22,14 @@ async function run(){
    assert.deepEqual(await page.evaluate(()=>window.PKMSVVRaidHostCapability),{protocol:1,auto:true});
    assert.equal(new URL(page.url()).search,'');
   }
+  if(process.env.PKMSVV_TEST_CONTROLLER_AUDIT==='1'){
+   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+   await page.evaluate(()=>localStorage.setItem('ps.lang','en'));await page.reload();
+   await page.waitForFunction(()=>G.DB?.save&&G.PKMSVVModalNavQA,null,{timeout:40000});
+   await page.evaluate(()=>{window.__auditPad={connected:true,id:'QA standard controller',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__auditPad]});});
+   const proof=await page.evaluate(require('./helpers/controller-settings-lobby.cjs'));
+   console.log('PACKAGED_PC_CONTROLLER_PASS='+JSON.stringify(proof));
+  }
   const initial=page.url(),start=Date.now();
   const failed=await page.evaluate(address=>window.PKMSVVLANDesktop.connect({address}), '127.0.0.1:'+stalled.address().port);
   assert.equal(failed.ok,false);assert.match(failed.error,/không phản hồi/);assert.equal(page.url(),initial);

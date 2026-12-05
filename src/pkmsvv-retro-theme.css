@@ -181,3 +181,11 @@ body{background:#081f2a;color:#f8fffe}
 @media(max-width:520px){
  #dex-detail .seg button,#menu-shiny.seg button{font-size:12px!important;padding:6px 8px!important}
 }
+
+/* Keep dialog text legible during opening; never fade the whole text layer.
+ * Combat effect opacity and accessibility controls are independent. */
+@keyframes pkmsvv-panel-enter{from{transform:translateY(5px) scale(.985)}to{transform:none}}
+.scr.dim{animation:none;background:radial-gradient(circle at 50% 32%,#123e48e8,#03141cf5)}
+.box{animation:pkmsvv-panel-enter .14s ease-out;opacity:1;background:linear-gradient(170deg,#28656c,#17424c)}
+#scr-settings>.box{background:linear-gradient(170deg,#245d66,#143e49)}
+@media(prefers-reduced-motion:reduce){.box{animation:none}}

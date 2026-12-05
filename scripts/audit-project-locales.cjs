@@ -7,7 +7,7 @@ for(const entry of fs.readdirSync(path.join(vendor,'js/data')).filter(n=>/^lang-
  vm.runInNewContext(fs.readFileSync(path.join(vendor,'js/data',entry),'utf8'),{G:{I18n:{add(d,lang='en'){Object.assign(dictionaries[lang]||(dictionaries[lang]={}),d);}}}},{timeout:3000});
 }
 const pairs=new Map(),errors=[];let helpers=0;
-function collect(vi,en,file,line){if(typeof vi!=='string'||typeof en!=='string'||vi===en||!/[ăâđêôơư\u1ea0-\u1ef9]/iu.test(vi)||!/[a-z]/i.test(en))return;if(/[ăđơư\u1ea0-\u1ef9]/iu.test(en.replace(/Pokémon Chuyển Sinh|Pokemon Chuyển sinh|Pokémon Sống Sót|Sống Sót|Sống Còn/g,'')))return;const row=pairs.get(en)||{en,vi:[],sources:[]};if(!row.vi.includes(vi))row.vi.push(vi);row.sources.push(file+':'+line);pairs.set(en,row);}
+function collect(vi,en,file,line){en=dictionaries.en?.[en]||en;if(typeof vi!=='string'||typeof en!=='string'||vi===en||!/[àáạảãăằắặẳẵâầấậẩẫđèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹ]/iu.test(vi)||!/[a-z]/i.test(en))return;if(/[ăđơư\u1ea0-\u1ef9]/iu.test(en.replace(/Pokémon Chuyển Sinh|Pokemon Chuyển sinh|Pokémon Sống Sót|Sống Sót|Sống Còn/g,'')))return;const row=pairs.get(en)||{en,vi:[],sources:[]};if(!row.vi.includes(vi))row.vi.push(vi);row.sources.push(file+':'+line);pairs.set(en,row);}
 function template(n){
  if(!n)return null;if(n.type==='MemberExpression'&&n.property?.name==='name'||n.type==='Identifier'&&/^(?:name|nickname|trainerName)$/.test(n.name))return '{name}';if(n.type==='Literal'&&typeof n.value==='string')return n.value;
  if(n.type==='BinaryExpression'&&n.operator==='+')return (template(n.left)??'{x}')+(template(n.right)??'{x}');
@@ -16,6 +16,10 @@ function template(n){
 }
 function visit(n,file,source){if(!n?.type)return;
  if(n.type==='CallExpression'&&n.arguments.length>=2&&['L','tr','text','t','T','local','txt'].includes(n.callee.name||n.callee.property?.name)){const a=n.arguments.slice(-2);collect(template(a[0]),template(a[1]),file,n.loc.start.line);}
+ if(n.type==='ObjectExpression'){
+  const fields=Object.fromEntries(n.properties.filter(p=>p.type==='Property').map(p=>[p.key.name||p.key.value,p.value]));
+  for(const [vi,en] of [['vi','en'],['viPair','enPair'],['viEffect','enEffect'],['titleVi','titleEn']])if(fields[vi]&&fields[en])collect(template(fields[vi]),template(fields[en]),file,n.loc.start.line);
+ }
  if(n.type==='TemplateLiteral'&&file.endsWith('pkmsvv-ability-text.js'))for(const row of n.quasis.map(q=>q.value.cooked).join('').split('\n')){const parts=row.split('|');if(parts.length===3)collect(parts[1],parts[2],file,n.loc.start.line);}
  if(n.type==='ArrayExpression'&&n.elements.length>=2){const a=n.elements.slice(-2);collect(template(a[0]),template(a[1]),file,n.loc.start.line);}
  if(n.type==='ConditionalExpression'&&/lang|\ben\(|pippiEn/.test(source.slice(n.test.start,n.test.end))){const a=template(n.consequent),b=template(n.alternate);collect(a,b,file,n.loc.start.line);collect(b,a,file,n.loc.start.line);}

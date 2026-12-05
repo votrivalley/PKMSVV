@@ -25,3 +25,11 @@ test('Inline display transformation preserves data and is idempotent',()=>{
  const {localizeDisplayCode}=require('../scripts/localize-display-code.cjs');const s="const title=G.I18n.lang==='en'?'Settings':'Cài đặt';const id=G.I18n.lang==='en'?'move_en':'move_vi';const qty=G.I18n.lang==='en'?2:3;";const r=localizeDisplayCode(s);assert.equal(r.count,1);assert.equal(localizeDisplayCode(r.source).source,r.source);
  for(const l of ['vi','en','fr']){const G={I18n:{lang:l},PKMSVVLocale:{text:(vi,en)=>l==='vi'?vi:l==='en'?en:'Paramètres'}};const value=vm.runInNewContext(r.source+'[title,id,qty]',{G});assert.deepEqual(Array.from(value),[l==='vi'?'Cài đặt':l==='en'?'Settings':'Paramètres',l==='en'?'move_en':'move_vi',l==='en'?2:3]);}
 });
+
+test('Offline CJK subsets match committed packs, glyph proof and licensed font bytes',()=>{
+ const meta=require('../assets/fonts/pkmsvv-cjk-provenance.json');assert.equal(meta.fonts.length,2);for(const f of meta.fonts){const lang=f.lang==='sc'?'zh-Hans':'zh-Hant';assert.equal(f.projectPackSha256,manifest.languages[lang].sha256);assert.deepEqual(f.missingCJK,[]);const bytes=fs.readFileSync(path.join(root,'assets/fonts',f.subsetFile));assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),f.subsetSha256);assert.equal(bytes.length,f.subsetBytes);assert.ok(f.family.startsWith('PKMSVV CJK'));}assert.match(read('assets/fonts/NOTO-CJK-OFL.txt'),/SIL OPEN FONT LICENSE/);
+});
+
+test('Menu Normal/Shiny reuses native click semantics and restores display language',()=>{
+ const menu=read('src/pkmsvv-pc-menu-clean-qa.js'),patch=read('scripts/patch-v14-title-readability.cjs'),css=read('src/pkmsvv-retro-theme.css');assert.ok(menu.includes("event.target?.closest?.('#menu-shiny button')"));assert.ok(menu.includes('syncHome();'));assert.ok(patch.includes('const nName=L(NATURE_VI[n.id]||n.n[1],n.n[1]);'));assert.ok(patch.includes("details.setAttribute('translate','no')"));assert.match(css,/pkmsvv-panel-enter/);assert.match(css,/\.scr\.dim\{animation:none/);
+});

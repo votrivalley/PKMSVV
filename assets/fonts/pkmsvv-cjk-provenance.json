@@ -9,11 +9,13 @@
       "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
       "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
       "bytes": 16437364,
+      "projectPackSha256": "a5c576b2eb3bc7c338ccac7dae5e71178077c86a2a0da574013e917b634f5a7b",
+      "missingCJK": [],
       "subsetFile": "pkmsvv-cjk-sc.woff2",
-      "subsetSha256": "cf159ff654f924b0eab4758617ef0e66d8675b996d4c7d2e2239bf126dd9c629",
-      "subsetBytes": 778912,
+      "subsetSha256": "e385e26cc6dc85f8b4c64650ff8e5bf64dcd3cec6d85c513c445f0cb7396807c",
+      "subsetBytes": 798712,
       "family": "PKMSVV CJK SC",
-      "unicodeCount": 2291,
+      "unicodeCount": 2333,
       "fontTools": "4.63.0"
     },
     {
@@ -22,11 +24,13 @@
       "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/TraditionalChinese/NotoSansCJKtc-Regular.otf",
       "sha256": "dce08bd4fd91aa8aa76ed8fea4b694c2dfb8550f67871e326843212ddbeb88b4",
       "bytes": 16435884,
+      "projectPackSha256": "429dba25df93534cd028bd3890810fa8a39831207914a38fbe32e04d0a05f194",
+      "missingCJK": [],
       "subsetFile": "pkmsvv-cjk-tc.woff2",
-      "subsetSha256": "a1c4b0481c2506fe5d5715c05d7f645f39c05809b3e9ea9f4577f4d568fc1026",
-      "subsetBytes": 1008268,
+      "subsetSha256": "8c78e1a6088fc86b1b60858d10215df53dc1ca41149e12c43d76ad3cae4bf57d",
+      "subsetBytes": 1019852,
       "family": "PKMSVV CJK TC",
-      "unicodeCount": 2421,
+      "unicodeCount": 2455,
       "fontTools": "4.63.0"
     }
   ]

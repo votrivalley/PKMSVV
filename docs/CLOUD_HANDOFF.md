@@ -1,20 +1,45 @@
-## Active: offline Settings, remaining languages and controller audit — 2026-12-05
+## Current candidate: offline languages, controller and Shiny refresh — 2026-12-05
 
-Owner explicitly requested Account-tab removal (retain local save/profile data),
-PayPal for all non-Vietnamese choices, and controller audit BEFORE Web / Android /
-PC export. Work is on `fix/raid-ai-lobby-20261204`. See
-`docs/CONTROLLER_LOCALE_RELEASE_AUDIT.md`. Current Beta remains the verified
-`addf1b2316a37df96a9dd8e6ae6f304c5e3ab8a1` until a new green promotion.
-Do not claim current changes deployed or physically controller tested.
+Continue Web/PC/Android work on `fix/raid-ai-lobby-20261204`; do not switch to
+an older LAN/native branch or rotate Android signing. Current live Beta is the
+verified `addf1b2316a37df96a9dd8e6ae6f304c5e3ab8a1` until a new promotion passes.
+The first controller/locale QA commit `78fdee309b38dcaeddd12aef82554e2753994d42`
+passed every retained native gate in run **47481712255**, without deployment.
+Subsequent refinements must pass that same complete pipeline again.
 
-Local evidence so far: 27 focused units passed; modal held-button/remapping/
-select/scroll browser edges passed; native Settings/lobby controller traversal
-passed on desktop and touch-sized viewports; existing controller-story sweep
-passed including save-restore cancellation and actual Chapter 10 ending.
-Five foreign packs are machine-drafted with curated core terms and regional
-names; native linguistic review is still pending. Remaining runtime locale
-coverage and complete retained CI gates must pass before packaging. Never drop
-an old test or publish a runner debug APK. Keep the existing permanent signer.
+Owner scope: remove Account tab while retaining save/profile data; Vietnamese
+bank support and PayPal for all other languages; finish remaining language
+coverage; controller review BEFORE all three exports. New feedback also requires
+Nature names in the selected language and no Spanish after Normal/Shiny clicks.
+
+The private native Normal/Shiny callback bypassed `MenuUI.open` wrappers.
+A delegated, display-only update now restores the same menu labels/statistics
+AFTER that original click/commit. Do not replace its save handler or award Shiny.
+Already translated labels/details are protected against a second translation
+(e.g. French Nature Solo / menu Explorer). All 25 Nature names use primary-source
+foreign terms, with project Portuguese labels where primary data has no entry.
+Dialogs retain opaque panels and text during opening; combat opacity is unchanged.
+
+Local proof: 700 actual DOM Normal/Shiny toggles (25 Natures × 7 languages ×
+desktop/touch), unchanged language, inventory/statistics and selected Nature;
+224 foreign/native feature-screen cases; existing English144 with real save-safe
+reloads and Co-op24 all passed. Controller Settings/lobby, hold/remap/select/scroll,
+controller-story/save cancel, and the packaged Android-root browser controller
+and shared Raid AI entry passed. Real Windows packaged smoke is required in CI.
+Physical controller / phone install-over / cross-device Wi-Fi remain unverified.
+
+Five foreign project packs cover 4,006 inventoried English UI strings plus native
+aliases and curated terms. Full native linguistic review of long prose remains
+pending; do not present machine drafts as native-reviewed translations. CJK fonts
+are offline OFL subsets with exact glyph/pack fingerprints. Locale/font changes
+change the compiled revision to invalidate cached language chunks.
+
+See `docs/CONTROLLER_LOCALE_RELEASE_AUDIT.md`. The release workflow reuses the
+exact green Web game for both Windows and permanently signed Android, runs native
+Windows and Android-root controller checks, then permits Beta promotion. Missing
+signer secrets or failed tests must fail closed. Do not skip tests, manufacture
+a debug update, merge main, or claim a new release without checking actual jobs,
+artifact hashes and live bytes. Download links are attached to the successful run.
 
 ## All AI Co-op lobbies follow the approved Raid layout — 2026-12-05
 

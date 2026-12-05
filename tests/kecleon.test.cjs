@@ -140,7 +140,11 @@ test('Pokédex Ability details explain real gameplay effects in Vietnamese/Engli
 });
 test('Older save merge cannot resurrect consumed Mint, Capsule or TMs',()=>{
  if(!built())return;
- const G={DEX_BY:{25:{}},Shop:{ITEMS:{mint:{},cap:{},caph:{}}},Moves:{BY_ID:{surf:{id:'surf'}}},NATURE_BY:{hardy:{}},GlobalPower:{LIST:[],merge:(newer,older)=>newer||older||{},legacyLedger:()=>({}),cleanLedger:()=>({})}};
+ const G={DEX_BY:{25:{}},Shop:{ITEMS:{mint:{},cap:{},caph:{}}},Moves:{BY_ID:{surf:{id:'surf'}}},NATURE_BY:{hardy:{}},GlobalPower:{LIST:[],merge:(newer,older)=>newer||older||{},legacyLedger:()=>({}),cleanLedger:()=>({}),cleanResearch:v=>v||{}}};
+ // Full prepared DB calls the same real progression/region merge APIs as the game.
+ G.PKMSVVProgressionMerge=require('../src/pkmsvv-progression-merge.js');
+ G.PKMSVVRegionalOwnershipQA=require('../src/pkmsvv-regional-ownership-qa.js').forGame(G);
+ G.PKMSVVRegionalProgressionQA=require('../src/pkmsvv-regional-progression-qa.js').forGame(G);
  const localStorage={getItem:()=>null,setItem(){},removeItem(){},length:0};
  vm.runInNewContext(read('vendor/pokesurvivor/js/core/db.js'),{G,localStorage,Math,Date,JSON,Number,String,Object,Set,Map,Intl}, {timeout:5000});
  const snap=(updated,bag,tms)=>({

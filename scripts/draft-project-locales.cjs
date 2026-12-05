@@ -23,7 +23,8 @@ async function translate(items,lang){const protectedItems=items.map(x=>protect(x
 async function run(lang){const file=path.join(out,lang+'.json'),stored=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{lang,status:'machine-draft',strings:{},origins:{}};
  const bridge=new Map();for(const [es,en] of Object.entries(inventory.dictionaries.en||{}))if(inventory.dictionaries[lang]?.[es])bridge.set(en,inventory.dictionaries[lang][es]);
  for(const p of inventory.pairs)if(bridge.has(p.en)){stored.strings[p.en]=bridge.get(p.en);stored.origins[p.en]='pinned-upstream';}
- const pending=inventory.pairs.filter(p=>!Object.hasOwn(stored.strings,p.en)),batches=[];let batch=[],size=0;
+ const index=Object.keys(languages).indexOf(lang);for(const row of require('../src/locales/curated-ui.json')){stored.strings[row[0]]=row[index+1];stored.origins[row[0]]='curated-core';}
+ const pending=inventory.pairs.filter(p=>!stored.strings[p.en]?.trim()),batches=[];let batch=[],size=0;
  for(const p of pending){if(batch.length&&(size+p.en.length>2200||batch.length>=18)){batches.push(batch);batch=[];size=0;}batch.push(p);size+=p.en.length;}if(batch.length)batches.push(batch);
  const save=()=>fs.writeFileSync(file,JSON.stringify(stored,null,2)+'\n');save();console.log(lang+' pending='+pending.length+' batches='+batches.length);
  const limit=Number(process.env.PKMSVV_DRAFT_BATCH_LIMIT)||batches.length;

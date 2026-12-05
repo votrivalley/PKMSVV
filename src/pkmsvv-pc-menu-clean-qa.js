@@ -83,11 +83,11 @@
    if(!node)continue;
    node.setAttribute('translate','no');
    node.classList.add('notranslate');
-   node.lang=isEn()?'en':'vi';
+   node.lang=G.I18n?.lang||'vi';
   }
   const monName=typeof mon.name==='string'?mon.name:Array.isArray(mon.name)?mon.name[isEn()?1:0]:'Pokémon #'+s.partner;
   // Always update: previous species' text can remain after returning from battle.
-  if(name)name.textContent=form?(G.PKMSVVRegionalActorsQA?.name?.(form)||monName):monName;
+  if(name)name.textContent=form?(G.PKMSVVRegionalActorsQA?.name?.(form)||monName):(['vi','en'].includes(G.I18n?.lang)?monName:(G.T?.(monName)||monName));
   const portrait=menu.querySelector('#menu-partner');
   const portraitKey=String(displayDex)+':'+String(displayShiny);
   if(portrait&&portrait.dataset.pkmsvvPortraitKey!==portraitKey&&G.UI?.sprite){
@@ -97,12 +97,12 @@
   }
   const types=Array.isArray(mon.types)?mon.types:[];
   meta.querySelector('#pkmsvv-home-types')?.remove();
-  if(types.length&&name&&!meta.querySelector('.type-pill,.pkmsvv-type-badge')){
-   const row=d.createElement('div');row.id='pkmsvv-home-types';row.className='pkmsvv-home-type-row';
+  if(types.length&&name){
+   const row=d.createElement('div');row.id='pkmsvv-home-types';row.setAttribute('translate','no');row.className='pkmsvv-home-type-row';
    for(const t of types){
     const code=String(t).toLowerCase(),chip=d.createElement('span');chip.className='pkmsvv-home-type-chip';
     chip.style.backgroundColor=typeColors[code]||'#628fa4';
-    chip.textContent=isEn()?code[0].toUpperCase()+code.slice(1):(typeVi[code]||t);
+    chip.textContent=L(typeVi[code]||t,code[0].toUpperCase()+code.slice(1));
     row.append(chip);
    }
    name.insertAdjacentElement('afterend',row);
@@ -110,7 +110,7 @@
   const st=s.stats||{};
   if(info){
    const runs=number(st,['runs']),best=number(st,['bestTime']),lines=[];
-   if(runs!==null)lines.push(L('Lượt chơi ','Runs ')+runs.toLocaleString(isEn()?'en-US':'vi-VN'));
+   if(runs!==null)lines.push(L('Lượt chơi ','Runs ')+runs.toLocaleString(G.I18n?.locale||(isEn()?'en-US':'vi-VN')));
    if(best!==null)lines.push(L('Kỷ lục sống sót ','Best survival ')+format(best));
    if(form)lines.unshift(L('Hình thái vùng · Khám phá Solo','Regional form · Solo Explore'));
    info.textContent=lines.join(' · ');
@@ -119,7 +119,7 @@
    const level=number(st,['bestLevel','maxLevel','bestLv','highestLevel','maxLv','levelBest']);
    const kills=number(st,['kills','totalKills','enemiesKilled','defeated']),lines=[];
    if(level!==null)lines.push(L('Cấp cao nhất ','Highest level ')+level);
-   if(kills!==null)lines.push(L('Đã hạ ','Defeated ')+kills.toLocaleString(isEn()?'en-US':'vi-VN'));
+   if(kills!==null)lines.push(L('Đã hạ ','Defeated ')+kills.toLocaleString(G.I18n?.locale||(isEn()?'en-US':'vi-VN')));
    stats.textContent=lines.join(' · ');
   }
  }
@@ -155,28 +155,19 @@
  // Relabel the existing action in place; never append a second title
  // underneath a native menu item's original text.
  function relabel(btn,from,to){
-  if(!btn)return;
-  btn.setAttribute('aria-label',to);
-  let changed=false;
-  const old=from.map(w=>w.toLowerCase());
-  for(const el of [btn,...btn.querySelectorAll('*')]){
-   for(const n of el.childNodes){
-    if(n.nodeType!==3)continue;
-    const text=n.nodeValue||'',trimmed=text.trim();
-    if(old.includes(trimmed.toLowerCase())){
-     n.nodeValue=text.slice(0,text.indexOf(trimmed))+to+text.slice(text.indexOf(trimmed)+trimmed.length);
-     changed=true;
-    }
-   }
+  if(!btn)return false;
+  if(btn.getAttribute('aria-label')!==to)btn.setAttribute('aria-label',to);
+  let label=btn.querySelector('.pkmsvv-menu-label,.menu-label,.mi-text,.mi-name,strong');
+  if(!label){
+   const text=[...btn.childNodes].find(n=>n.nodeType===3&&n.nodeValue?.trim());
+   if(text){label=d.createElement('span');label.className='pkmsvv-menu-label';text.replaceWith(label);}
   }
-  // Support markup where the visible label is inside a dedicated element.
-  if(!changed){
-   const label=btn.querySelector('.pkmsvv-menu-label,.menu-label,.mi-text,.mi-name,strong');
-   if(label&&from.some(w=>label.textContent.trim().toLowerCase()===w.toLowerCase())){
-    label.textContent=to;changed=true;
-   }
-  }
-  return changed;
+  if(!label)return false;
+  // Labels already use the selected dictionary. French Explorer must not be
+  // translated again as the English noun "Explorer" → "Explorateur".
+  if(label.getAttribute('translate')!=='no')label.setAttribute('translate','no');
+  if(label.textContent!==to)label.textContent=to;
+  return true;
  }
  function syncLauncherLabels(menu){
   const play=menu.querySelector('[data-go="play"]');
@@ -378,7 +369,12 @@
   // Never observe document.body: combat DOM updates otherwise trigger expensive
   // PC synchronization on every effect and can overwhelm slower WebViews.
   const home=$('#scr-menu');
-  if(home)observer.observe(home,{childList:true,subtree:true});
+  if(home){
+   observer.observe(home,{childList:true,subtree:true});
+   // Native Normal/Shiny calls its private open(), bypassing MenuUI.open wrappers.
+   // Reapply display-only formatting after that SAME native click and save commit.
+   home.addEventListener('click',event=>{if(event.target?.closest?.('#menu-shiny button'))syncHome();});
+  }
   else console.warn('[PC menu] not mounted yet; MenuUI.open will synchronize');
   // Old Android/Web menu scripts can add icon children AFTER MenuUI.open().
   // Reconcile only menu structure mutations; never observe combat/HUD nodes.

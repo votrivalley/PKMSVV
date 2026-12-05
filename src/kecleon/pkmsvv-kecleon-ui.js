@@ -16,8 +16,8 @@ G.KecleonUI=(()=>{
    serious:'Nghiêm túc'
  };
  const STAT={pa:['Tấn công','Attack'],sa:['Tấn công ĐB','Sp. Atk'],df:['Phòng thủ','Defense'],sd:['Phòng thủ ĐB','Sp. Def'],spd:['Tốc độ','Speed']};
- const natName=n=>G.I18n.lang==='vi'?(NATURE_VI[n.id]||n.n[1]):n.n[1];
- const abilName=id=>{const a=G.ABIL[id];return a?(a[1]||a[0]):L('Không có','None');};
+ const natName=n=>L(NATURE_VI[n.id]||n.n[1],n.n[1]);
+ const abilName=id=>{const a=G.ABIL[id];return a?(['vi','en'].includes(G.I18n.lang)?(a[1]||a[0]):G.Mons.abilityName(id)):L('Không có','None');};
  const statName=id=>STAT[id]?L(...STAT[id]):id;
  const natureDesc=n=>!n.up?L('Không đổi chỉ số','Neutral stats'):
    '+'+statName(n.up)+' 10% · −'+statName(n.down)+' 10%';

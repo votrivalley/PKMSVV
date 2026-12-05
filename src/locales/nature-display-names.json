@@ -1,0 +1,185 @@
+{
+  "source": "https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv",
+  "files": {
+    "natures.csv": "3536990f6adeaa1735551a6afe798649d22426e161c937da09d3ae9a5381309c",
+    "nature_names.csv": "94d7d6adbfe4c8207f7896dd64dc1490f83d3bf7744beac83e6e03cd459ed70b"
+  },
+  "note": "pt-BR display labels are project terminology where primary table has no entry.",
+  "names": {
+    "Hardy": {
+      "fr": "Hardi",
+      "it": "Ardita",
+      "pt-BR": "Forte",
+      "zh-Hans": "勤奋",
+      "zh-Hant": "勤奮"
+    },
+    "Bold": {
+      "fr": "Assuré",
+      "it": "Sicura",
+      "pt-BR": "Ousada",
+      "zh-Hans": "大胆",
+      "zh-Hant": "大膽"
+    },
+    "Modest": {
+      "fr": "Modeste",
+      "it": "Modesta",
+      "pt-BR": "Modesta",
+      "zh-Hans": "内敛",
+      "zh-Hant": "內斂"
+    },
+    "Calm": {
+      "fr": "Calme",
+      "it": "Calma",
+      "pt-BR": "Calma",
+      "zh-Hans": "温和",
+      "zh-Hant": "溫和"
+    },
+    "Timid": {
+      "fr": "Timide",
+      "it": "Timida",
+      "pt-BR": "Tímida",
+      "zh-Hans": "胆小",
+      "zh-Hant": "膽小"
+    },
+    "Lonely": {
+      "fr": "Solo",
+      "it": "Schiva",
+      "pt-BR": "Solitária",
+      "zh-Hans": "怕寂寞",
+      "zh-Hant": "怕寂寞"
+    },
+    "Docile": {
+      "fr": "Docile",
+      "it": "Docile",
+      "pt-BR": "Dócil",
+      "zh-Hans": "坦率",
+      "zh-Hant": "坦率"
+    },
+    "Mild": {
+      "fr": "Doux",
+      "it": "Mite",
+      "pt-BR": "Branda",
+      "zh-Hans": "慢吞吞",
+      "zh-Hant": "慢吞吞"
+    },
+    "Gentle": {
+      "fr": "Gentil",
+      "it": "Gentile",
+      "pt-BR": "Gentil",
+      "zh-Hans": "温顺",
+      "zh-Hant": "溫順"
+    },
+    "Hasty": {
+      "fr": "Pressé",
+      "it": "Lesta",
+      "pt-BR": "Apressada",
+      "zh-Hans": "急躁",
+      "zh-Hant": "急躁"
+    },
+    "Adamant": {
+      "fr": "Rigide",
+      "it": "Decisa",
+      "pt-BR": "Obstinada",
+      "zh-Hans": "固执",
+      "zh-Hant": "固執"
+    },
+    "Impish": {
+      "fr": "Malin",
+      "it": "Scaltra",
+      "pt-BR": "Levada",
+      "zh-Hans": "淘气",
+      "zh-Hant": "淘氣"
+    },
+    "Bashful": {
+      "fr": "Pudique",
+      "it": "Ritrosa",
+      "pt-BR": "Acanhada",
+      "zh-Hans": "害羞",
+      "zh-Hant": "害羞"
+    },
+    "Careful": {
+      "fr": "Prudent",
+      "it": "Cauta",
+      "pt-BR": "Cautelosa",
+      "zh-Hans": "慎重",
+      "zh-Hant": "慎重"
+    },
+    "Rash": {
+      "fr": "Foufou",
+      "it": "Ardente",
+      "pt-BR": "Imprudente",
+      "zh-Hans": "马虎",
+      "zh-Hant": "馬虎"
+    },
+    "Jolly": {
+      "fr": "Jovial",
+      "it": "Allegra",
+      "pt-BR": "Alegre",
+      "zh-Hans": "爽朗",
+      "zh-Hant": "爽朗"
+    },
+    "Naughty": {
+      "fr": "Mauvais",
+      "it": "Birbona",
+      "pt-BR": "Travessa",
+      "zh-Hans": "顽皮",
+      "zh-Hant": "頑皮"
+    },
+    "Lax": {
+      "fr": "Lâche",
+      "it": "Fiacca",
+      "pt-BR": "Negligente",
+      "zh-Hans": "乐天",
+      "zh-Hant": "樂天"
+    },
+    "Quirky": {
+      "fr": "Bizarre",
+      "it": "Furba",
+      "pt-BR": "Peculiar",
+      "zh-Hans": "浮躁",
+      "zh-Hant": "浮躁"
+    },
+    "Naive": {
+      "fr": "Naïf",
+      "it": "Ingenua",
+      "pt-BR": "Ingênua",
+      "zh-Hans": "天真",
+      "zh-Hant": "天真"
+    },
+    "Brave": {
+      "fr": "Brave",
+      "it": "Audace",
+      "pt-BR": "Valente",
+      "zh-Hans": "勇敢",
+      "zh-Hant": "勇敢"
+    },
+    "Relaxed": {
+      "fr": "Relax",
+      "it": "Placida",
+      "pt-BR": "Relaxada",
+      "zh-Hans": "悠闲",
+      "zh-Hant": "悠閒"
+    },
+    "Quiet": {
+      "fr": "Discret",
+      "it": "Quieta",
+      "pt-BR": "Quieta",
+      "zh-Hans": "冷静",
+      "zh-Hant": "冷靜"
+    },
+    "Sassy": {
+      "fr": "Malpoli",
+      "it": "Vivace",
+      "pt-BR": "Atrevida",
+      "zh-Hans": "自大",
+      "zh-Hant": "自大"
+    },
+    "Serious": {
+      "fr": "Sérieux",
+      "it": "Seria",
+      "pt-BR": "Séria",
+      "zh-Hans": "认真",
+      "zh-Hant": "認真"
+    }
+  }
+}

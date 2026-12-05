@@ -2,27 +2,27 @@
   "schema": 1,
   "status": "machine-drafted; core terminology curated; native linguistic review pending",
   "source": "project display strings; existing pinned upstream; public Google Translate authoring drafts",
-  "count": 3832,
+  "count": 4006,
   "languages": {
     "fr": {
-      "entries": 7718,
-      "sha256": "502b8bdc270da637baacb64adf9e935ae281631b126e3ed9a682ee1c2afe51de"
+      "entries": 8379,
+      "sha256": "079a94e6b6fba5d77e4fcc087404d05d8bda5c08e92877873891e3f7b4c23efc"
     },
     "it": {
-      "entries": 7718,
-      "sha256": "eb4de3578238998ecd93099dbc8168a6fb906a92af36c57e98681ae7a181eb13"
+      "entries": 8379,
+      "sha256": "9881077fad4bc2f8cc83de59bb5b16955c7af967be113f04e6d0792feef4d848"
     },
     "pt-BR": {
-      "entries": 7718,
-      "sha256": "e2073d863d97f92210de23892dcb46fa8b45369bd6e757bc0d62faa5bf13aed0"
+      "entries": 8379,
+      "sha256": "34797e69cd459adf319ab81a6df5be3f2168926d1c200a193b5dcee8dd2e057c"
     },
     "zh-Hans": {
-      "entries": 7718,
-      "sha256": "b931e7d6e5af4724add25d54cac14d192cc12f2ae181154ba81947c075c21310"
+      "entries": 8379,
+      "sha256": "a5c576b2eb3bc7c338ccac7dae5e71178077c86a2a0da574013e917b634f5a7b"
     },
     "zh-Hant": {
-      "entries": 7718,
-      "sha256": "d2c46be90611677847ac6f985a03e94ca97ead1ce8b7e5762bc78f333d878d82"
+      "entries": 8379,
+      "sha256": "429dba25df93534cd028bd3890810fa8a39831207914a38fbe32e04d0a05f194"
     }
   }
 }

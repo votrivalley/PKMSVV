@@ -614,5 +614,445 @@
     "apenas",
     "仅",
     "僅"
+  ],
+  [
+    "{x} /s",
+    "{x} /s",
+    "{x}/s",
+    "{x} /s",
+    "{x} /s",
+    "{x} /s"
+  ],
+  [
+    "AI · Bot",
+    "IA · Bot",
+    "IA · Bot",
+    "IA · Bot",
+    "人工智能·机器人",
+    "人工智慧·機器人"
+  ],
+  [
+    "and the",
+    "et les",
+    "e il\nanche",
+    "e os",
+    "和",
+    "和"
+  ],
+  [
+    "also",
+    "aussi",
+    ".",
+    "também",
+    "还",
+    "還"
+  ],
+  [
+    "and",
+    "et",
+    "e",
+    "e",
+    "和",
+    "和"
+  ],
+  [
+    "another",
+    "autre",
+    "un altro",
+    "outro",
+    "另一个",
+    "另一個"
+  ],
+  [
+    "cards",
+    "cartes",
+    "carte\nscheda",
+    "cartas",
+    "卡",
+    "卡"
+  ],
+  [
+    "card",
+    "carte",
+    ".",
+    "carta",
+    "卡",
+    "卡"
+  ],
+  [
+    "complete",
+    "terminé",
+    "completato",
+    "concluído",
+    "完成",
+    "完成"
+  ],
+  [
+    "day",
+    "jour",
+    "giorno",
+    "dia",
+    "天",
+    "天"
+  ],
+  [
+    "enter",
+    "entrer",
+    "entrare\ngruppo",
+    "entrar",
+    "输入",
+    "輸入"
+  ],
+  [
+    "group",
+    "groupe",
+    ".",
+    "grupo",
+    "组",
+    "組"
+  ],
+  [
+    "health",
+    "PV",
+    "salute",
+    "PV",
+    "健康",
+    "健康"
+  ],
+  [
+    "help",
+    "aide",
+    "aiuto",
+    "ajuda",
+    "帮助",
+    "幫助"
+  ],
+  [
+    "into",
+    "dans",
+    "in",
+    "em",
+    "进入",
+    "進入"
+  ],
+  [
+    "is",
+    "est",
+    "lo è",
+    "é",
+    "是",
+    "是"
+  ],
+  [
+    "it",
+    "cela",
+    "esso",
+    "isso",
+    "它",
+    "它"
+  ],
+  [
+    "left",
+    "gauche",
+    "rimasto",
+    "esquerda",
+    "左",
+    "左"
+  ],
+  [
+    "light",
+    "lumière",
+    "luce",
+    "luz",
+    "光",
+    "光"
+  ],
+  [
+    "minute",
+    "minute",
+    "minuto",
+    "minuto",
+    "分钟",
+    "分鐘"
+  ],
+  [
+    "minutes",
+    "minutes",
+    "minuti",
+    "minutos",
+    "分钟",
+    "分鐘"
+  ],
+  [
+    "other",
+    "autre",
+    "altro\nschermata",
+    "outro",
+    "其他",
+    "其他"
+  ],
+  [
+    "screen",
+    "écran",
+    ".",
+    "tela",
+    "屏幕",
+    "螢幕"
+  ],
+  [
+    "stun",
+    "étourdissement",
+    "stordire",
+    "atordoamento",
+    "击晕",
+    "擊暈"
+  ],
+  [
+    "that",
+    "cela",
+    "quello",
+    "isso",
+    "那",
+    "那"
+  ],
+  [
+    "them",
+    "eux",
+    "loro",
+    "eles",
+    "他们",
+    "他們"
+  ],
+  [
+    "there",
+    "là",
+    "lì",
+    "lá",
+    "有",
+    "有"
+  ],
+  [
+    "this",
+    "ceci",
+    "questo",
+    "isto",
+    "这个",
+    "這個"
+  ],
+  [
+    "ticket",
+    "ticket",
+    "biglietto",
+    "bilhete",
+    "门票",
+    "門票"
+  ],
+  [
+    "tickets",
+    "tickets",
+    "biglietti",
+    "bilhetes",
+    "门票",
+    "門票"
+  ],
+  [
+    "wave",
+    "vague",
+    "onda",
+    "onda",
+    "波",
+    "波"
+  ],
+  [
+    "waves",
+    "vagues",
+    "onde",
+    "ondas",
+    "波浪",
+    "波"
+  ],
+  [
+    "which",
+    "lequel",
+    "quale",
+    "qual",
+    "其中",
+    "其中"
+  ],
+  [
+    "Explore",
+    "Explorer",
+    "Esplora",
+    "Explorar",
+    "探索",
+    "探索"
+  ],
+  [
+    "Rankings",
+    "Classements",
+    "Classifiche",
+    "Classificações",
+    "排行榜",
+    "排行榜"
+  ],
+  [
+    "Options",
+    "Options",
+    "Opzioni",
+    "Opções",
+    "选项",
+    "選項"
+  ],
+  [
+    "Search Pokémon / #Dex",
+    "Chercher un Pokémon / n° Dex",
+    "Cerca Pokémon / n° Dex",
+    "Buscar Pokémon / nº Dex",
+    "搜索宝可梦 / 图鉴编号",
+    "搜尋寶可夢 / 圖鑑編號"
+  ],
+  [
+    "species",
+    "espèces",
+    "specie",
+    "espécies",
+    "种",
+    "種"
+  ],
+  [
+    "View ",
+    "Voir ",
+    "Visualizza ",
+    "Ver ",
+    "查看 ",
+    "查看 "
+  ],
+  [
+    "+10% ",
+    "+10% ",
+    "+10% ",
+    "+10% ",
+    "+10% ",
+    "+10% "
+  ],
+  [
+    " · −10% ",
+    " · −10% ",
+    " · −10% ",
+    " · −10% ",
+    " · −10% ",
+    " · −10% "
+  ],
+  [
+    "HP ",
+    "PV ",
+    "PS ",
+    "PV ",
+    "体力 ",
+    "體力 "
+  ],
+  [
+    "Erase TM",
+    "Effacer la CT",
+    "Rimuovi la MT",
+    "Remover MT",
+    "遗忘招式学习器招式",
+    "遺忘招式學習器招式"
+  ],
+  [
+    "Dec 1–Jan 6 · Gifts ",
+    "1 déc.–6 janv. · Cadeaux ",
+    "1 dic.–6 gen. · Regali ",
+    "1 dez.–6 jan. · Presentes ",
+    "12月1日—1月6日 · 礼物 ",
+    "12月1日—1月6日 · 禮物 "
+  ],
+  [
+    "A lone soul beneath mysterious eyes in the starry sky",
+    "Une âme solitaire sous des regards mystérieux dans le ciel étoilé",
+    "Un’anima solitaria sotto sguardi misteriosi nel cielo stellato",
+    "Uma alma solitária sob olhares misteriosos no céu estrelado",
+    "星空中神秘目光下的孤独灵魂",
+    "星空中神祕目光下的孤獨靈魂"
+  ],
+  [
+    "Berries",
+    "Baies",
+    "Bacche",
+    "Frutas",
+    "树果",
+    "樹果"
+  ],
+  [
+    "Flame Gale",
+    "Bourrasque de flammes",
+    "Raffica ardente",
+    "Rajada flamejante",
+    "烈焰风暴",
+    "烈焰風暴"
+  ],
+  [
+    "Thunderstorm",
+    "Orage",
+    "Temporale",
+    "Tempestade elétrica",
+    "雷暴",
+    "雷暴"
+  ],
+  [
+    "Frost Shatter",
+    "Fracas glacé",
+    "Frantumazione gelida",
+    "Ruptura glacial",
+    "冰霜破碎",
+    "冰霜破碎"
+  ],
+  [
+    "Toxic Bloom",
+    "Floraison toxique",
+    "Fioritura tossica",
+    "Floração tóxica",
+    "毒花绽放",
+    "毒花綻放"
+  ],
+  [
+    "Soul Collapse",
+    "Effondrement de l’âme",
+    "Collasso dell’anima",
+    "Colapso da alma",
+    "灵魂崩塌",
+    "靈魂崩塌"
+  ],
+  [
+    "Runs ",
+    "Parties ",
+    "Partite ",
+    "Partidas ",
+    "游玩次数 ",
+    "遊玩次數 "
+  ],
+  [
+    "Best survival ",
+    "Record de survie ",
+    "Sopravvivenza migliore ",
+    "Melhor sobrevivência ",
+    "最长生存 ",
+    "最長生存 "
+  ],
+  [
+    "Highest level ",
+    "Niveau maximal ",
+    "Livello massimo ",
+    "Nível máximo ",
+    "最高等级 ",
+    "最高等級 "
+  ],
+  [
+    "Defeated ",
+    "Ennemis battus ",
+    "Sconfitti ",
+    "Derrotados ",
+    "击败数 ",
+    "擊敗數 "
   ]
 ]

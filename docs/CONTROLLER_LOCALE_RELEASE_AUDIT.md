@@ -25,3 +25,11 @@ Authoring: `audit-project-locales.cjs` inventories strings; `draft-project-local
 ## Evidence to record before publishing
 
 Run compiled `project-locales-browser`, `controller-settings-lobby-browser`, `controller-modal-browser`, existing English144, Co-op24, support, controller-story and all retained release gates. Package the exact same green app bytes into all three platforms. Verify permanent Android signer, app ID and monotonically increasing versionCode. Never publish runner debug APKs. Update handoff with actual commit, run, download links and unresolved device / linguistic limits.
+
+## Normal/Shiny and readability regression
+
+The owner identified Vietnamese Nature names under a foreign language and Spanish statistics after a Vietnamese Normal/Shiny click. Native `open()` inside the original click bypasses public MenuUI wrappers. Keep the existing commit/callback and reapply display formatting through a delegated menu click. Never toggle language or alter inventory. Protect already-translated Nature and menu labels from a second dictionary pass.
+
+`menu-shiny-locales-browser.cjs` covers 700 toggles: 25 Natures, all seven choices, desktop/touch. It checks exact Nature names, stable language, no Spanish source labels, preserved statistics/inventory/Nature/rewards, one type chip and proper Explore label. It checks panel/root opacity at opening and after settling; only transform animates. The seven-language feature matrix now covers 224 screens with no missing project keys. Existing English144 and Co-op24 remain required.
+
+Fonts are bound to exact pack hashes and contain every Han glyph in the audited dictionaries and committed Chinese packs. Reproduce only with the local pinned source fonts via `scripts/subset-project-locale-fonts.py`; no font download in normal builds. Full native linguistic review and physical hardware tests remain pending.

@@ -1,0 +1,6 @@
+# Preserve bytes used by cross-platform locale/font integrity checks.
+src/locales/*.json text eol=lf
+assets/fonts/*.json text eol=lf
+assets/fonts/*.woff2 binary
+assets/fonts/NOTO-CJK-OFL.txt text eol=lf
+assets/coop-lab/research-v3/manifest.json text eol=lf

@@ -120,10 +120,11 @@ jobs:
           node tests/english-locale-browser.cjs
       - name: Offline language packs, native Settings and controller selection regressions
         run: |
-          node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs
+          node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs tests/kecleon.test.cjs tests/menu-pokemon-hub-regression.test.cjs tests/menu-icon-structure.test.cjs
           node tests/controller-modal-browser.cjs
           node tests/controller-settings-lobby-browser.cjs
           node tests/project-locales-browser.cjs
+          node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
         run: >-
@@ -337,6 +338,7 @@ jobs:
             dist/coop-ai-lobby-qa/
             dist/controller-audit-qa/
             dist/project-locales-qa/
+            dist/menu-locale-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Remove ephemeral source art, cache and all compiled game routes
@@ -344,10 +346,153 @@ jobs:
         run: >-
           rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game
           dist/ios dist/cloudflare
-  publish_web_test:
+  packages:
     needs: native
     if: >-
-      ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+      ${{ success() && github.event_name == 'push' &&
+      contains(github.event.head_commit.message || '', '[package-controller]') &&
+      contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
+      PKMSVV_MEGA_SPRITE_PACK: '1'
+      PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_TEST_CONTROLLER_AUDIT: '1'
+    steps:
+      - name: Preserve cross-platform source fingerprints
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install established packaging dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-3.0-Web-Test-Verified-Beta
+          path: dist/promotion
+      - name: Reuse the exact green full game without recompilation
+        run: |
+          set -euo pipefail
+          mv dist/promotion/lan dist/lan
+          node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
+          node --test tests/project-locales.test.cjs tests/android-signing-identity.test.cjs
+          mkdir -p vendor/pokesurvivor
+          node -e "require('fs').cpSync('dist/lan/game','vendor/pokesurvivor',{recursive:true})"
+          npm run prepare:icons
+      - name: Package Windows with the exact tested site resources
+        if: runner.os == 'Windows'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run build:lan:win
+          node scripts/verify-release-30-package-qa.cjs windows
+      - name: Real packaged Electron controller and LAN timeout/retry smoke
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
+          $env:PKMSVV_TEST_RAID_AUTO='1'
+          node tests/lan-electron-smoke.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged PC smoke failed' }
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && success()
+        with:
+          name: PKMSVV-PC-CONTROLLER-VERIFIED
+          path: |
+            dist/lan-windows/*.exe
+            dist/release-30-package-qa/windows.json
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install the established Android SDK
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+      - name: Stage the same engine at the Android app root and test controller UI
+        if: runner.os == 'Linux'
+        env:
+          PKMSVV_BROWSER: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          export PKMSVV_ANDROID_REUSE_QA_SHA256="$PKMSVV_FINAL_NATIVE_SHA"
+          npm run prepare:android
+          npm run prepare:android:full-lan
+          npm run test:android:full-lan
+          node tests/release-30-android-root-browser.cjs
+          npx cap add android
+          npx cap sync android
+          node scripts/configure-android.cjs
+          node scripts/configure-android-full-lan.cjs
+          node scripts/apply-android-icons.cjs
+      - name: Build only with the permanent Android signer and verify final APK
+        if: runner.os == 'Linux'
+        env:
+          PKMSVV_ANDROID_KEYSTORE_BASE64: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_BASE64 }}
+          PKMSVV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_PASSWORD }}
+          PKMSVV_ANDROID_KEY_ALIAS: ${{ secrets.PKMSVV_ANDROID_KEY_ALIAS }}
+          PKMSVV_ANDROID_KEY_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in PKMSVV_ANDROID_KEYSTORE_BASE64 PKMSVV_ANDROID_KEYSTORE_PASSWORD PKMSVV_ANDROID_KEY_ALIAS PKMSVV_ANDROID_KEY_PASSWORD; do
+            test -n "${!name:-}" || { echo "::error::Missing permanent signer configuration: $name"; exit 1; }
+          done
+          export PKMSVV_ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/pkmsvv-full-lan-stable.jks"
+          trap 'rm -f "$PKMSVV_ANDROID_KEYSTORE_FILE"' EXIT
+          printf '%s' "$PKMSVV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$PKMSVV_ANDROID_KEYSTORE_FILE"
+          node scripts/verify-android-signing.cjs --keystore
+          node scripts/configure-android-stable-signing.cjs
+          (cd android && ./gradlew --no-daemon :app:assembleRelease)
+          version=$(node -p "require('./package.json').version")
+          mkdir -p dist/stable-android
+          apk="dist/stable-android/PKMSVV-${version}-Android-FULL-LAN-UPDATE.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          node scripts/verify-android-signing.cjs --apk "$apk"
+          unzip -tq "$apk"
+          unzip -p "$apk" assets/public/js/app.min.js | cmp - dist/lan/game/js/app.min.js
+          unzip -p "$apk" assets/public/index.html | cmp - mobile/www/index.html
+          for file in fr it pt-BR zh-Hans zh-Hant; do
+            unzip -p "$apk" "assets/public/js/lang/$file.js" | cmp - "dist/lan/game/js/lang/$file.js"
+          done
+          sha256sum "$apk" > dist/stable-android/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && success()
+        with:
+          name: PKMSVV-Android-FULL-LAN-SIGNED-UPDATE
+          path: dist/stable-android/
+          retention-days: 14
+          if-no-files-found: error
+
+  publish_web_test:
+    needs: [native, packages]
+    if: >-
+      ${{ always() && needs.native.result == 'success' && (needs.packages.result == 'success' || needs.packages.result == 'skipped') && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
       contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -487,7 +632,7 @@ jobs:
           set -euo pipefail
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/js/ui/pkmsvv-story.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/js/ui/pkmsvv-story.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md game/js/lang/fr.js game/js/lang/it.js game/js/lang/pt-BR.js game/js/lang/zh-Hans.js game/js/lang/zh-Hant.js game/assets/fonts/pkmsvv-cjk-sc.woff2 game/assets/fonts/pkmsvv-cjk-tc.woff2 game/js/ui/pkmsvv-modal-navigation-qa.js game/js/ui/pkmsvv-support-settings.js game/js/ui/pkmsvv-support-paypal-qr.js; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi
@@ -524,15 +669,17 @@ jobs:
           PKMSVV_AI_LOBBY_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
           PKMSVV_CONTROLLER_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
           PKMSVV_LOCALES_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+          PKMSVV_MENU_LOCALE_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: |
           timeout 180s node tests/coop-ai-lobby-browser.cjs
           timeout 120s node tests/controller-settings-lobby-browser.cjs
-          timeout 240s node tests/project-locales-browser.cjs
+          timeout 300s node tests/project-locales-browser.cjs
+          timeout 180s node tests/menu-shiny-locales-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
           echo "### 3.0.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
-          echo "Android and PC builds intentionally not run. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
+          echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
         env:
@@ -562,6 +709,7 @@ jobs:
             dist/coop-ai-lobby-qa/
             dist/controller-audit-qa/
             dist/project-locales-qa/
+            dist/menu-locale-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Clean transient deployment files

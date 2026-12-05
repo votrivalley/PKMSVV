@@ -7,7 +7,7 @@
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
  const SELECTORS=[
-  '#scr-settings','#scr-lobby',
+  '#scr-settings','#scr-lobby','#scr-multiplayer','#scr-nick',
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
@@ -185,6 +185,7 @@
   if(root?.id==='scr-lobby'){document.getElementById('lobby-menu')?.click();return true;}
   if(!root)return false;
   if(root.id==='scr-item')return itemSkip();
+  if(root.id==='scr-nick'){document.getElementById('nick-later')?.click();return true;}
   if(root.id==='pkmsvv-forget-skill'){
    const back=root.querySelector('.pkmsvv-forget-close');
    if(back&&visible(back)){back.click();return true;}
@@ -194,7 +195,7 @@
   if(keep&&visible(keep)){keep.click();return true;}
  }
   // Prefer a visible explicit back action, never a hidden close underneath another tab.
-  const explicit=[...root.querySelectorAll('[data-back]:not([disabled]),#pkmbx-close,#pkmbx-dex-close,#pkmbx-upgrade-close,#pkmbx-rank-close,#pkmsvv-quick-region-close,.pkmsvv-pc-close,[data-mega-close],#pkmsvv-champion-close,#pkmsvv-arena-solo-close,#pkmsvv-champion-entry-cancel,#pkmsvv-arena-pvp-pick-exit,#pkmsvv-coop-close,#pkmsvv-quick-close,#pkmsvv-story-skip,.pkmsvv-memory-close,[data-confirm-cancel],.pkmsvv-mega-spin-close')].find(visible);
+  const explicit=[...root.querySelectorAll('[data-back]:not([disabled]),#pkmsvv-mp-back,#pkmbx-close,#pkmbx-dex-close,#pkmbx-upgrade-close,#pkmbx-rank-close,#pkmsvv-quick-region-close,.pkmsvv-pc-close,[data-mega-close],#pkmsvv-champion-close,#pkmsvv-arena-solo-close,#pkmsvv-champion-entry-cancel,#pkmsvv-arena-pvp-pick-exit,#pkmsvv-coop-close,#pkmsvv-quick-close,#pkmsvv-story-skip,.pkmsvv-memory-close,[data-confirm-cancel],.pkmsvv-mega-spin-close')].find(visible);
   if(explicit){explicit.click();return true;}
   if(root.id==='pkmsvv-pokebox-overlay'){G.PKMSVVBoxHubUI?.closeBox?.();return true;}
   if(root.id==='pkmsvv-quick-region'){G.PKMSVVQuickRegion?.close?.();return true;}
