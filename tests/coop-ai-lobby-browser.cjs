@@ -13,6 +13,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.evaluate(async mode=>{await G.Social.createRoom(mode,'private');await G.LanBus.request('addBot',{dex:1});G.LobbyUI.open();},mode);
    const state=await p.evaluate(()=>({uid:G.Social.room.members.find(m=>m.bot).uid,count:G.Social.room.members.length,human:JSON.stringify(G.Social.room.members.find(m=>!m.bot))}));
    const pick=p.locator('[data-coop-ai-pick="'+state.uid+'"]');await pick.waitFor();assert.equal(await p.locator('#pkmsvv-lan-ai-species').isVisible(),false);
+   if(lang==='en'){
+    assert.match(await p.locator('#pkmsvv-lan-ai-add').innerText(),/Add AI/);
+    assert.match(await pick.locator('..').locator('.pkmsvv-kick').innerText(),/Remove AI/);
+    assert.match(await p.locator('#pkmsvv-lan-copy-invite').innerText(),/Copy invitation|Invite over Wi-Fi/);
+    assert.doesNotMatch(await pick.locator('..').innerText(),/Bỏ AI|Máy/);
+   }
    const height=await pick.evaluate(el=>el.getBoundingClientRect().height);assert.ok(height>=26&&height<=30,'compact species select height '+height);
    // Native keyboard-select, real bus request and live room redraw.
    await pick.focus();await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');await pick.selectOption('133');

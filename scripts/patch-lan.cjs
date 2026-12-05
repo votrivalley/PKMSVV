@@ -55,7 +55,7 @@ once('dev.html',
 // Show host-only AI controls in the existing lobby, not a second lobby screen.
 const conn='    function connText(m, room) {';
 if(!ui.includes(conn))throw Error('LAN AI connText marker drift');
-ui=ui.replace(conn,conn+" if(m.bot)return 'AI · Máy'; if(window.PKMSVV_WIFI&&G.Net.mode(m.uid)==='recovering')return G.I18n.lang==='vi'?'Đang nối lại Wi-Fi…':'Reconnecting Wi-Fi…';");
+ui=ui.replace(conn,conn+" if(m.bot)return G.I18n.lang==='en'?'AI · Bot':'AI · Máy'; if(window.PKMSVV_WIFI&&G.Net.mode(m.uid)==='recovering')return G.I18n.lang==='vi'?'Đang nối lại Wi-Fi…':'Reconnecting Wi-Fi…';");
 const connecting="G.Net.mode(m.uid) === 'connecting'";
 if(ui.split(connecting).length!==2)throw Error('LAN lobby connecting marker drift');
 ui=ui.replace(connecting,"['connecting','recovering'].includes(G.Net.mode(m.uid))");
@@ -67,8 +67,8 @@ ui=ui.replace(marker,
        aiBar=document.createElement('div');aiBar.id='pkmsvv-lan-ai-bar';
        aiBar.className='row wrap';aiBar.style.cssText='gap:8px;margin:8px 0';
        $('lobby-note').insertAdjacentElement('afterend',aiBar);
-       const add=document.createElement('button');add.id='pkmsvv-lan-ai-add';add.type='button';add.className='btn small gold';add.textContent='➕ Thêm AI';
-       const remove=document.createElement('button');remove.id='pkmsvv-lan-ai-remove';remove.type='button';remove.className='btn small ghost';remove.textContent='➖ Bớt AI';
+       const add=document.createElement('button');add.id='pkmsvv-lan-ai-add';add.type='button';add.className='btn small gold';add.textContent=G.I18n.lang==='en'?'➕ Add AI':'➕ Thêm AI';
+       const remove=document.createElement('button');remove.id='pkmsvv-lan-ai-remove';remove.type='button';remove.className='btn small ghost';remove.textContent=G.I18n.lang==='en'?'➖ Remove AI':'➖ Bớt AI';
        const species=document.createElement('input');species.id='pkmsvv-lan-ai-species';species.className='field';
        species.placeholder='Ngẫu nhiên hoặc tìm tên Pokémon';species.setAttribute('aria-label','Chọn Pokémon AI');
        species.setAttribute('list','pkmsvv-lan-ai-options');
@@ -99,7 +99,7 @@ ui=ui.replace(marker,
        invite=document.createElement('div');invite.id='pkmsvv-lan-invite';invite.className='row wrap';
        invite.style.cssText='margin:8px 0;gap:8px;align-items:center';
        const btn=document.createElement('button');btn.type='button';btn.className='btn small gold';
-       btn.textContent=window.PKMSVV_WIFI?'📡 Mời bạn cùng Wi-Fi':'📋 Sao chép lời mời';btn.id='pkmsvv-lan-copy-invite';invite.append(btn);
+       btn.textContent=G.I18n.lang==='en'?(window.PKMSVV_WIFI?'📡 Invite over Wi-Fi':'📋 Copy invitation'):(window.PKMSVV_WIFI?'📡 Mời bạn cùng Wi-Fi':'📋 Sao chép lời mời');btn.id='pkmsvv-lan-copy-invite';invite.append(btn);
        $('lobby-sub').insertAdjacentElement('afterend',invite);
        btn.onclick=async()=>{
         const r=G.Social.room;if(!r?.isHost)return;
@@ -151,7 +151,7 @@ ui=ui.replace(kickMarker,`
        let kick=card.querySelector('.pkmsvv-kick');
        if(room.isHost&&room.open&&member&&uid!==room.host){
         if(!kick){kick=document.createElement('button');kick.type='button';kick.className='btn small ghost pkmsvv-kick';card.append(kick);}
-        kick.textContent=member.bot?'✕ Bỏ AI':'✕ Kick';
+        kick.textContent=member.bot?(G.I18n.lang==='en'?'✕ Remove AI':'✕ Bỏ AI'):'✕ Kick';
         kick.setAttribute('aria-label','Kick '+member.name);
         kick.onclick=()=>G.LanBus.request('kick',{uid}).catch(e=>G.UI.toast(e.message));
        }else kick?.remove();
