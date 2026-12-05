@@ -734,3 +734,8 @@ Eleven startup units and the actual local Electron controller/timeout/retry test
 the latter deliberately leaves an image pending and verifies native Join completion.
 The fresh release must repeat the retained suite and real packaged EXE check; no test
 is skipped and Web stays on the previous Beta until all three packages pass.
+
+Independent local public-delivery check used the production Windows update manager
+with a lower build: signed live feed -> complete 181530852-byte release download ->
+exact SHA verification -> ready. No installer was executed or player save touched.
+Proof: docs/reports/app-updater-bootstrap-20261205.json.
