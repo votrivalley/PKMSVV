@@ -21,7 +21,8 @@ const ACCOUNT='0161000887445';
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSupportSettings,null,{timeout:40000});
   await page.evaluate(()=>{const s=G.DB.save;Object.assign(s,{partner:25,starter:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned={...s.owned,25:{at:1}};G.Flow.goMenu();G.SettingsUI.open('sound');});
   const settings=page.locator('#scr-settings'),tab=settings.locator('[data-t="donate"]'),panel=settings.locator('#pkmsvv-support-settings'),copy=settings.locator('#pkmsvv-support-copy'),status=settings.locator('#pkmsvv-support-status');
-  assert.equal(await tab.evaluate(b=>b.previousElementSibling?.dataset.t),'acc');
+  assert.equal(await settings.locator('[data-t="acc"]').count(),0);
+  assert.equal(await tab.evaluate(b=>b.previousElementSibling?.dataset.t),'a11y');
   assert.equal(await tab.evaluate(b=>b.nextElementSibling?.dataset.t),'about');
   await tab.click();await panel.waitFor();
   assert.equal(await panel.locator('#pkmsvv-support-account').inputValue(),ACCOUNT);
@@ -53,8 +54,10 @@ const ACCOUNT='0161000887445';
    G.SettingsUI.close();G.SettingsUI.open('donate');
   });
   const press=async n=>{await page.evaluate(n=>{window.__supportPad.buttons[n]={pressed:true,value:1};G.Pad.poll(.016);window.__supportPad.buttons[n]={pressed:false,value:0};G.Pad.poll(.016);},n);await page.waitForTimeout(150);};
-  // First A selects the native primary gold button, second A activates it.
-  for(let i=0;i<3;i++){if(await page.evaluate(()=>window.__padCopied!==null))break;await press(0);}
+  // Reach the bank-copy action through the same shared controller focus list.
+  // The initial Settings focus is Close, so confirming without navigation closes it.
+  await page.evaluate(()=>{const n=G.PKMSVVModalNavQA;n.setFocus(document.getElementById('pkmsvv-support-copy'));});
+  await press(0);
   assert.equal(await page.evaluate(()=>window.__padCopied),ACCOUNT,'controller A invokes native copy button');
   await press(1);assert.equal(await page.evaluate(()=>G.SettingsUI.isOpen),false,'controller B closes Settings');
   assert.deepEqual(errors,[]);console.log('SUPPORT_SETTINGS_NATIVE_PASS=desktop/touch/clipboard/manual/gamepad/back');

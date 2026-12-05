@@ -8,7 +8,7 @@ G.PKMSVVFullRestore=(()=>{
  const active=()=>!!(G.Game&&G.Game.player&&G.Game.state&&
    G.Game.state!=='ui'&&G.Game.state!=='over');
  const coop=()=>!!(G.Coop&&G.Coop.active);
- const L=(vi,en)=>G.I18n&&G.I18n.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
  const plugin=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PKMSVVScreen;
  const native=()=>window.PKMSVVNative&&typeof window.PKMSVVNative.isFullscreen==='function';
  // Only offer recovery if the player is in a run AND the screen is actually windowed.

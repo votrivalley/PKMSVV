@@ -9,8 +9,8 @@
  const $=id=>document.getElementById(id);
  const en=()=>G.I18n?.lang==='en';
  let busy=false;
- const label=full=>full?(en()?'Windowed mode':'Thu gọn màn hình'):(en()?'Return to fullscreen':'Trở lại toàn màn hình');
- const tip=full=>full?(en()?'Switch to a resizable window.':'Chuyển về cửa sổ có thể thay đổi kích thước.'):(en()?'Return the game to fullscreen.':'Đưa game trở lại chế độ toàn màn hình.');
+ const label=full=>full?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Thu gọn màn hình','Windowed mode')??(en()?'Windowed mode':'Thu gọn màn hình'))):(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Trở lại toàn màn hình','Return to fullscreen')??(en()?'Return to fullscreen':'Trở lại toàn màn hình')));
+ const tip=full=>full?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chuyển về cửa sổ có thể thay đổi kích thước.','Switch to a resizable window.')??(en()?'Switch to a resizable window.':'Chuyển về cửa sổ có thể thay đổi kích thước.'))):(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đưa game trở lại chế độ toàn màn hình.','Return the game to fullscreen.')??(en()?'Return the game to fullscreen.':'Đưa game trở lại chế độ toàn màn hình.')));
  const buttons=()=>[$('pkmsvv-pc-restore-pause'),$('pkmsvv-pc-restore-settings')].filter(Boolean);
  async function refresh(){
   try{
@@ -30,7 +30,7 @@
    // This is an explicit user toggle for BOTH entering and leaving fullscreen.
    await native.toggleFullscreen();
   }catch(e){
-   G.UI?.toast?.(en()?'Cannot restore fullscreen':'Không thể khôi phục toàn màn hình');
+   G.UI?.toast?.(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Không thể khôi phục toàn màn hình','Cannot restore fullscreen')??(en()?'Cannot restore fullscreen':'Không thể khôi phục toàn màn hình')));
   }finally{busy=false;await refresh();}
  }
  function addPause(){

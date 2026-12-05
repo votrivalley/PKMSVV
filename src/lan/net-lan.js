@@ -11,7 +11,7 @@ G.Net=(()=>{
   if(m==='closed')reported.delete(u);else reported.set(u,m);
   peerHandlers.forEach(fn=>{try{fn(u,m);}catch(e){console.warn(e);}});
   if(previous==='recovering'&&m==='direct'&&G.Coop?.active){
-   G.UI?.toast?.(G.I18n?.lang==='vi'?'Đường truyền đã nối lại. Đang đồng bộ trận…':'Link restored. Synchronizing the match…',2600);
+   G.UI?.toast?.(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đường truyền đã nối lại. Đang đồng bộ trận…','Link restored. Synchronizing the match…')??(G.I18n?.lang==='vi'?'Đường truyền đã nối lại. Đang đồng bộ trận…':'Link restored. Synchronizing the match…')),2600);
   }
  };
  G.LanBus.on(msg=>{

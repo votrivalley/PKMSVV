@@ -7,7 +7,7 @@
  if(typeof window==='undefined'||!window.G?.PKMSVVBox||!G.PKMSVVBoxHub)return;
  const Hub=G.PKMSVVBoxHub,Box=G.PKMSVVBox,Rank=()=>G.PKMSVVRankUI;
  const doc=document,$=id=>doc.getElementById(id);
- const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const clean=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const natVi={hardy:'Chăm chỉ',bold:'Táo bạo',modest:'Khiêm tốn',calm:'Điềm tĩnh',
   timid:'Nhút nhát',lonely:'Cô độc',docile:'Ngoan ngoãn',mild:'Dịu dàng',
@@ -19,10 +19,10 @@
   bug:'Bọ',steel:'Thép',poison:'Độc',psychic:'Siêu linh',fighting:'Giác đấu',
   dark:'Bóng tối',ghost:'Ma',rock:'Đá',ground:'Đất',dragon:'Rồng',ice:'Băng',
   fairy:'Tiên',normal:'Thường'};
- const monName=dex=>G.DEX_BY?.[dex]?.name||('#'+dex);
+ const monName=dex=>{const name=G.DEX_BY?.[dex]?.name||('#'+dex);return !['vi','en'].includes(G.I18n?.lang)&&G.T?G.T(name):name;};
  const englishLabel=value=>String(value).charAt(0).toUpperCase()+String(value).slice(1);
- const typeName=t=>G.I18n?.lang==='en'?englishLabel(t):typeVi[t]||String(t);
- const natureName=id=>G.I18n?.lang==='en'?englishLabel(id):natVi[id]||String(id);
+ const typeName=t=>L(typeVi[t]||String(t),englishLabel(t));
+ const natureName=id=>L(natVi[id]||String(id),englishLabel(id));
  const branchName=id=>id==='offense'?L('Tấn công','Offense'):id==='defense'?L('Phòng thủ','Defense'):typeName(id);
  const abilityName=id=>G.Mons?.abilityName?.(id)||G.ABIL?.[id]?.[1]||L('Không có','None');
  // Existing in-game AbilityText has localized descriptions of the ACTUAL
@@ -33,11 +33,11 @@
   const english=G.I18n?.lang==='en';
   try{
    const fx=G.AbilityFX?.of?.(id,mon);
-   const text=G.PKMSVVAbilityText?.summary?.(id,mon,fx,english);
+   const text=G.PKMSVVAbilityText?.display?.(id,mon,fx)??G.PKMSVVAbilityText?.summary?.(id,mon,fx,english);
    if(typeof text==='string'&&text.trim())return text;
   }catch(_){/* missing optional AbilityFX must not crash the Box */ }
   const by=G.PKMSVVAbilityText?.BY?.[id];
-  if(Array.isArray(by)&&by[english?1:0])return String(by[english?1:0]);
+  if(Array.isArray(by)&&by[english?1:0])return L(String(by[0]),String(by[1]));
   return L('Chưa có mô tả hiệu ứng chính xác trong phiên bản này.',
    'No verified effect description in this version.');
  }

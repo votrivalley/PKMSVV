@@ -28,7 +28,7 @@ G.PKMSVVBerryRescue=(()=>{
  const TREE_ATLAS_URL='assets/berry-trees/berry_trees_3x6.webp';
  const TREE_CELL=192,TREE_ATLAS_WIDTH=6*TREE_CELL,TREE_ATLAS_HEIGHT=3*TREE_CELL;
  function hasTreeAtlas(){return !!(treeAtlas?.complete&&treeAtlas.naturalWidth===TREE_ATLAS_WIDTH&&treeAtlas.naturalHeight===TREE_ATLAS_HEIGHT);}
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function begin(cfg){
   const requested=typeof cfg==='string'?cfg:(cfg?.mode||G.Social?.room?.mode);
   active=['berry','berryeasy'].includes(requested);easy=requested==='berryeasy';time=0;bossStage=0;won=false;claimed=false;

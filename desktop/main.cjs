@@ -48,7 +48,11 @@ function createWindow() {
   session.defaultSession.webRequest.onBeforeRequest(blocker);
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
 
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({url})=>{
+    // Explicit external support link only. The game stays in its offline window.
+    if(url==='https://www.paypal.com/paypalme/ronvotri')void shell.openExternal(url).catch(()=>{});
+    return {action:'deny'};
+   });
   win.webContents.on('will-navigate', (event, target) => {
     if (target !== win.webContents.getURL()) event.preventDefault();
   });

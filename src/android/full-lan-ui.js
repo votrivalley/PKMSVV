@@ -31,7 +31,7 @@
    b.innerHTML='<span class="mi-ico" aria-hidden="true">'+
     (window.G?.Icons?.html?.('online',28)||'')+'</span>'+
     '<span class="pkmsvv-menu-copy"><span class="pkmsvv-menu-label">Co-op</span><small>'+
-    (vi()?'Chơi cùng Wi-Fi':'Play over Wi-Fi')+'</small></span>';
+    (((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chơi cùng Wi-Fi','Play over Wi-Fi')??(vi()?'Chơi cùng Wi-Fi':'Play over Wi-Fi')))+'</small></span>';
   }else{
    // Retain the existing custom icon — only update the title.
    const title=b.querySelector('.pkmsvv-menu-label');

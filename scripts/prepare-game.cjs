@@ -431,6 +431,10 @@ patch('dev.html', '<button id="btn-logout" class="btn small ghost">Salir</button
 // Translate the original Spanish strings before JS minification. The game's
 // own i18n engine updates DOM, HUD canvas, dynamically created buttons and
 // popups without altering the original combat/UI logic.
+// One display-only locale entry point is available before any addon UI.
+fs.copyFileSync(path.join(project,'src','pkmsvv-project-locales.js'),path.join(game,'js','core','pkmsvv-project-locales.js'));
+patch('dev.html','<script defer src="js/core/i18n.js"></script>',
+ '<script defer src="js/core/i18n.js"></script>\n<script defer src="js/core/pkmsvv-project-locales.js"></script>');
 const vietnamese = require(path.join(project, 'src', 'vi-translations.cjs'));
 const enSource = fs.readFileSync(path.join(game, 'js', 'data', 'lang-en.js'), 'utf8');
 const dictionary = {};
@@ -1209,18 +1213,23 @@ if(process.env.PKMSVV_WINTER_COSTUME_QA==='1'){
 }
 // Voluntary creator support is a native Settings tab in shared Web/PC/
 // Android source, not the old upstream SupportUI or a separate overlay.
+fs.copyFileSync(path.join(project,'src','pkmsvv-support-paypal-qr.js'),path.join(game,'js','ui','pkmsvv-support-paypal-qr.js'));
 fs.copyFileSync(path.join(project,'src','pkmsvv-support-settings.js'),path.join(game,'js','ui','pkmsvv-support-settings.js'));
 fs.appendFileSync(path.join(game,'css','style.css'),'\n'+fs.readFileSync(path.join(project,'src','pkmsvv-support-settings.css'),'utf8')+'\n','utf8');
 patch('dev.html','<script defer src="js/ui/settings-ui.js"></script>',
- '<script defer src="js/ui/pkmsvv-support-settings.js"></script>\n<script defer src="js/ui/settings-ui.js"></script>');
+ '<script defer src="js/ui/pkmsvv-support-paypal-qr.js"></script>\n<script defer src="js/ui/pkmsvv-support-settings.js"></script>\n<script defer src="js/ui/settings-ui.js"></script>');
 patch('dev.html','<button class="gen-tab" data-t="acc">Cuenta</button>',
- '<button class="gen-tab" data-t="acc">Cuenta</button>\n      <button class="gen-tab" data-t="donate" translate="no">Ủng hộ</button>');
+ '<button class="gen-tab" data-t="donate" translate="no">Ủng hộ</button>');
 patch('js/ui/settings-ui.js',
  "    document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });",
  "    document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });\n    document.querySelector('#set-tabs [data-t=\"donate\"]').textContent=G.PKMSVVSupportSettings.locale(G.I18n.lang).tab;");
 patch('js/ui/settings-ui.js',
  "    } else if (tab === 'acc') {\n      renderAccount(box);",
  "    } else if (tab === 'donate') {\n      G.PKMSVVSupportSettings.render(box,G.I18n.lang);\n      return;\n    } else if (tab === 'acc') {\n      renderAccount(box);");
+// Offline builds have no login/account tab. Preserve all existing local data
+// and route legacy callers to About instead of the former account pane.
+patch('js/ui/settings-ui.js','    if (t) tab = t;',
+ '    if (t) tab = t===\'acc\'?\'about\':t;\n    if(tab===\'acc\')tab=\'about\';');
 // A native device-local checkbox, accessible from menu and pause Settings.
 // The speech gate is in Pippi, never the combat/support or story engine.
 patch('js/core/settings.js','aimManual: false','aimManual: false, pkmsvvMutePippiExplore: false');
@@ -1240,6 +1249,7 @@ patch('js/ui/settings-ui.js',
 // Do not wait for every unrelated browser test to time out on a boot failure.
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1')
  execFileSync(process.execPath,[path.join(project,'scripts','audit-signature-registry.cjs'),game],{cwd:project,stdio:'inherit'});
+require('./install-project-locales.cjs').install(game);
 execFileSync(process.execPath, [path.join(game, 'tools', 'build.js'), '--sin-seo', '--expose'], { cwd: game, stdio: 'inherit' });
 
 const indexPath = path.join(game, 'index.html');

@@ -1,3 +1,21 @@
+## Active: offline Settings, remaining languages and controller audit — 2026-12-05
+
+Owner explicitly requested Account-tab removal (retain local save/profile data),
+PayPal for all non-Vietnamese choices, and controller audit BEFORE Web / Android /
+PC export. Work is on `fix/raid-ai-lobby-20261204`. See
+`docs/CONTROLLER_LOCALE_RELEASE_AUDIT.md`. Current Beta remains the verified
+`addf1b2316a37df96a9dd8e6ae6f304c5e3ab8a1` until a new green promotion.
+Do not claim current changes deployed or physically controller tested.
+
+Local evidence so far: 27 focused units passed; modal held-button/remapping/
+select/scroll browser edges passed; native Settings/lobby controller traversal
+passed on desktop and touch-sized viewports; existing controller-story sweep
+passed including save-restore cancellation and actual Chapter 10 ending.
+Five foreign packs are machine-drafted with curated core terms and regional
+names; native linguistic review is still pending. Remaining runtime locale
+coverage and complete retained CI gates must pass before packaging. Never drop
+an old test or publish a runner debug APK. Keep the existing permanent signer.
+
 ## All AI Co-op lobbies follow the approved Raid layout — 2026-12-05
 
 The owner approved the Raid lobby screenshot as the reference for all other

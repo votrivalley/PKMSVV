@@ -3,7 +3,7 @@
  */
 G.PKMSVVForgetSkill=(()=>{
  'use strict';
- const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function full(p){return !!(p&&!p.dead&&!p.remote&&!p.lanBot&&p===G.Game?.player&&
    G.DB?.upgradesOf?.(p.dex)?.forget>0&&p.maxMoves>=8&&p.slots?.length>=8&&p.moves?.length>=8&&!p._pkmsvvForgetUsed);}
  function options(p){return (p?.moves||[]).slice(0,8);}

@@ -1,7 +1,7 @@
 /* Fusion 2.0: one skill resonance per Solo Explore run; no consumed moves or extra skill slot. */
 G.PKMSVVFusionPilot=(()=>{
  'use strict';
- const tr=(a,b)=>G.I18n?.lang==='en'?b:a;
+ const tr=(a,b)=>(G?.PKMSVVLocale?.text?.(a,b)??(G.I18n?.lang==='en'?b:a));
  const WIND=new Set(['gust','air-cutter','air-slash','hurricane','twister','razor-wind','silver-wind']);
  const physical=m=>(m?.cat??m?.def?.cat)==='physical';
  const type=m=>m?.type??m?.def?.type;

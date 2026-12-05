@@ -118,6 +118,13 @@ jobs:
           tests/web-forget-controller.test.cjs
 
           node tests/english-locale-browser.cjs
+      - name: Offline language packs, native Settings and controller selection regressions
+        run: |
+          node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs
+          node tests/controller-modal-browser.cjs
+          node tests/controller-settings-lobby-browser.cjs
+          node tests/project-locales-browser.cjs
+          node tests/support-settings-browser.cjs
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
         run: >-
           node --test tests/regional-rank-upgrades.test.cjs tests/save-guardian-regression.test.cjs
@@ -328,6 +335,8 @@ jobs:
           path: |
             dist/english-locale-qa/
             dist/coop-ai-lobby-qa/
+            dist/controller-audit-qa/
+            dist/project-locales-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Remove ephemeral source art, cache and all compiled game routes
@@ -352,10 +361,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47466180515'
-      BACKUP_ID: '15909098190'
-      BACKUP_COMMIT: 8d65c1cd21327c9d6c9d66f5160d67ae553fffa0
-      BACKUP_DIGEST: sha256:a5af070c92420f3175d9518a782dc37edafd47b641a1c1b440682f2d0d295889
+      BACKUP_RUN: '47469292993'
+      BACKUP_ID: '15910324654'
+      BACKUP_COMMIT: addf1b2316a37df96a9dd8e6ae6f304c5e3ab8a1
+      BACKUP_DIGEST: sha256:ddf2358eef172cbe4e1faf9a20b2d379931c2d1e2ba747d58161f3e2210b7686
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -510,6 +519,15 @@ jobs:
         env:
           PKMSVV_LOCALE_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 300s node tests/english-locale-browser.cjs
+      - name: Live all-six-mode AI lobbies and controller regressions
+        env:
+          PKMSVV_AI_LOBBY_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+          PKMSVV_CONTROLLER_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+          PKMSVV_LOCALES_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: |
+          timeout 180s node tests/coop-ai-lobby-browser.cjs
+          timeout 120s node tests/controller-settings-lobby-browser.cjs
+          timeout 240s node tests/project-locales-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
@@ -542,6 +560,8 @@ jobs:
           path: |
             dist/english-locale-qa/
             dist/coop-ai-lobby-qa/
+            dist/controller-audit-qa/
+            dist/project-locales-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Clean transient deployment files

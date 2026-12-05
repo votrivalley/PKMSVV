@@ -4,7 +4,7 @@
  'use strict';
  if(typeof G==='undefined'||typeof document==='undefined')return;
  const KEY='pkmsvvAutoPickMaxSkill';
- const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const settings=()=>G.Settings;
  const enabled=()=>settings()?.get?.(KEY)===true;
  const setEnabled=value=>{settings()?.set?.(KEY,!!value);refreshLabels();};

@@ -7,7 +7,7 @@
 (function(){
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  // Kanto uses the same default starter battlefield as normal Survival (biome 0).
  // Fire belongs to late-game Paldea, not the first region for newcomers.
  // Ten UNIQUE native terrain profiles; Gen 1–9 must never reuse a biome.

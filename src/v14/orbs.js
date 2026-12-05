@@ -14,7 +14,7 @@ G.Orbs=(()=>{
   {id:'quick',col:'#ffb24d',kind:'buff',dur:8,name:['Cầu Tăng Tốc','Quick Orb'],desc:['Tăng 25% tốc độ di chuyển trong 8 giây.','Move 25% faster for 8s.']}
  ];
  const BY=Object.fromEntries(LIST.map(o=>[o.id,o]));
- const vi=()=>G.I18n&&G.I18n.lang==='vi',tr=p=>p[vi()?0:1];
+ const vi=()=>G.I18n&&G.I18n.lang==='vi',tr=p=>G?.PKMSVVLocale?.text?.(p[0],p[1])??p[vi()?0:1];
  let cd=0,seen=new Set(),unlockedRun=false,firstDrops=new WeakSet();
  let visionBase=null;
  // Unlike zoomTo (which the pinned game's Camera never consumes), resize()
@@ -49,7 +49,7 @@ G.Orbs=(()=>{
    if(G.Progress&&G.Progress.checkAch)G.Progress.checkAch();
   }
   if(G.PKMSVVStory&&G.PKMSVVStory.markChapter2)G.PKMSVVStory.markChapter2();
-  if(G.Spawner&&G.Spawner.say)G.Spawner.say(vi()?'Đã học đủ 8 kỹ năng!':'All 8 skills learned!',4,true);
+  if(G.Spawner&&G.Spawner.say)G.Spawner.say(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đã học đủ 8 kỹ năng!','All 8 skills learned!')??(vi()?'Đã học đủ 8 kỹ năng!':'All 8 skills learned!')),4,true);
  }
  function got(p,id){
   if(!add(p,id))return false;
@@ -58,7 +58,7 @@ G.Orbs=(()=>{
    stats.pkmsvvOrbsPicked=Math.min(1000000,(stats.pkmsvvOrbsPicked||0)+1);
    if(G.Progress&&G.Progress.checkAch)G.Progress.checkAch();
   }
-  const o=BY[id],hint=G.Pad&&G.Pad.name&&G.PKMSVVPadOrb?G.PKMSVVPadOrb.describe('use'):vi()?'phím '+String(G.Input?.bound?.('orb')||'digit4').replace(/^(digit|key|numpad)/,'').toUpperCase()+' / chạm ô Orb':'key '+String(G.Input?.bound?.('orb')||'digit4').replace(/^(digit|key|numpad)/,'').toUpperCase()+' / tap Orb';
+  const o=BY[id],hint=G.Pad&&G.Pad.name&&G.PKMSVVPadOrb?G.PKMSVVPadOrb.describe('use'):((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('phím '+String(G.Input?.bound?.('orb')||'digit4').replace(/^(digit|key|numpad)/,'').toUpperCase()+' / chạm ô Orb','key '+String(G.Input?.bound?.('orb')||'digit4').replace(/^(digit|key|numpad)/,'').toUpperCase()+' / tap Orb')??(vi()?'phím '+String(G.Input?.bound?.('orb')||'digit4').replace(/^(digit|key|numpad)/,'').toUpperCase()+' / chạm ô Orb':'key '+String(G.Input?.bound?.('orb')||'digit4').replace(/^(digit|key|numpad)/,'').toUpperCase()+' / tap Orb'));
   if(G.FX){G.FX.dmgText(p.x,p.y-(p.bodyH||0)-8,tr(o.name),o.col,true);G.FX.ring(p.x,p.y,6,40,o.col,.35,3);}
   if(!seen.has(id)&&G.Spawner){seen.add(id);G.Spawner.say(tr(o.name)+' ('+hint+'): '+tr(o.desc),5);}
   return true;

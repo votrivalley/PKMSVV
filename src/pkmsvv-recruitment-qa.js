@@ -28,7 +28,7 @@
  function sync(){
   if(busy)return;busy=true;
   try{
-   const target=G.I18n?.lang==='en'?'Recruitment':'Chiêu mộ';
+   const target=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chiêu mộ','Recruitment')??(G.I18n?.lang==='en'?'Recruitment':'Chiêu mộ'));
    const gacha=document.getElementById('scr-gacha');
    if(gacha&&!gacha.querySelector('#pkmsvv-gacha-dex-requirement')){
     const hint=document.createElement('p');
@@ -36,16 +36,16 @@
     hint.setAttribute('role','note');
     hint.setAttribute('translate','no');
     hint.classList.add('notranslate');
-    hint.textContent=G.I18n?.lang==='en'?
+    hint.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chỉ những Pokémon đã mở trong Pokédex mới có thể chiêu mộ.','Only Pokémon unlocked in the Pokédex can be recruited.')??(G.I18n?.lang==='en'?
      'Only Pokémon unlocked in the Pokédex can be recruited.':
-     'Chỉ những Pokémon đã mở trong Pokédex mới có thể chiêu mộ.';
+     'Chỉ những Pokémon đã mở trong Pokédex mới có thể chiêu mộ.'));
     gacha.insertBefore(hint,gacha.firstChild);
    }
    const hint=gacha?.querySelector('#pkmsvv-gacha-dex-requirement');
    if(hint){
-    const translation=G.I18n?.lang==='en'?
+    const translation=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chỉ những Pokémon đã mở trong Pokédex mới có thể chiêu mộ.','Only Pokémon unlocked in the Pokédex can be recruited.')??(G.I18n?.lang==='en'?
      'Only Pokémon unlocked in the Pokédex can be recruited.':
-     'Chỉ những Pokémon đã mở trong Pokédex mới có thể chiêu mộ.';
+     'Chỉ những Pokémon đã mở trong Pokédex mới có thể chiêu mộ.'));
     hint.lang=G.I18n?.lang==='en'?'en':'vi';
     if(hint.textContent!==translation)hint.textContent=translation;
     relocateRequirement(gacha,hint);

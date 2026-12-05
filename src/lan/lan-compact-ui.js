@@ -2,7 +2,7 @@
 /* LAN-only compact room selector; leaves original matchmaking functions intact. */
 (()=>{
  const $=id=>document.getElementById(id);
- const L=(vi,en)=>window.G?.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(window.G?.PKMSVVLocale?.text?.(vi,en)??(window.G?.I18n?.lang==='en'?en:vi));
  const modes=[['coop','pkmsvv-quick-coop'],['royale','pkmsvv-quick-royale'],['eggrush','pkmsvv-quick-eggrush']];
  let chosen='coop',installed=false;
  const vi=()=>window.G?.I18n?.lang!=='en';
@@ -15,21 +15,21 @@
    const selected=mode===chosen;
    card.classList.toggle('pkmsvv-lan-selected',selected);
    card.setAttribute('aria-pressed',String(selected));
-   card.title=(vi()?'Chọn chế độ ':'Select mode ')+title(mode);
+   card.title=(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chọn chế độ ','Select mode ')??(vi()?'Chọn chế độ ':'Select mode ')))+title(mode);
   }
   const label=title(chosen);
   const create=$('pkmsvv-lan-create-title');
-  if(create)create.textContent=(vi()?'Tạo phòng · ':'Create room · ')+label;
+  if(create)create.textContent=(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Tạo phòng · ','Create room · ')??(vi()?'Tạo phòng · ':'Create room · ')))+label;
   const publicButton=$('pkmsvv-lan-create-public');
   const privateButton=$('pkmsvv-lan-create-private');
   const quickButton=$('pkmsvv-lan-quick');
-  if(publicButton)publicButton.textContent=vi()?'Tạo phòng công khai':'Create public room';
-  if(privateButton)privateButton.textContent=vi()?'Tạo phòng riêng':'Create private room';
-  if(quickButton)quickButton.textContent=vi()?'⚡ Chơi nhanh':'⚡ Quick match';
+  if(publicButton)publicButton.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Tạo phòng công khai','Create public room')??(vi()?'Tạo phòng công khai':'Create public room'));
+  if(privateButton)privateButton.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Tạo phòng riêng','Create private room')??(vi()?'Tạo phòng riêng':'Create private room'));
+  if(quickButton)quickButton.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('⚡ Chơi nhanh','⚡ Quick match')??(vi()?'⚡ Chơi nhanh':'⚡ Quick match'));
   const summary=$('pkmsvv-lan-rooms-summary');
-  if(summary)summary.textContent=vi()?'Phòng công khai · Xem danh sách':'Public rooms · Browse';
+  if(summary)summary.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Phòng công khai · Xem danh sách','Public rooms · Browse')??(vi()?'Phòng công khai · Xem danh sách':'Public rooms · Browse'));
   const nav=$('pkmsvv-lan-join-title');
-  if(nav)nav.textContent=vi()?'Vào phòng bằng mã':'Join with room code';
+  if(nav)nav.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Vào phòng bằng mã','Join with room code')??(vi()?'Vào phòng bằng mã':'Join with room code'));
  }
  function install(){
   if(installed)return;

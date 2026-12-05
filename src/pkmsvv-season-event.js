@@ -23,7 +23,7 @@ G.PKMSVVSeason=(()=>{
   {id:'winter-lights',vi:'Đèn Mùa Đông',en:'Winter Lights',color:'#ffe2a2'},
   {id:'frost-stars',vi:'Sao Tuyết',en:'Frost Stars',color:'#b8f1ed'}
  ]);
- const tr=(a,b)=>G.I18n?.lang==='en'?b:a;
+ const tr=(a,b)=>(G?.PKMSVVLocale?.text?.(a,b)??(G.I18n?.lang==='en'?b:a));
  const winterEnabled=()=>G.PKMSVV_DECEMBER_EVENT_QA===true;
  const available=id=>id===CONFIG.id&&CONFIG.enabled?CONFIG:id===WINTER.id&&winterEnabled()?WINTER:null;
  const inWindow=(cfg,utc)=>!!cfg&&utc>=Date.parse(cfg.starts)&&utc<Date.parse(cfg.ends);

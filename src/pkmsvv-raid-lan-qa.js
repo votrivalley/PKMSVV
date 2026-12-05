@@ -90,7 +90,7 @@
   if(!on)return;
   const hud=document.getElementById('pkmsvv-raid-practice-hud');if(!hud)return;
   const p=document.createElement('small');p.id='pkmsvv-raid-recovering';p.setAttribute('role','status');
-  p.textContent=G.I18n?.lang==='en'?'Reconnecting to Raid…':'Đang nối lại Raid…';hud.append(p);
+  p.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đang nối lại Raid…','Reconnecting to Raid…')??(G.I18n?.lang==='en'?'Reconnecting to Raid…':'Đang nối lại Raid…'));hud.append(p);
  }
  function clearRecovery(){
   recovering=false;if(recoverTimer!==null)clearTimeout(recoverTimer);recoverTimer=null;showRecovery(false);

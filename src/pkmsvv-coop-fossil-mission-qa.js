@@ -8,7 +8,7 @@
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
  const id='pkmsvv-fossil-lab-mode';
- const tr=(vn,en)=>G.I18n?.lang==='en'?en:vn;
+ const tr=(vn,en)=>(G?.PKMSVVLocale?.text?.(vn,en)??(G.I18n?.lang==='en'?en:vn));
  const asset='images/coop-lab/decor/machine_old_modular.svg';
  let observer=null;
  function closeDetail(){document.getElementById('pkmsvv-coop-fossil-info')?.remove();}

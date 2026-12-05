@@ -7,7 +7,7 @@
 G.PKMSVVArenaSolo=(()=>{
  const PREP_MIN=300,PREP_MAX=300,MINIBOSS_AT=240,WARN=30,SELECT=10,INTRO=3,DUEL_LIMIT=240,SHRINK_FROM=150;
  const $=id=>document.getElementById(id);
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const pool=[6,25,94,149,212,260,282,445,448,475,530,658,768,778,870,998];
  // Use built-in neutral biomes; no unlicensed third-party map assets.
  const DUEL_TYPES=['normal','fighting','psychic','steel','rock','ghost'];

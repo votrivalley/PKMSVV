@@ -19,7 +19,16 @@
   unavailable:'Automatic copying is unavailable. Please select and copy the account number.',
   voluntary:'Support is entirely voluntary and grants no in-game benefits.'
  });
- const locale=lang=>lang==='en'?EN:VI;
+ const PAYPAL='https://www.paypal.com/paypalme/ronvotri';
+ const INTERNATIONAL=Object.freeze({
+  en:{tab:'Support',intro:EN.intro,message:EN.message,open:'Support via PayPal',qr:'QR code for Votri Valley’s PayPal page',voluntary:EN.voluntary},
+  fr:{tab:'Soutenir',intro:'Ce projet de Votri Valley restera toujours gratuit.',message:'Si vous appréciez mon travail et souhaitez me permettre de consacrer plus de temps au développement, aux corrections et à de nouveaux projets, vous pouvez me soutenir ici :',open:'Soutenir via PayPal',qr:'Code QR vers la page PayPal de Votri Valley',voluntary:'Le soutien est entièrement facultatif et ne donne aucun avantage dans le jeu.'},
+  it:{tab:'Sostieni',intro:'Questo progetto di Votri Valley resterà sempre gratuito.',message:'Se apprezzi il mio lavoro e vuoi aiutarmi a dedicare più tempo allo sviluppo, alle correzioni e a nuovi progetti, puoi sostenermi qui:',open:'Sostieni tramite PayPal',qr:'Codice QR della pagina PayPal di Votri Valley',voluntary:'Il sostegno è del tutto facoltativo e non offre vantaggi nel gioco.'},
+  'pt-BR':{tab:'Apoiar',intro:'Este projeto do Votri Valley será sempre gratuito.',message:'Se você gosta do meu trabalho e quer me ajudar a dedicar mais tempo ao desenvolvimento, à correção de erros e a novos projetos, pode me apoiar aqui:',open:'Apoiar pelo PayPal',qr:'Código QR da página do Votri Valley no PayPal',voluntary:'O apoio é totalmente voluntário e não oferece vantagens no jogo.'},
+  'zh-Hans':{tab:'支持创作',intro:'这是 Votri Valley 的项目，将永久免费。',message:'如果你喜欢我的作品，并愿意支持我投入更多时间进行开发、修复问题及制作新项目，可以通过以下方式支持我：',open:'通过 PayPal 支持',qr:'Votri Valley 的 PayPal 页面二维码',voluntary:'支持完全自愿，不会解锁任何游戏内权益。'},
+  'zh-Hant':{tab:'支持創作',intro:'這是 Votri Valley 的專案，將永久免費。',message:'如果你喜歡我的作品，並願意支持我投入更多時間進行開發、修正問題及製作新專案，可以透過以下方式支持我：',open:'透過 PayPal 支持',qr:'Votri Valley 的 PayPal 頁面 QR 碼',voluntary:'支持完全自願，不會解鎖任何遊戲內權益。'}
+ });
+ const locale=lang=>lang==='vi'?VI:(INTERNATIONAL[lang]||INTERNATIONAL.en);
  // Use the exact string, never a parsed number (leading zero matters).
  // Secure clipboard first, then legacy clipboard for local LAN/webviews.
  // Never report success unless a copy method actually succeeded.
@@ -47,6 +56,14 @@
   add(root,'h3','set-h',t.tab);
   add(root,'p','pkmsvv-support-intro',t.intro);
   add(root,'p','pkmsvv-support-message',t.message);
+  if(lang!=='vi'){
+   const panel=add(root,'div','pkmsvv-support-paypal');
+   if(G.PKMSVVSupportPaypalQR){const image=add(panel,'img','pkmsvv-support-qr');image.src=G.PKMSVVSupportPaypalQR;image.alt=t.qr;image.width=192;image.height=192;}
+   const link=add(panel,'a','btn gold pkmsvv-support-paypal-link',t.open);link.href=PAYPAL;link.target='_blank';link.rel='noopener noreferrer';link.dataset.supportPaypal='1';
+   add(panel,'p','pkmsvv-support-url',PAYPAL);
+   add(root,'p','pkmsvv-support-voluntary',t.voluntary);
+   box.replaceChildren(root);G.PKMSVVModalNavQA?.invalidate?.();return;
+  }
   const bank=add(root,'div','pkmsvv-support-bank');
   function row(label,value){
    const item=add(bank,'div','pkmsvv-support-row');
@@ -76,7 +93,7 @@
   box.replaceChildren(root);
   G.PKMSVVModalNavQA?.invalidate?.();
  }
- const api=Object.freeze({ACCOUNT,locale,copyAccountNumber,render});
+ const api=Object.freeze({ACCOUNT,PAYPAL,INTERNATIONAL,locale,copyAccountNumber,render});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined')G.PKMSVVSupportSettings=api;
 })();

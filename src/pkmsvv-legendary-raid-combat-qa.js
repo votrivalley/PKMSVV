@@ -144,7 +144,7 @@
  }
  if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,signaturePattern,phaseHp,boundedDamage,createDamageBook};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  let run=null,last=null,pending=null,awaitingAward=false,lastLanSnapshot=null;
  const idleMenu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const otherMode=()=>!!(G.Coop?.active||G.Coop?.isHost||G.Social?.room||G.Royale?.active||G.EggRush?.active||G.PKMSVVQuickRegion?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);

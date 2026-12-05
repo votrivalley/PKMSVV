@@ -30,7 +30,7 @@
  }
  if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE};
  if(typeof document==='undefined'||typeof G==='undefined'||!G.PKMSVVStory?.legendaryRaidProgress)return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
  const verified=new Map();
  let root=null,selected=150,variant='normal',serial=0,party=false,verifying=false;

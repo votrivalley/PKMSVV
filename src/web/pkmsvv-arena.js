@@ -106,9 +106,9 @@ G.Arena=(()=>{
    // Lightweight permanent legend instead of a full-screen tutorial.
    const until=time<240?240-time:time<480?480-time:time<720?720-time:time<960?960-time:time<1200?1200-time:0;
    const fmt=Math.floor(until/60)+':'+String(Math.ceil(until%60)).padStart(2,'0');
-   const hint=time<240?(vi?'Vòng đỏ thu sau '+fmt:'Red circle shrinks in '+fmt):
-    time<SHRINK_DONE_AT?(vi?'Vòng đỏ đang thu':'Red circle shrinking'):
-    (vi?'Vòng đỏ đã thu tối đa':'Final red circle');
+   const hint=time<240?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Vòng đỏ thu sau '+fmt,'Red circle shrinks in '+fmt)??(vi?'Vòng đỏ thu sau '+fmt:'Red circle shrinks in '+fmt))):
+    time<SHRINK_DONE_AT?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Vòng đỏ đang thu','Red circle shrinking')??(vi?'Vòng đỏ đang thu':'Red circle shrinking'))):
+    (((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Vòng đỏ đã thu tối đa','Final red circle')??(vi?'Vòng đỏ đã thu tối đa':'Final red circle')));
    ctx.textAlign='center';ctx.font='bold 11px sans-serif';
    ctx.strokeStyle='rgba(5,18,29,.9)';ctx.lineWidth=3;ctx.fillStyle='#ffb3b7';
    ctx.strokeText(hint,w/2,118,Math.max(90,w-190));ctx.fillText(hint,w/2,118,Math.max(90,w-190));
@@ -119,9 +119,9 @@ G.Arena=(()=>{
    ctx.save();ctx.translate(w/2,h-116);ctx.rotate(Math.atan2(center.y-p.y,center.x-p.x));
    ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();
    ctx.fillStyle=royale?'#ff8f94':'#ffe19d';ctx.fill();ctx.restore();
-   const msg=!royale?(vi?'Về vùng chơi':'Return to arena'):
-    out?(vi?'Ngoài vòng đỏ · Về tâm!':'Outside red circle · Return!'):
-    (vi?'Gần rìa vòng đỏ':'Near the red circle');
+   const msg=!royale?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Về vùng chơi','Return to arena')??(vi?'Về vùng chơi':'Return to arena'))):
+    out?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Ngoài vòng đỏ · Về tâm!','Outside red circle · Return!')??(vi?'Ngoài vòng đỏ · Về tâm!':'Outside red circle · Return!'))):
+    (((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Gần rìa vòng đỏ','Near the red circle')??(vi?'Gần rìa vòng đỏ':'Near the red circle')));
    ctx.textAlign='center';ctx.font='bold 11px sans-serif';ctx.fillStyle=royale?'#ffb1b8':'#ffe19d';
    ctx.strokeStyle='#092536';ctx.lineWidth=3;
    ctx.strokeText(msg,w/2,h-96,Math.max(80,w-180));ctx.fillText(msg,w/2,h-96,Math.max(80,w-180));

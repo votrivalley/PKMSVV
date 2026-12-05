@@ -2,7 +2,7 @@
  * Uses existing achievement rewards and save schema; no extra Cloud writes.
  */
 (()=>{
- const L=(vi,en)=>G.I18n&&G.I18n.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
  const stat=k=>s=>Math.max(0,Number(s&&s.stats&&s.stats[k])||0);
  const countBits=mask=>{let n=(Number(mask)||0)&63,c=0;while(n){c+=n&1;n>>=1;}return c;};
  const defs=[

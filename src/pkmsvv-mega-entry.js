@@ -1,7 +1,7 @@
 'use strict';
 /* Phase 2 Mega encyclopedia — read-only, never grants stones, quests or species. */
 G.PKMSVVMegaEntry=(()=>{
- const $=id=>document.getElementById(id),tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const $=id=>document.getElementById(id),tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const PAGE=12;let page=0,filter='all',selected=null,variant='normal',fromResearchLab=false,returnToPower=null;
  const catalog=()=>Array.isArray(G.PKMSVV_MEGA_CATALOG)?G.PKMSVV_MEGA_CATALOG:[];
  // On the isolated Beta, let testers INSPECT every audited Mega form.

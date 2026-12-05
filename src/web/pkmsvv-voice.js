@@ -9,7 +9,7 @@ G.PKMSVVVoice=(()=>{
  let joined=false,roomId='',microphone=null,micPending=false,volume=.7,ptt=false,held=false,speakerEnabled=false,settingsOpen=false;
  let root=null,tip='',blockedAudio=false,initialized=false,lastSignature='',toastTimer=0,pressTimer=0,suppressSpeakerTap=false;
  const vi=()=>!G.I18n||G.I18n.lang==='vi';
- const tr=(vn,en)=>vi()?vn:en;
+ const tr=(vn,en)=>(G?.PKMSVVLocale?.text?.(vn,en)??(vi()?vn:en));
  const room=()=>G.Social&&G.Social.room;
  const allowed=()=>{const r=room();return !!(r&&r.id&&r.mode!=='royale'&&r.members&&r.members.length<=4&&G.Net&&G.Net.open_);};
  const members=()=>{const r=room();return r?r.members.map(m=>m.uid):[];};

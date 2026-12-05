@@ -15,7 +15,7 @@
  const dexKey=k=>/^[1-9][0-9]{0,3}$/.test(String(k))&&Number(k)<=1025;
  const copy=x=>JSON.parse(JSON.stringify(x));
  const clean=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const tr=(vi,en)=>typeof G!=='undefined'&&G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(typeof G!=='undefined'&&G.I18n?.lang==='en'?en:vi));
  const getSave=()=>typeof G!=='undefined'?G.DB?.save:null;
  function legacyFavorite(save,dex){
    // An explicit favorite made in legacy-mode PokéBox wins over an old flag.

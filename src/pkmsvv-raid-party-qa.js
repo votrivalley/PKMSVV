@@ -200,7 +200,7 @@ function readRaidUpgradeRanks(raw){
   try{
    const self=members.find(m=>m.uid===uid);
    if(!matchesPick(human,self))throw Error('Raid player selection changed');
-   human.uid=uid;human.reviveT=0;human.revLabel=G.I18n?.lang==='en'?'Stay nearby to rescue':'Đứng cạnh để cứu';
+   human.uid=uid;human.reviveT=0;human.revLabel=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đứng cạnh để cứu','Stay nearby to rescue')??(G.I18n?.lang==='en'?'Stay nearby to rescue':'Đứng cạnh để cứu'));
    for(const m of members.filter(m=>m.uid!==uid)){
     const kit=m.formId?null:peerKit(m);
     const perks=kit&&!mirror?nativePerks(m):{};

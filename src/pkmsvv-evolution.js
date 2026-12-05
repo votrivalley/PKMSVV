@@ -3,7 +3,7 @@
  * Source game: JPTER78/pokesurvivor (PolyForm Noncommercial).
  */
 G.PKMSVVEvo = (() => {
-  const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+  const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
   const RULES = (G.PKMSVV_EVOLUTION_DATA && G.PKMSVV_EVOLUTION_DATA.rules) || [];
   const BY_FROM = new Map();
   for (const r of RULES) {
@@ -275,16 +275,16 @@ G.PKMSVVEvo = (() => {
     const modal=document.createElement('div');
     modal.className='scr pkmsvv-evo pkmsvv-evo-skill pkmsvv-evo-live';
     modal.setAttribute('role','region');
-    modal.setAttribute('aria-label',G.I18n?.lang==='en'?
-      'Live evolution move selection':'Đổi kỹ năng tiến hóa trong trận');
+    modal.setAttribute('aria-label',((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đổi kỹ năng tiến hóa trong trận','Live evolution move selection')??(G.I18n?.lang==='en'?
+      'Live evolution move selection':'Đổi kỹ năng tiến hóa trong trận')));
     const panel=document.createElement('div');panel.className='pkmsvv-evo-panel';
     modal.appendChild(panel);
     const title=document.createElement('h2');
-    title.textContent=G.I18n?.lang==='en'?'✨ EVOLUTION · MOVE SWAP':'✨ TIẾN HÓA · ĐỔI KỸ NĂNG';
+    title.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('✨ TIẾN HÓA · ĐỔI KỸ NĂNG','✨ EVOLUTION · MOVE SWAP')??(G.I18n?.lang==='en'?'✨ EVOLUTION · MOVE SWAP':'✨ TIẾN HÓA · ĐỔI KỸ NĂNG'));
     const desc=document.createElement('p');desc.className='pkmsvv-evo-live-note';
-    desc.textContent=G.I18n?.lang==='en'?
+    desc.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Vừa di chuyển vừa chọn chiêu đang có. D-pad / phím mũi tên để chọn, A / Enter xác nhận.','Choose a current move while still moving. D-pad / arrows to select, A / Enter to confirm.')??(G.I18n?.lang==='en'?
       'Choose a current move while still moving. D-pad / arrows to select, A / Enter to confirm.':
-      'Vừa di chuyển vừa chọn chiêu đang có. D-pad / phím mũi tên để chọn, A / Enter xác nhận.';
+      'Vừa di chuyển vừa chọn chiêu đang có. D-pad / phím mũi tên để chọn, A / Enter xác nhận.'));
     const cards=document.createElement('div');cards.className='pkmsvv-evo-live-cards';
     panel.append(title,desc,cards);
     let finished=false;
@@ -292,7 +292,7 @@ G.PKMSVVEvo = (() => {
     const skip=document.createElement('button');skip.type='button';
     skip.className='pkmsvv-evo-skip';
     skip.setAttribute('data-back','');
-    skip.textContent=G.I18n?.lang==='en'?'Keep current moves':'Giữ nguyên kỹ năng';
+    skip.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Giữ nguyên kỹ năng','Keep current moves')??(G.I18n?.lang==='en'?'Keep current moves':'Giữ nguyên kỹ năng'));
     skip.onclick=finish;
     panel.append(skip);
     const name=id=>{
@@ -329,7 +329,7 @@ G.PKMSVVEvo = (() => {
     }
     drawChoices(pl.moves.map(m=>[m.id,m.lvl||1]),oldId=>{
       desc.textContent=(G.I18n?.lang==='en'?'Replace ':'Thay ')+name(oldId)+
-        (G.I18n?.lang==='en'?' with one of these 3 evolved moves:':' bằng 1 trong 3 kỹ năng tiến hóa:');
+        (((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(' bằng 1 trong 3 kỹ năng tiến hóa:',' with one of these 3 evolved moves:')??(G.I18n?.lang==='en'?' with one of these 3 evolved moves:':' bằng 1 trong 3 kỹ năng tiến hóa:')));
       drawChoices(options.map(id=>[id,null]),newId=>{
         const receipt=swapSkill(pl,oldId,newId);
         if(receipt){

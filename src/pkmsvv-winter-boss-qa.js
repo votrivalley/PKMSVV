@@ -6,7 +6,7 @@
  const stats=index=>({hp:42000+10000*index,dmg:34+4*index,guardHp:1200+350*index,scoutHp:900+250*index});
  if(typeof module!=='undefined'&&module.exports)module.exports={CONFIG,stats};
  if(typeof G==='undefined'||G.PKMSVV_DECEMBER_EVENT_QA!==true||!G.Enemy?.prototype)return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const defs=new WeakMap(),actors=new WeakMap(),runs=new WeakMap();
  let encounter=null;
  const stamp=()=>G.PKMSVVSeason?.state?.();

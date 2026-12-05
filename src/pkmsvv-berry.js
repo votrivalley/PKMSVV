@@ -6,7 +6,7 @@
 G.PKMSVVBerry=(()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const vi=()=>G.I18n?.lang!=='en',tr=(a,b)=>vi()?a:b;
+ const vi=()=>G.I18n?.lang!=='en',tr=(a,b)=>(G?.PKMSVVLocale?.text?.(a,b)??(vi()?a:b));
  const TYPES=Object.freeze([
   {id:'oran',name:'Oran',tier:1,price:100,desc:['HP <30%: hồi 20%','HP <30%: heal 20%']},
   {id:'sitrus',name:'Sitrus',tier:1,price:240,desc:['HP <25%: hồi 40%','HP <25%: heal 40%']},

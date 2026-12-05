@@ -136,7 +136,7 @@
      const e=spawnAt(identity,pt[0],pt[1],{time:t});
      q.active=e;q.count++;q.next=t+POLICY.interval;
      const name=G.DEX_BY[f.baseDex].name+' '+f.region+(identity.shiny?' ✨':'');
-     try{G.Spawner.say(G.I18n?.lang==='en'?name+' appeared nearby!':name+' xuất hiện gần đây!',3.5,true);}catch(_){}
+     try{G.Spawner.say(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(name+' xuất hiện gần đây!',name+' appeared nearby!')??(G.I18n?.lang==='en'?name+' appeared nearby!':name+' xuất hiện gần đây!')),3.5,true);}catch(_){}
      return e;
     }
    }catch(err){console.warn('[Regional encounter QA] spawn deferred',err.message);}

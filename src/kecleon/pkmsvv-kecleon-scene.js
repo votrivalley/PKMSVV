@@ -7,7 +7,7 @@
 G.PKMSVVKecleonScene = (() => {
   const KECLEON = 352;
   const $ = id => document.getElementById(id);
-  const local = (vi,en) => G.I18n && G.I18n.lang==='vi' ? vi : en;
+  const local = (vi,en) => ((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(vi,en)??(G.I18n && G.I18n.lang==='vi' ? vi : en));
   let bubbleTimer = 0;
   function hueSwap(ctx, cv, [h0, h1, h2]) {
     const img = ctx.getImageData(0, 0, cv.width, cv.height), d = img.data;

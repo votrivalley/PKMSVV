@@ -75,7 +75,7 @@ test('Extra translations register in English ONLY; never overwrite Vietnamese st
 test('Co-op, Arena and menu choose paired text at render time; no forced Vietnamese rewrite',()=>{
  const coop=read('src/shared/coop-unified.js'),
   champion=read('src/pkmsvv-champion-arena.js'),menu=read('scripts/patch-v15-menu-qa.cjs');
- assert.match(coop,/const L=\(vi,en\)=>window\.G\?\.I18n\?\.lang==='en'\?en:vi/);
+ assert.match(coop,/PKMSVVLocale\?\.text\?\.\(vi,en\)/);
  assert.match(coop,/englishModes/);
  assert.match(coop,/L\(title,englishModes\[id\]/);
  assert.match(coop,/L\(description,englishModes\[id\]/);
@@ -131,7 +131,7 @@ test('The rendered What’s New dialog never translates an English entry through
 
 test('Wi-Fi invitation, QR pairing and close buttons are fully bilingual without touching VI',()=>{
  const source=read('src/lan/wifi-ui.js');
- assert.match(source,/const L=\(vi,en\)=>window\.G\?\.I18n\?\.lang==='en'\?en:vi/);
+ assert.match(source,/PKMSVVLocale\?\.text\?\.\(vi,en\)/);
  for(const [vi,en] of [
   ['Đóng','Close'],
   ['1. Tạo lời mời cho một bạn','1. Create an invitation for one friend'],
@@ -150,7 +150,7 @@ test('Wi-Fi invitation, QR pairing and close buttons are fully bilingual without
 
 test('LAN PC guide and Web Preview/backup retain original Vietnamese while supplying English',()=>{
  const lan=read('src/lan/lan-compact-ui.js'),web=read('src/shared/local-shell.js');
- for(const source of [lan,web])assert.match(source,/const L=\(vi,en\)=>window\.G\?\.I18n\?\.lang==='en'\?en:vi/);
+ for(const source of [lan,web])assert.match(source,/PKMSVVLocale\?\.text\?\.\(vi,en\)/);
  assert.match(lan,/L\('ⓘ Hướng dẫn kết nối Co-op LAN','ⓘ Co-op LAN connection guide'\)/);
  assert.match(lan,/LAN không cần Google\/Firebase/);
  assert.match(lan,/LAN does not require Google or Firebase/);

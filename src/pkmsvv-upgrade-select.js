@@ -2,7 +2,7 @@
 G.PKMSVVUpgradeChooser=(()=>{
  const $=id=>document.getElementById(id);
  const en=()=>G.I18n&&G.I18n.lang==='en';
- const t=(vi,eng)=>en()?eng:vi;
+ const t=(vi,eng)=>(G?.PKMSVVLocale?.text?.(vi,eng)??(en()?eng:vi));
  function open(){
   $('pkmsvv-upgrade-title').textContent=t('Chọn kiểu nâng cấp','Choose upgrade type');
   $('pkmsvv-upgrade-intro').textContent=t('Hai nhóm nâng cấp khác nhau sử dụng cùng PokéCoins.','Two upgrade tracks using the same PokéCoins.');
@@ -36,8 +36,8 @@ G.PKMSVVUpgradeChooser=(()=>{
    (G.Orbs?.LIST||[]).forEach(orb=>{
     const row=document.createElement('div');row.className='pkmsvv-orb-guide-row';
     row.style.borderLeftColor=orb.col;
-    const name=document.createElement('strong');name.textContent=orb.name[en()?1:0];
-    const detail=document.createElement('small');detail.textContent=orb.desc[en()?1:0];
+    const name=document.createElement('strong');name.textContent=t(orb.name[0],orb.name[1]);
+    const detail=document.createElement('small');detail.textContent=t(orb.desc[0],orb.desc[1]);
     row.append(name,detail);body.append(row);
    });
   });

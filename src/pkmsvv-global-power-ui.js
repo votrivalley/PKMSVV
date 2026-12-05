@@ -2,7 +2,7 @@
 G.GlobalPowerUI = (() => {
   const $=id=>document.getElementById(id);
   const en=()=>window.PS_LOCALES && window.PS_LOCALES.lang==='en';
-  const txt=(vi,english)=>en()?english:vi;
+  const txt=(vi,english)=>((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(vi,english)??(en()?english:vi));
   const money=n=>Number(n||0).toLocaleString(en()?'en-US':'vi-VN');
   function draw() {
     const save=G.DB.save;

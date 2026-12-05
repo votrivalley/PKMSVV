@@ -3,7 +3,7 @@
  */
 G.PKMSVVMissionCue=(()=>{
  const vi=()=>G.I18n&&G.I18n.lang==='vi';
- const label=(a,b)=>vi()?a:b;
+ const label=(a,b)=>((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(a,b)??(vi()?a:b));
  function data(){
   const s=G.DB&&G.DB.save;
   if(!s||!s.missions)return {ready:0,active:0,signature:''};
@@ -84,6 +84,6 @@ G.PKMSVVMissionCue=(()=>{
   }
   markSeen();
  }
- const labelText=(v,en)=>vi()?v:en;
+ const labelText=(v,en)=>((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(v,en)??(vi()?v:en));
  return {data,markSeen,refresh,decorate};
 })();

@@ -2,7 +2,7 @@
 /* The exact same Co-op entry for PC, Android and Cloudflare HTML5. */
 (()=>{
  window.PKMSVV_UNIFIED_COOP_ENABLED=true;
- const L=(vi,en)=>window.G?.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(window.G?.PKMSVVLocale?.text?.(vi,en)??(window.G?.I18n?.lang==='en'?en:vi));
  const englishModes={coop:['Survival','2–4 players','Fight monsters together, revive teammates and survive as long as possible.'],royale:['Survival Royale','2–10 players','Fight inside a shrinking safe zone; the last survivor wins.'],eggrush:['Egg Rush','4 players','Collect 10 eggs. The player with most points wins.'],berry:['Berry Rescue','4 players · 8 minutes','Protect Cherubi and three Berry trees. Choose Gentle or Intense difficulty.'],fossil_lab:['Fossil Expedition','2–4 players · 8 minutes','Find nine fragments at three distant sites, rescue Rotom from Golurk before 4:00, escort it to the ruined machine and defend until 8:00. Solo with AI supported.'],arena:['Solo · Invite Player','2 human players','Real 1v1 Host/Join battle with synchronized damage.'],champion:['Champion · Human Duel','2 human players','Challenge real players via Host/Join. Fight AI in the Arena Champion bracket.']};
  const modes=[['coop','Sống Sót','2–4 người',25,'Pikachu','Cùng đồng đội đánh quái, cứu nhau khi gặp nguy hiểm và cố gắng sống sót lâu nhất có thể!'],
   ['royale','Sống Còn','2–10 người',6,'Charizard','Chiến đấu với quái vật trong vòng an toàn ngày càng thu nhỏ. Người sống sót cuối cùng sẽ chiến thắng!'],

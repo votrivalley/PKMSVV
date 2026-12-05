@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  if(typeof G==='undefined')return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
  const finite=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
  const alliedMode=mode=>['coop','berry','berryeasy','fossil_lab'].includes(mode)&&!!G.Coop?.isHost;

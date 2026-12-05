@@ -205,8 +205,8 @@
     try{
      const items=G.Shop?.dropFromEnemy?.(this)||[];
      if(items.length)G.UI?.toast?.(
-      G.I18n?.lang==='en'?'🎒 Dropped: '+items.join(', '):
-       '🎒 Nhặt được: '+items.map(x=>x==='mint'?'Bạc hà':x==='cap'?'Viên nang Đặc tính':'Viên nang Đặc tính Ẩn').join(', '),2600);
+      ((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('🎒 Nhặt được: '+items.map(x=>x==='mint'?'Bạc hà':x==='cap'?'Viên nang Đặc tính':'Viên nang Đặc tính Ẩn').join(', '),'🎒 Dropped: '+items.join(', '))??(G.I18n?.lang==='en'?'🎒 Dropped: '+items.join(', '):
+       '🎒 Nhặt được: '+items.map(x=>x==='mint'?'Bạc hà':x==='cap'?'Viên nang Đặc tính':'Viên nang Đặc tính Ẩn').join(', '))),2600);
     }catch(e){if(typeof console!=='undefined')console.warn('[PKMSVV item loot]',e.message);}
    }
    return result;

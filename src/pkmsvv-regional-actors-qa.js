@@ -30,12 +30,13 @@
   }
   function name(f){
    const base=G.DEX_BY?.[f.baseDex]?.name;
-   const n=Array.isArray(base)?base[G.I18n?.lang==='en'?1:0]:base;
-   const en=G.I18n?.lang==='en';
+   const lang=G.I18n?.lang||'vi',n=Array.isArray(base)?base[lang==='vi'?0:1]:base;
+   const en=lang!=='vi';
    if(en){
     const region={alola:'Alolan',galar:'Galarian',hisui:'Hisuian',paldea:'Paldean'}[f.region];
     const breed=f.slug.includes('aqua-breed')?' (Aqua Breed)':f.slug.includes('blaze-breed')?' (Blaze Breed)':f.slug.includes('combat-breed')?' (Combat Breed)':'';
-    return region+' '+(n||f.mon.name)+breed;
+    const english=region+' '+(n||f.mon.name)+breed;
+    return lang==='en'?english:(G.I18n?.t?.(english)||english);
    }
    return (n||f.mon.name)+' '+f.region.charAt(0).toUpperCase()+f.region.slice(1)+
     (f.slug.includes('aqua-breed')?(en?' (Aqua)':' (Thủy)'):f.slug.includes('blaze-breed')?(en?' (Blaze)':' (Hỏa)'):f.slug.includes('combat-breed')?(en?' (Combat)':' (Chiến đấu)'):'');
@@ -43,7 +44,7 @@
   function defaultAbility(f){const id=f?.abilities?.[0];return typeof id==='string'&&G.ABIL?.[id]?id:'';}
   function nativeMon(f){
    // Clone source metadata so actor mutation never affects the catalogue.
-   return {...f.mon,name:G.I18n?.lang==='en'?name(f):f.mon.name,gen:({alola:7,galar:8,hisui:8,paldea:9})[f.region],types:f.mon.types.slice()};
+   return {...f.mon,name:G.I18n?.lang&&G.I18n.lang!=='vi'?name(f):f.mon.name,gen:({alola:7,galar:8,hisui:8,paldea:9})[f.region],types:f.mon.types.slice()};
   }
   function tag(actor,f,shiny,player=false){
    if(actor.dex!==f.id||actor.anim?.dex!==f.id||actor.shiny!==shiny||actor.anim?.shiny!==shiny)

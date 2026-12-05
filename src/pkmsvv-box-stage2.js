@@ -232,9 +232,9 @@
    // Presentation cannot turn a committed purchase into a false failure.
    try{
     progression?.renderGachaProgress?.();
-    if(eggReward?.earned)G.UI?.toast?.(G.I18n?.lang==='en'?
+    if(eggReward?.earned)G.UI?.toast?.(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Thưởng trứng Baby: '+eggReward.earned+' · Chờ nhận: '+eggReward.pending,'Baby egg reward: '+eggReward.earned+' · Pending: '+eggReward.pending)??(G.I18n?.lang==='en'?
      'Baby egg reward: '+eggReward.earned+' · Pending: '+eggReward.pending:
-     'Thưởng trứng Baby: '+eggReward.earned+' · Chờ nhận: '+eggReward.pending,3500);
+     'Thưởng trứng Baby: '+eggReward.earned+' · Chờ nhận: '+eggReward.pending)),3500);
    }catch(err){console.warn('[Recruitment egg UI]',err);}
    return result;
   };

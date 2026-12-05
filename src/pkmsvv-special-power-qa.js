@@ -16,7 +16,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   Object.freeze({id:'zmove',name:'Z-Power',device:'Z-Crystal',duration:15,cooldown:60,ready:true,summary:'Khám phá Solo · sóng mở đầu, chữ Z xuyên quái, tuyệt chiêu kết thúc',summaryEn:'Solo Explore · opening wave, piercing Z projectiles and finishing move'}),
   Object.freeze({id:'terastal',name:'Terastal',device:'Tera Crystal',duration:30,cooldown:75,ready:true,summary:'Khám phá Solo · kỹ năng theo hệ Tera đã chọn x1,8',summaryEn:'Solo Explore · 1.8× damage for moves matching the chosen Tera type'})
  ]);
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const byId=id=>catalog.find(x=>x.id===id);
  const save=()=>G.DB?.save;
  const player=()=>G.Game?.player;

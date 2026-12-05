@@ -4,7 +4,7 @@ G.Royale=(()=>{
  let lastEvolutionLevel=null,pendingEvolution=false;
  const sec=v=>Math.max(0,Math.floor(Number(v)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const L=(vi,en)=>G.I18n&&G.I18n.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
  function startPosition(cfg,i){
   const angle=(Number(cfg.seed)||0)*.017+i*Math.PI*2/Math.max(2,cfg.members.length);
   const radius=Math.max(600,cfg.members.length*100);

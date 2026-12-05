@@ -1,0 +1,618 @@
+[
+  [
+    "None",
+    "Aucun",
+    "Nessuno",
+    "Nenhum",
+    "无",
+    "無"
+  ],
+  [
+    "Neutral stats",
+    "Statistiques inchangées",
+    "Statistiche invariate",
+    "Atributos inalterados",
+    "能力值不变",
+    "能力值不變"
+  ],
+  [
+    "Nature Mint",
+    "Aromate",
+    "Menta",
+    "Menta de Natureza",
+    "性格薄荷",
+    "性格薄荷"
+  ],
+  [
+    "Ability Capsule",
+    "Pilule Talent",
+    "Capsula abilità",
+    "Cápsula de Habilidade",
+    "特性胶囊",
+    "特性膠囊"
+  ],
+  [
+    "Hidden Ability Capsule",
+    "Pilule Talent caché",
+    "Capsula abilità nascosta",
+    "Cápsula de Habilidade Oculta",
+    "隐藏特性胶囊",
+    "隱藏特性膠囊"
+  ],
+  [
+    "Nature",
+    "Nature",
+    "Natura",
+    "Natureza",
+    "性格",
+    "性格"
+  ],
+  [
+    "Ability",
+    "Talent",
+    "Abilità",
+    "Habilidade",
+    "特性",
+    "特性"
+  ],
+  [
+    "Default Ability",
+    "Talent par défaut",
+    "Abilità predefinita",
+    "Habilidade padrão",
+    "默认特性",
+    "預設特性"
+  ],
+  [
+    "Form abilities",
+    "Talents de cette forme",
+    "Abilità di questa forma",
+    "Habilidades desta forma",
+    "此形态的特性",
+    "此形態的特性"
+  ],
+  [
+    "Moves and Ability",
+    "Capacités et talent",
+    "Mosse e abilità",
+    "Golpes e habilidade",
+    "招式与特性",
+    "招式與特性"
+  ],
+  [
+    "Starting move",
+    "Capacité de départ",
+    "Mossa iniziale",
+    "Golpe inicial",
+    "初始招式",
+    "初始招式"
+  ],
+  [
+    "Stats",
+    "Statistiques",
+    "Statistiche",
+    "Atributos",
+    "能力值",
+    "能力值"
+  ],
+  [
+    "Base attack",
+    "Attaque de base",
+    "Attacco base",
+    "Ataque base",
+    "基础攻击力",
+    "基礎攻擊力"
+  ],
+  [
+    "HP",
+    "PV",
+    "PS",
+    "PS",
+    "HP",
+    "HP"
+  ],
+  [
+    "Damage",
+    "Dégâts",
+    "Danni",
+    "Dano",
+    "伤害",
+    "傷害"
+  ],
+  [
+    "Speed",
+    "Vitesse",
+    "Velocità",
+    "Velocidade",
+    "速度",
+    "速度"
+  ],
+  [
+    "Cooldown",
+    "Temps de recharge",
+    "Tempo di ricarica",
+    "Tempo de recarga",
+    "冷却时间",
+    "冷卻時間"
+  ],
+  [
+    "Rank",
+    "Rang",
+    "Rango",
+    "Rank",
+    "阶位",
+    "階位"
+  ],
+  [
+    "Rank Up",
+    "Monter en rang",
+    "Aumenta il rango",
+    "Subir de rank",
+    "提升阶位",
+    "提升階位"
+  ],
+  [
+    "⬆ Rank Up",
+    "⬆ Monter en rang",
+    "⬆ Aumenta il rango",
+    "⬆ Subir de rank",
+    "⬆ 提升阶位",
+    "⬆ 提升階位"
+  ],
+  [
+    "Mastery",
+    "Maîtrise",
+    "Maestria",
+    "Maestria",
+    "熟练度",
+    "熟練度"
+  ],
+  [
+    "Details",
+    "Détails",
+    "Dettagli",
+    "Detalhes",
+    "详情",
+    "詳情"
+  ],
+  [
+    "Use",
+    "Utiliser",
+    "Usa",
+    "Usar",
+    "使用",
+    "使用"
+  ],
+  [
+    "✓ Use",
+    "✓ Utiliser",
+    "✓ Usa",
+    "✓ Usar",
+    "✓ 使用",
+    "✓ 使用"
+  ],
+  [
+    "☆ Favorite",
+    "☆ Favori",
+    "☆ Preferito",
+    "☆ Favorito",
+    "☆ 收藏",
+    "☆ 收藏"
+  ],
+  [
+    "★ Unfavorite",
+    "★ Retirer des favoris",
+    "★ Rimuovi dai preferiti",
+    "★ Remover dos favoritos",
+    "★ 取消收藏",
+    "★ 取消收藏"
+  ],
+  [
+    "+ Add to Team",
+    "+ Ajouter à l’équipe",
+    "+ Aggiungi alla squadra",
+    "+ Adicionar à equipe",
+    "+ 加入队伍",
+    "+ 加入隊伍"
+  ],
+  [
+    "− Leave Team",
+    "− Retirer de l’équipe",
+    "− Rimuovi dalla squadra",
+    "− Remover da equipe",
+    "− 移出队伍",
+    "− 移出隊伍"
+  ],
+  [
+    "Normal",
+    "Normal",
+    "Normale",
+    "Normal",
+    "普通",
+    "一般"
+  ],
+  [
+    "Shiny",
+    "Chromatique",
+    "Cromatico",
+    "Brilhante",
+    "异色",
+    "異色"
+  ],
+  [
+    "Survival",
+    "Survie en équipe",
+    "Sopravvivenza in squadra",
+    "Sobrevivência em equipe",
+    "合作生存",
+    "合作生存"
+  ],
+  [
+    "Survival Royale",
+    "Survie royale",
+    "Sopravvivenza royale",
+    "Sobrevivência royale",
+    "生存竞技",
+    "生存競技"
+  ],
+  [
+    "Egg Rush",
+    "Course aux Œufs",
+    "Corsa alle Uova",
+    "Corrida dos Ovos",
+    "夺蛋竞赛",
+    "奪蛋競賽"
+  ],
+  [
+    "Berry Rescue",
+    "Sauvetage des Baies",
+    "Salvataggio delle Bacche",
+    "Resgate das Frutas",
+    "树果救援",
+    "樹果救援"
+  ],
+  [
+    "Fossil Expedition",
+    "Expédition fossile",
+    "Spedizione fossile",
+    "Expedição Fóssil",
+    "化石挖掘",
+    "化石挖掘"
+  ],
+  [
+    "Legendary Raid",
+    "Raid légendaire",
+    "Raid leggendario",
+    "Reide Lendária",
+    "传说团体战",
+    "傳說團體戰"
+  ],
+  [
+    "Multiplayer lobby",
+    "Salon multijoueur",
+    "Sala multigiocatore",
+    "Sala multijogador",
+    "多人大厅",
+    "多人大廳"
+  ],
+  [
+    "Start Raid",
+    "Lancer le raid",
+    "Avvia il raid",
+    "Iniciar reide",
+    "开始团体战",
+    "開始團體戰"
+  ],
+  [
+    "Settings",
+    "Paramètres",
+    "Impostazioni",
+    "Configurações",
+    "设置",
+    "設定"
+  ],
+  [
+    "Sound",
+    "Son",
+    "Audio",
+    "Som",
+    "音效",
+    "音效"
+  ],
+  [
+    "Graphics",
+    "Graphismes",
+    "Grafica",
+    "Gráficos",
+    "画面",
+    "畫面"
+  ],
+  [
+    "Controls",
+    "Commandes",
+    "Comandi",
+    "Controles",
+    "操作",
+    "操作"
+  ],
+  [
+    "Accessibility",
+    "Accessibilité",
+    "Accessibilità",
+    "Acessibilidade",
+    "辅助功能",
+    "輔助功能"
+  ],
+  [
+    "About",
+    "À propos",
+    "Informazioni",
+    "Sobre",
+    "关于",
+    "關於"
+  ],
+  [
+    "Controller",
+    "Manette",
+    "Controller",
+    "Controle",
+    "手柄",
+    "控制器"
+  ],
+  [
+    "Keyboard",
+    "Clavier",
+    "Tastiera",
+    "Teclado",
+    "键盘",
+    "鍵盤"
+  ],
+  [
+    "Button mapping",
+    "Affectation des touches",
+    "Assegnazione dei pulsanti",
+    "Mapeamento de botões",
+    "按键映射",
+    "按鍵配置"
+  ],
+  [
+    "Save",
+    "Enregistrer",
+    "Salva",
+    "Salvar",
+    "保存",
+    "儲存"
+  ],
+  [
+    "Cancel",
+    "Annuler",
+    "Annulla",
+    "Cancelar",
+    "取消",
+    "取消"
+  ],
+  [
+    "Defaults",
+    "Par défaut",
+    "Predefiniti",
+    "Padrões",
+    "默认值",
+    "預設值"
+  ],
+  [
+    "Close",
+    "Fermer",
+    "Chiudi",
+    "Fechar",
+    "关闭",
+    "關閉"
+  ],
+  [
+    "Back",
+    "Retour",
+    "Indietro",
+    "Voltar",
+    "返回",
+    "返回"
+  ],
+  [
+    "Add AI",
+    "Ajouter une IA",
+    "Aggiungi IA",
+    "Adicionar IA",
+    "添加 AI",
+    "新增 AI"
+  ],
+  [
+    "Remove AI",
+    "Retirer l’IA",
+    "Rimuovi IA",
+    "Remover IA",
+    "移除 AI",
+    "移除 AI"
+  ],
+  [
+    "D-pad choose · A confirm · B cancel",
+    "Croix directionnelle : choisir · A : confirmer · B : annuler",
+    "Croce direzionale: scegli · A: conferma · B: annulla",
+    "Direcional: escolher · A: confirmar · B: cancelar",
+    "方向键选择 · A 确认 · B 取消",
+    "方向鍵選擇 · A 確認 · B 取消"
+  ],
+  [
+    "Usable duplicates: ",
+    "Doubles disponibles : ",
+    "Doppioni disponibili: ",
+    "Duplicatas disponíveis: ",
+    "可用重复个体： ",
+    "可用重複個體： "
+  ],
+  [
+    "Maximum Rank reached.",
+    "Rang maximal atteint.",
+    "Rango massimo raggiunto.",
+    "Rank máximo atingido.",
+    "已达到最高阶位。",
+    "已達到最高階位。"
+  ],
+  [
+    "Choose a Pokémon",
+    "Choisissez un Pokémon",
+    "Scegli un Pokémon",
+    "Escolha um Pokémon",
+    "选择宝可梦",
+    "選擇寶可夢"
+  ],
+  [
+    "Reroll Nature",
+    "Changer la nature",
+    "Cambia natura",
+    "Trocar Natureza",
+    "重新随机性格",
+    "重新隨機性格"
+  ],
+  [
+    "Nature / Ability",
+    "Nature / Talent",
+    "Natura / Abilità",
+    "Natureza / Habilidade",
+    "性格／特性",
+    "性格／特性"
+  ],
+  [
+    "direction",
+    "direction",
+    "direzione",
+    "direção",
+    "方向",
+    "方向"
+  ],
+  [
+    "effects",
+    "effets",
+    "effetti",
+    "efeitos",
+    "效果",
+    "效果"
+  ],
+  [
+    "experience",
+    "expérience",
+    "esperienza",
+    "experiência",
+    "经验",
+    "經驗"
+  ],
+  [
+    "levels",
+    "niveaux",
+    "livelli",
+    "níveis",
+    "等级",
+    "等級"
+  ],
+  [
+    "number",
+    "nombre",
+    "numero",
+    "número",
+    "数量",
+    "數量"
+  ],
+  [
+    "party",
+    "groupe",
+    "gruppo",
+    "equipe",
+    "队伍",
+    "隊伍"
+  ],
+  [
+    "player",
+    "joueur",
+    "giocatore",
+    "jogador",
+    "玩家",
+    "玩家"
+  ],
+  [
+    "range",
+    "portée",
+    "portata",
+    "alcance",
+    "范围",
+    "範圍"
+  ],
+  [
+    "slots",
+    "emplacements",
+    "slot",
+    "espaços",
+    "栏位",
+    "欄位"
+  ],
+  [
+    "switch",
+    "changer",
+    "cambia",
+    "trocar",
+    "切换",
+    "切換"
+  ],
+  [
+    "types",
+    "types",
+    "tipi",
+    "tipos",
+    "属性",
+    "屬性"
+  ],
+  [
+    "version",
+    "version",
+    "versione",
+    "versão",
+    "版本",
+    "版本"
+  ],
+  [
+    "effect",
+    "effet",
+    "effetto",
+    "efeito",
+    "效果",
+    "效果"
+  ],
+  [
+    "record",
+    "record",
+    "record",
+    "recorde",
+    "纪录",
+    "紀錄"
+  ],
+  [
+    "type",
+    "type",
+    "tipo",
+    "tipo",
+    "属性",
+    "屬性"
+  ],
+  [
+    "again",
+    "encore",
+    "ancora",
+    "novamente",
+    "再次",
+    "再次"
+  ],
+  [
+    "only",
+    "uniquement",
+    "solo",
+    "apenas",
+    "仅",
+    "僅"
+  ]
+]

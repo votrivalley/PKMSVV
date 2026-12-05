@@ -4,7 +4,7 @@
  if(typeof window==='undefined'||!window.G||!G.PKMSVVBox||!G.PKMSVVBox2)return;
  const api=G.PKMSVVBox2,box=G.PKMSVVBox;
  const $=id=>document.getElementById(id);
- const txt=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const txt=(vi,en)=>((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const typeVi={fire:'Lửa',flying:'Bay',water:'Nước',grass:'Cỏ',electric:'Điện',ghost:'Ma',poison:'Độc',steel:'Thép',fighting:'Giác đấu',psychic:'Siêu linh',dragon:'Rồng',dark:'Bóng tối',rock:'Đá',ground:'Đất',ice:'Băng',fairy:'Tiên',bug:'Bọ',normal:'Thường',offense:'Tấn công',defense:'Phòng thủ'};
  const typeName=t=>G.I18n?.lang==='en'?t:(typeVi[t]||t);

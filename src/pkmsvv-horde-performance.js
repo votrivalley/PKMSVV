@@ -162,7 +162,7 @@ G.PKMSVVHordePerformance=(()=>{
   const row=document.createElement('label');
   row.className='set-row pkmsvv-fx-setting';
   const label=document.createElement('span');
-  label.textContent=G.I18n?.lang==='en'?'Skill effects quality':'Chất lượng hiệu ứng kỹ năng';
+  label.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Chất lượng hiệu ứng kỹ năng','Skill effects quality')??(G.I18n?.lang==='en'?'Skill effects quality':'Chất lượng hiệu ứng kỹ năng'));
   const select=document.createElement('select');select.id='pkmsvv-fx-quality';
   select.setAttribute('aria-label',label.textContent);
   for(const [value,vi,en] of [

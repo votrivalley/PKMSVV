@@ -6,7 +6,7 @@
 G.PKMSVVMegaGacha=(()=>{
  const COST=100,LEGEND_RATE=.015,LEGEND_PITY=30;
  const $=id=>document.getElementById(id);
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function ledger(s=G.DB?.save){if(!s)return null;
   if(!s.arenaGacha||typeof s.arenaGacha!=='object')s.arenaGacha={};
   const a=s.arenaGacha;

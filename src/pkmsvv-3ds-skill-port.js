@@ -13,7 +13,7 @@ G.PKMSVV3DSSkillPort = (() => {
   const api = {};
   const stats = G.LevelUp && G.LevelUp.STATS;
   const cards = Array.isArray(stats) ? stats : null;
-  const T = (vi, en) => (G.I18n && G.I18n.lang === 'vi') ? vi : en;
+  const T = (vi, en) => (G?.PKMSVVLocale?.text?.(vi,en)??((G.I18n && G.I18n.lang === 'vi') ? vi : en));
   const safeFx = () => G.FX || null;
   const fxPick = (p, color, tag) => {
     const fx = safeFx();

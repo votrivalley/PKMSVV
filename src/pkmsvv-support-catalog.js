@@ -4,7 +4,7 @@
  */
 G.PKMSVVSupportCatalog=(()=>{
  const $=id=>document.getElementById(id);
- const t=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const t=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const roles={
   attack:['Tấn công','Attack','Tấn công đối thủ gần nhất.','Attacks the nearest enemy.'],
   physical:['Tăng công vật lý','Physical boost','Riolu tăng sát thương chiêu Vật lý trong 8 giây.','Riolu increases Physical move damage for 8 seconds.'],

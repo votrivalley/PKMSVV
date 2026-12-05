@@ -7,7 +7,7 @@
 G.PKMSVVArenaPvp=(()=>{
  const SELECT=10,COUNTDOWN=3,DUEL=180,HP=320,RADIUS=18,FRAME_RATE=.13,RESYNC_COOLDOWN=1.2;
  const $=id=>document.getElementById(id);
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(Number(n))?Number(n):lo));
  const members=()=>G.Social?.room?.members||[];
  const isDuelMode=value=>value==='arena'||value==='champion';

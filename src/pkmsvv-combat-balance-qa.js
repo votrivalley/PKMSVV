@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  if(typeof G==='undefined')return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const number=(n,f=0)=>Number.isFinite(n)?n:f;
  const POLICY=Object.freeze({

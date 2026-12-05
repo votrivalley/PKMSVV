@@ -6,7 +6,7 @@ G.PKMSVVBossSupport=(()=>{
   {dex:173,role:'slow',cd:10},{dex:360,role:'special',cd:13},
   {dex:440,role:'heal',cd:12},{dex:174,role:'sleep',cd:12}];
  const linked=new Map();
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function cast(g,b,pl){
   if(g.dead||b.dead||!pl||pl.dead)return false;
   const role=g.pkmsvvRole;

@@ -15,7 +15,7 @@ G.PKMSVVSignaturePlusQA=(()=>{
  };
  const OWNERS=Object.freeze(Object.fromEntries(Object.entries(ownerMap).map(([id,dex])=>[id,Object.freeze(dex)])));
  const FACTOR=1.7,NEEDS='atk',moves=G.Moves;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const known=id=>Object.prototype.hasOwnProperty.call(OWNERS,id);
  function definition(id){
   if(!known(id))return null;

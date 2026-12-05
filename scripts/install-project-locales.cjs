@@ -1,0 +1,29 @@
+'use strict';
+// Install committed, offline dictionaries in upstream's per-language chunks.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {localizePairHelpers}=require('./localize-pair-helpers.cjs');
+const {localizeDisplayCode}=require('./localize-display-code.cjs');
+const root=path.resolve(__dirname,'..');
+function install(game){
+ const manifest=require('../src/locales/manifest.json'),names={'fr':'fr','it':'it','pt-BR':'pt','zh-Hans':'zh-cn','zh-Hant':'zh-hant'};
+ for(const [lang,file] of Object.entries(names)){
+  const bytes=fs.readFileSync(path.join(root,'src/locales',lang+'.json'));
+  if(crypto.createHash('sha256').update(bytes).digest('hex')!==manifest.languages[lang].sha256)throw Error('Locale fingerprint mismatch '+lang);
+  const target=path.join(game,'js/data/lang-'+file+'.js'),source=fs.readFileSync(target,'utf8'),marker='/* PKMSVV PROJECT LOCALE */';
+  fs.writeFileSync(target,source.split(marker)[0]+marker+'\nG.I18n.add('+JSON.stringify(JSON.parse(bytes))+','+JSON.stringify(lang)+');\n');
+ }
+ let changed=0;
+ function scan(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())scan(f);else if(e.name.endsWith('.js')&&!f.includes(path.sep+'data'+path.sep)&&!f.includes(path.sep+'lang'+path.sep)&&e.name!=='app.min.js'){const pairs=localizePairHelpers(fs.readFileSync(f,'utf8')),next=localizeDisplayCode(pairs.source);if(next.count||pairs.count){fs.writeFileSync(f,next.source);changed+=next.count;}}}}
+ scan(path.join(game,'js'));
+ const folder=path.join(game,'assets/fonts');fs.mkdirSync(folder,{recursive:true});
+ for(const name of ['pkmsvv-cjk-sc.woff2','pkmsvv-cjk-tc.woff2','NOTO-CJK-OFL.txt','pkmsvv-cjk-provenance.json'])fs.copyFileSync(path.join(root,'assets/fonts',name),path.join(folder,name));
+ const css=path.join(game,'css/pkmsvv-project-locales.css');
+ fs.writeFileSync(css,`@font-face{font-family:'PKMSVV CJK SC';src:url('../assets/fonts/pkmsvv-cjk-sc.woff2') format('woff2');font-display:swap} @font-face{font-family:'PKMSVV CJK TC';src:url('../assets/fonts/pkmsvv-cjk-tc.woff2') format('woff2');font-display:swap} html[lang='zh-Hans'] body,html[lang='zh-Hans'] button,html[lang='zh-Hans'] input,html[lang='zh-Hans'] select,html[lang='zh-Hans'] textarea{font-family:'PKMSVV CJK SC',sans-serif!important} html[lang='zh-Hant'] body,html[lang='zh-Hant'] button,html[lang='zh-Hant'] input,html[lang='zh-Hant'] select,html[lang='zh-Hant'] textarea{font-family:'PKMSVV CJK TC',sans-serif!important}\n`);
+ fs.writeFileSync(path.join(game,'js/core/pkmsvv-vi-font.js'),`/* Offline UTF-8 Canvas fonts. IDs and saves are unchanged. */
+(()=>{const P=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(P,'font');if(!d?.set||!d?.get)return;Object.defineProperty(P,'font',{configurable:true,enumerable:d.enumerable,get(){return d.get.call(this)},set(v){let s=typeof v==='string'?v.replace(/\\bPixelify\\b/g,'"Segoe UI"'):v;const lang=window.PS_LOCALES?.lang,f=lang==='zh-Hans'?'PKMSVV CJK SC':lang==='zh-Hant'?'PKMSVV CJK TC':null;if(f&&typeof s==='string'&&!s.includes(f))s=s.replace(/(px\\s+)/,'$1"'+f+'",');return d.set.call(this,s)}})})();\n`);
+ const credits=path.join(game,'CREDITS.md'),credit='PKMSVV offline CJK font subsets';
+ if(!fs.readFileSync(credits,'utf8').includes(credit))fs.appendFileSync(credits,'\n\n## '+credit+'\nNoto Sans CJK by the Noto project contributors, SIL Open Font License 1.1.\nSubset families renamed PKMSVV CJK SC / TC. Source URLs, SHA-256 and subset hashes: assets/fonts/pkmsvv-cjk-provenance.json; license: assets/fonts/NOTO-CJK-OFL.txt.\n');
+ const dev=path.join(game,'dev.html');let html=fs.readFileSync(dev,'utf8');if(!html.includes('css/pkmsvv-project-locales.css'))html=html.replace('</head>','<link rel="stylesheet" href="css/pkmsvv-project-locales.css">\n</head>');fs.writeFileSync(dev,html);
+ console.log('PROJECT_LOCALES_INSTALLED='+JSON.stringify({languages:Object.keys(names),inlineDisplayExpressions:changed,status:manifest.status}));
+}
+module.exports={install};if(require.main===module)install(path.resolve(process.argv[2]||path.join(root,'vendor/pokesurvivor')));

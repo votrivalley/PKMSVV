@@ -7,6 +7,7 @@
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
  const SELECTORS=[
+  '#scr-settings','#scr-lobby',
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
@@ -21,7 +22,7 @@
  let cachedRoot=null,dirty=true,scanCount=0,cacheEnabled=true;
  let levelCursor=-1,levelSession=null;
  let previousLevelButtons=[false,false,false,false],padSelect=null;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function installLevelPages(){
   const ui=G.RunUI;
   if(!ui||typeof ui.showLevelUp!=='function')return false;
@@ -180,6 +181,8 @@
   keep.click();return true;
  }
  function close(root){
+  if(root?.id==='scr-settings'){G.SettingsUI?.close?.();return true;}
+  if(root?.id==='scr-lobby'){document.getElementById('lobby-menu')?.click();return true;}
   if(!root)return false;
   if(root.id==='scr-item')return itemSkip();
   if(root.id==='pkmsvv-forget-skill'){
@@ -260,6 +263,7 @@
   const current=document.activeElement,opts=controls(root);
   const selected=opts.includes(current)?current:(opts[0]||null);
   if(!selected)return false;
+  if(selected.tagName==='INPUT'&&selected.type==='range')return setFocus(selected);
   if(selected.tagName==='SELECT'&&fromPad){
    if(padSelect?.el===selected)return endPadSelect(true);
    endPadSelect(false);padSelect={el:selected,index:selected.selectedIndex};
@@ -287,6 +291,10 @@
  function onKey(e){
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const root=G.PKMSVVForgetSkill?.current?.()?.shade||active();if(!root)return;
+  if(root.id==='scr-settings'){
+   const capture=root.querySelector('[data-pkmsvv-key-capture]');
+   if(capture){if(e.key==='Escape'&&capture.pkmsvvCancelKeyCapture?.()){e.preventDefault();e.stopImmediatePropagation?.();}return;}
+  }
   const key=String(e.key||'').toLowerCase(),code=e.code||'';
   // Keep movement keys free while skill choices are open.
   if((root.id==='scr-levelup'||root.id==='pkmsvv-forget-skill')&&
@@ -381,7 +389,17 @@
  function queue(){if(pending)return;pending=true;requestAnimationFrame(sync);}
  let lastDirection=null,lastMove=0,prevConfirm=false,prevBack=false,releaseGate=false;
  let prevL1=false,prevR1=false;
+ // Right stick reads long descriptions without requiring a mouse wheel.
+ function scrollModal(root,axis){
+  if(!root||Math.abs(axis)<.3)return;
+  const canScroll=el=>el&&/(auto|scroll)/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+2;
+  let panel=document.activeElement;
+  while(panel&&root.contains(panel)&&!canScroll(panel))panel=panel.parentElement;
+  if(!panel||!root.contains(panel))panel=canScroll(root)?root:[...root.querySelectorAll('*')].find(canScroll);
+  if(panel)panel.scrollTop+=axis*15;
+ }
  function pollModal(){
+  if(G.Settings?.get?.('gamepad')===false)return false;
   const pads=typeof navigator!=='undefined'&&navigator.getGamepads?.();
   const pad=pads&&[...pads].find(p=>p?.connected);
   if(!pad){prevL1=false;prevR1=false;return false;}
@@ -459,12 +477,22 @@
   const root=active(true),a=pressed(confirm),b=pressed(back);
   if(padSelect&&(!root?.contains(padSelect.el)||document.activeElement!==padSelect.el))endPadSelect(false);
   if(dir&&(dir!==lastDirection||now-lastMove>=210)){
-   if(!stepPadSelect(dir))move(dir,true);lastMove=now;
+   const range=document.activeElement;
+   if(!padSelect&&root?.contains(range)&&range?.tagName==='INPUT'&&range.type==='range'&&['left','right'].includes(dir)){
+    const min=Number(range.min)||0,max=range.max===''?100:Number(range.max),unit=Number(range.step)||1,step=unit*Math.max(1,Math.round((max-min)/20/unit));
+    const value=Math.max(min,Math.min(max,Number(range.value)+(dir==='right'?step:-step)));
+    if(value!==Number(range.value)){range.value=String(value);range.dispatchEvent(new Event('input',{bubbles:true}));range.dispatchEvent(new Event('change',{bubbles:true}));}
+   }else if(!stepPadSelect(dir))move(dir,true);
+   lastMove=now;
   }
   lastDirection=dir;
+  scrollModal(root,Number(pad.axes?.[3])||0);
   if(root){
    if(a&&!prevConfirm)activate(root,true);
-   else if(b&&!prevBack){if(!endPadSelect(false))close(root);}
+   else if(b&&!prevBack){
+    if(root.id==='scr-settings'&&root.querySelector('[data-pkmsvv-key-capture]'))root.querySelector('[data-pkmsvv-key-capture]').pkmsvvCancelKeyCapture?.();
+    else if(!endPadSelect(false))close(root);
+   }
   }
   prevConfirm=a;prevBack=b;return true;
  }
@@ -524,7 +552,15 @@
     if(busy)return;
     releaseGate=false;lastDirection=null;prevBack=false;prevConfirm=false;endPadSelect(false);
    }
-   return original.apply(this,args);
+   const result=original.apply(this,args);
+   // Carry the actual button edge into a modal opened by this native poll.
+   // Holding A to open Settings must not immediately activate its first control.
+   const pads=typeof navigator!=='undefined'&&navigator.getGamepads?.();
+   const current=pads&&[...pads].find(p=>p?.connected),map=G.PKMSVVPadOrb?.bindings?.()||{};
+   const down=i=>!!current?.buttons?.[i]&&(current.buttons[i].pressed||current.buttons[i].value>.5);
+   prevConfirm=down(Number.isInteger(map.confirm)?map.confirm:0);
+   prevBack=down(Number.isInteger(map.back)?map.back:1);
+   return result;
   };
   wrapped._pkmsvvModalQA=true;
   pad.poll=wrapped;return true;

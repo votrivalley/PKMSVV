@@ -4,7 +4,7 @@
 */
 G.KecleonUI=(()=>{
  const $=id=>document.getElementById(id);
- const L=(vi,en)=>G.I18n&&G.I18n.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>Math.floor(n||0).toLocaleString(G.I18n&&G.I18n.locale||'vi-VN');
  const NATURE_VI={
@@ -344,7 +344,7 @@ G.KecleonUI=(()=>{
    s+='<h3 class="pkmk-group-title">🍓 Berry</h3><div class="pkmk-cards">';
    for(const t of owned){
     s+=card('<img class="pkmsvv-berry-sprite" src="'+berry.spriteUrl(t.id)+'" width="36" height="36" alt="'+esc(t.name)+'">',
-      esc(t.name+' Berry'),esc(t.desc[G.I18n?.lang==='en'?1:0]),
+      esc(t.name+' Berry'),esc(L(t.desc[0],t.desc[1])),
       '<span class="pkmk-stock">×'+berry.count(t.id)+'</span>');
    }
    s+='</div><p class="pkmk-lead">'+L('Berry được chọn tối đa 2 quả trong 4 giây trước trận.',
@@ -363,7 +363,7 @@ G.KecleonUI=(()=>{
   pane.innerHTML=
    '<p><b>'+L('Tính cách','Nature')+':</b> '+esc(natName(n))+' <small>'+natureDesc(n)+'</small></p>'+
    '<p><b>'+L('Đặc tính','Ability')+':</b> '+esc(abilName(a.id))+(a.slot===2?' ★':'')+
-   ' <small class="pkmk-ability-benefit">('+esc(G.PKMSVVAbilityText.summary(a.id,G.DEX_BY[dex],fx,G.I18n.lang!=='vi'))+')</small></p>'+
+   ' <small class="pkmk-ability-benefit">('+esc((G.PKMSVVAbilityText.display?.(a.id,G.DEX_BY[dex],fx)??G.PKMSVVAbilityText.summary(a.id,G.DEX_BY[dex],fx,G.I18n.lang!=='vi')))+')</small></p>'+
    '<p><b>'+L('TM đã học','Learned TMs')+':</b> '+(taught.length?taught.map(x=>esc(title(x))).join(', '):L('Chưa có','None'))+'</p>'+
    '<button class="btn small gold" id="pkmk-open-dex">'+L('Dùng vật phẩm / TM','Use Items / TMs')+'</button>';
   host.appendChild(pane);

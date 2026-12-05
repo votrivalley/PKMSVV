@@ -14,8 +14,8 @@
  function card(p){
   if(!eligible(p))return null;
   const en=G.I18n?.lang==='en';
-  return {w:WEIGHT,type:'stat',key:'stat:wisdom',icon:'book',color:'#a78bea',tag:en?'RARE · ONCE':'HIẾM · MỘT LẦN',title:en?'Wisdom':'Trí Tuệ',
-   desc:en?'+15% experience for the rest of this run.':'+15% kinh nghiệm đến hết trận này.',apply};
+  return {w:WEIGHT,type:'stat',key:'stat:wisdom',icon:'book',color:'#a78bea',tag:((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('HIẾM · MỘT LẦN','RARE · ONCE')??(en?'RARE · ONCE':'HIẾM · MỘT LẦN')),title:((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Trí Tuệ','Wisdom')??(en?'Wisdom':'Trí Tuệ')),
+   desc:((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('+15% kinh nghiệm đến hết trận này.','+15% experience for the rest of this run.')??(en?'+15% experience for the rest of this run.':'+15% kinh nghiệm đến hết trận này.')),apply};
  }
  const api={WEIGHT,MULTIPLIER,eligible,apply,card};
  if(typeof G!=='undefined')G.PKMSVVWisdomQA=api;

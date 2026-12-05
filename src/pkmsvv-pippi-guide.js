@@ -6,7 +6,7 @@
  'use strict';
  if(typeof G==='undefined'||typeof document==='undefined')return;
  const esc=(s)=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
- const en=()=>G.I18n?.lang==='en',tr=(vi,english)=>en()?english:vi;
+ const en=()=>G.I18n?.lang==='en',tr=(vi,english)=>(G?.PKMSVVLocale?.text?.(vi,english)??(en()?english:vi));
  const FACE=['Normal','Happy','Joyous','Determined','Angry','Crying','Dizzy',
   'Inspired','Pain','Sad','Shouting','Sigh','Stunned','Surprised','Teary-Eyed','Worried'];
  const STEPS={
@@ -298,7 +298,7 @@
   portrait.setAttribute('aria-label',face);
   root.querySelector('.pkmsvv-pippi-guide-speaker').textContent='Pippi';
   const family=familyVoice(G.DB?.save)&&FAMILY_GUIDE[active.kind]?.[active.index];
-  root.querySelector('.pkmsvv-pippi-guide-line').textContent=family?family[en()?1:0]:step[en()?2:1];
+  root.querySelector('.pkmsvv-pippi-guide-line').textContent=family?tr(family[0],family[1]):tr(step[1],step[2]);
   root.querySelector('.pkmsvv-pippi-guide-count').textContent=(active.index+1)+' / '+STEPS[active.kind].length;
   root.querySelector('.pkmsvv-pippi-guide-next').textContent=active.index===STEPS[active.kind].length-1?
    tr('Xong rồi! ▶','Let’s go! ▶'):tr('Tiếp theo ▶','Next ▶');

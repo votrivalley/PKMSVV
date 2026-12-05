@@ -70,7 +70,7 @@ G.PKMSVVEngineP0=(()=>{
  }
  function mount(box){
   if(!box||box.querySelector('[data-p0-opacity]'))return;
-  const en=G.I18n?.lang==='en',tr=(vi,eng)=>en?eng:vi;
+  const en=G.I18n?.lang==='en',tr=(vi,eng)=>((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(vi,eng)??(en?eng:vi));
   const panel=document.createElement('section');panel.dataset.p0Opacity='1';panel.setAttribute('translate','no');
   const h=document.createElement('h3');h.className='set-h';h.textContent=tr('Độ trong suốt kỹ năng','Attack opacity');
   const note=document.createElement('p');note.className='sub';note.textContent=tr('Áp dụng cho đạn, orb và hiệu ứng tấn công đã xác định. Vòng cảnh báo nguy hiểm vẫn giữ nguyên.','Applies to projectiles, orbs and identified attack effects. Danger rings remain unchanged.');

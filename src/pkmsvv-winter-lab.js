@@ -41,7 +41,7 @@
   apply(stage,m);return true;
  }
  let picker=null,launcher=null,covered=null;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function closePicker(focus=true){
   if(picker){picker.remove();picker=null;}
   if(covered){

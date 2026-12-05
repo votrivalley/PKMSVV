@@ -9,7 +9,7 @@
  if(typeof G==='undefined')return;
  const own=(s,k)=>Object.prototype.hasOwnProperty.call(s||{},k);
  const dexId=n=>Number.isInteger(Number(n))&&Number(n)>0&&Number(n)<=1025?Number(n):null;
- const L=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function legacyProfile(s){
   const count=Object.keys(s?.owned||{}).length;
   return count>5 || (Number(s?.stats?.runs)||0)>0;

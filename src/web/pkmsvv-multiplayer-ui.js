@@ -4,7 +4,7 @@ G.MultiplayerUI=(()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const msg=(s,bad=false)=>{const el=$('pkmsvv-mp-message');el.textContent=s;el.style.color=bad?'#ffc4cb':'#d2e8ff';};
  const vi=()=>!G.I18n||G.I18n.lang==='vi';
- const label=mode=>mode==='eggrush'?(vi()?'Tranh Trứng · 4 người':'Egg Rush · 4 players'):mode==='royale'?(vi()?'🏆 Sống Còn · 2–10':'🏆 Survival · 2–10'):(vi()?'🤝 Sống Sót · 2–4':'🤝 Co-op · 2–4');
+ const label=mode=>mode==='eggrush'?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Tranh Trứng · 4 người','Egg Rush · 4 players')??(vi()?'Tranh Trứng · 4 người':'Egg Rush · 4 players'))):mode==='royale'?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('🏆 Sống Còn · 2–10','🏆 Survival · 2–10')??(vi()?'🏆 Sống Còn · 2–10':'🏆 Survival · 2–10'))):(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('🤝 Sống Sót · 2–4','🤝 Co-op · 2–4')??(vi()?'🤝 Sống Sót · 2–4':'🤝 Co-op · 2–4')));
  const busy=()=>{if(!G.Social.room)return false;G.LobbyUI.open();return true;};
 
  // Check the immutable compiled-script hash against the server before matchmaking.
@@ -18,15 +18,15 @@ G.MultiplayerUI=(()=>{
  }
  function showUpdate(latest){
   const status=$('pkmsvv-mp-message');if(!status)return;
-  msg(vi()?'Có bản Web mới trên máy chủ. Hãy cập nhật trang trước khi vào phòng nhiều người chơi.':
-    'A newer Web build is available. Reload before joining multiplayer.',true);
+  msg(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Có bản Web mới trên máy chủ. Hãy cập nhật trang trước khi vào phòng nhiều người chơi.','A newer Web build is available. Reload before joining multiplayer.')??(vi()?'Có bản Web mới trên máy chủ. Hãy cập nhật trang trước khi vào phòng nhiều người chơi.':
+    'A newer Web build is available. Reload before joining multiplayer.')),true);
   let btn=$('pkmsvv-update-web');
   if(!btn){
    btn=document.createElement('button');
    btn.id='pkmsvv-update-web';btn.type='button';btn.className='btn gold';
    status.insertAdjacentElement('afterend',btn);
   }
-  btn.textContent=vi()?'↻ Tải bản Web mới':'↻ Reload latest Web build';
+  btn.textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('↻ Tải bản Web mới','↻ Reload latest Web build')??(vi()?'↻ Tải bản Web mới':'↻ Reload latest Web build'));
   btn.onclick=()=>location.replace('/game/?update='+encodeURIComponent(latest)+'&t='+Date.now());
   btn.classList.remove('hidden');
  }
@@ -131,18 +131,18 @@ G.MultiplayerUI=(()=>{
   }
   for(const [id,coop] of [['pkmsvv-quick-coop',true],['pkmsvv-quick-royale',false]]){
    const b=$(id);if(!b)return;
-   b.querySelector('.pkmsvv-mode-title').textContent=coop?(vi()?'Sống Sót':'Co-op'):(vi()?'Sống Còn':'Survival');
-   b.querySelector('.pkmsvv-mode-cap').textContent=coop?(vi()?'2–4 người':'2–4 players'):(vi()?'2–10 người · Beta':'2–10 players · Beta');
+   b.querySelector('.pkmsvv-mode-title').textContent=coop?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Sống Sót','Co-op')??(vi()?'Sống Sót':'Co-op'))):(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Sống Còn','Survival')??(vi()?'Sống Còn':'Survival')));
+   b.querySelector('.pkmsvv-mode-cap').textContent=coop?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('2–4 người','2–4 players')??(vi()?'2–4 người':'2–4 players'))):(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('2–10 người · Beta','2–10 players · Beta')??(vi()?'2–10 người · Beta':'2–10 players · Beta')));
    b.querySelector('.pkmsvv-mode-description').textContent=coop?
-    (vi()?'Hợp tác chống quái, cứu đồng đội, cùng nhau vượt qua các đợt tấn công.':'Fight waves together, save teammates and survive as a group.'):
-    (vi()?'Đấu loại. Bị hạ sẽ rời trận; người trụ lại cuối cùng chiến thắng.':'Elimination battle. No revival; the last survivor wins.');
-   b.querySelector('.pkmsvv-mode-action').textContent=vi()?'▶ Chơi nhanh':'▶ Quick match';
+    (((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Hợp tác chống quái, cứu đồng đội, cùng nhau vượt qua các đợt tấn công.','Fight waves together, save teammates and survive as a group.')??(vi()?'Hợp tác chống quái, cứu đồng đội, cùng nhau vượt qua các đợt tấn công.':'Fight waves together, save teammates and survive as a group.'))):
+    (((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Đấu loại. Bị hạ sẽ rời trận; người trụ lại cuối cùng chiến thắng.','Elimination battle. No revival; the last survivor wins.')??(vi()?'Đấu loại. Bị hạ sẽ rời trận; người trụ lại cuối cùng chiến thắng.':'Elimination battle. No revival; the last survivor wins.')));
+   b.querySelector('.pkmsvv-mode-action').textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('▶ Chơi nhanh','▶ Quick match')??(vi()?'▶ Chơi nhanh':'▶ Quick match'));
   }
   const egg=$('pkmsvv-quick-eggrush');
-  if(egg){egg.querySelector('.pkmsvv-mode-title').textContent=vi()?'Tranh Trứng':'Egg Rush';egg.querySelector('.pkmsvv-mode-cap').textContent=vi()?'4 người':'4 players';egg.querySelector('.pkmsvv-mode-description').textContent=vi()?'Nhặt đủ 10 trứng · cuối trận mới nở tính điểm':'10 eggs finish · secret points revealed at end';egg.querySelector('.pkmsvv-mode-action').textContent=vi()?'▶ Chơi nhanh':'▶ Quick match';}
+  if(egg){egg.querySelector('.pkmsvv-mode-title').textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Tranh Trứng','Egg Rush')??(vi()?'Tranh Trứng':'Egg Rush'));egg.querySelector('.pkmsvv-mode-cap').textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('4 người','4 players')??(vi()?'4 người':'4 players'));egg.querySelector('.pkmsvv-mode-description').textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Nhặt đủ 10 trứng · cuối trận mới nở tính điểm','10 eggs finish · secret points revealed at end')??(vi()?'Nhặt đủ 10 trứng · cuối trận mới nở tính điểm':'10 eggs finish · secret points revealed at end'));egg.querySelector('.pkmsvv-mode-action').textContent=((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('▶ Chơi nhanh','▶ Quick match')??(vi()?'▶ Chơi nhanh':'▶ Quick match'));}
   const r=G.Social.room;
   $('pkmsvv-existing-lobby').classList.toggle('hidden',!r);
-  $('pkmsvv-mp-current').textContent=r?(vi()?'Bạn đang trong phòng ':'You are in a ')+(r.mode==='eggrush'?(vi()?'Tranh Trứng':'Egg Rush'):r.mode==='royale'?(vi()?'Sống Còn':'Survival'):(vi()?'Sống Sót':'Co-op'))+(vi()?'.':' room.') : '';
+  $('pkmsvv-mp-current').textContent=r?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Bạn đang trong phòng ','You are in a ')??(vi()?'Bạn đang trong phòng ':'You are in a ')))+(r.mode==='eggrush'?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Tranh Trứng','Egg Rush')??(vi()?'Tranh Trứng':'Egg Rush'))):r.mode==='royale'?(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Sống Còn','Survival')??(vi()?'Sống Còn':'Survival'))):(((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.('Sống Sót','Co-op')??(vi()?'Sống Sót':'Co-op'))))+(vi()?'.':' room.') : '';
  }
  function open(){
   G.SocialUI.withNick(()=>{

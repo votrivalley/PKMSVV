@@ -1,0 +1,27 @@
+# Controller and offline locale audit — 2026-12-05
+
+Owner requested controller coverage BEFORE Web / Android / PC export. Release remains blocked until the new compiled browser gates pass. Physical controller / phone testing is not established by Gamepad API injection.
+
+## Controller checks
+
+- Shared custom overlays retain D-pad / left stick focus, A confirm, B back, visible focus, modal precedence and reveal-on-navigation scrolling.
+- Native Settings and lobby now enter that same path. Species and binding selects use A to edit, directions to choose, A to commit once, B to restore without firing change.
+- Sound sliders retain bounded left/right increments. Right stick scrolls descriptions. Holding A from an opening native menu must not activate its first action. Disabled controller setting is respected.
+- Key remap capture allows the physical keyboard to capture WASD/arrows; controller B cancels capture before closing Settings.
+- Existing in-combat R+X/Y/B and A paging rules, speed/TOP mappings, saved bindings and release gates are retained.
+- Existing controller-story sweep covers Box L1/R1, text entry, Lab stations, Co-op, Pippi, safe restore cancel and the actual story ending. New modal-edge and Settings/lobby tests cover missing native cases. Device tests remain pending.
+- OS file pickers, system browser and a physical keyboard binding require their native device interfaces. Do not claim those OS surfaces are controller accessible from Chromium injection.
+
+## Offline Settings and languages
+
+Account tab removed; legacy `open('acc')` redirects to About. Account/profile data and saves are preserved. Vietnamese support retains its bank account; six other choices use only the supplied PayPal URL, with an embedded QR and explicit user-opened external link. No payment SDK or background request.
+
+Five committed project locale packs extend pinned upstream French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese. Public UI text was machine-drafted, with curated core terminology and primary-source regional names; full native linguistic review remains pending. They are lazy-loaded per selected language and work offline. Runtime translation never contacts Google. VI/EN wording remains paired and unchanged. Keep save IDs, ticket/Shiny rules, Pokémon stats, gameplay and the ten-trainer limit.
+
+CJK subsets are renamed OFL Noto Sans CJK fonts. Provenance, license and fingerprints are shipped with each package. No remote font dependency.
+
+Authoring: `audit-project-locales.cjs` inventories strings; `draft-project-locales.cjs` uses ignored public-text caches; `assemble-project-locales.cjs` writes committed packs. Normal builds only install committed packs via `install-project-locales.cjs` and verify manifest hashes. Do not invoke draft translation in CI.
+
+## Evidence to record before publishing
+
+Run compiled `project-locales-browser`, `controller-settings-lobby-browser`, `controller-modal-browser`, existing English144, Co-op24, support, controller-story and all retained release gates. Package the exact same green app bytes into all three platforms. Verify permanent Android signer, app ID and monotonically increasing versionCode. Never publish runner debug APKs. Update handoff with actual commit, run, download links and unresolved device / linguistic limits.

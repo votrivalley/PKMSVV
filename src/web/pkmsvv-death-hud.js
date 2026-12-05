@@ -2,7 +2,7 @@
 // One mutually exclusive, read-only downed-state overlay for all LAN/AI modes.
 // Never changes HP, revive timers, winner logic, team ownership or save data.
 G.PKMSVVDeathHUD=(()=>{
- const L=(vi,en)=>G.I18n?.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='vi'?vi:en));
  function mode(){
   if(G.PKMSVVBerryRescue?.active)return 'berry';
   if(G.Royale?.active)return 'royale';

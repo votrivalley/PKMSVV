@@ -1004,7 +1004,7 @@
   const failedMigrationRetryAt=new WeakMap();
 
   const language=()=>G.I18n?.lang==='en';
-  const copy=(vi,en)=>language()?en:vi;
+  const copy=(vi,en)=>((typeof G!=='undefined'?G:globalThis.G)?.PKMSVVLocale?.text?.(vi,en)??(language()?en:vi));
   function getUI(){
    if(ui?.isConnected)return ui;
    if(!d.body)return null;

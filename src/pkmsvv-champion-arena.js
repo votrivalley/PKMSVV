@@ -111,7 +111,7 @@ G.PKMSVVChampionArena=(()=>{
   'Sát thương +15%, tốc độ +5%':'Damage +15%, speed +5%'
  }[hint]||hint);
 
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  let region=0,stage='idle',round=0,elapsed=0,opp=null,bracket=[],target=null,active=false,paid=false,lastSecond=-1,prepBossStage=0,previewSeen=false,warnSeen=false,semiLosers=[],lastPodium=null,mode='story',mapChoice='random',duelType='normal',farmBagTick=0,previousBiome=null;
  // The rival is not spawned until the center-screen 3-2-1 ends.
  function battleCountdown(text,kind='duel'){

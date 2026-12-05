@@ -4,7 +4,7 @@
  */
 (()=>{
  const mode=window.PKMSVV_LOCAL_UI_MODE||'lan';
- const L=(vi,en)=>window.G?.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(window.G?.PKMSVVLocale?.text?.(vi,en)??(window.G?.I18n?.lang==='en'?en:vi));
  const el=id=>document.getElementById(id);
  let installed=false;
  const inactive=['friends','rank'];

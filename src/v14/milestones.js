@@ -6,7 +6,7 @@ G.PKMSVV14=(()=>{
   {at:900,label:['Thử thách Boss 15 phút!','15-minute Boss Challenge!'],hp:44000,dmg:64,bossRarity:4,legendChance:.15}
  ];
  let done=new Set();
- const L=pair=>G.I18n&&G.I18n.lang==='vi'?pair[0]:pair[1];
+ const L=pair=>(G?.PKMSVVLocale?.text?.(pair[0],pair[1])??(G.I18n&&G.I18n.lang==='vi'?pair[0]:pair[1]));
  function reset(){done.clear();}
  function spawn(c,who,t){
   if(G.Coop.active&&!G.Coop.isHost)return false;

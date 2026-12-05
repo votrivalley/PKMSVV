@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "machine-drafted; core terminology curated; native linguistic review pending",
+  "source": "project display strings; existing pinned upstream; public Google Translate authoring drafts",
+  "count": 3832,
+  "languages": {
+    "fr": {
+      "entries": 7718,
+      "sha256": "502b8bdc270da637baacb64adf9e935ae281631b126e3ed9a682ee1c2afe51de"
+    },
+    "it": {
+      "entries": 7718,
+      "sha256": "eb4de3578238998ecd93099dbc8168a6fb906a92af36c57e98681ae7a181eb13"
+    },
+    "pt-BR": {
+      "entries": 7718,
+      "sha256": "e2073d863d97f92210de23892dcb46fa8b45369bd6e757bc0d62faa5bf13aed0"
+    },
+    "zh-Hans": {
+      "entries": 7718,
+      "sha256": "b931e7d6e5af4724add25d54cac14d192cc12f2ae181154ba81947c075c21310"
+    },
+    "zh-Hant": {
+      "entries": 7718,
+      "sha256": "d2c46be90611677847ac6f985a03e94ca97ead1ce8b7e5762bc78f333d878d82"
+    }
+  }
+}

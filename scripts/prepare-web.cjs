@@ -214,6 +214,7 @@ fs.writeFileSync(path.join(game, 'js', 'core', 'firebase-config.js'),
   JSON.stringify(config ? config.firebase : null) + ';\n');
 // Standalone LAN target replaces Firebase room signalling with a same-Wi-Fi hub.
 if(process.env.PKMSVV_LAN_BUILD==='1')execFileSync(process.execPath,[path.join(root,'scripts','patch-lan.cjs')],{cwd:root,stdio:'inherit'});
+require('./install-project-locales.cjs').install(game);
 execFileSync(process.execPath, [path.join(game, 'tools', 'build.js'), '--sin-seo', '--expose'], { cwd: game, stdio: 'inherit' });
 let html = fs.readFileSync(path.join(game, 'index.html'), 'utf8');
 if (!html.includes('</head>')) throw new Error('Missing HTML head in web build');

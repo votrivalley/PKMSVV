@@ -4,7 +4,7 @@
 G.PKMSVVCoopRepair=(()=>{
  const $=id=>document.getElementById(id);
  const vi=()=>!G.I18n||G.I18n.lang==='vi';
- const t=(vn,en)=>vi()?vn:en;
+ const t=(vn,en)=>(G?.PKMSVVLocale?.text?.(vn,en)??(vi()?vn:en));
  function updateLobby(){
   if(!G.UI||!G.UI.isOpen('scr-lobby'))return;
   const room=G.Social.room;if(!room)return;

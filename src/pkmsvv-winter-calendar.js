@@ -37,7 +37,7 @@
  const policy={KEY,START,END,receipts,unlocked,reward,award};
  if(typeof module!=='undefined'&&module.exports)module.exports=policy;
  if(typeof G==='undefined'||G.PKMSVV_DECEMBER_EVENT_QA!==true)return;
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const rootId='pkmsvv-winter-calendar',entryId='pkmsvv-winter-calendar-entry';
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const eligible=()=>menu()&&G.DB?.mode==='local'&&!G.DB?.guest&&!!G.DB?.save&&typeof G.Shop?.transaction==='function';

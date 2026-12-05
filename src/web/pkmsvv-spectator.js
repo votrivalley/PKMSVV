@@ -5,7 +5,7 @@
  */
 G.PKMSVVSpectator=(()=>{
  let selected=null,root=null,label=null,countEl=null,visible=false;
- const L=(vi,en)=>G.I18n?.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='vi'?vi:en));
  const eligible=()=>!!(G.Royale?.active&&G.Coop?.active&&G.Game?.player?.dead&&
   ['playing','held'].includes(G.Game.state));
  const players=()=>{

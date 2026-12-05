@@ -1,7 +1,7 @@
 /* PKMSVV Chapters 1-10: Ch6 Berry, 7 Arena, 8 Champion discovery, 9 first Mega, 10 Rayquaza and the main-story finale. Postgame uses the existing Chapter 10 completion gate. */
 G.PKMSVVStory=(()=>{
  const $=id=>document.getElementById(id),en=()=>G.I18n&&G.I18n.lang==='en';
- const tr=(vi,eng)=>en()?eng:vi;
+ const tr=(vi,eng)=>(G?.PKMSVVLocale?.text?.(vi,eng)??(en()?eng:vi));
  // Three independent pictures: approved eye/gate art stays in the prologue,
  // while a third scene shows the canonical Pikachu awakening for every profile.
  const VISUALS=Object.freeze({
@@ -373,8 +373,8 @@ G.PKMSVVStory=(()=>{
     mode==='chapter2'?tr('CHƯƠNG 3 · TIẾNG VỌNG THỨ TÁM','CHAPTER 3 · THE EIGHTH ECHO'):
     mode==='chapter1'?tr('CHƯƠNG 2 · NHỮNG MẢNH KÝ ỨC','CHAPTER 2 · MEMORY FRAGMENTS'):
     tr('CHƯƠNG 1 · THỨC TỈNH','CHAPTER 1 · AWAKENING');
-  $('pkmsvv-story-speaker').textContent=item.speaker[en()?1:0];
-  full=item.text[en()?1:0].replaceAll('{name}',displayName());
+  $('pkmsvv-story-speaker').textContent=tr(item.speaker[0],item.speaker[1]);
+  full=tr(item.text[0],item.text[1]).replaceAll('{name}',displayName());
   const label=$('pkmsvv-story-line');label.textContent='';label.setAttribute('aria-label',full);
   visible=0;
   const glyphs=Array.from(full);
@@ -400,7 +400,7 @@ G.PKMSVVStory=(()=>{
   // All story strings are explicit bilingual authored pairs. Prevent the
   // global fragment translator from rewriting mode names during typing.
   const scene=$('scr-pkmsvv-story');scene.setAttribute('translate','no');
-  scene.classList.add('notranslate');scene.lang=en()?'en':'vi';
+  scene.classList.add('notranslate');scene.lang=G.I18n?.lang||'vi';
   G.UI.chrome(false);G.UI.show('scr-pkmsvv-story');G.PKMSVVModalNavQA?.invalidate?.();
   // Preload once; optional offline fallbacks remain available.
   for(const name of ['eyes','gate','reveal','chapter1-echo','chapter1-fragments','chapter2-orbs','chapter2-shadow','chapter3-nest','chapter3-hatch','chapter5-gate','chapter5-trials','chapter6-arena','chapter6-champion','chapter7-seal','chapter7-mega','chapter6-berry-grove','chapter6-berry-rescue']){const preload=new Image();preload.src='assets/story/'+name+'.webp';}

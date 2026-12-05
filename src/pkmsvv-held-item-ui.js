@@ -3,7 +3,7 @@
    No second equip slot, shop purchase, permanent blacklist or save mutation. */
 G.PKMSVVHeldItems=(()=>{
  const vi=()=>G.I18n?.lang==='vi';
- const tr=(a,b)=>vi()?a:b;
+ const tr=(a,b)=>(G?.PKMSVVLocale?.text?.(a,b)??(vi()?a:b));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const effects={
   leftovers:['Hồi 1,5% HP mỗi giây','Restore 1.5% max HP each second','HP/s'],

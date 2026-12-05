@@ -32,7 +32,7 @@ G.PKMSVVEggs=(()=>{
  const DITTO_FORM=7,DITTO_REST=3;
  const SUPPORT_VISUAL_SCALE=.6, NEST_VISUAL_SCALE=.8;
  const FX_COLOR={attack:'#ffd472',physical:'#ffcf6f',special:'#b79bff',heal:'#66ffad',shield:'#6edaff',magnet:'#ffe078',slow:'#e99aff',sleep:'#7ac9ff',paralyze:'#ffdb55'};
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  let player=null,items=[],nests=[],trail=[],spawnAt=55,seq=0,kills=0,lv=1,runTime=0,lastDir={x:0,y:1},wasInArena=false;
  // Exactly two support slots from the first run, regardless of Chapter 3.
  // Preserve historical save flags but do not require or rewrite them.

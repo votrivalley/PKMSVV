@@ -5,7 +5,7 @@
 G.PKMSVVCollectUI=(()=>{
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fmt=n=>Number(n||0).toLocaleString('vi-VN');
- const L=(vi,en)=>G.I18n&&G.I18n.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
  const mon=id=>G.DEX_BY[id];
  function action(box,selector,handler){box.querySelectorAll(selector).forEach(el=>el.addEventListener('click',()=>handler(el)));}
  function render(box){

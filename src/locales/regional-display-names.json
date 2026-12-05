@@ -1,0 +1,525 @@
+{
+  "source": "https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv",
+  "files": {
+    "languages.csv": "fbb60019a6a461783d5671a995d5f590db61792a273e90faa0ed630d102a19b8",
+    "pokemon_forms.csv": "99bf8f7ad4dc1f2e291357a090cef6a575623ec3cbf9030d0e33656e6e608ae2",
+    "pokemon_form_names.csv": "5457a891b86d476c94f625418878e3b09fe847dbf26ee1e13f199ac815e3789f",
+    "pokemon_species_names.csv": "dccdc3dfaae50ab69802b97eeeb7418d5aadf00664366d0c91f73c02345850ce"
+  },
+  "unmatchedSlugs": [],
+  "names": {
+    "rattata-alola": {
+      "fr": "Rattata d’Alola",
+      "it": "Rattata di Alola",
+      "pt-BR": "Rattata de Alola",
+      "zh-Hans": "小拉达（阿罗拉的样子）",
+      "zh-Hant": "小拉達（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Rattata",
+      "pokeapiEnglish": "Alolan Rattata"
+    },
+    "raticate-alola": {
+      "fr": "Rattatac d’Alola",
+      "it": "Raticate di Alola",
+      "pt-BR": "Raticate de Alola",
+      "zh-Hans": "拉达（阿罗拉的样子）",
+      "zh-Hant": "拉達（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Raticate",
+      "pokeapiEnglish": "Alolan Raticate"
+    },
+    "raichu-alola": {
+      "fr": "Raichu d’Alola",
+      "it": "Raichu di Alola",
+      "pt-BR": "Raichu de Alola",
+      "zh-Hans": "雷丘（阿罗拉的样子）",
+      "zh-Hant": "雷丘（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Raichu",
+      "pokeapiEnglish": "Alolan Raichu"
+    },
+    "sandshrew-alola": {
+      "fr": "Sabelette d’Alola",
+      "it": "Sandshrew di Alola",
+      "pt-BR": "Sandshrew de Alola",
+      "zh-Hans": "穿山鼠（阿罗拉的样子）",
+      "zh-Hant": "穿山鼠（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Sandshrew",
+      "pokeapiEnglish": "Alolan Sandshrew"
+    },
+    "sandslash-alola": {
+      "fr": "Sablaireau d’Alola",
+      "it": "Sandslash di Alola",
+      "pt-BR": "Sandslash de Alola",
+      "zh-Hans": "穿山王（阿罗拉的样子）",
+      "zh-Hant": "穿山王（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Sandslash",
+      "pokeapiEnglish": "Alolan Sandslash"
+    },
+    "vulpix-alola": {
+      "fr": "Goupix d’Alola",
+      "it": "Vulpix di Alola",
+      "pt-BR": "Vulpix de Alola",
+      "zh-Hans": "六尾（阿罗拉的样子）",
+      "zh-Hant": "六尾（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Vulpix",
+      "pokeapiEnglish": "Alolan Vulpix"
+    },
+    "ninetales-alola": {
+      "fr": "Feunard d’Alola",
+      "it": "Ninetales di Alola",
+      "pt-BR": "Ninetales de Alola",
+      "zh-Hans": "九尾（阿罗拉的样子）",
+      "zh-Hant": "九尾（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Ninetales",
+      "pokeapiEnglish": "Alolan Ninetales"
+    },
+    "diglett-alola": {
+      "fr": "Taupiqueur d’Alola",
+      "it": "Diglett di Alola",
+      "pt-BR": "Diglett de Alola",
+      "zh-Hans": "地鼠（阿罗拉的样子）",
+      "zh-Hant": "地鼠（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Diglett",
+      "pokeapiEnglish": "Alolan Diglett"
+    },
+    "dugtrio-alola": {
+      "fr": "Triopikeur d’Alola",
+      "it": "Dugtrio di Alola",
+      "pt-BR": "Dugtrio de Alola",
+      "zh-Hans": "三地鼠（阿罗拉的样子）",
+      "zh-Hant": "三地鼠（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Dugtrio",
+      "pokeapiEnglish": "Alolan Dugtrio"
+    },
+    "meowth-alola": {
+      "fr": "Miaouss d’Alola",
+      "it": "Meowth di Alola",
+      "pt-BR": "Meowth de Alola",
+      "zh-Hans": "喵喵（阿罗拉的样子）",
+      "zh-Hant": "喵喵（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Meowth",
+      "pokeapiEnglish": "Alolan Meowth"
+    },
+    "meowth-galar": {
+      "fr": "Miaouss de Galar",
+      "it": "Meowth di Galar",
+      "pt-BR": "Meowth de Galar",
+      "zh-Hans": "喵喵（伽勒尔的样子）",
+      "zh-Hant": "喵喵（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Meowth",
+      "pokeapiEnglish": "Galarian Meowth"
+    },
+    "persian-alola": {
+      "fr": "Persian d’Alola",
+      "it": "Persian di Alola",
+      "pt-BR": "Persian de Alola",
+      "zh-Hans": "猫老大（阿罗拉的样子）",
+      "zh-Hant": "貓老大（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Persian",
+      "pokeapiEnglish": "Alolan Persian"
+    },
+    "growlithe-hisui": {
+      "fr": "Caninos de Hisui",
+      "it": "Growlithe di Hisui",
+      "pt-BR": "Growlithe de Hisui",
+      "zh-Hans": "卡蒂狗（洗翠的样子）",
+      "zh-Hant": "卡蒂狗（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Growlithe",
+      "pokeapiEnglish": "Hisuian Growlithe"
+    },
+    "arcanine-hisui": {
+      "fr": "Arcanin de Hisui",
+      "it": "Arcanine di Hisui",
+      "pt-BR": "Arcanine de Hisui",
+      "zh-Hans": "风速狗（洗翠的样子）",
+      "zh-Hant": "風速狗（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Arcanine",
+      "pokeapiEnglish": "Hisuian Arcanine"
+    },
+    "geodude-alola": {
+      "fr": "Racaillou d’Alola",
+      "it": "Geodude di Alola",
+      "pt-BR": "Geodude de Alola",
+      "zh-Hans": "小拳石（阿罗拉的样子）",
+      "zh-Hant": "小拳石（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Geodude",
+      "pokeapiEnglish": "Alolan Geodude"
+    },
+    "graveler-alola": {
+      "fr": "Gravalanch d’Alola",
+      "it": "Graveler di Alola",
+      "pt-BR": "Graveler de Alola",
+      "zh-Hans": "隆隆石（阿罗拉的样子）",
+      "zh-Hant": "隆隆石（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Graveler",
+      "pokeapiEnglish": "Alolan Graveler"
+    },
+    "golem-alola": {
+      "fr": "Grolem d’Alola",
+      "it": "Golem di Alola",
+      "pt-BR": "Golem de Alola",
+      "zh-Hans": "隆隆岩（阿罗拉的样子）",
+      "zh-Hant": "隆隆岩（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Golem",
+      "pokeapiEnglish": "Alolan Golem"
+    },
+    "ponyta-galar": {
+      "fr": "Ponyta de Galar",
+      "it": "Ponyta di Galar",
+      "pt-BR": "Ponyta de Galar",
+      "zh-Hans": "小火马（伽勒尔的样子）",
+      "zh-Hant": "小火馬（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Ponyta",
+      "pokeapiEnglish": "Galarian Ponyta"
+    },
+    "rapidash-galar": {
+      "fr": "Galopa de Galar",
+      "it": "Rapidash di Galar",
+      "pt-BR": "Rapidash de Galar",
+      "zh-Hans": "烈焰马（伽勒尔的样子）",
+      "zh-Hant": "烈焰馬（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Rapidash",
+      "pokeapiEnglish": "Galarian Rapidash"
+    },
+    "slowpoke-galar": {
+      "fr": "Ramoloss de Galar",
+      "it": "Slowpoke di Galar",
+      "pt-BR": "Slowpoke de Galar",
+      "zh-Hans": "呆呆兽（伽勒尔的样子）",
+      "zh-Hant": "呆呆獸（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Slowpoke",
+      "pokeapiEnglish": "Galarian Slowpoke"
+    },
+    "slowbro-galar": {
+      "fr": "Flagadoss de Galar",
+      "it": "Slowbro di Galar",
+      "pt-BR": "Slowbro de Galar",
+      "zh-Hans": "呆壳兽（伽勒尔的样子）",
+      "zh-Hant": "呆殼獸（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Slowbro",
+      "pokeapiEnglish": "Galarian Slowbro"
+    },
+    "farfetchd-galar": {
+      "fr": "Canarticho de Galar",
+      "it": "Farfetch’d di Galar",
+      "pt-BR": "Farfetch’d de Galar",
+      "zh-Hans": "大葱鸭（伽勒尔的样子）",
+      "zh-Hant": "大蔥鴨（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Farfetch’d",
+      "pokeapiEnglish": "Galarian Farfetch’d"
+    },
+    "grimer-alola": {
+      "fr": "Tadmorv d’Alola",
+      "it": "Grimer di Alola",
+      "pt-BR": "Grimer de Alola",
+      "zh-Hans": "臭泥（阿罗拉的样子）",
+      "zh-Hant": "臭泥（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Grimer",
+      "pokeapiEnglish": "Alolan Grimer"
+    },
+    "muk-alola": {
+      "fr": "Grotadmorv d’Alola",
+      "it": "Muk di Alola",
+      "pt-BR": "Muk de Alola",
+      "zh-Hans": "臭臭泥（阿罗拉的样子）",
+      "zh-Hant": "臭臭泥（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Muk",
+      "pokeapiEnglish": "Alolan Muk"
+    },
+    "voltorb-hisui": {
+      "fr": "Voltorbe de Hisui",
+      "it": "Voltorb di Hisui",
+      "pt-BR": "Voltorb de Hisui",
+      "zh-Hans": "霹雳电球（洗翠的样子）",
+      "zh-Hant": "霹靂電球（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Voltorb",
+      "pokeapiEnglish": "Hisuian Voltorb"
+    },
+    "electrode-hisui": {
+      "fr": "Électrode de Hisui",
+      "it": "Electrode di Hisui",
+      "pt-BR": "Electrode de Hisui",
+      "zh-Hans": "顽皮雷弹（洗翠的样子）",
+      "zh-Hant": "頑皮雷彈（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Electrode",
+      "pokeapiEnglish": "Hisuian Electrode"
+    },
+    "exeggutor-alola": {
+      "fr": "Noadkoko d’Alola",
+      "it": "Exeggutor di Alola",
+      "pt-BR": "Exeggutor de Alola",
+      "zh-Hans": "椰蛋树（阿罗拉的样子）",
+      "zh-Hant": "椰蛋樹（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Exeggutor",
+      "pokeapiEnglish": "Alolan Exeggutor"
+    },
+    "marowak-alola": {
+      "fr": "Ossatueur d’Alola",
+      "it": "Marowak di Alola",
+      "pt-BR": "Marowak de Alola",
+      "zh-Hans": "嘎啦嘎啦（阿罗拉的样子）",
+      "zh-Hant": "嘎啦嘎啦（阿羅拉的樣子）",
+      "sourceEnglish": "Alolan Marowak",
+      "pokeapiEnglish": "Alolan Marowak"
+    },
+    "weezing-galar": {
+      "fr": "Smogogo de Galar",
+      "it": "Weezing di Galar",
+      "pt-BR": "Weezing de Galar",
+      "zh-Hans": "双弹瓦斯（伽勒尔的样子）",
+      "zh-Hant": "雙彈瓦斯（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Weezing",
+      "pokeapiEnglish": "Galarian Weezing"
+    },
+    "mr-mime-galar": {
+      "fr": "M. Mime de Galar",
+      "it": "Mr. Mime di Galar",
+      "pt-BR": "Mr. Mime de Galar",
+      "zh-Hans": "魔墙人偶（伽勒尔的样子）",
+      "zh-Hant": "魔牆人偶（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Mr. Mime",
+      "pokeapiEnglish": "Galarian Mr. Mime"
+    },
+    "tauros-paldea-aqua-breed": {
+      "fr": "Tauros de Paldea Race Aquatique",
+      "it": "Tauros di Paldea (Varietà Acquatica)",
+      "pt-BR": "Tauros de Paldea (Raça Aquática)",
+      "zh-Hans": "肯泰罗（帕底亚的样子（水澜种））",
+      "zh-Hant": "肯泰羅（帕底亞的樣子（水瀾種））",
+      "sourceEnglish": "Paldean Tauros (Aqua Breed)",
+      "pokeapiEnglish": "Paldean Tauros (Aqua Breed)"
+    },
+    "tauros-paldea-blaze-breed": {
+      "fr": "Tauros de Paldea Race Flamboyante",
+      "it": "Tauros di Paldea (Varietà Infuocata)",
+      "pt-BR": "Tauros de Paldea (Raça Ardente)",
+      "zh-Hans": "肯泰罗（帕底亚的样子（火炽种））",
+      "zh-Hant": "肯泰羅（帕底亞的樣子（火熾種））",
+      "sourceEnglish": "Paldean Tauros (Blaze Breed)",
+      "pokeapiEnglish": "Paldean Tauros (Blaze Breed)"
+    },
+    "tauros-paldea-combat-breed": {
+      "fr": "Tauros de Paldea Race Combative",
+      "it": "Tauros di Paldea (Varietà Combattente)",
+      "pt-BR": "Tauros de Paldea (Raça Combatente)",
+      "zh-Hans": "肯泰罗（帕底亚的样子（斗战种））",
+      "zh-Hant": "肯泰羅（帕底亞的樣子（鬥戰種））",
+      "sourceEnglish": "Paldean Tauros (Combat Breed)",
+      "pokeapiEnglish": "Paldean Tauros (Combat Breed)"
+    },
+    "articuno-galar": {
+      "fr": "Artikodin de Galar",
+      "it": "Articuno di Galar",
+      "pt-BR": "Articuno de Galar",
+      "zh-Hans": "急冻鸟（伽勒尔的样子）",
+      "zh-Hant": "急凍鳥（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Articuno",
+      "pokeapiEnglish": "Galarian Articuno"
+    },
+    "zapdos-galar": {
+      "fr": "Électhor de Galar",
+      "it": "Zapdos di Galar",
+      "pt-BR": "Zapdos de Galar",
+      "zh-Hans": "闪电鸟（伽勒尔的样子）",
+      "zh-Hant": "閃電鳥（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Zapdos",
+      "pokeapiEnglish": "Galarian Zapdos"
+    },
+    "moltres-galar": {
+      "fr": "Sulfura de Galar",
+      "it": "Moltres di Galar",
+      "pt-BR": "Moltres de Galar",
+      "zh-Hans": "火焰鸟（伽勒尔的样子）",
+      "zh-Hant": "火焰鳥（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Moltres",
+      "pokeapiEnglish": "Galarian Moltres"
+    },
+    "typhlosion-hisui": {
+      "fr": "Typhlosion de Hisui",
+      "it": "Typhlosion di Hisui",
+      "pt-BR": "Typhlosion de Hisui",
+      "zh-Hans": "火暴兽（洗翠的样子）",
+      "zh-Hant": "火爆獸（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Typhlosion",
+      "pokeapiEnglish": "Hisuian Typhlosion"
+    },
+    "wooper-paldea": {
+      "fr": "Axoloto de Paldea",
+      "it": "Wooper di Paldea",
+      "pt-BR": "Wooper de Paldea",
+      "zh-Hans": "乌波（帕底亚的样子）",
+      "zh-Hant": "烏波（帕底亞的樣子）",
+      "sourceEnglish": "Paldean Wooper",
+      "pokeapiEnglish": "Paldean Wooper"
+    },
+    "slowking-galar": {
+      "fr": "Roigada de Galar",
+      "it": "Slowking di Galar",
+      "pt-BR": "Slowking de Galar",
+      "zh-Hans": "呆呆王（伽勒尔的样子）",
+      "zh-Hant": "呆呆王（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Slowking",
+      "pokeapiEnglish": "Galarian Slowking"
+    },
+    "qwilfish-hisui": {
+      "fr": "Qwilfish de Hisui",
+      "it": "Qwilfish di Hisui",
+      "pt-BR": "Qwilfish de Hisui",
+      "zh-Hans": "千针鱼（洗翠的样子）",
+      "zh-Hant": "千針魚（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Qwilfish",
+      "pokeapiEnglish": "Hisuian Qwilfish"
+    },
+    "sneasel-hisui": {
+      "fr": "Farfuret de Hisui",
+      "it": "Sneasel di Hisui",
+      "pt-BR": "Sneasel de Hisui",
+      "zh-Hans": "狃拉（洗翠的样子）",
+      "zh-Hant": "狃拉（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Sneasel",
+      "pokeapiEnglish": "Hisuian Sneasel"
+    },
+    "corsola-galar": {
+      "fr": "Corayon de Galar",
+      "it": "Corsola di Galar",
+      "pt-BR": "Corsola de Galar",
+      "zh-Hans": "太阳珊瑚（伽勒尔的样子）",
+      "zh-Hant": "太陽珊瑚（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Corsola",
+      "pokeapiEnglish": "Galarian Corsola"
+    },
+    "zigzagoon-galar": {
+      "fr": "Zigzaton de Galar",
+      "it": "Zigzagoon di Galar",
+      "pt-BR": "Zigzagoon de Galar",
+      "zh-Hans": "蛇纹熊（伽勒尔的样子）",
+      "zh-Hant": "蛇紋熊（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Zigzagoon",
+      "pokeapiEnglish": "Galarian Zigzagoon"
+    },
+    "linoone-galar": {
+      "fr": "Linéon de Galar",
+      "it": "Linoone di Galar",
+      "pt-BR": "Linoone de Galar",
+      "zh-Hans": "直冲熊（伽勒尔的样子）",
+      "zh-Hant": "直衝熊（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Linoone",
+      "pokeapiEnglish": "Galarian Linoone"
+    },
+    "samurott-hisui": {
+      "fr": "Clamiral de Hisui",
+      "it": "Samurott di Hisui",
+      "pt-BR": "Samurott de Hisui",
+      "zh-Hans": "大剑鬼（洗翠的样子）",
+      "zh-Hant": "大劍鬼（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Samurott",
+      "pokeapiEnglish": "Hisuian Samurott"
+    },
+    "lilligant-hisui": {
+      "fr": "Fragilady de Hisui",
+      "it": "Lilligant di Hisui",
+      "pt-BR": "Lilligant de Hisui",
+      "zh-Hans": "裙儿小姐（洗翠的样子）",
+      "zh-Hant": "裙兒小姐（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Lilligant",
+      "pokeapiEnglish": "Hisuian Lilligant"
+    },
+    "darumaka-galar": {
+      "fr": "Darumarond de Galar",
+      "it": "Darumaka di Galar",
+      "pt-BR": "Darumaka de Galar",
+      "zh-Hans": "火红不倒翁（伽勒尔的样子）",
+      "zh-Hant": "火紅不倒翁（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Darumaka",
+      "pokeapiEnglish": "Galarian Darumaka"
+    },
+    "darmanitan-galar-standard": {
+      "fr": "Darumacho de Galar Normal",
+      "it": "Darmanitan di Galar",
+      "pt-BR": "Darmanitan de Galar",
+      "zh-Hans": "达摩狒狒（伽勒尔的样子）",
+      "zh-Hant": "達摩狒狒（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Darmanitan",
+      "pokeapiEnglish": "Standard Galarian Darmanitan"
+    },
+    "yamask-galar": {
+      "fr": "Tutafeh de Galar",
+      "it": "Yamask di Galar",
+      "pt-BR": "Yamask de Galar",
+      "zh-Hans": "哭哭面具（伽勒尔的样子）",
+      "zh-Hant": "哭哭面具（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Yamask",
+      "pokeapiEnglish": "Galarian Yamask"
+    },
+    "zorua-hisui": {
+      "fr": "Zorua de Hisui",
+      "it": "Zorua di Hisui",
+      "pt-BR": "Zorua de Hisui",
+      "zh-Hans": "索罗亚（洗翠的样子）",
+      "zh-Hant": "索羅亞（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Zorua",
+      "pokeapiEnglish": "Hisuian Zorua"
+    },
+    "zoroark-hisui": {
+      "fr": "Zoroark de Hisui",
+      "it": "Zoroark di Hisui",
+      "pt-BR": "Zoroark de Hisui",
+      "zh-Hans": "索罗亚克（洗翠的样子）",
+      "zh-Hant": "索羅亞克（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Zoroark",
+      "pokeapiEnglish": "Hisuian Zoroark"
+    },
+    "stunfisk-galar": {
+      "fr": "Limonde de Galar",
+      "it": "Stunfisk di Galar",
+      "pt-BR": "Stunfisk de Galar",
+      "zh-Hans": "泥巴鱼（伽勒尔的样子）",
+      "zh-Hant": "泥巴魚（伽勒爾的樣子）",
+      "sourceEnglish": "Galarian Stunfisk",
+      "pokeapiEnglish": "Galarian Stunfisk"
+    },
+    "braviary-hisui": {
+      "fr": "Gueriaigle de Hisui",
+      "it": "Braviary di Hisui",
+      "pt-BR": "Braviary de Hisui",
+      "zh-Hans": "勇士雄鹰（洗翠的样子）",
+      "zh-Hant": "勇士雄鷹（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Braviary",
+      "pokeapiEnglish": "Hisuian Braviary"
+    },
+    "sliggoo-hisui": {
+      "fr": "Colimucus de Hisui",
+      "it": "Sliggoo di Hisui",
+      "pt-BR": "Sliggoo de Hisui",
+      "zh-Hans": "黏美儿（洗翠的样子）",
+      "zh-Hant": "黏美兒（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Sliggoo",
+      "pokeapiEnglish": "Hisuian Sliggoo"
+    },
+    "goodra-hisui": {
+      "fr": "Muplodocus de Hisui",
+      "it": "Goodra di Hisui",
+      "pt-BR": "Goodra de Hisui",
+      "zh-Hans": "黏美龙（洗翠的样子）",
+      "zh-Hant": "黏美龍（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Goodra",
+      "pokeapiEnglish": "Hisuian Goodra"
+    },
+    "avalugg-hisui": {
+      "fr": "Séracrawl de Hisui",
+      "it": "Avalugg di Hisui",
+      "pt-BR": "Avalugg de Hisui",
+      "zh-Hans": "冰岩怪（洗翠的样子）",
+      "zh-Hant": "冰岩怪（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Avalugg",
+      "pokeapiEnglish": "Hisuian Avalugg"
+    },
+    "decidueye-hisui": {
+      "fr": "Archéduc de Hisui",
+      "it": "Decidueye di Hisui",
+      "pt-BR": "Decidueye de Hisui",
+      "zh-Hans": "狙射树枭（洗翠的样子）",
+      "zh-Hant": "狙射樹梟（洗翠的樣子）",
+      "sourceEnglish": "Hisuian Decidueye",
+      "pokeapiEnglish": "Hisuian Decidueye"
+    }
+  }
+}

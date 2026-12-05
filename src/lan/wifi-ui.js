@@ -2,7 +2,7 @@
 // Manual local pairing works on desktop, hosted/PWA Web and Capacitor alike.
 (()=>{
  let dialog=null;
- const L=(vi,en)=>window.G?.I18n?.lang==='en'?en:vi;
+ const L=(vi,en)=>(window.G?.PKMSVVLocale?.text?.(vi,en)??(window.G?.I18n?.lang==='en'?en:vi));
  function panel(title,locked=false){
   dialog?.remove();const root=document.createElement('div');root.className='pkmsvv-wifi-overlay';
   const box=document.createElement('section');box.className='pkmsvv-wifi-panel';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',title);

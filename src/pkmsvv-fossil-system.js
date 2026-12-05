@@ -20,7 +20,7 @@ const MATERIALS=new Map(DATA.materialTypes.map(x=>[x.id,x]));
 const RECIPES=new Map(DATA.recipes.map(x=>[x.dex,x]));
 const TYPES={ordinary:.02,rock:.04,fossil:.06};
 const txSeen=new WeakSet(); // one eligible rock object = one check, even if callbacks repeat
-const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
 const named=(id)=>MATERIALS.get(id)?.nameVi||id;
 const getSave=()=>G.DB?.save;
 const generation=()=>Number(G.PKMSVVQuickRegion?.selectedRegion)+1;

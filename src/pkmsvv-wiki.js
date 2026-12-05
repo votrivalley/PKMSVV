@@ -4,7 +4,7 @@
 G.PKMSVVWiki=(()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function close(){G.PKMSVVWinterLab?.closePicker?.(false);const el=$('pkmsvv-wiki-overlay');el?.querySelectorAll('.pkmsvv-research-room,.pkmsvv-build-stage').forEach(stage=>G.PKMSVVWinterLab?.clear(stage));el?.remove?.();}
  function megaMewtwoArt(){
   const f=(G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===150&&
@@ -506,7 +506,7 @@ G.PKMSVVWiki=(()=>{
    image.alt=item.name;image.loading='lazy';
    const text=document.createElement('div');const title=document.createElement('strong');
    title.textContent=item.name+' Berry';
-   const effect=document.createElement('span');effect.textContent=item.desc?.[G.I18n?.lang==='en'?1:0]||'';
+   const effect=document.createElement('span');effect.textContent=tr(item.desc?.[0]||'',item.desc?.[1]||'');
    text.append(title,effect);tile.append(image,text);grid.append(tile);
   }
   box.append(grid);
@@ -943,7 +943,7 @@ G.PKMSVVWiki=(()=>{
    h.textContent=tr(record[5],record[6]);
    const save=current();
    desc.textContent=tr('Đang trang bị: ','Equipped: ')+
-    (names[save.equippedDecorBySlot?.[slot]]?.[G.I18n?.lang==='en'?1:0]||
+    (tr(names[save.equippedDecorBySlot?.[slot]]?.[0]||'',names[save.equippedDecorBySlot?.[slot]]?.[1]||'')||
     tr('Chưa có vật phẩm','Empty'))+
     ' · '+tr('Xu Đồng Đội: ','Co-op Coins: ')+(save.coopCoins||0);
    items.replaceChildren();
@@ -1364,7 +1364,7 @@ G.PKMSVVWiki=(()=>{
     const spriteIds=new Set(['slumber','slow','blowback','focus','luminous','quick']);
     for(const orb of G.Orbs?.LIST||[]){
      const item=document.createElement('p');item.className='pkmsvv-pc-orb-item';
-     const label=orb.name?.[G.I18n?.lang==='en'?1:0]||orb.id;
+     const label=tr(orb.name?.[0]||orb.id,orb.name?.[1]||orb.id);
      if(spriteIds.has(orb.id)){
       // Same six offline SVG sprites used by the real in-game Orb renderer.
       const art=document.createElement('img');art.className='pkmsvv-orb-guide-icon';
@@ -1373,7 +1373,7 @@ G.PKMSVVWiki=(()=>{
      }
      const copy=document.createElement('span');copy.className='pkmsvv-orb-guide-copy';
      const strong=document.createElement('strong');strong.textContent=label;
-     copy.append(strong,document.createTextNode(orb.desc?.[G.I18n?.lang==='en'?1:0]||''));
+     copy.append(strong,document.createTextNode(tr(orb.desc?.[0]||'',orb.desc?.[1]||'')));
      item.append(copy);p.append(item);
     }
     const note=document.createElement('p');note.textContent=tr('Chương Orb: sử dụng đủ 6 loại khác nhau. Phím Orb theo thiết lập tay cầm/bàn phím hiện tại; không tự thêm cơ chế Orb mới.',

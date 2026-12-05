@@ -5,7 +5,7 @@
 G.PKMSVVFossilExpedition=(()=>{
  'use strict';
  const C=G.PKMSVVFossilExpeditionCore,KEY='fossil_lab';
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const ready=!!C&&typeof C.rescue==='function'&&C.ROTOM_DEADLINE===240;
  const image=(url)=>{const img=new Image();img.src=url;return img;};
  // All seven live sprites are cut from the user's approved art reference.

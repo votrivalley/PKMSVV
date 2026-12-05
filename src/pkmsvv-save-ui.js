@@ -6,7 +6,7 @@ G.PKMSVVSaveUI=(()=>{
  const MAX_BYTES=10*1024*1024;
  // Add-on screens select a complete localized sentence; avoid fragment
  // translation across <b> elements and no English fallback in Vietnamese.
- const L=(vi,en)=>G.I18n&&G.I18n.lang==='vi'?vi:en;
+ const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
  const errorText=e=>(G.I18n&&G.I18n.t?G.I18n.t(e.message):e.message);
  const getKey=()=>{try{const k=JSON.parse(localStorage.getItem('ps.session'));return typeof k==='string'&&/^[a-z0-9_ñáéíóú-]{2,48}$/i.test(k)?k:null;}catch{return null;}};
  const backup=()=>{

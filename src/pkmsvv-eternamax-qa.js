@@ -3,7 +3,7 @@
  'use strict';
  if(typeof G==='undefined'||!G.Enemy?.prototype)return;
  const ID=90890,THRESHOLD=.55,TRANSITION=1.2,states=new WeakMap();
- const tr=(vi,en)=>G.I18n?.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const q=()=>G.PKMSVVQuickRegion;
  const active=e=>q()?.active&&q()?.selectedRegion===7&&q()?.finalBoss===e&&!G.Coop?.active&&!G.Rift?.inArena&&!G.Judgment?.active;
  const state=e=>states.get(e);

@@ -192,5 +192,10 @@ cursed-body|30% cơ hội làm chậm kẻ địch đánh cận chiến|30% chan
   if(fx&&fx.plus)return text[i]+(english?' · +8% primary-type damage':' · +8% ST hệ chính');
   return text[i];
  }
- return {BY,summary};
+ function display(id,mon,fx){
+  const L=(vi,en)=>G.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi);
+  if(fx?.generic||!BY[id])return L('+8% ST với chiêu hệ {x}','+8% damage with {x} moves').replace('{x}',L(primary(mon)[0],primary(mon)[1]));
+  return L(BY[id][0],BY[id][1])+(fx?.plus?L(' · +8% ST hệ chính',' · +8% primary-type damage'):'');
+ }
+ return {BY,summary,display};
 })();

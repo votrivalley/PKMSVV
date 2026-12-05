@@ -6,7 +6,7 @@ G.PKMSVVPadOrb=(()=>{
  // 8 (View/Share) is reserved as emergency back; D-pad/sticks remain navigation.
  const BUTTONS=[0,1,2,3,4,5,6,7,9,10,11];
  const NAMES={0:'A / ×',1:'B / ○',2:'X / □',3:'Y / △',4:'LB / L1',5:'RB / R1',6:'LT / L2',7:'RT / R2',9:'Start / Options',10:'L3',11:'R3'};
- const tr=(vi,en)=>G.I18n&&G.I18n.lang==='en'?en:vi;
+ const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='en'?en:vi));
  const KB_IDS=['up','down','left','right','dash','orb','mega','pause','card1','card2','card3','speed','leaderboard'];
  const PAD_IDS=['dash','use','mega','pause','confirm','back','speed','leaderboard'];
  const keyboardDefaults=()=>Object.assign({},G.Input.DEFAULT_KEYS,{orb:'digit4',mega:'digit5',reroll:'keyr',speed:'keyg',leaderboard:'keyl'});
@@ -77,7 +77,7 @@ G.PKMSVVPadOrb=(()=>{
    return keys.every(v=>typeof v==='string'&&!!v)&&new Set(keys).size===keys.length;
   };
   function render(){
-   waiting=null;removeListener();
+   waiting=null;root.removeAttribute('data-pkmsvv-key-capture');removeListener();
    const active=selected;
    root.innerHTML='<h3 class="set-h">'+tr('Gán nút','Button mapping')+'</h3>'+
     '<div class="row pkmsvv-control-tabs" role="tablist">'+
@@ -98,7 +98,7 @@ G.PKMSVVPadOrb=(()=>{
    const message=msg=>{root.querySelector('#pkmsvv-control-message').textContent=msg;};
    if(active==='keyboard'){
     root.querySelectorAll('[data-key-action]').forEach(el=>el.onclick=()=>{
-     waiting=el.dataset.keyAction;
+     waiting=el.dataset.keyAction;root.setAttribute('data-pkmsvv-key-capture','1');
      root.querySelectorAll('[data-key-action]').forEach(b=>{b.classList.toggle('gold',b.dataset.keyAction===waiting);b.textContent=b.dataset.keyAction===waiting?tr('Nhấn phím…','Press a key…'):printable(keyDraft[b.dataset.keyAction]);});
     });
     listener=e=>{
@@ -134,6 +134,7 @@ G.PKMSVVPadOrb=(()=>{
     render();
    };
   }
+  root.pkmsvvCancelKeyCapture=()=>{if(!waiting)return false;render();return true;};
   // Observe only removal, to avoid accumulating listeners after Settings redraw.
   const parent=box;
   const observer=new MutationObserver(()=>{
