@@ -2,7 +2,9 @@
 
 Candidate build 3000003 (previous 3000002): remove the result-screen Ko-fi prompt,
 keep Settings Donate unchanged; reserve eight bottom skill slots on near-square
-screens with equipped item, Orb/manual skill and speed above; move the existing
+screens with equipped item and Orb/manual skill above. Owner correction: keep
+speed at its original bottom-left corner when the free left margin fits it; only
+raise speed on smaller screens to avoid overlapping skills. Move the existing
 Host/Join/AI controls below the selected Co-op card/row, including Berry difficulty.
 No save/reward/gameplay rule changes. New compiled browser gate:
 tests/square-hud-coop-browser.cjs (five square/landscape, desktop/touch profiles).

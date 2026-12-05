@@ -7,7 +7,7 @@ G.PKMSVVSquareHUD = (() => {
     const width=8*size+7*gap,x=left+(w-left-right-width)/2,y=h-bottom-size-12;
     return {size,gap,x,y,width,item:{x:left+10,y:y-size-30},
       manual:{x:w-right-74,y:y-94},orb:{x:w-right-135,y:y-86},
-      speed:{x:left+size+28,bottom:h-y+30}};
+      speed:x-left>=100?{x:left+6,bottom:bottom+9}:{x:left+size+28,bottom:h-y+30}};
   }
   let previous='';
   function sync(ctx,w,h,box) {
