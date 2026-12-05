@@ -20,6 +20,7 @@ function releaseCode(version,release=require('../config/android-release-build.js
  if(release.schema!==1||!Number.isSafeInteger(release.versionCode)||release.versionCode<base||release.versionCode>2100000000||!Number.isSafeInteger(release.previousVersionCode)||release.versionCode<=release.previousVersionCode)throw Error('Android release build must increase versionCode');
  return release.versionCode;
 }
+function currentReleaseCode(){const version=require('../package.json').version,release=require('../config/android-release-build.json');if(release.versionName!==version)throw Error('Android release build metadata is stale');const code=releaseCode(version,release);if(require('../config/update-channel.json').build!==code)throw Error('Updater and Android build IDs differ');return code;}
 function apkInfo(pin,text,version){
  policy(pin);const m=text.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
  if(!m||m[1]!==pin.applicationId||Number(m[2])!==releaseCode(version)||m[3]!==version)throw Error('APK identity/version does not match the release');
@@ -42,9 +43,9 @@ if(require.main===module){
    const apk=path.resolve(process.argv[3]),sdk=process.env.ANDROID_HOME||process.env.ANDROID_SDK_ROOT;if(!sdk)throw Error('Android SDK path missing');
    const tools=path.join(sdk,'build-tools','36.0.0');
    const cert=execFileSync(java,['-jar',path.join(tools,'lib/apksigner.jar'),'verify','--print-certs',apk],{encoding:'utf8',stdio:['ignore','pipe','pipe']});apkCertificates(pin,cert);
-   const info=execFileSync(path.join(tools,'aapt'+(win?'.exe':'')),['dump','badging',apk],{encoding:'utf8',stdio:['ignore','pipe','pipe']});apkInfo(pin,info,require('../package.json').version);
+   currentReleaseCode();const info=execFileSync(path.join(tools,'aapt'+(win?'.exe':'')),['dump','badging',apk],{encoding:'utf8',stdio:['ignore','pipe','pipe']});apkInfo(pin,info,require('../package.json').version);
   }else throw Error('Use --keystore or --apk <file>');
   console.log('Verified permanent Android signer: '+pin.certificateSha256);
  }catch(e){console.error(e.status!==undefined?'Android signing tool verification failed; check protected configuration.':e.message);process.exitCode=1;}
 }
-module.exports={policy,certificate,versionCode,releaseCode,apkInfo,apkCertificates};
+module.exports={policy,certificate,versionCode,releaseCode,currentReleaseCode,apkInfo,apkCertificates};

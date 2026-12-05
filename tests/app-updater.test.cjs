@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+const {createManager,verifyEnvelope,safeFetch}=require('../desktop/update-core.cjs');
+const keys=crypto.generateKeyPairSync('ec',{namedCurve:'prime256v1'}),data=Buffer.from('verified update fixture'),sha=crypto.createHash('sha256').update(data).digest('hex');
+const config={...require('../config/update-channel.json'),build:1,publicKeySpki:keys.publicKey.export({type:'spki',format:'der'}).toString('base64')};
+function payload(build=2){const url='https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-'+build+'-123456789abc/';return{schema:1,product:config.product,channel:config.channel,build,commit:'a'.repeat(40),version:'3.0.0',platforms:{windows:{url:url+'game.exe',bytes:data.length,sha256:sha},android:{url:url+'game.apk',bytes:data.length,sha256:sha,versionCode:build,applicationId:config.androidApplicationId,certificateSha256:config.androidCertificateSha256}}};}
+function sign(p,key=keys.privateKey){const b=Buffer.from(JSON.stringify(p));return{payload:b.toString('base64'),signature:crypto.sign('sha256',b,key).toString('base64')};}
+async function fixture(t,options={}){const directory=await fs.promises.mkdtemp(path.join(os.tmpdir(),'pkmsvv-updater-'));t.after(()=>fs.promises.rm(directory,{recursive:true,force:true}));let feed=sign(payload()),bytes=data,requests=0,installed=null;const fetchImpl=async url=>{requests++;return new Response(String(url).split('?')[0]===config.feedUrl?JSON.stringify(feed):bytes,{status:200});};const manager=createManager({directory,config,fetchImpl,prepareInstall:async r=>{installed=r;},...options});return{manager,directory,setFeed:p=>feed=p,setBytes:b=>bytes=b,get requests(){return requests;},get installed(){return installed;}};}
+test('ECDSA feed signature, product/channel, URLs and Android identity all fail closed',()=>{
+ assert.equal(verifyEnvelope(sign(payload()),config).build,2);
+ const bad=sign(payload());bad.payload=Buffer.from(JSON.stringify({...payload(),build:99})).toString('base64');assert.throws(()=>verifyEnvelope(bad,config),/signature/);
+ const other=crypto.generateKeyPairSync('ec',{namedCurve:'prime256v1'});assert.throws(()=>verifyEnvelope(sign(payload(),other.privateKey),config),/signature/);
+ for(const mutate of [p=>p.channel='stable',p=>p.product='other',p=>p.build=1.5,p=>p.platforms.windows.url='http://127.0.0.1/a.exe',p=>p.platforms.android.applicationId='com.other',p=>p.platforms.android.certificateSha256='0'.repeat(64),p=>p.platforms.android.versionCode=3,p=>p.platforms.windows.bytes=config.maxBytes+1]){const p=payload();mutate(p);assert.throws(()=>verifyEnvelope(sign(p),config));}
+});
+test('Download validates complete bytes and persists only a verified candidate; restart restores it',async t=>{
+ const f=await fixture(t);assert.equal((await f.manager.check()).phase,'available');assert.equal((await f.manager.download()).phase,'ready');await f.manager.install();assert.ok(f.installed);assert.deepEqual(await fs.promises.readFile(f.installed.file),data);
+ const restored=createManager({directory:f.directory,config});assert.equal((await restored.status()).ready,true);
+});
+test('Corrupt/truncated/oversize downloads never install, and staged tampering is rechecked',async t=>{
+ const f=await fixture(t);await f.manager.check();for(const b of [Buffer.from('x'),Buffer.alloc(data.length),Buffer.alloc(data.length+1)]){f.setBytes(b);assert.equal((await f.manager.download()).phase,'error');assert.equal(fs.existsSync(path.join(f.directory,'pending.json')),false);await assert.rejects(()=>f.manager.install(),/No verified/);}
+ f.setBytes(data);await f.manager.download();const candidate=fs.readdirSync(f.directory).find(x=>x.endsWith('.exe'));await fs.promises.writeFile(path.join(f.directory,candidate),'changed');await assert.rejects(()=>f.manager.install(),/changed/);
+});
+test('Offline check is nonfatal, opt-out persists, and no save directories are touched',async t=>{
+ const f=await fixture(t,{fetchImpl:async()=>{throw Error('offline');}});assert.equal((await f.manager.check()).phase,'error');await f.manager.setAuto(false);assert.equal((await createManager({directory:f.directory,config}).status()).auto,false);assert.deepEqual(fs.readdirSync(f.directory),['preferences.json']);
+});
+test('Older signed feed cannot roll back highest seen build; current build is up to date',async t=>{
+ const f=await fixture(t);f.setFeed(sign(payload(5)));await f.manager.check();f.setFeed(sign(payload(4)));assert.match((await f.manager.check()).error,/Stale/);
+ const current=await fixture(t);current.setFeed(sign(payload(1)));assert.equal((await current.manager.check()).phase,'current');
+});
+test('Redirects remain HTTPS and constrained to actual GitHub delivery hosts',async()=>{
+ await assert.rejects(()=>safeFetch('https://github.com/votrivalley/PKMSVV/releases/download/x/a.exe',{fetchImpl:async()=>new Response('',{status:302,headers:{location:'http://127.0.0.1/'}})}),/Untrusted/);
+ await assert.rejects(()=>safeFetch('https://evil.test/anything'),/Untrusted/);
+});
+test('Interrupted download leaves an existing old executable unchanged',async t=>{
+ const f=await fixture(t,{fetchImpl:async url=>String(url).split('?')[0]===config.feedUrl?new Response(JSON.stringify(sign(payload()))):new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array([1,2]));c.error(Error('connection reset'));}}))});const original=path.join(f.directory,'old-game.exe');await fs.promises.writeFile(original,'old');await f.manager.check();assert.equal((await f.manager.download()).phase,'error');assert.equal(await fs.promises.readFile(original,'utf8'),'old');assert.equal(fs.readdirSync(f.directory).some(x=>x.endsWith('.part')),false);
+});
+
+test('Concurrent preference/check writes retain opt-out and the highest signed build',async t=>{
+ const f=await fixture(t);await f.manager.status();await Promise.all([f.manager.check(),f.manager.setAuto(false)]);const p=JSON.parse(await fs.promises.readFile(path.join(f.directory,'preferences.json'),'utf8'));assert.equal(p.auto,false);assert.equal(p.highest,2);
+});
+test('Desktop IPC rejects remote/subframe senders and invalid auto-update arguments',async t=>{
+ const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'pkmsvv-update-ipc-'));t.after(()=>fs.promises.rm(dir,{recursive:true,force:true}));const handlers=new Map(),frame={url:'http://127.0.0.1:37816/game/'},contents={mainFrame:frame},win={isDestroyed:()=>false,webContents:contents},app={getPath:()=>dir,isPackaged:false,on(){}};
+ require('../desktop/native-updater.cjs').installDesktopUpdater({app,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},win,ownOrigin:'http://127.0.0.1:37816',disabled:true});
+ const call=handlers.get('pkmsvv:update:status');await assert.rejects(()=>call({sender:{},senderFrame:frame}),/rejected/);await assert.rejects(()=>call({sender:contents,senderFrame:{url:frame.url}}),/rejected/);frame.url='http://192.168.1.20:37816/game/';await assert.rejects(()=>call({sender:contents,senderFrame:frame}),/rejected/);frame.url='http://127.0.0.1:37816/game/';assert.equal((await call({sender:contents,senderFrame:frame})).build,require('../config/update-channel.json').build);await assert.rejects(()=>handlers.get('pkmsvv:update:setAuto')({sender:contents,senderFrame:frame},'yes'),/Invalid/);
+});

@@ -22,8 +22,8 @@ test('APK must contain one pinned signer; debug/old/other-app APKs cannot pass',
 });
 
 test('same game version Android package revision increases and old builds fail verification',()=>{
- assert.equal(check.releaseCode('3.0.0'),3000001);
+ const release=require('../config/android-release-build.json');assert.equal(check.releaseCode('3.0.0'),release.versionCode);assert.ok(release.versionCode>release.previousVersionCode);
  for(const n of [3000000,2999999])assert.throws(()=>check.releaseCode('3.0.0',{schema:1,versionName:'3.0.0',versionCode:n,previousVersionCode:3000000}),/increase/);
- const info="package: name='com.votrivalley.pkmsvv.fulllan' versionCode='3000001' versionName='3.0.0'";
- check.apkInfo(pin,info,'3.0.0');assert.throws(()=>check.apkInfo(pin,info.replace('3000001','3000000'),'3.0.0'),/identity/);
+ const info="package: name='com.votrivalley.pkmsvv.fulllan' versionCode='"+release.versionCode+"' versionName='3.0.0'";
+ check.apkInfo(pin,info,'3.0.0');assert.throws(()=>check.apkInfo(pin,info.replace(String(release.versionCode),String(release.previousVersionCode)),'3.0.0'),/identity/);
 });

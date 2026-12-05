@@ -30,6 +30,8 @@ async function run(){
    const proof=await page.evaluate(require('./helpers/controller-settings-lobby.cjs'));
    console.log((packaged?'PACKAGED_PC_CONTROLLER_PASS=':'DEV_PC_CONTROLLER_PASS=')+JSON.stringify(proof));
   }
+  assert.equal(await page.evaluate(()=>typeof window.PKMSVVUpdater?.status),'function');
+  assert.equal((await page.evaluate(()=>window.PKMSVVUpdater.status())).build,require('../config/update-channel.json').build);
   const initial=page.url(),start=Date.now();
   const failed=await page.evaluate(address=>window.PKMSVVLANDesktop.connect({address}), '127.0.0.1:'+stalled.address().port);
   assert.equal(failed.ok,false);assert.match(failed.error,/không phản hồi/);assert.equal(page.url(),initial);

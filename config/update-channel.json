@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "product": "PKMSVV-FULL-LAN",
+  "channel": "beta",
+  "build": 3000002,
+  "feedUrl": "https://raw.githubusercontent.com/votrivalley/PKMSVV/updates/beta.json",
+  "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECBAYnjmrNF2oh+2pblI+DKPc3z189aEHLPuJzoAGULj/5x6E7dHoSg3Ak51Rahm23sXMr8lpta07pVw+z6Czdg==",
+  "maxBytes": 536870912,
+  "androidApplicationId": "com.votrivalley.pkmsvv.fulllan",
+  "androidCertificateSha256": "bdb2c03f6eaa4906a1f4604886b6b2a2ae0562d9b1cc2953ab56147a2c8e2d26"
+}

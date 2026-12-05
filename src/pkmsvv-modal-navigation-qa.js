@@ -7,7 +7,7 @@
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
  const SELECTORS=[
-  '#scr-upgrades','#scr-upgrade-select','#scr-settings','#scr-lobby','#scr-multiplayer','#scr-nick',
+  '#pkmsvv-update-overlay','#scr-upgrades','#scr-upgrade-select','#scr-settings','#scr-lobby','#scr-multiplayer','#scr-nick',
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',

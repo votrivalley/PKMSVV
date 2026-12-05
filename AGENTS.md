@@ -444,3 +444,32 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
 - **Pokédex unlock by sight:** a Pokémon appearing **visibly in the player camera** on a map is recorded once in `save.pkmsvvSeenDex` and can then be obtained by Recruitment. Do not reveal species from invisible/off-screen spawns. Preserve old `pkmsvvDefeatedDex` and historic owned legacy progress; avoid charging tickets if selected rarity has no species discovered. Use **Chiêu mộ** (EN Recruitment) in player-visible menus and explanatory strings; retain underlying G.Gacha API and save keys for compatibility.
 - Three new pixel-art menu icons **PC, Co-op, Arena** are integrated as `src/pkmsvv-menu-icons.webp`, copied to QA `images/` for Web/Windows/Android. CSS 34px native `.mi-ico` sprite strip positions 0/−34/−68; keep standard Pokémon / Ký Ức icons unchanged. Maintain click and controller focus, no newly introduced modal.
 - Mandatory tests: `tests/quick-region.test.cjs`, `tests/v15-eggs.test.cjs`, `tests/bond-fusion-svv.test.cjs`, Chromium compiled source smoke and all 3 isolated QA artifact workflows. **DO NOT** deploy official Cloudflare Web / overwrite permanently signed production Android or PC save during QA.
+
+## In-app update release policy — owner request 2026-12-05
+
+- Current supported native family: LAN portable PC and permanent FULL LAN APK.
+  Existing old binaries require ONE install-over bootstrap; never claim an old
+  binary can acquire an updater without that first update. Android's system
+  installer confirmation is required; do not bypass it, request root or uninstall.
+- Keep the APK signing identity above forever. The independent update-feed P-256
+  PUBLIC verification key in config/update-channel.json is also permanent. Private
+  update key stays outside Git and in PKMSVV_UPDATE_SIGNING_KEY Actions Secret.
+  It is not an Android replacement key. Never log/commit/export either private key.
+- Every PLAYER release increments config/android-release-build.json AND the build
+  in config/update-channel.json, above all previous releases. Keep app ID, userData,
+  origin/save keys and native installer signer. Do not lower published build IDs;
+  rollback content must be repackaged as a higher build.
+- Use [deploy-beta-en] [package-controller] [app-update] in the release commit.
+  Preserve full native/browser/package/live gates, then stage immutable GitHub
+  prerelease assets. The live signed feed on branch updates/beta.json activates
+  ONLY after android_update_install_qa passes actual native system installation.
+  Never turn off/skip the emulator test to force publication.
+- updates is a feed/data branch, not a development branch. Future agents edit
+  game source on the active Web branch. Main and production hosting stay separate.
+- PC downloads verified bytes and atomically replaces its portable EXE on normal
+  quit, retaining .pkmsvv-backup. Native APK downloads use private cache and verify
+  feed signature, APK hash/size/package/version AND pinned APK certificate before
+  invoking the OS installer. No arbitrary URL/filepath/execute IPC.
+- QA OLD-CLIENT APK is a disposable emulator fixture, NEVER a player download.
+  Deliver only PKMSVV-Android-FULL-LAN-SIGNED-UPDATE or the verified immutable
+  release APK. Keep updater preference/storage separate from gameplay saves.

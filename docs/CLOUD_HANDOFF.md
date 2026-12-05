@@ -1,3 +1,29 @@
+## ACTIVE WORK: native PC/Android in-app updater — 2026-12-05
+
+User explicitly requested automatic installed-app updates. See docs/APP_UPDATES.md
+and new AGENTS update policy. Current bootstrap build is 3000002, shared game 3.0.0.
+Permanent APK key unchanged; independent public feed verification key is pinned in
+config/update-channel.json, private update signing key enrolled in GitHub Secret
+PKMSVV_UPDATE_SIGNING_KEY and protected outside this repository. Do not rotate keys.
+
+Windows native updater uses a bounded signed feed/download and atomic PowerShell
+portable replacement with backup on quit. Android native plugin validates signed
+metadata plus APK package/version/certificate before the SYSTEM installer. One
+initial install-over bootstrap is unavoidable; subsequent downloads are in-app.
+Android automatic downloads are Wi-Fi/unmetered; gameplay remains offline.
+Settings update UI supports controller/keyboard/touch, respects active matches and
+commits existing save before explicit Apply. Preferences never alter save schemas.
+
+Local 28 units pass including actual PowerShell replacement with accented paths,
+forgery/truncation/stale-feed/tampering/opt-out/concurrency and IPC sender guards.
+Four real Chromium UI/adaptor profiles pass D-pad/held A/B/Escape and save checks.
+Android compilation, signed native packages and actual emulator install-over still
+require the fresh CI pipeline. Do not claim completion before that succeeds.
+The new release sequence stages immutable packages, tests actual Android install,
+then activates the public signed update feed; NEVER skip the native install gate.
+Current live Beta remains the VERIFIED 3a356e75 release described below until a
+new promotion passes. Player release commit requires all three tags documented.
+
 ## VERIFIED current release — original item sprites, Back and Rayquaza — 2026-12-05
 
 This section supersedes pending and older release sections below. Code commit

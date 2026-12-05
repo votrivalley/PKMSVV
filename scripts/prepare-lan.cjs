@@ -77,7 +77,7 @@ for(const file of ['lan-connect.html','lan-connect.js'])
    // Restore gameplay QA controls omitted by this newer native Beta packaging:
    // 8/MAX auto-level-up, active skill AUTO, speed, controller shortcuts.
    'pkmsvv-runtime-controls-qa.js',
-   'pkmsvv-modal-navigation-qa.js',
+   'pkmsvv-modal-navigation-qa.js','pkmsvv-app-updates.js',
    // A real in-world Sky Pillar tileset, NOT just the region-menu WebP card.
    'pkmsvv-sky-tower-world-qa.js','pkmsvv-special-power-qa.js'
   ];

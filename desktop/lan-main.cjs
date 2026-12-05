@@ -68,6 +68,7 @@ if(!lock){
     return {action:'deny'};
    });
    const origins=new Set(['http://127.0.0.1:'+server.port]);
+   require('./native-updater.cjs').installDesktopUpdater({app,ipcMain,win,ownOrigin:'http://127.0.0.1:'+server.port,disabled:smokeTest});
    let joining=false;
    ipcMain.handle('pkmsvv:lan-connect',async(event,options={})=>{
     if(!win||win.isDestroyed()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||

@@ -126,6 +126,8 @@ jobs:
           node tests/project-locales-browser.cjs
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
+      - name: Signed app-update protocol, save safety and keyboard/controller UI
+        run: node --test tests/app-updater.test.cjs && timeout 120s node tests/app-updater-browser.cjs
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
         run: >-
           node --test tests/regional-rank-upgrades.test.cjs tests/save-guardian-regression.test.cjs
@@ -410,6 +412,8 @@ jobs:
         run: |
           $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
           $env:PKMSVV_TEST_RAID_AUTO='1'
+          node --test tests/app-updater.test.cjs tests/app-updater-windows.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows update tests failed' }
           node tests/lan-electron-smoke.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Packaged PC smoke failed' }
       - uses: actions/upload-artifact@v4
@@ -491,6 +495,31 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+      - name: Build old Android client ONLY for disposable update-install QA
+        if: runner.os == 'Linux' && contains(github.event.head_commit.message || '', '[app-update]')
+        env:
+          PKMSVV_ANDROID_KEYSTORE_BASE64: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_BASE64 }}
+          PKMSVV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_PASSWORD }}
+          PKMSVV_ANDROID_KEY_ALIAS: ${{ secrets.PKMSVV_ANDROID_KEY_ALIAS }}
+          PKMSVV_ANDROID_KEY_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export PKMSVV_ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/update-qa-signer.jks"
+          trap 'rm -f "$PKMSVV_ANDROID_KEYSTORE_FILE"' EXIT
+          printf '%s' "$PKMSVV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$PKMSVV_ANDROID_KEYSTORE_FILE"
+          node scripts/verify-android-signing.cjs --keystore
+          node scripts/prepare-android-update-fixture.cjs
+          (cd android && ./gradlew --no-daemon :app:assembleRelease)
+          mkdir -p dist/update-old-client-fixture
+          cp android/app/build/outputs/apk/release/app-release.apk dist/update-old-client-fixture/OLD-CLIENT-QA-ONLY.apk
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && success() && contains(github.event.head_commit.message || '', '[app-update]')
+        with:
+          name: PKMSVV-UPDATE-QA-OLD-CLIENT-NOT-FOR-PLAYERS
+          path: dist/update-old-client-fixture/
+          retention-days: 1
+          if-no-files-found: error
+
   publish_web_test:
     needs: [native, packages]
     if: >-
@@ -508,10 +537,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47497652548'
-      BACKUP_ID: '15923203733'
-      BACKUP_COMMIT: 153001cee6f118ad8580c2502df5a94dd4d18ae3
-      BACKUP_DIGEST: sha256:c489f28a1c55af062f620314249292c31fb20326f4a22b3133c43bdf0f7a9e27
+      BACKUP_RUN: '47502484368'
+      BACKUP_ID: '15925318998'
+      BACKUP_COMMIT: 3a356e75891e44a47f90545b67d032d5127b7d33
+      BACKUP_DIGEST: sha256:571585ac78b736df6be67a7c393e5dd4aa2c8b4f552eb33489ee3653198c8015
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -720,3 +749,108 @@ jobs:
         run: >-
           rm -rf dist/old dist/lan dist/promotion dist/previous-verified "$RUNNER_TEMP/beta-before.zip"
           "$RUNNER_TEMP/beta-live"
+
+  stage_app_update:
+    needs: [native, packages, publish_web_test]
+    if: ${{ success() && contains(github.event.head_commit.message || '', '[app-update]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-PC-CONTROLLER-VERIFIED
+          path: dist/app-update/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-Android-FULL-LAN-SIGNED-UPDATE
+          path: dist/app-update/android
+      - name: Stage immutable packages and signed candidate, not the live feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PKMSVV_UPDATE_SIGNING_KEY: ${{ secrets.PKMSVV_UPDATE_SIGNING_KEY }}
+        run: node scripts/publish-app-update.cjs stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-SIGNED-UPDATE-CANDIDATE
+          path: dist/update-publish-candidate/
+          if-no-files-found: error
+          retention-days: 14
+
+  android_update_install_qa:
+    needs: stage_app_update
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PKMSVV_OLD_UPDATE_APK: dist/update-old-client-fixture/OLD-CLIENT-QA-ONLY.apk
+      PKMSVV_CANDIDATE_UPDATE: dist/update-publish-candidate/update.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-UPDATE-QA-OLD-CLIENT-NOT-FOR-PLAYERS
+          path: dist/update-old-client-fixture
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-SIGNED-UPDATE-CANDIDATE
+          path: dist/update-publish-candidate
+      - name: Enable disposable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: node tests/android-update-install-emulator.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PKMSVV-NATIVE-UPDATE-INSTALL-QA
+          path: dist/app-updater-qa/
+          retention-days: 14
+          if-no-files-found: warn
+
+  activate_app_update:
+    needs: [stage_app_update, android_update_install_qa]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-PC-CONTROLLER-VERIFIED
+          path: dist/app-update/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-Android-FULL-LAN-SIGNED-UPDATE
+          path: dist/app-update/android
+      - name: Activate signed feed ONLY after native install-over succeeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PKMSVV_UPDATE_SIGNING_KEY: ${{ secrets.PKMSVV_UPDATE_SIGNING_KEY }}
+        run: node scripts/publish-app-update.cjs activate

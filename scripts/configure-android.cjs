@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const version=require('../package.json').version;
-const versionCode=require('./verify-android-signing.cjs').releaseCode(version);
+const versionCode=require('./verify-android-signing.cjs').currentReleaseCode();
 if(!Number.isSafeInteger(versionCode)||versionCode<1)throw Error('Invalid Android release version');
 const gradle=path.join(root,'android/app/build.gradle');
 let config=fs.readFileSync(gradle,'utf8');
@@ -47,6 +47,7 @@ fs.writeFileSync(mainFile,[
  'public class MainActivity extends BridgeActivity {',
  '  @Override protected void onCreate(Bundle state){',
  '    registerPlugin(PKMSVVScreen.class);',
+ '    registerPlugin(PKMSVVUpdater.class);',
  '    super.onCreate(state);',
  '    PKMSVVScreen.reapply(this);',
  '  }',
@@ -60,3 +61,17 @@ const nativeSource="package __PACKAGE__;\n\nimport android.app.Activity;\nimport
 fs.writeFileSync(path.join(path.dirname(mainFile),'PKMSVVScreen.java'),
   nativeSource.replace('__PACKAGE__',pkg),'utf8');
 console.log('PKMSVV: Android native fullscreen bridge ready');
+
+// PKMSVV in-app updater: private cache only; system installer keeps app data.
+const updaterTemplate=fs.readFileSync(path.join(root,'src/native-android/PKMSVVUpdater.java'),'utf8');
+fs.writeFileSync(path.join(path.dirname(mainFile),'PKMSVVUpdater.java'),updaterTemplate.replace('__PACKAGE__',pkg),'utf8');
+const nativeAssets=path.join(root,'android/app/src/main/assets');fs.mkdirSync(nativeAssets,{recursive:true});
+fs.copyFileSync(path.join(root,'config/update-channel.json'),path.join(nativeAssets,'pkmsvv-update-config.json'));
+const providerXml=path.join(root,'android/app/src/main/res/xml');fs.mkdirSync(providerXml,{recursive:true});
+fs.writeFileSync(path.join(providerXml,'pkmsvv_update_paths.xml'),'<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="verified_update" path="pkmsvv-updates/" /></paths>');
+let updateManifest=fs.readFileSync(file,'utf8');
+if(!updateManifest.includes('android.permission.ACCESS_NETWORK_STATE'))updateManifest=updateManifest.replace('</manifest>','<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n</manifest>');
+if(!updateManifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'))updateManifest=updateManifest.replace('</manifest>','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>');
+if(!updateManifest.includes('.pkmsvvupdates'))updateManifest=updateManifest.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.pkmsvvupdates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/pkmsvv_update_paths" /></provider>\n</application>');
+fs.writeFileSync(file,updateManifest,'utf8');
+console.log('PKMSVV: signed-feed Android updater and private APK provider ready');
