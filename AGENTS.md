@@ -473,3 +473,7 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
 - QA OLD-CLIENT APK is a disposable emulator fixture, NEVER a player download.
   Deliver only PKMSVV-Android-FULL-LAN-SIGNED-UPDATE or the verified immutable
   release APK. Keep updater preference/storage separate from gameplay saves.
+
+- Keep update wire schema 1, product PKMSVV-FULL-LAN, beta channel, feed URL and
+  public verification key backward compatible with installed clients. Publishing
+  an incompatible format or silently replacing the key strands existing installs.

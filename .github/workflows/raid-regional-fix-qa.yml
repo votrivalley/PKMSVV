@@ -127,7 +127,7 @@ jobs:
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
       - name: Signed app-update protocol, save safety and keyboard/controller UI
-        run: node --test tests/app-updater.test.cjs && timeout 120s node tests/app-updater-browser.cjs
+        run: node --test tests/app-updater.test.cjs tests/android-update-fixture.test.cjs && timeout 120s node tests/app-updater-browser.cjs
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
         run: >-
           node --test tests/regional-rank-upgrades.test.cjs tests/save-guardian-regression.test.cjs
