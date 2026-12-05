@@ -537,10 +537,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47502484368'
-      BACKUP_ID: '15925318998'
-      BACKUP_COMMIT: 3a356e75891e44a47f90545b67d032d5127b7d33
-      BACKUP_DIGEST: sha256:571585ac78b736df6be67a7c393e5dd4aa2c8b4f552eb33489ee3653198c8015
+      BACKUP_RUN: '47510057855'
+      BACKUP_ID: '15928543334'
+      BACKUP_COMMIT: 0175583ee9d3aebdae53099c0ba7df5b3916beed
+      BACKUP_DIGEST: sha256:edfb5026c506fe2039e5ffe1e08ed2bae23cc63049f87c31325f56e679362ede
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
