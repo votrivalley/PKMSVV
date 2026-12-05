@@ -122,6 +122,9 @@
    if(kills!==null)lines.push(L('Đã hạ ','Defeated ')+kills.toLocaleString(G.I18n?.locale||(isEn()?'en-US':'vi-VN')));
    stats.textContent=lines.join(' · ');
   }
+  // PokéBox selections can refresh the portrait without reopening the menu.
+  // Use the same existing details renderer so Nature/Ability/TMs follow it too.
+  G.PKMSVVHomePartnerDetails?.refresh?.();
  }
  // Reorder exactly the five HOME launchers; preserve original Pokémon action,
  // registered click handlers, and the position of all unrelated menu items.

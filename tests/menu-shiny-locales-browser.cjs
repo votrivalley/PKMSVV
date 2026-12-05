@@ -9,6 +9,22 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const ctx=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:800},hasTouch:touch}),p=await ctx.newPage();p.on('pageerror',e=>errors.push(String(e)));await p.addInitScript(l=>{localStorage.setItem('ps.lang',l);window.__pkmsvvPippiGuideQABypass=true},lang);
   await p.goto(origin+'/game/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVMenuCleanQA&&G.PKMSVVLocale,null,{timeout:45000});
   await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{partner:5,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned={...s.owned,5:{at:1}};s.shiny={...s.shiny,5:{at:1}};s.stats={...s.stats,runs:26,bestTime:1800,bestLevel:317,kills:21797};G.Flow.goMenu()});await p.waitForTimeout(500);
+  const selection=await p.evaluate(()=>{
+   const descriptor=Object.getOwnPropertyDescriptor(G.DB,'save'),commit=G.DB.commit,out=[];
+   try{for(const migrated of [false,true]){
+    const original=descriptor.get?descriptor.get():descriptor.value;
+    const raw={...JSON.parse(JSON.stringify(original)),created:1,owned:{5:{at:1},25:{at:2},108:{at:3}},shiny:{},partner:5,partnerShiny:false,stats:{...original.stats},coins:500};
+    for(const key of Object.keys(raw))if(/^pkmsvvBox/.test(key))delete raw[key];
+    const fixture=migrated?G.PKMSVVBox.migrate(raw).save:raw;Object.defineProperty(G.DB,'save',{value:fixture,configurable:true,writable:true});G.DB.commit=()=>true;G.MenuUI.open();
+    for(const dex of [108,25,5]){
+     G.PKMSVVBoxHubUI.openBox('info');G.PKMSVVBoxHubUI.focus('b1-'+dex+'-n');const button=document.querySelector('#pkmbx-use');if(!button||button.disabled)throw Error('Partner selection unavailable '+dex);button.click();
+     const ability=G.Mons.abilityOf(dex),name=['vi','en'].includes(G.I18n.lang)?G.ABIL[ability.id][1]:G.Mons.abilityName(ability.id),details=document.querySelector('.pkmsvv-v15-details').innerText;
+     if(fixture.partner!==dex||!details.includes(name))throw Error('Stale partner details '+dex+': '+details+' expected '+name);
+     out.push({migrated,dex,ability:ability.id,correct:true});G.PKMSVVBoxHubUI.closeBox();
+    }
+   }return out;
+   }finally{G.PKMSVVBoxHubUI.closeBox();Object.defineProperty(G.DB,'save',descriptor);G.DB.commit=commit;G.MenuUI.open();}
+  });
   const result=await p.evaluate(async({lang,vi,names})=>{
    const ensure=(v,m)=>{if(!v)throw Error(lang+': '+m)},checks=[];
    const stable=()=>JSON.stringify(Object.fromEntries(['stats','owned','shiny','pnat','pabil','ptm','coins','tickets','pkmsvvRegionalOwned','pkmsvvRegionalProgression'].map(k=>[k,G.DB.save[k]])));
@@ -33,8 +49,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   // Text and panel backgrounds remain fully readable at the start and end of opening.
   const opacity=await p.evaluate(async()=>{G.SettingsUI.open('donate');await new Promise(requestAnimationFrame);const root=document.querySelector('#scr-settings'),panel=root.querySelector('.box'),early=[getComputedStyle(root).opacity,getComputedStyle(panel).opacity];await new Promise(r=>setTimeout(r,350));return {early,settled:[getComputedStyle(root).opacity,getComputedStyle(panel).opacity],background:getComputedStyle(panel).backgroundImage}});
   assert.deepEqual(opacity.early,['1','1']);assert.deepEqual(opacity.settled,['1','1']);assert.match(opacity.background,/rgb\(/);await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-readable-settings.png'),animations:'disabled'});
-  reports.push({touch,lang,...result,opacity});await ctx.close();
+  reports.push({touch,lang,...result,selection,opacity});await ctx.close();
  }
- assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({reports,errors},null,2));console.log('MENU_SHINY_LOCALE_PASS='+JSON.stringify({profiles:reports.length,toggles:reports.reduce((n,r)=>n+r.checks,0),natures:25,languages:7,saveSafe:true,readablePanels:true}));
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({reports,errors},null,2));console.log('MENU_SHINY_LOCALE_PASS='+JSON.stringify({profiles:reports.length,toggles:reports.reduce((n,r)=>n+r.checks,0),natures:25,languages:7,partnerSelections:reports.reduce((n,r)=>n+r.selection.length,0),saveSafe:true,readablePanels:true}));
  }finally{await browser?.close();await server?.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

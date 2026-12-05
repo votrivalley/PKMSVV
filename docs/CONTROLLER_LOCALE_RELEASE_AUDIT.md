@@ -39,3 +39,7 @@ Fonts are bound to exact pack hashes and contain every Han glyph in the audited 
 The actual local Electron controller test exposed a loadURL race: the UI can already be interactive before the first load finishes. A language reload cancels that first load with ERR_ABORTED (-3); treating it as a fatal startup failure opened an error dialog. `loadGameWindow` now accepts cancellation only after the new page passes the existing trusted-navigation policy and has a ready game DOM plus save, with a ten-second bound. Other errors, untrusted navigation and a blank page still fail. QA mode logs real failures without a blocking native error box.
 
 Eight startup units and real local Electron controller / stalled-IP timeout / same-window retry passed. Packaged Windows must repeat this check in CI. No change to IP validation, room authority, rewards, save IDs, permanent signer or ordinary in-game controls.
+
+## Partner selection refresh
+
+The owner's Lickitung screenshot also exposed a stale details pane: legacy and migrated PokéBox updated the portrait immediately but left the previous Pokémon's Nature/Ability/TMs. Reproduced Charmeleon → Lickitung retaining Blaze while actual `Mons.abilityOf(108)` was Own Tempo. `restorePartner()` now invokes the same existing details renderer, which avoids redundant HTML writes. No ability assignment or save data changes. An additional 84 real partner changes (three Pokémon × both schemas × seven languages × two viewports) verify the selected actor's actual Ability name. All 700 Shiny toggles remain enabled.

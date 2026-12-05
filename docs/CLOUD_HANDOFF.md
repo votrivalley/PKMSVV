@@ -15,13 +15,18 @@ Nature names in the selected language and no Spanish after Normal/Shiny clicks.
 The private native Normal/Shiny callback bypassed `MenuUI.open` wrappers.
 A delegated, display-only update now restores the same menu labels/statistics
 AFTER that original click/commit. Do not replace its save handler or award Shiny.
+The same existing details renderer is also refreshed when selecting a new
+Pokémon in either legacy saves or migrated PokéBox: Lickitung must not retain
+Charmeleon’s Blaze, Nature or TM text. This is display-only; ability rolls and
+all saved personal settings remain intact.
 Already translated labels/details are protected against a second translation
 (e.g. French Nature Solo / menu Explorer). All 25 Nature names use primary-source
 foreign terms, with project Portuguese labels where primary data has no entry.
 Dialogs retain opaque panels and text during opening; combat opacity is unchanged.
 
 Local proof: 700 actual DOM Normal/Shiny toggles (25 Natures × 7 languages ×
-desktop/touch), unchanged language, inventory/statistics and selected Nature;
+desktop/touch), plus 84 real PokéBox partner changes across legacy/migrated
+saves, with unchanged language, inventory/statistics and selected Nature;
 224 foreign/native feature-screen cases; existing English144 with real save-safe
 reloads and Co-op24 all passed. Controller Settings/lobby, hold/remap/select/scroll,
 controller-story/save cancel, and the packaged Android-root browser controller
