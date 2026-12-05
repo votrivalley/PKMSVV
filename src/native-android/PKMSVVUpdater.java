@@ -6,6 +6,7 @@ import android.content.pm.Signature;
 import android.net.Uri;
 import android.net.ConnectivityManager;
 import android.os.Build;
+import android.os.Looper;
 import android.provider.Settings;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
@@ -22,6 +23,9 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name="PKMSVVUpdater")
 public class PKMSVVUpdater extends Plugin {
@@ -37,7 +41,11 @@ public class PKMSVVUpdater extends Plugin {
  }catch(Exception e){phase="error";error=e.getMessage();}}
  @Override protected void handleOnDestroy(){worker.shutdownNow();}
  private long installedCode()throws Exception{PackageInfo p=getContext().getPackageManager().getPackageInfo(getContext().getPackageName(),0);return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
- private boolean ownPage(){try{Uri u=Uri.parse(getBridge().getWebView().getUrl());return "https".equals(u.getScheme())&&"localhost".equals(u.getHost());}catch(Exception e){return false;}}
+ private boolean ownPage(){
+  final AtomicBoolean valid=new AtomicBoolean(false);final CountDownLatch done=new CountDownLatch(1);
+  Runnable check=()->{try{Uri u=Uri.parse(getBridge().getWebView().getUrl());valid.set("https".equals(u.getScheme())&&"localhost".equals(u.getHost()));}catch(Exception ignored){}finally{done.countDown();}};
+  try{if(Looper.myLooper()==Looper.getMainLooper())check.run();else{getActivity().runOnUiThread(check);if(!done.await(2,TimeUnit.SECONDS))return false;}return valid.get();}catch(Exception e){return false;}
+ }
  private boolean permit(PluginCall call){if(!ownPage()||config==null){call.reject("Update request rejected");return false;}return true;}
  private JSObject state(){JSObject s=new JSObject();try{s.put("phase",phase);s.put("build",installedCode());s.put("auto",prefs==null||prefs.getBoolean("auto",true));s.put("autoDownloadAllowed",!((ConnectivityManager)getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE)).isActiveNetworkMetered());s.put("ready",ready);s.put("error",error);s.put("downloaded",downloaded);s.put("total",total);if(manifest!=null){s.put("latestBuild",manifest.getLong("build"));s.put("version",manifest.getString("version"));}}catch(Exception e){s.put("error","Update identity unavailable");}return s;}
  private static byte[] readLimited(InputStream in,int max)throws IOException{try(InputStream input=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[16384];int n,total=0;while((n=input.read(b))!=-1){total+=n;if(total>max)throw new IOException("Update response too large");out.write(b,0,n);}return out.toByteArray();}}
