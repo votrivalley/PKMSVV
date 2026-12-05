@@ -54,3 +54,34 @@ A browser mock is not proof of native installation. Real physical Android/gamepa
 checks remain separate. No Play Store distribution or silent installer bypass.
 Do not distribute OLD-CLIENT-QA-ONLY.apk. Do not mix legacy PKMSVV-Offline userData
 with the current LAN family; older PC editions need the agreed JSON save transfer.
+
+
+## Verified bootstrap release — 2026-12-05
+
+Build 3000002 / game 3.0.0 is published from code e9ef023ae02fb71168d5a72e209c67b972d7f773.
+Run 47518211380 attempt 2 passed all gates, including actual Android API35 system
+installation from the signed lower-code QA fixture, forged/corrupt rejection,
+source permission and retained same-origin storage sentinel. Feed signature and
+release asset digests were independently checked after activation. Permanent links
+and hashes: docs/CLOUD_HANDOFF.md. Physical phone/controller checks remain separate.
+
+The updater's FileProvider must use the distinct PKMSVVUpdateFileProvider subclass.
+Using androidx.core.content.FileProvider twice collides with Capacitor's provider
+at runtime and causes an authority mismatch / Android package parsing failure.
+A generated-project regression checks distinct components and repeated configuration.
+The Android test uses Playwright Android WebView transport, not desktop CDP contexts.
+It retains XML, screenshot and logcat on failure and handles only Android's exact
+first-run immersive tutorial before the genuine system install confirmation.
+
+Downloads are complete packages: about 182 MB PC / 136 MB Android, not delta patches.
+No new low-end performance measurement was made. Offline/network failures leave the
+installed game usable and can be retried in Settings; downloads have bounded time
+and size. This release needed one unchanged retry after native download returned
+not-ready; the successful attempt did not skip any checks. Windows replacement is
+verified with native PowerShell and packaged IPC; physical phone install-over remains
+unverified. Never distribute the lower-code, debug-visible emulator fixture.
+
+Independent local public-delivery check also used the production Windows update
+manager with a lower build: signed live feed -> complete 181530852-byte release
+download -> exact SHA verification -> ready. No installer was executed and no
+player save was touched. Proof: docs/reports/app-updater-bootstrap-20261205.json.

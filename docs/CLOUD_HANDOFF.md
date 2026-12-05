@@ -1,30 +1,66 @@
-## ACTIVE WORK: native PC/Android in-app updater — 2026-12-05
+## VERIFIED current release: native auto-update bootstrap — 2026-12-05
 
-User explicitly requested automatic installed-app updates. See docs/APP_UPDATES.md
-and new AGENTS update policy. Current bootstrap build is 3000002, shared game 3.0.0.
-Permanent APK key unchanged; independent public feed verification key is pinned in
-config/update-channel.json, private update signing key enrolled in GitHub Secret
-PKMSVV_UPDATE_SIGNING_KEY and protected outside this repository. Do not rotate keys.
+This section supersedes all pending/older release status below. Code commit
+`e9ef023ae02fb71168d5a72e209c67b972d7f773`, branch `fix/raid-ai-lobby-20261204`.
+[Run 47518211380](https://github.com/votrivalley/PKMSVV/actions/runs/47518211380),
+attempt 2, completed SUCCESS: full native suite, both same-commit packages,
+actual packaged Windows controller/LAN/updater IPC, permanent signed Android,
+Beta promotion/live gates, real Android system install-over, signed feed activation.
+No main merge, production hosting promotion, disabled gate or signing-key rotation.
 
-Windows native updater uses a bounded signed feed/download and atomic PowerShell
-portable replacement with backup on quit. Android native plugin validates signed
-metadata plus APK package/version/certificate before the SYSTEM installer. One
-initial install-over bootstrap is unavoidable; subsequent downloads are in-app.
-Android automatic downloads are Wi-Fi/unmetered; gameplay remains offline.
-Settings update UI supports controller/keyboard/touch, respects active matches and
-commits existing save before explicit Apply. Preferences never alter save schemas.
+- [PC portable EXE](https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-3000002-e9ef023ae02f/PKMSVV-LAN-3.0.0-Windows-x64.exe)
+- [Android signed APK](https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-3000002-e9ef023ae02f/PKMSVV-3.0.0-Android-FULL-LAN-UPDATE.apk)
+- [Web Beta](https://beta.pkmsvv-web.pages.dev/game/)
+- [Durable GitHub release](https://github.com/votrivalley/PKMSVV/releases/tag/pkmsvv-beta-3000002-e9ef023ae02f)
+- [Native installation proof, successful attempt](https://github.com/votrivalley/PKMSVV/actions/runs/47518211380/artifacts/15933128730)
 
-Local 28 units pass including actual PowerShell replacement with accented paths,
-forgery/truncation/stale-feed/tampering/opt-out/concurrency and IPC sender guards.
-Four real Chromium UI/adaptor profiles pass D-pad/held A/B/Escape and save checks.
-Android compilation, signed native packages and actual emulator install-over still
-require the fresh CI pipeline. Do not claim completion before that succeeds.
-The new release sequence stages immutable packages, tests actual Android install,
-then activates the public signed update feed; NEVER skip the native install gate.
-Current live Beta remains the VERIFIED 3a356e75 release described below until a
-new promotion passes. Player release commit requires all three tags documented.
+Game version 3.0.0; bootstrap build/versionCode 3000002. Public signed beta feed:
+https://raw.githubusercontent.com/votrivalley/PKMSVV/updates/beta.json
+Independently fetched and verified with the pinned public key after activation;
+both immutable release asset digests match the signed metadata. Live Web build-info
+also identifies this code commit. Shared app SHA remains
+`b8716571aee99f3fdd68bc78dada08e4882fea978b7aa4e63f5692e168be7e4a`.
+PC: 181530852 bytes, SHA-256
+`28d498598819c93330a5c59807e468008d54366e697c69eae2e6eae7d4323049`.
+APK: 135512826 bytes, SHA-256
+`ec42f2750e59f521faf6f529fdf94854dc2a990e7dfe0c7ec8a68cfa11b0a4dc`.
+Permanent FULL LAN app ID and APK certificate remain unchanged (see policy).
 
-## VERIFIED current release — original item sprites, Back and Rayquaza — 2026-12-05
+Players install this bootstrap ONCE. PC checks/downloads signed updates in-app,
+applies atomically on normal quit and stays closed; explicit Apply saves and
+restarts. Android auto-downloads on Wi-Fi/unmetered networks, then uses the real
+system installer with user confirmation/source permission. No uninstall or silent
+install bypass. Settings > Update supports controller/keyboard/touch and opt-out.
+Fully offline gameplay remains available; update preference is outside game saves.
+See docs/APP_UPDATES.md and the permanent AGENTS release/key policy.
+
+Real disposable Android API35 emulator proof: lower-code signed QA fixture 3000001
+-> actual release APK 3000002 through the system Update button, forged feed refused,
+corrupted staged APK refused, source permission checked, same-origin saved sentinel
+retained. The fixture intentionally contains the new updater with a lower code and
+WebView inspection; it is NOT the historical player APK and is NEVER distributed.
+Physical Android install-over/gamepad/cross-device Wi-Fi remain unverified.
+
+CI caught and fixed a genuine Android provider collision: the updater now uses its
+own PKMSVVUpdateFileProvider component, separate from Capacitor's FileProvider.
+The test uses Android WebView transport and dismisses Android's first-run immersive
+tutorial before interacting with the installer. First attempt on the final commit
+stopped at native download (ready=false); unchanged attempt 2 passed every gate.
+The exact first download error was not retained; no check was skipped or weakened.
+Completed earlier attempts with this defect are not supported player downloads.
+The auxiliary qa/updater-emulator-20261205 branch is diagnostic-only, not a release.
+
+NEXT player release: increase both update build and APK versionCode above 3000002
+(at least 3000003), previousVersionCode=3000002; never change either pinned key,
+package ID, origin, userData or wire format. Use all three release commit tags.
+Before the NEXT Beta promotion update workflow rollback pins to this verified Web:
+run 47518211380, artifact 15932197282, commit e9ef023ae02fb71168d5a72e209c67b972d7f773,
+digest `sha256:470b13c05438da003815e71f9a8f19ef1d0e49ac5cc5d3271701d9082d456d8c`.
+Current workflow retains the previous baseline for THIS completed promotion.
+Require passed native + PC + APK + publish_web_test jobs for the rollback, even if
+an unrelated downstream update QA job failed in that previous run.
+
+## Previous verified release — original item sprites, Back and Rayquaza — 2026-12-05
 
 This section supersedes pending and older release sections below. Code commit
 `3a356e75891e44a47f90545b67d032d5127b7d33`, branch `fix/raid-ai-lobby-20261204`.

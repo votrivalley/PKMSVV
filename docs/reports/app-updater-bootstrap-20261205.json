@@ -1,0 +1,24 @@
+{
+  "actualPublicFeed": true,
+  "realReleaseDownload": true,
+  "oldBuild": 3000001,
+  "newBuild": 3000002,
+  "verifiedBytes": 181530852,
+  "installerExecuted": false,
+  "codeCommit": "e9ef023ae02fb71168d5a72e209c67b972d7f773",
+  "run": 47518211380,
+  "attempt": 2,
+  "feed": "https://raw.githubusercontent.com/votrivalley/PKMSVV/updates/beta.json",
+  "android": {
+    "oldBuild": 3000001,
+    "newBuild": 3000002,
+    "forgedFeedRejected": true,
+    "tamperedApkRejected": true,
+    "permissionRequest": true,
+    "actualSystemInstall": true,
+    "sameOriginSaveRetained": true,
+    "physicalDevice": false,
+    "fixtureNotHistoricalPlayerApk": true
+  },
+  "androidProofArtifact": 15933128730
+}

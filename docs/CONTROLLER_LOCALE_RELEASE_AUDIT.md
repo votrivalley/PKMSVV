@@ -1,6 +1,6 @@
 # Controller and offline locale audit — 2026-12-05
 
-Owner requested controller coverage BEFORE Web / Android / PC export. Release remains blocked until the new compiled browser gates pass. Physical controller / phone testing is not established by Gamepad API injection.
+Owner requested controller coverage BEFORE Web / Android / PC export. The current bootstrap release passed its compiled browser, packaged Windows and native Android emulator gates; see the verified release below. Physical controller / phone testing is not established by Gamepad API injection.
 
 ## Controller checks
 
@@ -170,3 +170,21 @@ artifact 15925318998, digest
 commit 3a356e75891e44a47f90545b67d032d5127b7d33, app SHA above. Current workflow still
 pins 153001ce for THIS completed promotion. Update it before the next promotion;
 retain old/new save roundtrip, live-byte checks and rollback.
+
+
+## Verified native updater release — 2026-12-05
+
+Code e9ef023ae02fb71168d5a72e209c67b972d7f773, run 47518211380 attempt 2 SUCCESS.
+All existing native, seven-language, Shiny/partner, Co-op/controller and live Web
+gates retained. New Update modal passed four desktop/touch native-adapter profiles,
+D-pad/held-A/B/Escape, save-before-Apply and preference isolation checks. Packaged
+Windows EXE verifies updater IPC plus existing controller/LAN behavior; native
+PowerShell atomic replacement retains backup and normal quit stays closed.
+
+Actual Android API35 emulator downloaded the signed release, rejected forged
+metadata and a modified APK, required source permission, pressed the real system
+Update button and retained the same-origin storage sentinel across 3000001->3000002.
+This lower-code client is an updater QA fixture, not an old historical player binary.
+The signed feed was activated only after the native job passed. Physical controller,
+phone and cross-device Wi-Fi tests remain pending. See docs/CLOUD_HANDOFF.md for
+immutable player downloads, hashes, permanent-key rules and the next rollback pin.
