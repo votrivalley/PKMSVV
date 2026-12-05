@@ -87,6 +87,8 @@ ui=ui.replace(marker,
        };
       }
       aiBar.classList.toggle('hidden',!room.isHost||!room.open||room.mode==='arena');
+      aiBar.classList.add('pkmsvv-ai-room-controls');
+      const speciesInput=$('pkmsvv-lan-ai-species');speciesInput.hidden=true;speciesInput.value='';
       const botCount=room.members.filter(m=>m.bot).length;
       $('pkmsvv-lan-ai-add').disabled=room.mode==='arena'||room.members.length>=(room.mode==='royale'?10:4);
       $('pkmsvv-lan-ai-remove').disabled=!botCount;
@@ -128,9 +130,20 @@ ui=ui.replace(marker,
 const kickMarker='      // Invitar (sólo el anfitrión y si queda sitio).';
 if(!ui.includes(kickMarker))throw Error('LAN kick lobby anchor drift');
 ui=ui.replace(kickMarker,`
+      box.dataset.coopLobbyMode=room.mode;
       for(const card of box.querySelectorAll('.lob-card')){
        const uid=card.querySelector('.conn[data-u]')?.dataset.u;
        const member=ms.find(m=>m.uid===uid);
+       if(member?.bot&&room.isHost&&room.open){
+        const pick=document.createElement('select');pick.className='field pkmsvv-ai-species';pick.dataset.coopAiPick=uid;
+        pick.setAttribute('aria-label',(G.I18n.lang==='en'?'Pokémon for ':'Pokémon của ')+member.name);
+        for(const mon of G.DEX.filter(m=>m.dex>=1&&m.dex<=1025))pick.add(new Option('#'+mon.dex+' '+mon.name,String(mon.dex)));
+        pick.value=String(member.dex);
+        pick.onchange=async()=>{pick.disabled=true;try{await G.LanBus.request('setBot',{uid,dex:Number(pick.value)});}
+         catch(e){G.UI.toast(e.message);pick.value=String(member.dex);pick.disabled=false;}
+         finally{requestAnimationFrame(()=>document.querySelector('[data-coop-ai-pick="'+uid+'"]')?.focus({preventScroll:true}));}};
+        card.append(pick);
+       }
        let kick=card.querySelector('.pkmsvv-kick');
        if(room.isHost&&room.open&&member&&uid!==room.host){
         if(!kick){kick=document.createElement('button');kick.type='button';kick.className='btn small ghost pkmsvv-kick';card.append(kick);}

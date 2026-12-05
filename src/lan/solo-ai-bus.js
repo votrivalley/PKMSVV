@@ -59,6 +59,12 @@ G.LanBus=(()=>{
    room.members.push({uid:id,name:'AI · '+(mon?.name||'Pokémon'),dex,shiny:false,bot:true});
    update();return snapshot();
   }
+  if(action==='setBot'){
+   if(!room.open)throw Error('Trận đang diễn ra.');
+   const bot=room.members.find(m=>m.uid===data.uid&&m.bot),mon=G.DEX_BY?.[Number(data.dex)];
+   if(!bot||!mon||!Number.isSafeInteger(data.dex)||data.dex<1||data.dex>1025)throw Error('AI hoặc Pokémon không hợp lệ.');
+   Object.assign(bot,{dex:data.dex,name:'AI · '+mon.name,shiny:false});update();return snapshot();
+  }
   if(action==='removeBot'||action==='kick'){
    const i=room.members.findIndex(m=>m.uid===data.uid&&m.bot);
    if(i<0)throw Error('Không tìm thấy AI trong phòng.');

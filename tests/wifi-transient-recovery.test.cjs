@@ -190,3 +190,12 @@ test('native LAN loop patch freezes without depending on modified input handling
   if(enabled==='1')assert.equal(ctx.last,100);
  }
 });
+
+test('Wi-Fi bot picks preserve real slot identity, reject guests and freeze after start',async()=>{
+ const {bus,pc,sent,peer}=await fixture('coop');await bus.request('open',{open:true});
+ const room=await bus.request('addBot',{dex:25}),bot=room.members.find(m=>m.bot),before=room.members.filter(m=>!m.bot).map(m=>JSON.stringify(m));
+ const changed=await bus.request('setBot',{uid:bot.uid,dex:1});assert.equal(changed.members.length,3);assert.equal(changed.members.find(m=>m.uid===bot.uid).dex,1);assert.deepEqual(changed.members.filter(m=>!m.bot).map(m=>JSON.stringify(m)),before);
+ pc.message({t:'req',rid:901,action:'setBot',data:{uid:bot.uid,dex:25}});assert.equal(sent.find(m=>m.rid===901)?.ok,false);
+ for(const data of [{uid:peer,dex:25},{uid:bot.uid,dex:999999},{uid:bot.uid,dex:'25'}])await assert.rejects(bus.request('setBot',data));
+ await bus.request('open',{open:false});await assert.rejects(bus.request('setBot',{uid:bot.uid,dex:25}));
+});

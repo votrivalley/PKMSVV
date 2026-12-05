@@ -1,3 +1,25 @@
+## All AI Co-op lobbies follow the approved Raid layout — 2026-12-05
+
+The owner approved the Raid lobby screenshot as the reference for all other
+AI Co-op rooms and requested a thinner species control. Ordinary rooms now put
+one native species picker inside each AI member card (above Remove), matching
+Raid. The old shared species text input is hidden; Add still draws a random
+species and each card can then be edited. Four-player grids fill four columns;
+Survival Royale keeps its existing ten-slot limit and five-column layout.
+Both Raid and ordinary species controls are 28px tall with compact padding.
+
+`setBot` changes the exact bot in place across offline AI, direct Wi-Fi and
+Node LAN. Preserve UID, slot order, room size, human picks and all save/rewards.
+Only the Host in an open room can change a valid bot to a real national species.
+Never implement this as kick+add, never permit guest/player mutation in combat.
+
+QA: offline, real LAN sockets and deterministic Wi-Fi tests verify authority,
+invalid IDs and closed-room rejection. The real browser gate covers six modes
+× VI/EN × desktop/touch, changes species with unchanged UID, removes/adds bots,
+measures the thin control and starts native gameplay with the selected species.
+The same gate runs after promotion; all older release gates remain enabled.
+Rollback baseline: verified `8d65c1cd` Beta, run47466180515.
+
 ## Co-op / Legendary Raid presentation parity — 2026-12-05
 
 Owner feedback: AI Raid must look like the ordinary Co-op lobby, and ally HP

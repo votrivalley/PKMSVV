@@ -50,7 +50,7 @@
 #pkmsvv-legendary-raid-hub:is([data-raid-view=ai],[data-raid-view=lobby]) .lob-card{min-width:0;overflow:hidden}
 #pkmsvv-legendary-raid-hub:is([data-raid-view=ai],[data-raid-view=lobby]) .lob-card canvas{max-width:100%;object-fit:contain;image-rendering:pixelated}
 #pkmsvv-legendary-raid-hub:is([data-raid-view=ai],[data-raid-view=lobby]) .lob-card b{overflow-wrap:anywhere;max-width:100%}
-#pkmsvv-legendary-raid-hub:is([data-raid-view=ai],[data-raid-view=lobby]) select{width:100%;min-width:0;font:inherit;font-size:12px;min-height:36px}
+#pkmsvv-legendary-raid-hub:is([data-raid-view=ai],[data-raid-view=lobby]) select{width:100%;min-width:0;font:inherit;font-size:12px;min-height:28px;padding:2px 7px;line-height:1.2;border-radius:6px}
 #pkmsvv-legendary-raid-hub:is([data-raid-view=ai],[data-raid-view=lobby]) :is(button,select):focus-visible{outline:3px solid #ffe27c;outline-offset:2px}
 #pkmsvv-legendary-raid-hub [data-raid-ai-start]{width:100%;min-height:44px}
 #pkmsvv-legendary-raid-hub [data-raid-ai-add]{align-self:flex-start}

@@ -16,7 +16,7 @@ async function main(){
   const kicked=await page.evaluate(()=>G.Social.room.members.find(m=>m.bot).uid);
   await page.locator('.lob-card').filter({has:page.locator('.conn[data-u="'+kicked+'"]')}).locator('.pkmsvv-kick').click();
   await page.waitForFunction(uid=>!G.Social.room.members.some(m=>m.uid===uid),kicked);
-  await page.fill('#pkmsvv-lan-ai-species','Pikachu #25');await page.click('#pkmsvv-lan-ai-add');
+  await page.click('#pkmsvv-lan-ai-add');await page.locator('[data-coop-ai-pick]').first().selectOption('25');
   await page.waitForFunction(()=>G.Social.room.members.some(m=>m.bot&&m.dex===25));
   console.log('PASS Host kicks a specific AI and adds the desired Pokemon through the lobby UI');
   await page.click('#lobby-start');await page.waitForFunction(()=>G.Game.state==='playing');

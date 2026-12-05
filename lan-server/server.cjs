@@ -511,6 +511,13 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
     const bot={uid:'ai-'+randomBytes(8).toString('hex'),name:'AI · '+species.name,dex:species.dex,shiny:false,bot:true};
     r.members.set(bot.uid,bot);reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
    }
+   if(m.action==='setBot'){
+    if(r.host!==c.uid||!r.open){reply(null,'Chỉ Host được chọn AI trong sảnh.');return;}
+    const bot=r.members.get(m.uid),species=BOT_ROSTER.find(p=>p.dex===m.dex);
+    if(!bot?.bot||!species){reply(null,'AI hoặc Pokémon không hợp lệ.');return;}
+    Object.assign(bot,{dex:species.dex,name:'AI · '+species.name,shiny:false});
+    reply(snapshot(r));broadcast(r,{t:'room',room:snapshot(r)});return;
+   }
    if(m.action==='removeBot'){
     if(r.host!==c.uid){reply(null,'Chỉ Host được xóa AI.');return;}
     const bot=r.members.get(String(m.uid||''));

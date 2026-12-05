@@ -121,9 +121,11 @@ jobs:
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
         run: >-
           node --test tests/regional-rank-upgrades.test.cjs tests/save-guardian-regression.test.cjs
-          tests/regional-forms-qa.test.cjs
+          tests/regional-forms-qa.test.cjs tests/ai-lobby-species.test.cjs tests/wifi-transient-recovery.test.cjs
 
           node tests/raid-regional-menu-browser.cjs
+
+          node tests/coop-ai-lobby-browser.cjs
       - name: Compiled 3.0.0 Settings and bilingual news with real cache fingerprint
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         env:
@@ -323,7 +325,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: English-locale-regression-evidence
-          path: dist/english-locale-qa/
+          path: |
+            dist/english-locale-qa/
+            dist/coop-ai-lobby-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Remove ephemeral source art, cache and all compiled game routes
@@ -348,10 +352,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47406436721'
-      BACKUP_ID: '15879274197'
-      BACKUP_COMMIT: 588bf1de83174e70b32b4be9e5609474a810b836
-      BACKUP_DIGEST: sha256:5b9e69593bf91542764f6c6466ad797565cf480583c142ba96fec8a82b3d6d33
+      BACKUP_RUN: '47466180515'
+      BACKUP_ID: '15909098190'
+      BACKUP_COMMIT: 8d65c1cd21327c9d6c9d66f5160d67ae553fffa0
+      BACKUP_DIGEST: sha256:a5af070c92420f3175d9518a782dc37edafd47b641a1c1b440682f2d0d295889
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -535,7 +539,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Live-English-locale-evidence
-          path: dist/english-locale-qa/
+          path: |
+            dist/english-locale-qa/
+            dist/coop-ai-lobby-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Clean transient deployment files

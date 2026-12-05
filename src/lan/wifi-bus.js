@@ -329,6 +329,11 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     if(!pool.length)pool=[25];const species=G.DEX_BY?.[Number(data.dex)]?Number(data.dex):pool[Math.floor(Math.random()*pool.length)];
     room.members.push({uid:'ai-'+random(8),name:'AI · '+(G.DEX_BY?.[species]?.name||'Pokémon'),dex:species,shiny:false,bot:true});publish();return snapshot();
    }
+   if(action==='setBot'){
+    const bot=room.members.find(m=>m.uid===data.uid&&m.bot),mon=G.DEX_BY?.[Number(data.dex)];
+    if(!bot||!mon||!Number.isSafeInteger(data.dex)||data.dex<1||data.dex>1025)throw Error('AI hoặc Pokémon không hợp lệ');
+    Object.assign(bot,{dex:data.dex,name:'AI · '+mon.name,shiny:false});publish();return snapshot();
+   }
    if(action==='kick'||action==='removeBot'){
     const m=room.members.find(m=>m.uid===data.uid&&m.uid!==uid&&(action!=='removeBot'||m.bot));
     if(!m)throw Error('Không tìm thấy thành viên');

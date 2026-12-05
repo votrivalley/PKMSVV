@@ -337,7 +337,7 @@
    const row=document.createElement('div');row.className='lob-card pkmsvv-raid-ai-row';row.style.setProperty('--pc',G.Coop?.COLORS?.[i+1]||'#5fc8ff');
    row.append(G.UI.spriteCanvas(member.dex,120,96,{scale:2,lively:true,shiny:false}));
    const label=document.createElement('b');label.textContent='AI · '+member.name;
-   const select=document.createElement('select');select.className='field';select.dataset.raidAiPick=String(i);select.setAttribute('aria-label','Pokémon AI '+(i+1));
+   const select=document.createElement('select');select.className='field pkmsvv-ai-species';select.dataset.raidAiPick=String(i);select.setAttribute('aria-label','Pokémon AI '+(i+1));
    for(const mon of options){const name=Array.isArray(mon.name)?mon.name[0]:mon.name;const option=new Option('#'+mon.dex+' '+name,String(mon.dex));option.disabled=roster.some((r,j)=>j!==i&&r.dex===mon.dex);select.add(option);}
    select.value=String(member.dex);select.onchange=()=>{change(roster.map((m,j)=>j===i?Number(select.value):m.dex));root?.querySelector('[data-raid-ai-pick="'+i+'"]')?.focus({preventScroll:true});};
    const remove=button(tr('✕ Bỏ AI','✕ Remove AI'),()=>change(roster.filter((_,j)=>j!==i).map(x=>x.dex)));remove.dataset.raidAiRemove=String(i);remove.disabled=roster.length<=1;

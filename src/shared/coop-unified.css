@@ -60,3 +60,15 @@
 #pkmsvv-coop-modes .raid .pkmsvv-mode-art{background:radial-gradient(circle,#e0c7f3,#9a8ac3);border-color:#9a84ba}
 #pkmsvv-coop-modes .raid:disabled{cursor:default;opacity:.82}
 #pkmsvv-coop-modes .pkmsvv-raid-lock{font-size:clamp(24px,5vmin,48px);line-height:1}
+
+/* One AI lobby format: choices live in the member card, matching Raid. */
+#scr-lobby .pkmsvv-ai-species{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:28px;height:28px;padding:2px 7px;font-family:inherit;font-size:12px;line-height:1.2;border-radius:6px}
+#scr-lobby .lob-card:has(.pkmsvv-ai-species){overflow:hidden}
+#scr-lobby .pkmsvv-ai-species:focus-visible{outline:3px solid #ffe27c;outline-offset:2px}
+#scr-lobby #pkmsvv-lan-ai-species[hidden]{display:none!important}
+#scr-lobby .pkmsvv-ai-room-controls{display:flex;gap:8px;flex-wrap:wrap}
+
+#scr-lobby #lobby-members:not([data-coop-lobby-mode=royale]){grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#scr-lobby #lobby-members:not([data-coop-lobby-mode=royale]) .lob-card{min-height:170px;padding:10px 6px}
+@media(max-width:670px){#scr-lobby #lobby-members:not([data-coop-lobby-mode=royale]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:490px){#scr-lobby #lobby-members:not([data-coop-lobby-mode=royale]) .lob-card{min-height:120px;padding:5px}#scr-lobby .lob-card canvas{max-height:60px;object-fit:contain}}
