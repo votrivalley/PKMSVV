@@ -65,6 +65,11 @@ console.log('PKMSVV: Android native fullscreen bridge ready');
 // PKMSVV in-app updater: private cache only; system installer keeps app data.
 const updaterTemplate=fs.readFileSync(path.join(root,'src/native-android/PKMSVVUpdater.java'),'utf8');
 fs.writeFileSync(path.join(path.dirname(mainFile),'PKMSVVUpdater.java'),updaterTemplate.replace('__PACKAGE__',pkg),'utf8');
+// Android identifies a provider instance by its component class as well as authority.
+// Capacitor already uses FileProvider; sharing that class makes Android route this
+// private APK URI to Capacitor's other authority and the system installer refuses it.
+fs.writeFileSync(path.join(path.dirname(mainFile),'PKMSVVUpdateFileProvider.java'),
+ 'package '+pkg+';\npublic class PKMSVVUpdateFileProvider extends androidx.core.content.FileProvider {}\n','utf8');
 const nativeAssets=path.join(root,'android/app/src/main/assets');fs.mkdirSync(nativeAssets,{recursive:true});
 fs.copyFileSync(path.join(root,'config/update-channel.json'),path.join(nativeAssets,'pkmsvv-update-config.json'));
 const providerXml=path.join(root,'android/app/src/main/res/xml');fs.mkdirSync(providerXml,{recursive:true});
@@ -72,6 +77,7 @@ fs.writeFileSync(path.join(providerXml,'pkmsvv_update_paths.xml'),'<?xml version
 let updateManifest=fs.readFileSync(file,'utf8');
 if(!updateManifest.includes('android.permission.ACCESS_NETWORK_STATE'))updateManifest=updateManifest.replace('</manifest>','<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n</manifest>');
 if(!updateManifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'))updateManifest=updateManifest.replace('</manifest>','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>');
-if(!updateManifest.includes('.pkmsvvupdates'))updateManifest=updateManifest.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.pkmsvvupdates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/pkmsvv_update_paths" /></provider>\n</application>');
+updateManifest=updateManifest.replace(/<provider\b[^>]*android:authorities="\$\{applicationId\}\.pkmsvvupdates"[\s\S]*?<\/provider>/g,'');
+updateManifest=updateManifest.replace('</application>','<provider android:name="'+pkg+'.PKMSVVUpdateFileProvider" android:authorities="${applicationId}.pkmsvvupdates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/pkmsvv_update_paths" /></provider>\n</application>');
 fs.writeFileSync(file,updateManifest,'utf8');
 console.log('PKMSVV: signed-feed Android updater and private APK provider ready');
