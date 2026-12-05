@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "commit": "e4733b11a246753442991078eef89f902824743a",
+  "run": 47550050239,
+  "build": 3000003,
+  "nativeCompiledProfiles": [
+    {
+      "width": 720,
+      "height": 720,
+      "touch": true,
+      "square": true,
+      "count": 8,
+      "inside": true,
+      "utilitiesAbove": true,
+      "speedClear": true,
+      "speedCorner": true,
+      "bottomGap": 12,
+      "result": {
+        "noAsk": true,
+        "donate": true,
+        "saveUnchanged": true,
+        "askUnchanged": true
+      }
+    },
+    {
+      "width": 720,
+      "height": 720,
+      "touch": false,
+      "square": true,
+      "count": 8,
+      "inside": true,
+      "utilitiesAbove": true,
+      "speedClear": true,
+      "speedCorner": true,
+      "bottomGap": 12,
+      "result": {
+        "noAsk": true,
+        "donate": true,
+        "saveUnchanged": true,
+        "askUnchanged": true
+      }
+    },
+    {
+      "width": 480,
+      "height": 480,
+      "touch": true,
+      "square": true,
+      "count": 8,
+      "inside": true,
+      "utilitiesAbove": true,
+      "speedClear": true,
+      "speedCorner": false,
+      "bottomGap": 12,
+      "result": {
+        "noAsk": true,
+        "donate": true,
+        "saveUnchanged": true,
+        "askUnchanged": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "touch": false,
+      "square": false,
+      "result": {
+        "noAsk": true,
+        "donate": true,
+        "saveUnchanged": true,
+        "askUnchanged": true
+      }
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "touch": true,
+      "square": false,
+      "result": {
+        "noAsk": true,
+        "donate": true,
+        "saveUnchanged": true,
+        "askUnchanged": true
+      }
+    }
+  ],
+  "androidInstall": {
+    "oldBuild": 3000002,
+    "newBuild": 3000003,
+    "forgedFeedRejected": true,
+    "tamperedApkRejected": true,
+    "permissionRequest": true,
+    "actualSystemInstall": true,
+    "sameOriginSaveRetained": true,
+    "physicalDevice": false
+  },
+  "signedPublicFeedVerified": true,
+  "permanentKeysUnchanged": true,
+  "physicalControllerVerified": false,
+  "physicalPhoneVerified": false
+}

@@ -188,3 +188,17 @@ This lower-code client is an updater QA fixture, not an old historical player bi
 The signed feed was activated only after the native job passed. Physical controller,
 phone and cross-device Wi-Fi tests remain pending. See docs/CLOUD_HANDOFF.md for
 immutable player downloads, hashes, permanent-key rules and the next rollback pin.
+
+
+## Square HUD and contextual Co-op — verified 2026-12-06
+
+Build 3000003 / e4733b11a246753442991078eef89f902824743a, run 47550050239 SUCCESS.
+New compiled five-profile HUD/Co-op gate confirms eight bottom skill icons,
+separate item/Orb/manual utility row, speed in the original bottom-left corner
+when margin permits and a non-overlapping compact fallback. The original room
+buttons move under the selected mode without changing callbacks/capabilities;
+Berry difficulty and immediate Pippi guide remain intact. Existing keyboard,
+controller, all-locale and packaged EXE checks pass. Result Ko-fi is removed,
+Settings Donate remains, and the test save is unchanged. Native Android system
+update 3000002->3000003 passes; physical controllers/phones remain unverified.
+See docs/reports/square-hud-coop-release-20261206.json and current handoff.

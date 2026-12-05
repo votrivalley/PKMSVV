@@ -1,17 +1,64 @@
-## ACTIVE release work — square HUD and contextual Co-op — 2026-12-06
+## VERIFIED current release — square HUD / contextual Co-op — 2026-12-06
 
-Candidate build 3000003 (previous 3000002): remove the result-screen Ko-fi prompt,
-keep Settings Donate unchanged; reserve eight bottom skill slots on near-square
-screens with equipped item and Orb/manual skill above. Owner correction: keep
-speed at its original bottom-left corner when the free left margin fits it; only
-raise speed on smaller screens to avoid overlapping skills. Move the existing
-Host/Join/AI controls below the selected Co-op card/row, including Berry difficulty.
-No save/reward/gameplay rule changes. New compiled browser gate:
-tests/square-hud-coop-browser.cjs (five square/landscape, desktop/touch profiles).
-Local checks use the verified published engine with the actual changed HUD/RunUI
-source definitions and shared Co-op source; fresh CI must rebuild the full game.
-Do not claim build 3000003 published until native/package/live/install/feed gates pass.
-The verified current live release below remains 3000002 until successful activation.
+This section supersedes older release states below. Build/versionCode 3000003,
+shared game 3.0.0, code commit e4733b11a246753442991078eef89f902824743a on
+fix/raid-ai-lobby-20261204. Run 47550050239 completed SUCCESS: retained full native
+suite, same-commit Windows/APK, actual packaged EXE controller/LAN smoke, Beta
+promotion/live checks, native Android system installation and signed feed activation.
+No test was skipped/disabled; no main merge or production-hosting promotion.
+
+- [Web Beta](https://beta.pkmsvv-web.pages.dev/game/)
+- [PC EXE](https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-3000003-e4733b11a246/PKMSVV-LAN-3.0.0-Windows-x64.exe)
+- [Signed APK](https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-3000003-e4733b11a246/PKMSVV-3.0.0-Android-FULL-LAN-UPDATE.apk)
+- [Release](https://github.com/votrivalley/PKMSVV/releases/tag/pkmsvv-beta-3000003-e4733b11a246)
+- [CI](https://github.com/votrivalley/PKMSVV/actions/runs/47550050239)
+- [Native install proof](https://github.com/votrivalley/PKMSVV/actions/runs/47550050239/artifacts/15946396989)
+
+Final owner choices:
+- Remove the old author's Ko-fi prompt ONLY from match results. Keep Settings
+  Donate, the owner's donation destinations and original contributor credits.
+- On near-square screens, show all eight passive skill slots together at the
+  bottom. Equipped item and Orb/manual action stay above the row, with matching
+  native touch hitboxes. Do not change skill capacity, combat or save data.
+- IMPORTANT correction: speed x1/x1.5 stays in its ORIGINAL bottom-left corner
+  when the free left margin fits it (720x720). Only small square screens without
+  enough margin raise speed above the skill row (480x480). Never overlap skills.
+- Move the EXISTING Host/Join/Play with AI controls under the selected Co-op card
+  (under its visual row on wide screens). Preserve their appearance, identity,
+  callbacks and room capability rules. Berry difficulty moves with that block.
+  No duplicate/recreated buttons. Keep the immediate Pippi mode-guide hook.
+
+Fresh native compiled browser gate passed all five profiles: square 720x720 touch
+and desktop, square 480x480 touch, desktop 1280x800 and touch landscape 844x390.
+It verifies eight drawn icons, utility bounds, original speed corner/compact
+fallback, original action node identity across modes and unchanged result save.
+All existing language/controller/Co-op/gameplay gates retained. Earlier run
+47548820250 was correctly blocked by the Pippi source-call guard; implementation
+was adjusted to preserve the original hook, with the test unchanged.
+Report: docs/reports/square-hud-coop-release-20261206.json.
+
+Actual Android API35 emulator: signed lower-code QA fixture 3000002 -> actual
+release 3000003 via system Update button; forged feed and tampered APK refused,
+source permission checked, same-origin saved sentinel retained. It is a QA fixture,
+not a historical player APK. Physical phone/gamepad/cross-device tests remain
+unverified. No new low-end performance benchmark. Full packages remain about
+182 MB PC / 136 MB APK; this is a UI update, not a size/performance optimization.
+
+Public signed feed independently verified after activation; immutable GitHub
+asset digests match. APK signer, update key, package ID and save identities unchanged.
+Live Web build-info and independently fetched app bytes both identify this commit:
+app SHA-256 8fa0e8690ae35b230e37efac0f284f9da328e96ab9039fba49a9d112a6ea53aa.
+PC 181533129 bytes, SHA-256
+4d3fd249deecfa0f1c5b46ac079a5a0577424e499bc0f736b5c82038c0063a77.
+APK 135514454 bytes, SHA-256
+05e33bd12692cb0be8b65fec9b88cd86aa2255ef652fd1a2ad1df08c46ef468e.
+
+NEXT player release: read live feed again; increase both build IDs beyond 3000003
+(at least 3000004), previousVersionCode=3000003. Keep the standing release policy.
+Before NEXT Web promotion, refresh rollback pins to run 47550050239, Web artifact
+15945138758, commit e4733b11a246753442991078eef89f902824743a, digest
+sha256:ebb0e428ef5f44b80efc59cc4aaa6bf4348926ae20d7ba0329d740e5d45be64a.
+Current workflow intentionally pins the prior baseline for THIS completed promotion.
 
 ## Standing owner instruction for every Cloud continuation — 2026-12-05
 
@@ -30,7 +77,7 @@ Independently verify the public signed feed and PC/APK hashes. Update this hando
 with the release commit, CI, durable download links and remaining device limits.
 On failure fix/retry; do not bypass checks or claim release before activation.
 
-## VERIFIED current release: native auto-update bootstrap — 2026-12-05
+## Previous verified release: native auto-update bootstrap — 2026-12-05
 
 This section supersedes all pending/older release status below. Code commit
 `e9ef023ae02fb71168d5a72e209c67b972d7f773`, branch `fix/raid-ai-lobby-20261204`.

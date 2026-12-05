@@ -100,3 +100,14 @@ Independent local public-delivery check also used the production Windows update
 manager with a lower build: signed live feed -> complete 181530852-byte release
 download -> exact SHA verification -> ready. No installer was executed and no
 player save was touched. Proof: docs/reports/app-updater-bootstrap-20261205.json.
+
+
+## Current published update — 2026-12-06
+
+Build 3000003, code e4733b11a246753442991078eef89f902824743a, run 47550050239:
+all release gates SUCCESS and public signed feed verified. Android emulator system
+install-over 3000002->3000003 retains the saved sentinel and rejects forged metadata
+and a corrupted APK. PC/APK/Web reuse the same checked engine. Native identities
+and permanent keys remain unchanged. Current links, hashes, owner UI corrections
+and the next rollback artifact are at the TOP of docs/CLOUD_HANDOFF.md.
+Next release must exceed 3000003; do not reuse a published build or asset URL.
