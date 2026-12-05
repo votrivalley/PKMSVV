@@ -1,3 +1,55 @@
+## VERIFIED Beta and three-platform packages — 2026-12-05
+
+This section supersedes the older candidate/baseline notes below. Continue on
+`fix/raid-ai-lobby-20261204`; do not return to an older LAN/native branch.
+Code commit: `153001cee6f118ad8580c2502df5a94dd4d18ae3`.
+All jobs succeeded in [run 47497652548](https://github.com/votrivalley/PKMSVV/actions/runs/47497652548):
+full retained native QA, Windows package and real EXE smoke, permanently signed
+Android package, then Beta deployment and live browser regression checks.
+No tests were skipped to force a green result; platform-inapplicable matrix steps
+remain conditional as before. No main merge or production deployment.
+
+- [Play verified Web Beta](https://beta.pkmsvv-web.pages.dev/game/)
+- [Windows x64 EXE archive](https://github.com/votrivalley/PKMSVV/actions/runs/47497652548/artifacts/15923189866)
+- [Permanently signed Android update archive](https://github.com/votrivalley/PKMSVV/actions/runs/47497652548/artifacts/15923876899)
+- [Web hosting archive](https://github.com/votrivalley/PKMSVV/actions/runs/47497652548/artifacts/15923203733)
+
+Actions artifacts expire 2026-12-19 and may require GitHub sign-in. All three use
+the same engine SHA-256 `83e1cdc4504eaf5a191b5d2ce3110fa39b65bf9ff6b2aa7f6bb46090b24c9c6b`.
+Live build-info and downloaded app bytes independently match this commit/hash.
+Windows verified 16,115 resource files; EXE SHA-256
+`5bdfb0f58d2fb8e323f4b2a7f2560e1680b390661d6fc9734225837fd1ea6e3e`.
+Android app ID stays `com.votrivalley.pkmsvv.fulllan`, versionCode 3000000,
+certificate SHA-256 `bdb2c03f6eaa4906a1f4604886b6b2a2ae0562d9b1cc2953ab56147a2c8e2d26`.
+Never rotate this identity or publish a debug APK as an update.
+
+Verified locally and in CI, with the language regressions repeated on live Beta:
+700 Normal/Shiny toggles, 25 Natures, seven languages, desktop and touch;
+84 actual partner selections across legacy/migrated saves; 224 locale feature
+screens; English144 reload/switch tests; Co-op24 all-six-mode AI lobbies.
+Native EXE controller navigation and stalled-IP timeout/retry passed, including
+a deliberately pending image and actual successful Join IPC. Eleven startup
+units plus four connection units passed. Android-root browser shared controller
+and Raid entry checks passed. Save/profile/rewards, ten-trainer limit and
+permanent signer were retained. Account tab is removed without deleting data;
+Vietnamese bank support is retained and all other locales use the supplied PayPal.
+
+Physical controllers, physical Android install-over and cross-device Wi-Fi are
+not validated by browser input injection. Five foreign prose packs are machine
+drafts with curated terminology; full native linguistic proofreading is pending.
+No new low-end PC FPS/memory benchmark was run; packaged EXE is 181,516,152 bytes
+and no general performance gain is claimed. Static Web has configurable AI Raid;
+human Legendary Raid still needs the compatible local Host, as documented in
+build-info. Existing regional Arena/costume restrictions remain unchanged.
+
+The failed prior run 47489476966 did not deploy. For the NEXT Beta promotion,
+update the workflow rollback pin and expected old app hash to this successful
+run/artifact/digest rather than the historical addf baseline:
+artifact 15923203733, digest
+`sha256:c489f28a1c55af062f620314249292c31fb20326f4a22b3133c43bdf0f7a9e27`.
+Use exact saved old bytes and keep rollback/live checks enabled.
+Reload Web with Ctrl+F5 or close/reopen; do not clear app/site data to fix cache.
+
 ## Current candidate: offline languages, controller and Shiny refresh — 2026-12-05
 
 Continue Web/PC/Android work on `fix/raid-ai-lobby-20261204`; do not switch to
