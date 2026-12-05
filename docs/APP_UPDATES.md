@@ -4,7 +4,8 @@ Owner requested automatic updates for installed PC and Android on 2026-12-05.
 One install-over bootstrap is required. After that, signed beta updates are checked
 once on opening the main menu; network errors never block offline gameplay.
 PC applies a verified portable EXE on quit or Apply, with atomic same-directory
-replacement and an old EXE backup. AppData/PKMSVV-LAN-Beta remains unchanged.
+replacement and an old EXE backup. Normal quit stays closed; explicit Apply restarts.
+AppData/PKMSVV-LAN-Beta remains unchanged.
 Android checks/downloads on Wi-Fi automatically (manual download on metered data),
 then presents an Apply dialog at the menu and the Android system installer.
 The user may need to allow installation from this app once; no root or uninstall.
