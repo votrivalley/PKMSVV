@@ -566,7 +566,11 @@ jobs:
           set -euo pipefail
 
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN" | jq -e --arg sha "$BACKUP_COMMIT"
-          '.conclusion=="success" and .head_sha==$sha'
+          '.status=="completed" and .head_sha==$sha'
+
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN/jobs?per_page=100" | jq -e
+          '[.jobs[] | select(.name=="native" or .name=="packages (windows-latest)" or .name=="packages (ubuntu-latest)" or .name=="publish_web_test")] |
+          length==4 and all(.[]; .conclusion=="success")'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest
           "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and
