@@ -1,3 +1,64 @@
+## VERIFIED current release — original item sprites, Back and Rayquaza — 2026-12-05
+
+This section supersedes pending and older release sections below. Code commit
+`3a356e75891e44a47f90545b67d032d5127b7d33`, branch `fix/raid-ai-lobby-20261204`.
+[Run 47502484368](https://github.com/votrivalley/PKMSVV/actions/runs/47502484368)
+completed SUCCESS: full retained native suite, Windows package + actual EXE
+controller/LAN smoke, signed Android package, Beta promotion and all live checks.
+No main merge, production promotion or test bypass.
+
+- [Play Web Beta](https://beta.pkmsvv-web.pages.dev/game/)
+- [Windows archive](https://github.com/votrivalley/PKMSVV/actions/runs/47502484368/artifacts/15926216064)
+- [Signed Android update](https://github.com/votrivalley/PKMSVV/actions/runs/47502484368/artifacts/15925332882)
+- [Web hosting archive](https://github.com/votrivalley/PKMSVV/actions/runs/47502484368/artifacts/15925318998)
+
+Artifacts expire 2026-12-19 and may require GitHub sign-in. All three use engine
+SHA-256 `b8716571aee99f3fdd68bc78dada08e4882fea978b7aa4e63f5692e168be7e4a`.
+Live build-info and independently fetched bytes match. Windows verifies 16,132
+resources; EXE SHA-256 `a4768b4bd5b69e26584042368b943500788baa19f5d8d9f123afb75f895866dc`.
+Android versionName 3.0.0, versionCode 3000001, same FULL LAN app ID and permanent
+certificate `bdb2c03f6eaa4906a1f4604886b6b2a2ae0562d9b1cc2953ab56147a2c8e2d26`.
+NEXT Android update must update config/android-release-build.json and increase
+beyond 3000001, even when the shared game version changes. Never rotate its key.
+
+Final owner decisions and verified behavior:
+- All 15 fossil materials and 10 Berry ITEM icons are unchanged pinned original
+  game item PNGs from PokeAPI/sprites, replacing drawn SVG/palette replicas.
+  Do not reinstate generated replacements. Source/hash/alpha proof for all 25:
+  docs/reports/original-item-art-20261205.json. The separately owner-uploaded
+  3x6 tree atlas is unchanged; original-game provenance for that atlas is NOT claimed.
+- Galar recipes show two separate material cards, each with name and stock, joined
+  by +; one action restores one Pokemon. Inventory, recipes and costs unchanged.
+  Owner explicitly chose to KEEP xN stock labels after clarification: x100 in
+  screenshots was disposable test inventory, NOT a cost or production save seed.
+  Each material ID occurs once, so one piece of each is consumed per restoration.
+- Individual Upgrade Back returns to the Pokemon Upgrades tab or legacy chooser;
+  controller B invokes the same action and focus is restored. Upgrade economy unchanged.
+- Chapter10 beat2 holds genuine Mega Rayquaza sprite 10384 under the existing dark
+  tint; beat3 plays its upward escape animation. Ending/Pippi/replay/rewards unchanged.
+
+New compiled browser checks pass locally, fresh CI and live Beta: 1280x800, touch
+844x390 and touch 390x844; 19 displayed fossil sprites, eight ingredient cards,
+25 actual fetched item hashes, square/nonoverlapping bounds, actual Pad.poll B
+and pointer Back, unchanged prepared save, sprite pixels and flight animation.
+Existing live English144, Co-op24, 224 locale screens, 700 Shiny toggles and 84
+partner changes also pass. Targeted local 81 units plus seven signing units pass.
+An extra ux-story-knowledge source-string test retains its PRE-EXISTING missing
+Fusion anchor (also absent at 5c49923d); no unrelated test was removed to force green.
+Prior run 47501472443 correctly caught missing Web image staging and was blocked;
+assets/fossil-items fixes the actual package path, not just the test expectation.
+
+Physical phone install-over, real gamepads and cross-device Wi-Fi remain unverified.
+No new low-end performance benchmark; EXE is 181,524,558 bytes. Foreign long prose
+still needs native review. Reload Web using Ctrl+F5; do not clear site/app data.
+
+NEXT Beta promotion must pin this successful rollback artifact: run 47502484368,
+artifact 15925318998, digest
+`sha256:571585ac78b736df6be67a7c393e5dd4aa2c8b4f552eb33489ee3653198c8015`,
+commit 3a356e75891e44a47f90545b67d032d5127b7d33, app SHA above. Current workflow still
+pins 153001ce for THIS completed promotion. Update it before the next promotion;
+retain old/new save roundtrip, live-byte checks and rollback.
+
 ## Follow-up: separate Galar material cards and missing Web asset staging
 
 Owner clarified that the two fossil materials should be separate visible cards.

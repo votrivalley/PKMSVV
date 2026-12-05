@@ -1,0 +1,533 @@
+{
+  "scope": "15 fossil and 10 Berry ITEM icons; no tree atlas provenance claim",
+  "codeCommit": "3a356e75891e44a47f90545b67d032d5127b7d33",
+  "ciRun": 47502484368,
+  "sourceCommit": "d7b009d97244ac1454f6ef44ed808ad5b9f8edab",
+  "assets": [
+    {
+      "id": "helix_fossil",
+      "file": "helix-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/helix-fossil.png",
+      "sha256": "767985225c29056024506d43ae367adb37438241714159a337a1c08a0dfbe8e7",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/helix-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 582,
+      "content_bounds": [
+        5,
+        5,
+        25,
+        26
+      ]
+    },
+    {
+      "id": "dome_fossil",
+      "file": "dome-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/dome-fossil.png",
+      "sha256": "2a8242c5b3d4f599a04863f0ceb0b469b3e2fa14442d0dd215420e334c61bb11",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/dome-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 585,
+      "content_bounds": [
+        5,
+        4,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "old_amber",
+      "file": "old-amber.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/old-amber.png",
+      "sha256": "f91136c27e7c920574157a3e66c0b21b0707cc581207fc5904ed855e23002acc",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/old-amber.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 608,
+      "content_bounds": [
+        5,
+        6,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "root_fossil",
+      "file": "root-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/root-fossil.png",
+      "sha256": "e9087083eb79a832727026f3d42dd32bb0cc3fb15b9ba572a0c1c707d06f87f6",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/root-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 567,
+      "content_bounds": [
+        4,
+        4,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "claw_fossil",
+      "file": "claw-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/claw-fossil.png",
+      "sha256": "958ee36d7c3835d67d0146219d8939f802c0ee1f00a5e26c1c78478043d0c4a7",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/claw-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 591,
+      "content_bounds": [
+        4,
+        5,
+        25,
+        24
+      ]
+    },
+    {
+      "id": "skull_fossil",
+      "file": "skull-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/skull-fossil.png",
+      "sha256": "2fcbe185e662c781526f7ece0329c2df6c0ce5e98f047c6bfeb770986d0b4777",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/skull-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 525,
+      "content_bounds": [
+        4,
+        5,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "armor_fossil",
+      "file": "armor-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/armor-fossil.png",
+      "sha256": "1c045becd68976f25cd34d9d0ca7e59788e600d438bf90c8ba84a900c144a566",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/armor-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 497,
+      "content_bounds": [
+        4,
+        4,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "cover_fossil",
+      "file": "cover-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/cover-fossil.png",
+      "sha256": "f734da5b47a4e4799972cd8257ec008565430f87cdd8747de923fb0714df3e95",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/cover-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 606,
+      "content_bounds": [
+        4,
+        5,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "plume_fossil",
+      "file": "plume-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/plume-fossil.png",
+      "sha256": "22c460bd003a1a2445bbb4b184c918dc6ee5e62d05a98182b5593044d06c5bac",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/plume-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 654,
+      "content_bounds": [
+        6,
+        6,
+        25,
+        24
+      ]
+    },
+    {
+      "id": "jaw_fossil",
+      "file": "jaw-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/jaw-fossil.png",
+      "sha256": "12f09e78b582e483ba0a43535663cb8a88593f506cae6aaa7727cc1ebc633065",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/jaw-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 429,
+      "content_bounds": [
+        3,
+        3,
+        27,
+        28
+      ]
+    },
+    {
+      "id": "sail_fossil",
+      "file": "sail-fossil.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/sail-fossil.png",
+      "sha256": "2ca4b6721715eaa3a7e218f73663cfb74f2add1edf70b3b678bcf8986005c543",
+      "width": 30,
+      "height": 30,
+      "path": "assets/fossil-items/sail-fossil.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 445,
+      "content_bounds": [
+        3,
+        3,
+        28,
+        27
+      ]
+    },
+    {
+      "id": "fossilized_bird",
+      "file": "fossilized-bird.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-bird.png",
+      "sha256": "4af2acdbf2fb966639d9ad318b75167463182ac67f097194beb34945eed10d25",
+      "width": 64,
+      "height": 64,
+      "path": "assets/fossil-items/fossilized-bird.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 2132,
+      "content_bounds": [
+        8,
+        6,
+        58,
+        56
+      ]
+    },
+    {
+      "id": "fossilized_fish",
+      "file": "fossilized-fish.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-fish.png",
+      "sha256": "93976476d67bceb8afd8663d813d22216c7e6184d0063daca19441c72c7c4479",
+      "width": 64,
+      "height": 64,
+      "path": "assets/fossil-items/fossilized-fish.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 2056,
+      "content_bounds": [
+        6,
+        6,
+        58,
+        58
+      ]
+    },
+    {
+      "id": "fossilized_drake",
+      "file": "fossilized-drake.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-drake.png",
+      "sha256": "e015bd259c357761228d8dfaada96bbe046d5ca308ba7d32146025a60a33ba39",
+      "width": 64,
+      "height": 64,
+      "path": "assets/fossil-items/fossilized-drake.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 2144,
+      "content_bounds": [
+        8,
+        6,
+        56,
+        56
+      ]
+    },
+    {
+      "id": "fossilized_dino",
+      "file": "fossilized-dino.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/fossilized-dino.png",
+      "sha256": "c5e5be65af2f6d7154ccfd31dc3aafe497c011cfc58cbf19c04f7e2953c798fe",
+      "width": 64,
+      "height": 64,
+      "path": "assets/fossil-items/fossilized-dino.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 2152,
+      "content_bounds": [
+        8,
+        4,
+        58,
+        54
+      ]
+    },
+    {
+      "id": "oran",
+      "file": "oran.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/oran-berry.png",
+      "sha256": "4d4d31e7c29a4540d5f438b87bb1762bf3cd7b0920e523fc9020f6c0bace1c1a",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/oran.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 644,
+      "content_bounds": [
+        6,
+        6,
+        25,
+        24
+      ]
+    },
+    {
+      "id": "sitrus",
+      "file": "sitrus.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/sitrus-berry.png",
+      "sha256": "934d9dcfdc189fd01987f1e0356e079cf32d4d3aafac89ca3e77158c8f44c10e",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/sitrus.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 633,
+      "content_bounds": [
+        6,
+        5,
+        24,
+        25
+      ]
+    },
+    {
+      "id": "liechi",
+      "file": "liechi.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/liechi-berry.png",
+      "sha256": "e6278b9b9db67497cf5833c964b960453cb81a34b914b8ad27cf545fec550fd1",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/liechi.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 603,
+      "content_bounds": [
+        5,
+        6,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "salac",
+      "file": "salac.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/salac-berry.png",
+      "sha256": "822648e085456e3df9de8d342bb6969790ee7981492c4ffd0cbf68100f483a01",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/salac.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 616,
+      "content_bounds": [
+        4,
+        4,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "ganlon",
+      "file": "ganlon.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/ganlon-berry.png",
+      "sha256": "4f51fee468b67db200a44a3920b27cd2c9215a5fd7507f6ff1f0f7652822ad54",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/ganlon.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 609,
+      "content_bounds": [
+        5,
+        5,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "leppa",
+      "file": "leppa.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/leppa-berry.png",
+      "sha256": "69db79560fd815477f5a6901ee08c4ebaed368bb420e07547dfea0a79b5bd2f4",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/leppa.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 684,
+      "content_bounds": [
+        4,
+        5,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "lum",
+      "file": "lum.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/lum-berry.png",
+      "sha256": "eab0124365d18b7439b553edd5cf02e17297b72495a79e37114ee5398d0e3996",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/lum.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 661,
+      "content_bounds": [
+        6,
+        7,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "petaya",
+      "file": "petaya.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/petaya-berry.png",
+      "sha256": "f955acdb9b3bdc652400d17d469c9e7fa5a766eabf8b680daef2e6b751e439e8",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/petaya.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 592,
+      "content_bounds": [
+        5,
+        5,
+        25,
+        26
+      ]
+    },
+    {
+      "id": "starf",
+      "file": "starf.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/starf-berry.png",
+      "sha256": "90af19d08bbedb5583b53976e5d2e1125d3dc3edc01a67e8963374c1e9add0a3",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/starf.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 646,
+      "content_bounds": [
+        5,
+        5,
+        25,
+        25
+      ]
+    },
+    {
+      "id": "enigma",
+      "file": "enigma.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/items/enigma-berry.png",
+      "sha256": "82def9b910844c2349f35dc83aca7eedcbf933d86263ada0f2bbd16acb8a8afe",
+      "width": 30,
+      "height": 30,
+      "path": "assets/berry-items/enigma.png",
+      "copyright": "Nintendo / Creatures / GAME FREAK. PokeAPI hosting is not an independent copyright grant; existing noncommercial fan-game test scope.",
+      "edits": "none; source bytes unchanged",
+      "technical_checks_passed": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 649,
+      "content_bounds": [
+        5,
+        5,
+        25,
+        25
+      ]
+    }
+  ]
+}
