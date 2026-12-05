@@ -23,13 +23,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47513320837
+          run-id: 47518211380
           name: PKMSVV-UPDATE-QA-OLD-CLIENT-NOT-FOR-PLAYERS
           path: dist/update-old-client-fixture
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47513320837
+          run-id: 47518211380
           name: PKMSVV-SIGNED-UPDATE-CANDIDATE
           path: dist/update-publish-candidate
       - run: |
