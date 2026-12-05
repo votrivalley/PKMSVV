@@ -84,7 +84,7 @@
   const signature=JSON.stringify(room.members.map(m=>[m.uid,m.name,m.formId,m.dex,m.shiny,m.ready]));
   if(list&&list.dataset.roster!==signature){
    const rows=room.members.map((m,i)=>{
-    const row=document.createElement('div');row.className='lob-card';row.style.setProperty('--pc',G.Coop?.COLORS?.[i]||'#5fc8ff');
+    const row=document.createElement('div');row.className='lob-card';row.dataset.raidMember=m.uid;row.style.setProperty('--pc',G.Coop?.COLORS?.[i]||'#5fc8ff');
     row.append(G.UI.spriteCanvas(m.formId||m.dex,120,96,{scale:2,lively:true,shiny:!!m.shiny}));
     const name=document.createElement('b');name.textContent=m.name||(m.uid===room.host?tr('Chủ phòng','Host'):tr('Người chơi ','Player ')+(i+1));
     const mon=document.createElement('small');mon.textContent=pickName(m)+(m.shiny?' ✨':'');

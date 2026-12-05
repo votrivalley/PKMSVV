@@ -99,7 +99,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await host.evaluate(()=>{window.__raidEditedPicker=document.querySelector('[data-raid-lobby-control="pick"]');});
   await joinFrom(third);
   await host.bringToFront();
-  await host.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.length===3&&document.querySelectorAll('[data-raid-lobby-members] li').length===3);
+  await host.waitForFunction(()=>{const room=G.PKMSVVRaidLanQA.lobby(),cards=[...document.querySelectorAll('[data-raid-lobby-members] [data-raid-member]')];return room?.members.length===3&&cards.length===3&&cards.every((c,i)=>c.dataset.raidMember===room.members[i].uid);});
+  assert.equal(await host.locator('[data-raid-lobby-members] .lob-card').count(),4);
+  assert.equal(await host.locator('[data-raid-lobby-members] .lob-card.empty').count(),1);
   assert.equal(await host.evaluate(()=>window.__raidEditedPicker===document.querySelector('[data-raid-lobby-control="pick"]')),true);
   assert.equal(await ctl(host,'pick').inputValue(),'6:0:0');
   assert.equal(await ctl(host,'pick').getAttribute('data-pkmsvv-pad-edit'),'1');
