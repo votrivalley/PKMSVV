@@ -32,7 +32,7 @@ reloads and Co-op24 all passed. Controller Settings/lobby, hold/remap/select/scr
 controller-story/save cancel, and the packaged Android-root browser controller
 and shared Raid AI entry passed. Real local Electron controller / stalled-IP timeout / retry also passed.
 An early-language-reload ERR_ABORTED startup race was corrected with trusted
-DOM/save verification and eight startup units. Real Windows packaged smoke is
+DOM/save verification and eleven startup units. Real Windows packaged smoke is
 required in CI.
 Physical controller / phone install-over / cross-device Wi-Fi remain unverified.
 
@@ -498,3 +498,17 @@ Android update distribution ALWAYS requires stable signing, same package ID
 `com.votrivalley.pkmsvv.fulllan`, and increasing versionCode (1.5.24 -> 1005024).
 Without protected stable signing secrets, a debug artifact is NOT an installable
 upgrade to an existing release. Never advise uninstalling before save backup.
+
+## Windows Join readiness correction — 2026-12-05
+
+Run 47489476966 passed all native game gates and permanent-signer Android packaging,
+but failed the packaged Windows Join check while waiting for the document load event.
+No Beta promotion occurred. A usable game can have an unfinished image request.
+Readiness now uses the committed trusted main frame (Electron webContents evaluation
+itself waits for full load), game DOM and save, under one bounded deadline that starts
+before navigation. The old Host cannot satisfy readiness for the new origin. Blank,
+untrusted and failed destinations still fail. Native IPC must log successful Join.
+Eleven startup units and the actual local Electron controller/timeout/retry test pass;
+the latter deliberately leaves an image pending and verifies native Join completion.
+The fresh release must repeat the retained suite and real packaged EXE check; no test
+is skipped and Web stays on the previous Beta until all three packages pass.

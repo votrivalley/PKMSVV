@@ -37,14 +37,27 @@ async function run(){
   // Verify the renderer remains responsive and the same window can retry.
   assert.equal(await page.evaluate(()=>2+2),4);
   const target='http://127.0.0.1:'+host.port+'/game/';
+  // Deliberately pending nonessential image: a real ready game must still Join.
+  await page.route('**/qa-never-finishes.png',()=>{});
+  await page.route('http://127.0.0.1:'+host.port+'/game/?*',async route=>{
+   const response=await route.fetch();const html=await response.text();
+   await route.fulfill({response,body:html.replace('</body>','<img src="/qa-never-finishes.png" alt="" style="position:fixed;left:-200px;top:-200px;width:1px;height:1px"></body>')});
+  });
   await Promise.all([
-   page.waitForURL(url=>url.origin==='http://127.0.0.1:'+host.port&&url.pathname==='/game/'),
+   page.waitForURL(url=>url.origin==='http://127.0.0.1:'+host.port&&url.pathname==='/game/',{waitUntil:'domcontentloaded'}),
    page.evaluate(address=>{void window.PKMSVVLANDesktop.connect({address,role:'join',mode:'eggrush'});},target)
   ]);
   await page.waitForFunction(()=>window.G?.LanBus&&window.PKMSVVCoop?.mode==='eggrush');
+  let nativeLog='';for(let i=0;i<40;i++){
+   const folder=await app.evaluate(({app})=>app.getPath('userData'));
+   nativeLog=require('node:fs').readFileSync(path.join(folder,'lan-host-startup.log'),'utf8');
+   if(nativeLog.includes('Joined LAN Host '+new URL(target).origin))break;
+   await page.waitForTimeout(100);
+  }
+  assert.ok(nativeLog.includes('Joined LAN Host '+new URL(target).origin),'Native IPC must complete Join, without timeout/rollback: '+nativeLog);
   assert.equal(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().filter(w=>!w.isDestroyed()).length),1);
   if(raid)assert.deepEqual(await page.evaluate(()=>({capability:window.PKMSVVRaidHostCapability,socket:!!G.PKMSVVRaidSocketQA})),{capability:null,socket:false});
-  console.log('PASS native PC: stalled IP times out, same window retries and loads another Host, mode preserved');
+  console.log('PASS native PC: stalled IP times out, same window retries and joins another Host despite a pending image, mode preserved');
  }finally{
   await app?.close();for(const s of stalledSockets)s.destroy();await new Promise(r=>stalled.close(r));await host.close();
  }

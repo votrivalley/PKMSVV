@@ -75,23 +75,24 @@ if(!lock){
     if(joining)return{ok:false,error:'Đang kết nối Host, vui lòng chờ.'};
     joining=true;
     const previous=win.webContents.getURL();
-    let target,timer;
+    let target;
     try{
      target=hostURL(options.address,options);
      await probeHost(target);
      origins.add(target.origin);
-     // Bound the entire load; an HTTP listener alone does not prove the game loads.
-     await Promise.race([win.loadURL(target.href),new Promise((_,reject)=>{
-      timer=setTimeout(()=>{win?.webContents.stop();reject(Error('Host tải game quá lâu. Hãy thử lại.'));},12000);
-     })]);
+     // Require actual game readiness, while bounding slow/failed documents.
+     await loadGameWindow(win,target.href,{allowed:url=>allowedNavigation(url,origins),timeout:12000});
      log('Joined LAN Host '+target.origin);
      return{ok:true};
     }catch(error){
      log('LAN join failed: '+error.message);
-     if(win&&!win.isDestroyed()&&win.webContents.getURL()!==previous)
-      await win.loadURL(previous).catch(e=>log('Restore page: '+e.message));
-     return{ok:false,error:error.message};
-    }finally{clearTimeout(timer);joining=false;}
+     if(win&&!win.isDestroyed()){
+      win.webContents.stop();
+      if(win.webContents.getURL()!==previous)
+       await loadGameWindow(win,previous,{allowed:url=>allowedNavigation(url,origins),timeout:12000}).catch(e=>log('Restore page: '+e.message));
+     }
+     return{ok:false,error:error.code==='GAME_UI_TIMEOUT'?'Host tải game quá lâu. Hãy thử lại.':error.message};
+    }finally{joining=false;}
    });
    win.webContents.on('will-navigate',(event,target)=>{
     if(!allowedNavigation(target,origins))event.preventDefault();

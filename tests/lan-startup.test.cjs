@@ -43,9 +43,28 @@ test('Expected startup reload cancellation requires an actual ready game at a tr
  assert.equal(result.cancelled,true);assert.equal(w.calls,2);
 });
 test('Real startup failures and unexpected navigation remain errors',async()=>{
- await assert.rejects(()=>loadGameWindow(windowFixture({error:Object.assign(Error('missing'),{code:'ENOENT'})}),'x',{allowed:startupPolicy}),/missing/);
- await assert.rejects(()=>loadGameWindow(windowFixture({error:{errno:-3},url:'https://example.invalid/'}),'x',{allowed:startupPolicy}),/Unexpected game navigation/);
+ await assert.rejects(()=>loadGameWindow(windowFixture({error:Object.assign(Error('missing'),{code:'ENOENT'})}),launchUrl(37816),{allowed:startupPolicy}),/missing/);
+ await assert.rejects(()=>loadGameWindow(windowFixture({error:{errno:-3},url:'https://example.invalid/'}),launchUrl(37816),{allowed:startupPolicy}),/Unexpected game navigation/);
 });
 test('Cancelled startup with no game DOM fails within the bounded readiness window',async()=>{
- let clock=0;await assert.rejects(()=>loadGameWindow(windowFixture({error:{errno:-3},ready:[false]}),'x',{allowed:startupPolicy,timeout:200,now:()=>clock,sleep:async ms=>{clock+=ms;}}),/within 200ms/);assert.equal(clock,200);
+ let clock=0;await assert.rejects(()=>loadGameWindow(windowFixture({error:{errno:-3},ready:[false]}),launchUrl(37816),{allowed:startupPolicy,timeout:200,now:()=>clock,sleep:async ms=>{clock+=ms;}}),/within 200ms/);assert.equal(clock,200);
+});
+
+test('Usable game with an unfinished image load can connect, but the old Host cannot count as ready',async()=>{
+ const {EventEmitter}=require('node:events');let clock=0,url='http://127.0.0.1:37817/game/';const c=new EventEmitter();c.getURL=()=>url;c.executeJavaScript=async()=>true;
+ const win={isDestroyed:()=>false,webContents:c,loadURL(){return new Promise(()=>{});}};
+ const result=await loadGameWindow(win,launchUrl(37816),{allowed:u=>u.startsWith('http://127.0.0.1:'),timeout:500,now:()=>clock,sleep:async ms=>{clock+=ms;if(clock>=200){url=launchUrl(37816);c.emit('dom-ready');}}});
+ assert.equal(clock,200);assert.equal(result.url,launchUrl(37816));assert.equal(c.listenerCount('dom-ready'),0);
+});
+test('Main-frame load that never resolves and never supplies a game still times out',async()=>{
+ let clock=0;const w=windowFixture({ready:[false]});w.loadURL=()=>new Promise(()=>{});
+ await assert.rejects(()=>loadGameWindow(w,launchUrl(37816),{allowed:startupPolicy,timeout:200,now:()=>clock,sleep:async ms=>{clock+=ms;}}),/within 200ms/);
+});
+
+test('Initial empty URL is allowed until trusted navigation commits, and main frame readiness bypasses pending images',async()=>{
+ const {EventEmitter}=require('node:events');let clock=0,url='';const c=new EventEmitter();c.getURL=()=>url;
+ c.executeJavaScript=()=>new Promise(()=>{});let checks=0;c.mainFrame={executeJavaScript:async()=>{checks++;return true;}};
+ const win={isDestroyed:()=>false,webContents:c,loadURL(){return new Promise(()=>{});}};
+ const result=await loadGameWindow(win,launchUrl(37816),{allowed:startupPolicy,timeout:500,now:()=>clock,sleep:async ms=>{clock+=ms;url=launchUrl(37816);c.emit('dom-ready');}});
+ assert.equal(result.url,launchUrl(37816));assert.equal(checks,1);assert.equal(clock,100);
 });
