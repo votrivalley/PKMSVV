@@ -167,7 +167,9 @@ test('stale finish and no-op room lock cannot cancel a live replacement reservat
 test('native LAN loop patch freezes without depending on modified input handling',()=>{
  const upstream=path.join(__dirname,'../vendor/pokesurvivor/js/game.js');
  if(!fs.existsSync(upstream)){if(process.env.PKMSVV_BIG_UPDATE_QA==='1')assert.fail('Missing pinned vendor');return;}
- let original=fs.readFileSync(upstream,'utf8').replace(/\r\n/g,'\n');
+ // Build integration mutates the vendor working tree. Test applying the
+ // patch to the exact pinned Git blob, never apply it twice to compiled input.
+ let original=require('node:child_process').execFileSync('git',['show','HEAD:js/game.js'],{cwd:path.dirname(path.dirname(upstream)),encoding:'utf8'}).replace(/\r\n/g,'\n');
  const script=fs.readFileSync(path.join(__dirname,'../scripts/patch-lan.cjs'),'utf8');
  const a=script.indexOf("once('js/game.js',"),b=script.indexOf("\nwrite('js/net/social.js'",a);
  assert.ok(a>=0&&b>a);
