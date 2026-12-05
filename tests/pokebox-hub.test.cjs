@@ -276,7 +276,9 @@ test('Pokémon retains fast Box/Dex/Upgrades; Research Lab replaces only the for
  assert.match(src,/extra\.setAttribute\('aria-label','Pokémon'\)/);
  assert.match(clean,/syncLauncherLabels\(menu\)/);
  assert.match(clean,/relabel\(play,\['Chơi ngay','Play now','Play'\],L\('Khám phá','Explore'\)\)/);
- assert.match(clean,/if\(n\.nodeType!==3\)/,'native buttons with bare text must also be renamed');
+ assert.match(clean,/n=>n\.nodeType===3/,'native buttons with bare text must also be renamed');
+ assert.match(clean,/text\.replaceWith\(label\)/,'keep the original button and its handlers while wrapping its bare label');
+ assert.match(clean,/label\.setAttribute\('translate','no'\)/,'selected-language labels must not be translated twice');
  assert.match(src,/pkmsvv-menu-wiki/);
  assert.doesNotMatch(clean,/pkmsvv-pc-dex/,'Pokémon tabs must not be duplicated inside the PC utilities');
  assert.doesNotMatch(clean,/pkmsvv-pc-box/,'Pokémon tabs must not be duplicated inside the PC utilities');
