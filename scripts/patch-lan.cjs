@@ -214,3 +214,16 @@ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
  console.log('PKMSVV_RAID_PARTY_NATIVE_HOOKS_INSTALLED');
 }
 console.log('PKMSVV LAN: local signalling and frame relay installed.');
+
+if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
+ // The exact same native teammate rows/arrows draw Raid actors. This is a
+ // view adapter only: never change G.Coop.active or network authority.
+ once('js/ui/hud.js',
+  '    if (G.Coop.active && !G.Royale.active && !G.EggRush.active) drawCoop(ctx, w, h, pl, px, py + (bx > px ? 56 : 40));',
+  '    if (G.PKMSVVLegendaryRaidCombatQA?.active) drawCoop(ctx,w,h,pl,px,py+(bx>px?56:40),G.PKMSVVLegendaryRaidCombatQA.hudMates());\n    else if (G.Coop.active && !G.Royale.active && !G.EggRush.active) drawCoop(ctx, w, h, pl, px, py + (bx > px ? 56 : 40));');
+ once('js/ui/hud.js','  function drawCoop(ctx, w, h, pl, px, top) {','  function drawCoop(ctx, w, h, pl, px, top, mates=G.Coop.mates) {');
+ {const file=path.join(game,'js/ui/hud.js'),code=fs.readFileSync(file,'utf8');
+  if(code.split('for (const m of G.Coop.mates)').length!==3)throw Error('Raid shared teammate HUD anchor drift');
+  fs.writeFileSync(file,code.split('for (const m of G.Coop.mates)').join('for (const m of mates)'));}
+ once('js/ui/hud.js',"G.Coop.players().every(p => p.dead) ? 'Habéis caído todos…'", "[pl,...mates.map(m=>m.pl)].every(p => p.dead) ? 'Habéis caído todos…'");
+}

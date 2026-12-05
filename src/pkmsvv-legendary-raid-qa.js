@@ -81,14 +81,18 @@
   const title=section.querySelector('[data-raid-lobby-title]');
   const list=section.querySelector('[data-raid-lobby-members]');
   if(title)title.textContent=(room.random?tr('Boss ngẫu nhiên','Random boss'):G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':''))+' · '+room.members.length+'/4';
-  if(list){
+  const signature=JSON.stringify(room.members.map(m=>[m.uid,m.name,m.formId,m.dex,m.shiny,m.ready]));
+  if(list&&list.dataset.roster!==signature){
    const rows=room.members.map((m,i)=>{
-    const row=document.createElement('li');
-    const role=m.uid===room.host?'Host':tr('Người chơi ','Player ')+(i+1);
-    row.textContent=role+(m.uid===room.uid?tr(' (Bạn)',' (You)'):'')+' · '+pickName(m)+(m.shiny?' ✨':'')+' · '+(m.ready?tr('Sẵn sàng','Ready'):tr('Đang chọn','Choosing'));
-    return row;
+    const row=document.createElement('div');row.className='lob-card';row.style.setProperty('--pc',G.Coop?.COLORS?.[i]||'#5fc8ff');
+    row.append(G.UI.spriteCanvas(m.formId||m.dex,120,96,{scale:2,lively:true,shiny:!!m.shiny}));
+    const name=document.createElement('b');name.textContent=m.name||(m.uid===room.host?tr('Chủ phòng','Host'):tr('Người chơi ','Player ')+(i+1));
+    const mon=document.createElement('small');mon.textContent=pickName(m)+(m.shiny?' ✨':'');
+    const state=document.createElement('span');state.className='conn'+(m.ready?'':' wait');state.textContent=(m.uid===room.uid?tr('Bạn · ','You · '):'')+(m.ready?tr('Sẵn sàng','Ready'):tr('Đang chọn','Choosing'));
+    row.append(name,mon,state);return row;
    });
-   list.replaceChildren(...rows);
+   while(rows.length<4){const empty=document.createElement('div');empty.className='lob-card empty';empty.textContent=tr('Trống','Empty');rows.push(empty);}
+   list.replaceChildren(...rows);list.dataset.roster=signature;
   }
   const self=room.members.find(m=>m.uid===room.uid);
   const picker=section.querySelector('[data-raid-lobby-control="pick"]');
@@ -107,7 +111,7 @@
  function renderLobby(panel,lan,combat,back,heading){
   const room=lan.lobby();
   const random=viewKind==='lobby';
-  heading.textContent=random?tr('Đấu Boss Huyền thoại','Legendary Raid'):tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA');
+  heading.textContent=random?tr('Phòng nhiều người chơi','Multiplayer lobby'):tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA');
   back.textContent=tr('Quay lại','Back');back.disabled=lobbyBusy;
   back.onclick=random?()=>void returnToCoop():()=>{lobbyView=false;lobbyError='';render();};
   const section=document.createElement('div');section.className='pkmsvv-raid-lobby';panel.append(section);
@@ -137,7 +141,7 @@
    const code=document.createElement('input');code.type='text';code.value=room.id;code.readOnly=true;
    field(code,tr('Mã phòng để chia sẻ','Room code to share'),'share');
    if(random){const invite=new URL('/game/',location.origin);invite.search=new URLSearchParams({pkmsvvRole:'join',pkmsvvMode:'raid',pkmsvvCode:room.id}).toString();const link=document.createElement('input');link.type='text';link.readOnly=true;link.value=invite.href;field(link,tr('Link mời cùng Wi-Fi','Wi-Fi invitation link'),'invite');}
-   const list=document.createElement('ul');list.dataset.raidLobbyMembers='1';section.insertBefore(list,actions);
+   const list=document.createElement('div');list.className='lobby-members';list.dataset.raidLobbyMembers='1';section.insertBefore(list,actions);
    const self=room.members.find(m=>m.uid===room.uid);
    if(room.open&&self){
     const picks=lan.choices(),picker=document.createElement('select');
@@ -173,16 +177,17 @@
   const rosterScroll=root.querySelector('.pkmsvv-raid-roster')?.scrollTop||0;
   const variantFocus=document.activeElement?.dataset.raidVariant;
   if(focus)lobbyFocus=focus;
-  root.dataset.raidVerifying=loading?'1':'0';
+  root.dataset.raidVerifying=loading?'1':'0';root.dataset.raidView=viewKind;
   root.replaceChildren();
-  const panel=document.createElement('section');panel.className='pkmsvv-raid-panel';root.append(panel);
+  const panel=document.createElement('section');panel.className='pkmsvv-raid-panel'+(['ai','lobby'].includes(viewKind)?' box wide':'');root.append(panel);
   const head=document.createElement('header'),h=document.createElement('h2'),back=button(tr('Đóng','Close'),close,'btn small ghost');
   h.textContent=viewKind==='result'?tr('Kết quả Raid','Raid results'):tr('Đấu Boss Huyền thoại','Legendary Raid');back.dataset.back='1';
   if(viewKind==='result'){back.textContent=tr('Về Co-op','Back to Co-op');back.onclick=()=>void returnToCoop();const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();back.disabled=!!(result?.awaitingAward||result?.rewardPending);}head.append(h,back);panel.append(head);
   const lan=G.PKMSVVRaidLanQA,combat=G.PKMSVVLegendaryRaidCombatQA;
   if(viewKind==='ai'){
-   h.textContent=tr('Phòng Raid · AI','Raid lobby · AI');
-   back.textContent=tr('Về Co-op','Back to Co-op');back.onclick=()=>void returnToCoop();
+   h.textContent=tr('Phòng nhiều người chơi','Multiplayer lobby');
+   back.textContent=tr('Rời phòng','Leave room');back.onclick=()=>void returnToCoop();
+   const actions=document.createElement('div');actions.className='row';const menuButton=button('Menu',close,'btn small ghost');actions.append(menuButton,back);head.append(actions);
    renderAiLobby(panel);G.PKMSVVModalNavQA?.invalidate?.();
    (root.querySelector('[data-raid-ai-pick]')||back).focus({preventScroll:true});return;
   }
@@ -318,25 +323,35 @@
  }
  function renderAiLobby(panel){
   const api=G.PKMSVVRaidPartyQA,roster=api.roster(),options=api.choices();
-  const hint=document.createElement('p');hint.textContent=tr('Chọn 1–3 đồng đội AI rồi bấm Bắt đầu. Boss được chọn ngẫu nhiên khi bắt đầu trận.','Choose 1–3 AI teammates, then Start. The boss is rolled only at match start.');panel.append(hint);
+  const hint=document.createElement('p');hint.className='sub';hint.textContent=tr('Đấu Boss Huyền thoại · 2–4 người · Phòng AI trên thiết bị này','Legendary Raid · 2–4 players · AI room on this device');panel.append(hint);
   const error=document.createElement('p');error.setAttribute('role','status');panel.append(error);
   function change(dexes){try{api.configure(dexes);render();}catch(e){error.textContent=e.message;}}
+  const members=document.createElement('div');members.className='lobby-members';members.dataset.raidAiMembers='1';panel.append(members);
+  const human=document.createElement('div');human.className='lob-card';human.style.setProperty('--pc',G.Coop?.COLORS?.[0]||'#ffcb3d');
+  const selected=G.PKMSVVRegionalSelectionQA?.current?.(),dex=selected?.formId||G.DB.save.partner;
+  human.append(G.UI.spriteCanvas(dex,120,96,{scale:2,lively:true,shiny:selected?.shiny||!!G.DB.save.partnerShiny}));
+  const name=document.createElement('b');name.textContent=G.DB.save.name||tr('Người chơi','Player');
+  const mon=document.createElement('small');mon.textContent=G.DEX_BY[dex]?.name||G.PKMSVVRegionalActorsQA?.name?.(G.PKMSVV_REGIONAL_FORMS_QA?.forms?.find(f=>f.id===dex))||'Pokémon';
+  const host=document.createElement('span');host.className='conn';host.textContent=tr('Chủ phòng','Host');human.append(name,mon,host);members.append(human);
   for(const [i,member] of roster.entries()){
-   const row=document.createElement('div');row.className='pkmsvv-raid-ai-row';
-   const label=document.createElement('label');label.textContent='AI '+(i+1)+' ';
-   const select=document.createElement('select');select.dataset.raidAiPick=String(i);select.setAttribute('aria-label','Pokémon AI '+(i+1));
+   const row=document.createElement('div');row.className='lob-card pkmsvv-raid-ai-row';row.style.setProperty('--pc',G.Coop?.COLORS?.[i+1]||'#5fc8ff');
+   row.append(G.UI.spriteCanvas(member.dex,120,96,{scale:2,lively:true,shiny:false}));
+   const label=document.createElement('b');label.textContent='AI · '+member.name;
+   const select=document.createElement('select');select.className='field';select.dataset.raidAiPick=String(i);select.setAttribute('aria-label','Pokémon AI '+(i+1));
    for(const mon of options){const name=Array.isArray(mon.name)?mon.name[0]:mon.name;const option=new Option('#'+mon.dex+' '+name,String(mon.dex));option.disabled=roster.some((r,j)=>j!==i&&r.dex===mon.dex);select.add(option);}
    select.value=String(member.dex);select.onchange=()=>{change(roster.map((m,j)=>j===i?Number(select.value):m.dex));root?.querySelector('[data-raid-ai-pick="'+i+'"]')?.focus({preventScroll:true});};
-   const remove=button(tr('Bỏ AI','Remove AI'),()=>change(roster.filter((_,j)=>j!==i).map(x=>x.dex)));remove.dataset.raidAiRemove=String(i);remove.disabled=roster.length<=1;
-   label.append(select);row.append(label,remove);panel.append(row);
+   const remove=button(tr('✕ Bỏ AI','✕ Remove AI'),()=>change(roster.filter((_,j)=>j!==i).map(x=>x.dex)));remove.dataset.raidAiRemove=String(i);remove.disabled=roster.length<=1;
+   row.append(label,select,remove);members.append(row);
   }
-  const add=button(tr('+ Thêm AI','+ Add AI'),()=>{const next=options.find(m=>!roster.some(r=>r.dex===m.dex));if(next)change([...roster.map(m=>m.dex),next.dex]);});add.dataset.raidAiAdd='1';add.disabled=roster.length>=3;panel.append(add);
+  for(let i=roster.length+1;i<4;i++){const empty=document.createElement('div');empty.className='lob-card empty';empty.textContent=tr('Trống','Empty');members.append(empty);}
   const start=button(tr('Bắt đầu Raid','Start Raid'),async()=>{
    const turn=serial;start.disabled=true;error.textContent=tr('Đang chuẩn bị…','Preparing…');
    try{if(!await prepareRandom(true))throw Error(tr('Đội hình chưa sẵn sàng.','Party is not ready.'));if(!root||turn!==serial||viewKind!=='ai')return;
     if(!startRandom(true))throw Error(tr('Không thể bắt đầu Raid.','Could not start Raid.'));
    }catch(e){if(root&&turn===serial){start.disabled=false;error.textContent=e.message;}}
-  },'btn gold');start.dataset.raidAiStart='1';start.disabled=verifying;panel.append(start);
+  },'btn gold');start.dataset.raidAiStart='1';start.disabled=verifying;start.textContent=tr('Bắt đầu Raid','Start Raid')+' ('+(roster.length+1)+'/4)';panel.append(start);
+  const note=document.createElement('p');note.className='note';note.textContent=tr('Chọn Pokémon cho từng AI trước khi bắt đầu. Boss được chọn ngẫu nhiên khi vào trận.','Choose each AI Pokémon before starting. The boss is rolled when the match starts.');panel.append(note);
+  const add=button(tr('➕ Thêm AI','➕ Add AI'),()=>{const next=options.find(m=>!roster.some(r=>r.dex===m.dex));if(next)change([...roster.map(m=>m.dex),next.dex]);});add.dataset.raidAiAdd='1';add.disabled=roster.length>=3;panel.append(add);
  }
  async function openAiLobby(){
   if(!menu()||!unlocked()||G.PKMSVVRaidLanQA?.lobby()||!G.PKMSVVRaidPartyQA?.configure)return false;

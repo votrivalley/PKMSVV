@@ -1,3 +1,27 @@
+## Co-op / Legendary Raid presentation parity — 2026-12-05
+
+Owner feedback: AI Raid must look like the ordinary Co-op lobby, and ally HP
+belongs in the normal left teammate HUD. Keep the existing boss HP display.
+
+- AI Raid now uses the native `box wide`, `lobby-members`, `lob-card`, fields
+  and buttons: player + up to three AI portraits, editable Pokémon, remove/add,
+  empty slots, roster count and full-width Start. Menu and Leave retain the
+  existing close/Co-op return handlers. Real LAN Raid member cards use the same
+  format; unchanged snapshots do not recreate their animated portraits.
+- The native Canvas `drawCoop` accepts an optional read-only mate list.
+  Legendary Raid supplies actual party actors (including remote replicas).
+  This reuses HP, downed state, rescue overlay and offscreen arrows without
+  changing `G.Coop.active`, input, simulation or Host authority.
+- The centered Raid panel retains boss name, HP, phase and timer. The custom
+  miniature ally strips are removed.
+- `fossil_lab` has an explicit Vietnamese/English lobby mode label instead of
+  falling back to Survival. Mission ID and reward logic are unchanged.
+- Browser acceptance compares four Co-op-style cards, real configured AI in
+  gameplay, native Canvas teammate name draws, and a genuine fossil room label.
+  Existing Raid LAN rescue/reconnect/upgrade/reward and 144 locale cases remain.
+- Publish must verify the exact new compiled app and current combat UI source.
+  Rollback baseline is the verified `588bf1de` Beta artifact from run47406436721.
+
 ## Shared normal/regional Pokémon profile — 2026-12-05
 
 The owner requested one existing Pokémon profile format for regional species.

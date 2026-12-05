@@ -356,26 +356,16 @@
   bar.querySelector('strong').textContent=s.stats.name+(s.variant==='shiny'?' Shiny':'')+' · '+tr('Giai đoạn ','Phase ')+p+'/3';
   bar.querySelector('small').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' · '+(s.lock>0?tr('Chuyển phase','Transition'):hp.toLocaleString()+' / '+max.toLocaleString()+' HP');
   bar.querySelector('progress').value=hp/max;
-  const team=bar.querySelector('[data-raid-ally-hud]');
-  if(team){for(const [i,ally] of (s.lan?G.PKMSVVRaidPartyQA.rescueInfo():(G.PKMSVVRaidPartyQA?.info()||[])).entries()){
-   const row=team.children[i];if(!row)continue;
-   const rescue=s.lan&&ally.dead;
-   row.querySelector('span').textContent=ally.name+' · '+(rescue?tr('Cứu ','Rescue ')+Math.round((ally.reviveT||0)/3*100)+'%':ally.dead?tr('Gục','Down'):Math.ceil(ally.hp)+'/'+ally.maxHp);
-   row.dataset.down=String(!!ally.dead);
-   row.querySelector('progress').value=rescue?Math.min(1,(ally.reviveT||0)/3):Math.max(0,ally.hp/ally.maxHp);
-  }}
+ }
+ function hudMates(){
+  if(!run)return [];
+  return (G.PKMSVVRaidPartyQA?.actors()||[]).filter(p=>p!==run.player).map((p,i)=>({
+   uid:p.uid,name:p.mon?.name||'Pokémon',color:G.Coop?.COLORS?.[i+1]||'#5fc8ff',pl:p,connected:true
+  }));
  }
  function makeHUD(s){
   const bar=document.createElement('div');bar.id='pkmsvv-raid-practice-hud';bar.setAttribute('translate','no');
   bar.innerHTML='<strong></strong><progress max="1" value="1"></progress><small></small>';
-  if(s.party||s.lan){
-   const team=document.createElement('div');team.dataset.raidAllyHud='1';
-   if(s.lan)team.dataset.raidRescue='1';
-   for(const _ of (s.lan?G.PKMSVVRaidPartyQA.rescueInfo():G.PKMSVVRaidPartyQA.info())){
-    const row=document.createElement('div');row.innerHTML='<span></span><progress max="1" value="1"></progress>';team.append(row);
-   }
-   bar.append(team);
-  }
   document.body.append(bar);
  }
  function shift(s,e){
@@ -580,5 +570,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,bossProfile,signaturePattern,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,lanActive:()=>!!run?.lan,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,hudMates,bossProfile,signaturePattern,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,lanActive:()=>!!run?.lan,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

@@ -21,7 +21,7 @@ function validate(){
  // RC1 is still the immutable asset baseline. The Raid UI and LAN client
  // were intentionally revised by the owner after RC1; verify their exact
  // current committed source bytes, never waive their integrity checks.
- const changedScripts=new Set(['game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js','game/js/ui/pkmsvv-raid-party-qa.js']);
+ const changedScripts=new Set(['game/js/ui/pkmsvv-legendary-raid-combat-qa.js','game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js','game/js/ui/pkmsvv-raid-party-qa.js']);
  for(const [rel,expected] of Object.entries(lock.site.hashes)){
   if(['game/index.html','game/js/app.min.js','ai/game/index.html'].includes(rel))continue;
   const required=changedScripts.has(rel)?sha(path.join(__dirname,'../src',path.basename(rel))):expected;

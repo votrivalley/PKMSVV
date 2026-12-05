@@ -18,7 +18,17 @@ try{
  await p.locator('[data-raid-ai-pick="0"]').selectOption('25');await p.locator('[data-raid-ai-pick="1"]').selectOption('133');await p.locator('[data-raid-ai-remove="2"]').click();
  const expected=await p.evaluate(()=>G.PKMSVVRaidPartyQA.roster().map(x=>x.dex));assert.deepEqual(expected,[25,133]);await p.screenshot({path:path.join(out,'raid-ai-lobby.png')});
  await p.locator('[data-raid-ai-start]').click();await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.active,null,{timeout:90000});
- const actual=await p.evaluate(()=>G.PKMSVVRaidPartyQA.actors().map(p=>p.dex));assert.deepEqual(actual,expected);console.log('RAID_AI_LOBBY_NATIVE_PASS '+JSON.stringify({expected,actual}));await p.context().close();
+ const actual=await p.evaluate(()=>G.PKMSVVRaidPartyQA.actors().map(p=>p.dex));assert.deepEqual(actual,expected);
+ assert.equal(await p.locator('#pkmsvv-raid-practice-hud [data-raid-ally-hud]').count(),0,'boss HUD must contain only boss data');
+ const sidebar=await p.evaluate(async()=>{
+  const seen=[],old=G.I18n.rawCanvas;G.I18n.rawCanvas=function(ctx,method,...args){if(method==='fillText'&&args[1]<100&&args[2]<160)seen.push(String(args[0]));return old.call(this,ctx,method,...args);};
+  try{await new Promise(r=>setTimeout(r,350));return {seen,mates:G.PKMSVVLegendaryRaidCombatQA.hudMates().map(m=>({dex:m.pl.dex,name:m.name,hp:m.pl.hp,maxHp:m.pl.maxHp,connected:m.connected}))};}finally{G.I18n.rawCanvas=old;}
+ });
+ assert.deepEqual(sidebar.mates.map(x=>x.dex),expected);for(const m of sidebar.mates){assert.ok(sidebar.seen.includes(m.name),'native Co-op sidebar did not draw '+m.name);assert.ok(m.connected&&m.hp>0&&m.maxHp>=m.hp);}
+ await p.screenshot({path:path.join(out,'raid-shared-coop-hud.png')});
+console.log('RAID_AI_LOBBY_NATIVE_PASS '+JSON.stringify({expected,actual}));await p.context().close();
+ const fossil=await page();await fossil.evaluate(async()=>{await G.Social.createRoom('fossil_lab','private');G.LobbyUI.open();});
+ assert.match(await fossil.locator('#lobby-sub').innerText(),/Khai quật hóa thạch/);assert.doesNotMatch(await fossil.locator('#lobby-sub').innerText(),/Sống Sót/);await fossil.screenshot({path:path.join(out,'fossil-room-name.png')});await fossil.context().close();
  const q=await page();await q.evaluate(()=>{const s=G.DB.save;s.coins=1000000;G.PKMSVVBox.persistMigration();const forms=G.PKMSVV_REGIONAL_FORMS_QA.forms;const f=forms.find(x=>x.id===500037);for(let i=1;i<=16;i++)G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:rank-browser:'+i,baseDex:f.baseDex,formId:f.id,shiny:false});G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:rank-shiny:1',baseDex:f.baseDex,formId:f.id,shiny:true});G.PKMSVVBoxHubUI.openBox();});
  const gen=q.locator('#pkmbx-box-gen');console.log('GEN_SELECT_COUNT '+await gen.count());if(await gen.count())await gen.selectOption('1');
  assert.equal(await q.locator('#pkmbx-grid [data-regional-form-id="500037"]').count(),0);
