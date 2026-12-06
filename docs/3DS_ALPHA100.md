@@ -133,8 +133,7 @@ This says nothing about Old/New 3DS hardware.
 - Berry: ten Berries with the Web prices and rules (Oran, Sitrus, Liechi, Salac, Ganlon, Leppa, Lum,
   Petaya, Starf, Enigma). Bought in the shop's third tab, up to two picked before each Explore run
   (10 s, START to go, B for none), consumed on use, effects in the solo run only. State in `berry-v1.dat`.
-  Starf and Enigma are Rescue Berry rewards in the Web and the 3DS has no Rescue mode, so they cannot
-  be obtained. Host tests cover the numbers and the engine hooks (cooldown, armour, heal, Enigma);
+  Starf and Enigma are only rewards of Giải Cứu Berry (below). Host tests cover the numbers and the engine hooks (cooldown, armour, heal, Enigma);
   emulator `berry100` covers buy, equip and the file; not run on hardware.
 - Also in this build: 304 more Vietnamese strings (natures, Orbs, plates, in-run texts).
 - Sống Còn (Co-op chooser, Y switches Sống Sót / Sống Còn): 2 to 4 players, you plus 1-3 AI teammates
@@ -146,6 +145,15 @@ This says nothing about Old/New 3DS hardware.
   shared XP/level-ups and the AI-only lobby are this port's own design, not a copy of the Web rules.
   Finishing a match (a real ending, not quitting) records Sống Còn; a Sống Sót match needs 60 s, or a wiped
   team after 5 s (AI teammates count, a deliberate 3DS rule). Progress is in `story-progress-v1.dat` (M=).
+- Giải Cứu Berry (Co-op chooser, Y cycles the modes): ported from the Web source (src/pkmsvv-berry-rescue.js,
+  which is in this repository). Three trees of 180 HP, enemies walk to the nearest living tree and bite it (0.11 HP/s
+  per enemy within 105 px, at most 3/s, x1.8 with a boss close), boss waves at 4:00 and 8:00 (3800 and 7900 HP),
+  enemy speed +13.3% per two minutes, no Rift, Judgment or story bosses, players cannot walk through a trunk, bots
+  patrol the trees with the Web's defendGoal. At 8:00 the match is won once the last boss is down (or 30 s later);
+  all trees lost = defeat. Rewards: each tree left rolls 30-35% for a Berry, all three trees alive always gives one
+  more (Enigma 1.5%, Starf 3%, Petaya 7.5%, Lum 8%, else Oran..Leppa), added to your Berry bag only (AI have none).
+  Your teammates are AI (2-4 players, no Wi-Fi rooms), only the normal difficulty (no Easy), simple C2D trees.
+  Host tests and emulator `rescue100` (the 480 s compressed 20x, real bosses and ending) cover it.
 - Memories chain: chapter 5 opens by reading chapter 4; chapter 6 needs chapter 5 read and both modes
   finished; chapter 7 also needs 5 Berry types used. Chapters 8-10 still need Arena, Mega and Crown Seals.
   Host tests (`PKMSVV100 Memories chain`, `Sống Còn`) and emulator `royale100` cover it; not run on hardware.

@@ -65,6 +65,33 @@ int pkmsvv_berry_types_used(const BerryState& st) {
   return n;
 }
 
+float pkmsvv_berry_rescue_chance(float pct, bool easy) {
+  if (!(pct > 0)) return 0;
+  static const float kNormal[5] = {0.35f, 0.33f, 0.32f, 0.31f, 0.30f}, kEasy[5] = {0.18f, 0.16f, 0.15f, 0.14f, 0.13f};
+  const float* r = easy ? kEasy : kNormal;
+  return pct >= 99.999f ? r[0] : pct >= 80 ? r[1] : pct >= 60 ? r[2] : pct >= 40 ? r[3] : r[4];
+}
+
+int pkmsvv_berry_reward_pick(float roll, float pick) {
+  if (roll < 0.015f) return BE_ENIGMA;
+  if (roll < 0.045f) return BE_STARF;
+  if (roll < 0.12f) return BE_PETAYA;
+  if (roll < 0.20f) return BE_LUM;
+  int i = int(pick * 6.0f);
+  return i < 0 ? 0 : i > 5 ? 5 : i;
+}
+
+int pkmsvv_berry_rescue_rewards(const float pct[3], bool easy, uint32_t seed, int out[4]) {
+  uint32_t s = seed ? seed : 2463534242u;
+  auto next = [&]() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return float(s >> 8) / 16777216.0f; };
+  int n = 0;
+  for (int i = 0; i < 3; ++i) {
+    if (pct[i] > 0 && next() < pkmsvv_berry_rescue_chance(pct[i], easy)) { const float r = next(), p = next(); out[n++] = pkmsvv_berry_reward_pick(r, p); }
+  }
+  if (pct[0] > 0 && pct[1] > 0 && pct[2] > 0) { const float r = next(), p = next(); out[n++] = pkmsvv_berry_reward_pick(r, p); }
+  return n;
+}
+
 void pkmsvv_berry_start(BerryRun& run, const int* ids, int n, float starf_roll) {
   run = BerryRun();
   for (int i = 0; i < n && run.n < 2; ++i) {

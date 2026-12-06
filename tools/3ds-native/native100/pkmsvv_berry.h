@@ -1,7 +1,6 @@
 // Berry: ten consumable items equipped (up to two) before an Explore run. Numbers, prices and rules are the
 // Web ones (src/pkmsvv-berry.js). Own state file (berry-v1.dat), never the game save.
-// Rescue Berry (the Web's way to win Starf and Enigma) is a Co-op mode the 3DS does not have, so those two
-// cannot be obtained here.
+// Starf and Enigma are only rewards of Giải Cứu Berry (core/game.cpp rescue_tick, the Web's Rescue Berry).
 #pragma once
 #include <cstdint>
 
@@ -28,6 +27,12 @@ int pkmsvv_berry_buy(BerryState& st, int64_t& coins, int id);
 bool pkmsvv_berry_take(BerryState& st, int id);
 int pkmsvv_berry_total(const BerryState& st);
 int pkmsvv_berry_types_used(const BerryState& st);
+
+// Giải Cứu Berry rewards (Web rollRewards/rewardBerry): each saved tree may give one Berry, and a team that
+// keeps all three trees alive always gets one more. pct = percent of each tree left (0 = lost).
+float pkmsvv_berry_rescue_chance(float pct, bool easy);
+int pkmsvv_berry_reward_pick(float roll, float pick);   // Enigma 1.5%, Starf 3%, Petaya 7.5%, Lum 8%, else Oran..Leppa
+int pkmsvv_berry_rescue_rewards(const float pct[3], bool easy, uint32_t seed, int out[4]);   // returns how many
 
 // What the equipped Berries do during one run. Pure: the engine reads the multipliers and applies them.
 struct BerryRun {

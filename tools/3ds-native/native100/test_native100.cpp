@@ -860,3 +860,74 @@ TEST_CASE("PKMSVV100 Sống Còn: no revive, the zone shrinks, ranks by eliminat
   CHECK(g->royale_finished);
   CHECK(g->state == ST_OVER);
 }
+
+TEST_CASE("PKMSVV100 Giải Cứu Berry: reward odds, the guaranteed Berry, trees and the finish") {
+  CHECK(pkmsvv_berry_rescue_chance(100, false) == doctest::Approx(0.35f));
+  CHECK(pkmsvv_berry_rescue_chance(85, false) == doctest::Approx(0.33f));
+  CHECK(pkmsvv_berry_rescue_chance(65, false) == doctest::Approx(0.32f));
+  CHECK(pkmsvv_berry_rescue_chance(45, false) == doctest::Approx(0.31f));
+  CHECK(pkmsvv_berry_rescue_chance(5, false) == doctest::Approx(0.30f));
+  CHECK(pkmsvv_berry_rescue_chance(0, false) == 0.0f);
+  CHECK(pkmsvv_berry_rescue_chance(100, true) == doctest::Approx(0.18f));
+  CHECK(pkmsvv_berry_reward_pick(0.01f, 0.0f) == BE_ENIGMA);
+  CHECK(pkmsvv_berry_reward_pick(0.03f, 0.0f) == BE_STARF);
+  CHECK(pkmsvv_berry_reward_pick(0.10f, 0.0f) == BE_PETAYA);
+  CHECK(pkmsvv_berry_reward_pick(0.15f, 0.0f) == BE_LUM);
+  CHECK(pkmsvv_berry_reward_pick(0.5f, 0.0f) == BE_ORAN);
+  CHECK(pkmsvv_berry_reward_pick(0.5f, 0.99f) == BE_LEPPA);
+  // All three trees standing: at least one Berry, always. A lost tree gives no roll of its own.
+  const float all[3] = {100, 100, 100}, one_lost[3] = {100, 100, 0}, none[3] = {0, 0, 0};
+  int out[4];
+  for (uint32_t seed = 1; seed <= 200; ++seed) {
+    CHECK(pkmsvv_berry_rescue_rewards(all, false, seed, out) >= 1);
+    CHECK(pkmsvv_berry_rescue_rewards(one_lost, false, seed, out) <= 2);
+    CHECK(pkmsvv_berry_rescue_rewards(none, false, seed, out) == 0);
+  }
+  int total = 0;
+  for (uint32_t seed = 1; seed <= 2000; ++seed) total += pkmsvv_berry_rescue_rewards(all, false, seed * 7919u, out);
+  CHECK(total > 2000 * 1.0);          // 1 guaranteed + 3 x 35%
+  CHECK(total < 2000 * 3.0);
+  CHECK(rescue_speed_factor(0) == doctest::Approx(1.0f));
+  CHECK(rescue_speed_factor(3) == doctest::Approx(1.4f));
+  CHECK(rescue_speed_factor(9) == doctest::Approx(1.4f));
+
+  auto mk = [](int players) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 11; c.judged = 1; c.rescue = true; c.nplayers = players;
+    for (int i = 0; i < players; ++i) { c.members[i].dex = 25; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
+    g->start_run(c);
+    g->enemies.clear();
+    g->debug_immortal = true;
+    return g;
+  };
+  {  // Enemies near a tree eat it (0.11 HP/s each, capped at 3/s); the trunk pushes a player out.
+    auto g = mk(2);
+    CHECK(g->rescue_hp[0] == doctest::Approx(180.0f));
+    for (int i = 0; i < 10; ++i) {
+      EnemyDef d; d.dex = 19; d.hp = 99999; d.spd = 0; d.dmg = 1; d.xp = 1; d.behavior = BH_CHASE;
+      Enemy* e = enemy_spawn(*g, d, kRescuePos[0][0] + float(i) * 4 - 18, kRescuePos[0][1] + 20, Scale3(), false);
+      REQUIRE(e);
+    }
+    g->players[0].x = kRescuePos[1][0]; g->players[0].y = kRescuePos[1][1] + 3;   // standing on tree 1
+    Input in[kMaxPlayers] = {};
+    for (int i = 0; i < 60 * 6; ++i) g->step(in);
+    CHECK(g->rescue_hp[0] < 180.0f - 4.0f);
+    CHECK(g->rescue_hp[0] > 180.0f - 30.0f);
+    const float dx = g->players[0].x - kRescuePos[1][0], dy = g->players[0].y - kRescuePos[1][1];
+    CHECK(std::sqrt(dx * dx + dy * dy) >= 55.0f);
+    float tx = 0, ty = 0;
+    CHECK(rescue_target(*g, 0, 0, tx, ty));
+  }
+  {  // The match: two boss waves, then it ends one way or the other, with percentages recorded.
+    auto g = mk(2);
+    g->rescue_scale = 0.02f;                        // 480 s become 9.6 s
+    Input in[kMaxPlayers] = {};
+    for (int i = 0; i < 60 * 30 && g->state != ST_OVER; ++i) g->step(in);
+    CHECK(g->rescue_boss == 2);
+    CHECK(g->state == ST_OVER);
+    CHECK(g->rescue_done);
+    int alive = 0;
+    for (int i = 0; i < 3; ++i) alive += g->rescue_pct[i] > 0;
+    CHECK(g->rescue_success == (alive > 0));
+  }
+}
