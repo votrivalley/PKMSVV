@@ -175,6 +175,7 @@ jobs:
             python3 tools/cia/gen_banner.py build/cia
             source tools/env.sh
             python3 tools/pkmsvv_build_region_covers.py assets-src/pkmsvv-region-covers romfs/gfx
+            python3 tools/pkmsvv_build_story_art.py assets-src/pkmsvv-story-art romfs/gfx
             python3 tools/gen_font.py
             make -j2
           '

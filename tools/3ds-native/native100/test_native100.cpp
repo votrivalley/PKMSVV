@@ -931,3 +931,24 @@ TEST_CASE("PKMSVV100 Giải Cứu Berry: reward odds, the guaranteed Berry, tree
     CHECK(g->rescue_success == (alive > 0));
   }
 }
+
+TEST_CASE("PKMSVV100 Memories: every story line has one of the 15 illustrations") {
+  CHECK(pkmsvv_story_art_count() == 15);
+  int lines = 0;
+  for (int ch = 2; ch <= kStoryNativeChapters; ++ch) {
+    const char* const* sp = nullptr; const char* const* ln = nullptr;
+    const int n = pkmsvv_story_lines(ch, &sp, &ln);
+    for (int i = 0; i < n; ++i) {
+      const std::string a = pkmsvv_story_art(ch, i);
+      bool known = false;
+      for (int k = 0; k < pkmsvv_story_art_count(); ++k) known = known || a == pkmsvv_story_art_name(k);
+      CHECK(known);
+      ++lines;
+    }
+  }
+  CHECK(lines > 70);
+  CHECK(std::string(pkmsvv_story_art(2, 0)) == "chapter1-echo");
+  CHECK(std::string(pkmsvv_story_art(7, 8)) == "chapter6-champion");
+  CHECK(std::string(pkmsvv_story_art(9, 0)) == "");
+  CHECK(std::string(pkmsvv_story_art(2, 99)) == "");
+}

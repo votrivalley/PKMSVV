@@ -32,6 +32,8 @@ def main():
     # Region covers: converted to RomFS textures by the build step (needs tex3ds).
     shutil.copytree(HERE.parents[1]/'assets/3ds-native/region-covers', root/'assets-src/pkmsvv-region-covers', dirs_exist_ok=True)
     shutil.copyfile(HERE/'native100'/'build_region_covers.py', root/'tools/pkmsvv_build_region_covers.py')
+    shutil.copytree(HERE.parents[1]/'assets/3ds-native/story-art', root/'assets-src/pkmsvv-story-art', dirs_exist_ok=True)
+    shutil.copyfile(HERE/'native100'/'build_story_art.py', root/'tools/pkmsvv_build_story_art.py')
     shutil.copyfile(HERE/'native100'/'pkmsvv_fix_viet_font.py', root/'tools/pkmsvv_fix_viet_font.py')
     # HOME Menu banner text; the caller regenerates build/cia/banner.png.
     banner = root/'tools/cia/gen_banner.py'

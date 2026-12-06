@@ -97,6 +97,20 @@ bool pkmsvv_story_mark_seen(StoryState& st, int ch) {
   return true;
 }
 
+const char* pkmsvv_story_art(int ch, int i) {
+  if (ch < 2 || ch > kStoryNativeChapters) return "";
+  const Chapter& c = kChapters[ch - 2];
+  return i >= 0 && i < c.n ? c.rows[i].art : "";
+}
+
+namespace {
+const char* const kArtNames[] = {"eyes", "gate", "reveal", "chapter1-echo", "chapter1-fragments", "chapter2-orbs",
+                                 "chapter2-shadow", "chapter3-nest", "chapter3-hatch", "chapter5-gate", "chapter5-trials",
+                                 "chapter6-arena", "chapter6-champion", "chapter6-berry-grove", "chapter6-berry-rescue"};
+}
+int pkmsvv_story_art_count() { return int(sizeof(kArtNames) / sizeof(kArtNames[0])); }
+const char* pkmsvv_story_art_name(int i) { return i >= 0 && i < pkmsvv_story_art_count() ? kArtNames[i] : ""; }
+
 bool pkmsvv_story_mp(StoryState& st, unsigned mode_bit) {
   if (!(mode_bit & kMpMask) || (mode_bit & (mode_bit - 1)) || (st.mp & mode_bit)) return false;
   st.mp |= mode_bit;

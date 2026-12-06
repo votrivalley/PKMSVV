@@ -22,6 +22,11 @@ bool pkmsvv_story_native(int ch);          // true when this build can unlock/pl
 // Lines of chapter 2..4 (chapter 1 is the intro the app already owns); returns the count, 0 otherwise.
 int pkmsvv_story_lines(int ch, const char* const** speakers, const char* const** lines);
 
+// The Web illustration behind line `i` of chapter 2..7 ("" otherwise): a name from pkmsvv_story_art_names().
+const char* pkmsvv_story_art(int ch, int i);
+int pkmsvv_story_art_count();
+const char* pkmsvv_story_art_name(int i);
+
 int pkmsvv_story_orb_types(const StoryState& st);   // distinct Orb types used so far
 // Triggers. Each returns true when it unlocked a new chapter (so the app can tell the player).
 bool pkmsvv_story_run_finished(StoryState& st);                 // chapter 2: a run was completed

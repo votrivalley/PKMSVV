@@ -119,7 +119,8 @@ This says nothing about Old/New 3DS hardware.
 - Rebuilding one tree twice is byte-identical, but the rebuilt Alpha09.9 3DSX
   differs from the earlier local one (`91d4953b…` vs `09e96655…`). Same size and
   identical RomFS (4697 files); cause of the code difference not determined.
-- Ký Ức (menu item 11): chapters 1-7, text without story art; progress is in
+- Ký Ức (menu item 11): chapters 1-7. The top screen shows the Web illustration of each line (15 images from
+  `assets/3ds-native/story-art/`, converted to RomFS textures at build time), the bottom screen the dialogue; progress is in
   `story-progress-v1.dat` (separate from the game save). Chapters 8-10 are shown
   locked because they need Arena, Mega and Crown Seals, which the 3DS build lacks.
   The chapter lines mention Fusion and LAN as the Web does. Host tests
