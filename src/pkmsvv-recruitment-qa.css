@@ -62,8 +62,8 @@
  #scr-gacha .split .row:has(> #pull-1),#scr-gacha .pkmsvv-v20-gacha-actions{
   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;
  }
- #scr-gacha .split .row:has(> #pull-1)>button,#scr-gacha .pkmsvv-v20-gacha-actions>button{
-  min-width:0!important;max-width:100%!important;width:100%!important;min-height:38px!important;
+ #scr-gacha .split .row:has(> #pull-1)>button,#scr-gacha .pkmsvv-v20-gacha-actions>button,#scr-gacha#scr-gacha button.pkmsvv-v20-gacha-card{
+  min-width:0!important;max-width:100%!important;width:100%!important;height:auto!important;min-height:54px!important;max-height:none!important;
   white-space:normal!important;overflow-wrap:anywhere;font-size:clamp(11px,2.5vw,15px)!important;padding:5px 3px!important;
  }
  #scr-gacha #pkmsvv-mega-gacha-tabs,#scr-gacha #pkmsvv-mega-gacha-panel{

@@ -1,3 +1,21 @@
+## Build 3000006 — CI #40 follow-up / production authorization, 2026-12-06
+
+Run 47648935894 failed the new compiled-game square Recruitment geometry
+test (timeout). Inspection found the LAN shared site manifest copied the
+Recruitment JS but omitted pkmsvv-recruitment-qa.css: the source fix did not
+reach the compiled game. Restore stylesheet linkage in prepare-lan.cjs,
+retain the original geometry assertion and add linkage assertion plus failure
+geometry/screenshots. Increase specificity against old fixed-width Gacha
+card styling. No changes to purchase logic or release gates. Build 3000006
+is still unpublished; the signed live feed was 3000003 at inspection.
+
+Owner now explicitly authorizes public Web promotion for this release after
+native packages, signed update install-over/activation and verified Beta
+succeed. This is a one-release exception, not a standing permission for
+production deploys. Keep main and 3DS separate, preserve public Web origin,
+existing saves, credits and license notices; third-party asset permissions
+remain unverified independently. No silent physical-device success claim.
+
 ## Candidate — repeat controller actions and square Recruitment, build 3000006 (QA pending), 2026-12-06
 
 Owner's physical-controller feedback: after each Recruitment roll or Rank /

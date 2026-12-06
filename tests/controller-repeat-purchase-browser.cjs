@@ -27,6 +27,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   const focus=async selector=>{await p.locator(selector).scrollIntoViewIfNeeded();assert.equal(await p.evaluate(sel=>G.PKMSVVModalNavQA.setFocus(document.querySelector(sel),true),selector),true);};
   const press=async(index=0)=>p.evaluate(i=>{const b=__repeatPad.buttons;b[i]={pressed:true,value:1};G.Pad.poll(.016);b[i]={pressed:false,value:0};G.Pad.poll(.016);},index);
   const waitFocus=selector=>p.waitForFunction(sel=>document.activeElement?.matches(sel)&&!document.activeElement.disabled,selector,{timeout:10000});
+  assert.equal(await p.evaluate(()=>[...document.styleSheets].some(s=>s.href?.includes('pkmsvv-recruitment-qa.css'))),true,'Compiled LAN must actually link Recruitment stylesheet');
   const layouts=[];
   for(const [width,height] of [[720,720],[720,680],[480,480],[360,360]]){
    await p.setViewportSize({width,height});
@@ -37,7 +38,13 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
     return ['#gacha-gens','#banner','#gacha-rates','#pull-1','#pull-10','#pull-100','#pull-100b'].every(sel=>{
      const e=root.querySelector(sel);if(!e||!e.getClientRects().length)return false;const x=e.getBoundingClientRect();return x.left>=b.left-1&&x.right<=b.right+1;
     });
-   },null,{timeout:12000});
+   },null,{timeout:12000}).catch(async error=>{
+    const geometry=await p.evaluate(()=>Object.fromEntries(['#scr-gacha','#scr-gacha .box.wide','#gacha-gens','#banner','#gacha-rates','#pull-1','#pull-10','#pull-100','#pull-100b'].map(sel=>{
+     const e=document.querySelector(sel),b=e?.getBoundingClientRect(),c=e&&getComputedStyle(e);return [sel,e?{left:b.left,right:b.right,width:b.width,display:c.display,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}:null];
+    })));
+    console.log('RECRUITMENT_GEOMETRY_FAILED='+JSON.stringify({width,height,geometry}));
+    await p.screenshot({path:path.join(out,'failed-'+width+'x'+height+'.png')});throw error;
+   });
    await p.screenshot({path:path.join(out,'recruitment-'+width+'x'+height+'.png')});layouts.push({width,height,fullWidth:true});
    await p.locator('#pkmsvv-gacha-tab-mega').click();
    await p.waitForFunction(()=>{const root=document.querySelector('#scr-gacha'),panel=document.querySelector('#pkmsvv-mega-gacha-panel'),b=panel?.getBoundingClientRect();return b&&b.width>0&&b.left>=0&&b.right<=innerWidth+1&&root.scrollWidth<=root.clientWidth+2;});

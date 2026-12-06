@@ -91,7 +91,7 @@ for(const file of ['lan-connect.html','lan-connect.js'])
    'pkmsvv-box-stage1.css','pkmsvv-box-stage2.css','pkmsvv-box-stage3.css',
    'pkmsvv-box-hub.css','pkmsvv-v20-ui-qa.css','pkmsvv-quick-region.css',
    'pkmsvv-runtime-controls-qa.css',
-   'pkmsvv-modal-navigation-qa.css',
+   'pkmsvv-modal-navigation-qa.css','pkmsvv-recruitment-qa.css',
    // Restore the full-width held-item comparison styles from the older QA
    // build, with a targeted override after native item modal styles.
    'pkmsvv-held-item-layout-qa.css'
