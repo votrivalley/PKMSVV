@@ -15,6 +15,8 @@ test('Android starts in immersive mode to prevent OS status bar intercepting too
  assert.match(source,/bars\.hide\(WindowInsets\.Type\.statusBars\(\)\|WindowInsets\.Type\.navigationBars\(\)\)/);
  assert.match(source,/public void state\(PluginCall call\)/);
  assert.match(setup,/PKMSVVScreen\.reapply\(this\)/);
+ assert.match(setup,/@Override public void onResume\(\)/,'Capacitor BridgeActivity onResume is public; generated override must not reduce visibility');
+ assert.doesNotMatch(setup,/@Override protected void onResume\(\)/);
 });
 test('Mobile toolbar has two independent rows and all active controls stay inside action row',()=>{
  if(!built())return;

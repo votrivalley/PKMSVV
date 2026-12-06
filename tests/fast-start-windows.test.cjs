@@ -26,7 +26,11 @@ async function plan(root,dir,zip,build,commit,launch=false,shaOverride){
 const apply=p=>ps(['-File',p.script,'-Config',p.config]);
 test('Fast Start rejects tampering, traversal and keeps current version; explicit restart selects the new folder',async t=>{
  assert.equal(process.platform,'win32');
- const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'pkm-fast-'));t.after(()=>fs.promises.rm(dir,{recursive:true,force:true}));
+ const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'pkm-fast-'));
+ // The asynchronous launcher has just started the disposable whoami EXE.
+ // Windows may briefly retain an executable or its working directory. Keep
+ // cleanup mandatory, with bounded retries on EBUSY/EPERM rather than hiding failures.
+ t.after(()=>fs.promises.rm(dir,{recursive:true,force:true,maxRetries:12,retryDelay:200}));
  const root=path.join(dir,'game folder'),stage=path.join(dir,'archive'),old='a'.repeat(40),next='b'.repeat(40);
  makeRoot(root,1,old);createTinyApp(path.join(stage,'app-2'),2,next,true);
  const valid=path.join(dir,'good.zip');makeArchive(stage,valid);

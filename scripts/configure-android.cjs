@@ -51,7 +51,7 @@ fs.writeFileSync(mainFile,[
  '    super.onCreate(state);',
  '    PKMSVVScreen.reapply(this);',
  '  }',
- '  @Override protected void onResume(){',
+ '  @Override public void onResume(){',
  '    super.onResume();',
  '    PKMSVVScreen.reapply(this);',
  '  }',

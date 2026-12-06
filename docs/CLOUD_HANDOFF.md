@@ -1,3 +1,23 @@
+## CI #38 packaging follow-up — build 3000005, 2026-12-06
+
+Run 47645794204 passed native engine QA. Android-root browser QA passed all
+seven near-square layouts and real RTC mixed-origin pairing in both directions
+(Web/Android-root browser contexts on one runner, not separate physical devices).
+Windows actual packaged Electron Host/Join entry passed. FAST ZIP creation and
+signed fixture installation, updated Electron/controller/LAN smoke and retained
+prior version passed. The release remained blocked by two packaging failures:
+Android MainActivity declared onResume protected although BridgeActivity declares
+it public, and the first Windows FAST regression failed its temporary directory
+cleanup hook (EBUSY after asynchronous disposable EXE launch).
+This follow-up makes the generated override public and asserts its access level;
+mandatory Windows fixture deletion now uses bounded retries for transient locks,
+without skipping security, restart or cleanup assertions. Build number remains
+3000005, never released; feed remains 3000003. Run full CI including native APK
+install-over, signed activation, and Web Beta deployment. The owner requests
+Web Beta testing before any production Web deployment; no production promotion
+without explicit owner approval. RG Cube fullscreen and separate-device crossplay
+remain pending hands-on confirmation.
+
 ## CI #37 follow-up — build 3000005, 2026-12-06
 
 Run 47643966505 reached the native regression gates but failed one stale
