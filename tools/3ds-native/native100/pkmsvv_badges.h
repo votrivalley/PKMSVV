@@ -11,8 +11,9 @@ constexpr bool pkmsvv_region_open(int region, const bool (&badge)[kPKMSVVNativeR
   return region >= 0 && region < kPKMSVVNativeRegions && (region == 0 || badge[region - 1]);
 }
 
-// Same contract as std::rename. The 3DS SD filesystem refuses to rename onto an
-// existing file; host tests inject that behaviour because Linux allows it.
+// Same contract as std::rename. Replacing an existing file is not assumed to work:
+// the engine's own save code never relies on it. Host tests inject a refusing
+// rename. Real-hardware behaviour is unconfirmed (Azahar on Linux allows it).
 using PKMSVVRename = int (*)(const char* from, const char* to);
 
 // True when the primary or the backup copy holds the exact marker.

@@ -1,0 +1,64 @@
+# Native 3DS Alpha10.0 — Alola and Region Badge ledger
+
+Branch `feature/3ds-alola-badge-alpha100`, on top of Alpha09.9
+`34eeea01b3da1447a760ebe239bbd775e9c57530`. Engine pin, Web reference pin,
+toolchain digest, Title ID, product code, save root and save ABI are unchanged.
+CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
+
+## Changes
+
+- Alola (index 6, Gen 7) is playable after the Kalos badge: native Gen 7 cast,
+  Web boss row (15 min 76000 HP, 30 min Necrozma #800 146000 HP), thief #722.
+  Terrain is the engine's existing biome slot 6, not a port of the Web map.
+- `core/pkmsvv_badges` replaces six copied save/load blocks. Same file names and
+  marker bytes; `alola-progress-v1.{dat,bak}` is new.
+- A damaged copy is moved to `<name>.corrupt` before writing, so saving does not
+  depend on `rename()` replacing a file. The old code did depend on it. Whether
+  real hardware refuses is **unconfirmed**: Azahar on Linux allows the replace
+  (`PKMSVV_BADGE100_FS rename_over_existing=allowed`).
+- A failed badge write notifies once and retries every 5 s while the claiming run
+  is still in memory (old code retried every frame, silently).
+- Notices no longer call already playable regions unported.
+
+Apply with `python tools/3ds-native/prepare_native.py <fresh v1.0.0 tree>`
+(default `--alpha 100`). CI: `.github/workflows/build-3ds-pipeline100.yml`.
+The 099 workflow and its eight scenarios are kept.
+
+## Verification (local WSL replay of the workflow, not GitHub Actions)
+
+- Selected host suites with ASan/UBSan: 29 cases, 42,897 assertions passed.
+- Full host run: 182 passed, 664,918 assertions; 2 cases excluded by name:
+  the upstream title check (this fork renames the game) and the weekly golden
+  (the committed golden data has fewer than 40 weeks and the upstream Web
+  sources to regenerate it are not published). Both also fail on Alpha09.9.
+- Twelve Azahar 2126.2 scenarios passed: the eight Alpha09.9 ones, `alolagate`,
+  45 s `alola`, `badge100write`, `badge100read` (separate boots).
+- Manual emulator pass: new profile, story, starter, Explore, Alola run reached
+  through the real menu; six Alpha09-format badge files unlocked Alola.
+
+## Performance (Azahar, New 3DS mode, software GL on a PC)
+
+| Run | Median / p95 / p99 frame | Worst | Frames > 50 ms |
+|---|---|---|---|
+| Alpha09.9 rebuild, 300 s soak | 17 / 17 / 20 ms | 209 ms | 1 |
+| Alpha10, 300 s soak | 17 / 17 / 20 ms | 210 ms | 1 |
+| Alpha10, 45 s Alola | 17 / 17 / 19 ms | 214 ms | 2 |
+
+This says nothing about Old/New 3DS hardware.
+
+## Known issues and not verified
+
+- No physical hardware: boot, audio, touch, buttons, install-over, SD behaviour.
+- No 30-minute real-time Alola match; the 30 min boss was reached by time skip.
+- If a badge write keeps failing until another run starts, that claim is lost.
+- QA mode `region` on a save with no partner crashes (null Pokémon in
+  `player_init`). Normal boot sends new players to starter selection first.
+  Inherited, left unchanged.
+- The minimap names the Alola terrain "Rift · Emerald Jungle".
+- The upstream pokesurvivor.com account screen is still reachable from the UI;
+  not exercised.
+- Rebuilding one tree twice is byte-identical, but the rebuilt Alpha09.9 3DSX
+  differs from the earlier local one (`91d4953b…` vs `09e96655…`). Same size and
+  identical RomFS (4697 files); cause of the code difference not determined.
+- Galar, Paldea, Votri Valley, Pippi, research lab, full story, regional Rank,
+  Raid lobby, Web save import and crossplay are not implemented.

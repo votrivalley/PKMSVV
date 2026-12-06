@@ -1,10 +1,14 @@
-# Native/Web parity at Alpha09.9
+# Native/Web parity at Alpha10.0
+
+See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 
 | Area | Native state | Evidence / remaining work |
 |---|---|---|
 | Native ARM11 runtime | Present | Rebuilt baseline and final 3DSX/CIA, actual Azahar execution |
 | Existing Kanto–Kalos regions | Present, inherited | Generated actual boss scale/gates, six-region host checks |
-| Alola/Galar/Paldea/Votri Valley | Data-only | Exported rows; no region implementation claim |
+| Alola | New in Alpha10 | Host cast/boss/gate and 10 min bot checks, Azahar gate and 45 s run; terrain placeholder |
+| Region Badge persistence | Hardened in Alpha10 | Host strict-rename tests, two-boot emulator check; hardware unverified |
+| Galar/Paldea/Votri Valley | Data-only | Exported rows; no region implementation claim |
 | Boss clock 15/30 minutes, kill-gated badge/final | Present | Actual native host spawn/kill tests and Kalos emulator gate |
 | Generated region mascot/HP/damage/chance | New narrow integration | JSON/header drift tests + runtime probe |
 | Eight learned moves/Fusion/paged touch UI | Present, inherited | Native Fusion, touch and skill assertions |
@@ -13,7 +17,8 @@
 | 1025 national species / all forms | Not certified as complete | Existing engine tables/assets retained, not a new full roster port |
 | New independent regional Rank/upgrades | Web branch only | Not implemented in native Alpha09.9 |
 | Configurable Legendary Raid AI lobby | Web branch only | Not implemented in native Alpha09.9 |
-| Web full story / Pippi / ten chapters | Not complete | Existing native slices only; no full scene parity claim |
+| Web full story / ten chapters | Not complete | Existing native slices only; no full scene parity claim |
+| Pippi companion / research lab | Not implemented | No native code |
 | All items/evolutions/Fusion combinations | Partial inherited implementation | Full table-by-table and gameplay audit remains |
 | Web save import into native | Not implemented | Do not copy Web saves into native save directory |
 | Three-mode cross-platform multiplayer | Not certified here | No PC/Web/APK/3DS crossplay claim |

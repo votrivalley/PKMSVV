@@ -41,7 +41,7 @@ bool write_copy(const char* path, const char* marker, PKMSVVRename mv) {
     std::remove(tmp);
     return false;
   }
-  // Move an unreadable target out of the way: rename cannot replace it on 3DS.
+  // Move an unreadable target out of the way instead of renaming onto it.
   if (FILE* old = std::fopen(path, "rb")) {
     std::fclose(old);
     std::remove(bad);

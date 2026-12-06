@@ -11,8 +11,9 @@ SD hoặc profile QA riêng. Không xóa save cũ, không chép save Web vào đ
 
 Thay đổi so với Alpha09.9
   - Alola (Gen 7) chơi được sau khi có Huy hiệu Kalos; boss cuối Necrozma.
-  - Sửa lưu Huy hiệu Vùng khi file cũ bị hỏng (thẻ SD 3DS không cho đổi tên
-    đè). File hỏng được giữ lại thành .corrupt. Lưu thất bại sẽ thử lại.
+  - Gia cố lưu Huy hiệu Vùng: không còn dựa vào việc đổi tên đè lên file cũ
+    (chưa xác nhận máy thật có cho phép không). File hỏng được giữ lại thành
+    .corrupt. Lưu thất bại sẽ báo và thử lại.
   - Sửa các thông báo cũ nói vùng kế tiếp "chưa được port" dù đã chơi được.
 
 Chưa có: Galar, Paldea, Tháp Thiên Không; bản đồ riêng của Web; toàn bộ truyện

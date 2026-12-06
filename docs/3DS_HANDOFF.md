@@ -1,5 +1,11 @@
 # Continue native Alpha09.9 and the separate Web fixes
 
+## Alpha10.0 checkpoint (2026-12-06)
+
+Branch `feature/3ds-alola-badge-alpha100`: Alola playable and hardened badge
+ledger. Read `3DS_ALPHA100.md` first. The Alpha09.9 notes below still describe
+the base. Next candidates: hardware QA, then Pippi or the research lab.
+
 ## Native checkpoint
 
 Branch `feature/3ds-native-pipeline-alpha099`, based on Alpha09.8

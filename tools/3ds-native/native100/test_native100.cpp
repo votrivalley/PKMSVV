@@ -40,7 +40,7 @@ std::string get(const std::string& path) {
   return std::string(buf, n);
 }
 
-// The 3DS SD filesystem: rename fails when the destination already exists.
+// Strict filesystem model: rename fails when the destination already exists.
 int rename_no_replace(const char* from, const char* to) {
   struct stat st;
   if (stat(to, &st) == 0) return -1;

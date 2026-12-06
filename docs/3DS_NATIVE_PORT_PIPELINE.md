@@ -48,6 +48,12 @@ No full roster, sprite pack or new save serializer is imported by this pack.
    `.github/workflows/build-3ds-pipeline099.yml`. Preserve all inherited QA.
    CI output hashes may differ by toolchain; reports bind to their own artifact.
 
+## Alpha10 delta
+
+`port_slice100_alola.py` applies `alpha100.patch` and the files in
+`tools/3ds-native/native100/` on top of Alpha09.9. See `3DS_ALPHA100.md`.
+The header table above is unchanged; seven rows are now integrated.
+
 ## Research and reuse
 
 - [PocketPort Anything](https://github.com/Alexispher/pocketport-anything),
