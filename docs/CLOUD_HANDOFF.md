@@ -1,3 +1,15 @@
+## CI #37 follow-up — build 3000005, 2026-12-06
+
+Run 47643966505 reached the native regression gates but failed one stale
+source assertion in tests/lan-startup.test.cjs: the launcher now specifies
+fullscreen:!smokeTest, and the old regex demanded two adjacent fields.
+Keep the original native window and no-browser checks, explicitly assert
+fullscreen for player launches and hidden windowed smoke tests. No production
+code changes or waived gates in this follow-up. Build 3000005 has never been
+published; signed feed still reports 3000003. Re-run the full authorized
+Beta/PC FAST/Portable/APK workflow on the new commit. Actual package and
+mixed-device verification still pending; no physical-device claim.
+
 ## Candidate — physical Co-op / native fullscreen corrections, build 3000005 (QA pending) — 2026-12-06
 
 Owner's actual build 3000003 report: PC Host/Join cannot enter, Android↔Android

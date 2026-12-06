@@ -28,7 +28,9 @@ test('If all reserved ports busy user sees practical error',async()=>{
 test('Windows launcher stays in native EXE window and never opens browser',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const src=fs.readFileSync(path.join(__dirname,'..','desktop/lan-main.cjs'),'utf8');
- assert.match(src,/autoHideMenuBar:true,show:!smokeTest/);
+ assert.match(src,/autoHideMenuBar:true/);
+ assert.match(src,/show:!smokeTest/,'Smoke test remains hidden; player EXE remains visible');
+ assert.match(src,/fullscreen:!smokeTest/,'Player EXE must start fullscreen, hidden smoke remains windowed');
  assert.doesNotMatch(src,/explorer\.exe|Browser fallback/);
  assert.match(src,/if\(url==='https:\/\/www\.paypal\.com\/paypalme\/ronvotri'\)void shell\.openExternal\(url\)/,'only the user-selected support URL opens externally');
  assert.match(src,/Game UI ready after/);
