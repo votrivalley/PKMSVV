@@ -17,6 +17,9 @@
  const validMode=id=>modes.some(m=>m[0]===id)||arenaMode(id)||id==='berryeasy'||id==='raid'&&!!G.PKMSVVLegendaryRaidQA;
  let mode='coop',lastCoopMode='coop',view=null,detail=null,busy=false,previousFocus=null,viewArena=false,viewResize=null;
  const lan=()=>window.PKMSVV_LOCAL_UI_MODE==='lan'&&!!window.G?.LanBus;
+ // All three use the same Wi-Fi bus, but their trusted document routes differ.
+ const wifiRoute=()=>window.PKMSVV_ANDROID_LOCAL_LAN?'/index.html':
+  window.PKMSVVLANDesktop?'/game/':lan()&&!window.PKMSVV_STANDALONE_AI?'/game/':'/ai/game/';
  function placeActions(){
   const grid=view?.querySelector('#pkmsvv-coop-modes'),block=view?.querySelector('.pkmsvv-coop-action-block');
   if(!grid||!block)return;
@@ -255,8 +258,7 @@
   }
   const requestedMode=mode;
   if(role!=='ai'&&(lan()||window.PKMSVV_STANDALONE_AI_AVAILABLE)&&!window.PKMSVV_WIFI&&!new URLSearchParams(location.search).get('pkmsvvCode')){
-   const target=window.PKMSVV_ANDROID_LOCAL_LAN?'/index.html':
-    lan()&&!window.PKMSVV_STANDALONE_AI?'/game/':'/ai/game/';
+   const target=wifiRoute();
    const q=new URLSearchParams({pkmsvvWifi:'1',pkmsvvRole:role,pkmsvvMode:mode});
    window.location.assign(target+'?'+q);return;
   }
@@ -264,7 +266,7 @@
    window.location.assign((window.PKMSVV_ANDROID_LOCAL_LAN?'/index.html':location.pathname)+
     '?pkmsvvRole=ai&pkmsvvMode='+encodeURIComponent(mode));return;
   }
-  if(role==='join'&&window.PKMSVV_WIFI){close();window.PKMSVVWifiUI.join();return;}
+  if(role==='join'&&window.PKMSVV_WIFI){if(!window.PKMSVVWifiUI?.join){info(L('Ghép nối Wi-Fi chưa sẵn sàng. Hãy thử lại.','Wi-Fi pairing is not ready. Try again.'));return;}close();window.PKMSVVWifiUI.join();return;}
   if(lan()){
    if(window.PKMSVV_STANDALONE_AI&&role!=='ai'){
     info('Đây là phòng AI ngoại tuyến trên thiết bị này. Chọn “Chơi với AI” để bắt đầu; chơi cùng bạn bè cần Host LAN.');return;

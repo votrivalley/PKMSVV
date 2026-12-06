@@ -10,6 +10,31 @@
  const inactive=['friends','rank'];
  const isPages=mode==='pages';
  const isAndroidFull=mode==='android-full-lan';
+ const nativeFixed=!!(window.PKMSVVLANDesktop||window.PKMSVV_ANDROID_LOCAL_LAN||window.Capacitor?.isNativePlatform?.()||window.PKMSVVLANFiles);
+ if(nativeFixed)document.documentElement.classList.add('pkmsvv-native-fixed-fullscreen');
+ let layoutFrame=0,nativeObserver=null;
+ // Reserve actual toolbar/footer height, not an orientation-dependent guess.
+ function nativeLayout(){
+  if(!nativeFixed||layoutFrame)return;
+  layoutFrame=requestAnimationFrame(()=>{
+   layoutFrame=0;
+   const root=document.documentElement,top=el('topbar'),foot=el('credits-line');
+   const bounds=e=>e&&!e.classList.contains('hidden')&&e.getClientRects().length?e.getBoundingClientRect():null;
+   const t=bounds(top),f=bounds(foot);
+   const values={'--pkmsvv-native-top':Math.ceil(t?Math.max(0,t.bottom)+8:54)+'px','--pkmsvv-native-bottom':Math.ceil(f?Math.max(0,window.innerHeight-f.top)+6:26)+'px'};
+   for(const [name,value] of Object.entries(values))if(root.style.getPropertyValue(name)!==value)root.style.setProperty(name,value);
+  });
+ }
+ function observeNativeLayout(){
+  if(!nativeFixed)return;
+  if(typeof ResizeObserver==='function'){
+   nativeObserver=new ResizeObserver(nativeLayout);
+   for(const id of ['topbar','credits-line']){const target=el(id);if(target)nativeObserver.observe(target);}
+  }
+  window.addEventListener('resize',nativeLayout,{passive:true});
+  window.visualViewport?.addEventListener('resize',nativeLayout,{passive:true});
+  window.addEventListener('pageshow',nativeLayout);nativeLayout();
+ }
 
  function openLanDialog(){
   if(window.PKMSVVCoop?.open){window.PKMSVVCoop.open();return;}
@@ -184,7 +209,10 @@
    const speaker=el('btn-sound');
    if(speaker&&speaker.parentElement===topbar&&button.nextElementSibling!==speaker)
     topbar.insertBefore(button,speaker);
-   else if(button.parentElement!==topbar)topbar.appendChild(button);
+   else if(nativeFixed&&topbar.querySelector('.pkmsvv-top-actions')){
+    const actions=topbar.querySelector('.pkmsvv-top-actions');
+    if(button.parentElement!==actions)actions.appendChild(button);
+   }else if(button.parentElement!==topbar)topbar.appendChild(button);
    button.classList.remove('hidden');button.hidden=false;
    button.style.removeProperty('display');
    button.title=L('Sao lưu / Khôi phục game','Back up / Restore game');button.setAttribute('aria-label',button.title);
@@ -195,6 +223,7 @@
    };
   }
   el('pkmsvv-v15-backup')?.classList.add('hidden');
+  nativeLayout();
  }
  function start(){
   if(installed)return;
@@ -218,6 +247,7 @@
   guardLegacyOnline();
   refresh();
   previewAlert();
+  observeNativeLayout();
   window.addEventListener('resize',refresh,{passive:true});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});

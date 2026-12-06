@@ -61,3 +61,17 @@ When the original DataChannel closes in an active negotiated normal Co-op, retai
 17c2 build follow-up: the QA freeze guard now runs in the existing LAN RAF loop patch, independent of controller input anchor changes. It resets the frame timestamp while frozen; stale finish requests/no-op lock calls cannot cancel a current reservation. New compile/native reconnect CI required; previous 350-unit and replacement fixture success is not native reconnect certification.
 
 17c2 confirmed in CI 46263848873: both original RTC peer connections really close; actual in-game re-pair controls create new PCs, hold clocks and actors, replay withheld native damage exactly once (Rift 5825 -> 5688 -> 5515), resume and settle native 61-second Survival (two humans + two AI) with single Mastery/incubation/terminal receipt and reload. All native regression gates and 355+2+5 units green. Still isolated opt-in, no real-device outage certification, reload resume, PvP or Host migration. Do not auto-enable in production.
+
+### Owner hardware regression and candidate compatibility (2026-12-06)
+
+The actual player reports Android-to-Android succeeds, PC menu Host/Join fails,
+and Android-to-Web manual pairing fails. Source root cause for PC: the standalone
+engine attempted /ai/game/ on Electron, whose allowlist permits /game/. Candidate
+routes by platform without relaxing the allowlist. For mixed browser/WebView,
+normal RTC stays unchanged; users may export an uncompressed PKMWIFI1.J code
+and optionally enter the sending device's private IPv4 to add a UDP host
+candidate alongside a .local mDNS candidate. No automatic IP disclosure,
+external signaling, change to credentials, peer identity, limits or rewards.
+A failed direct Wi-Fi link may still be blocked by multicast, client isolation
+or WebView/browser differences. New mixed-route real RTC browser QA and native
+Electron click QA are release gates; physical mixed-device confirmation pending.

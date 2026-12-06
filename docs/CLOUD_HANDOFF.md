@@ -1,3 +1,32 @@
+## Candidate — physical Co-op / native fullscreen corrections, build 3000005 (QA pending) — 2026-12-06
+
+Owner's actual build 3000003 report: PC Host/Join cannot enter, Android↔Android
+works, Android↔Web fails, RG Cube near-square menu breaks on immersive resize.
+Source inspection confirmed that the shared standalone engine directed native
+Electron to /ai/game/, which its trusted route allowlist rejects. New candidate
+uses /game/ for PC, /index.html for APK, /ai/game/ for Web, retains guide and
+existing room mode. Android/Web exact physical failure is not yet reproduced.
+The compatibility option exports the existing J/plain PKMWIFI1 code; optional
+user-provided private IPv4 adds a literal host candidate alongside mDNS for
+the data channel only. It is a fallback, not a guaranteed physical network fix.
+
+Native PC defaults to fullscreen, native APK uses one insets strategy and
+reapplies on resume/focus. No native fullscreen toggle; Web retains recovery.
+Near-square UI keeps two scrollable columns across orientation/size changes,
+with measured toolbar/footer reservation and all original controls. User
+requested no windowed toggle. Compact toolbar may wrap to preserve controls.
+No change to game state, saves, rewards, network authority, keys or 3DS.
+New required gates: real packaged Electron Host/Join button test, private-IP
+fallback units, actual APK-root and Web browser mixed handshake both ways,
+seven near-square resize profiles, and native emulator fullscreen policy.
+These are not yet verified by this candidate's CI or on user's RG Cube.
+
+Build 3000005 supersedes the in-progress Fast Start 3000004 candidate on this
+branch, retaining all FAST updater work and mandatory release gates. The live
+signed feed remains 3000003 at authoring, previousVersionCode=3000003. No
+published build ID is reused. Rollback remains verified run 47550050239 and
+artifact 15945138758. Promote only after all checks and signed activation.
+
 ## Candidate — signed Fast Start directory updater / build 3000004 — 2026-12-06 (QA pending)
 
 Implementation candidate on the active Web/PC/Android branch. Existing live

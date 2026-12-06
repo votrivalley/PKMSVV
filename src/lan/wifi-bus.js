@@ -1,5 +1,30 @@
 'use strict';
 // Local WebRTC, manual two-way signaling. No STUN, TURN, WebSocket or Internet service.
+// Explicit same-Wi-Fi IPv4 fallback for mixed WebView/browser mDNS failures.
+// Preserve the original SDP and security credentials. No public IP or STUN/TURN.
+G.PKMSVVWifiPairing=(()=>{
+ function withPeerAddress(description,address=''){
+  address=String(address||'').trim();
+  if(!address)return description;
+  const parts=address.split('.');
+  const n=parts.map(Number);
+  if(parts.length!==4||parts.some((p,i)=>!/^(0|[1-9][0-9]{0,2})$/.test(p)||n[i]>255)||
+     !(n[0]===10||n[0]===192&&n[1]===168||n[0]===172&&n[1]>=16&&n[1]<=31))throw Error('Nhập IPv4 Wi-Fi nội bộ của máy gửi mã (10.x, 172.16–31.x hoặc 192.168.x).');
+  if(!description||typeof description.sdp!=='string'||description.sdp.length>32768)throw Error('Invalid Wi-Fi description');
+  const lines=description.sdp.split(/\r?\n/),out=[],seen=new Set(lines);let count=0,application=false;
+  for(const line of lines){
+   if(line.startsWith('m='))application=line.startsWith('m=application ');
+   out.push(line);
+   if(!application||count>=16||!line.startsWith('a=candidate:'))continue;
+   const f=line.split(' ');
+   if(f.length<8||f[1]!=='1'||f[2].toLowerCase()!=='udp'||!/^[-a-z0-9.]+\.local\.?$/i.test(f[4])||f[6]!=='typ'||f[7]!=='host'||!/^[0-9]{1,5}$/.test(f[5])||+f[5]<1||+f[5]>65535)continue;
+   f[0]='a=candidate:L'+f[0].slice(12,42);f[4]=address;
+   const candidate=f.join(' ');if(!seen.has(candidate)){seen.add(candidate);out.push(candidate);count++;}
+  }
+  return count?{type:description.type,sdp:out.join('\r\n')}:description;
+ }
+ return {withPeerAddress};
+})();
 if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
  window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;
  G.LanBus=(()=>{
@@ -406,9 +431,9 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     pc.addEventListener('icegatheringstatechange',check);check();
    });
   }
-  async function encode(value,prefix='PKMWIFI1'){
+  async function encode(value,prefix='PKMWIFI1',plain=false){
    const bytes=new TextEncoder().encode(JSON.stringify(value));
-   const packed=typeof CompressionStream==='function'?new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()):bytes;
+   const packed=!plain&&typeof CompressionStream==='function'?new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()):bytes;
    let text='';for(const b of packed)text+=String.fromCharCode(b);
    return prefix+'.'+(packed===bytes?'J':'Z')+'.'+btoa(text).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   }
@@ -430,6 +455,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(v.v!==1||!/^lan-[0-9a-f]{20}$/.test(v.host)||!/^lan-[0-9a-f]{20}$/.test(v.guest)||!/^wifi-[0-9a-f]{24}$/.test(v.room)||!/^\w{32}$/.test(v.token)||!['offer','answer'].includes(v.description?.type)||typeof v.description.sdp!=='string')throw Error('Lời mời không đúng định dạng');
    return v;
   }
+  async function compatibleCode(text){const code=await encode(await decode(text),'PKMWIFI1',true);if(code.length>16012)throw Error('Lời mời quá dài; cập nhật trình duyệt để dùng mã nén.');return code;}
   async function invitation(){
    if(!owner||!room?.open)throw Error('Chỉ Host ở sảnh được mời bạn');
    if(room.members.length>=limit()||links.size>=limit()-1)throw Error('Đã đủ người hoặc lời mời đang chờ. Hãy hủy lời mời cũ.');
@@ -437,18 +463,18 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(guest);throw e;}
   }
-  async function answer(text){
+  async function answer(text,peerAddress=''){
    if(room||links.size)throw Error('Rời phòng hoặc hủy ghép nối hiện tại trước');
    const v=await decode(text);if(v.description.type!=='offer')throw Error('Cần lời mời từ Host');
    uid=v.guest;owner=false;const p=setup(v.host,v.token);p.room=v.room;p.resumeCap=resumeOptIn&&v.resumeFrames===true;
-   try{await p.pc.setRemoteDescription(v.description);await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);return encode({...v,resumeFrames:p.resumeCap,description:p.pc.localDescription.toJSON()});}
+   try{await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress));await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);return encode({...v,resumeFrames:p.resumeCap,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(v.host);throw e;}
   }
-  async function accept(text){
+  async function accept(text,peerAddress=''){
    const v=await decode(text),p=links.get(v.guest);
    if(!owner||!room?.open||v.description.type!=='answer'||v.host!==uid||v.room!==room.id||!p||p.token!==v.token||p.accepted)throw Error('Phản hồi không khớp lời mời đang chờ');
    p.resumeCap=!!(p.resumeOffered&&v.resumeFrames===true);
-   await p.pc.setRemoteDescription(v.description);p.accepted=true;
+   await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress));p.accepted=true;
   }
   async function connect(){
    if(owner||!links.size)return uid;
@@ -502,7 +528,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    }
   }
   function cancel(){if(!owner){clear();emit({t:'disconnected'});}else for(const [id] of links)if(!room?.members.some(m=>m.uid===id))drop(id);}
-  return {connect,request,send,invitation,answer,accept,cancel,decode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
+  return {connect,request,send,invitation,answer,accept,cancel,decode,compatibleCode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
    get resumeFrozen(){return [...links.values()].some(p=>!!p.repair);},
    on(fn){listeners.add(fn);},off(fn){listeners.delete(fn);},get uid(){return uid;},get connected(){return owner||[...links.values()].some(p=>p.mode==='direct');},
    get pendingRoom(){return [...links.values()][0]?.room;},transport:()=> 'webrtc'};

@@ -445,6 +445,33 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
 - Three new pixel-art menu icons **PC, Co-op, Arena** are integrated as `src/pkmsvv-menu-icons.webp`, copied to QA `images/` for Web/Windows/Android. CSS 34px native `.mi-ico` sprite strip positions 0/−34/−68; keep standard Pokémon / Ký Ức icons unchanged. Maintain click and controller focus, no newly introduced modal.
 - Mandatory tests: `tests/quick-region.test.cjs`, `tests/v15-eggs.test.cjs`, `tests/bond-fusion-svv.test.cjs`, Chromium compiled source smoke and all 3 isolated QA artifact workflows. **DO NOT** deploy official Cloudflare Web / overwrite permanently signed production Android or PC save during QA.
 
+## Native fullscreen and physical Co-op regression — owner decision 2026-12-06
+
+- Owner's actual RG Cube report: when Android system bars disappear the square
+  menu jumps from usable side-by-side columns to clipped/dislocated panels.
+  PC and FULL LAN APK must start fullscreen by default and no longer offer
+  in-game windowed/fullscreen switches. Web remains unchanged. Native Android
+  reasserts immersive system bars on resume/focus; use modern insets API OR
+  legacy flags, not both. Do not block OS exit/IME or require repeated toggles.
+- Keep the same two-column near-square layout before/after system-bar resize,
+  reserve real toolbar/footer bounds, keep scrollable content, Settings and
+  Backup accessible, preserve controller focus, all gameplay/HUD rules and saves.
+  Allow compact toolbar wrapping where physically necessary, never clip controls.
+- Actual Windows Host/Join buttons must stay on the trusted /game/ document,
+  not navigate to the hosted-only /ai/game/ route blocked by Electron. Android
+  uses /index.html, hosted Web uses /ai/game/. Keep both Pippi guidance and
+  mode IDs. Do not weaken Electron navigation allowlist.
+- Owner confirmed Android↔Android pairing but reported Android↔Web failing.
+  Root cause remains unconfirmed on separate devices. Keep direct local
+  WebRTC and existing invitation format/authority; optional plain-text
+  compatibility and user-provided private peer IP for mDNS host candidates
+  must not replace normal pairing, expose IP automatically or introduce
+  STUN/TURN/cloud hosting. Never claim cross-device success from same-runner QA.
+- Release gate: real packaged Electron Host/Join click, Android-root/Web mixed
+  route browser handshake both directions, near-square resize bounds/controls,
+  and retained Windows FAST/Portable and native Android update QA.
+  Record physical-device reports separately from source and browser checks.
+
 ## PC Fast Start default delivery — owner decision 2026-12-06
 
 - The owner reaffirms **Windows Fast Start ZIP (complete win-unpacked directory)**

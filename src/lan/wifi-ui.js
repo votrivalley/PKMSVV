@@ -28,6 +28,11 @@
    }catch(e){box.querySelector('[role=status]').textContent=e.message;}
   };box.append(file);return text;
  }
+ function peerIP(box){
+  const label=document.createElement('label');label.textContent=L('IP Wi-Fi của máy gửi mã (tùy chọn nếu ghép Android–Web lỗi)','Wi-Fi IP of the device that sent the code (optional if Android–Web pairing fails)');
+  const ip=document.createElement('input');ip.type='text';ip.inputMode='decimal';ip.autocomplete='off';ip.placeholder='192.168.1.20';ip.setAttribute('aria-label',label.textContent);ip.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0 8px';
+  label.append(ip);box.append(label);return ip;
+ }
  function output(box,text){
   box.querySelector('.pkmsvv-wifi-output')?.remove();const out=document.createElement('div');out.className='pkmsvv-wifi-output';box.append(out);
   const area=document.createElement('textarea');area.readOnly=true;area.rows=3;area.value=text;area.setAttribute('aria-label',L('Lời mời hoặc phản hồi để gửi','Invitation or reply to share'));out.append(area);
@@ -35,6 +40,7 @@
   button(out,L('Lưu file để chuyển cho bạn','Save file to share'),()=>{
    const url=URL.createObjectURL(new Blob([text],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='pkmsvv-wifi.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
+  if(text.startsWith('PKMWIFI1.Z.')&&G.LanBus.compatibleCode){button(out,L('Mã tương thích không nén','Uncompressed compatibility code'),async()=>output(box,await G.LanBus.compatibleCode(text)));}
   if(window.PKMSVVQR){
    try{const qr=window.PKMSVVQR.create(text,{errorCorrectionLevel:'L'}),n=qr.modules.size,pad=4,scale=4,cv=document.createElement('canvas');
     cv.width=cv.height=(n+pad*2)*scale;cv.setAttribute('aria-label',L('QR lời mời Wi-Fi','Wi-Fi invitation QR'));const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#000';
@@ -47,13 +53,15 @@
   const p=panel(L('Mời bạn cùng Wi-Fi','Invite a friend over Wi-Fi'));p.status.textContent=L('Mỗi bạn cần một lời mời riêng. Bạn mở lời mời, tạo phản hồi rồi đưa lại cho Host. Không cần Internet.','Each player needs a separate invitation. They create a reply and send it back to the Host. Internet is not required.');
   button(p.box,L('1. Tạo lời mời cho một bạn','1. Create an invitation for one friend'),async()=>output(p.box,await G.LanBus.invitation()));
   const text=input(p.box,L('2. Dán phản hồi từ bạn hoặc mở file/ảnh QR','2. Paste their reply or open a file/QR image'));
-  button(p.box,L('3. Nhận phản hồi','3. Accept reply'),async()=>{await G.LanBus.accept(text.value);p.status.textContent=L('Đã nhận phản hồi. Chờ bạn bấm “Vào phòng” trên máy của họ.','Reply accepted. Ask your friend to press Join Room on their device.');});
+  const peer=peerIP(p.box);
+  button(p.box,L('3. Nhận phản hồi','3. Accept reply'),async()=>{await G.LanBus.accept(text.value,peer.value);p.status.textContent=L('Đã nhận phản hồi. Chờ bạn bấm “Vào phòng” trên máy của họ.','Reply accepted. Ask your friend to press Join Room on their device.');});
   button(p.box,L('Hủy các lời mời đang chờ','Cancel pending invitations'),()=>{G.LanBus.cancel();p.box.querySelector('.pkmsvv-wifi-output')?.remove();p.status.textContent=L('Đã hủy lời mời chưa dùng. Thành viên đã vào phòng vẫn giữ nguyên.','Unused invitations canceled. Joined players remain in the room.');});
  }
  function join(){
   const p=panel(L('Vào phòng cùng Wi-Fi','Join a room over Wi-Fi'));p.status.textContent=L('Nhận lời mời của Host bằng file, sao chép hoặc ảnh QR. Hai máy cần cùng Wi-Fi; không cần thuê server.','Receive the Host invitation through a file, text or QR image. Both devices need the same Wi-Fi; no rented server.');
   const text=input(p.box,L('1. Dán lời mời từ Host hoặc mở file/ảnh QR','1. Paste Host invitation or open file/QR image'));
-  button(p.box,L('2. Tạo phản hồi gửi lại Host','2. Create reply for Host'),async()=>{output(p.box,await G.LanBus.answer(text.value));p.status.textContent=L('Đưa phản hồi này cho Host. Khi Host nhận xong, bấm Vào phòng bên dưới.','Send this reply to the Host. Once accepted, press Join Room below.');});
+  const peer=peerIP(p.box);
+  button(p.box,L('2. Tạo phản hồi gửi lại Host','2. Create reply for Host'),async()=>{output(p.box,await G.LanBus.answer(text.value,peer.value));p.status.textContent=L('Đưa phản hồi này cho Host. Khi Host nhận xong, bấm Vào phòng bên dưới.','Send this reply to the Host. Once accepted, press Join Room below.');});
   button(p.box,L('3. Vào phòng','3. Join Room'),async()=>{
    const id=G.LanBus.pendingRoom;if(!id)throw Error(L('Hãy tạo phản hồi trước','Create a reply first'));p.status.textContent=L('Đang ghép nối với Host…','Pairing with Host…');
    const result=await G.Social.joinRoom(id);if(!result.ok)throw Error(result.error);p.close();G.LobbyUI.open();

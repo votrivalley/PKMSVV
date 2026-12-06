@@ -5,7 +5,8 @@
  */
 G.PKMSVVFullRestore=(()=>{
  let btn=null,busy=false,actualFullscreen=null,checking=false,refreshQueued=false,platform='',wasActive=false;
- const active=()=>!!(G.Game&&G.Game.player&&G.Game.state&&
+ const fixedNative=()=>!!(window.PKMSVVLANDesktop||window.PKMSVV_ANDROID_LOCAL_LAN||window.Capacitor?.isNativePlatform?.()||window.PKMSVVLANFiles);
+ const active=()=>!fixedNative()&&!!(G.Game&&G.Game.player&&G.Game.state&&
    G.Game.state!=='ui'&&G.Game.state!=='over');
  const coop=()=>!!(G.Coop&&G.Coop.active);
  const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='vi'?vi:en));
@@ -84,7 +85,7 @@ G.PKMSVVFullRestore=(()=>{
   finally{busy=false;btn.disabled=false;sync();}
  }
  function init(){
-  if(btn)return;
+  if(btn||fixedNative())return;
   btn=document.createElement('button');btn.id='pkmsvv-full-restore';
   btn.type='button';btn.className='pkmsvv-full-restore';
   btn.textContent='⛶';btn.hidden=true;

@@ -56,7 +56,7 @@ if(!lock){
   try{
    win=new BrowserWindow({width:1230,height:810,minWidth:790,minHeight:540,
     backgroundColor:'#09283a',title:'Pokémon Chuyển Sinh — Co-op LAN',
-    autoHideMenuBar:true,show:!smokeTest,
+    autoHideMenuBar:true,fullscreen:!smokeTest,show:!smokeTest,
     webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,
      spellcheck:false,preload:path.join(__dirname,'lan-preload.cjs')}});
    Menu.setApplicationMenu(null);

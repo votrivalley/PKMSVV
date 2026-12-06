@@ -62,6 +62,8 @@ jobs:
         run: >-
           node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
           tests/android-signing-identity.test.cjs tests/season-event.test.cjs
+      - name: Mixed Wi-Fi peer address and compatibility regression units
+        run: node --test tests/wifi-mixed-peer-address.test.cjs
       - name: Winter costume pin, ownership and visual isolation units
         run: node --test tests/winter-costume-policy.test.cjs tests/winter-costume-native.test.cjs
       - name: Release-blocking units — frozen imports, save, powers, story, progression and actual LAN sockets
@@ -420,6 +422,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native Windows update tests failed' }
           node tests/lan-electron-smoke.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Packaged PC smoke failed' }
+          node tests/pc-wifi-entry-electron.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged PC real Wi-Fi Host/Join button regression' }
       - name: Package Fast Start ZIP from the same checked Windows app and test signed directory updates
         if: runner.os == 'Windows'
         shell: pwsh
@@ -464,11 +468,19 @@ jobs:
           npm run prepare:android:full-lan
           npm run test:android:full-lan
           node tests/release-30-android-root-browser.cjs
+          timeout 330s node tests/native-square-mixed-coop-browser.cjs
           npx cap add android
           npx cap sync android
           node scripts/configure-android.cjs
           node scripts/configure-android-full-lan.cjs
           node scripts/apply-android-icons.cjs
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && always()
+        with:
+          name: Native-square-mixed-coop-evidence
+          path: dist/native-square-mixed-qa/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Build only with the permanent Android signer and verify final APK
         if: runner.os == 'Linux'
         env:

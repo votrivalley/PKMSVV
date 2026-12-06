@@ -5,7 +5,7 @@
 (()=>{
  'use strict';
  const native=window.PKMSVVNative;
- if(!native||typeof native.isFullscreen!=='function'||typeof native.toggleFullscreen!=='function')return;
+ if(window.PKMSVVLANDesktop||!native||typeof native.isFullscreen!=='function'||typeof native.toggleFullscreen!=='function')return;
  const $=id=>document.getElementById(id);
  const en=()=>G.I18n?.lang==='en';
  let busy=false;
