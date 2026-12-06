@@ -20,9 +20,9 @@ const char* const kHints[kStoryChapters] = {
     "Hoàn thành trận đầu tiên và trở về",
     "Học đủ 8 kỹ năng trong một trận",
     "Dùng đủ 6 loại Mystery Orb",
-    "Hoàn thành cốt truyện Chương 4 · chưa có trên 3DS",
-    "Cần Sống Sót và Sống Còn · chưa có trên 3DS",
-    "Dùng 5 loại Berry khác nhau · chưa có trên 3DS",
+    "Đọc xong Chương 4",
+    "Đọc Chương 5 và hoàn thành cả Sống Sót lẫn Sống Còn",
+    "Dùng 5 loại Berry khác nhau (sau Chương 6)",
     "Hoàn thành Chương 7 mở Arena · chưa có trên 3DS",
     "Hạ Champion đầu tiên và mở một Mega · chưa có trên 3DS",
     "Thu thập 10 Ấn Chứng Vương Miện · chưa có trên 3DS"};
@@ -32,10 +32,14 @@ const Chapter kChapters[] = {
     {kPKMSVVChapter2, kPKMSVVChapter2Count},
     {kPKMSVVChapter3, kPKMSVVChapter3Count},
     {kPKMSVVChapter4, kPKMSVVChapter4Count},
+    {kPKMSVVChapter5, kPKMSVVChapter5Count},
+    {kPKMSVVChapter6, kPKMSVVChapter6Count},
+    {kPKMSVVChapter7, kPKMSVVChapter7Count},
 };
 
 constexpr const char* kHead = "PKMSVV_STORY_V1\n";
 constexpr unsigned kNativeMask = (1u << kStoryNativeChapters) - 1u;
+constexpr unsigned kMpMask = MP_COOP | MP_ROYALE | MP_EGGRUSH;
 constexpr unsigned kOrbBits = 0x7Fu;   // the engine has 7 Orb types
 
 bool path_of(char (&out)[240], const char* dir) {
@@ -62,8 +66,8 @@ bool pkmsvv_story_native(int ch) { return ch >= 1 && ch <= kStoryNativeChapters;
 int pkmsvv_story_lines(int ch, const char* const** speakers, const char* const** lines) {
   if (ch < 2 || ch > kStoryNativeChapters) return 0;
   // The rows are {speaker, line} pairs; expose them as two parallel views without copying text.
-  static const char* sp[3][24];
-  static const char* ln[3][24];
+  static const char* sp[6][24];
+  static const char* ln[6][24];
   const Chapter& c = kChapters[ch - 2];
   if (c.n > 24) return 0;
   for (int i = 0; i < c.n; ++i) { sp[ch - 2][i] = c.rows[i].speaker; ln[ch - 2][i] = c.rows[i].line; }
@@ -93,6 +97,23 @@ bool pkmsvv_story_mark_seen(StoryState& st, int ch) {
   return true;
 }
 
+bool pkmsvv_story_mp(StoryState& st, unsigned mode_bit) {
+  if (!(mode_bit & kMpMask) || (mode_bit & (mode_bit - 1)) || (st.mp & mode_bit)) return false;
+  st.mp |= mode_bit;
+  return true;
+}
+
+int pkmsvv_story_mp_required(const StoryState& st) { return ((st.mp & MP_COOP) ? 1 : 0) + ((st.mp & MP_ROYALE) ? 1 : 0); }
+
+bool pkmsvv_story_refresh(StoryState& st, int berry_types_used) {
+  bool changed = false;
+  if ((st.seen & 8u) && unlock(st, 5)) changed = true;
+  const bool modes = pkmsvv_story_mp_required(st) == 2;
+  if ((st.seen & 16u) && modes && unlock(st, 6)) changed = true;
+  if ((st.seen & 16u) && modes && berry_types_used >= 5 && unlock(st, 7)) changed = true;
+  return changed;
+}
+
 StoryState pkmsvv_story_load(const char* dir) {
   StoryState st;
   char path[240];
@@ -104,13 +125,14 @@ StoryState pkmsvv_story_load(const char* dir) {
   const bool bad = std::ferror(f);
   std::fclose(f);
   const size_t head = std::strlen(kHead);
-  unsigned u = 0, s = 0, o = 0;
-  if (bad || n <= head || std::memcmp(buf, kHead, head) != 0 ||
-      std::sscanf(buf + head, "U=%u S=%u O=%u", &u, &s, &o) != 3)
-    return st;
+  unsigned u = 0, s = 0, o = 0, m = 0;
+  if (bad || n <= head || std::memcmp(buf, kHead, head) != 0) return st;
+  const int got = std::sscanf(buf + head, "U=%u S=%u O=%u M=%u", &u, &s, &o, &m);
+  if (got < 3) return st;   // (an older file has no M: no matches recorded yet)
   st.unlocked = (u & kNativeMask) | 1u;
   st.seen = s & st.unlocked;
   st.orbs = o & kOrbBits;
+  st.mp = got == 4 ? (m & kMpMask) : 0;
   return st;
 }
 
@@ -120,8 +142,8 @@ bool pkmsvv_story_save(const char* dir, const StoryState& st) {
   std::snprintf(tmp, sizeof(tmp), "%s.tmp", path);
   FILE* f = std::fopen(tmp, "wb");
   if (!f) return false;
-  const bool ok = std::fprintf(f, "%sU=%u S=%u O=%u\n", kHead, st.unlocked & kNativeMask, st.seen & kNativeMask,
-                               st.orbs & kOrbBits) > 0 && std::fflush(f) == 0;
+  const bool ok = std::fprintf(f, "%sU=%u S=%u O=%u M=%u\n", kHead, st.unlocked & kNativeMask, st.seen & kNativeMask,
+                               st.orbs & kOrbBits, st.mp & kMpMask) > 0 && std::fflush(f) == 0;
   if (std::fclose(f) != 0 || !ok) { std::remove(tmp); return false; }
   std::remove(path);
   if (std::rename(tmp, path) != 0) { std::remove(tmp); return false; }

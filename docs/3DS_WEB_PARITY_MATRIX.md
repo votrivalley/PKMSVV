@@ -20,6 +20,8 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Web full story / ten chapters (Ký Ức) | Partial | Chapters 1-4 text is playable (Vietnamese lines from the Web); unlocked by real runs (first finished run, 8 moves in a run, 6 Orb types). Chapters 5-10 are listed as locked with the Web conditions and "not on 3DS". Story art is not ported |
 | Pippi first-time tips | New in Alpha10 | Host test (lines and flag file); emulator screenshot |
 | Pippi companion (Bond, support skills, chat) | Not implemented | Only Pippi's first-time tips exist |
+| Sống Còn (battle royale) | Partial | 2-4 players with AI teammates, shrinking zone, no revive, last alive wins, ranks, completion recorded. Not the Web rules byte for byte (upstream code absent), no Wi-Fi rooms, no 10-player rooms, shared XP |
+| Memories chapters 5-7 | Partial | Playable text; unlocked by Sống Sót + Sống Còn + 5 Berry types as the Web gates say. Chapters 8-10 and story art missing |
 | Berry items | Partial | Ten Berries, Web prices and effects, shop tab, pre-run picker (max 2), consumption, `berry-v1.dat`. Starf and Enigma cannot be obtained (they need Rescue Berry), no Berry sprites, no Chapter 6 |
 | Research lab (fossils) | Partial | 15 materials, 15 recipes, Web drop rates and region pools; breaking a rock in Explore can drop a fossil; the lab revives the fossil Pokémon; fossils are removed from gacha and wild spawns. The Web unlocks the machine with the first Co-op lab mission, which the 3DS lacks: the 3DS unlocks it with the first finished Co-op run with AI teammates (a stand-in, not the Web rule). No lab art, no Pippi lab lines, no dex-defeat ledger entry |
 | Region cover art | Ported (10 images) | Native `cover100` scenario and screenshots; other Web art not ported |

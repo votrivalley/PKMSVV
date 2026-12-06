@@ -491,15 +491,16 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   CHECK(std::string(pkmsvv_story_title(2)) == "Chương 2 · Những Mảnh Ký Ức");
   CHECK(std::string(pkmsvv_story_title(11)) == "");
   CHECK(pkmsvv_story_native(4));
-  CHECK_FALSE(pkmsvv_story_native(5));
+  CHECK(pkmsvv_story_native(7));
+  CHECK_FALSE(pkmsvv_story_native(8));
   for (int ch = 2; ch <= kStoryNativeChapters; ++ch) {
     const char* const* sp = nullptr; const char* const* ln = nullptr;
     const int n = pkmsvv_story_lines(ch, &sp, &ln);
-    REQUIRE(n >= 9);
+    REQUIRE(n >= 8);
     for (int i = 0; i < n; ++i) { CHECK(std::string(sp[i]).size() > 1); CHECK(std::string(ln[i]).size() > 20); }
   }
   CHECK(pkmsvv_story_lines(1, nullptr, nullptr) == 0);
-  CHECK(pkmsvv_story_lines(5, nullptr, nullptr) == 0);
+  CHECK(pkmsvv_story_lines(8, nullptr, nullptr) == 0);
   // Order matters: eight moves before any finished run opens nothing.
   CHECK_FALSE(pkmsvv_story_moves(st, 8));
   CHECK_FALSE(pkmsvv_story_orbs(st, 0x03));   // the Orbs are remembered even while the chapter is still locked
@@ -524,8 +525,8 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   CHECK(back.orbs == st.orbs);
   put(dir + "/story-progress-v1.dat", "PKMSVV_STORY_V1\nU=4294967295 S=4294967295 O=4294967295\n");   // out-of-range bits are clipped
   const StoryState wild = pkmsvv_story_load(dir.c_str());
-  CHECK(wild.unlocked == 0xFu);
-  CHECK(wild.seen == 0xFu);
+  CHECK(wild.unlocked == 0x7Fu);
+  CHECK(wild.seen == 0x7Fu);
   put(dir + "/story-progress-v1.dat", "garbage");
   CHECK(pkmsvv_story_load(dir.c_str()).unlocked == 1u);
   CHECK_FALSE(pkmsvv_story_save((dir + "/nowhere").c_str(), st));
@@ -782,4 +783,80 @@ TEST_CASE("PKMSVV100 Berry in the engine: Leppa cooldown, Ganlon armour, Oran he
     }
     CHECK(saved == 1);
   }
+}
+
+TEST_CASE("PKMSVV100 Memories chain: chapter 5 after 4, chapter 6 after both modes, chapter 7 after 5 Berries") {
+  StoryState st;
+  st.unlocked = 0xFu;                                   // chapters 1..4 open
+  CHECK_FALSE(pkmsvv_story_refresh(st, 9));              // nothing read yet
+  CHECK(pkmsvv_story_mark_seen(st, 4));
+  CHECK(pkmsvv_story_refresh(st, 0));                    // chapter 5 opens by reading chapter 4
+  CHECK((st.unlocked & 16u) != 0);
+  CHECK_FALSE((st.unlocked & 32u) != 0);
+  // Modes first, chapter 5 read second: both orders work.
+  CHECK(pkmsvv_story_mp(st, MP_ROYALE));
+  CHECK_FALSE(pkmsvv_story_mp(st, MP_ROYALE));           // once
+  CHECK_FALSE(pkmsvv_story_mp(st, 3));                   // one mode at a time
+  CHECK(pkmsvv_story_mp_required(st) == 1);
+  CHECK(pkmsvv_story_mp(st, MP_EGGRUSH));                // optional: does not count
+  CHECK(pkmsvv_story_mp_required(st) == 1);
+  CHECK_FALSE(pkmsvv_story_refresh(st, 9));
+  CHECK(pkmsvv_story_mp(st, MP_COOP));
+  CHECK_FALSE(pkmsvv_story_refresh(st, 9));              // chapter 5 not read yet
+  CHECK(pkmsvv_story_mark_seen(st, 5));
+  CHECK(pkmsvv_story_refresh(st, 4));                    // chapter 6 opens, 7 needs 5 Berries
+  CHECK((st.unlocked & 32u) != 0);
+  CHECK_FALSE((st.unlocked & 64u) != 0);
+  CHECK(pkmsvv_story_refresh(st, 5));
+  CHECK((st.unlocked & 64u) != 0);
+  CHECK(std::string(pkmsvv_story_title(7)) == "Chương 7 · Đấu Trường Vương Miện");
+  for (int ch = 5; ch <= 7; ++ch) {
+    const char* const* sp = nullptr; const char* const* ln = nullptr;
+    CHECK(pkmsvv_story_lines(ch, &sp, &ln) >= 8);
+  }
+  // The matches survive a save, and an old file (no M=) loads with none.
+  const std::string dir = fresh_dir();
+  REQUIRE(pkmsvv_story_save(dir.c_str(), st));
+  const StoryState back = pkmsvv_story_load(dir.c_str());
+  CHECK(back.mp == (MP_ROYALE | MP_EGGRUSH | MP_COOP));
+  CHECK(back.unlocked == st.unlocked);
+  put(dir + "/story-progress-v1.dat", "PKMSVV_STORY_V1\nU=7 S=1 O=0\n");
+  CHECK(pkmsvv_story_load(dir.c_str()).mp == 0u);
+}
+
+TEST_CASE("PKMSVV100 Sống Còn: no revive, the zone shrinks, ranks by elimination, last one alive wins") {
+  CHECK(royale_zone_radius(0) == doctest::Approx(700.0f));
+  CHECK(royale_zone_radius(100) == doctest::Approx(500.0f));
+  CHECK(royale_zone_radius(1000) == doctest::Approx(90.0f));
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 5; c.judged = 1;
+  c.nplayers = 3; c.royale = true;
+  for (int i = 0; i < 3; ++i) { c.members[i].dex = 25; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
+  g->start_run(c);
+  g->enemies.clear();
+  Input in[kMaxPlayers] = {};
+  for (int i = 0; i < 60; ++i) g->step(in);
+  CHECK(g->royale_zone > 600.0f);
+  // Outside the circle you lose HP; inside you do not.
+  Player& p0 = g->players[0];
+  const float hp0 = p0.hp;
+  p0.x = 5000; p0.y = 0;
+  for (int i = 0; i < 90; ++i) g->step(in);
+  CHECK(p0.hp < hp0);
+  p0.x = 0; p0.y = 0; p0.hp = p0.max_hp; p0.invuln = 3;
+  // Player 1 goes down: out for good, even with a teammate right next to them.
+  Player& p1 = g->players[1];
+  p1.x = 10; p1.y = 0; p1.hp = 0; p1.dead = true;
+  for (int i = 0; i < 300; ++i) g->step(in);
+  CHECK(g->royale_rank[1] == 3);          // first out of three
+  CHECK(p1.dead);                          // nobody lifts them in Sống Còn
+  CHECK(g->state != ST_OVER);
+  // Player 2 goes down: the match ends and player 0 wins.
+  Player& p2 = g->players[2];
+  p2.hp = 0; p2.dead = true;
+  for (int i = 0; i < 300; ++i) g->step(in);
+  CHECK(g->royale_rank[2] == 2);
+  CHECK(g->royale_rank[0] == 1);
+  CHECK(g->royale_finished);
+  CHECK(g->state == ST_OVER);
 }

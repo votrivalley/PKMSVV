@@ -119,12 +119,12 @@ This says nothing about Old/New 3DS hardware.
 - Rebuilding one tree twice is byte-identical, but the rebuilt Alpha09.9 3DSX
   differs from the earlier local one (`91d4953b…` vs `09e96655…`). Same size and
   identical RomFS (4697 files); cause of the code difference not determined.
-- Ký Ức (menu item 10): chapters 1-4 only, text without story art; progress is in
-  `story-progress-v1.dat` (separate from the game save). Chapters 5-10 are shown
-  locked because they need Sống Còn / Tranh Trứng / Berry / Arena / Mega, which
-  the 3DS build lacks. Chapter 2-4 lines mention Fusion and LAN as the Web does.
-  Host tests (`PKMSVV100 Memories`) and emulator `story100` cover the unlock
-  order and the file; not run on real hardware.
+- Ký Ức (menu item 11): chapters 1-7, text without story art; progress is in
+  `story-progress-v1.dat` (separate from the game save). Chapters 8-10 are shown
+  locked because they need Arena, Mega and Crown Seals, which the 3DS build lacks.
+  The chapter lines mention Fusion and LAN as the Web does. Host tests
+  (`PKMSVV100 Memories`) and emulator `story100` cover the unlock order and the file;
+  not run on real hardware.
 - Research lab (menu item 3): fossils dug from broken rocks in Explore, revived into the 15
   fossil Pokémon; state in `fossil-v1.dat`; fossil species are removed from gacha pools and wild
   bags. The machine unlocks after the first finished Co-op run with AI (a 3DS stand-in for the
@@ -137,5 +137,17 @@ This says nothing about Old/New 3DS hardware.
   be obtained. Host tests cover the numbers and the engine hooks (cooldown, armour, heal, Enigma);
   emulator `berry100` covers buy, equip and the file; not run on hardware.
 - Also in this build: 304 more Vietnamese strings (natures, Orbs, plates, in-run texts).
-- Pippi's tips only (no Pippi companion), chapters 5-10, regional Rank,
+- Sống Còn (Co-op chooser, Y switches Sống Sót / Sống Còn): 2 to 4 players, you plus 1-3 AI teammates
+  (the engine's four-player limit; no Wi-Fi rooms yet). Rules follow docs/BATTLE_ROYALE_10_NGUOI.md and the
+  Web menu text "vòng an toàn thu nhỏ, người cuối thắng": shared map and monsters, HP 0 = out for good (no
+  revive), spectating, a red safe zone that shrinks from 700 px to 90 px (2 px/s, 6% max HP per second
+  outside), last one alive wins, ranks by order of elimination (a tie goes to the higher slot). The
+  upstream Web game code (js/net/coop.js and friends) is not in this repository, so the zone numbers, the
+  shared XP/level-ups and the AI-only lobby are this port's own design, not a copy of the Web rules.
+  Finishing a match (a real ending, not quitting) records Sống Còn; a Sống Sót match needs 60 s, or a wiped
+  team after 5 s (AI teammates count, a deliberate 3DS rule). Progress is in `story-progress-v1.dat` (M=).
+- Memories chain: chapter 5 opens by reading chapter 4; chapter 6 needs chapter 5 read and both modes
+  finished; chapter 7 also needs 5 Berry types used. Chapters 8-10 still need Arena, Mega and Crown Seals.
+  Host tests (`PKMSVV100 Memories chain`, `Sống Còn`) and emulator `royale100` cover it; not run on hardware.
+- Pippi's tips only (no Pippi companion), chapters 8-10, regional Rank,
   Raid lobby, Web save import and crossplay are not implemented.

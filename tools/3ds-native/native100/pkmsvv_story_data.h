@@ -51,3 +51,48 @@ static const PKMSVVStoryLine kPKMSVVChapter4[] = {
   {"Tôi", "Mình không biết có đúng là em họ của Pippi không. Nhưng được đi cùng Pippi, mình thấy vui."},
 };
 constexpr int kPKMSVVChapter4Count = 14;
+
+static const PKMSVVStoryLine kPKMSVVChapter5[] = {
+  {"Tôi", "Dưới chân mình... có dấu chân của những Pokémon khác!"},
+  {"Giọng nói bí ẩn", "Cánh cửa Đồng Hành đã mở. Ngươi không cần chiến đấu một mình nữa."},
+  {"Tôi", "Mình có thể đi cùng bạn bè và thử sức với họ sao?"},
+  {"Pippi", "Ê em họ, lại đây coi! Hình như có ai đang gọi anh bên kia cổng..."},
+  {"Pikachu · Em họ", "Anh Pippi! Em mắc kẹt bên kia cổng từ bữa lạc nhau đó! Còn hai quả Oran anh nợ em nữa, nhớ hông?"},
+  {"Pippi", "Ủa?! Em nhớ cả hai quả Oran? Vậy mà anh đi tìm em bấy lâu... Khoan, còn Pikachu đi với tui là... Mèn ơi, chắc tui nhận lộn người rồi!"},
+  {"Tôi", "Mình cũng chưa biết mình là ai. Pippi đã tìm được em họ thật rồi... vậy hai đứa mình phải chia tay sao?"},
+  {"Pippi", "Ủa, ai nói? Hồi đầu tui đi theo vì tưởng ní là em họ. Còn bây giờ... tui đi theo vì ní là ní. Từ nay ní là bạn tui, nghen!"},
+  {"Pikachu · Em họ", "Anh cứ đi cùng bạn đi. Khi cần cứu nguy thì gọi em! Em sẽ giáng sét giúp hai người rồi về."},
+  {"Pippi", "Nghe chưa ní? Về góc Bạn đồng hành học Gọi Em Họ khi Thân thiết đạt 4. Tui phải luyện cách gọi nó cho đàng hoàng!"},
+  {"Giọng nói bí ẩn", "Sống Sót, Sống Còn và Tranh Trứng là những thử thách khác nhau. Ngươi có thể hợp sức hoặc tranh tài cùng bạn bè."},
+  {"Giọng nói bí ẩn", "Bạn có thể kết nối cùng bạn bè qua mạng nội bộ (LAN). Nếu thiếu người, các huấn luyện viên máy sẽ tham gia."},
+  {"Giọng nói bí ẩn", "Trong Tranh Trứng, điểm số chỉ được tính khi trứng nở. Nếu may mắn, ngươi còn có thể gặp được một bạn đồng hành Huyền thoại!"},
+  {"Giọng nói bí ẩn", "Sống Còn và Tranh Trứng không chờ chọn kỹ năng; chỉ Sống Sót mới có thể đợi nhau."},
+  {"Giọng nói bí ẩn", "Hoàn thành Sống Sót và Sống Còn để mở Chương 6: Bí Mật Berry. Tranh Trứng là thử thách tự chọn. Dùng đủ năm loại Berry để mở Đấu Trường ở Chương 7."},
+  {"Tôi", "Lần này mình sẽ tìm lại ký ức cùng những người bạn!"},
+};
+constexpr int kPKMSVVChapter5Count = 16;
+
+static const PKMSVVStoryLine kPKMSVVChapter6[] = {
+  {"Tôi", "Những thử thách vừa rồi cho mình thấy sức mạnh không chỉ đến từ một người. Vậy ở khu rừng này, mình cần tìm điều gì?"},
+  {"Giọng nói bí ẩn", "Berry giữ lại sự sống. Học cách bảo vệ và sử dụng chúng trước khi bước vào thử thách của những người giữ Ấn Chứng. Ngươi có thể mang tối đa hai quả mỗi trận."},
+  {"Giọng nói bí ẩn", "Trước trận đấu, ngươi có mười giây để chọn hoặc từ chối. Một quả đã mang đi sẽ được sử dụng hết."},
+  {"Tôi", "Có thể tìm thêm Berry ở đâu?"},
+  {"Giọng nói bí ẩn", "Hãy ghé máy Berry ở Phòng nghiên cứu. Có thể mua Berry hoặc bảo vệ ba cây trong Giải Cứu Berry, có boss ở phút 4 và 8."},
+  {"Giọng nói bí ẩn", "Hãy sử dụng năm loại Berry khác nhau để hoàn thành thử thách này."},
+  {"Tôi", "Mỗi quả là một cơ hội sống sót... mình sẽ ghi nhớ điều đó."},
+  {"Pippi", "Ní lựa Berry cho kỹ nghen. Tui có thể hồi máu, nhưng đâu có muốn thấy bạn mình cứ nằm sân hoài!"},
+};
+constexpr int kPKMSVVChapter6Count = 8;
+
+static const PKMSVVStoryLine kPKMSVVChapter7[] = {
+  {"Tôi", "Một đấu trường xuất hiện. Phía trên là mười chiếc vương miện!"},
+  {"Giọng nói bí ẩn", "Arena Solo là đấu 1v1 sau năm phút chuẩn bị. Còn Hành Trình Vương Miện là giải loại trực tiếp 16 người qua bốn vòng."},
+  {"Giọng nói bí ẩn", "Vòng đầu chuẩn bị năm phút, các vòng sau hai phút. Miniboss tiến hóa xuất hiện ở phút thứ tư và một phút trước Chung kết."},
+  {"Tôi", "Vô địch là có Ấn Chứng ngay sao?"},
+  {"Giọng nói bí ẩn", "Từng vùng có Champion đứng chờ tại trận quyết định. Chiến thắng mới có Ấn Chứng."},
+  {"Giọng nói bí ẩn", "Nếu chưa giành được Ấn Chứng, hãy luyện tập rồi thách đấu lại."},
+  {"Giọng nói bí ẩn", "Mười Ấn Chứng Vương Miện sẽ mở đường đến Tháp Thiên Không, nơi những dòng ký ức hội tụ. Rayquaza canh giữ nơi ấy."},
+  {"Tôi", "Vậy những Ấn Chứng có thể dẫn mình đến ký ức đã mất. Mình sẽ giành chúng bằng những trận thắng thật sự."},
+  {"Pippi", "Đấu trường phải do ní tự đánh. Tui với em họ chỉ hỗ trợ trong Khám phá thôi. Ra sân cho đàng hoàng nghen, tui cổ vũ từ ngoài!"},
+};
+constexpr int kPKMSVVChapter7Count = 9;
