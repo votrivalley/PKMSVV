@@ -8,7 +8,7 @@ every Web screen was opened: PokéBox, Arena (locked) and Memories were not.
 |---|---|---|---|
 | New profile | Pikachu for everyone | Pikachu (this change; was a quiz) | Existing saves keep their partner |
 | Web account | Not shown | Upstream login removed from first run, menu and settings | Done |
-| Main menu | Khám phá, Pokémon, Phòng nghiên cứu, Co-op, Arena, Chiêu mộ, Kecleon shop, Túi đồ, Nhiệm vụ, Tùy chọn, Ký Ức, Có gì mới | Alpha10: Khám phá, Pokémon, Co-op gốc, Chiêu mộ, Kecleon shop, Túi đồ, Nhiệm vụ, Tùy chọn, Nâng cấp, Ký Ức, Credits, Thoát | No Phòng nghiên cứu, Arena; Ký Ức has chapters 1-4 only; Co-op still the engine one; Nâng cấp kept because the native game needs it |
+| Main menu | Khám phá, Pokémon, Phòng nghiên cứu, Co-op, Arena, Chiêu mộ, Kecleon shop, Túi đồ, Nhiệm vụ, Tùy chọn, Ký Ức, Có gì mới | Alpha10: Khám phá, Pokémon, Phòng nghiên cứu, Co-op gốc, Chiêu mộ, Kecleon shop, Túi đồ, Nhiệm vụ, Tùy chọn, Nâng cấp, Ký Ức, Credits, Thoát | Phòng nghiên cứu is the third item (fossils only); no Arena; Ký Ức has chapters 1-4 only; Co-op still the engine one; Nâng cấp kept because the native game needs it |
 | Co-op | Sống Sót (2–4), Sống Còn (2–10), Tranh Trứng (4), Giải Cứu Berry (4), Khai quật hóa thạch (2–4), Đấu Boss Huyền thoại (after chapter 10); host / join / play with AI | Alpha10: Web-style chooser; Sống Sót with 1–3 AI teammates works; room host/join is the engine's (local wireless, untested with two consoles) | Five modes missing; no PC/Web/APK crossplay |
 | Shop tabs | Cửa hàng, Berry, Túi đồ | Cửa hàng and Túi đồ (also its own menu entry), Vietnamese | No Berry tab |
 | Shop items | Bạc hà 1500 (random), Viên nang 1500 (random, 5% hidden), Kẹo Tái Huấn Luyện 3000, TM Trống 500, 8 daily TMs | Alpha10: Bạc hà 1500 and Viên nang 1500, both random as on the Web; Hidden Capsule not sold (stock kept, usable with X); 8 daily TMs | Kẹo Tái Huấn Luyện (needs Pippi) and TM Trống (needs a new save field) not ported |
@@ -17,7 +17,8 @@ every Web screen was opened: PokéBox, Arena (locked) and Memories were not.
 | Gacha rates | 0.5 / 6.5 / 17 / 30 / 46 % (legendary to common), shiny 1% | Alpha10: same table; pity after 70 pulls and the Iris charm are the engine's | Web pity unchecked; Pokédex discovery gate not ported (needs a "seen" save field) |
 | Missions | Missions, achievements, profile; daily with reroll, weekly | Missions, achievements, statistics | Close; reroll not checked |
 | Settings | Audio, graphics, controls, accessibility, support, info; Pippi chat toggle | Alpha10: one Vietnamese list (language fixed to Vietnamese) | No tabs, no support/donate |
-| Research lab, Arena | Present | Absent | Not ported |
+| Research lab | Present | Fossil lab only | Partial |
+| Arena | Present | Absent | Not ported |
 | Pippi | Companion, tips, chat | First-time tips only (Alpha10) | Companion features missing |
 | Season event, save backup | Christmas event, backup/restore button | Upstream Halloween event; no backup button | Not ported |
 

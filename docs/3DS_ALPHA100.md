@@ -125,5 +125,10 @@ This says nothing about Old/New 3DS hardware.
   the 3DS build lacks. Chapter 2-4 lines mention Fusion and LAN as the Web does.
   Host tests (`PKMSVV100 Memories`) and emulator `story100` cover the unlock
   order and the file; not run on real hardware.
-- Pippi's tips only (no Pippi companion), research lab, chapters 5-10, regional Rank,
+- Research lab (menu item 3): fossils dug from broken rocks in Explore, revived into the 15
+  fossil Pokémon; state in `fossil-v1.dat`; fossil species are removed from gacha pools and wild
+  bags. The machine unlocks after the first finished Co-op run with AI (a 3DS stand-in for the
+  Web's Co-op lab mission). The menu is now 13 items in 5 rows. Host tests and emulator
+  `lab100` cover rolls, the guaranteed Dome Fossil, revival and the file; not run on hardware.
+- Pippi's tips only (no Pippi companion), chapters 5-10, regional Rank,
   Raid lobby, Web save import and crossplay are not implemented.

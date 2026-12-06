@@ -16,6 +16,8 @@
 #include "core/gacha.h"
 #include "core/pkmsvv_guide.h"
 #include "core/pkmsvv_story.h"
+#include "core/pkmsvv_fossil.h"
+#include "core/gacha.h"
 #include "core/i18n.h"
 #include "core/pkmsvv_vi.h"
 #include "core/mons.h"
@@ -522,4 +524,80 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   put(dir + "/story-progress-v1.dat", "garbage");
   CHECK(pkmsvv_story_load(dir.c_str()).unlocked == 1u);
   CHECK_FALSE(pkmsvv_story_save((dir + "/nowhere").c_str(), st));
+}
+
+TEST_CASE("PKMSVV100 Research Lab: fossil rolls, the guaranteed Dome Fossil and revival rules") {
+  FossilState st;
+  CHECK(pkmsvv_fossil_rate(25, false) == doctest::Approx(0.02f));
+  CHECK(pkmsvv_fossil_rate(74, true) == doctest::Approx(0.04f));
+  CHECK(pkmsvv_fossil_rate(138, false) == doctest::Approx(0.06f));
+  int species = 0;
+  for (int i = 0; i < kFossilSpecies; ++i) { CHECK(pkmsvv_fossil_is_dex(pkmsvv_fossil_species_dex(i))); ++species; }
+  CHECK(species == 25);
+  CHECK_FALSE(pkmsvv_fossil_is_dex(25));
+  // Regions without fossils give nothing; a failed roll gives nothing.
+  CHECK(pkmsvv_fossil_roll(st, 1, 0.02f, 100, 0.0f, 0.0f) == -1);   // Johto
+  CHECK(pkmsvv_fossil_roll(st, 6, 0.02f, 100, 0.0f, 0.0f) == -1);   // Alola
+  CHECK(pkmsvv_fossil_roll(st, 9, 0.02f, 100, 0.0f, 0.0f) == -1);   // Sky Pillar never digs
+  CHECK(pkmsvv_fossil_roll(st, 0, 0.02f, 100, 0.5f, 0.0f) == -1);   // roll above the rate
+  // Kanto: three materials, picked by the second roll.
+  CHECK(pkmsvv_fossil_roll(st, 0, 0.02f, 100, 0.01f, 0.0f) == 0);
+  CHECK(pkmsvv_fossil_roll(st, 0, 0.02f, 100, 0.01f, 0.5f) == 1);
+  CHECK(pkmsvv_fossil_roll(st, 0, 0.02f, 100, 0.01f, 0.999f) == 2);
+  CHECK(st.inv[0] == 1);
+  // Galar has four, and the pick never runs off the end.
+  CHECK(pkmsvv_fossil_roll(st, 7, 0.02f, 100, 0.0f, 1.0f) == 14);
+  // The first rock after minute 15 always holds a Dome Fossil, once, in any digging region.
+  FossilState g;
+  CHECK(pkmsvv_fossil_roll(g, 1, 0.02f, 899, 0.9f, 0.0f) == -1);
+  CHECK(pkmsvv_fossil_roll(g, 1, 0.02f, 900, 0.9f, 0.0f) == 1);
+  CHECK(g.kabuto_given);
+  CHECK(pkmsvv_fossil_roll(g, 1, 0.02f, 901, 0.9f, 0.0f) == -1);
+  // Reviving: the machine must be unlocked, materials are spent, a species is revived once.
+  FossilState r;
+  r.inv[1] = 1; r.inv[11] = 1; r.inv[13] = 1;
+  CHECK(pkmsvv_fossil_restore(r, 1, false) == FR_LOCKED);
+  r.machine = true;
+  CHECK(pkmsvv_fossil_restore(r, 99, false) == FR_BAD);
+  CHECK(pkmsvv_fossil_restore(r, 0, false) == FR_MISSING);
+  CHECK(pkmsvv_fossil_restore(r, 1, true) == FR_OWNED);
+  CHECK(pkmsvv_fossil_restore(r, 1, false) == FR_OK);
+  CHECK(r.inv[1] == 0);
+  CHECK(pkmsvv_fossil_restore(r, 1, false) == FR_OWNED);
+  CHECK(pkmsvv_fossil_recipe_dex(11) == 880);
+  CHECK(pkmsvv_fossil_restore(r, 11, false) == FR_OK);          // Dracozolt: bird + drake
+  CHECK(r.inv[11] == 0);
+  CHECK(r.inv[13] == 0);
+  CHECK_FALSE(pkmsvv_fossil_update_great(r, 25));              // not every recipe revived
+  r.restored = (1u << kFossilRecipes) - 1u;
+  CHECK_FALSE(pkmsvv_fossil_update_great(r, 24));
+  CHECK(pkmsvv_fossil_update_great(r, 25));
+  CHECK_FALSE(pkmsvv_fossil_update_great(r, 25));
+  // The file keeps everything and shrugs off damage.
+  const std::string dir = fresh_dir();
+  CHECK_FALSE(pkmsvv_fossil_load(dir.c_str()).machine);
+  r.inv[3] = 7;
+  REQUIRE(pkmsvv_fossil_save(dir.c_str(), r));
+  const FossilState b = pkmsvv_fossil_load(dir.c_str());
+  CHECK(b.inv[3] == 7);
+  CHECK(b.restored == r.restored);
+  CHECK(b.machine);
+  CHECK(b.great);
+  CHECK(b.kabuto_given == r.kabuto_given);
+  put(dir + "/fossil-v1.dat", "PKMSVV_FOSSIL_V1\nI=1,2,3\n");
+  CHECK_FALSE(pkmsvv_fossil_load(dir.c_str()).machine);
+  put(dir + "/fossil-v1.dat", "garbage");
+  CHECK(pkmsvv_fossil_load(dir.c_str()).inv[0] == 0);
+  CHECK_FALSE(pkmsvv_fossil_save((dir + "/nowhere").c_str(), r));
+}
+
+TEST_CASE("PKMSVV100 Research Lab: fossil Pokemon are never in a gacha pool") {
+  int16_t out[1100];
+  int checked = 0;
+  for (int gen = 1; gen <= 9; ++gen)
+    for (int rarity = 1; rarity <= 5; ++rarity) {
+      const int n = gacha_pool(rarity, gen, out);
+      for (int i = 0; i < n; ++i) { CHECK_FALSE(pkmsvv_fossil_is_dex(out[i])); ++checked; }
+    }
+  CHECK(checked > 100);
 }
