@@ -29,6 +29,16 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 - The upstream pokesurvivor.com account prompt, menu shortcut (X) and settings
   row are removed.
 
+- Vietnamese UI, in three layers. (1) About 190 strings written in the code were translated in
+  place (match screens, collection, upgrades, Chiêu mộ, ficha, Co-op rooms). (2) A Vietnamese layer
+  sits on top of the engine's own English translation (`i18n_set_vi`): `vi_dict.tsv` holds ~520
+  exact strings and `vi_templates.tsv` ~100 number templates (missions, achievements, rarity
+  names), turned into `pkmsvv_vi_dict.cpp` by `gen_vi_dict.py`. (3) Settings, the "Có gì mới"
+  screen (now PKMSVV notes, with a "Chưa có" list) and the Co-op chooser are fully Vietnamese.
+  The language is fixed to Vietnamese; the Spanish/English toggle and the upstream update row are gone.
+  NOT translated: the engine's 3,500-entry Web table beyond the ~620 entries above (ability and move
+  descriptions, many names, long texts), the account, update and gift screens, and Pokémon, move
+  and Z-Move names (kept in English, as the Web does for moves).
 - Co-op: the menu opens a chooser in the Web layout (six modes listed; only Sống Sót exists).
   "Tạo phòng / Tham gia" goes to the engine's own room screen (local wireless or its relay, which is
   disabled in this build). "Chơi với 1/2/3 AI" starts a Sống Sót run with bot teammates in the

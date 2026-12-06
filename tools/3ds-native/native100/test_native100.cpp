@@ -14,6 +14,8 @@
 #include "core/pkmsvv_badges.h"
 #include "core/pkmsvv_region.h"
 #include "core/gacha.h"
+#include "core/i18n.h"
+#include "core/pkmsvv_vi.h"
 #include "core/mons.h"
 #include "core/pkmsvv_starter.h"
 #include "core/pkmsvv_web_regions.h"
@@ -423,4 +425,27 @@ TEST_CASE("PKMSVV100 two AI teammates fight beside the player for three minutes"
     CHECK(game->players[i].active);
     CHECK(game->players[i].kills > 0);
   }
+}
+
+TEST_CASE("PKMSVV100 Vietnamese layer translates the engine's English and leaves Vietnamese alone") {
+  i18n_set(LANG_EN);
+  CHECK(std::string(tr("A: cerrar")) == "A: close");
+  i18n_set_vi(true);
+  CHECK(std::string(tr("A: cerrar")) == "A: đóng");
+  CHECK(std::string(tr("Resumen de la ×100")) == "Tổng kết ×100");
+  CHECK(std::string(tr("Cửa hàng Kecleon")) == "Cửa hàng Kecleon");   // already Vietnamese: untouched
+  CHECK(pkmsvv_vi_lookup("A: close") != nullptr);
+  CHECK(pkmsvv_vi_lookup("not an engine string at all") == nullptr);
+  i18n_set_vi(false);
+  CHECK(std::string(tr("A: cerrar")) == "A: close");
+  i18n_set(LANG_ES);
+}
+
+TEST_CASE("PKMSVV100 Vietnamese templates carry the numbers over") {
+  CHECK(std::string(pkmsvv_vi_tr("Reach level 12 in a run")) == "Đạt cấp 12 trong một trận");
+  CHECK(std::string(pkmsvv_vi_tr("Defeat 1,000 Pokémon.")) == "Hạ 1,000 Pokémon.");
+  CHECK(std::string(pkmsvv_vi_tr("Survive 3 minutes to win a ×10 ticket (once a week).")) == "Sống 3 phút để nhận vé ×10 (mỗi tuần một lần).");
+  CHECK(pkmsvv_vi_tr("Reach level in a run") == nullptr);          // no number, no exact entry
+  CHECK(pkmsvv_vi_tr("Nothing like it 7") == nullptr);
+  CHECK(std::string(pkmsvv_vi_tr("Legendary")) == "Huyền thoại");
 }

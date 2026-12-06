@@ -22,6 +22,7 @@ def main():
     subprocess.run(['git', '-C', str(root), 'apply', patch], check=True)
     for name, target in (('pkmsvv_badges.h', 'src/core'), ('pkmsvv_badges.cpp', 'src/core'),
                          ('pkmsvv_starter.h', 'src/core'), ('pkmsvv_region.h', 'src/core'),
+                         ('pkmsvv_vi.h', 'src/core'), ('pkmsvv_vi_dict.cpp', 'src/core'), ('pkmsvv_vi.cpp', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)
     # Region covers: converted to RomFS textures by the build step (needs tex3ds).

@@ -16,7 +16,7 @@ every Web screen was opened: PokéBox, Arena (locked) and Memories were not.
 | Recruitment | Only Pokémon defeated in Explore; Pokémon and Special Power tabs | Upstream gacha, no discovery gate, regional forms tab | Different rule |
 | Gacha rates | 0.5 / 6.5 / 17 / 30 / 46 % (legendary to common), shiny 1% | Alpha10: same table; pity after 70 pulls and the Iris charm are the engine's | Web pity unchecked; Pokédex discovery gate not ported (needs a "seen" save field) |
 | Missions | Missions, achievements, profile; daily with reroll, weekly | Missions, achievements, statistics | Close; reroll not checked |
-| Settings | Audio, graphics, controls, accessibility, support, info; Pippi chat toggle | One list; language is Spanish or English only | No Vietnamese option, no support/donate |
+| Settings | Audio, graphics, controls, accessibility, support, info; Pippi chat toggle | Alpha10: one Vietnamese list (language fixed to Vietnamese) | No tabs, no support/donate |
 | Research lab, Pippi, Arena | Present | Absent | Not ported |
 | Season event, save backup | Christmas event, backup/restore button | Upstream Halloween event; no backup button | Not ported |
 
