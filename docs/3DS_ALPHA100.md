@@ -7,6 +7,11 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 
 ## Changes
 
+- All ten regions are now playable. Galar (Gen 8, Eternatus) and Paldea (Gen 9, Terapagos)
+  follow Alola; the Sky Pillar (Tháp Thiên Không, Rayquaza) opens only with all nine earlier
+  badges and draws from every generation but never regional forms. Terrain reuses existing
+  engine biomes (Galar: dojo, Paldea: red desert, Sky: peak), not the Web maps. The Web row
+  for each region (boss HP, damage, 15/30 minute timers) is the one used.
 - Alola (index 6, Gen 7) is playable after the Kalos badge: native Gen 7 cast,
   Web boss row (15 min 76000 HP, 30 min Necrozma #800 146000 HP), thief #722.
   Terrain is the engine's existing biome slot 6, not a port of the Web map.
@@ -29,6 +34,11 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
   the Hidden Capsule is no longer sold, and Bag items sell for half price (Y twice).
   Not done: Kẹo Tái Huấn Luyện, TM Trống, Berry tab, Co-op replacement.
 
+- Vietnamese font: Pixelify Sans, the large UI font, lacked 92 Vietnamese letters (Ọ, ạ, ế, ơ, ư...),
+  so the build had borrowed them from DejaVu, which did not match. `pkmsvv_fix_viet_font.py` now draws
+  the missing dot-below, hook and horn marks on the font's own pixel grid and assembles all of them.
+  The capital C is opened up too: it read as O ("CHỌN" looked like "OHỌN"). Stacked marks on capitals
+  sit side by side to stay inside the line. Judged by eye on the emulator; not tested on hardware.
 - The ten Web region covers are now the top-screen background of the region selector
   (darker while a region is locked). Source: `assets/3ds-native/region-covers/`, the
   owner's Web assets, centre-cropped to 400x240 and converted to RomFS textures at build
@@ -48,7 +58,7 @@ The 099 workflow and its eight scenarios are kept.
   the upstream title check (this fork renames the game) and the weekly golden
   (the committed golden data has fewer than 40 weeks and the upstream Web
   sources to regenerate it are not published). Both also fail on Alpha09.9.
-- Fourteen Azahar 2126.2 scenarios: the eight Alpha09.9 ones, `alolagate`, 45 s `alola`,
+- Twenty Azahar 2126.2 scenarios (the previous ones plus `galar`, `paldea`, `sky` and their gate runs): the eight Alpha09.9 ones, `alolagate`, 45 s `alola`,
   `cover100` (all ten covers load at 400x240 and free), `shop100` (real Mint, Capsule, Hidden Capsule and sell screens), `badge100write`,
   `badge100read` (separate boots).
 - Manual emulator pass: new profile, story, starter, Explore, Alola run reached
@@ -66,6 +76,11 @@ This says nothing about Old/New 3DS hardware.
 
 ## Known issues and not verified
 
+- Sky Pillar: the Web has its own progression for this region; only its boss row, unlock rule
+  (nine badges) and mixed-generation pool are implemented. The rest is unverified.
+- The Galar, Paldea and Sky terrain slots are existing biomes with their old (Spanish) names.
+- Glyphs I drew (dot below, hook, horn, stacked marks) were checked on the emulator only.
+
 - The inherited engine "What's new" screen (English, mentions pokesurvivor3ds.com) still
   opens on first boot.
 - `tests/test_tienda.cpp` was edited: the Hidden Capsule is no longer purchasable, so its
@@ -82,5 +97,5 @@ This says nothing about Old/New 3DS hardware.
 - Rebuilding one tree twice is byte-identical, but the rebuilt Alpha09.9 3DSX
   differs from the earlier local one (`91d4953b…` vs `09e96655…`). Same size and
   identical RomFS (4697 files); cause of the code difference not determined.
-- Galar, Paldea, Votri Valley, Pippi, research lab, full story, regional Rank,
+- Pippi, research lab, full story, regional Rank,
   Raid lobby, Web save import and crossplay are not implemented.

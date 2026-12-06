@@ -15,6 +15,9 @@ constexpr Badge kBadges[kPKMSVVNativeRegions] = {
     {"unova-progress-v1", "PKMSVV_UNOVA_V1\nUNOVA=1\n"},
     {"kalos-progress-v1", "PKMSVV_KALOS_V1\nKALOS=1\n"},
     {"alola-progress-v1", "PKMSVV_ALOLA_V1\nALOLA=1\n"},
+    {"galar-progress-v1", "PKMSVV_GALAR_V1\nGALAR=1\n"},
+    {"paldea-progress-v1", "PKMSVV_PALDEA_V1\nPALDEA=1\n"},
+    {"sky-progress-v1", "PKMSVV_SKY_V1\nSKY=1\n"},
 };
 
 bool copy_valid(const char* path, const char* marker) {

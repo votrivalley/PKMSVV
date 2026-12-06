@@ -37,7 +37,7 @@ class PortPackTests(unittest.TestCase):
         self.assertEqual(len(data['regions']),10)
         for i,r in enumerate(data['regions']):
             self.assertEqual(r['id'],i)
-            self.assertEqual(r['nativeIntegrated'],i<7)
+            self.assertEqual(r['nativeIntegrated'],i<10)
             self.assertTrue(r['dexMin']<=r['mascot']<=r['dexMax'])
             self.assertEqual(r['legendaryBasisPoints'],1500)
             self.assertEqual((r['badgeAt'],r['finalAt']),(900,1800))

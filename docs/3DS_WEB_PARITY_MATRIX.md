@@ -8,7 +8,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Existing Kanto–Kalos regions | Present, inherited | Generated actual boss scale/gates, six-region host checks |
 | Alola | New in Alpha10 | Host cast/boss/gate and 10 min bot checks, Azahar gate and 45 s run; terrain placeholder |
 | Region Badge persistence | Hardened in Alpha10 | Host strict-rename tests, two-boot emulator check; hardware unverified |
-| Galar/Paldea/Votri Valley | Data-only | Exported rows; no region implementation claim |
+| Galar/Paldea/Tháp Thiên Không | New in Alpha10 | Host gen-purity, boss and kill-gate tests; Azahar gate and 45 s runs; Web Sky progression and maps not ported |
 | Boss clock 15/30 minutes, kill-gated badge/final | Present | Actual native host spawn/kill tests and Kalos emulator gate |
 | Generated region mascot/HP/damage/chance | New narrow integration | JSON/header drift tests + runtime probe |
 | Eight learned moves/Fusion/paged touch UI | Present, inherited | Native Fusion, touch and skill assertions |

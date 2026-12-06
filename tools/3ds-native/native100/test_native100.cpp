@@ -5,11 +5,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <set>
 #include <string>
 #include <sys/stat.h>
 
 #include "core/game.h"
 #include "core/pkmsvv_badges.h"
+#include "core/pkmsvv_region.h"
 #include "core/mons.h"
 #include "core/pkmsvv_starter.h"
 #include "core/pkmsvv_web_regions.h"
@@ -58,11 +60,13 @@ bool native_of(int dex, int gen) {
 }  // namespace
 
 TEST_CASE("PKMSVV100 badge files stay byte-identical to Alpha09 saves") {
-  const char* stems[kPKMSVVNativeRegions] = {"region", "johto", "hoenn", "sinnoh", "unova", "kalos", "alola"};
+  const char* stems[kPKMSVVNativeRegions] = {"region", "johto", "hoenn", "sinnoh", "unova", "kalos", "alola",
+                                              "galar", "paldea", "sky"};
   const char* markers[kPKMSVVNativeRegions] = {
       "PKMSVV_REGION_V1\nKANTO=1\n", "PKMSVV_JOHTO_V1\nJOHTO=1\n", "PKMSVV_HOENN_V1\nHOENN=1\n",
       "PKMSVV_SINNOH_V1\nSINNOH=1\n", "PKMSVV_UNOVA_V1\nUNOVA=1\n", "PKMSVV_KALOS_V1\nKALOS=1\n",
-      "PKMSVV_ALOLA_V1\nALOLA=1\n"};
+      "PKMSVV_ALOLA_V1\nALOLA=1\n", "PKMSVV_GALAR_V1\nGALAR=1\n", "PKMSVV_PALDEA_V1\nPALDEA=1\n",
+      "PKMSVV_SKY_V1\nSKY=1\n"};
   const std::string dir = fresh_dir();
   for (int r = 0; r < kPKMSVVNativeRegions; ++r) {
     const std::string stem = dir + "/" + stems[r] + "-progress-v1";
@@ -101,9 +105,26 @@ TEST_CASE("PKMSVV100 regions open strictly in badge order") {
     badge[r - 1] = true;
     CHECK(pkmsvv_region_open(r, badge));
   }
-  badge[kPKMSVVNativeRegions - 1] = true;
-  CHECK_FALSE(pkmsvv_region_open(7, badge));  // Galar is still data only
   CHECK_FALSE(pkmsvv_region_open(-1, badge));
+  CHECK_FALSE(pkmsvv_region_open(kPKMSVVNativeRegions, badge));
+}
+
+TEST_CASE("PKMSVV100 the Sky Pillar needs all nine earlier badges") {
+  bool badge[kPKMSVVNativeRegions] = {};
+  for (int i = 0; i < 9; ++i) badge[i] = true;
+  CHECK(pkmsvv_region_open(9, badge));
+  for (int missing = 0; missing < 9; ++missing) {
+    bool b[kPKMSVVNativeRegions];
+    std::memcpy(b, badge, sizeof(b));
+    b[missing] = false;
+    CHECK_FALSE(pkmsvv_region_open(9, b));
+  }
+  CHECK(pkmsvv_gen_ok(kPKMSVVSkyGen, *mon_by_dex(25)));   // any generation...
+  CHECK(pkmsvv_gen_ok(kPKMSVVSkyGen, *mon_by_dex(1000)));
+  for (int d = 1; d <= kMaxDex; ++d) {
+    const Mon* m = mon_by_dex(d);
+    if (m && m->reg > 0) CHECK_FALSE(pkmsvv_gen_ok(kPKMSVVSkyGen, *m));   // ...but never a regional form
+  }
 }
 
 TEST_CASE("PKMSVV100 a new profile starts as Pikachu and old saves are left alone") {
@@ -273,4 +294,95 @@ TEST_CASE("PKMSVV100 selling returns half the price and cannot go below zero sto
   CHECK(shop_sell_tm(*s, 0) == price / 2);
   CHECK(s->tms[0] == 0);
   CHECK(shop_sell_tm(*s, 0) == 0);
+}
+
+namespace {
+
+void check_region(int idx, int mascot) {
+  auto game = std::make_unique<Game>();
+  const auto& data = pkmsvv_region_data(idx);
+  const int rg = idx + 1;
+  CHECK(data.mascot == mascot);
+  for (int seed = 0; seed < 8; ++seed) {
+    RunConfig cfg;
+    cfg.dex = 25; cfg.seed = 101000 + idx * 100 + seed; cfg.kanto_only = true;
+    cfg.pkmsvv_region_index = uint8_t(idx); cfg.pkmsvv_region_gen = uint8_t(rg);
+    game->start_run(cfg);
+    REQUIRE(game->nbosses == 2);
+    const Mon* first = mon_by_dex(game->bosses[0].dex);
+    REQUIRE(first != nullptr);
+    CHECK(pkmsvv_gen_ok(rg, *first));
+    CHECK(game->bosses[1].dex == mascot);
+    int cast = 0;
+    for (int t = 0; t < game->ncast; ++t)
+      for (int i = 0; i < game->cast[t].n; ++i, ++cast) {
+        const Mon* m = mon_by_dex(game->cast[t].list[i].dex);
+        REQUIRE(m != nullptr);
+        CHECK(pkmsvv_gen_ok(rg, *m));
+      }
+    CHECK(cast > 0);
+    for (int i = 0; i < 2; ++i) {
+      const auto& def = game->bosses[i];
+      const auto scale = enemies_boss_scale(*game, float(def.at), def);
+      CHECK(def.at == (i ? data.final_at : data.badge_at));
+      CHECK(def.hp * scale.hp == doctest::Approx(i ? data.final_hp : data.badge_hp));
+      CHECK(def.dmg * scale.dmg == doctest::Approx(i ? data.final_damage : data.badge_damage));
+    }
+  }
+  // Ten minutes of the bot: nothing foreign ever spawns.
+  RunConfig cfg;
+  cfg.kanto_only = true;
+  cfg.pkmsvv_region_index = uint8_t(idx); cfg.pkmsvv_region_gen = uint8_t(rg);
+  int seen = 0, foreign = 0;
+  std::set<int> gens;
+  SimHook hook = [&](Game& g) {
+    if (g.rift.arena || g.judg.phase) return;
+    for (const Enemy& e : g.enemies) {
+      if (e.dead) continue;
+      ++seen;
+      const Mon* m = mon_by_dex(e.dex);
+      if (!m || !pkmsvv_gen_ok(rg, *m)) ++foreign; else gens.insert(m->gen);
+    }
+  };
+  const SimStats st = sim_run(*game, 101700 + idx, 25, 600, true, &hook, &cfg);
+  CHECK(st.seconds >= 599);
+  CHECK_FALSE(st.nan);
+  CHECK(seen > 1000);
+  CHECK(foreign == 0);
+  if (idx == 9) CHECK(gens.size() >= 3);   // Sky Pillar: a mix of generations
+  else CHECK(gens.size() == 1);
+  // The real 15 / 30 minute kill gate.
+  RunConfig gate;
+  gate.dex = 25; gate.seed = 101800 + idx; gate.kanto_only = true;
+  gate.pkmsvv_region_index = uint8_t(idx); gate.pkmsvv_region_gen = uint8_t(rg);
+  game->start_run(gate);
+  game->time = 1801;
+  spawner_update(*game, 0);
+  auto badge = game->enemy_by_id(game->pkmsvv_badge_boss_id);
+  REQUIRE(badge != nullptr);
+  CHECK(game->pkmsvv_final_boss_id < 0);
+  CHECK_FALSE(game->pkmsvv_badge_claimed);
+  enemy_die(*game, *badge);
+  CHECK(game->pkmsvv_badge_claimed);
+  spawner_update(*game, 0);
+  auto last = game->enemy_by_id(game->pkmsvv_final_boss_id);
+  REQUIRE(last != nullptr);
+  CHECK(last->dex == mascot);
+  CHECK_FALSE(game->pkmsvv_region_victory);
+  enemy_die(*game, *last);
+  CHECK(game->pkmsvv_region_victory);
+}
+
+}  // namespace
+
+TEST_CASE("PKMSVV100 Galar plays only native Gen8, with its boss rows and kill gate") { check_region(7, 890); }
+TEST_CASE("PKMSVV100 Paldea plays only native Gen9, with its boss rows and kill gate") { check_region(8, 1024); }
+TEST_CASE("PKMSVV100 the Sky Pillar mixes generations but never regional forms") { check_region(9, 384); }
+
+TEST_CASE("PKMSVV100 every region has its own terrain slot") {
+  std::set<int> biomes;
+  for (int i = 0; i < 10; ++i) biomes.insert(pkmsvv_region_biome(i));
+  CHECK(biomes.size() == 10);
+  for (int i = 0; i < 7; ++i) CHECK(pkmsvv_region_biome(i) == i);   // Kanto..Alola unchanged
+  for (int i = 0; i < 10; ++i) CHECK(pkmsvv_region_biome(i) < kBiomeHw);
 }

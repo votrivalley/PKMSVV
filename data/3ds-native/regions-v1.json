@@ -132,7 +132,7 @@
       "finalHp": 160000,
       "badgeDamageFloor": 52,
       "finalDamageFloor": 71,
-      "nativeIntegrated": false
+      "nativeIntegrated": true
     },
     {
       "id": 8,
@@ -148,7 +148,7 @@
       "finalHp": 174000,
       "badgeDamageFloor": 56,
       "finalDamageFloor": 75,
-      "nativeIntegrated": false
+      "nativeIntegrated": true
     },
     {
       "id": 9,
@@ -164,7 +164,7 @@
       "finalHp": 188000,
       "badgeDamageFloor": 60,
       "finalDamageFloor": 79,
-      "nativeIntegrated": false
+      "nativeIntegrated": true
     }
   ],
   "limits": {

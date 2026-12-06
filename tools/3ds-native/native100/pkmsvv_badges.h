@@ -4,11 +4,16 @@
 
 namespace ps {
 
-constexpr int kPKMSVVNativeRegions = 7;  // Kanto..Alola are playable
+constexpr int kPKMSVVNativeRegions = 10;  // Kanto..Tháp Thiên Không are playable
 
-// Region N opens with the badge of region N-1; Kanto is always open.
+// Region N opens with the badge of region N-1; Kanto is always open. The last
+// region (Tháp Thiên Không) needs all nine earlier badges.
 constexpr bool pkmsvv_region_open(int region, const bool (&badge)[kPKMSVVNativeRegions]) {
-  return region >= 0 && region < kPKMSVVNativeRegions && (region == 0 || badge[region - 1]);
+  if (region < 0 || region >= kPKMSVVNativeRegions) return false;
+  if (region == 0) return true;
+  if (region < kPKMSVVNativeRegions - 1) return badge[region - 1];
+  for (int i = 0; i < kPKMSVVNativeRegions - 1; ++i) if (!badge[i]) return false;
+  return true;
 }
 
 // Same contract as std::rename. Replacing an existing file is not assumed to work:

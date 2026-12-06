@@ -46,7 +46,7 @@ def build(source, revision=SOURCE):
                          legendaryBasisPoints=1500, badgeHp=28000+8000*i,
                          finalHp=62000+14000*i, badgeDamageFloor=24+4*i,
                          finalDamageFloor=43+4*i,
-                         nativeIntegrated=i < 7))
+                         nativeIntegrated=i < 10))
     return dict(schemaVersion=1, contentVersion='alpha100', sourceCommit=revision,
                 sourcePath='src/pkmsvv-quick-region.js',
                 sourceSha256=hashlib.sha256(text.encode('utf8')).hexdigest(),

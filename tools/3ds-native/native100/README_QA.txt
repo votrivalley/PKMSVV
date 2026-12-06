@@ -10,7 +10,10 @@ TRƯỚC KHI THỬ: sao lưu cả thư mục sdmc:/3ds/pkmsvv-kanto01/. Nên th�
 SD hoặc profile QA riêng. Không xóa save cũ, không chép save Web vào đây.
 
 Thay đổi so với Alpha09.9
-  - Alola (Gen 7) chơi được sau khi có Huy hiệu Kalos; boss cuối Necrozma.
+  - Đủ 10 vùng chơi được: Alola, Galar (Eternatus), Paldea (Terapagos), rồi Tháp
+    Thiên Không (Rayquaza, cần đủ 9 Huy hiệu, quái mọi thế hệ trừ dạng vùng).
+  - Sửa font tiếng Việt: thêm 92 chữ còn thiếu (Ọ, ạ, ế, ơ, ư...), mở chữ C để
+    không giống chữ O.
   - Gia cố lưu Huy hiệu Vùng: không còn dựa vào việc đổi tên đè lên file cũ
     (chưa xác nhận máy thật có cho phép không). File hỏng được giữ lại thành
     .corrupt. Lưu thất bại sẽ báo và thử lại.
@@ -23,7 +26,7 @@ Thay đổi so với Alpha09.9
     Viên nang Ẩn, bán lại nửa giá (bấm Y hai lần). Dùng vật phẩm ở thẻ Pokémon
     (bấm A hai lần; X cho Viên nang Ẩn).
 
-Chưa có: Galar, Paldea, Tháp Thiên Không; bản đồ riêng của Web; toàn bộ truyện
+Chưa có: bản đồ riêng của Web và tiến trình riêng của Tháp Thiên Không; toàn bộ truyện
 và Pippi; Rank dạng vùng; lobby Raid AI; nhập save Web; crossplay.
 
 Chỉ mới kiểm thử trên máy tính (host sanitizer và giả lập Azahar). CHƯA kiểm
