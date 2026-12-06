@@ -908,7 +908,6 @@ jobs:
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_PUBLIC_WEB_APPROVED: '1'
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      PKMSVV_PUBLIC_FIXTURE: ${{ runner.temp }}/pkmsvv-public-fixture.json
     steps:
       - uses: actions/checkout@v4
         with:
@@ -938,6 +937,8 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
+      - name: Set disposable fixture path inside runner
+        run: echo "PKMSVV_PUBLIC_FIXTURE=$RUNNER_TEMP/pkmsvv-public-fixture.json" >> "$GITHUB_ENV"
       - name: Test old public local profile on candidate before upload
         run: |
           timeout 150s node tests/public-web-save-migration-browser.cjs seed
