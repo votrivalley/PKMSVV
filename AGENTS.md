@@ -445,6 +445,32 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
 - Three new pixel-art menu icons **PC, Co-op, Arena** are integrated as `src/pkmsvv-menu-icons.webp`, copied to QA `images/` for Web/Windows/Android. CSS 34px native `.mi-ico` sprite strip positions 0/−34/−68; keep standard Pokémon / Ký Ức icons unchanged. Maintain click and controller focus, no newly introduced modal.
 - Mandatory tests: `tests/quick-region.test.cjs`, `tests/v15-eggs.test.cjs`, `tests/bond-fusion-svv.test.cjs`, Chromium compiled source smoke and all 3 isolated QA artifact workflows. **DO NOT** deploy official Cloudflare Web / overwrite permanently signed production Android or PC save during QA.
 
+## PC Fast Start default delivery — owner decision 2026-12-06
+
+- The owner reaffirms **Windows Fast Start ZIP (complete win-unpacked directory)**
+  as the primary PC download, not the self-extracting single-file Portable EXE.
+  Extract once and run the included game EXE directly; retain all runtime and game
+  resources. Avoid requiring repeated decompression on launch.
+- The published build 3000003 still provides ONLY the Portable EXE. Its updater
+  requires PORTABLE_EXECUTABLE_FILE and replaces a single EXE, so the existing
+  updater is not yet an updater for an unpacked Fast Start directory.
+- Before making Fast Start the published default, implement and verify a signed
+  Fast Start update path from the same green commit as Android/Web. Preserve
+  installed Portable clients through their existing EXE-compatible signed feed;
+  do NOT repoint their Windows payload to a ZIP or change pinned keys/identities.
+  Any extended metadata or compatible separate format must pass old-client tests.
+- Keep userData, saves, LAN origin/port behavior, controls and app identity.
+  Fast Start updates must verify the signed archive/hash/size, safely extract to
+  staging (reject traversal, links, invalid or missing files), replace only the
+  intended app directory after exit, support recovery/rollback and preserve save
+  data; no arbitrary-path writes or execution. QA actual extracted Windows app,
+  update install-over, normal quit/explicit restart, failure recovery and Host/Join.
+- Publish the verified Fast Start ZIP as the primary durable download. Retain
+  Portable as a compatibility option, and do not drop existing Windows or Android
+  release gates. This is a pending implementation requirement, not evidence that
+  Fast Start auto-update or a new release already exists. Do not release an old
+  Fast Start build as the current 3.0.0 build or label unverified QA as public.
+
 ## In-app update release policy — owner request 2026-12-05
 
 - **Standing owner instruction (PC/Android, including Cloud continuations):** after

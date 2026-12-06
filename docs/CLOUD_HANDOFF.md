@@ -1,3 +1,18 @@
+## Owner decision — default Windows Fast Start — 2026-12-06 (implementation pending)
+
+The owner reports slow startup with the single-file Portable EXE and explicitly
+requests Fast Start ZIP as the default Windows distribution. The historical
+Fast Start preference is reaffirmed. See AGENTS.md: "PC Fast Start default
+delivery". The current 3000003 release and signed feed remain unchanged; only
+the Portable EXE and signed APK are published. The green Windows smoke used
+win-unpacked, but the release workflow uploaded only the portable EXE. Native
+updater currently depends on PORTABLE_EXECUTABLE_FILE, so merely zipping the
+unpacked directory does not provide a working Auto Update migration.
+Next implementation: publish same-commit verified Fast Start ZIP, add a safe
+signed directory update path without stranding existing Portable clients, and
+retain all PC/Android/Web release gates. Do not claim this is complete until
+the real Windows Fast Start update and release are verified.
+
 ## VERIFIED current release — square HUD / contextual Co-op — 2026-12-06
 
 This section supersedes older release states below. Build/versionCode 3000003,

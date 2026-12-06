@@ -18,6 +18,17 @@ An active run cannot be interrupted by the Apply button. Future launches still
 work fully offline; update metadata is fetched in native code, not by gameplay.
 Full packages are downloaded (not binary delta patches).
 
+## Windows Fast Start policy — 2026-12-06 (pending)
+
+The owner requests Fast Start ZIP as the primary Windows package. The existing
+single-file Portable EXE update path remains supported for already installed
+clients. Build 3000003 is still the Portable-only release. An unpacked
+win-unpacked app currently cannot use the single-EXE install path because it
+lacks PORTABLE_EXECUTABLE_FILE. Never replace the existing signed Windows EXE
+URL with a ZIP for legacy clients. Implement and test the compatible signed
+directory-update path and recovery before promoting Fast Start; see AGENTS.md.
+This documentation decision does not activate a new feed or increment a build.
+
 ## Publication
 
 Standing owner instruction, reaffirmed 2026-12-05: completing an authorized game
