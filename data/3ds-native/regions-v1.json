@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "alpha099",
+  "contentVersion": "alpha100",
   "sourceCommit": "9a9b6d7ee9bb566ce2720026265baf744c005e05",
   "sourcePath": "src/pkmsvv-quick-region.js",
   "sourceSha256": "8257c3a78394ccca5cc387d391c0772afd2c7abaa60fb7c9a2ac559533acfcf4",
@@ -116,7 +116,7 @@
       "finalHp": 146000,
       "badgeDamageFloor": 48,
       "finalDamageFloor": 67,
-      "nativeIntegrated": false
+      "nativeIntegrated": true
     },
     {
       "id": 7,

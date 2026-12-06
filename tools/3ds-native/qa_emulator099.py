@@ -52,7 +52,7 @@ def main():
                         continue
                     if re.search(r'^PKMSVV_\S*_FAIL\b', text, re.M):
                         break
-                    if all(m in text for m in markers) and ('FIN ·' in text or mode == 'kalosgate'):
+                    if all(m in text for m in markers) and ('FIN ·' in text or mode.endswith('gate')):
                         passed = True
                         break
                     if proc.poll() is not None:

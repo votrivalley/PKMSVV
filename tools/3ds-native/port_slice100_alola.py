@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Alpha10: playable Alola (Gen 7) and a badge ledger that survives 3DS rename rules.
+
+Apply once, on top of a tree that already has the Alpha09.9 delta. `git apply`
+fails closed when the pinned sources drift. Save struct/ABI is not touched.
+"""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+
+
+def main():
+    root = Path(sys.argv[1]).resolve()
+    if 'PKMSVV Alpha 09.9' not in (root/'src/core/version.h').read_text(encoding='utf8'):
+        raise SystemExit('NATIVE100_NEEDS_FRESH_ALPHA099_TREE')
+    # Check the patch before copying anything, so a refusal leaves the tree as it was.
+    patch = str(HERE/'alpha100.patch')
+    subprocess.run(['git', '-C', str(root), 'apply', '--check', patch], check=True)
+    subprocess.run(['git', '-C', str(root), 'apply', patch], check=True)
+    for name, target in (('pkmsvv_badges.h', 'src/core'), ('pkmsvv_badges.cpp', 'src/core'),
+                         ('test_native100.cpp', 'tests')):
+        shutil.copyfile(HERE/'native100'/name, root/target/name)
+    # HOME Menu banner text; the caller regenerates build/cia/banner.png.
+    banner = root/'tools/cia/gen_banner.py'
+    text = banner.read_text(encoding='utf8')
+    for old, new in (('6 REGIONS', '7 REGIONS'), ('ALPHA 09 - KALOS', 'ALPHA 10 - ALOLA')):
+        if text.count(old) != 1:
+            raise SystemExit('NATIVE100_BANNER_DRIFT ' + old)
+        text = text.replace(old, new)
+    banner.write_text(text, encoding='utf8', newline='\n')
+    print('PKMSVV_NATIVE100_ALOLA_APPLIED save_abi=unchanged regions=7/10')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,737 @@
+diff --git a/Makefile b/Makefile
+index 40499512..81f8b3f2 100644
+--- a/Makefile
++++ b/Makefile
+@@ -43,7 +43,7 @@ GRAPHICS	:=	gfx
+ GFXBUILD	:=	$(BUILD)
+ ROMFS		:=	romfs
+ 
+-APP_TITLE	:=	PKMSVV Alpha 09.9
++APP_TITLE	:=	PKMSVV Alpha 10.0
+ APP_DESCRIPTION	:=	C++ engine test - NOT full PKMSVV
+ APP_AUTHOR	:=	Votri Valley
+ ICON		:=	assets-src/icon-48.png
+diff --git a/src/core/enemy.cpp b/src/core/enemy.cpp
+index 0c60ef30..5ec631f5 100644
+--- a/src/core/enemy.cpp
++++ b/src/core/enemy.cpp
+@@ -175,31 +175,21 @@ void enemy_die(Game& g, Enemy& e) {
+   if (g.cfg.kanto_only && e.boss) {
+     if (e.id == g.pkmsvv_badge_boss_id && g.time >= 900) {
+       g.pkmsvv_badge_claimed = true;
+-      g.say(g.cfg.pkmsvv_region_index == 5
+-        ? "Huy hiệu Kalos! Alola sẽ mở khi được port."
+-        : g.cfg.pkmsvv_region_index == 4
+-        ? "Huy hiệu Unova! Kalos đã mở."
+-        : g.cfg.pkmsvv_region_index == 3
+-        ? "Huy hiệu Sinnoh! Unova đã mở."
+-        : g.cfg.pkmsvv_region_index == 2
+-        ? "Huy hiệu Hoenn! Sinnoh đã mở."
+-        : g.cfg.pkmsvv_region_index == 1
+-        ? "Huy hiệu Johto! Hoenn đã mở."
+-        : "Huy hiệu Kanto! Johto đã mở.", 5.0f);
++      static const char* const kBadgeText[7] = {
++        "Huy hiệu Kanto! Johto đã mở.", "Huy hiệu Johto! Hoenn đã mở.",
++        "Huy hiệu Hoenn! Sinnoh đã mở.", "Huy hiệu Sinnoh! Unova đã mở.",
++        "Huy hiệu Unova! Kalos đã mở.", "Huy hiệu Kalos! Alola đã mở.",
++        "Huy hiệu Alola! Galar sẽ mở khi được port."};
++      g.say(kBadgeText[g.cfg.pkmsvv_region_index % 7], 5.0f);
+     }
+     if (e.id == g.pkmsvv_final_boss_id && g.pkmsvv_badge_claimed) {
+       g.pkmsvv_region_victory = true;
+-      g.say(g.cfg.pkmsvv_region_index == 5
+-        ? "Hạ Zygarde! Hoàn thành Kalos."
+-        : g.cfg.pkmsvv_region_index == 4
+-        ? "Hạ Kyurem! Hoàn thành Unova."
+-        : g.cfg.pkmsvv_region_index == 3
+-        ? "Hạ Cresselia! Hoàn thành Sinnoh."
+-        : g.cfg.pkmsvv_region_index == 2
+-        ? "Hạ Jirachi! Hoàn thành Hoenn."
+-        : g.cfg.pkmsvv_region_index == 1
+-        ? "Hạ Lugia! Hoàn thành Johto."
+-        : "Hạ Mewtwo! Hoàn thành Kanto.", 5.0f);
++      static const char* const kVictoryText[7] = {
++        "Hạ Mewtwo! Hoàn thành Kanto.", "Hạ Lugia! Hoàn thành Johto.",
++        "Hạ Jirachi! Hoàn thành Hoenn.", "Hạ Cresselia! Hoàn thành Sinnoh.",
++        "Hạ Kyurem! Hoàn thành Unova.", "Hạ Zygarde! Hoàn thành Kalos.",
++        "Hạ Necrozma! Hoàn thành Alola."};
++      g.say(kVictoryText[g.cfg.pkmsvv_region_index % 7], 5.0f);
+     }
+   }
+   e.dead = true;
+diff --git a/src/core/events.cpp b/src/core/events.cpp
+index 7592605c..56a36c93 100644
+--- a/src/core/events.cpp
++++ b/src/core/events.cpp
+@@ -38,11 +38,9 @@ void announce(Game& g) {
+ 
+ void spawn_thief(Game& g) {
+   const bool gold = g.rng.next() < 0.25f;
+-  const int dex = g.cfg.kanto_only ? (g.cfg.pkmsvv_region_index == 5 ? 650 :
+-                    (g.cfg.pkmsvv_region_index == 4 ? 495 :
+-                    (g.cfg.pkmsvv_region_index == 3 ? 387 :
+-                    (g.cfg.pkmsvv_region_index == 2 ? 252 :
+-                    (g.cfg.pkmsvv_region_index == 1 ? 161 : 52))))) : (gold ? 1000 : 52);
++  // Region runs keep the thief inside the region generation.
++  static const int16_t kRegionThief[7] = {52, 161, 252, 387, 495, 650, 722};
++  const int dex = g.cfg.kanto_only ? kRegionThief[g.cfg.pkmsvv_region_index % 7] : (gold ? 1000 : 52);
+   const Mon* mon = mon_by_dex(dex);
+   if (!mon) return;
+   Player& pl = pick_alive(g);
+diff --git a/src/core/version.h b/src/core/version.h
+index 0130ded9..9548ffd5 100644
+--- a/src/core/version.h
++++ b/src/core/version.h
+@@ -3,8 +3,8 @@
+ 
+ namespace ps {
+ 
+-constexpr const char* kGameTitle = "PKMSVV Alpha 09.9";
+-constexpr const char* kVersion = "0.9.9";   // (se sube en cada commit con cambios: ver CHANGELOG.md)
++constexpr const char* kGameTitle = "PKMSVV Alpha 10.0";
++constexpr const char* kVersion = "0.10.0";   // (se sube en cada commit con cambios: ver CHANGELOG.md)
+ // El commit de la web del que salen los datos (kWebBase, kWebBaseDate) lo
+ // escribe gen_data desde reference/web/UPSTREAM (ver gamedata.h).
+ 
+diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
+index 9336cf6c..176ecf45 100644
+--- a/src/platform/3ds/app.cpp
++++ b/src/platform/3ds/app.cpp
+@@ -23,6 +23,7 @@
+ #include "core/power.h"
+ #include "core/mons.h"
+ #include "core/orbs.h"
++#include "core/pkmsvv_badges.h"
+ #include "core/save_io.h"
+ #include "core/stats.h"
+ #include "core/version.h"
+@@ -41,213 +42,19 @@ namespace ps {
+ 
+ 
+ 
+-// --- Native-only Region Badge ledger (not Web/Android Save Guardian) ---
++// Region badge files live in core/pkmsvv_badges.cpp.
+ namespace {
+-constexpr const char* kPKMSVVBadgeMarker = "PKMSVV_REGION_V1\nKANTO=1\n";
+-
+-bool pkmsvv_read_badge_copy(const char* root_dir, const char* name) {
+-  char path[240];
+-  std::snprintf(path, sizeof(path), "%s/%s", root_dir, name);
+-  FILE* f = std::fopen(path, "rb");
+-  if (!f) return false;
+-  char buf[64] = {};
+-  const size_t n = std::fread(buf, 1, sizeof(buf) - 1, f);
+-  const bool ok = !std::ferror(f) && n == std::strlen(kPKMSVVBadgeMarker) &&
+-                  std::memcmp(buf, kPKMSVVBadgeMarker, n) == 0;
+-  std::fclose(f);
+-  return ok;
+-}
+-
+-bool pkmsvv_load_badge(const char* root_dir) {
+-  return pkmsvv_read_badge_copy(root_dir, "region-progress-v1.dat") ||
+-         pkmsvv_read_badge_copy(root_dir, "region-progress-v1.bak");
+-}
+-
+-bool pkmsvv_write_badge_copy(const char* root_dir, const char* name) {
+-  char path[240], tmp[240];
+-  std::snprintf(path, sizeof(path), "%s/%s", root_dir, name);
+-  std::snprintf(tmp, sizeof(tmp), "%s/%s.tmp", root_dir, name);
+-  FILE* f = std::fopen(tmp, "wb");
+-  if (!f) return false;
+-  const size_t len = std::strlen(kPKMSVVBadgeMarker);
+-  const bool ok = std::fwrite(kPKMSVVBadgeMarker, 1, len, f) == len &&
+-                  std::fflush(f) == 0;
+-  const bool closed = std::fclose(f) == 0;
+-  if (!ok || !closed || std::rename(tmp, path) != 0) {
+-    std::remove(tmp);
+-    return false;
+-  }
+-  return true;
+-}
+-
+-bool pkmsvv_save_badge(const char* root_dir) {
+-  // Independent files: if the second write fails, the first still survives.
+-  const bool main_ok = pkmsvv_write_badge_copy(root_dir, "region-progress-v1.dat");
+-  const bool backup_ok = pkmsvv_write_badge_copy(root_dir, "region-progress-v1.bak");
+-  return main_ok || backup_ok;
+-}
+-
+-constexpr const char* kPKMSVVJohtoMarker = "PKMSVV_JOHTO_V1\nJOHTO=1\n";
+-bool pkmsvv_read_johto_copy(const char* root, const char* name) {
+-  char path[240]; std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  FILE* f=std::fopen(path,"rb"); if(!f) return false;
+-  char buf[64]={}; const size_t n=std::fread(buf,1,sizeof(buf)-1,f);
+-  const bool ok=!std::ferror(f) && n==std::strlen(kPKMSVVJohtoMarker) &&
+-    std::memcmp(buf,kPKMSVVJohtoMarker,n)==0;
+-  std::fclose(f); return ok;
+-}
+-bool pkmsvv_load_johto_badge(const char* root) {
+-  return pkmsvv_read_johto_copy(root,"johto-progress-v1.dat") ||
+-         pkmsvv_read_johto_copy(root,"johto-progress-v1.bak");
+-}
+-bool pkmsvv_write_johto_copy(const char* root,const char* name) {
+-  char path[240],tmp[240];
+-  std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  std::snprintf(tmp,sizeof(tmp),"%s/%s.tmp",root,name);
+-  FILE* f=std::fopen(tmp,"wb"); if(!f) return false;
+-  const size_t len=std::strlen(kPKMSVVJohtoMarker);
+-  const bool ok=std::fwrite(kPKMSVVJohtoMarker,1,len,f)==len && std::fflush(f)==0;
+-  const bool closed=std::fclose(f)==0;
+-  if(!ok||!closed||std::rename(tmp,path)!=0){std::remove(tmp);return false;}
+-  return true;
+-}
+-bool pkmsvv_save_johto_badge(const char* root) {
+-  const bool primary=pkmsvv_write_johto_copy(root,"johto-progress-v1.dat");
+-  const bool backup=pkmsvv_write_johto_copy(root,"johto-progress-v1.bak");
+-  return primary||backup;
+-}
+-
+-constexpr const char* kPKMSVVHoennMarker = "PKMSVV_HOENN_V1\nHOENN=1\n";
+-bool pkmsvv_read_hoenn_copy(const char* root,const char* name) {
+-  char path[240]; std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  FILE* f=std::fopen(path,"rb"); if(!f) return false;
+-  char buf[64]={}; const size_t n=std::fread(buf,1,sizeof(buf)-1,f);
+-  const bool ok=!std::ferror(f) && n==std::strlen(kPKMSVVHoennMarker) &&
+-    std::memcmp(buf,kPKMSVVHoennMarker,n)==0;
+-  std::fclose(f); return ok;
+-}
+-bool pkmsvv_load_hoenn_badge(const char* root) {
+-  return pkmsvv_read_hoenn_copy(root,"hoenn-progress-v1.dat") ||
+-         pkmsvv_read_hoenn_copy(root,"hoenn-progress-v1.bak");
+-}
+-bool pkmsvv_write_hoenn_copy(const char* root,const char* name) {
+-  char path[240],tmp[240];
+-  std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  std::snprintf(tmp,sizeof(tmp),"%s/%s.tmp",root,name);
+-  FILE* f=std::fopen(tmp,"wb"); if(!f) return false;
+-  const size_t len=std::strlen(kPKMSVVHoennMarker);
+-  const bool ok=std::fwrite(kPKMSVVHoennMarker,1,len,f)==len && std::fflush(f)==0;
+-  const bool closed=std::fclose(f)==0;
+-  if(!ok||!closed||std::rename(tmp,path)!=0) { std::remove(tmp); return false; }
+-  return true;
+-}
+-bool pkmsvv_save_hoenn_badge(const char* root) {
+-  const bool primary=pkmsvv_write_hoenn_copy(root,"hoenn-progress-v1.dat");
+-  const bool backup=pkmsvv_write_hoenn_copy(root,"hoenn-progress-v1.bak");
+-  return primary||backup;
+-}
+-
+-constexpr const char* kPKMSVVSinnohMarker = "PKMSVV_SINNOH_V1\nSINNOH=1\n";
+-bool pkmsvv_read_sinnoh_copy(const char* root,const char* name) {
+-  char path[240]; std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  FILE* f=std::fopen(path,"rb"); if(!f) return false;
+-  char buf[64]={}; const size_t n=std::fread(buf,1,sizeof(buf)-1,f);
+-  const bool ok=!std::ferror(f) && n==std::strlen(kPKMSVVSinnohMarker) &&
+-    std::memcmp(buf,kPKMSVVSinnohMarker,n)==0;
+-  std::fclose(f); return ok;
+-}
+-bool pkmsvv_load_sinnoh_badge(const char* root) {
+-  return pkmsvv_read_sinnoh_copy(root,"sinnoh-progress-v1.dat") ||
+-         pkmsvv_read_sinnoh_copy(root,"sinnoh-progress-v1.bak");
+-}
+-bool pkmsvv_write_sinnoh_copy(const char* root,const char* name) {
+-  char path[240],tmp[240];
+-  std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  std::snprintf(tmp,sizeof(tmp),"%s/%s.tmp",root,name);
+-  FILE* f=std::fopen(tmp,"wb"); if(!f) return false;
+-  const size_t len=std::strlen(kPKMSVVSinnohMarker);
+-  const bool ok=std::fwrite(kPKMSVVSinnohMarker,1,len,f)==len && std::fflush(f)==0;
+-  const bool closed=std::fclose(f)==0;
+-  if(!ok||!closed||std::rename(tmp,path)!=0) { std::remove(tmp); return false; }
+-  return true;
+-}
+-bool pkmsvv_save_sinnoh_badge(const char* root) {
+-  const bool primary=pkmsvv_write_sinnoh_copy(root,"sinnoh-progress-v1.dat");
+-  const bool backup=pkmsvv_write_sinnoh_copy(root,"sinnoh-progress-v1.bak");
+-  return primary||backup;
+-}
+-
+-constexpr const char* kPKMSVVUnovaMarker = "PKMSVV_UNOVA_V1\nUNOVA=1\n";
+-bool pkmsvv_read_unova_copy(const char* root,const char* name) {
+-  char path[240]; std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  FILE* f=std::fopen(path,"rb"); if(!f) return false;
+-  char buf[64]={}; const size_t n=std::fread(buf,1,sizeof(buf)-1,f);
+-  const bool ok=!std::ferror(f) && n==std::strlen(kPKMSVVUnovaMarker) &&
+-    std::memcmp(buf,kPKMSVVUnovaMarker,n)==0;
+-  std::fclose(f); return ok;
+-}
+-bool pkmsvv_load_unova_badge(const char* root) {
+-  return pkmsvv_read_unova_copy(root,"unova-progress-v1.dat") ||
+-         pkmsvv_read_unova_copy(root,"unova-progress-v1.bak");
+-}
+-bool pkmsvv_write_unova_copy(const char* root,const char* name) {
+-  char path[240],tmp[240];
+-  std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  std::snprintf(tmp,sizeof(tmp),"%s/%s.tmp",root,name);
+-  FILE* f=std::fopen(tmp,"wb"); if(!f) return false;
+-  const size_t len=std::strlen(kPKMSVVUnovaMarker);
+-  const bool ok=std::fwrite(kPKMSVVUnovaMarker,1,len,f)==len && std::fflush(f)==0;
+-  const bool closed=std::fclose(f)==0;
+-  if(!ok||!closed||std::rename(tmp,path)!=0) { std::remove(tmp); return false; }
+-  return true;
+-}
+-bool pkmsvv_save_unova_badge(const char* root) {
+-  const bool primary=pkmsvv_write_unova_copy(root,"unova-progress-v1.dat");
+-  const bool backup=pkmsvv_write_unova_copy(root,"unova-progress-v1.bak");
+-  return primary||backup;
+-}
+-
+-constexpr const char* kPKMSVVKalosMarker = "PKMSVV_KALOS_V1\nKALOS=1\n";
+-bool pkmsvv_read_kalos_copy(const char* root,const char* name) {
+-  char path[240]; std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  FILE* f=std::fopen(path,"rb"); if(!f) return false;
+-  char buf[64]={}; const size_t n=std::fread(buf,1,sizeof(buf)-1,f);
+-  const bool ok=!std::ferror(f) && n==std::strlen(kPKMSVVKalosMarker) &&
+-    std::memcmp(buf,kPKMSVVKalosMarker,n)==0;
+-  std::fclose(f); return ok;
+-}
+-bool pkmsvv_load_kalos_badge(const char* root) {
+-  return pkmsvv_read_kalos_copy(root,"kalos-progress-v1.dat") ||
+-         pkmsvv_read_kalos_copy(root,"kalos-progress-v1.bak");
+-}
+-bool pkmsvv_write_kalos_copy(const char* root,const char* name) {
+-  char path[240],tmp[240];
+-  std::snprintf(path,sizeof(path),"%s/%s",root,name);
+-  std::snprintf(tmp,sizeof(tmp),"%s/%s.tmp",root,name);
+-  FILE* f=std::fopen(tmp,"wb"); if(!f) return false;
+-  const size_t len=std::strlen(kPKMSVVKalosMarker);
+-  const bool ok=std::fwrite(kPKMSVVKalosMarker,1,len,f)==len && std::fflush(f)==0;
+-  const bool closed=std::fclose(f)==0;
+-  if(!ok||!closed||std::rename(tmp,path)!=0) { std::remove(tmp); return false; }
+-  return true;
+-}
+-bool pkmsvv_save_kalos_badge(const char* root) {
+-  const bool primary=pkmsvv_write_kalos_copy(root,"kalos-progress-v1.dat");
+-  const bool backup=pkmsvv_write_kalos_copy(root,"kalos-progress-v1.bak");
+-  return primary||backup;
+-}
++constexpr const char* kPKMSVVBadgeRegion[kPKMSVVNativeRegions] = {
++    "Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola"};
++constexpr const char* kPKMSVVBadgeMascot[kPKMSVVNativeRegions] = {
++    "Mewtwo", "Lugia", "Jirachi", "Cresselia", "Kyurem", "Zygarde", "Necrozma"};
+ } // namespace
+ 
+ // ---------------- arranque ----------------
+ 
+ bool App::init(Renderer* r, Game* g, Save* s, Settings* st, const char* dir) {
+   r_ = r; g_ = g; s_ = s; st_ = st; dir_ = dir;
+-  pkmsvv_kanto_badge_saved_ = pkmsvv_load_badge(dir_);
+-  pkmsvv_johto_badge_saved_ = pkmsvv_load_johto_badge(dir_);
+-  pkmsvv_hoenn_badge_saved_ = pkmsvv_load_hoenn_badge(dir_);
+-  pkmsvv_sinnoh_badge_saved_ = pkmsvv_load_sinnoh_badge(dir_);
+-  pkmsvv_unova_badge_saved_ = pkmsvv_load_unova_badge(dir_);
+-  pkmsvv_kalos_badge_saved_ = pkmsvv_load_kalos_badge(dir_);
++  for (int i = 0; i < kPKMSVVNativeRegions; ++i) pkmsvv_badge_saved_[i] = pkmsvv_badge_load(dir_, i);
+   apply_settings();
+   load_credits();
+   backdrop_init();
+@@ -498,15 +305,11 @@ void App::start_run() {
+     if (!autotest) { std::snprintf(s_->wtry, sizeof(s_->wtry), "%s", w.week); save_now(); }
+   }
+   // First real PKMSVV C++ gameplay rule: Kanto for solo normal runs.
+-  cfg.pkmsvv_region_index = region_selected_ == 5 ? 5 :
+-    (region_selected_ == 4 ? 4 :
+-    (region_selected_ == 3 ? 3 :
+-    (region_selected_ == 2 ? 2 : (region_selected_ == 1 ? 1 : 0))));
++  cfg.pkmsvv_region_index = uint8_t(region_selected_ >= 0 && region_selected_ < kPKMSVVNativeRegions
++                                        ? region_selected_ : 0);
+   cfg.pkmsvv_region_gen = uint8_t(cfg.pkmsvv_region_index + 1);
+   cfg.kanto_only = (cfg.mode == MODE_NORMAL && !cfg.weekly && cfg.nplayers == 1 &&
+-                    (region_selected_ == 0 || region_selected_ == 1 || region_selected_ == 2 ||
+-                     region_selected_ == 3 || region_selected_ == 4 ||
+-                     region_selected_ == 5 || autotest));
++                    ((region_selected_ >= 0 && region_selected_ < kPKMSVVNativeRegions) || autotest));
+   const u64 t0 = svcGetSystemTick();
+   g_->now_ms = now_ms();
+   r_->sprites.async = false;   // precarga: todo en el momento
+@@ -831,46 +634,28 @@ void App::update(const UiIn& in0, float dt) {
+     }
+   }
+   g_->now_ms = now_ms();
+-  if (g_->cfg.kanto_only && g_->cfg.pkmsvv_region_index == 0 &&
+-      g_->pkmsvv_badge_claimed && !pkmsvv_kanto_badge_saved_ && !autotest && dir_) {
+-    if (pkmsvv_save_badge(dir_)) {
+-      pkmsvv_kanto_badge_saved_ = true;
+-      g_notices.push("Huy hiệu Vùng Kanto đã lưu", "Đủ điều kiện mở Johto khi port xong.", -1);
+-    }
+-  }
+-  if (g_->cfg.kanto_only && g_->cfg.pkmsvv_region_index == 1 &&
+-      g_->pkmsvv_badge_claimed && !pkmsvv_johto_badge_saved_ && !autotest && dir_) {
+-    if (pkmsvv_save_johto_badge(dir_)) {
+-      pkmsvv_johto_badge_saved_ = true;
+-      g_notices.push("Huy hiệu Johto đã lưu","Hoenn chưa được port.",-1);
+-    }
+-  }
+-  if (g_->cfg.kanto_only && g_->cfg.pkmsvv_region_index == 2 &&
+-      g_->pkmsvv_badge_claimed && !pkmsvv_hoenn_badge_saved_ && !autotest && dir_) {
+-    if (pkmsvv_save_hoenn_badge(dir_)) {
+-      pkmsvv_hoenn_badge_saved_ = true;
+-      g_notices.push("Huy hiệu Hoenn đã lưu","Sinnoh chưa được port.",-1);
+-    }
+-  }
+-  if (g_->cfg.kanto_only && g_->cfg.pkmsvv_region_index == 3 &&
+-      g_->pkmsvv_badge_claimed && !pkmsvv_sinnoh_badge_saved_ && !autotest && dir_) {
+-    if (pkmsvv_save_sinnoh_badge(dir_)) {
+-      pkmsvv_sinnoh_badge_saved_ = true;
+-      g_notices.push("Huy hiệu Sinnoh đã lưu","Unova chưa được port.",-1);
+-    }
+-  }
+-  if (g_->cfg.kanto_only && g_->cfg.pkmsvv_region_index == 4 &&
+-      g_->pkmsvv_badge_claimed && !pkmsvv_unova_badge_saved_ && !autotest && dir_) {
+-    if (pkmsvv_save_unova_badge(dir_)) {
+-      pkmsvv_unova_badge_saved_ = true;
+-      g_notices.push("Huy hiệu Unova đã lưu","Kalos chưa được port.",-1);
+-    }
+-  }
+-  if (g_->cfg.kanto_only && g_->cfg.pkmsvv_region_index == 5 &&
+-      g_->pkmsvv_badge_claimed && !pkmsvv_kalos_badge_saved_ && !autotest && dir_) {
+-    if (pkmsvv_save_kalos_badge(dir_)) {
+-      pkmsvv_kalos_badge_saved_ = true;
+-      g_notices.push("Huy hiệu Kalos đã lưu","Alola chưa được port.",-1);
++  {
++    const int r = g_->cfg.pkmsvv_region_index;
++    if (g_->cfg.kanto_only && r < kPKMSVVNativeRegions && g_->pkmsvv_badge_claimed &&
++        !pkmsvv_badge_saved_[r] && !autotest && dir_ && osGetTime() >= pkmsvv_badge_retry_at_) {
++      char title[64], body[64];
++      if (pkmsvv_badge_save(dir_, r)) {
++        pkmsvv_badge_saved_[r] = true;
++        pkmsvv_badge_warned_ = false;
++        std::snprintf(title, sizeof(title), "Huy hiệu %s đã lưu", kPKMSVVBadgeRegion[r]);
++        if (r + 1 < kPKMSVVNativeRegions)
++          std::snprintf(body, sizeof(body), "Đã mở %s.", kPKMSVVBadgeRegion[r + 1]);
++        else
++          std::snprintf(body, sizeof(body), "Galar chưa được port.");
++        g_notices.push(title, body, -1);
++      } else {
++        // SD full or write-protected: keep the claim, retry without hammering the card.
++        pkmsvv_badge_retry_at_ = osGetTime() + 5000;
++        if (!pkmsvv_badge_warned_) {
++          pkmsvv_badge_warned_ = true;
++          g_notices.push("Chưa lưu được Huy hiệu", "Kiểm tra thẻ SD; game sẽ thử lại.", -1);
++        }
++      }
+     }
+   }
+   cloud_tick();
+@@ -1389,7 +1174,7 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
+ };
+ // The native port has only ONE playable biome; locking 1..9 is honest.
+ // Real Region Journey seals are not imported from JS/Save Guardian yet.
+-bool pkmsvv_native_region_playable(int i) { return i >= 0 && i <= 5; }
++bool pkmsvv_native_region_playable(int i) { return i >= 0 && i < kPKMSVVNativeRegions; }
+ 
+ struct PKMSVVIntroLine { const char* speaker; const char* line; };
+ // Verbatim dialogue from PKMSVV Web src/pkmsvv-story.js, prologue,
+@@ -1406,6 +1191,11 @@ const PKMSVVIntroLine kPKMSVVIntro[] = {
+ constexpr int kPKMSVVIntroCount = int(sizeof(kPKMSVVIntro) / sizeof(kPKMSVVIntro[0]));
+ } // namespace
+ 
++void App::start_pkm_alola_qa(int dex,bool immortal) {
++  region_selected_ = 6;
++  set_autotest(dex,immortal);
++}
++
+ void App::start_pkm_kalos_qa(int dex,bool immortal) {
+   region_selected_ = 5;
+   set_autotest(dex,immortal);
+@@ -1457,35 +1247,18 @@ void App::in_pkm_region(const UiIn& in) {
+   if (in.down & KEY_A) pick = cur_;
+   if (pick < 0) return;
+   cur_ = pick;
+-  if (pick == 1 && !pkmsvv_kanto_badge_saved_) {
++  if (pkmsvv_native_region_playable(pick) && !pkmsvv_region_open(pick, pkmsvv_badge_saved_)) {
++    char title[48], body[64];
++    std::snprintf(title, sizeof(title), "%s chưa mở", kPKMSVVBadgeRegion[pick]);
++    std::snprintf(body, sizeof(body), "Hạ boss %s phút 15 lấy Huy hiệu.", kPKMSVVBadgeRegion[pick - 1]);
+     audio::play("error");
+-    g_notices.push("Johto chưa mở","Hạ boss Kanto 15 phút lấy Huy hiệu.",-1);
+-    return;
+-  }
+-  if (pick == 2 && !pkmsvv_johto_badge_saved_) {
+-    audio::play("error");
+-    g_notices.push("Hoenn chưa mở","Hạ boss Johto phút 15 lấy Huy hiệu.",-1);
+-    return;
+-  }
+-  if (pick == 3 && !pkmsvv_hoenn_badge_saved_) {
+-    audio::play("error");
+-    g_notices.push("Sinnoh chưa mở","Hạ boss Hoenn phút 15 lấy Huy hiệu.",-1);
+-    return;
+-  }
+-  if (pick == 4 && !pkmsvv_sinnoh_badge_saved_) {
+-    audio::play("error");
+-    g_notices.push("Unova chưa mở","Hạ boss Sinnoh phút 15 lấy Huy hiệu.",-1);
+-    return;
+-  }
+-  if (pick == 5 && !pkmsvv_unova_badge_saved_) {
+-    audio::play("error");
+-    g_notices.push("Kalos chưa mở","Hạ boss Unova phút 15 lấy Huy hiệu.",-1);
++    g_notices.push(title, body, -1);
+     return;
+   }
+   if (!pkmsvv_native_region_playable(pick)) {
+     audio::play("error");
+     g_notices.push("Region chưa được port lên 3DS",
+-                   "Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos: native Alpha 09.", -1);
++                   "Native Alpha 10: từ Kanto đến Alola.", -1);
+     return;
+   }
+   // Run config Kanto Gen1, not upstream Quick/Weekly, only after explicit choice.
+@@ -1502,11 +1275,7 @@ void App::bottom_pkm_region() {
+     const int c = i % 2, line = i / 2;
+     const float x = 9 + c * 153, y = 31 + line * 36;
+     const bool selected = cur_ == i;
+-    const bool open = pkmsvv_native_region_playable(i) &&
+-      (i != 1 || pkmsvv_kanto_badge_saved_) && (i != 2 || pkmsvv_johto_badge_saved_) &&
+-      (i != 3 || pkmsvv_hoenn_badge_saved_) &&
+-      (i != 4 || pkmsvv_sinnoh_badge_saved_) &&
+-      (i != 5 || pkmsvv_unova_badge_saved_);
++    const bool open = pkmsvv_region_open(i, pkmsvv_badge_saved_);
+     const u32 dark = C2D_Color32(23, 30, 52, 255);
+     const u32 locked = C2D_Color32(38, 39, 52, 255);
+     C2D_DrawRectSolid(x, y, 0, 147, 33, selected ? C_SEL : open ? dark : locked);
+@@ -1514,32 +1283,25 @@ void App::bottom_pkm_region() {
+     char label[56];
+     std::snprintf(label, sizeof(label), "%d. %s", i + 1, kPKMSVVRegionLabels[i]);
+     r_->text_fit(label, x + 8, y + 2, 133, 0.42f, open ? C_TEXT : C_MUTED, false, 0);
+-    r_->text_fit(open ? (i == 0 ? (pkmsvv_kanto_badge_saved_ ? "Đã có Huy hiệu Kanto" : "Gen 1 · ĐÃ MỞ")
+-                         : i == 1 ? (pkmsvv_johto_badge_saved_ ? "Đã có Huy hiệu Johto" : "Gen 2 · ĐÃ MỞ")
+-                         : i == 2 ? (pkmsvv_hoenn_badge_saved_ ? "Đã có Huy hiệu Hoenn" : "Gen 3 · ĐÃ MỞ")
+-                         : i == 3 ? (pkmsvv_sinnoh_badge_saved_ ? "Đã có Huy hiệu Sinnoh" : "Gen 4 · ĐÃ MỞ")
+-                         : i == 4 ? (pkmsvv_unova_badge_saved_ ? "Đã có Huy hiệu Unova" : "Gen 5 · ĐÃ MỞ")
+-                         : (pkmsvv_kalos_badge_saved_ ? "Đã có Huy hiệu Kalos" : "Gen 6 · ĐÃ MỞ")) :
+-                 (i == 1 ? "Cần Huy hiệu Kanto" :
+-                  i == 2 ? "Cần Huy hiệu Johto" :
+-                  i == 3 ? "Cần Huy hiệu Hoenn" :
+-                  i == 4 ? "Cần Huy hiệu Sinnoh" :
+-                  i == 5 ? "Cần Huy hiệu Unova" :
+-                  i == 6 && pkmsvv_kalos_badge_saved_ ? "Đạt điều kiện · chưa port" :
+-                  i == 9 ? "Cần 9 Huy hiệu · chưa port" : "Chưa port · đang khóa"),
+-                 x + 8, y + 17, 132, 0.31f,
+-                 open ? rgb(0x5fe08a) : C_MUTED, false, 0);
++    char state[64];
++    if (open && pkmsvv_badge_saved_[i])
++      std::snprintf(state, sizeof(state), "Đã có Huy hiệu %s", kPKMSVVBadgeRegion[i]);
++    else if (open)
++      std::snprintf(state, sizeof(state), "Gen %d · ĐÃ MỞ", i + 1);
++    else if (i < kPKMSVVNativeRegions)
++      std::snprintf(state, sizeof(state), "Cần Huy hiệu %s", kPKMSVVBadgeRegion[i - 1]);
++    else
++      std::snprintf(state, sizeof(state), "%s",
++                    i == 7 && pkmsvv_badge_saved_[6] ? "Đạt điều kiện · chưa port"
++                    : i == 9 ? "Cần 9 Huy hiệu · chưa port" : "Chưa port · đang khóa");
++    r_->text_fit(state, x + 8, y + 17, 132, 0.31f, open ? rgb(0x5fe08a) : C_MUTED, false, 0);
+   }
+   r_->text("A: chọn · Y: truyện · B: trở lại", 160, 223, 0.32f, C_GOLD, 1);
+ }
+ 
+ void App::top_pkm_region() {
+   const int idx = std::max(0, std::min(kPKMSVVRegionCount - 1, cur_));
+-  const bool open = pkmsvv_native_region_playable(idx) &&
+-    (idx != 1 || pkmsvv_kanto_badge_saved_) && (idx != 2 || pkmsvv_johto_badge_saved_) &&
+-    (idx != 3 || pkmsvv_hoenn_badge_saved_) &&
+-    (idx != 4 || pkmsvv_sinnoh_badge_saved_) &&
+-    (idx != 5 || pkmsvv_unova_badge_saved_);
++  const bool open = pkmsvv_region_open(idx, pkmsvv_badge_saved_);
+   C2D_DrawRectSolid(28, 12, 0, 344, 45, C2D_Color32(12, 25, 43, 195));
+   r_->text("POKÉMON CHUYỂN SINH 3DS", 200, 20, 0.59f, C_GOLD, 1);
+   r_->text("CHỌN VÙNG KHÁM PHÁ", 200, 44, 0.37f, C_TEXT, 1);
+@@ -1551,30 +1313,16 @@ void App::top_pkm_region() {
+   }
+   r_->text(kPKMSVVRegionLabels[idx], 200, 81, 0.72f, C_GOLD, 1);
+   char info[128];
+-  if (open) {
+-    std::snprintf(info, sizeof(info), "%s",
+-      idx == 5 ? (pkmsvv_kalos_badge_saved_ ? "Huy hiệu Kalos · Zygarde 30p"
+-                : "Gen 6 · 15p lấy Huy hiệu · 30p Zygarde") :
+-      idx == 4 ? (pkmsvv_unova_badge_saved_ ? "Huy hiệu Unova · Kyurem 30p"
+-                : "Gen 5 · 15p lấy Huy hiệu · 30p Kyurem") :
+-      idx == 3 ? (pkmsvv_sinnoh_badge_saved_ ? "Huy hiệu Sinnoh · Cresselia 30p"
+-                : "Gen 4 · 15p lấy Huy hiệu · 30p Cresselia") :
+-      idx == 2 ? (pkmsvv_hoenn_badge_saved_ ? "Huy hiệu Hoenn · Jirachi 30p"
+-                : "Gen 3 · 15p lấy Huy hiệu · 30p Jirachi") :
+-      idx == 1 ? (pkmsvv_johto_badge_saved_ ? "Huy hiệu Johto · Lugia 30p"
+-                : "Gen 2 · 15p lấy Huy hiệu · 30p Lugia") :
+-      (pkmsvv_kanto_badge_saved_ ? "Huy hiệu Kanto · Mewtwo 30p"
+-       : "Gen 1 · 15p lấy Huy hiệu · 30p Mewtwo"));
+-  } else {
+-    std::snprintf(info, sizeof(info), "%s", idx == 1 ?
+-      "Cần Huy hiệu Kanto để vào Johto" :
+-      idx == 2 ? "Cần Huy hiệu Johto để vào Hoenn" :
+-      idx == 3 ? "Cần Huy hiệu Hoenn để vào Sinnoh" :
+-      idx == 4 ? "Cần Huy hiệu Sinnoh để vào Unova" :
+-      idx == 5 ? "Cần Huy hiệu Unova để vào Kalos" : "Chưa port gameplay vùng này");
+-  }
++  if (open && pkmsvv_badge_saved_[idx])
++    std::snprintf(info, sizeof(info), "Huy hiệu %s · %s 30p", kPKMSVVBadgeRegion[idx], kPKMSVVBadgeMascot[idx]);
++  else if (open)
++    std::snprintf(info, sizeof(info), "Gen %d · 15p lấy Huy hiệu · 30p %s", idx + 1, kPKMSVVBadgeMascot[idx]);
++  else if (idx < kPKMSVVNativeRegions)
++    std::snprintf(info, sizeof(info), "Cần Huy hiệu %s để vào %s", kPKMSVVBadgeRegion[idx - 1], kPKMSVVBadgeRegion[idx]);
++  else
++    std::snprintf(info, sizeof(info), "%s", "Chưa port gameplay vùng này");
+   r_->text_fit(info, 200, 113, 356, 0.40f, open ? C_TEXT : C_MUTED, true, 1);
+-  r_->text("Alpha 09 · Kalos Gen 6 QA", 200, 221, 0.34f, C_MUTED, 1);
++  r_->text("Alpha 10 · Alola Gen 7 QA", 200, 221, 0.34f, C_MUTED, 1);
+ }
+ 
+ void App::in_pkm_story(const UiIn& in) {
+@@ -3268,7 +3016,7 @@ void App::draw_top(float eye) {
+           C2D_DrawRectSolid(x, ny + 26, 0, 46, 14, rgb(kTypeColor[pm->types[k]]));
+           r_->text(kTypeName[pm->types[k]], x + 23, ny + 26, 0.32f, C_TEXT, 1);
+         }
+-        r_->text("POKÉMON CHUYỂN SINH 3DS · REGION ALPHA 09", 200, 222, 0.34f, C2D_Color32(255, 255, 255, 140), 1, false);
++        r_->text("POKÉMON CHUYỂN SINH 3DS · REGION ALPHA 10", 200, 222, 0.34f, C2D_Color32(255, 255, 255, 140), 1, false);
+         // Halloween: cuenta atrás (desde dos semanas antes, cuánto falta; durante, cuánto queda).
+         {
+           bool on; int64_t ms;
+diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
+index 08ec7f1a..55f83c7c 100644
+--- a/src/platform/3ds/app.h
++++ b/src/platform/3ds/app.h
+@@ -77,6 +77,7 @@ class App {
+   void start_pkm_sinnoh_qa(int dex,bool immortal);
+   void start_pkm_unova_qa(int dex,bool immortal);
+   void start_pkm_kalos_qa(int dex,bool immortal);
++  void start_pkm_alola_qa(int dex,bool immortal);
+   void in_roomset(const UiIn& in);
+   void bottom_roomset();
+   void coop_create_room();
+@@ -246,12 +247,9 @@ class App {
+   int region_selected_ = -1;
+   int pk_story_pos_ = 0;
+   bool pk_story_replay_ = false;
+-  bool pkmsvv_kanto_badge_saved_ = false;
+-  bool pkmsvv_johto_badge_saved_ = false;
+-  bool pkmsvv_hoenn_badge_saved_ = false;
+-  bool pkmsvv_sinnoh_badge_saved_ = false;
+-  bool pkmsvv_unova_badge_saved_ = false;
+-  bool pkmsvv_kalos_badge_saved_ = false;
++  bool pkmsvv_badge_saved_[7] = {};   // Kanto..Alola
++  uint64_t pkmsvv_badge_retry_at_ = 0;
++  bool pkmsvv_badge_warned_ = false;
+   // test
+   int q_ = 0;
+   TraitScores scores_;
+diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
+index dfd8f709..e9c56343 100644
+--- a/src/platform/3ds/main.cpp
++++ b/src/platform/3ds/main.cpp
+@@ -20,6 +20,7 @@
+ #include "core/weekly.h"
+ #include "core/game.h"
+ #include "core/pkmsvv_web_regions.h"
++#include "core/pkmsvv_badges.h"
+ #include "core/evo.h"
+ #include "core/power.h"
+ #include "core/i18n.h"
+@@ -113,6 +114,8 @@ struct Autotest {
+   bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
+   bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
+   bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
++  bool pk_alola_qa = false;
++  bool pk_badge100_write = false, pk_badge100_read = false;
+   bool pk_kalos_qa = false;
+   bool pk_unova_qa = false;
+   bool pk_sinnoh_qa = false;
+@@ -166,6 +169,10 @@ void read_autotest(Autotest& a) {
+   else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
+   else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
+   else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
++  else if (!std::strcmp(first, "alola")) { a.pk_alola_qa = true; a.seconds = 45; a.dex = 722; a.immortal = true; }
++  else if (!std::strcmp(first, "alolagate")) a.pk_region_gate_qa = a.pk_alola_qa = true;
++  else if (!std::strcmp(first, "badge100write")) { a.pk_badge100_write = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "badge100read")) { a.pk_badge100_read = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
+   else if (!std::strcmp(first, "speedqa")) {
+     a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
+   }
+@@ -623,7 +630,8 @@ int main(int argc, char** argv) {
+     if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
+   } else if (at.on && at.pk_region_gate_qa) {
+     // Isolated internal engine QA: no actual savedata or rewards modified.
+-    if (at.pk_kalos_qa) app.start_pkm_kalos_qa(650,true);
++    if (at.pk_alola_qa) app.start_pkm_alola_qa(722,true);
++    else if (at.pk_kalos_qa) app.start_pkm_kalos_qa(650,true);
+     else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
+     else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
+     else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
+@@ -645,10 +653,7 @@ int main(int argc, char** argv) {
+     Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
+     const bool after = before && earned && final &&
+       g->spawner.boss_idx == 2 &&
+-      final->dex == (at.pk_kalos_qa ? 718 :
+-                     (at.pk_unova_qa ? 646 :
+-                     (at.pk_sinnoh_qa ? 488 :
+-                     (at.pk_hoenn_qa ? 385 : (at.pk_johto_qa ? 249 : 150))))) &&
++      final->dex == pkmsvv_region_data(g->cfg.pkmsvv_region_index).mascot &&
+       !g->pkmsvv_region_victory;
+     if (at.log)
+       std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
+@@ -663,6 +668,10 @@ int main(int argc, char** argv) {
+     }
+     app.quit = true;
+     at.on = false;
++  } else if (at.on && at.pk_alola_qa) {
++    app.auto_mode=0; app.auto_diff=0;
++    app.start_pkm_alola_qa(722,true);
++    at.next_log=10;
+   } else if (at.on && at.pk_kalos_qa) {
+     app.auto_mode=0; app.auto_diff=0;
+     app.start_pkm_kalos_qa(650,true);
+@@ -854,6 +863,36 @@ int main(int argc, char** argv) {
+       at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
+       (long long)fixture.coins,(long)fixture.stats.total_kills);
+   }
++  if (at.pk_badge100_write || at.pk_badge100_read) {
++    const char* dir = "sdmc:/3ds/pkmsvv-kanto01/pipeline100-badgeqa";
++    bool ok = true;
++    if (at.pk_badge100_write) {
++      mkdir(dir, 0777);
++      // Evidence for the filesystem rule: can rename() replace an existing file here?
++      char a[160], b[160];
++      std::snprintf(a, sizeof(a), "%s/probe-a", dir);
++      std::snprintf(b, sizeof(b), "%s/probe-b", dir);
++      for (const char* p : {a, b})
++        if (FILE* f = std::fopen(p, "wb")) { std::fputs(p, f); std::fclose(f); }
++      const int replaced = std::rename(a, b);
++      if (at.log) std::fprintf(at.log, "PKMSVV_BADGE100_FS rename_over_existing=%s\n",
++                               replaced == 0 ? "allowed" : "refused");
++      // Both Kanto copies start damaged: the ledger must still be able to save.
++      for (const char* name : {"region-progress-v1.dat", "region-progress-v1.bak"}) {
++        char p[200];
++        std::snprintf(p, sizeof(p), "%s/%s", dir, name);
++        if (FILE* f = std::fopen(p, "wb")) { std::fputs("damaged", f); std::fclose(f); }
++      }
++      ok = !pkmsvv_badge_load(dir, 0);
++      for (int r = 0; r < kPKMSVVNativeRegions; ++r)
++        ok = pkmsvv_badge_save(dir, r) && pkmsvv_badge_load(dir, r) && ok;
++    } else {
++      for (int r = 0; r < kPKMSVVNativeRegions; ++r) ok = pkmsvv_badge_load(dir, r) && ok;
++    }
++    if (at.log) std::fprintf(at.log, "PKMSVV_BADGE100_%s_%s regions=%d\n",
++                             at.pk_badge100_write ? "WRITE" : "RELOAD", ok ? "PASS" : "FAIL",
++                             kPKMSVVNativeRegions);
++  }
+   FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
+   if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
+   u64 last = osGetTime();
+@@ -1125,18 +1164,10 @@ int main(int argc, char** argv) {
+       }
+       const Mon* badge_mon = mon_by_dex(g->bosses[0].dex);
+       const bool boss0_ok = badge_mon && badge_mon->gen == g->cfg.pkmsvv_region_gen && badge_mon->reg == 0 &&
+-        (g->bosses[0].dex == (g->cfg.pkmsvv_region_index == 5 ? 718 :
+-                            (g->cfg.pkmsvv_region_index == 4 ? 646 :
+-                            (g->cfg.pkmsvv_region_index == 3 ? 488 :
+-                            (g->cfg.pkmsvv_region_index == 2 ? 385 :
+-                            (g->cfg.pkmsvv_region_index == 1 ? 249 : 150))))) || (badge_mon->rarity == 4 && !badge_mon->leg));
++        (g->bosses[0].dex == pkmsvv_region_data(g->cfg.pkmsvv_region_index).mascot || (badge_mon->rarity == 4 && !badge_mon->leg));
+       const bool bosses = g->nbosses == 2 && boss0_ok &&
+         g->bosses[0].at == 900 &&
+-        g->bosses[1].dex == (g->cfg.pkmsvv_region_index == 5 ? 718 :
+-                             (g->cfg.pkmsvv_region_index == 4 ? 646 :
+-                             (g->cfg.pkmsvv_region_index == 3 ? 488 :
+-                             (g->cfg.pkmsvv_region_index == 2 ? 385 :
+-                             (g->cfg.pkmsvv_region_index == 1 ? 249 : 150))))) &&
++        g->bosses[1].dex == pkmsvv_region_data(g->cfg.pkmsvv_region_index).mascot &&
+         g->bosses[1].at == 1800;
+       std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
+                    bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),

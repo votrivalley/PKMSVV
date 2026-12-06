@@ -1,0 +1,23 @@
+POKÉMON CHUYỂN SINH — NATIVE 3DS ALPHA10.0 (BẢN THỬ NGHIỆM QA)
+
+Cài đặt
+  CIA : chép PKMSVV-Alpha10.0.cia vào thẻ SD rồi cài bằng FBI (hoặc công cụ
+        homebrew sẵn có). Cùng Title ID 000400000F5B1400 nên sẽ cập nhật đè
+        lên Alpha09.x đang cài.
+  3DSX: chép PKMSVV-Alpha10.0.3dsx vào /3ds/ rồi mở bằng Homebrew Launcher.
+
+TRƯỚC KHI THỬ: sao lưu cả thư mục sdmc:/3ds/pkmsvv-kanto01/. Nên thử trên thẻ
+SD hoặc profile QA riêng. Không xóa save cũ, không chép save Web vào đây.
+
+Thay đổi so với Alpha09.9
+  - Alola (Gen 7) chơi được sau khi có Huy hiệu Kalos; boss cuối Necrozma.
+  - Sửa lưu Huy hiệu Vùng khi file cũ bị hỏng (thẻ SD 3DS không cho đổi tên
+    đè). File hỏng được giữ lại thành .corrupt. Lưu thất bại sẽ thử lại.
+  - Sửa các thông báo cũ nói vùng kế tiếp "chưa được port" dù đã chơi được.
+
+Chưa có: Galar, Paldea, Tháp Thiên Không; bản đồ riêng của Web; toàn bộ truyện
+và Pippi; Rank dạng vùng; lobby Raid AI; nhập save Web; crossplay.
+
+Chỉ mới kiểm thử trên máy tính (host sanitizer và giả lập Azahar). CHƯA kiểm
+thử trên 3DS thật: âm thanh, cảm ứng, nút bấm, cài đè, hiệu năng Old/New 3DS,
+trận dài 30 phút. Xem docs/ và qa/ để biết chi tiết.

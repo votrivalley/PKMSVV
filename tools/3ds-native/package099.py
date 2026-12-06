@@ -14,15 +14,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument('--build-dir', type=Path, required=True)
-    p.add_argument('--license-dir', type=Path, required=True)
-    p.add_argument('--output', type=Path, required=True)
-    a = p.parse_args()
-    repo = Path(__file__).resolve().parents[2]
-    cia = (a.build_dir/'alpha099.cia').read_bytes()
-    three = (a.build_dir/'alpha099.3dsx').read_bytes()
+def verify_pair(cia, three):
+    """Check native identity and that both containers carry the same RomFS."""
     assert three[:4] == b'3DSX'
     ncch = cia.index(b'NCCH') - 256
     assert cia[ncch+0x118:ncch+0x120] == bytes.fromhex('00145b0f00000400')
@@ -38,6 +31,19 @@ def main():
     three_files = {'/'.join(path): sha(three[offset:offset+size])
                    for path, offset, size in extract_romfs.collect(three)}
     assert cia_files == three_files, 'CIA and 3DSX RomFS differ'
+    return len(cia_files)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--build-dir', type=Path, required=True)
+    p.add_argument('--license-dir', type=Path, required=True)
+    p.add_argument('--output', type=Path, required=True)
+    a = p.parse_args()
+    repo = Path(__file__).resolve().parents[2]
+    cia = (a.build_dir/'alpha099.cia').read_bytes()
+    three = (a.build_dir/'alpha099.3dsx').read_bytes()
+    romfs_count = verify_pair(cia, three)
     evidence = a.build_dir/'evidence099'
     report = json.loads((evidence/'report.json').read_text(encoding='utf8'))
     assert len(report) == 8 and all(r['passed'] and r['artifactSha256'] == sha(three) for r in report)
@@ -66,7 +72,7 @@ def main():
             payload['qa/'+f.name] = f.read_bytes()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     identity = dict(schema=1, sourceCommit=revision, titleId='000400000F5B1400',
-                    productCode='CTR-H-PK01', ciaVersion='0.9.9', romfsFiles=len(cia_files),
+                    productCode='CTR-H-PK01', ciaVersion='0.9.9', romfsFiles=romfs_count,
                     romfsMatch=True, artifacts={k: sha(v) for k, v in payload.items() if k.endswith(('.cia', '.3dsx'))})
     payload['BUILD_IDENTITY.json'] = (json.dumps(identity, indent=2)+'\n').encode()
     payload['README.txt'] = ('POKÉMON CHUYỂN SINH — NATIVE 3DS ALPHA09.9\n\n'
