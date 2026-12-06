@@ -24,6 +24,11 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 - The upstream pokesurvivor.com account prompt, menu shortcut (X) and settings
   row are removed.
 
+- Main menu follows the Web order and names; Túi đồ and Kecleon shop have their own
+  entries. Kecleon shop is Vietnamese, Bạc hà and Viên nang are random as on the Web,
+  the Hidden Capsule is no longer sold, and Bag items sell for half price (Y twice).
+  Not done: Kẹo Tái Huấn Luyện, TM Trống, Berry tab, Co-op replacement.
+
 Menu, Co-op and shop differences: `3DS_WEB_MENU_AUDIT.md`.
 
 Apply with `python tools/3ds-native/prepare_native.py <fresh v1.0.0 tree>`
@@ -37,8 +42,9 @@ The 099 workflow and its eight scenarios are kept.
   the upstream title check (this fork renames the game) and the weekly golden
   (the committed golden data has fewer than 40 weeks and the upstream Web
   sources to regenerate it are not published). Both also fail on Alpha09.9.
-- Twelve Azahar 2126.2 scenarios passed: the eight Alpha09.9 ones, `alolagate`,
-  45 s `alola`, `badge100write`, `badge100read` (separate boots).
+- Thirteen Azahar 2126.2 scenarios: the eight Alpha09.9 ones, `alolagate`, 45 s `alola`,
+  `shop100` (real Mint, Capsule, Hidden Capsule and sell screens), `badge100write`,
+  `badge100read` (separate boots).
 - Manual emulator pass: new profile, story, starter, Explore, Alola run reached
   through the real menu; six Alpha09-format badge files unlocked Alola.
 
@@ -53,6 +59,12 @@ The 099 workflow and its eight scenarios are kept.
 This says nothing about Old/New 3DS hardware.
 
 ## Known issues and not verified
+
+- The inherited engine "What's new" screen (English, mentions pokesurvivor3ds.com) still
+  opens on first boot.
+- `tests/test_tienda.cpp` was edited: the Hidden Capsule is no longer purchasable, so its
+  "not enough coins" check now expects "not on sale".
+- Item prices stay in Pokémonedas; the Web daily-TM swap is not applied.
 
 - No physical hardware: boot, audio, touch, buttons, install-over, SD behaviour.
 - No 30-minute real-time Alola match; the 30 min boss was reached by time skip.

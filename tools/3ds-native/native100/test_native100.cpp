@@ -10,6 +10,7 @@
 
 #include "core/game.h"
 #include "core/pkmsvv_badges.h"
+#include "core/mons.h"
 #include "core/pkmsvv_starter.h"
 #include "core/pkmsvv_web_regions.h"
 #include "core/save_io.h"
@@ -201,4 +202,75 @@ TEST_CASE("PKMSVV100 Alola badge needs the 15 minute kill and victory the 30 min
   CHECK_FALSE(game->pkmsvv_region_victory);
   enemy_die(*game, *final);
   CHECK(game->pkmsvv_region_victory);
+}
+
+TEST_CASE("PKMSVV100 shop follows the Web rules: random Mint and Capsule, no Hidden Capsule sale") {
+  auto s = std::make_unique<Save>();
+  new_save(*s, "QA_ONLY", 1000);
+  s->coins = 40000;
+  // Not on sale: the Hidden Capsule keeps being usable but is never bought.
+  CHECK(shop_on_sale(BAG_MINT));
+  CHECK(shop_on_sale(BAG_CAP));
+  CHECK_FALSE(shop_on_sale(BAG_CAPH));
+  CHECK(shop_buy_item(*s, BAG_CAPH) == BUY_GONE);
+  CHECK(s->coins == 40000);
+  // Mint: any nature but the current one, for every roll, and one Mint spent.
+  s->bag[BAG_MINT] = 100;
+  for (int i = 0; i < 100; ++i) {
+    const int before = nature_of(*s, 25);
+    REQUIRE(shop_use_mint(*s, 25, float(i) / 100.0f, 2000 + i));
+    CHECK(nature_of(*s, 25) != before);
+  }
+  CHECK(s->bag[BAG_MINT] == 0);
+  CHECK_FALSE(shop_use_mint(*s, 25, 0.5f, 3000));  // none left: nothing changes
+  // Capsule on a species with two normal slots and a hidden one.
+  s->bag[BAG_CAP] = 50;
+  int two = -1, one = -1;
+  for (int d = 1; d <= kMaxDex && (two < 0 || one < 0); ++d) {
+    const int16_t* a = abil_slots(d);
+    if (a[0] < 0) continue;
+    if (a[1] >= 0 && a[1] != a[0] && a[2] >= 0 && two < 0) two = d;
+    if ((a[1] < 0 || a[1] == a[0]) && a[2] >= 0 && one < 0) one = d;
+  }
+  REQUIRE(two > 0);
+  REQUIRE(one > 0);
+  int hidden_hits = 0;
+  for (int i = 0; i < 40; ++i) {
+    const int cur = abil_of(*s, two).slot;
+    const int slot = shop_use_capsule(*s, two, BAG_CAP, float(i % 20) / 20.0f, 0.5f, 4000 + i);
+    REQUIRE(slot >= 0);
+    CHECK(slot != cur);
+    CHECK(abil_of(*s, two).slot == slot);
+    hidden_hits += slot == 2;
+  }
+  CHECK(hidden_hits > 0);                      // low rolls reach the hidden slot
+  CHECK(s->bag[BAG_CAP] == 10);                // one Capsule per success
+  CHECK(shop_use_capsule(*s, two, BAG_CAP, 0.99f, 0.5f, 5000) != 2);
+  // One normal slot plus a hidden one: a roll above the chance changes nothing, nothing is spent.
+  s->bag[BAG_CAP] = 3;
+  CHECK(shop_use_capsule(*s, one, BAG_CAP, 0.99f, 0.5f, 5100) == -1);
+  CHECK(s->bag[BAG_CAP] == 3);
+  CHECK(shop_use_capsule(*s, one, BAG_CAP, 0.0f, 0.5f, 5200) == 2);
+  CHECK(s->bag[BAG_CAP] == 2);
+  s->bag[BAG_CAP] = 0;
+  CHECK(shop_use_capsule(*s, two, BAG_CAP, 0.0f, 0.0f, 6000) == -1);
+}
+
+TEST_CASE("PKMSVV100 selling returns half the price and cannot go below zero stock") {
+  auto s = std::make_unique<Save>();
+  new_save(*s, "QA_ONLY", 1000);
+  s->coins = 0;
+  s->bag[BAG_MINT] = 1;
+  CHECK(shop_sell_item(*s, BAG_MINT) == 750);
+  CHECK(s->coins == 750);
+  CHECK(s->bag[BAG_MINT] == 0);
+  CHECK(shop_sell_item(*s, BAG_MINT) == 0);
+  CHECK(s->coins == 750);
+  s->bag[BAG_CAPH] = 1;
+  CHECK(shop_sell_item(*s, BAG_CAPH) == 5000);
+  s->tms[0] = 1;
+  const int price = tm_price(0);
+  CHECK(shop_sell_tm(*s, 0) == price / 2);
+  CHECK(s->tms[0] == 0);
+  CHECK(shop_sell_tm(*s, 0) == 0);
 }

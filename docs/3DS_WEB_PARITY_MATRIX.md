@@ -19,6 +19,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Configurable Legendary Raid AI lobby | Web branch only | Not implemented in native Alpha09.9 |
 | Web full story / ten chapters | Not complete | Existing native slices only; no full scene parity claim |
 | Pippi companion / research lab | Not implemented | No native code |
+| Main menu, Kecleon shop, Bag | Partly aligned in Alpha10 | See `3DS_WEB_MENU_AUDIT.md`; Co-op, Berry, TM Trống, Kẹo Tái Huấn Luyện open |
 | All items/evolutions/Fusion combinations | Partial inherited implementation | Full table-by-table and gameplay audit remains |
 | Web save import into native | Not implemented | Do not copy Web saves into native save directory |
 | Three-mode cross-platform multiplayer | Not certified here | No PC/Web/APK/3DS crossplay claim |

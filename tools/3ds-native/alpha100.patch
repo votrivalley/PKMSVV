@@ -78,6 +78,107 @@ index 7592605c..56a36c93 100644
    const Mon* mon = mon_by_dex(dex);
    if (!mon) return;
    Player& pl = pick_alive(g);
+diff --git a/src/core/mons.cpp b/src/core/mons.cpp
+index 47803b6c..681b8e97 100644
+--- a/src/core/mons.cpp
++++ b/src/core/mons.cpp
+@@ -192,9 +192,9 @@ bool tm_teach(Save& s, int dex, int tm) {
+ // ---------------- Mochila y tienda ----------------
+ 
+ const ShopItemDef kShopItems[BAG_COUNT] = {
+-    {"mint", "Menta", "Cambia la naturaleza de un Pokémon por la que tú elijas.", "mint", 1500},
+-    {"cap", "Cápsula Habilidad", "Cambia la habilidad de un Pokémon por otra de las suyas (no la oculta).", "capsule", 1500},
+-    {"caph", "Cápsula Habilidad Oculta", "Cambia la habilidad de un Pokémon por cualquiera de las suyas, incluida su habilidad oculta.", "capsuleh", 5000},
++    {"mint", "Bạc hà", "Đổi Tính cách ngẫu nhiên.", "mint", 1500},
++    {"cap", "Viên nang Đặc tính", "Đổi Đặc tính ngẫu nhiên, 5% ra Đặc tính Ẩn nếu có.", "capsule", 1500},
++    {"caph", "Viên nang Đặc tính Ẩn", "Chỉ có từ sự kiện: 15% ra Đặc tính Ẩn.", "capsuleh", 10000},
+ };
+ 
+ bool bag_take(Save& s, int item) {
+@@ -229,8 +229,11 @@ int shop_daily(const Save& s, const char* day, int out[kShopDaily]) {
+ 
+ int tm_price(int tm) { return tm >= 0 && tm < kTmCount && kTms[tm].price > 0 ? kTms[tm].price : 400; }
+ 
++bool shop_on_sale(int item) { return item >= 0 && item < BAG_COUNT && item != BAG_CAPH; }
++
+ ShopBuy shop_buy_item(Save& s, int item) {
+   if (item < 0 || item >= BAG_COUNT) return BUY_BAD;
++  if (!shop_on_sale(item)) return BUY_GONE;
+   const int price = kShopItems[item].price;
+   if (s.coins < price) return BUY_NO_COINS;
+   if (s.bag[item] >= 999) return BUY_FULL;
+@@ -256,4 +259,52 @@ ShopBuy shop_buy_tm(Save& s, int tm, const char* day) {
+   return BUY_OK;
+ }
+ 
++bool shop_use_mint(Save& s, int dex, float roll, int64_t now_ms) {
++  if (!dex_ok(dex) || s.bag[BAG_MINT] <= 0 || kNatureCount < 2) return false;
++  const int cur = nature_of(s, dex);
++  int pick = int(roll * float(kNatureCount - 1));
++  if (pick < 0) pick = 0;
++  if (pick > kNatureCount - 2) pick = kNatureCount - 2;
++  if (pick >= cur) ++pick;   // any nature but the current one
++  s.bag[BAG_MINT]--;
++  nature_set(s, dex, pick, now_ms);
++  return true;
++}
++
++int shop_use_capsule(Save& s, int dex, int item, float hidden_roll, float pick_roll, int64_t now_ms) {
++  if (!dex_ok(dex) || (item != BAG_CAP && item != BAG_CAPH) || s.bag[item] <= 0) return -1;
++  const int16_t* l = abil_slots(dex);
++  const int cur = abil_of(s, dex).slot;
++  int alt[3], na = 0;
++  bool hidden = false;
++  for (int i = 0; i < 3; ++i) {
++    if (l[i] < 0 || (i == 1 && l[1] == l[0]) || i == cur) continue;
++    if (i == 2) hidden = true; else alt[na++] = i;
++  }
++  const float chance = item == BAG_CAPH ? 0.15f : 0.05f;
++  int slot = -1;
++  if (hidden && hidden_roll < chance) slot = 2;
++  else if (na) { int k = int(pick_roll * float(na)); slot = alt[k < 0 ? 0 : k > na - 1 ? na - 1 : k]; }
++  if (slot < 0) return -1;   // nothing to roll: the Capsule is kept
++  s.bag[item]--;
++  abil_set(s, dex, slot, now_ms);
++  return slot;
++}
++
++int shop_sell_item(Save& s, int item) {
++  if (item < 0 || item >= BAG_COUNT || s.bag[item] <= 0) return 0;
++  const int refund = kShopItems[item].price / 2;
++  s.bag[item]--;
++  s.coins += refund;
++  return refund;
++}
++
++int shop_sell_tm(Save& s, int tm) {
++  if (tm < 0 || tm >= kTmCount || s.tms[tm] <= 0) return 0;
++  const int refund = tm_price(tm) / 2;
++  s.tms[tm]--;
++  s.coins += refund;
++  return refund;
++}
++
+ }  // namespace ps
+diff --git a/src/core/mons.h b/src/core/mons.h
+index 952d3d9c..bc00e653 100644
+--- a/src/core/mons.h
++++ b/src/core/mons.h
+@@ -74,4 +74,14 @@ enum ShopBuy { BUY_OK, BUY_NO_COINS, BUY_GONE, BUY_FULL, BUY_BAD };
+ ShopBuy shop_buy_item(Save& s, int item);
+ ShopBuy shop_buy_tm(Save& s, int tm, const char* day);
+ 
++// Rules of the Web Kecleon shop (PKMSVV Beta): rerolls are random and nothing is
++// spent when nothing changes. The Hidden Capsule is event only: never on sale.
++bool shop_on_sale(int item);
++bool shop_use_mint(Save& s, int dex, float roll, int64_t now_ms);   // false: nothing spent
++// New slot (0..2), or -1 with nothing spent. Rolls are in [0, 1).
++int shop_use_capsule(Save& s, int dex, int item, float hidden_roll, float pick_roll, int64_t now_ms);
++// Bag items and TMs sell for half their price (rounded down). 0: none to sell.
++int shop_sell_item(Save& s, int item);
++int shop_sell_tm(Save& s, int tm);
++
+ }  // namespace ps
 diff --git a/src/core/version.h b/src/core/version.h
 index 0130ded9..9548ffd5 100644
 --- a/src/core/version.h
@@ -94,7 +195,7 @@ index 0130ded9..9548ffd5 100644
  // escribe gen_data desde reference/web/UPSTREAM (ver gamedata.h).
  
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..eddf94c3 100644
+index 9336cf6c..5478a8bb 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -23,6 +23,8 @@
@@ -426,7 +527,35 @@ index 9336cf6c..eddf94c3 100644
    notices(dt);
    if (scene != SC_RUN) {
      backdrop_step(dt);
-@@ -1344,8 +1125,6 @@ void App::in_menu(const UiIn& in) {
+@@ -1323,7 +1104,8 @@ void App::bottom_test() {
+ 
+ // Botones del menú: 3 × 3.
+ static float menu_x(int i) { return 8 + (i % 3) * 104.0f; }
+-static float menu_y(int i) { return 66 + (i / 3) * 52.0f; }
++static float menu_y(int i) { return 64 + (i / 3) * 39.0f; }
++constexpr int kMenuCount = 11;   // Web order; Pippi lab, Arena and Memories are not ported
+ 
+ // Con la cuenta de pokesurvivor.com, el gacha sólo con conexión: se comprueba al entrar.
+ // (force: el autotest «gachared» también la comprueba)
+@@ -1334,18 +1116,18 @@ void App::open_gacha(bool force) {
+ }
+ 
+ void App::in_menu(const UiIn& in) {
+-  const int n = 9;
+-  if (in.rep & KEY_DUP) cur_ = (cur_ + n - 3) % n;
+-  if (in.rep & KEY_DDOWN) cur_ = (cur_ + 3) % n;
+-  if (in.rep & KEY_DLEFT) cur_ = cur_ / 3 * 3 + (cur_ % 3 + 2) % 3;
+-  if (in.rep & KEY_DRIGHT) cur_ = cur_ / 3 * 3 + (cur_ % 3 + 1) % 3;
++  const int n = kMenuCount, rows = (n + 2) / 3;
++  auto row_len = [&](int r) { return std::min(3, n - r * 3); };
++  int mr = cur_ / 3, mc = cur_ % 3;
++  if (in.rep & KEY_DUP) { mr = (mr + rows - 1) % rows; mc = std::min(mc, row_len(mr) - 1); cur_ = mr * 3 + mc; }
++  if (in.rep & KEY_DDOWN) { mr = (mr + 1) % rows; mc = std::min(mc, row_len(mr) - 1); cur_ = mr * 3 + mc; }
++  if (in.rep & KEY_DLEFT) { mc = (mc + row_len(mr) - 1) % row_len(mr); cur_ = mr * 3 + mc; }
++  if (in.rep & KEY_DRIGHT) { mc = (mc + 1) % row_len(mr); cur_ = mr * 3 + mc; }
+   int pick = -1;
+-  for (int i = 0; i < n; ++i) if (in_rect(&in, menu_x(i), menu_y(i), 96, 46)) pick = i;
++  for (int i = 0; i < n; ++i) if (in_rect(&in, menu_x(i), menu_y(i), 96, 36)) pick = i;
    if (in.down & KEY_A) pick = cur_;
    // Y: alterna normal / shiny del compañero (si tienes su shiny).
    if ((in.down & KEY_Y) && s_->owns_shiny(s_->partner)) { s_->partner_shiny = !s_->partner_shiny; save_now(); }
@@ -435,7 +564,36 @@ index 9336cf6c..eddf94c3 100644
    if (in.down & KEY_SELECT) { audio::play("select"); open_news(); return; }
    // La barra de la versión nueva (o START): a Actualizaciones.
    if ((in.down & KEY_START) || (update_bar() && in_rect(&in, 6, 40, 308, 20))) { audio::play("select"); update_back_ = SC_MENU; go(SC_UPDATE); return; }
-@@ -1389,23 +1168,30 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
+@@ -1355,18 +1137,20 @@ void App::in_menu(const UiIn& in) {
+   cur_ = pick;
+   switch (pick) {
+     case 0: go(SC_PKM_REGION); break; // Pokémon Chuyển Sinh: chọn Region TRƯỚC khi chạy
+-    case 1: cur_ = 0; coop_msg_[0] = 0; coop_fails_ = 0; coop_err_init_ = false; coop_retry_ = 0; go(SC_COOP); break;
+-    case 2: go(SC_DEX); break;
+-    case 3: go(SC_UPGRADES); break;
+-    case 4:
++    case 1: go(SC_DEX); break;       // Pokémon
++    case 2: cur_ = 0; coop_msg_[0] = 0; coop_fails_ = 0; coop_err_init_ = false; coop_retry_ = 0; go(SC_COOP); break;
++    case 3:   // Chiêu mộ
+       // Halloween: la primera vez, en la Noche Espectral (como la web).
+       if (hw3ds::on() && !spooky_seen_) { spooky_seen_ = true; bgen_ = kGachaSpooky; }
+       open_gacha(false);
+       break;
+-    case 5: go(SC_GOALS); break;
+-    case 6: go(SC_SETTINGS); break;
+-    case 7: go(SC_CREDITS); break;
+-    case 8: quit = true; break;
++    case 4: open_shop(0); break;     // Kecleon shop
++    case 5: open_shop(1); break;     // Túi đồ
++    case 6: go(SC_GOALS); break;     // Nhiệm vụ
++    case 7: go(SC_SETTINGS); break;  // Tùy chọn
++    case 8: go(SC_UPGRADES); break;  // Nâng cấp
++    case 9: go(SC_CREDITS); break;
++    case 10: quit = true; break;
+   }
+ }
+ 
+@@ -1389,23 +1173,30 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
  };
  // The native port has only ONE playable biome; locking 1..9 is honest.
  // Real Region Journey seals are not imported from JS/Save Guardian yet.
@@ -472,7 +630,7 @@ index 9336cf6c..eddf94c3 100644
  void App::start_pkm_kalos_qa(int dex,bool immortal) {
    region_selected_ = 5;
    set_autotest(dex,immortal);
-@@ -1457,35 +1243,18 @@ void App::in_pkm_region(const UiIn& in) {
+@@ -1457,35 +1248,18 @@ void App::in_pkm_region(const UiIn& in) {
    if (in.down & KEY_A) pick = cur_;
    if (pick < 0) return;
    cur_ = pick;
@@ -487,7 +645,11 @@ index 9336cf6c..eddf94c3 100644
 -    return;
 -  }
 -  if (pick == 3 && !pkmsvv_hoenn_badge_saved_) {
--    audio::play("error");
++  if (pkmsvv_native_region_playable(pick) && !pkmsvv_region_open(pick, pkmsvv_badge_saved_)) {
++    char title[48], body[64];
++    std::snprintf(title, sizeof(title), "%s chưa mở", kPKMSVVBadgeRegion[pick]);
++    std::snprintf(body, sizeof(body), "Hạ boss %s phút 15 lấy Huy hiệu.", kPKMSVVBadgeRegion[pick - 1]);
+     audio::play("error");
 -    g_notices.push("Sinnoh chưa mở","Hạ boss Hoenn phút 15 lấy Huy hiệu.",-1);
 -    return;
 -  }
@@ -497,11 +659,7 @@ index 9336cf6c..eddf94c3 100644
 -    return;
 -  }
 -  if (pick == 5 && !pkmsvv_unova_badge_saved_) {
-+  if (pkmsvv_native_region_playable(pick) && !pkmsvv_region_open(pick, pkmsvv_badge_saved_)) {
-+    char title[48], body[64];
-+    std::snprintf(title, sizeof(title), "%s chưa mở", kPKMSVVBadgeRegion[pick]);
-+    std::snprintf(body, sizeof(body), "Hạ boss %s phút 15 lấy Huy hiệu.", kPKMSVVBadgeRegion[pick - 1]);
-     audio::play("error");
+-    audio::play("error");
 -    g_notices.push("Kalos chưa mở","Hạ boss Unova phút 15 lấy Huy hiệu.",-1);
 +    g_notices.push(title, body, -1);
      return;
@@ -514,7 +672,7 @@ index 9336cf6c..eddf94c3 100644
      return;
    }
    // Run config Kanto Gen1, not upstream Quick/Weekly, only after explicit choice.
-@@ -1502,11 +1271,7 @@ void App::bottom_pkm_region() {
+@@ -1502,11 +1276,7 @@ void App::bottom_pkm_region() {
      const int c = i % 2, line = i / 2;
      const float x = 9 + c * 153, y = 31 + line * 36;
      const bool selected = cur_ == i;
@@ -527,7 +685,7 @@ index 9336cf6c..eddf94c3 100644
      const u32 dark = C2D_Color32(23, 30, 52, 255);
      const u32 locked = C2D_Color32(38, 39, 52, 255);
      C2D_DrawRectSolid(x, y, 0, 147, 33, selected ? C_SEL : open ? dark : locked);
-@@ -1514,32 +1279,25 @@ void App::bottom_pkm_region() {
+@@ -1514,32 +1284,25 @@ void App::bottom_pkm_region() {
      char label[56];
      std::snprintf(label, sizeof(label), "%d. %s", i + 1, kPKMSVVRegionLabels[i]);
      r_->text_fit(label, x + 8, y + 2, 133, 0.42f, open ? C_TEXT : C_MUTED, false, 0);
@@ -573,7 +731,7 @@ index 9336cf6c..eddf94c3 100644
    C2D_DrawRectSolid(28, 12, 0, 344, 45, C2D_Color32(12, 25, 43, 195));
    r_->text("POKÉMON CHUYỂN SINH 3DS", 200, 20, 0.59f, C_GOLD, 1);
    r_->text("CHỌN VÙNG KHÁM PHÁ", 200, 44, 0.37f, C_TEXT, 1);
-@@ -1551,30 +1309,16 @@ void App::top_pkm_region() {
+@@ -1551,30 +1314,16 @@ void App::top_pkm_region() {
    }
    r_->text(kPKMSVVRegionLabels[idx], 200, 81, 0.72f, C_GOLD, 1);
    char info[128];
@@ -613,7 +771,7 @@ index 9336cf6c..eddf94c3 100644
  }
  
  void App::in_pkm_story(const UiIn& in) {
-@@ -1589,7 +1333,14 @@ void App::in_pkm_story(const UiIn& in) {
+@@ -1589,7 +1338,14 @@ void App::in_pkm_story(const UiIn& in) {
      if (pk_story_pos_ >= kPKMSVVIntroCount) {
        pk_story_pos_ = 0;
        if (pk_story_replay_) go(SC_PKM_REGION);
@@ -629,7 +787,55 @@ index 9336cf6c..eddf94c3 100644
      }
    }
  }
-@@ -3054,7 +2805,7 @@ void App::bottom_goals() {
+@@ -1796,11 +1552,11 @@ void App::bottom_menu() {
+   }
+   // Los botones: tarjetas con su icono y su color (Jugar, siempre destacado)
+   const int pend = progress_pending(*s_, now_ms());
+-  static const char* const L[9] = {"Khám phá", "Co-op gốc", "Pokédex", "Nâng cấp", "Gacha", "Nhiệm vụ", "Cài đặt", "Credits", "Thoát"};
+-  static const char* const IC[9] = {"ball", "friends", "ball2", "up", "ticket10", "trophy", "gear", "heart", nullptr};
+-  static const uint32_t AC[9] = {0x5fe08a, 0x5fc8ff, 0xff6b6b, 0xffcb3d, 0xc47bff, 0xff9a4d, 0x9fb0cc, 0xff8ad8, 0x8a96b0};
+-  for (int i = 0; i < 9; ++i) {
+-    const float x = menu_x(i), y = menu_y(i), w = 96, h = 46;
++  static const char* const L[kMenuCount] = {"Khám phá", "Pokémon", "Co-op gốc", "Chiêu mộ", "Kecleon shop", "Túi đồ", "Nhiệm vụ", "Tùy chọn", "Nâng cấp", "Credits", "Thoát"};
++  static const char* const IC[kMenuCount] = {"ball", "ball2", "friends", "ticket10", "coin", "capsule", "trophy", "gear", "up", "heart", nullptr};
++  static const uint32_t AC[kMenuCount] = {0x5fe08a, 0xff6b6b, 0x5fc8ff, 0xc47bff, 0xffd23f, 0x7fd1b9, 0xff9a4d, 0x9fb0cc, 0xffcb3d, 0xff8ad8, 0x8a96b0};
++  for (int i = 0; i < kMenuCount; ++i) {
++    const float x = menu_x(i), y = menu_y(i), w = 96, h = 36;
+     const bool sel = i == cur_;
+     const uint32_t ac = AC[i];
+     if (sel) rrect(x - 3, y - 3, w + 6, h + 6, rgbf(ac, 0.18f + 0.12f * std::sin(t_ * 4)));
+@@ -1810,8 +1566,8 @@ void App::bottom_menu() {
+     C2D_DrawRectSolid(x + 1, y + 1, 0, w - 2, 1, rgbf(0xffffff, sel ? 0.22f : 0.1f));
+     rframe(x, y, w, h, sel ? rgb(0xffd23f) : rgb(mix(0x2a3450, ac, 0.45f)));
+     // Icono, sobre un disco de su color
+-    const float cx = x + w / 2, cy = y + 15;
+-    C2D_DrawCircleSolid(cx, cy, 0, 11, rgb(mix(0x0c1220, ac, 0.35f)));
++    const float cx = x + 14, cy = y + h / 2;
++    C2D_DrawCircleSolid(cx, cy, 0, 10, rgb(mix(0x0c1220, ac, 0.35f)));
+     const int ic = IC[i] ? r_->icons.find(IC[i]) : -1;
+     if (ic >= 0) {   // (centrado en su disco: los iconos miden 12 px)
+       const float iw = r_->icons.sub(ic).width * 1.5f, ih = r_->icons.sub(ic).height * 1.5f;
+@@ -1823,8 +1579,8 @@ void App::bottom_menu() {
+       C2D_DrawRectSolid(cx + 1, cy - 1, 0, 6, 2, rgb(0xeaf2ff));
+       C2D_DrawTriangle(cx + 9, cy, rgb(0xeaf2ff), cx + 5, cy - 4, rgb(0xeaf2ff), cx + 5, cy + 4, rgb(0xeaf2ff), 0);
+     }
+-    r_->text_fit(L[i], cx, y + 28, w - 8, 0.44f, sel || i == 0 ? rgb(0xffffff) : C_TEXT, true, 1);
+-    if (i == 5 && pend) { std::snprintf(b, sizeof(b), "%d", pend); C2D_DrawCircleSolid(x + 86, y + 8, 0, 7, C2D_Color32(255, 95, 109, 255)); r_->text(b, x + 86, y + 1, 0.34f, C_TEXT, 1, false); }
++    r_->text_fit(L[i], x + 28, y + 10, w - 31, 0.40f, sel || i == 0 ? rgb(0xffffff) : C_TEXT, true, 0);
++    if (i == 6 && pend) { std::snprintf(b, sizeof(b), "%d", pend); C2D_DrawCircleSolid(x + 86, y + 6, 0, 7, C2D_Color32(255, 95, 109, 255)); r_->text(b, x + 86, y - 1, 0.34f, C_TEXT, 1, false); }
+   }
+   // Abajo: novedades (con un punto si hay sin ver) y el cambio a shiny.
+   {
+@@ -2780,7 +2536,7 @@ void App::in_pull(const UiIn& in, float dt) {
+ void App::bottom_gacha() {
+   const BannerDef& bn = gacha_banner(bgen_);
+   char b[128];
+-  std::snprintf(b, sizeof(b), "Gacha · %s", bn.name);
++  std::snprintf(b, sizeof(b), "Chiêu mộ · %s", bn.name);
+   header(b);
+   int all = 0, own = 0;
+   gacha_dex_of(*s_, bgen_, own, all);
+@@ -3054,7 +2810,7 @@ void App::bottom_goals() {
  constexpr int kSetY = 24, kSetStep = 19, kSetH = 17;
  
  void App::in_settings(const UiIn& in) {
@@ -638,7 +844,7 @@ index 9336cf6c..eddf94c3 100644
    if (in.rep & KEY_DUP) cur_ = (cur_ + n - 1) % n;
    if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % n;
    for (int i = 0; i < n; ++i) if (in_rect(&in, 6, kSetY + i * kSetStep, 308, kSetH)) cur_ = i;
-@@ -3072,8 +2823,7 @@ void App::in_settings(const UiIn& in) {
+@@ -3072,8 +2828,7 @@ void App::in_settings(const UiIn& in) {
        case 5: st_->music = clamp(st_->music + d * 10, 0, 100); break;
        case 6: st_->sfx = clamp(st_->sfx + d * 10, 0, 100); break;
        case 7: st_->stereo = !st_->stereo; break;
@@ -648,7 +854,7 @@ index 9336cf6c..eddf94c3 100644
          settings_write(dir_, *st_); update_back_ = SC_SETTINGS; go(SC_UPDATE); return;
      }
      apply_settings();
-@@ -3083,9 +2833,9 @@ void App::in_settings(const UiIn& in) {
+@@ -3083,9 +2838,9 @@ void App::in_settings(const UiIn& in) {
  
  void App::bottom_settings() {
    header("Ajustes");
@@ -660,7 +866,7 @@ index 9336cf6c..eddf94c3 100644
    std::snprintf(v[0], 24, "%s", st_->lang == 1 ? "English" : "Español");
    static const char* const Q[4] = {"Auto", "Baja", "Media", "Alta"};
    if (st_->quality < 0) {   // en automático, qué modelo ha detectado
-@@ -3101,9 +2851,8 @@ void App::bottom_settings() {
+@@ -3101,9 +2856,8 @@ void App::bottom_settings() {
    std::snprintf(v[5], 24, "%d %%", st_->music);
    std::snprintf(v[6], 24, "%d %%", st_->sfx);
    std::snprintf(v[7], 24, "%s", tr(st_->stereo ? "Sí" : "No"));
@@ -672,7 +878,7 @@ index 9336cf6c..eddf94c3 100644
      const float y = kSetY + i * kSetStep;
      C2D_DrawRectSolid(6, y, 0, 308, kSetH, i == cur_ ? C_SEL : C_PANEL);
      // (el texto largo, un poco más pequeño para que quepa con su valor)
-@@ -3268,7 +3017,7 @@ void App::draw_top(float eye) {
+@@ -3268,7 +3022,7 @@ void App::draw_top(float eye) {
            C2D_DrawRectSolid(x, ny + 26, 0, 46, 14, rgb(kTypeColor[pm->types[k]]));
            r_->text(kTypeName[pm->types[k]], x + 23, ny + 26, 0.32f, C_TEXT, 1);
          }
@@ -682,7 +888,7 @@ index 9336cf6c..eddf94c3 100644
          {
            bool on; int64_t ms;
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..55f83c7c 100644
+index 08ec7f1a..f3369c3b 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -77,6 +77,7 @@ class App {
@@ -693,7 +899,35 @@ index 08ec7f1a..55f83c7c 100644
    void in_roomset(const UiIn& in);
    void bottom_roomset();
    void coop_create_room();
-@@ -246,12 +247,9 @@ class App {
+@@ -95,7 +96,8 @@ class App {
+   void bottom_mode();
+   // La Tienda Kecleon (app_shop.cpp): Mentas, Cápsulas, MT del día y la Mochila
+   // (y en Halloween, los disfraces de bruja), con su puesto arriba.
+-  void open_shop();
++  void open_shop(int tab = 0);
++  void shop_qa100(FILE* log);   // QA: real Mint/Capsule/sell flows, no hardware input
+   void in_shop(const UiIn& in);
+   void bottom_shop();
+   void top_shop();
+@@ -110,7 +112,7 @@ class App {
+   void shop_say(const char* s);   // bocadillo del Kecleon morado
+   void shop_cheer();              // saltos y confeti al comprar
+   void shop_stall(float dt);
+-  int shop_tab_ = 0, shop_sel_ = -1;
++  int shop_tab_ = 0, shop_sel_ = -1, shop_sell_arm_ = -1;
+   float shop_scroll_ = 0;
+   char shop_say_[96] = {};
+   float shop_say_t_ = 0, shop_cheer_t_ = 0, shop_t0_ = 0;
+@@ -127,7 +129,7 @@ class App {
+   void in_ficha(const UiIn& in, int dex);
+   void bottom_ficha(int dex);
+   void top_ficha(int dex);
+-  int ficha_tab_ = FT_MOVES, fi_cur_ = 0, fi_scroll_ = 0;
++  int ficha_tab_ = FT_MOVES, fi_cur_ = 0, fi_scroll_ = 0, fi_arm_ = 0;
+   // Autotest «ficha»: la ficha de su compañero, pestaña a pestaña (capturas).
+   void start_ficha_demo();
+   void ficha_demo_step(float dt);
+@@ -246,12 +248,9 @@ class App {
    int region_selected_ = -1;
    int pk_story_pos_ = 0;
    bool pk_story_replay_ = false;
@@ -709,8 +943,600 @@ index 08ec7f1a..55f83c7c 100644
    // test
    int q_ = 0;
    TraitScores scores_;
+diff --git a/src/platform/3ds/app_ficha.cpp b/src/platform/3ds/app_ficha.cpp
+index fa66cadd..a56ab5f6 100644
+--- a/src/platform/3ds/app_ficha.cpp
++++ b/src/platform/3ds/app_ficha.cpp
+@@ -73,6 +73,7 @@ void App::open_ficha(int dex, int tab) {
+   mv_cur_ = 0;
+   fi_cur_ = tab == FT_NATURE ? nature_of(*s_, dex) : 0;
+   fi_scroll_ = 0;
++  fi_arm_ = 0;
+ }
+ 
+ void App::in_ficha(const UiIn& in, int dex) {
+@@ -85,6 +86,7 @@ void App::in_ficha(const UiIn& in, int dex) {
+     ficha_tab_ = tab;
+     fi_cur_ = tab == FT_NATURE ? nature_of(*s_, dex) : 0;
+     fi_scroll_ = 0;
++    fi_arm_ = 0;
+     audio::play("select");
+     return;
+   }
+@@ -102,15 +104,14 @@ void App::in_ficha(const UiIn& in, int dex) {
+     for (int i = 0; i < kNatureCount; ++i)
+       if (in_rect(&in, 6 + (i % 5) * 62, 62 + (i / 5) * 31, 60, 29)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; audio::play("hover"); } }
+     if (!act) return;
+-    if (fi_cur_ == nature_of(*s_, dex)) { audio::play("error"); g_notices.push("Ya tiene esa naturaleza.", "", -1); return; }
+-    if (!bag_take(*s_, BAG_MINT)) { audio::play("error"); g_notices.push("No tienes Mentas.", "Cómpralas en la Tienda Kecleon (R en el menú)", -1); return; }
+-    nature_set(*s_, dex, fi_cur_, now_ms());
++    if (!s_->bag[BAG_MINT]) { audio::play("error"); g_notices.push("Chưa có Bạc hà.", "Mua ở Cửa hàng Kecleon (R ở menu)", -1); return; }
++    if (fi_arm_ != 1) { fi_arm_ = 1; audio::play("hover"); g_notices.push("Bấm A lần nữa để dùng Bạc hà", "Tính cách mới sẽ ngẫu nhiên", -1); return; }
++    fi_arm_ = 0;
++    if (!shop_use_mint(*s_, dex, urng_.next(), now_ms())) { audio::play("error"); return; }
++    fi_cur_ = nature_of(*s_, dex);
+     audio::play("coin");
+-    std::snprintf(t, sizeof(t), "%s", tr("{x} ahora tiene naturaleza {x}"));
+-    std::string q = t;
+-    size_t p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, mon->name);
+-    p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, nature_name(fi_cur_));
+-    g_notices.push(q.c_str(), "", -1);
++    std::snprintf(t, sizeof(t), "%s đổi Tính cách: %s", mon->name, nature_name(fi_cur_));
++    g_notices.push(t, "", -1);
+     save_now();
+     return;
+   }
+@@ -123,25 +124,28 @@ void App::in_ficha(const UiIn& in, int dex) {
+     if (in.rep & KEY_DDOWN) fi_cur_++;
+     fi_cur_ = clamp(fi_cur_, 0, ns - 1);
+     bool act = (in.down & KEY_A) != 0;
++    const bool hidden_item = (in.down & KEY_X) != 0;   // X: Viên nang Ẩn; A: Viên nang thường
+     for (int i = 0; i < ns; ++i)
+-      if (in_rect(&in, 6, 62 + i * 52, 308, 50)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; audio::play("hover"); } }
+-    if (!act) return;
+-    const int slot = slots[fi_cur_];
+-    if (slot == abil_of(*s_, dex).slot) { audio::play("error"); g_notices.push("Ya tiene esa habilidad.", "", -1); return; }
+-    // La oculta, sólo con la Cápsula Oculta; las otras, con la Cápsula (o la Oculta, si no hay).
+-    const int item = slot == 2 ? BAG_CAPH : s_->bag[BAG_CAP] > 0 ? BAG_CAP : BAG_CAPH;
+-    if (!bag_take(*s_, item)) {
++      if (in_rect(&in, 6, 62 + i * 52, 308, 50)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; fi_arm_ = 0; audio::play("hover"); } }
++    if (!act && !hidden_item) return;
++    const int item = hidden_item ? BAG_CAPH : BAG_CAP;
++    if (!s_->bag[item]) {
++      audio::play("error");
++      g_notices.push(item == BAG_CAPH ? "Chưa có Viên nang Đặc tính Ẩn." : "Chưa có Viên nang Đặc tính.", item == BAG_CAPH ? "Chỉ có từ sự kiện" : "Mua ở Cửa hàng Kecleon (R ở menu)", -1);
++      return;
++    }
++    if (fi_arm_ != item + 1) { fi_arm_ = item + 1; audio::play("hover"); g_notices.push("Bấm lần nữa để dùng", "Đặc tính mới sẽ ngẫu nhiên", -1); return; }
++    fi_arm_ = 0;
++    const int slot = shop_use_capsule(*s_, dex, item, urng_.next(), urng_.next(), now_ms());
++    if (slot < 0) {
+       audio::play("error");
+-      g_notices.push(slot == 2 ? "Para la oculta hace falta una Cápsula Habilidad Oculta." : "No tienes Cápsulas Habilidad.", "Cómpralas en la Tienda Kecleon (R en el menú)", -1);
++      g_notices.push("Không quay được Đặc tính khác", "Vật phẩm vẫn được giữ", -1);
+       return;
+     }
+-    abil_set(*s_, dex, slot, now_ms());
++    for (int i = 0; i < ns; ++i) if (slots[i] == slot) fi_cur_ = i;
+     audio::play("coin");
+-    std::snprintf(t, sizeof(t), "%s", tr("{x} ahora tiene la habilidad {x}"));
+-    std::string q = t;
+-    size_t p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, mon->name);
+-    p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, abil_name(l[slot]));
+-    g_notices.push(q.c_str(), "", -1);
++    std::snprintf(t, sizeof(t), "%s có Đặc tính %s", mon->name, abil_name(l[slot]));
++    g_notices.push(t, "", -1);
+     save_now();
+     return;
+   }
+@@ -215,7 +219,7 @@ void App::bottom_ficha(int dex) {
+         r_->text(d, x + 31, y + 16, 0.28f, C_DOWN, 0, false);
+       }
+     }
+-    r_->text(s_->bag[BAG_MINT] ? "A: usar una Menta · L/R: pestaña · B: volver" : "Sin Mentas: cómpralas en la Tienda Kecleon · B: volver", 160, 226, 0.32f, C_MUTED, 1);
++    r_->text(s_->bag[BAG_MINT] ? "A: dùng Bạc hà · L/R: tab · B: quay lại" : "Hết Bạc hà: mua ở Cửa hàng Kecleon · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
+     return;
+   }
+ 
+@@ -230,7 +234,7 @@ void App::bottom_ficha(int dex) {
+     if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 60, 46, 0);
+     std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_CAPH]));
+     r_->text(b, 74, 45, 0.36f, s_->bag[BAG_CAPH] ? C_GOLD : C_MUTED);
+-    r_->text_fit("La oculta sale 1 de cada 20", 312, 45, 200, 0.32f, C_MUTED, false, 2);
++    r_->text_fit("Ẩn: 5% (thường) · 15% (Ẩn)", 312, 45, 200, 0.32f, C_MUTED, false, 2);
+     int ns = 0;
+     for (int i = 0; i < 3; ++i) {
+       if (l[i] < 0 || (i == 1 && l[1] == l[0])) continue;
+@@ -239,8 +243,8 @@ void App::bottom_ficha(int dex) {
+       C2D_DrawRectSolid(6, y, 0, 308, 50, sel ? C_SEL : C_PANEL);
+       if (sel) C2D_DrawRectSolid(6, y, 0, 3, 50, C_GOLD);
+       r_->text_fit(abil_name(l[i]), 14, y + 2, 180, 0.42f, i == 2 ? C_GOLD : C_TEXT);
+-      if (mine) r_->text("La tiene", 306, y + 4, 0.34f, C_UP, 2);
+-      else if (i == 2) r_->text("oculta", 306, y + 4, 0.34f, C_GOLD, 2);
++      if (mine) r_->text("Đang có", 306, y + 4, 0.34f, C_UP, 2);
++      else if (i == 2) r_->text("Ẩn", 306, y + 4, 0.34f, C_GOLD, 2);
+       char d1[200], d2[120];
+       abil_desc(l[i], mon, d1, sizeof(d1), d2, sizeof(d2));
+       std::string d = tr(d1);
+@@ -248,8 +252,8 @@ void App::bottom_ficha(int dex) {
+       r_->text_wrap(d.c_str(), 14, y + 20, 0.3f, C_MUTED, 292);
+       ns++;
+     }
+-    if (!ns) r_->text("Este Pokémon no tiene habilidades.", 160, 110, 0.38f, C_MUTED, 1);
+-    r_->text("A: usar una Cápsula · L/R: pestaña · B: volver", 160, 226, 0.32f, C_MUTED, 1);
++    if (!ns) r_->text("Pokémon này không có Đặc tính.", 160, 110, 0.38f, C_MUTED, 1);
++    r_->text("A: Viên nang · X: Viên nang Ẩn · L/R: tab · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
+     return;
+   }
+ 
+@@ -332,7 +336,7 @@ void App::top_ficha(int dex) {
+     r_->text_fit(l, x + 104, 178, 200, 0.4f, C_MUTED, false, 1);
+     std::snprintf(b, sizeof(b), "%s", stats_side_of(&then) == CAT_SPECIAL ? tr("Pega mejor con ataques especiales") : tr("Pega mejor con ataques físicos"));
+     r_->text_fit(b, x + 104, 196, 206, 0.36f, C_TEXT, false, 1);
+-    if (pick != cur) r_->text_fit(s_->bag[BAG_MINT] ? "A: cambiarla (gasta una Menta)" : "Hace falta una Menta (Tienda Kecleon)", x + 104, 216, 206, 0.36f, s_->bag[BAG_MINT] ? C_GOLD : C_DOWN, false, 1);
++    r_->text_fit(s_->bag[BAG_MINT] ? "A: dùng Bạc hà (ngẫu nhiên)" : "Cần Bạc hà (Cửa hàng Kecleon)", x + 104, 216, 206, 0.36f, s_->bag[BAG_MINT] ? C_GOLD : C_DOWN, false, 1);
+     return;
+   }
+ 
+@@ -352,10 +356,9 @@ void App::top_ficha(int dex) {
+     abil_desc(l[slot], base, d1, sizeof(d1), d2, sizeof(d2));
+     y += r_->text_wrap(d1, x, y, 0.4f, C_TEXT, 206) + 6;
+     if (d2[0]) y += r_->text_wrap(d2, x, y, 0.36f, C_MUTED, 206) + 6;
+-    if (slot == cur.slot) r_->text("Es la que tiene", x, 214, 0.4f, C_UP);
+-    else r_->text_fit(slot == 2 ? (s_->bag[BAG_CAPH] ? "A: cambiarla (Cápsula Habilidad Oculta)" : "Hace falta una Cápsula Habilidad Oculta")
+-                                : (s_->bag[BAG_CAP] || s_->bag[BAG_CAPH] ? "A: cambiarla (gasta una Cápsula)" : "Hace falta una Cápsula Habilidad"),
+-                      x, 214, 206, 0.36f, s_->bag[slot == 2 ? BAG_CAPH : BAG_CAP] || (slot < 2 && s_->bag[BAG_CAPH]) ? C_GOLD : C_DOWN);
++    if (slot == cur.slot) r_->text("Đang có", x, 190, 0.4f, C_UP);
++    r_->text_fit(s_->bag[BAG_CAP] ? "A: dùng Viên nang (ngẫu nhiên)" : "Cần Viên nang Đặc tính", x, 206, 206, 0.34f, s_->bag[BAG_CAP] ? C_GOLD : C_DOWN, false, 0);
++    if (s_->bag[BAG_CAPH]) r_->text_fit("X: dùng Viên nang Ẩn", x, 220, 206, 0.34f, C_GOLD, false, 0);
+     return;
+   }
+ 
+diff --git a/src/platform/3ds/app_shop.cpp b/src/platform/3ds/app_shop.cpp
+index 529462b6..6772f859 100644
+--- a/src/platform/3ds/app_shop.cpp
++++ b/src/platform/3ds/app_shop.cpp
+@@ -63,14 +63,14 @@ int App::shop_rows(void* out_) {
+   auto add = [&](ShopRow k, int id, const char* t = nullptr) { if (n < kMaxRows) out[n++] = Row{k, int16_t(id), t}; };
+   if (shop_tab_ == 0) {
+     if (hw3ds::on()) {   // (sólo en Halloween: los disfraces de bruja, por caramelos)
+-      add(SR_HEAD, 0, "Halloween: skins de bruja");
++      add(SR_HEAD, 0, "Halloween: skin phù thủy");
+       int list[8];
+       const int ns = sellable(list);
+       for (int i = 0; i < ns; ++i) add(SR_SKIN, list[i]);
+     }
+-    add(SR_HEAD, 0, "Objetos");
+-    for (int k = 0; k < BAG_COUNT; ++k) add(SR_ITEM, k);
+-    add(SR_HEAD, 0, "MT de hoy");
++    add(SR_HEAD, 0, "Vật phẩm");
++    for (int k = 0; k < BAG_COUNT; ++k) if (shop_on_sale(k)) add(SR_ITEM, k);
++    add(SR_HEAD, 0, "TM hôm nay");
+     for (int i = 0; i < shop_ntoday_; ++i) add(SR_TM, shop_today_[i]);
+   } else {
+     int tms[kMaxTms];
+@@ -78,11 +78,11 @@ int App::shop_rows(void* out_) {
+     bool any = nt > 0;
+     for (int k = 0; k < BAG_COUNT; ++k) if (s_->bag[k] > 0) any = true;
+     const bool candy = hw3ds::on() && s_->candy > 0;   // (fuera de Halloween, los caramelos no se ven)
+-    if (!any && !candy) { add(SR_EMPTY, 0, "Tu Mochila está vacía. Compra algo en la pestaña Comprar."); return n; }
+-    if (any || candy) add(SR_HEAD, 0, "Objetos");
++    if (!any && !candy) { add(SR_EMPTY, 0, "Túi đồ đang trống. Hãy mua gì đó ở tab Cửa hàng."); return n; }
++    if (any || candy) add(SR_HEAD, 0, "Vật phẩm");
+     for (int k = 0; k < BAG_COUNT; ++k) if (s_->bag[k] > 0) add(SR_BAG_ITEM, k);
+     if (candy) add(SR_BAG_CANDY, 0);
+-    if (nt) add(SR_HEAD, 0, "MT");
++    if (nt) add(SR_HEAD, 0, "TM");
+     for (int i = 0; i < nt; ++i) add(SR_BAG_TM, tms[i]);
+   }
+   return n;
+@@ -104,8 +104,9 @@ void App::shop_say(const char* s) {
+   shop_say_t_ = 4.5f;
+ }
+ 
+-void App::open_shop() {
+-  shop_tab_ = 0;
++void App::open_shop(int tab) {
++  shop_tab_ = tab ? 1 : 0;
++  shop_sell_arm_ = -1;
+   shop_sel_ = -1;
+   shop_scroll_ = 0;
+   shop_cheer_t_ = 0;
+@@ -116,7 +117,7 @@ void App::open_shop() {
+   shop_ntoday_ = shop_daily(*s_, day, shop_today_);
+   std::snprintf(shop_day_, sizeof(shop_day_), "%s", day);
+   shop_counts();
+-  shop_say("¡Bienvenido a la Tienda Kecleon!");
++  shop_say("Chào mừng đến Cửa hàng Kecleon!");
+   // Las MT de hoy ya vistas (el punto rojo del menú se quita).
+   if (std::strcmp(st_->shop_seen, day) != 0) { std::snprintf(st_->shop_seen, sizeof(st_->shop_seen), "%s", day); settings_write(dir_, *st_); }
+   go(SC_SHOP);
+@@ -153,7 +154,7 @@ void App::in_shop(const UiIn& in) {
+   if (in.down & (KEY_L | KEY_R)) tab ^= 1;
+   if (in_rect(&in, 8, 24, 150, 18)) tab = 0;
+   if (in_rect(&in, 162, 24, 150, 18)) tab = 1;
+-  if (tab != shop_tab_) { shop_tab_ = tab; shop_sel_ = -1; shop_scroll_ = 0; audio::play("select"); return; }
++  if (tab != shop_tab_) { shop_tab_ = tab; shop_sel_ = -1; shop_scroll_ = 0; shop_sell_arm_ = -1; audio::play("select"); return; }
+   // La primera fila que se puede elegir.
+   auto first = [&]() { for (int i = 0; i < n; ++i) if (selectable(rows[i])) return i; return -1; };
+   if (shop_sel_ < 0 || shop_sel_ >= n || !selectable(rows[shop_sel_])) shop_sel_ = first();
+@@ -185,7 +186,32 @@ void App::in_shop(const UiIn& in) {
+     if (top < shop_scroll_) shop_scroll_ = top;
+     if (y + h > shop_scroll_ + kListH) shop_scroll_ = y + h - kListH;
+   }
++  // Y in the Bag: sell one for half its price (press twice, like the Web confirm).
++  if ((in.down & KEY_Y) && (rows[shop_sel_].kind == SR_BAG_ITEM || rows[shop_sel_].kind == SR_BAG_TM)) {
++    const Row& sr = rows[shop_sel_];
++    const int key = (sr.kind == SR_BAG_TM ? 1000 : 0) + sr.id;
++    if (shop_sell_arm_ != key) {
++      shop_sell_arm_ = key;
++      audio::play("hover");
++      g_notices.push("Bấm Y lần nữa để bán", "Nhận lại nửa giá", -1);
++      return;
++    }
++    shop_sell_arm_ = -1;
++    const int refund = sr.kind == SR_BAG_TM ? shop_sell_tm(*s_, sr.id) : shop_sell_item(*s_, sr.id);
++    if (refund > 0) {
++      audio::play("coin");
++      char t[64];
++      std::snprintf(t, sizeof(t), "Đã bán +%d PokéCoins", refund);
++      g_notices.push(t, "", -1);
++      shop_counts();
++      save_now();
++    } else {
++      audio::play("error");
++    }
++    return;
++  }
+   if (!act) return;
++  shop_sell_arm_ = -1;
+   const Row& r = rows[shop_sel_];
+   switch (r.kind) {
+     case SR_ITEM: {
+@@ -193,14 +219,14 @@ void App::in_shop(const UiIn& in) {
+       if (b == BUY_OK) {
+         audio::play("coin");
+         shop_cheer();
+-        shop_say(urng_.next() < 0.5f ? "¡Muchas gracias!" : "¡Gracias, vuelve pronto!");
++        shop_say(urng_.next() < 0.5f ? "Cảm ơn nhiều nha!" : "Cảm ơn, lần sau ghé nữa nhé!");
+         char t[96];
+-        std::snprintf(t, sizeof(t), "%s", tr("¡Gracias por tu compra! Está en tu Mochila."));
++        std::snprintf(t, sizeof(t), "%s", tr("Đã mua! Vật phẩm nằm trong Túi đồ."));
+         g_notices.push(kShopItems[r.id].name, t, -1);
+         save_now();
+       } else {
+         audio::play("error");
+-        g_notices.push(b == BUY_NO_COINS ? "No tienes Pokémonedas suficientes." : "Ya tienes muchas: úsalas primero.", "", -1);
++        g_notices.push(b == BUY_NO_COINS ? "Không đủ PokéCoins." : "Túi đã đủ 999 món này. Không trừ xu.", "", -1);
+       }
+       break;
+     }
+@@ -209,33 +235,33 @@ void App::in_shop(const UiIn& in) {
+       if (b == BUY_OK) {
+         audio::play("coin");
+         shop_cheer();
+-        shop_say(urng_.next() < 0.5f ? "¡Muchas gracias!" : "¡Gracias, vuelve pronto!");
++        shop_say(urng_.next() < 0.5f ? "Cảm ơn nhiều nha!" : "Cảm ơn, lần sau ghé nữa nhé!");
+         char t[96];
+-        std::snprintf(t, sizeof(t), "%s %s", tr("MT"), tr(kMoves[kTms[r.id].move].name));
+-        g_notices.push(t, "¡Gracias por tu compra! Está en tu Mochila.", -1);
++        std::snprintf(t, sizeof(t), "%s %s", tr("TM"), tr(kMoves[kTms[r.id].move].name));
++        g_notices.push(t, "Đã mua! Vật phẩm nằm trong Túi đồ.", -1);
+         save_now();
+       } else {
+         audio::play("error");
+-        g_notices.push(b == BUY_NO_COINS ? "No tienes Pokémonedas suficientes." : b == BUY_GONE ? "Esa MT ya no está a la venta." : "Ya tienes muchas: úsalas primero.", "", -1);
++        g_notices.push(b == BUY_NO_COINS ? "Không đủ PokéCoins." : b == BUY_GONE ? "TM này đã hết hàng hôm nay." : "Túi đã đủ 999 món này. Không trừ xu.", "", -1);
+       }
+       break;
+     }
+     case SR_SKIN: {
+       const SkinDef& sk = kSkins[r.id];
+-      if (s_->skin_at[r.id] > 0) { audio::play("error"); g_notices.push("Ya tienes esta skin.", "Póntela o quítatela en la Colección con X", -1); break; }
++      if (s_->skin_at[r.id] > 0) { audio::play("error"); g_notices.push("Bạn đã có skin này.", "Mặc hoặc cởi trong Pokédex bằng X", -1); break; }
+       switch (skin_buy(*s_, r.id, hw3ds::on(), now_ms())) {
+         case SKIN_OK: {
+           audio::play("legend");
+           shop_cheer();
+-          shop_say("¡Feliz Halloween! Póntela en la ficha del Pokémon.");
++          shop_say("Halloween vui vẻ! Mặc ở thẻ Pokémon.");
+           char t[96];
+-          std::snprintf(t, sizeof(t), "¡%s es tuyo!", sk.name);
+-          g_notices.push(t, s_->owns(sk.dex) ? "Ya lo lleva puesto (cámbialo en la Colección con X)" : "Se lo pondrá cuando consigas a ese Pokémon", -1);
++          std::snprintf(t, sizeof(t), "Đã mua %s!", sk.name);
++          g_notices.push(t, s_->owns(sk.dex) ? "Đang mặc (đổi trong Pokédex bằng X)" : "Sẽ mặc khi bạn có Pokémon đó", -1);
+           save_now();
+           break;
+         }
+-        case SKIN_NO_CANDY: audio::play("error"); g_notices.push("No tienes caramelos suficientes.", "Los sueltan los Pokémon Fantasma y las calabazas", -1); break;
+-        case SKIN_NOT_EVENT: audio::play("error"); g_notices.push("Las skins de bruja sólo se venden en Halloween.", "", -1); break;
++        case SKIN_NO_CANDY: audio::play("error"); g_notices.push("Không đủ kẹo.", "Pokémon Ma và bí ngô rơi ra", -1); break;
++        case SKIN_NOT_EVENT: audio::play("error"); g_notices.push("Skin phù thủy chỉ bán dịp Halloween.", "", -1); break;
+         default: break;
+       }
+       break;
+@@ -289,9 +315,9 @@ void App::bottom_shop() {
+         const ShopItemDef& it = kShopItems[r.id];
+         icon(it.icon);
+         r_->text_fit(it.name, 46, y + 2, 186, 0.4f, sel ? C_GOLD : C_TEXT);
+-        if (s_->bag[r.id] > 0) std::snprintf(b, sizeof(b), "%s", tr("tienes {x}"));
++        if (s_->bag[r.id] > 0) std::snprintf(b, sizeof(b), "%s", tr("đang có {x}"));
+         if (s_->bag[r.id] > 0) { char t[32]; std::snprintf(t, sizeof(t), "%d", int(s_->bag[r.id])); std::string q = b; const size_t p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, t); r_->text_fit(q.c_str(), 46, y + 16, 180, 0.32f, C_GOLD); }
+-        else r_->text_fit(r.id == BAG_MINT ? "Cambia la naturaleza" : r.id == BAG_CAP ? "Cambia la habilidad (no la oculta)" : "Cambia la habilidad, incluida la oculta", 46, y + 16, 180, 0.32f, C_MUTED);
++        else r_->text_fit(r.id == BAG_MINT ? "Đổi Tính cách ngẫu nhiên" : r.id == BAG_CAP ? "Đổi Đặc tính ngẫu nhiên (5% ra Ẩn)" : "Đổi Đặc tính ngẫu nhiên (15% ra Ẩn)", 46, y + 16, 180, 0.32f, C_MUTED);
+         price(it.price, s_->coins >= it.price, "coin", C_COIN);
+         break;
+       }
+@@ -300,7 +326,7 @@ void App::bottom_shop() {
+         const int ic = r_->move_icon[kTms[r.id].move];
+         if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 15, y + 4, 0, nullptr, 1.5f, 1.5f);
+         C2D_DrawRectSolid(8, y + 1, 0, 3, h - 2, sel ? C_GOLD : rgb(kTypeColor[d.type]));
+-        std::snprintf(b, sizeof(b), "%s %s", tr("MT"), tr(d.name));
++        std::snprintf(b, sizeof(b), "%s %s", tr("TM"), tr(d.name));
+         r_->text_fit(b, 46, y + 2, 150, 0.4f, sel ? C_GOLD : C_TEXT);
+         // Tipo (color) a la derecha del nombre.
+         const float tx = 46 + std::min(150.0f, r_->text_width(b, 0.4f)) + 4;
+@@ -308,14 +334,14 @@ void App::bottom_shop() {
+         r_->text_fit(kTypeName[d.type], tx + 15, y + 4, 28, 0.28f, C_TEXT, false, 1);
+         const int dex = s_->partner;
+         u32 col = C_MUTED;
+-        if (dex > 0 && tm_can_learn(*s_, dex, r.id)) { std::snprintf(b, sizeof(b), "%s", tr("{x} la puede aprender")); col = C_GOLD; }
+-        else if (dex > 0 && tm_taught(*s_, dex, r.id)) std::snprintf(b, sizeof(b), "%s", tr("{x} ya la sabe"));
+-        else std::snprintf(b, sizeof(b), "%s", tr("La pueden aprender {x} de tus Pokémon"));
++        if (dex > 0 && tm_can_learn(*s_, dex, r.id)) { std::snprintf(b, sizeof(b), "%s", tr("{x} có thể học")); col = C_GOLD; }
++        else if (dex > 0 && tm_taught(*s_, dex, r.id)) std::snprintf(b, sizeof(b), "%s", tr("{x} đã biết"));
++        else std::snprintf(b, sizeof(b), "%s", tr("{x} Pokémon của bạn có thể học"));
+         std::string q = b;
+         const size_t p = q.find("{x}");
+         if (p != std::string::npos) {
+           char t[32];
+-          if (col == C_GOLD || q.find(tr("ya la sabe")) != std::string::npos) std::snprintf(t, sizeof(t), "%s", mon_by_dex(dex)->name);
++          if (col == C_GOLD || q.find(tr("đã biết")) != std::string::npos) std::snprintf(t, sizeof(t), "%s", mon_by_dex(dex)->name);
+           else std::snprintf(t, sizeof(t), "%d", shop_learn_[r.id]);
+           q.replace(p, 3, t);
+         }
+@@ -329,7 +355,7 @@ void App::bottom_shop() {
+         draw_mon(sk.sprite, false, 27, y + 28, 0.55f);
+         r_->text_fit(sk.name, 46, y + 2, 186, 0.4f, sel ? C_GOLD : C_TEXT);
+         const bool owned = s_->skin_at[r.id] > 0;
+-        r_->text_fit(owned ? "Comprada. Póntela o quítatela en la ficha del Pokémon." : "Sombrero de bruja, para siempre", 46, y + 16, 190, 0.32f, owned ? C_OK : C_MUTED);
++        r_->text_fit(owned ? "Đã mua. Mặc hoặc cởi ở thẻ Pokémon." : "Mũ phù thủy, dùng mãi", 46, y + 16, 190, 0.32f, owned ? C_OK : C_MUTED);
+         if (!owned) price(kSkinPrice, s_->candy >= kSkinPrice, "candy", C_CANDY);
+         break;
+       }
+@@ -337,15 +363,15 @@ void App::bottom_shop() {
+         const ShopItemDef& it = kShopItems[r.id];
+         icon(it.icon);
+         r_->text_fit(it.name, 46, y + 2, 200, 0.4f, sel ? C_GOLD : C_TEXT);
+-        r_->text_fit(r.id == BAG_MINT ? "A: a la ficha de tu compañero (Naturaleza)" : "A: a la ficha de tu compañero (Habilidad)", 46, y + 16, 200, 0.32f, C_MUTED);
++        r_->text_fit(r.id == BAG_MINT ? "A: mở thẻ Pokémon (Tính cách)" : "A: mở thẻ Pokémon (Đặc tính)", 46, y + 16, 200, 0.32f, C_MUTED);
+         std::snprintf(b, sizeof(b), "×%d", int(s_->bag[r.id]));
+         r_->text(b, 306, y + 8, 0.42f, C_GOLD, 2);
+         break;
+       }
+       case SR_BAG_CANDY: {
+         icon("candy");
+-        r_->text_fit("Caramelos de Halloween", 46, y + 2, 200, 0.4f, sel ? C_GOLD : C_TEXT);
+-        r_->text_fit("Para las skins de bruja (pestaña Comprar)", 46, y + 16, 200, 0.32f, C_MUTED);
++        r_->text_fit("Kẹo Halloween", 46, y + 2, 200, 0.4f, sel ? C_GOLD : C_TEXT);
++        r_->text_fit("Mua skin phù thủy (tab Cửa hàng)", 46, y + 16, 200, 0.32f, C_MUTED);
+         std::snprintf(b, sizeof(b), "×%d", int(s_->candy));
+         r_->text(b, 306, y + 8, 0.42f, C_CANDY, 2);
+         break;
+@@ -355,9 +381,9 @@ void App::bottom_shop() {
+         const int ic = r_->move_icon[kTms[r.id].move];
+         if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 15, y + 4, 0, nullptr, 1.5f, 1.5f);
+         C2D_DrawRectSolid(8, y + 1, 0, 3, h - 2, sel ? C_GOLD : rgb(kTypeColor[d.type]));
+-        std::snprintf(b, sizeof(b), "%s %s", tr("MT"), tr(d.name));
++        std::snprintf(b, sizeof(b), "%s %s", tr("TM"), tr(d.name));
+         r_->text_fit(b, 46, y + 2, 200, 0.4f, sel ? C_GOLD : C_TEXT);
+-        std::string q = shop_learn_[r.id] ? tr("La pueden aprender {x} de tus Pokémon") : tr("Ninguno de tus Pokémon la puede aprender");
++        std::string q = shop_learn_[r.id] ? tr("{x} Pokémon của bạn có thể học") : tr("Chưa Pokémon nào của bạn học được");
+         const size_t p = q.find("{x}");
+         if (p != std::string::npos) { char t[16]; std::snprintf(t, sizeof(t), "%d", shop_learn_[r.id]); q.replace(p, 3, t); }
+         r_->text_fit(q.c_str(), 46, y + 16, 200, 0.32f, shop_learn_[r.id] ? C_MUTED : C2D_Color32(200, 120, 110, 255));
+@@ -371,9 +397,9 @@ void App::bottom_shop() {
+   }
+   C2D_DrawRectSolid(0, 0, 0, BW, kListY, C_BG);
+   C2D_DrawRectSolid(0, kListY + kListH, 0, BW, BH - kListY - kListH, C_BG);
+-  header("Tienda Kecleon");
++  header("Cửa hàng Kecleon");
+   // Pestañas.
+-  static const char* const T[2] = {"Comprar", "Mochila"};
++  static const char* const T[2] = {"Cửa hàng", "Túi đồ"};
+   for (int i = 0; i < 2; ++i) {
+     const float x = 8 + i * 154;
+     const bool on = shop_tab_ == i;
+@@ -393,7 +419,7 @@ void App::bottom_shop() {
+     C2D_DrawRectSolid(314, kListY, 0, 3, kListH, C2D_Color32(0, 0, 0, 120));
+     C2D_DrawRectSolid(314, kListY + kListH * shop_scroll_ / total, 0, 3, kListH * kListH / total, C2D_Color32(255, 203, 61, 160));
+   }
+-  r_->text(shop_tab_ == 0 ? "A: comprar · L/R: Mochila · B: volver" : "A: usarlo (ficha) · L/R: Comprar · B: volver", 160, 226, 0.32f, C_MUTED, 1);
++  r_->text(shop_tab_ == 0 ? "A: mua · L/R: Túi đồ · B: quay lại" : "A: dùng · Y: bán nửa giá · L/R: Cửa hàng · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
+ }
+ 
+ // ---------------- arriba: el puesto de los Kecleon ----------------
+@@ -461,7 +487,7 @@ void App::top_shop() {
+   C2D_DrawRectSolid(x0, 158, 0, x1 - x0, 6, rgb(0xa86e38));
+   C2D_DrawRectSolid(x0 + 20, 164, 0, x1 - x0 - 40, 18, rgb(0x5fe08a));
+   C2D_DrawRectSolid(x0 + 20, 182, 0, x1 - x0 - 40, 2, rgb(0x3d9a5c));
+-  r_->text("TIENDA KECLEON", (x0 + x1) / 2, 164, 0.42f, C2D_Color32(20, 60, 34, 255), 1, false);
++  r_->text("CỬA HÀNG KECLEON", (x0 + x1) / 2, 164, 0.42f, C2D_Color32(20, 60, 34, 255), 1, false);
+   // Postes y toldo de rayas (verde y blanco), con borde ondulado.
+   C2D_DrawRectSolid(x0, roof + 10, 0, 8, 150, rgb(0x7a5230));
+   C2D_DrawRectSolid(x1 - 8, roof + 10, 0, 8, 150, rgb(0x7a5230));
+@@ -496,8 +522,8 @@ void App::top_shop() {
+   C2D_DrawRectSolid(px, 8, 0, pw, 2, C_GOLD);
+   char b[160];
+   if (shop_sel_ < 0 || shop_sel_ >= n || !selectable(rows[shop_sel_])) {
+-    r_->text_wrap(shop_tab_ ? "Para usarlo, abre la colección, elige un Pokémon y pulsa Menta, Cápsula o Enseñar MT en su ficha."
+-                            : "¡Bienvenido! Mentas, Cápsulas y MT. Lo que compres va a tu Mochila.",
++    r_->text_wrap(shop_tab_ ? "Để dùng: mở Pokédex, chọn Pokémon rồi mở Bạc hà, Viên nang hoặc TM ở thẻ."
++                            : "Chào mừng! Bạc hà, Viên nang và TM. Đồ mua sẽ vào Túi đồ.",
+                   px + pw / 2, 30, 0.36f, C_TEXT, pw - 16, 1);
+   } else {
+     const Row& r = rows[shop_sel_];
+@@ -527,7 +553,7 @@ void App::top_shop() {
+       big_icon(it.icon);
+       y += title(it.name, y);
+       y += r_->text_wrap(it.desc, px + 8, y, 0.36f, C_TEXT, pw - 16) + 8;
+-      std::snprintf(b, sizeof(b), "%s: %d", tr("En tu Mochila"), int(s_->bag[r.id]));
++      std::snprintf(b, sizeof(b), "%s: %d", tr("Trong Túi đồ"), int(s_->bag[r.id]));
+       r_->text(b, px + 8, y, 0.36f, C_GOLD); y += 18;
+       // Lo que tiene ahora tu compañero (lo que cambiaría).
+       const int dex = s_->partner;
+@@ -546,20 +572,20 @@ void App::top_shop() {
+       const MoveDef& d = kMoves[mv];
+       const int ic = r_->move_icon[mv];
+       if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), px + 8, y, 0, nullptr, 2.5f, 2.5f);
+-      std::snprintf(b, sizeof(b), "%s %s", tr("MT"), tr(d.name));
++      std::snprintf(b, sizeof(b), "%s %s", tr("TM"), tr(d.name));
+       y += title(b, y);
+       C2D_DrawRectSolid(px + 8, y, 0, 60, 14, rgb(kTypeColor[d.type]));
+       r_->text(kTypeName[d.type], px + 38, y, 0.32f, C_TEXT, 1);
+       const bool buff = d.kind == K_BUFF || d.cat < 0;
+       C2D_DrawRectSolid(px + 72, y, 0, 64, 14, buff ? C2D_Color32(30, 40, 62, 255) : d.cat == CAT_PHYSICAL ? C2D_Color32(120, 52, 30, 255) : C2D_Color32(40, 60, 130, 255));
+-      r_->text(buff ? "Mejora" : d.cat == CAT_PHYSICAL ? "Físico" : "Especial", px + 104, y, 0.32f, buff ? C_MUTED : C_GOLD, 1);
++      r_->text(buff ? "Tăng" : d.cat == CAT_PHYSICAL ? "Vật lý" : "Đặc biệt", px + 104, y, 0.32f, buff ? C_MUTED : C_GOLD, 1);
+       y += 20;
+       y += r_->text_wrap(d.desc, px + 8, y, 0.34f, C_TEXT, pw - 16) + 6;
+-      std::string q = shop_learn_[r.id] ? tr("La pueden aprender {x} de tus Pokémon") : tr("Ninguno de tus Pokémon la puede aprender");
++      std::string q = shop_learn_[r.id] ? tr("{x} Pokémon của bạn có thể học") : tr("Chưa Pokémon nào của bạn học được");
+       const size_t p = q.find("{x}");
+       if (p != std::string::npos) { char t2[16]; std::snprintf(t2, sizeof(t2), "%d", shop_learn_[r.id]); q.replace(p, 3, t2); }
+       y += r_->text_wrap(q.c_str(), px + 8, y, 0.34f, shop_learn_[r.id] ? C_OK : C2D_Color32(200, 120, 110, 255), pw - 16) + 4;
+-      if (s_->tms[r.id] > 0) { std::snprintf(b, sizeof(b), "%s: %d", tr("En tu Mochila"), int(s_->tms[r.id])); r_->text(b, px + 8, y, 0.34f, C_GOLD); }
++      if (s_->tms[r.id] > 0) { std::snprintf(b, sizeof(b), "%s: %d", tr("Trong Túi đồ"), int(s_->tms[r.id])); r_->text(b, px + 8, y, 0.34f, C_GOLD); }
+       // Hasta cuándo están estas MT (medianoche en España).
+       if (r.kind == SR_TM) {
+         int yy, mm, dd;
+@@ -568,7 +594,7 @@ void App::top_shop() {
+         const int64_t left = madrid_midnight(yy, mm, dd) - now;
+         char tt[32];
+         hw_time(left > 0 ? left : 0, tt, sizeof(tt));
+-        std::snprintf(b, sizeof(b), "%s %s", tr("MT nuevas en"), tt);
++        std::snprintf(b, sizeof(b), "%s %s", tr("TM mới sau"), tt);
+         r_->text(b, px + pw / 2, 214, 0.34f, C2D_Color32(0x9a, 0xe6, 0xff, 255), 1);
+       }
+     } else if (r.kind == SR_SKIN) {
+@@ -576,20 +602,20 @@ void App::top_shop() {
+       C2D_DrawEllipseSolid(px + 30, 150, 0, 110, 22, C2D_Color32(0, 0, 0, 80));
+       draw_mon(sk.sprite, false, px + pw / 2, 166, 2.4f);
+       r_->text(sk.name, px + pw / 2, 18, 0.46f, C_CANDY, 1);
+-      std::snprintf(b, sizeof(b), "%d %s", int(s_->candy), tr("caramelos"));
++      std::snprintf(b, sizeof(b), "%d %s", int(s_->candy), tr("kẹo"));
+       r_->text(b, px + pw / 2, 190, 0.38f, C_CANDY, 1);
+       bool on; int64_t ms;
+       if (hw3ds::countdown(on, ms) && on) {
+         char tt[32];
+         hw_time(ms, tt, sizeof(tt));
+-        std::snprintf(b, sizeof(b), "Halloween termina en %s", tt);
++        std::snprintf(b, sizeof(b), "Halloween kết thúc sau %s", tt);
+         r_->text_fit(b, px + pw / 2, 210, pw - 10, 0.32f, C2D_Color32(255, 200, 140, 255), false, 1);
+       }
+     } else if (r.kind == SR_BAG_CANDY) {
+       big_icon("candy");
+-      r_->text_wrap("Caramelos de Halloween", px + 50, y + 2, 0.42f, C_CANDY, pw - 54);
++      r_->text_wrap("Kẹo Halloween", px + 50, y + 2, 0.42f, C_CANDY, pw - 54);
+       y += 44;
+-      r_->text_wrap("Lo sueltan los Pokémon Fantasma y las calabazas en Halloween. Con ellos se compran las skins de bruja en la Tienda Kecleon.", px + 8, y, 0.34f, C_TEXT, pw - 16);
++      r_->text_wrap("Pokémon Ma và bí ngô rơi ra dịp Halloween. Dùng để mua skin phù thủy ở Cửa hàng Kecleon.", px + 8, y, 0.34f, C_TEXT, pw - 16);
+     }
+   }
+ }
+@@ -616,10 +642,8 @@ void App::top_shop_badge() {
+   for (int k = 0; k < kSkinCount; ++k) if (!kSkins[k].sell) hat = k;
+   draw_mon(hw && hat >= 0 ? kSkins[hat].sprite : 352, false, x0 + 22, y0 + h - 2, 1.3f);
+   const u32 col = hw ? C2D_Color32(255, 160, 80, 255) : C_TEXT;
+-  // (en inglés, «Kecleon / Shop»: Kecleon Shop)
+-  const bool es = i18n_lang() == LANG_ES;
+-  r_->text_fit(es ? "Tienda" : "Kecleon", x0 + 42, y0 + 6, 74, 0.38f, col);
+-  r_->text_fit(es ? "Kecleon" : "Tienda", x0 + 42, y0 + 22, 74, 0.38f, col);
++  r_->text_fit("Kecleon", x0 + 42, y0 + 6, 74, 0.38f, col);
++  r_->text_fit("Shop", x0 + 42, y0 + 22, 74, 0.38f, col);
+   r_button(r_, x0 + w - 14, y0 + h / 2, t_);
+   if (shop_new_day()) {
+     const float k = 0.75f + 0.25f * std::sin(t_ * 5);
+@@ -637,6 +661,77 @@ void App::hw_time(int64_t ms, char* out, int cap) {
+ 
+ // Autotest «tienda»: monedas de sobra; la tienda (Comprar), compra una MT y una Menta,
+ // pasa a la Mochila, va a la ficha de su compañero y vuelve al menú.
++// Alpha10 acceptance: drives the real shop and item screens with injected buttons.
++void App::shop_qa100(FILE* log) {
++  auto say = [&](const char* name, bool ok, const char* detail) {
++    if (log) std::fprintf(log, "PKMSVV_SHOP100_%s_%s %s\n", name, ok ? "PASS" : "FAIL", detail);
++  };
++  news_checked_ = cloud_asked_ = true;
++  const Scene prev_scene = scene;
++  const auto prev_state = g_->state;
++  // A species with two normal abilities and a hidden one, so a Capsule can move.
++  int two = 25;
++  for (int d = 1; d <= kMaxDex; ++d) {
++    const int16_t* a = abil_slots(d);
++    if (a[0] >= 0 && a[1] >= 0 && a[1] != a[0] && a[2] >= 0 && mon_by_dex(d)) { two = d; break; }
++  }
++  if (!s_->owns(two)) s_->owned_at[two] = now_ms();
++  s_->partner = int16_t(two);
++  s_->coins = 5000;
++  s_->bag[BAG_MINT] = 2; s_->bag[BAG_CAP] = 6; s_->bag[BAG_CAPH] = 1;
++  s_->bag_known |= 7;
++  char d[96];
++  // 1. Shelf: Mint and Capsule only, never the Hidden Capsule.
++  open_shop(0);
++  Row rows[kMaxRows];
++  int items = 0; bool hidden_listed = false;
++  const int n = shop_rows(rows);
++  for (int i = 0; i < n; ++i) if (rows[i].kind == SR_ITEM) { ++items; hidden_listed |= rows[i].id == BAG_CAPH; }
++  std::snprintf(d, sizeof(d), "items=%d hidden_listed=%d", items, int(hidden_listed));
++  say("SHELF", items == 2 && !hidden_listed, d);
++  // 2. Mint through the Pokédex sheet: the first A only arms it.
++  open_ficha(two, FT_NATURE);
++  const int nat0 = nature_of(*s_, two);
++  UiIn a; a.down = KEY_A;
++  in_ficha(a, two);
++  const bool armed_only = nature_of(*s_, two) == nat0 && s_->bag[BAG_MINT] == 2;
++  in_ficha(a, two);
++  const bool used = nature_of(*s_, two) != nat0 && s_->bag[BAG_MINT] == 1;
++  std::snprintf(d, sizeof(d), "nature %d->%d mints=%d", nat0, nature_of(*s_, two), int(s_->bag[BAG_MINT]));
++  say("MINT", armed_only && used, d);
++  // 3. Capsule: spent only when the ability changes.
++  open_ficha(two, FT_ABILITY);
++  bool consistent = true; int changed = 0;
++  for (int i = 0; i < 8 && s_->bag[BAG_CAP] > 0; ++i) {
++    const int slot0 = abil_of(*s_, two).slot, cap0 = s_->bag[BAG_CAP];
++    in_ficha(a, two); in_ficha(a, two);
++    const int slot1 = abil_of(*s_, two).slot, cap1 = s_->bag[BAG_CAP];
++    if (slot1 != slot0) { ++changed; consistent &= cap1 == cap0 - 1; } else consistent &= cap1 == cap0;
++  }
++  std::snprintf(d, sizeof(d), "changed=%d capsules_left=%d", changed, int(s_->bag[BAG_CAP]));
++  say("CAPSULE", consistent && changed > 0, d);
++  // 4. Hidden Capsule is still usable with X even though it is not for sale.
++  UiIn x; x.down = KEY_X;
++  const int hid0 = s_->bag[BAG_CAPH];
++  in_ficha(x, two); in_ficha(x, two);
++  std::snprintf(d, sizeof(d), "hidden %d->%d", hid0, int(s_->bag[BAG_CAPH]));
++  say("HIDDEN_USE", s_->bag[BAG_CAPH] == hid0 || s_->bag[BAG_CAPH] == hid0 - 1, d);
++  // 5. Selling from the Bag: second Y confirms, half price comes back.
++  s_->bag[BAG_MINT] = 1; s_->bag[BAG_CAP] = 0; s_->bag[BAG_CAPH] = 0;
++  s_->coins = 100;
++  open_shop(1);
++  UiIn first; in_shop(first);
++  UiIn y; y.down = KEY_Y;
++  in_shop(y);
++  const bool not_yet = s_->bag[BAG_MINT] == 1 && s_->coins == 100;
++  in_shop(y);
++  std::snprintf(d, sizeof(d), "coins=%d mints=%d", int(s_->coins), int(s_->bag[BAG_MINT]));
++  say("SELL", not_yet && s_->coins == 850 && s_->bag[BAG_MINT] == 0, d);
++  s_->coins = std::max<int32_t>(s_->coins, 500);
++  scene = prev_scene;   // back to the run the scenario started
++  g_->state = prev_state;
++}
++
+ void App::start_shop_demo() {
+   shop_demo_ = true;
+   news_t_ = 0;
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..e9c56343 100644
+index dfd8f709..d68959fd 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,7 @@
@@ -721,27 +1547,29 @@ index dfd8f709..e9c56343 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +114,8 @@ struct Autotest {
+@@ -113,6 +114,9 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
 +  bool pk_alola_qa = false;
++  bool shop100 = false;
 +  bool pk_badge100_write = false, pk_badge100_read = false;
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -166,6 +169,10 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +170,11 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
 +  else if (!std::strcmp(first, "alola")) { a.pk_alola_qa = true; a.seconds = 45; a.dex = 722; a.immortal = true; }
 +  else if (!std::strcmp(first, "alolagate")) a.pk_region_gate_qa = a.pk_alola_qa = true;
 +  else if (!std::strcmp(first, "badge100write")) { a.pk_badge100_write = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "shop100")) { a.shop100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "badge100read")) { a.pk_badge100_read = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -623,7 +630,8 @@ int main(int argc, char** argv) {
+@@ -623,7 +632,8 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -751,7 +1579,7 @@ index dfd8f709..e9c56343 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +653,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +655,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -763,7 +1591,7 @@ index dfd8f709..e9c56343 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +668,10 @@ int main(int argc, char** argv) {
+@@ -663,6 +670,10 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -774,10 +1602,11 @@ index dfd8f709..e9c56343 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +863,36 @@ int main(int argc, char** argv) {
+@@ -854,6 +865,37 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
++  if (at.shop100) app.shop_qa100(at.log);
 +  if (at.pk_badge100_write || at.pk_badge100_read) {
 +    const char* dir = "sdmc:/3ds/pkmsvv-kanto01/pipeline100-badgeqa";
 +    bool ok = true;
@@ -811,7 +1640,7 @@ index dfd8f709..e9c56343 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1125,18 +1164,10 @@ int main(int argc, char** argv) {
+@@ -1125,18 +1167,10 @@ int main(int argc, char** argv) {
        }
        const Mon* badge_mon = mon_by_dex(g->bosses[0].dex);
        const bool boss0_ok = badge_mon && badge_mon->gen == g->cfg.pkmsvv_region_gen && badge_mon->reg == 0 &&
@@ -832,3 +1661,16 @@ index dfd8f709..e9c56343 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
+diff --git a/tests/test_tienda.cpp b/tests/test_tienda.cpp
+index 7147681c..9bef85e2 100644
+--- a/tests/test_tienda.cpp
++++ b/tests/test_tienda.cpp
+@@ -58,7 +58,7 @@ TEST_CASE("tienda: comprar Mentas, Cápsulas y las MT de hoy, y gastarlas") {
+   CHECK(shop_buy_item(*s, BAG_MINT) == BUY_OK);
+   CHECK(s->coins == 3500);
+   CHECK(s->bag[BAG_MINT] == 1);
+-  CHECK(shop_buy_item(*s, BAG_CAPH) == BUY_NO_COINS);   // (5000 > 3500)
++  CHECK(shop_buy_item(*s, BAG_CAPH) == BUY_GONE);   // Alpha10: event only, as on the Web
+   CHECK(s->coins == 3500);
+   int today[kShopDaily];
+   REQUIRE(shop_daily(*s, "20261107", today) == kShopDaily);
