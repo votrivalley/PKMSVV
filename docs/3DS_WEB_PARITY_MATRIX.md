@@ -23,6 +23,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Main menu, Kecleon shop, Bag | Partly aligned in Alpha10 | See `3DS_WEB_MENU_AUDIT.md`; Co-op, Berry, TM Trống, Kẹo Tái Huấn Luyện open |
 | All items/evolutions/Fusion combinations | Partial inherited implementation | Full table-by-table and gameplay audit remains |
 | Web save import into native | Not implemented | Do not copy Web saves into native save directory |
+| Co-op chooser and AI teammates | New in Alpha10 | Host test with three bots, Azahar `aicoop100`; room play between consoles not tested |
 | Three-mode cross-platform multiplayer | Not certified here | No PC/Web/APK/3DS crossplay claim |
 | Old 3DS / New 3DS hardware performance | Unverified | New3DS-mode Azahar only, hardware QA still required |
 | Physical touch/controller/audio/install-over | Unverified | Injected native autotest input is not physical hardware QA |

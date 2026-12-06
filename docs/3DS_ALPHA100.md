@@ -29,6 +29,10 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 - The upstream pokesurvivor.com account prompt, menu shortcut (X) and settings
   row are removed.
 
+- Co-op: the menu opens a chooser in the Web layout (six modes listed; only Sống Sót exists).
+  "Tạo phòng / Tham gia" goes to the engine's own room screen (local wireless or its relay, which is
+  disabled in this build). "Chơi với 1/2/3 AI" starts a Sống Sót run with bot teammates in the
+  single-player step loop. Sống Còn, Tranh Trứng, Berry, Fossil and Legendary Raid are not ported.
 - Chiêu mộ odds follow the Web Beta: Legendary 0.5% (engine had 1.5%), Common 46% (45%).
   Applied at start-up; the pity (a Legendary guaranteed after 70 pulls) and the free pulling of
   any species are still the engine's, so the real Legendary rate stays above 0.5%.

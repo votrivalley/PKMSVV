@@ -9,6 +9,7 @@
 #include <string>
 #include <sys/stat.h>
 
+#include "core/bot.h"
 #include "core/game.h"
 #include "core/pkmsvv_badges.h"
 #include "core/pkmsvv_region.h"
@@ -398,4 +399,28 @@ TEST_CASE("PKMSVV100 Chieu mo uses the Web odds: Legendary 0.5%, Common 46%") {
   for (int i = 0; i < 5; ++i) total += kGachaRates[i];
   CHECK(total == doctest::Approx(100.0f));
   std::memcpy(kGachaRates, saved, sizeof(saved));
+}
+
+TEST_CASE("PKMSVV100 two AI teammates fight beside the player for three minutes") {
+  auto game = std::make_unique<Game>();
+  RunConfig cfg;
+  cfg.nplayers = 3; cfg.seed = 103000; cfg.judged = 1; cfg.dex = 25;
+  static const int dex[3] = {25, 4, 7};
+  for (int i = 0; i < 3; ++i) { cfg.members[i].dex = dex[i]; cfg.members[i].immortal = true; cfg.members[i].four_up = true; }
+  game->start_run(cfg);
+  REQUIRE(game->nplayers == 3);
+  Bot bots[3];
+  for (int i = 0; i < 3; ++i) bots[i].init(103000u + uint32_t(i) * 101u);
+  int guard = 0;
+  while (game->state != ST_OVER && game->time < 180 && guard++ < 180 * 60 * 3) {
+    Input ins[kMaxPlayers];
+    for (int i = 0; i < 3; ++i) bots[i].decide(*game, ins[i], i);   // same call the 3DS app makes
+    game->step(ins);
+  }
+  CHECK(game->time >= 179);
+  for (int i = 0; i < 3; ++i) {
+    INFO("player " << i);
+    CHECK(game->players[i].active);
+    CHECK(game->players[i].kills > 0);
+  }
 }
