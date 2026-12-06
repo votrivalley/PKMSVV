@@ -7,7 +7,7 @@
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
  const SELECTORS=[
-  '#pkmsvv-update-overlay','#scr-upgrades','#scr-upgrade-select','#scr-settings','#scr-lobby','#scr-multiplayer','#scr-nick',
+  '#pkmsvv-update-overlay','#scr-gacha','#pull-fx','#scr-global-powerups','#scr-upgrades','#scr-upgrade-select','#scr-settings','#scr-lobby','#scr-multiplayer','#scr-nick',
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
@@ -113,6 +113,61 @@
   }
   return [...root.querySelectorAll(NAV)].filter(el=>!el.disabled&&visible(el));
  }
+ // Preserve repeatable actions by semantic identity, not DOM position.
+ const repeatRoots='#scr-gacha,#scr-upgrades,#scr-global-powerups,#pkmsvv-pokebox-overlay,#pkmbx-rank-overlay';
+ const repeatSelector='[data-pkmsvv-repeat-key],#pull-1,#pull-10,#pull-10b,#pull-100,#pull-100b,#pkmsvv-mega-gacha-pull,#scr-upgrades [data-buy]';
+ const repeatMemory=new WeakMap();
+ function repeatKey(el){
+  if(!el)return null;
+  if(el.dataset?.pkmsvvRepeatKey)return el.dataset.pkmsvvRepeatKey;
+  const root=el.closest?.('#scr-gacha');
+  if(root&&/^pull-(1|10|10b|100|100b)$/.test(el.id))
+   return 'pull:'+el.id+':'+(root.querySelector('#gacha-gens .gen-tab.on')?.dataset.gen??'');
+  if(root&&el.id==='pkmsvv-mega-gacha-pull')
+   return 'power:'+String(root.querySelector('#pkmsvv-mega-gacha-panel')?.dataset.powerMachine||'mega');
+  if(el.matches?.('[data-buy]')){
+   const row=el.closest('[data-pkmsvv-upgrade-key]');
+   if(row)return 'individual:'+row.dataset.pkmsvvUpgradeKey;
+  }
+  return null;
+ }
+ function rememberRepeat(e){
+  const el=e.target?.closest?.('button,[role="button"]');
+  // Result dismissal may call legacy focusFirst before refreshing affordability.
+  // Defer the underlying restoration until the close callback finishes.
+  if(el?.matches?.('#pull-close,.pkmsvv-mega-spin-close')){
+   const gacha=document.getElementById('scr-gacha'),memo=gacha&&repeatMemory.get(gacha);
+   if(memo){memo.ready=false;Promise.resolve().then(()=>{memo.ready=true;queue();});}
+   return;
+  }
+  const root=el?.closest?.(repeatRoots);
+  if(!root)return;
+  const key=repeatKey(el);
+  if(!key){repeatMemory.delete(root);return;}
+  if(el.disabled||!visible(el)||active()!==root)return;
+  const scroll=[];
+  for(let p=el.parentElement;p&&root.contains(p);p=p.parentElement){
+   if(p.scrollHeight>p.clientHeight+2)scroll.push({el:p,top:p.scrollTop,left:p.scrollLeft});
+  }
+  const memo={key,scroll,ready:false};repeatMemory.set(root,memo);
+  // Wait until synchronous click handlers finish replacing their controls.
+  Promise.resolve().then(()=>{memo.ready=true;queue();});
+ }
+ function restoreRepeat(root){
+  const memo=root&&repeatMemory.get(root);if(!memo)return false;
+  if(!memo.ready)return true;
+  const match=[...root.querySelectorAll(repeatSelector)].find(el=>repeatKey(el)===memo.key);
+  if(match?.dataset.pkmsvvRepeatBusy==='1')return true;
+  repeatMemory.delete(root);
+  const details=match?.closest('details[data-regional-upgrades]');if(details)details.open=true;
+  for(const p of memo.scroll)if(p.el.isConnected){p.el.scrollTop=p.top;p.el.scrollLeft=p.left;}
+  if(match&&!match.disabled&&visible(match))return setFocus(match,true);
+  // Exhausted/maxed: no accidental purchase of a different action.
+  for(const selector of ['[data-box-tab="rank"]','[data-box-tab="info"]','#upg-mon','#pkmsvv-gacha-tab-pokemon','#pkmbx-rank-close','#pkmbx-close','#pkmg-back','[data-back]']){
+   const safe=root.querySelector(selector);if(safe&&!safe.disabled&&visible(safe))return setFocus(safe,false);
+  }
+  return true;
+ }
  function setFocus(el,reveal=false){
   if(!el||!visible(el))return false;
   const root=active();
@@ -122,6 +177,7 @@
    return index>=0?levelSelect(root,index):false;
   }
   for(const old of root.querySelectorAll('.pkmsvv-nav-focus'))if(old!==el)old.classList.remove('pkmsvv-nav-focus');
+  if(root.matches?.(repeatRoots)||root.id==='pull-fx')for(const old of root.querySelectorAll('.pad-focus'))old.classList.remove('pad-focus');
   el.classList.add('pkmsvv-nav-focus');
   if(typeof el.focus==='function')el.focus({preventScroll:true});
   // Initial focus and background DOM refresh must NEVER scroll a user-opened
@@ -131,6 +187,7 @@
   return true;
  }
  function first(root){
+  if(restoreRepeat(root))return true;
   if(root?.id==='scr-levelup')return levelSelect(root,0);
   if(root?.id==='scr-pkmsvv-story'){
    const next=root.querySelector('#pkmsvv-story-next');if(visible(next))return setFocus(next);
@@ -155,6 +212,7 @@
    const step=direction==='down'||direction==='right'?1:-1;
    return levelSelect(root,levelCursor<0?0:levelCursor+step);
   }
+  if(repeatMemory.has(root)){restoreRepeat(root);repeatMemory.delete(root);}
   const opts=controls(root);if(!opts.length)return false;
   let selected=document.activeElement;
   if(!opts.includes(selected))return first(root);
@@ -185,6 +243,7 @@
   if(root?.id==='scr-lobby'){document.getElementById('lobby-menu')?.click();return true;}
   if(!root)return false;
   if(root.id==='scr-item')return itemSkip();
+  if(root.id==='pull-fx'){const button=root.querySelector('#pull-close');if(!button?.disabled&&visible(button))button.click();return true;}
   if(root.id==='scr-nick'){document.getElementById('nick-later')?.click();return true;}
   if(root.id==='pkmsvv-forget-skill'){
    const back=root.querySelector('.pkmsvv-forget-close');
@@ -261,6 +320,7 @@
    else cards[index].click();
    return true;
   }
+  if(repeatMemory.has(root)){restoreRepeat(root);if(repeatMemory.has(root))return true;}
   const current=document.activeElement,opts=controls(root);
   const selected=opts.includes(current)?current:(opts[0]||null);
   if(!selected)return false;
@@ -383,6 +443,7 @@
    lastRoot=root;return;
   }
   if(root.id==='pkmsvv-special-power-overlay'){lastRoot=root;return;}
+  if(restoreRepeat(root)){lastRoot=root;return;}
   const current=document.activeElement;
   if(root!==lastRoot||!root.contains(current)||!visible(current))first(root);
   lastRoot=root;
@@ -510,6 +571,7 @@
     const root=active();
     if(root){
      if(root.id==='pkmsvv-special-power-overlay')return true;
+     if(restoreRepeat(root))return true;
      const current=document.activeElement;
      if(current&&root.contains(current)&&visible(current))return true;
      return first(root);
@@ -523,6 +585,7 @@
    const wrapped=function(el,...args){
     const root=active();
     if(root&&el&&root.contains(el)){
+     if(restoreRepeat(root))return true;
      if(root.contains(document.activeElement)&&visible(document.activeElement))
       return true; // preserve user's current wheel position
      return setFocus(el,false);
@@ -569,6 +632,7 @@
  // Window capture runs before legacy document handlers that otherwise steal
  // Escape and focus the hidden story-name input behind the Region overlay.
  (typeof window!=='undefined'?window:document).addEventListener('keydown',onKey,true);
+ document.addEventListener('click',rememberRepeat,true);
  document.addEventListener('focusin',e=>{
   const root=active();
   if(root&&!root.contains(e.target))queue();
@@ -594,9 +658,14 @@
   return false;
  };
  if(typeof MutationObserver==='function')new MutationObserver(records=>{
+  for(const r of records)if(r.type==='attributes'){
+   const el=r.target;
+   if(el?.matches?.(repeatRoots)&&!visible(el))repeatMemory.delete(el);
+   if((el?.id==='pull-close'||el?.id==='pkmsvv-mega-gacha-pull'||el?.classList?.contains('pkmsvv-mega-spin-close'))&&['hidden','class','disabled','data-pkmsvv-repeat-busy'].includes(r.attributeName))queue();
+  }
   if(records.some(modalChange))invalidate();
  }).observe(document.body,{childList:true,subtree:true,attributes:true,
-  attributeFilter:['hidden','class','style','aria-hidden']});
+  attributeFilter:['hidden','class','style','aria-hidden','disabled','data-pkmsvv-repeat-busy']});
  // Also install when the base gamepad initializes later than the QA scripts.
  installLevelPages();
  if(!installPad()){

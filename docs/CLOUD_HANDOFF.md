@@ -1,3 +1,24 @@
+## Candidate — repeat controller actions and square Recruitment, build 3000006 (QA pending), 2026-12-06
+
+Owner's physical-controller feedback: after each Recruitment roll or Rank /
+individual upgrade, focus jumps back to the top, requiring repeated D-pad
+navigation; RG Cube 1:1 Recruitment clips horizontally. Shared modal navigation
+now remembers the exact action and Pokémon / machine identity through rerender
+and result dismissal, restores scroll and focus only, and falls back to a
+non-purchase tab/back control if depleted or maxed. No automatic purchase or
+change to ticket/coin/duplicate costs, save format, rewards or input remapping.
+Normal and regional Rank, legacy Rank panel, individual upgrade rows and
+special-power purchase buttons have stable identities. Square Recruitment uses
+full available width with vertical scrolling, wrapping tabs/actions, scaled
+art and bounded results. No changes to 3DS or production Web.
+New release gate exercises actual compiled game with synthetic Gamepad API
+edges: repeated ×10 ticket purchases, ordinary/regional Rank and individual
+upgrades, square sizes 720/480/360, near-square and special-power layout.
+Physical device verification pending. Preserve all prior FAST, APK install-over,
+Web Beta, gameplay and controller gates. Build 3000006 supersedes unpublished
+3000005 (CI #39 was in progress), with previousVersionCode=3000003 from the
+live feed. Keep the Beta-only release scope; no production Web promotion.
+
 ## CI #38 packaging follow-up — build 3000005, 2026-12-06
 
 Run 47645794204 passed native engine QA. Android-root browser QA passed all

@@ -1,3 +1,18 @@
+## Controller repeat actions and square Recruitment (owner decision 2026-12-06)
+
+- Preserve the same logical action, selected Pokémon/machine and scroll
+  when a purchase/rank-up rerenders controls or a Gacha result is dismissed.
+  Do not restore by list index, price or translated text; do not jump to
+  the first button if another purchase can still be performed.
+- Only a new controller press may spend resources; if the exact action is
+  disabled, exhausted, maxed or no longer exists, focus a non-spending
+  control. No auto-repeat, economy change or new save fields.
+- Recruitment on near-square handhelds must fit the horizontal viewport,
+  including all banner tabs, regular/power purchase buttons and result cards.
+  Vertical scrolling is permitted. Keep full-size desktop behavior.
+- Regression gate: actual compiled game repeated Gacha/Rank/individual
+  purchases with Gamepad API edges plus square layout sweep; physical QA separate.
+
 # PKMSVV repository rules
 
 ## Game development agent skills — repository-local

@@ -127,6 +127,7 @@ jobs:
           node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs tests/kecleon.test.cjs tests/menu-pokemon-hub-regression.test.cjs tests/menu-icon-structure.test.cjs tests/lan-startup.test.cjs
           node tests/controller-modal-browser.cjs
           node tests/controller-settings-lobby-browser.cjs
+          timeout 210s node tests/controller-repeat-purchase-browser.cjs
           node tests/project-locales-browser.cjs
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs

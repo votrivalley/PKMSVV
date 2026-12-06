@@ -234,6 +234,7 @@ G.PKMSVVMegaGacha=(()=>{
    $('pkmsvv-mega-gacha-heading').textContent=def.name+' · '+def.device;
    $('pkmsvv-mega-gacha-balance').textContent=tr('✦ Điểm Arena: ','✦ Arena Points: ')+balance(save);
    const pity=$('pkmsvv-mega-gacha-pity'),odds=$('pkmsvv-mega-gacha-odds'),refund=panel.querySelector('.pkmsvv-mega-refund'),btn=$('pkmsvv-mega-gacha-pull'),note=$('pkmsvv-mega-gacha-note'),index=$('pkmsvv-power-shop-catalog');
+   btn.dataset.pkmsvvRepeatBusy=busy?'1':'0';
    index.textContent=tr('Danh mục ','Catalog: ')+def.name;index.dataset.powerGachaCatalog=def.id;index.disabled=busy;
    index.onclick=()=>power?.openCatalog?.(def.id,{onBack:()=>{},backText:tr('← Máy quay','← Machine')});
    pity.hidden=false;odds.hidden=false;refund.hidden=!isMega;

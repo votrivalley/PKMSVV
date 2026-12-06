@@ -21,6 +21,8 @@ patch('js/core/gamepad.js',
  '      if(node&&!node.hidden&&!node.classList.contains("hidden"))return node;\n'+
  '    }\n'+
  '    let top = null, tz = -Infinity;');
+// Stable per-Pokémon upgrade key survives renderUpgrades replacing every row.
+patch('js/ui/menu.js',"      el.className = 'panel upg-item';", "      el.className = 'panel upg-item';\n      el.dataset.pkmsvvUpgradeKey=String(upgDex)+':'+u.id;");
 // Gacha results often appear after an asynchronous slot animation. Focus must be
 // moved explicitly when the continue button finally becomes visible.
 patch('js/core/gamepad.js',

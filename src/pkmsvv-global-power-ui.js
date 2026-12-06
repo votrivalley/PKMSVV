@@ -42,7 +42,7 @@ G.GlobalPowerUI = (() => {
       const level=document.createElement('span');
       level.textContent='Lv '+lvl+'/'+u.max;
       const btn=document.createElement('button'); btn.type='button';
-      btn.className='btn small'+(full?'':' gold');btn.dataset.sfx='none';
+      btn.className='btn small'+(full?'':' gold');btn.dataset.sfx='none';btn.dataset.pkmsvvRepeatKey='global:upgrade:'+u.id;
       btn.disabled=full||save.coins<price;
       btn.textContent=full?txt('TỐI ĐA','MAX'):money(price)+' ◉';
       btn.onclick=()=>{

@@ -96,6 +96,7 @@
   }
   body.innerHTML=html;
   const upgrade=$('pkmbx-rank-up');
+  if(upgrade)upgrade.dataset.pkmsvvRepeatKey='rank:legacy:'+x.id;
   if(upgrade)upgrade.onclick=()=>{
    const latest=api.rankMaterials(s(),x.id);
    if(latest.available<latest.cost)return;

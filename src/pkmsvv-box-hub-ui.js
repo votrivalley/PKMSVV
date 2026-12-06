@@ -460,6 +460,7 @@
    powerButton.onclick=()=>{if(currentSave()!==s||focusedItem()?.id!==it.id)return;powers.open({dex:it.dex,shiny:it.shiny,fromBox:true,onChange:refreshPower});};
    regional.after(powerButton);
   }
+  profile.querySelector('#pkmbx-rank-shortcut').dataset.pkmsvvRepeatKey='rank:shortcut:'+it.id;
   profile.querySelector('#pkmbx-rank-shortcut').onclick=()=>performRank(it,ready);
   profile.querySelector('#pkmbx-use').onclick=()=>saveAction(()=>{
    if(!isCurrent){
@@ -626,6 +627,7 @@
  function renderRank(host,it,ready){
   const progress=Hub.rankOverview(currentSave(),it);
   host.innerHTML=rankDetailsMarkup(progress,(boxItemsCache||listPreview()).filter(x=>x.dex===it.dex).length);
+  host.querySelector('#pkmbx-rank-direct').dataset.pkmsvvRepeatKey='rank:direct:'+it.id;
   host.querySelector('#pkmbx-rank-direct').onclick=()=>performRank(it,ready);
  }
  function ensureBox(){
@@ -1114,7 +1116,7 @@
   profile.querySelector('.pkmbx-hub-stats').setAttribute('data-regional-stats','');
   const rankPanel=profile.querySelector('.pkmbx-rank-overview');rankPanel.dataset.regionalRank=String(f.id);
   rankPanel.querySelector('.pkmbx-rank-auto-note').textContent=L('Bản trùng cùng Pokémon tự động được tính làm nguyên liệu. Không cần đổi thành Mảnh Rank.','Duplicates of this Pokémon count as materials automatically. No shard conversion needed.');
-  const up=rankPanel.querySelector('#pkmbx-rank-shortcut');up.dataset.regionalRankUp=String(f.id);up.onclick=()=>saveAction(()=>progression.rankUp(f.id));
+  const up=rankPanel.querySelector('#pkmbx-rank-shortcut');up.dataset.regionalRankUp=String(f.id);up.dataset.pkmsvvRepeatKey='regional:rank:shortcut:'+f.id+':'+Number(shiny);up.onclick=()=>saveAction(()=>progression.rankUp(f.id));
   if(plan.rank>=3&&!plan.branch)for(const branch of plan.branches){const b=doc.createElement('button');b.type='button';b.className='btn small';b.dataset.regionalBranch=branch;b.textContent=L('Chọn hướng: ','Choose branch: ')+branchName(branch);b.onclick=()=>saveAction(()=>progression.chooseRankBranch(f.id,branch));rankPanel.append(b);}
   if(plan.branch){const label=doc.createElement('p');label.textContent=L('Hướng Rank: ','Rank branch: ')+branchName(plan.branch);rankPanel.append(label);}
   draw(profile.querySelector('[data-regional-hero]'),f.id,shiny,true);
@@ -1129,6 +1131,7 @@
   if(view==='rank'){
    content.innerHTML=rankDetailsMarkup(progress,plan.copies+(s.pkmsvvRegionalOwnershipQA?.entries||[]).filter(x=>x.formId===f.id&&x.shiny).length);
    content.querySelector('#pkmbx-rank-direct').dataset.regionalRankDirect=String(f.id);
+   content.querySelector('#pkmbx-rank-direct').dataset.pkmsvvRepeatKey='regional:rank:direct:'+f.id+':'+Number(shiny);
    content.querySelector('#pkmbx-rank-direct').onclick=()=>saveAction(()=>progression.rankUp(f.id));
    return;
   }
@@ -1146,7 +1149,7 @@
     const level=state.levels[def.id]||0,max=level>=def.max,cost=max?0:G.Upgrades.cost(def.id,level);
     const row=doc.createElement('div');row.className='pkmbx-regional-upgrade-row';
     const name=doc.createElement('span');name.textContent=String(G.T?.(def.name)||def.name)+' '+level+'/'+def.max;
-    const buy=doc.createElement('button');buy.type='button';buy.className='btn small';buy.dataset.regionalUpgrade=def.id;buy.textContent=max?'MAX':cost+' 🪙';buy.disabled=max||s.coins<cost||!!G.DB?.guest;
+    const buy=doc.createElement('button');buy.type='button';buy.className='btn small';buy.dataset.regionalUpgrade=def.id;buy.dataset.pkmsvvRepeatKey='regional:upgrade:'+f.id+':'+Number(shiny)+':'+def.id;buy.textContent=max?'MAX':cost+' 🪙';buy.disabled=max||s.coins<cost||!!G.DB?.guest;
     buy.onclick=()=>saveAction(()=>progression.buyUpgrade(f.id,def.id));row.append(name,buy);shop.append(row);
    }
    const moves=progression.movePool(f.id);
