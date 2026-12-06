@@ -1,3 +1,30 @@
+## Build 3000009 candidate — owner correction: PC FAST must launch EXE (2026-12-07)
+
+Build 3000008 was published successfully in CI #44 (47695203114). Native,
+Windows/Android package jobs, Web Beta, signed update stage, actual emulator
+install-over and feed activation all passed; feed 3000008, commit a0bb5c77.
+Public Web failed before upload in old-profile seed QA: old production returned
+13679 instead of 13579 coins. Production untouched, not solved by this launcher
+change. Do not bypass public save verification or advertise Web production as
+updated. Separate production investigation remains pending.
+
+Owner rejected root START-PKMSVV.cmd. Implement small C# GUI launcher with
+build/icon.ico using built-in Windows .NET Framework compiler. Fresh ZIP root
+is Pokemon Chuyen Sinh.exe + GameData only; opens current version directly.
+Maintain original FAST v1 updater archive root in separate update-only ZIP for
+already installed 3000008 clients. Both archives contain identical app bytes,
+including the small launcher in the signed app folder. Legacy game boot creates
+root EXE after update, preserves scripts/shortcuts, does not overwrite existing
+user files. Fresh archive and update-only archive separately signed in metadata;
+old clients select only windowsFast. No Android/gameplay changes or save moves.
+Native Windows gate adds fresh ZIP extraction/GUI subsystem/icon/exact app
+comparison, actual launcher probe and pointer switching in both layouts, and
+post-update creation of legacy root EXE. Windows compiler/physical QA pending.
+Retain all existing release gates, bump 3000009 previousVersionCode=3000008,
+rollback pin exact verified #44 Beta artifact 16007173688. Public production
+promotion intentionally not triggered until old-profile QA issue is diagnosed.
+No main or 3DS changes.
+
 ## Candidate build 3000008 — Rift balance clarification, 2026-12-07
 
 Owner wants only a light undiscovered preference with real hunting difficulty,

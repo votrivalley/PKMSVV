@@ -15,9 +15,21 @@ function resolveFastInstallation(exe,build=defaults.build){
   return {root,appDir,name,exe,build,commit:meta.commit};
  }catch(_){return null;}
 }
+// Legacy clients can install the new launcher without replacing or moving
+// their current game tree. Do not overwrite any existing user file/shortcut.
+function installLegacyLauncher(installation){
+ const current=resolveFastInstallation(installation.exe,installation.build);
+ if(!current||current.root!==installation.root||current.name!==installation.name)return false;
+ const root=current.root;
+ for(const name of ['START-PKMSVV.cmd','start-fast.ps1']){const f=path.join(root,name);if(!fs.existsSync(f)||!regular(f))return false;}
+ const source=path.join(current.appDir,'PKMSVV-Launcher.exe'),target=path.join(root,'Pokemon Chuyen Sinh.exe');
+ if(!fs.existsSync(source)||!regular(source))return false;
+ try{fs.copyFileSync(source,target,fs.constants.COPYFILE_EXCL);return true;}
+ catch(e){if(e.code==='EEXIST')return false;throw e;}
+}
 async function makeFastPlan({installation,ready,directory,launch=false,pid=process.pid}){
  const current=resolveFastInstallation(installation.exe,installation.build);
- if(!current||current.root!==installation.root||current.name!==installation.name)throw Error('Fast Start installation changed; launch from START-PKMSVV.cmd');
+ if(!current||current.root!==installation.root||current.name!==installation.name)throw Error('Fast Start installation changed; launch from Pokemon Chuyen Sinh.exe');
  if(ready.manifest.build<=current.build||!path.isAbsolute(ready.file)||path.extname(ready.file)!=='.zip'||!/^[a-f0-9]{64}$/.test(ready.sha256)||!/^[a-f0-9]{40}$/.test(ready.manifest.commit)||!Number.isSafeInteger(ready.bytes)||ready.bytes<1||ready.bytes>defaults.maxBytes)throw Error('Invalid verified Fast Start candidate');
  await fsp.access(current.root,fs.constants.W_OK);
  const script=path.join(directory,'apply-fast-update.ps1'),config=path.join(directory,'apply-fast-update.json');
@@ -25,4 +37,4 @@ async function makeFastPlan({installation,ready,directory,launch=false,pid=proce
  await fsp.writeFile(config,JSON.stringify({root:current.root,oldName:current.name,oldBuild:current.build,oldCommit:current.commit,candidate:ready.file,sha256:ready.sha256,bytes:ready.bytes,build:ready.manifest.build,commit:ready.manifest.commit,pid,launch}));
  return {script,config};
 }
-module.exports={resolveFastInstallation,makeFastPlan,folderBuild};
+module.exports={resolveFastInstallation,makeFastPlan,folderBuild,installLegacyLauncher};

@@ -1,3 +1,24 @@
+## Fast Start GUI launcher — build 3000009 candidate (2026-12-07)
+
+Owner rejected the CMD launcher in published 3000008. New player ZIP root has
+only `Pokemon Chuyen Sinh.exe` (Windows GUI subsystem, same game icon, small
+.NET Framework launcher) and `GameData/`. No CMD/BAT/PS1 player entry, no
+console or repeated decompression. Internal directory pointers, lock, app
+metadata, AppData and previous version are preserved. The old FAST extractor
+requires the original archive root allowlist; preserve that format in the
+separate signed `-Fast-Start-Update.zip` (not a fresh download). Both archives
+contain identical unpacked app bytes. The updated app creates the GUI launcher
+at the legacy installation root on first boot after update, without overwriting
+an existing file or removing legacy scripts/shortcuts. A new installation has
+no legacy scripts. Signed metadata windowsFast selects the update-only archive;
+optional windowsFastInstall identifies the fresh download. Portable and APK
+metadata remain unchanged. The launcher reads the pointer under the existing
+exclusive lock and validates managed paths. Native Windows QA must prove actual
+GUI PE subsystem/icon, exact fresh ZIP root, identical app bytes, real launcher
+execution with a disposable GUI probe in both layouts, pointer switching and
+migration after signed directory install, plus existing Electron smoke.
+Current release 3000008 remains live until this candidate passes.
+
 # In-app native updates
 
 Owner requested automatic updates for installed PC and Android on 2026-12-05.

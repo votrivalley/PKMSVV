@@ -2,7 +2,7 @@
 // Native Windows QA: real signed ZIP selection, extraction, atomic pointer,
 // launcher restart, malicious ZIP rejection and boot/Host/Join of the real package.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),{Readable}=require('node:stream'),{execFileSync}=require('node:child_process');
-const {createManager,shaFile}=require('../desktop/update-core.cjs'),{resolveFastInstallation,makeFastPlan}=require('../desktop/fast-update.cjs');
+const {createManager,shaFile}=require('../desktop/update-core.cjs'),{resolveFastInstallation,makeFastPlan,installLegacyLauncher}=require('../desktop/fast-update.cjs');
 const cfg=require('../config/update-channel.json'),android=require('../config/android-release-build.json');
 const ps=(args,env={})=>execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',...args],{env:{...process.env,...env},windowsHide:true,stdio:'pipe',timeout:360000});
 const makeArchive=(root,zip)=>ps(['-Command','Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:FAST_ROOT,$env:FAST_ZIP,[IO.Compression.CompressionLevel]::Optimal,$false)'],{FAST_ROOT:root,FAST_ZIP:zip});
@@ -24,6 +24,9 @@ async function plan(root,dir,zip,build,commit,launch=false,shaOverride){
  return makeFastPlan({installation,directory:dir,ready:{file:zip,manifest:{build,commit},sha256:shaOverride||await shaFile(zip),bytes:fs.statSync(zip).size},launch,pid:2147483000});
 }
 const apply=p=>ps(['-File',p.script,'-Config',p.config]);
+const launchName='Pokemon Chuyen Sinh.exe';
+const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const inventory=(d,base=d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?inventory(path.join(d,e.name),base):[path.relative(base,path.join(d,e.name))]).sort();
 test('Fast Start rejects tampering, traversal and keeps current version; explicit restart selects the new folder',async t=>{
  assert.equal(process.platform,'win32');
  const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'pkm-fast-'));
@@ -49,6 +52,53 @@ test('Fast Start rejects tampering, traversal and keeps current version; explici
  assert.equal(fs.existsSync(path.join(root,result.folder,'PKMSVV.exe')),true);
  assert.equal(fs.readFileSync(path.join(root,'previous.txt'),'utf8').trim(),'app-1');
  fs.copyFileSync('desktop/start-fast.ps1',path.join(root,'start-fast.ps1'));ps(['-File',path.join(root,'start-fast.ps1')]);
+});
+
+test('Fresh ZIP has only GUI launcher and GameData; legacy and fresh launchers follow the current version',async t=>{
+ const reportFile=path.resolve('dist/release-30-package-qa/windows.json'),report=parse(reportFile);
+ const root=path.resolve('dist/fast-start-package'),name='app-'+cfg.build;
+ const temp=await fs.promises.mkdtemp(path.join(os.tmpdir(),'pkm-launcher-'));
+ t.after(()=>fs.promises.rm(temp,{recursive:true,force:true,maxRetries:12,retryDelay:200}));
+ const unpack=path.join(temp,'fresh game');
+ const zip=path.resolve('dist/lan-windows',report.fastStartFresh.name);
+ assert.equal(await shaFile(zip),report.fastStartFresh.sha256);
+ ps(['-Command','Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($env:FAST_ZIP,$env:FAST_ROOT)'],{FAST_ZIP:zip,FAST_ROOT:unpack});
+ assert.deepEqual(fs.readdirSync(unpack).sort(),['GameData',launchName].sort(),'Fresh ZIP must NOT expose CMD, BAT, PowerShell or loose version files');
+ const launcher=path.join(unpack,launchName),app=path.join(unpack,'GameData',name),internal=path.join(root,name);
+ assert.equal(hash(launcher),report.fastLauncher.sha256);
+ assert.equal(hash(path.join(app,'PKMSVV-Launcher.exe')),hash(launcher));
+ const pe=fs.readFileSync(launcher);assert.equal(pe.readUInt16LE(pe.readUInt32LE(0x3c)+24+68),2);
+ assert.ok(pe.length<1024*1024);
+ ps(['-Command','Add-Type -AssemblyName System.Drawing; $icon=[Drawing.Icon]::ExtractAssociatedIcon($env:FAST_LAUNCHER); if(!$icon){throw "No launcher icon"}; $icon.Dispose()'],{FAST_LAUNCHER:launcher});
+ const freshFiles=inventory(app);assert.deepEqual(freshFiles,inventory(internal));
+ for(const f of freshFiles)assert.equal(hash(path.join(app,f)),hash(path.join(internal,f)),'Fresh and update app differ: '+f);
+ assert.ok(resolveFastInstallation(path.join(app,'PKMSVV.exe'),cfg.build));
+ // Real compiled GUI probe, no Electron changes or stub launcher.
+ const compiler=['Framework64','Framework'].map(x=>path.join(process.env.SystemRoot,'Microsoft.NET',x,'v4.0.30319','csc.exe')).find(x=>fs.existsSync(x));assert.ok(compiler);
+ const probeSource=path.join(temp,'Probe.cs'),probe=path.join(temp,'Probe.exe');
+ fs.writeFileSync(probeSource,'using System.IO; class Probe { static void Main(){File.WriteAllText("probe.txt",Directory.GetCurrentDirectory());} }');
+ execFileSync(compiler,['/nologo','/target:winexe','/out:'+probe,probeSource],{stdio:'pipe',windowsHide:true});
+ const wait=async file=>{for(let i=0;i<60;i++){if(fs.existsSync(file))return fs.readFileSync(file,'utf8');await new Promise(r=>setTimeout(r,100));}throw Error('Launcher did not start expected version: '+file);};
+ for(const legacy of [false,true]){
+  const home=path.join(temp,legacy?'Legacy install':'Fresh install'),data=legacy?home:path.join(home,'GameData');
+  makeRoot(data,1,'a'.repeat(40));createTinyApp(path.join(data,'app-2'),2,'b'.repeat(40));
+  for(const ver of [1,2])fs.copyFileSync(probe,path.join(data,'app-'+ver,'PKMSVV.exe'));
+  if(legacy){
+   for(const f of ['START-PKMSVV.cmd','start-fast.ps1'])fs.copyFileSync(path.join('desktop',f),path.join(home,f));
+   fs.copyFileSync(launcher,path.join(data,'app-1','PKMSVV-Launcher.exe'));
+   const i=resolveFastInstallation(path.join(data,'app-1','PKMSVV.exe'),1);
+   assert.equal(installLegacyLauncher(i),true);assert.equal(installLegacyLauncher(i),false);
+  }else fs.copyFileSync(launcher,path.join(home,launchName));
+  const exe=path.join(home,launchName);
+  execFileSync(exe,[],{windowsHide:true,timeout:10000,stdio:'pipe'});
+  assert.equal(path.resolve(await wait(path.join(data,'app-1','probe.txt'))),path.join(data,'app-1'));
+  pointer(data,'app-2');
+  execFileSync(exe,[],{windowsHide:true,timeout:10000,stdio:'pipe'});
+  assert.equal(path.resolve(await wait(path.join(data,'app-2','probe.txt'))),path.join(data,'app-2'));
+ }
+ report.fastLauncherQA={freshArchive:true,legacyMigration:true,currentPointerLaunch:true,sameAppBytes:true,realGuiProbe:true};
+ fs.writeFileSync(reportFile,JSON.stringify(report,null,2)+'\n');
+ console.log('FAST_GUI_LAUNCHER_QA='+JSON.stringify(report.fastLauncherQA));
 });
 
 test('Install actual release ZIP through signed manager from disposable lower-marker fixture; boot updated real Electron and join LAN',async t=>{
@@ -81,7 +131,9 @@ test('Install actual release ZIP through signed manager from disposable lower-ma
  assert.equal(result.ok,true);assert.equal(result.launched,false);assert.equal(result.build,build);assert.equal(result.commit,commit);assert.ok(result.files>1000);
  const newName=fs.readFileSync(path.join(root,'current.txt'),'utf8').trim();assert.equal(newName,result.folder);
  const newDir=path.join(root,newName),newExe=path.join(newDir,'PKMSVV.exe');
- assert.ok(resolveFastInstallation(newExe,build));assert.equal(resolveFastInstallation(oldExe,prev),null);
+ const installed=resolveFastInstallation(newExe,build);assert.ok(installed);assert.equal(resolveFastInstallation(oldExe,prev),null);
+ assert.equal(installLegacyLauncher(installed),true,'Signed updated app creates legacy installation root EXE');
+ assert.equal(hash(path.join(root,launchName)),report.fastLauncher.sha256);
  const inventory=(d,base=d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?inventory(path.join(d,e.name),base):[path.relative(base,path.join(d,e.name))]).sort();
  const oldFiles=inventory(oldDir),newFiles=inventory(newDir);assert.deepEqual(newFiles,oldFiles);assert.equal(newFiles.length,result.files);
  const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');

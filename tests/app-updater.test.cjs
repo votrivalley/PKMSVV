@@ -52,3 +52,15 @@ test('Signed optional Fast Start archive is selected only by Fast Start clients;
  const missing=await fixture(t,{platform:'windowsFast'});assert.equal((await missing.manager.check()).phase,'error');assert.match((await missing.manager.status()).error,/No signed Fast Start/);
  for(const mutate of [p=>p.platforms.windowsFast.format='other',p=>p.platforms.windowsFast.url=p.platforms.windows.url,p=>p.platforms.windowsFast.bytes=config.maxBytes+1]){const x=structuredClone(p);mutate(x);assert.throws(()=>verifyEnvelope(sign(x),config));}
 });
+
+test('Fresh GUI ZIP metadata is signed but never selected instead of the legacy-compatible update archive',async t=>{
+ const p=payload(),base=p.platforms.windows.url.replace(/game\.exe$/,'');
+ p.platforms.windowsFast={...p.platforms.windows,format:'fast-start-v1',url:base+'Game-Fast-Start-Update.zip'};
+ p.platforms.windowsFastInstall={...p.platforms.windows,format:'fast-start-install-v1',url:base+'Game-Fast-Start.zip'};
+ assert.equal(verifyEnvelope(sign(p),config).platforms.windowsFastInstall.format,'fast-start-install-v1');
+ const f=await fixture(t,{platform:'windowsFast'});f.setFeed(sign(p));await f.manager.check();await f.manager.download();await f.manager.install();
+ assert.equal(f.installed.manifest.platforms.windowsFast.url,p.platforms.windowsFast.url);
+ for(const mutate of [x=>x.platforms.windowsFastInstall.url=x.platforms.windowsFast.url,x=>x.platforms.windowsFastInstall.sha256='bad',x=>delete x.platforms.windowsFast]){
+  const x=structuredClone(p);mutate(x);assert.throws(()=>verifyEnvelope(sign(x),config));
+ }
+});

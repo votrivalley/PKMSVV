@@ -1,9 +1,14 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
 const {createManager,shaFile}=require('./update-core.cjs');
-const {resolveFastInstallation,makeFastPlan}=require('./fast-update.cjs');
+const {resolveFastInstallation,makeFastPlan,installLegacyLauncher}=require('./fast-update.cjs');
 function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  const fast=app.isPackaged&&process.platform==='win32'&&!process.env.PORTABLE_EXECUTABLE_FILE?resolveFastInstallation(process.execPath):null;
+ // A build 3000008 directory keeps its old update format; create the new
+ // player-facing launcher after that signed app has booted. No save migration.
+ if(fast&&!disabled)try{installLegacyLauncher(fast);}catch(error){
+  try{fs.appendFileSync(path.join(app.getPath('userData'),'fast-launcher.log'),String(error.message)+'\n');}catch(_){}
+ }
  const supported=!!fast||!!process.env.PORTABLE_EXECUTABLE_FILE;
  const dir=path.join(app.getPath('userData'),fast?'updates-fast':'updates');let armed=false,restartAfterApply=false;
  const manager=createManager({directory:dir,platform:fast?'windowsFast':'windows',prepareInstall:async ready=>{

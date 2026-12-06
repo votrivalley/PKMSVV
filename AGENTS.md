@@ -514,6 +514,19 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
   as the primary PC download, not the self-extracting single-file Portable EXE.
   Extract once and run the included game EXE directly; retain all runtime and game
   resources. Avoid requiring repeated decompression on launch.
+- **Owner correction 2026-12-07:** fresh FAST ZIP root must contain ONLY
+  `Pokemon Chuyen Sinh.exe` (actual Windows GUI executable with the game icon)
+  and `GameData/`. Never require CMD/BAT/PS1 or a terminal as the player entry.
+  The lightweight launcher opens the current unpacked EXE directly, respecting
+  the update lock; it must not extract game data or display a console.
+  Existing build 3000008 FAST clients reject new archive root names. Keep a
+  separate signed `-Fast-Start-Update.zip` using the legacy root contract,
+  with the same app bytes plus the small launcher within the app directory;
+  on boot, the updated app creates the root launcher in legacy installations
+  without deleting scripts, overwriting user files, moving saves or folders.
+  New downloads use `-Fast-Start.zip`; fresh signed metadata is optional and
+  must not be selected by the directory updater. Test actual GUI launcher,
+  version pointer, old installation migration and exact same app inventory.
 - The published build 3000003 still provides ONLY the Portable EXE. Its updater
   requires PORTABLE_EXECUTABLE_FILE and replaces a single EXE, so the existing
   updater is not yet an updater for an unpacked Fast Start directory.

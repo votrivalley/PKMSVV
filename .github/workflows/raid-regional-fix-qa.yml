@@ -446,6 +446,7 @@ jobs:
           path: |
             dist/lan-windows/*.exe
             dist/lan-windows/*-Fast-Start.zip
+            dist/lan-windows/*-Fast-Start-Update.zip
             dist/release-30-package-qa/windows.json
           retention-days: 14
           if-no-files-found: error
@@ -569,10 +570,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47650294777'
-      BACKUP_ID: '15988252526'
-      BACKUP_COMMIT: f77beab9654c8ba5983a9e0f65a8c6c00a41f2a4
-      BACKUP_DIGEST: sha256:5340f60af6580ffa2f52c221ac4da401eef7d3a2e47004f0b2042fd49e80a162
+      BACKUP_RUN: '47695203114'
+      BACKUP_ID: '16007173688'
+      BACKUP_COMMIT: a0bb5c77e62028fd9e2585a6b8898d798e1ca007
+      BACKUP_DIGEST: sha256:771b8ab24c3e88fa97791a05e77ecb29d15d272b2601e2c9d19113c1660a83e7
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
