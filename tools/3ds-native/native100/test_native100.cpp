@@ -15,6 +15,7 @@
 #include "core/pkmsvv_region.h"
 #include "core/gacha.h"
 #include "core/pkmsvv_guide.h"
+#include "core/pkmsvv_story.h"
 #include "core/i18n.h"
 #include "core/pkmsvv_vi.h"
 #include "core/mons.h"
@@ -475,4 +476,50 @@ TEST_CASE("PKMSVV100 Pippi tips: every scene has Vietnamese lines and remembers 
   CHECK(pkmsvv_guide_load(dir.c_str()) == (1u << GS_REGION));
   CHECK_FALSE(pkmsvv_guide_mark(dir.c_str(), -1));
   CHECK_FALSE(pkmsvv_guide_mark((dir + "/nowhere").c_str(), GS_STARTER));
+}
+
+TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart from the game save") {
+  StoryState st;
+  CHECK(st.unlocked == 1u);
+  CHECK(std::string(pkmsvv_story_title(2)) == "Chương 2 · Những Mảnh Ký Ức");
+  CHECK(std::string(pkmsvv_story_title(11)) == "");
+  CHECK(pkmsvv_story_native(4));
+  CHECK_FALSE(pkmsvv_story_native(5));
+  for (int ch = 2; ch <= kStoryNativeChapters; ++ch) {
+    const char* const* sp = nullptr; const char* const* ln = nullptr;
+    const int n = pkmsvv_story_lines(ch, &sp, &ln);
+    REQUIRE(n >= 9);
+    for (int i = 0; i < n; ++i) { CHECK(std::string(sp[i]).size() > 1); CHECK(std::string(ln[i]).size() > 20); }
+  }
+  CHECK(pkmsvv_story_lines(1, nullptr, nullptr) == 0);
+  CHECK(pkmsvv_story_lines(5, nullptr, nullptr) == 0);
+  // Order matters: eight moves before any finished run opens nothing.
+  CHECK_FALSE(pkmsvv_story_moves(st, 8));
+  CHECK_FALSE(pkmsvv_story_orbs(st, 0x03));   // the Orbs are remembered even while the chapter is still locked
+  CHECK(st.unlocked == 1u);
+  CHECK(pkmsvv_story_run_finished(st));
+  CHECK_FALSE(pkmsvv_story_run_finished(st));
+  CHECK_FALSE(pkmsvv_story_moves(st, 7));
+  CHECK(pkmsvv_story_moves(st, 8));
+  CHECK(pkmsvv_story_orbs(st, 0x1F) == false);              // five types: not yet
+  CHECK(pkmsvv_story_orb_types(st) == 5);
+  CHECK(pkmsvv_story_orbs(st, 0x40));                        // sixth type (any of the 7)
+  CHECK(st.unlocked == 0xFu);
+  CHECK(pkmsvv_story_mark_seen(st, 2));
+  CHECK_FALSE(pkmsvv_story_mark_seen(st, 2));
+  CHECK_FALSE(pkmsvv_story_mark_seen(st, 7));
+  const std::string dir = fresh_dir();
+  CHECK(pkmsvv_story_load(dir.c_str()).unlocked == 1u);       // missing file
+  REQUIRE(pkmsvv_story_save(dir.c_str(), st));
+  const StoryState back = pkmsvv_story_load(dir.c_str());
+  CHECK(back.unlocked == st.unlocked);
+  CHECK(back.seen == 2u);
+  CHECK(back.orbs == st.orbs);
+  put(dir + "/story-progress-v1.dat", "PKMSVV_STORY_V1\nU=4294967295 S=4294967295 O=4294967295\n");   // out-of-range bits are clipped
+  const StoryState wild = pkmsvv_story_load(dir.c_str());
+  CHECK(wild.unlocked == 0xFu);
+  CHECK(wild.seen == 0xFu);
+  put(dir + "/story-progress-v1.dat", "garbage");
+  CHECK(pkmsvv_story_load(dir.c_str()).unlocked == 1u);
+  CHECK_FALSE(pkmsvv_story_save((dir + "/nowhere").c_str(), st));
 }

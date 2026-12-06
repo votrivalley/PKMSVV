@@ -119,5 +119,11 @@ This says nothing about Old/New 3DS hardware.
 - Rebuilding one tree twice is byte-identical, but the rebuilt Alpha09.9 3DSX
   differs from the earlier local one (`91d4953b…` vs `09e96655…`). Same size and
   identical RomFS (4697 files); cause of the code difference not determined.
-- Pippi, research lab, full story, regional Rank,
+- Ký Ức (menu item 10): chapters 1-4 only, text without story art; progress is in
+  `story-progress-v1.dat` (separate from the game save). Chapters 5-10 are shown
+  locked because they need Sống Còn / Tranh Trứng / Berry / Arena / Mega, which
+  the 3DS build lacks. Chapter 2-4 lines mention Fusion and LAN as the Web does.
+  Host tests (`PKMSVV100 Memories`) and emulator `story100` cover the unlock
+  order and the file; not run on real hardware.
+- Pippi's tips only (no Pippi companion), research lab, chapters 5-10, regional Rank,
   Raid lobby, Web save import and crossplay are not implemented.

@@ -1,0 +1,131 @@
+#include "core/pkmsvv_story.h"
+
+#include <cstdio>
+#include <cstring>
+
+#include "core/pkmsvv_story_data.h"
+
+namespace ps {
+namespace {
+
+const char* const kTitles[kStoryChapters] = {
+    "Chương 1 · Thức Tỉnh",          "Chương 2 · Những Mảnh Ký Ức", "Chương 3 · Tiếng Vọng Thứ Tám",
+    "Chương 4 · Mầm Sống Bị Lãng Quên", "Chương 5 · Đồng Hành",       "Chương 6 · Bí Mật Berry",
+    "Chương 7 · Đấu Trường Vương Miện", "Chương 8 · Bí Mật Champion", "Chương 9 · Sức Mạnh Mega",
+    "Chương 10 · Hồi Kết Chuyển Sinh"};
+
+// The unlock conditions are the Web ones (chapterUnlockHints in src/pkmsvv-story.js).
+const char* const kHints[kStoryChapters] = {
+    "Bắt đầu hành trình",
+    "Hoàn thành trận đầu tiên và trở về",
+    "Học đủ 8 kỹ năng trong một trận",
+    "Dùng đủ 6 loại Mystery Orb",
+    "Hoàn thành cốt truyện Chương 4 · chưa có trên 3DS",
+    "Cần Sống Sót và Sống Còn · chưa có trên 3DS",
+    "Dùng 5 loại Berry khác nhau · chưa có trên 3DS",
+    "Hoàn thành Chương 7 mở Arena · chưa có trên 3DS",
+    "Hạ Champion đầu tiên và mở một Mega · chưa có trên 3DS",
+    "Thu thập 10 Ấn Chứng Vương Miện · chưa có trên 3DS"};
+
+struct Chapter { const PKMSVVStoryLine* rows; int n; };
+const Chapter kChapters[] = {
+    {kPKMSVVChapter2, kPKMSVVChapter2Count},
+    {kPKMSVVChapter3, kPKMSVVChapter3Count},
+    {kPKMSVVChapter4, kPKMSVVChapter4Count},
+};
+
+constexpr const char* kHead = "PKMSVV_STORY_V1\n";
+constexpr unsigned kNativeMask = (1u << kStoryNativeChapters) - 1u;
+constexpr unsigned kOrbBits = 0x7Fu;   // the engine has 7 Orb types
+
+bool path_of(char (&out)[240], const char* dir) {
+  if (!dir) return false;
+  const int n = std::snprintf(out, sizeof(out), "%s/story-progress-v1.dat", dir);
+  return n > 0 && n < int(sizeof(out));
+}
+
+int popcount(unsigned v) { int n = 0; for (; v; v &= v - 1) ++n; return n; }
+
+bool unlock(StoryState& st, int ch) {   // ch is 1-based
+  const unsigned bit = 1u << (ch - 1);
+  if (st.unlocked & bit) return false;
+  st.unlocked |= bit;
+  return true;
+}
+
+}  // namespace
+
+const char* pkmsvv_story_title(int ch) { return ch >= 1 && ch <= kStoryChapters ? kTitles[ch - 1] : ""; }
+const char* pkmsvv_story_hint(int ch) { return ch >= 1 && ch <= kStoryChapters ? kHints[ch - 1] : ""; }
+bool pkmsvv_story_native(int ch) { return ch >= 1 && ch <= kStoryNativeChapters; }
+
+int pkmsvv_story_lines(int ch, const char* const** speakers, const char* const** lines) {
+  if (ch < 2 || ch > kStoryNativeChapters) return 0;
+  // The rows are {speaker, line} pairs; expose them as two parallel views without copying text.
+  static const char* sp[3][24];
+  static const char* ln[3][24];
+  const Chapter& c = kChapters[ch - 2];
+  if (c.n > 24) return 0;
+  for (int i = 0; i < c.n; ++i) { sp[ch - 2][i] = c.rows[i].speaker; ln[ch - 2][i] = c.rows[i].line; }
+  if (speakers) *speakers = sp[ch - 2];
+  if (lines) *lines = ln[ch - 2];
+  return c.n;
+}
+
+int pkmsvv_story_orb_types(const StoryState& st) { return popcount(st.orbs & kOrbBits); }
+
+bool pkmsvv_story_run_finished(StoryState& st) { return unlock(st, 2); }
+
+bool pkmsvv_story_moves(StoryState& st, int moves_in_run) {
+  return moves_in_run >= 8 && (st.unlocked & 2u) && unlock(st, 3);
+}
+
+bool pkmsvv_story_orbs(StoryState& st, unsigned used_mask) {
+  st.orbs |= used_mask & kOrbBits;
+  return pkmsvv_story_orb_types(st) >= 6 && (st.unlocked & 4u) && unlock(st, 4);
+}
+
+bool pkmsvv_story_mark_seen(StoryState& st, int ch) {
+  if (ch < 1 || ch > kStoryNativeChapters || !(st.unlocked & (1u << (ch - 1)))) return false;
+  const unsigned bit = 1u << (ch - 1);
+  if (st.seen & bit) return false;
+  st.seen |= bit;
+  return true;
+}
+
+StoryState pkmsvv_story_load(const char* dir) {
+  StoryState st;
+  char path[240];
+  if (!path_of(path, dir)) return st;
+  FILE* f = std::fopen(path, "rb");
+  if (!f) return st;
+  char buf[96] = {};
+  const size_t n = std::fread(buf, 1, sizeof(buf) - 1, f);
+  const bool bad = std::ferror(f);
+  std::fclose(f);
+  const size_t head = std::strlen(kHead);
+  unsigned u = 0, s = 0, o = 0;
+  if (bad || n <= head || std::memcmp(buf, kHead, head) != 0 ||
+      std::sscanf(buf + head, "U=%u S=%u O=%u", &u, &s, &o) != 3)
+    return st;
+  st.unlocked = (u & kNativeMask) | 1u;
+  st.seen = s & st.unlocked;
+  st.orbs = o & kOrbBits;
+  return st;
+}
+
+bool pkmsvv_story_save(const char* dir, const StoryState& st) {
+  char path[240], tmp[260];
+  if (!path_of(path, dir)) return false;
+  std::snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+  FILE* f = std::fopen(tmp, "wb");
+  if (!f) return false;
+  const bool ok = std::fprintf(f, "%sU=%u S=%u O=%u\n", kHead, st.unlocked & kNativeMask, st.seen & kNativeMask,
+                               st.orbs & kOrbBits) > 0 && std::fflush(f) == 0;
+  if (std::fclose(f) != 0 || !ok) { std::remove(tmp); return false; }
+  std::remove(path);
+  if (std::rename(tmp, path) != 0) { std::remove(tmp); return false; }
+  return true;
+}
+
+}  // namespace ps

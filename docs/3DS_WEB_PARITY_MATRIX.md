@@ -17,7 +17,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | 1025 national species / all forms | Not certified as complete | Existing engine tables/assets retained, not a new full roster port |
 | New independent regional Rank/upgrades | Web branch only | Not implemented in native Alpha09.9 |
 | Configurable Legendary Raid AI lobby | Web branch only | Not implemented in native Alpha09.9 |
-| Web full story / ten chapters | Not complete | Existing native slices only; no full scene parity claim |
+| Web full story / ten chapters (Ký Ức) | Partial | Chapters 1-4 text is playable (Vietnamese lines from the Web); unlocked by real runs (first finished run, 8 moves in a run, 6 Orb types). Chapters 5-10 are listed as locked with the Web conditions and "not on 3DS". Story art is not ported |
 | Pippi first-time tips | New in Alpha10 | Host test (lines and flag file); emulator screenshot |
 | Pippi companion (Bond, support skills, chat) / research lab | Not implemented | No native code |
 | Region cover art | Ported (10 images) | Native `cover100` scenario and screenshots; other Web art not ported |
