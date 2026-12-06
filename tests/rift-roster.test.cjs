@@ -54,3 +54,29 @@ test('Native Rift and Progress patch actual pinned source, not a duplicate debug
  assert.match(reward,/&& G\.DEX_BY\?\.\[e\.dex\]\?\.leg \? e\.dex : 0/);
  new vm.Script(patched);new vm.Script(reward);
 });
+
+test('Undiscovered Rift Pokémon receive only 1.5x weight within the chosen rarity; repeats remain possible',()=>{
+ const {G,api,add}=fixture();
+ for(let id=10;id<=18;id++)add(id,3);
+ const locked=18;G.PKMSVVDexDefeats={unlocked:(_s,id)=>id!==locked};
+ assert.equal(api.UNDISCOVERED_WEIGHT,1.5);
+ const n=10500;let newCount=0,oldCount=0;
+ for(let i=0;i<n;i++){
+  const p=api.pick(null,rolls(.9,(i+.5)/n));
+  assert.equal(p.rarity,3);
+  if(p.dex===locked)newCount++;else oldCount++;
+ }
+ assert.equal(newCount,1500);assert.equal(oldCount,9000);
+ // Completing the Dex neither blocks Rift nor alters rarity; equal weights.
+ G.PKMSVVDexDefeats.unlocked=()=>true;
+ const counts={};
+ for(let i=0;i<1000;i++){
+  const p=api.pick(null,rolls(.9,(i+.5)/1000));counts[p.dex]=(counts[p.dex]||0)+1;
+ }
+ assert.equal(Object.keys(counts).length,10);
+ assert.ok(Object.values(counts).every(v=>v===100));
+ // Ownership is never used to choose rarity or allow other generations.
+ G.PKMSVVDexDefeats.unlocked=()=>false;
+ assert.equal(api.pick(null,rolls(.2499)).rarity,4);
+ assert.equal(api.pick(null,rolls(.25)).rarity,3);
+});

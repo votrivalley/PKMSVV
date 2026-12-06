@@ -447,8 +447,14 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
   Explore Gen 1–9 uses the same canonical National/Sprite-backed Gacha roster;
   no fallback to another Gen, no egg-only/fossil or synthetic visual IDs. Sky
   is mixed; Survival/Co-op without a selected Region uses its mixed catalogue.
-  Missing tier may fall back only to the other eligible local tier; no target
-  means no arena. Preserve the original Rift actor role `e.legend`, HP, timing,
+  All nine real Gen catalogues must contain both Rare and Epic, regardless of
+  how many Pokémon are unlocked. No depletion of a pool on discovery. A missing
+  tier is only an invalid/incomplete asset-data safety condition: fall back to
+  the other eligible local tier, never another Gen; if both are empty no arena.
+  Owner balancing decision: modest undiscovered preference, 1.5x per-species
+  weight versus 1x discovered, within the already selected rarity. No pity,
+  forced new species, unlock-count-dependent rarity, or removal of repeats.
+  Fully discovered pools remain uniformly random. Preserve the original Rift actor role `e.legend`, HP, timing,
   Shiny chance, native tickets, Bond and egg rules, Host authority and reward
   proof. The role must not record Rare/Epic as Legendary in save. Actual
   Explore defeat unlocks the species through the existing Pokédex ledger;

@@ -2,7 +2,7 @@
  * e.legend is a legacy combat/reward role, NOT a species rarity. */
 G.PKMSVVRiftRoster=(()=>{
  'use strict';
- const EPIC_RATE=.25;
+ const EPIC_RATE=.25,UNDISCOVERED_WEIGHT=1.5;
  const bounds=[[1,151],[152,251],[252,386],[387,493],[494,649],[650,721],[722,809],[810,905],[906,1025]];
  function region(){
   const q=G.PKMSVVQuickRegion;
@@ -29,7 +29,9 @@ G.PKMSVVRiftRoster=(()=>{
   if(!list.length)return null; // Never import a different Gen or Legendary.
   const typed=forceType&&list.filter(p=>p.types.includes(forceType));if(typed?.length)list=typed;
   const s=G.DB?.save;
-  const weights=list.map(p=>G.PKMSVVDexDefeats?.unlocked?.(s,p.dex)?1:4);
+  // A small per-species bonus within the chosen tier, never a guaranteed new
+  // encounter. Fully unlocked pools remain uniformly random; rarity stays 75/25.
+  const weights=list.map(p=>G.PKMSVVDexDefeats?.unlocked?.(s,p.dex)?1:UNDISCOVERED_WEIGHT);
   let roll=random()*weights.reduce((a,b)=>a+b,0);
   for(let i=0;i<list.length;i++){roll-=weights[i];if(roll<0)return list[i];}
   return list[list.length-1];
@@ -38,5 +40,5 @@ G.PKMSVVRiftRoster=(()=>{
   const a=G.Rift?.arena;
   return !!(G.Rift?.inArena&&a?.phase==='fight'&&Number(a.dex)===Number(dex)&&isAllowed(dex,index));
  }
- return Object.freeze({EPIC_RATE,region,isAllowed,pool,pick,isArenaTarget});
+ return Object.freeze({EPIC_RATE,UNDISCOVERED_WEIGHT,region,isAllowed,pool,pick,isArenaTarget});
 })();

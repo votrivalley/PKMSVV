@@ -1,3 +1,22 @@
+## Candidate build 3000008 — Rift balance clarification, 2026-12-07
+
+Owner wants only a light undiscovered preference with real hunting difficulty,
+and map Gen strictly respected. Reduce per-species undiscovered weight from
+4 to 1.5, after rolling the unchanged 75% Rare / 25% Epic tier. Keep discovered
+species in the pool; all discovered means uniform random. No new pity, guaranteed
+new species, changing tier odds, or cross-Gen selection. Missing tier is a
+technical roster/art failure safety fallback ONLY, not a normal scarcity mechanic.
+Native CI #43 (47693585608, native job 146221381914) passed actual game QA:
+all nine Gen rosters have both tiers, 18 native Rare/Epic bosses, actual defeat
+unlocked Dex 148 for Recruitment, Legendary ledger unchanged and Rift victory
+confirmed. Existing new regression tests assert the 1.5x weight, exact 1500/10500
+undiscovered count with 1 of 10 species locked, fully discovered uniformity and
+unchanged tier thresholds. Carry all build 3000007 fixes, native/package/update/
+Beta and authorized public Web gates into 3000008. Previous signed feed 3000003;
+prior CI #43 was still packaging at inspection and is superseded by this push.
+Keep the actual verified #42 Beta rollback pin, no save/3DS changes.
+Physical hardware and final publishing remain pending.
+
 ## Candidate build 3000007 — owner Rift regression, 2026-12-07
 
 Owner reports Khe nứt reverted to mixed generations and old Legendary rules.
