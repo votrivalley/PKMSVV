@@ -11,7 +11,7 @@ G.PKMSVVEncounterRarity=(()=>{
   const key=index+':'+rarity+':'+(rift?1:0);
   if(cache.has(key))return cache.get(key);
   const list=(G.DEX||[]).filter(p=>{
-   if(Number(p.rarity)!==rarity||p.leg||!G.SPRITE_META?.[p.dex])return false;
+   if(Number(p.rarity)!==rarity||p.leg||p.legendary||!G.SPRITE_META?.[p.dex]||G.PKMSVVBigUpdateQA?.isEggOnly?.(p.dex)||G.PKMSVVFossils?.isFossilDex?.(p.dex))return false;
    if(index>=0&&!G.PKMSVVQuickRegion?.isAllowed?.(p.dex,index))return false;
    return rift||index<0||G.PKMSVVQuickRegion?.eligibleByTime?.(p.dex,index);
   });
@@ -41,7 +41,10 @@ G.PKMSVVEncounterRarity=(()=>{
  function grade(e){
   if(!eligibleEnemy(e)||done.has(e))return false;
   done.add(e);e.pkmsvvEncounterTiered=true;
-  const isRift=!!G.Rift?.inArena,index=region(),dex=choose(index,isRift,!!(e.boss||e.isBoss));
+  const isRift=!!G.Rift?.inArena,index=region();
+  // The actual native arena target was rolled and broadcast once already.
+  const fixed=isRift&&(e.pkmsvvRiftBoss||e.def?.pkmsvvRiftBoss)&&G.PKMSVVRiftRoster?.isArenaTarget(e.dex,index);
+  const dex=fixed?Number(e.dex):choose(index,isRift,!!(e.boss||e.isBoss));
   // Every ordinary Rift enemy gets 2× HP, including a same-species roll.
   // Mark the instance so regrade / respawn hooks never double-multiply it.
   if(isRift&&!e.pkmsvvRiftDoubleHp&&Number.isFinite(e.maxHp)&&e.maxHp>0){

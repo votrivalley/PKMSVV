@@ -14,7 +14,7 @@ G.PKMSVVCoopRiftResync=(()=>{
  const types=new Set(['normal','fire','water','electric','grass','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy']);
  function config(a){
   if(!a||!integer(a.tx)||a.tx<5000||a.tx>=8000||!integer(a.ty)||a.ty<5000||a.ty>=8000||a.r!==11||
-     !integer(a.dex)||!G.DEX_BY?.[a.dex]?.leg||!G.SPRITE_META?.[a.dex]?.a?.Idle||!types.has(a.type)||typeof a.shiny!=='boolean')return null;
+     !integer(a.dex)||!G.PKMSVVRiftRoster?.isAllowed(a.dex,-1)||!types.has(a.type)||typeof a.shiny!=='boolean')return null;
   return {tx:a.tx,ty:a.ty,r:a.r,dex:a.dex,type:a.type,shiny:a.shiny};
  }
  const key=a=>JSON.stringify([a.tx,a.ty,a.r,a.dex,a.type,a.shiny]);

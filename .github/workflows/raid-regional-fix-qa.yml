@@ -74,6 +74,8 @@ jobs:
           tests/pokebox-stage4.test.cjs tests/regional-forms-qa.test.cjs tests/legendary-raid-qa.test.cjs
           tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs
           tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs
+      - name: Rift selection and generation regression units
+        run: node --test tests/rift-roster.test.cjs tests/encounter-rarity-qa.test.cjs
       - name: Exact import plan, fallback and pixel validation units
         run: >-
           node --test tests/web-gmax-native.test.cjs tests/web-gmax-native-pinned.test.cjs
@@ -114,6 +116,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Native Rift roster, real boss identity, victory and Pokédex unlock
+        run: timeout 180s node tests/rift-roster-browser.cjs
       - name: Square HUD, original Donate-only result and contextual Co-op actions
         run: timeout 300s node tests/square-hud-coop-browser.cjs
       - name: English language isolation, real reload switching and desktop/touch UI
@@ -314,6 +318,7 @@ jobs:
             dist/raid-regional-menu-qa/
             dist/square-hud-coop-qa/
             dist/controller-repeat-purchase-qa/
+            dist/rift-roster-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
@@ -564,10 +569,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47550050239'
-      BACKUP_ID: '15945138758'
-      BACKUP_COMMIT: e4733b11a246753442991078eef89f902824743a
-      BACKUP_DIGEST: sha256:ebb0e428ef5f44b80efc59cc4aaa6bf4348926ae20d7ba0329d740e5d45be64a
+      BACKUP_RUN: '47650294777'
+      BACKUP_ID: '15988252526'
+      BACKUP_COMMIT: f77beab9654c8ba5983a9e0f65a8c6c00a41f2a4
+      BACKUP_DIGEST: sha256:5340f60af6580ffa2f52c221ac4da401eef7d3a2e47004f0b2042fd49e80a162
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

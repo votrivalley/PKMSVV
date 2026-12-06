@@ -606,9 +606,9 @@
   if(def.pkmsvvExploreBoss||isBossGuardian(def)||G.PKMSVVWinterBoss?.allowsDefinition?.(def,index))return def;
   const dex=Number(def.dex);
   if(!Number.isInteger(dex))return def;
-  // Native Rift selects a legendary independently of the regional wildlife.
-  // Its constructor runs BEFORE e.legend and arena.bossId are assigned.
-  if(forceBoss&&G.Rift?.inArena&&G.Rift.arena?.phase==='fight'&&dex===Number(G.Rift.arena.dex))return def;
+  // Native Rift cfg is now selected from the same-Gen Rare/Epic pool.
+  // Preserve only that validated target; never exempt a random Legendary.
+  if(forceBoss&&def.pkmsvvRiftBoss&&G.PKMSVVRiftRoster?.isArenaTarget(dex,index))return def;
   return progressiveDefinition(def,index,encounterSeconds(),constructed++,forceBoss);
  }
  // Preserve native instanceof/class behavior through a constructor Proxy.
@@ -682,7 +682,7 @@
   const old=Number(enemy.dex??enemy.def?.dex);
   if(!Number.isInteger(old))return false;
   const arena=G.Rift?.inArena&&G.Rift.arena;
-  if(arena&&enemy.legend===true&&old===Number(arena.dex)&&(!arena.bossId||arena.bossId===enemy.id))return false;
+  if(arena&&enemy.legend===true&&(enemy.pkmsvvRiftBoss||enemy.def?.pkmsvvRiftBoss)&&(!arena.bossId||arena.bossId===enemy.id)&&G.PKMSVVRiftRoster?.isArenaTarget(old,index))return false;
   const previous=checkedIdentity.get(enemy);
   if(previous&&previous.index===index&&previous.dex===old)return false;
   const replacement=regionEnemyDefinition({dex:old,boss:bossLike(enemy)},index);

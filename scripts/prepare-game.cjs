@@ -101,6 +101,7 @@ patch('js/ui/hud.js', 'ctx.fillText(String(i + 1), x + 3, y + 10);',
   "ctx.fillText('AUTO', x + 3, y + 10);");
 patch('js/ui/hud.js', '      if (on) {\n        ctx.font = F(700, 10);',
   '      if (on && i === 0) {\n        ctx.font = F(700, 10);');
+require('./patch-rift-roster.cjs').install(game,project);
 // Legendary resonance rewards multi-autocast builds: independent CDR,
 // up to 8 learned moves, and +8% damage per rift for the first three wins.
 patch('js/systems/rift.js',

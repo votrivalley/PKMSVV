@@ -441,6 +441,21 @@ continuing. Preserve offline Wi-Fi hosting and the full existing test suite.
 - **9 UNIQUE Gen maps:** Kanto uses starter biome 0; Johto Ground, Hoenn Water, Sinnoh Ice, Unova Steel, Kalos Rock, Alola Bug/forest, Galar Fighting/stadium, Paldea Fire, and tenth Sky has its own Dragon map. Real `G.World.biome` must differ, not only cover artwork. Keep Gen-filtered, sprite-backed native species.
 - **At minute 15** spawn exactly one real hostile Boss: **30% Legendary, 70% Epic** (tier 4), independent of how many species exist in each category. Defeating it grants **Huy hiệu Vùng** and unlocks the next Region; **DO NOT END THE RUN**. Players can keep fighting and levelling.
 - **At minute 30** spawn one additional real, tougher **100% Legendary** mascot for that region. Only defeating this second boss **completes the run in Gen 1–9**, using the existing native match exit/result path. Never count the timer alone as a victory. The special Sky map keeps its own progression.
+- **Native Rift target contract — owner regression report 2026-12-07:** the main
+  Rift boss itself (not merely ordinary enemy additions) is chosen BEFORE arena
+  broadcast/construction: 75% Rare, 25% Epic, never Legendary. Normal selected
+  Explore Gen 1–9 uses the same canonical National/Sprite-backed Gacha roster;
+  no fallback to another Gen, no egg-only/fossil or synthetic visual IDs. Sky
+  is mixed; Survival/Co-op without a selected Region uses its mixed catalogue.
+  Missing tier may fall back only to the other eligible local tier; no target
+  means no arena. Preserve the original Rift actor role `e.legend`, HP, timing,
+  Shiny chance, native tickets, Bond and egg rules, Host authority and reward
+  proof. The role must not record Rare/Epic as Legendary in save. Actual
+  Explore defeat unlocks the species through the existing Pokédex ledger;
+  no free ownership or manufactured unlock. Tests must exercise real compiled
+  Rift selection and constructor/manager, not only a generic rarity helper.
+  Mixed old/new Co-op clients may require matching updated builds because the
+  legacy guest validator expected Legendary; do not loosen peer authority.
 - **Normal non-boss encounters, all PvE modes:** 96% ordinary species, 4% Rare tier 3, never random Epic or Legendary in the open field. **Rifts:** Rare tier 3 (75%) and Epic tier 4 (25%) only, no random Legendary. Named timed-boss actors and enemy support guardians are exempt from generic rarity rewrites. If a rarity pool is absent, preserve visual gameplay safety rather than injecting a cross-Gen Pokémon. Keep Champion and Co-op clients authoritative.
 - Existing **`save.pkmsvvExploreSeals`** plus historic Champion `seals` remain valid. **Huy hiệu Vùng** is the new player-facing name; `Seal` is a legacy field name only. Persist a new badge atomically exactly once after the first actual boss kill, with rollback on commit failure. Badge rewards must not repeat on replay. No in-run death, pre-match Berry selection, menu overlay or stale clock should grant badges.
 - The 15-minute selection should include a real Epic for every Gen; Chromium QA verifies `G.DEX` Gen-specific tier-4 pool availability. 30-minute mascot ID is the same cover representative for that Gen and always Legendary, with significantly more HP.

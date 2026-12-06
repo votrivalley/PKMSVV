@@ -1,3 +1,29 @@
+## Candidate build 3000007 — owner Rift regression, 2026-12-07
+
+Owner reports Khe nứt reverted to mixed generations and old Legendary rules.
+Confirmed source causes: the pinned native Rift.start independently chose
+p.leg across G.DEX, the QuickRegion constructor/live manager exempted the
+native Rift Legendary, and Co-op recovery required a Legendary species.
+The generic encounter rarity test did not exercise this real native selector.
+Fix: choose tier (75% Rare, 25% Epic) then local canonical Gen/sprite-backed
+eligible species before cfg broadcast; retain identity through construction,
+manager and recovery, keep legacy e.legend combat/reward role without
+polluting the Legendary achievement ledger. No cross-Gen or Legendary fallback.
+Sky and unscoped Survival/Co-op use mixed eligible catalogue. Existing Shiny,
+timing, boss role, defeat unlock, Bond and egg rewards preserved.
+Source logic exercised 9,000 deterministic fixture rolls and pinned source
+patch syntax; new native compiled browser gate covers 18 actual boss spawns,
+loss/return, native kill and Recruitment unlock. Physical QA pending.
+Run 47650294777 (#42) succeeded native/packages/Beta/stage but Android
+install-over was cancelled and feed activation/public Web skipped. The
+3000006 immutable release assets already exist; do not reuse their build ID.
+Feed remains 3000003 at inspection. Pin actual green Beta artifact from #42
+(15988252526, sha256:5340f60af6580ffa2f52c221ac4da401eef7d3a2e47004f0b2042fd49e80a162).
+Build 3000007 carries forward the owner's explicit pending public-release
+authorization, all native/controller/FAST/Android/Beta gates and production
+save/rollback checks; no merge to main or native 3DS changes. Update physical
+clients to the same build before mixed Co-op verification.
+
 ## Build 3000006 — CI #40 follow-up / production authorization, 2026-12-06
 
 Run 47648935894 failed the new compiled-game square Recruitment geometry

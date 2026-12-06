@@ -50,7 +50,7 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
    };
    G.Rift.debugArena('electric');
    const a=G.Rift.arena,e=a&&G.EnemyMgr.get(a.bossId);
-   if(!e||e.remote||!e.legend||e.dead)throw Error('Missing real host Rift boss');
+   if(!e||e.remote||!e.legend||e.dead||!G.PKMSVVRiftRoster.isAllowed(e.dex,-1)||e.dex!==a.dex)throw Error('Missing real Rare/Epic host Rift boss');
    window.__riftHostBoss=e;
    return {id:e.id,dex:e.dex,maxHp:Math.ceil(e.maxHp),hp:Math.ceil(e.hp),tx:a.tx,ty:a.ty};
   });
