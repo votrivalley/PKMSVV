@@ -1,3 +1,30 @@
+## Candidate — signed Fast Start directory updater / build 3000004 — 2026-12-06 (QA pending)
+
+Implementation candidate on the active Web/PC/Android branch. Existing live
+build 3000003 remains authoritative until CI and signed feed activation succeed.
+Windows primary package is now designed as Fast Start ZIP: extract once, start
+via START-PKMSVV.cmd. The signed schema-1 feed keeps the existing windows EXE
+and android APK fields and adds optional windowsFast (fast-start-v1 ZIP).
+Fast Start selects that field only; legacy clients still receive EXE/APK.
+The new version is extracted into a fresh managed version directory after
+verifying size/hash/signature, bounded ZIP paths and app identity. The small
+current.txt pointer is atomically replaced, previous.txt and the previous
+directory are retained. Normal quit stays closed; explicit Apply relaunches.
+Old directories remain until manually cleaned after verifying the new build.
+UserData, LAN origin, keys, signer, gameplay, and 3DS branch remain unchanged.
+
+Required Windows gate: old EXE tests, Fast Start layout/protocol tests, native
+PowerShell traversal/link/tamper refusal and restart fixture, actual signed
+release ZIP extraction from a disposable lower-marker/config fixture, exact
+installed file comparison, and real updated Electron controller/Host/Join
+smoke. The lower-marker fixture is NOT a historical player binary; the restart
+unit uses a disposable Windows executable. Physical gamepad/cross-device
+and actual end-user update tests remain separate. Never call this released
+before the retained native/PC/Android/live Web gates and signed activation pass.
+New release config 3000004, previousVersionCode 3000003; Web rollback refreshed
+to verified 47550050239/15945138758. Same-commit durable ZIP/EXE/APK will be
+published by the existing CI gates, not by overwriting the old release.
+
 ## Owner decision — default Windows Fast Start — 2026-12-06 (implementation pending)
 
 The owner reports slow startup with the single-file Portable EXE and explicitly

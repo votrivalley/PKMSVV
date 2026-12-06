@@ -416,16 +416,25 @@ jobs:
         run: |
           $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
           $env:PKMSVV_TEST_RAID_AUTO='1'
-          node --test tests/app-updater.test.cjs tests/app-updater-windows.test.cjs
+          node --test tests/app-updater.test.cjs tests/app-updater-windows.test.cjs tests/fast-start-layout.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Native Windows update tests failed' }
           node tests/lan-electron-smoke.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Packaged PC smoke failed' }
+      - name: Package Fast Start ZIP from the same checked Windows app and test signed directory updates
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node scripts/package-fast-start.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Fast Start packaging failed' }
+          node --test tests/fast-start-windows.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Fast Start native update and installed Electron smoke failed' }
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows' && success()
         with:
           name: PKMSVV-PC-CONTROLLER-VERIFIED
           path: |
             dist/lan-windows/*.exe
+            dist/lan-windows/*-Fast-Start.zip
             dist/release-30-package-qa/windows.json
           retention-days: 14
           if-no-files-found: error
@@ -541,10 +550,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47518211380'
-      BACKUP_ID: '15932197282'
-      BACKUP_COMMIT: e9ef023ae02fb71168d5a72e209c67b972d7f773
-      BACKUP_DIGEST: sha256:470b13c05438da003815e71f9a8f19ef1d0e49ac5cc5d3271701d9082d456d8c
+      BACKUP_RUN: '47550050239'
+      BACKUP_ID: '15945138758'
+      BACKUP_COMMIT: e4733b11a246753442991078eef89f902824743a
+      BACKUP_DIGEST: sha256:ebb0e428ef5f44b80efc59cc4aaa6bf4348926ae20d7ba0329d740e5d45be64a
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

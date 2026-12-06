@@ -43,3 +43,12 @@ test('Desktop IPC rejects remote/subframe senders and invalid auto-update argume
  require('../desktop/native-updater.cjs').installDesktopUpdater({app,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},win,ownOrigin:'http://127.0.0.1:37816',disabled:true});
  const call=handlers.get('pkmsvv:update:status');await assert.rejects(()=>call({sender:{},senderFrame:frame}),/rejected/);await assert.rejects(()=>call({sender:contents,senderFrame:{url:frame.url}}),/rejected/);frame.url='http://192.168.1.20:37816/game/';await assert.rejects(()=>call({sender:contents,senderFrame:frame}),/rejected/);frame.url='http://127.0.0.1:37816/game/';assert.equal((await call({sender:contents,senderFrame:frame})).build,require('../config/update-channel.json').build);await assert.rejects(()=>handlers.get('pkmsvv:update:setAuto')({sender:contents,senderFrame:frame},'yes'),/Invalid/);
 });
+
+test('Signed optional Fast Start archive is selected only by Fast Start clients; old EXE path stays compatible',async t=>{
+ const p=payload();p.platforms.windowsFast={...p.platforms.windows,url:p.platforms.windows.url.replace(/\.exe$/,'.zip'),format:'fast-start-v1'};
+ assert.equal(verifyEnvelope(sign(p),config).platforms.windowsFast.format,'fast-start-v1');
+ const fast=await fixture(t,{platform:'windowsFast'});fast.setFeed(sign(p));assert.equal((await fast.manager.check()).phase,'available');assert.equal((await fast.manager.download()).phase,'ready');await fast.manager.install();assert.match(fast.installed.file,/\.zip$/);
+ const old=await fixture(t);old.setFeed(sign(p));await old.manager.check();await old.manager.download();await old.manager.install();assert.match(old.installed.file,/\.exe$/);
+ const missing=await fixture(t,{platform:'windowsFast'});assert.equal((await missing.manager.check()).phase,'error');assert.match((await missing.manager.status()).error,/No signed Fast Start/);
+ for(const mutate of [p=>p.platforms.windowsFast.format='other',p=>p.platforms.windowsFast.url=p.platforms.windows.url,p=>p.platforms.windowsFast.bytes=config.maxBytes+1]){const x=structuredClone(p);mutate(x);assert.throws(()=>verifyEnvelope(sign(x),config));}
+});

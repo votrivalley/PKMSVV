@@ -29,6 +29,21 @@ URL with a ZIP for legacy clients. Implement and test the compatible signed
 directory-update path and recovery before promoting Fast Start; see AGENTS.md.
 This documentation decision does not activate a new feed or increment a build.
 
+## Fast Start directory-update implementation candidate — build 3000004
+
+The ZIP uses a stable START-PKMSVV.cmd launcher, a fixed format marker and
+current.txt naming the active app-<build> directory. Subsequent updates install
+into a new version directory and atomically switch the pointer. The previous
+folder and pointer are retained for recovery; users may clean old directories
+after verifying the new version. Full ZIP packages are downloaded, not deltas.
+The signed schema-1 envelope adds optional platforms.windowsFast, with
+format fast-start-v1, exact ZIP URL/size/hash. Existing windows EXE and android
+APK metadata and pinned keys remain backward compatible. Fast Start uses a
+separate updater cache, never substitutes a Portable EXE for a ZIP. The
+Windows package job must pass real directory installation, malicious ZIP
+rejection, installed Electron smoke and all existing gates. This is a
+candidate until Windows, Android, Web and signed activation have completed.
+
 ## Publication
 
 Standing owner instruction, reaffirmed 2026-12-05: completing an authorized game
