@@ -97,3 +97,95 @@ Mystery Alola	Bí ẩn Alola
 Mystery Galar	Bí ẩn Galar
 Mystery Paldea	Bí ẩn Paldea
 Mystery All	Bí ẩn Tất cả
+A: choose · Y: reroll cards ({x})	A: chọn · Y: đổi thẻ ({x})
+2nd: {x} · A: choose	Thứ 2: {x} · A: chọn
+Arceus Medal: {x}	Huy chương Arceus: {x}
+Power: {x}! Press Y to use it	Sức mạnh: {x}! Nhấn Y để dùng
+Mega {x}	Mega {x}
+Z-POWER! {x}	Z-SỨC MẠNH! {x}
+{x} Dynamaxed!	{x} đã Dynamax!
+{x} Terastallized! {x} type	{x} đã Terastal hóa! Hệ {x}
+{x} evolved into {x}!	{x} đã tiến hóa thành {x}!
+{x} learned {x}!	{x} đã học {x}!
+{x} gets stronger!	{x} mạnh hơn!
+{x} is yours!	{x} đã thuộc về bạn!
+{x} wants to be your partner!	{x} muốn làm Pokémon đồng hành của bạn!
+{x} now has a {x} nature	{x} giờ có tính cách {x}
+{x} now has the ability {x}	{x} giờ có đặc tính {x}
+{x} already knows it	{x} đã biết chiêu này
+{x} can learn it	{x} có thể học chiêu này
+{x} keeps its look	{x} giữ nguyên diện mạo
+{x} PokéCoins	{x} PokéCoins
+{x} tickets	{x} vé
+{x} ×10 tickets	{x} vé ×10
+{x} candy	{x} kẹo
++{x} candy	+{x} kẹo
+{x} FPS	{x} FPS
+Lv. {x}	Cấp {x}
+Lv.{x} > {x}	Cấp {x} > {x}
+{x}  Lv.{x}	{x}  Cấp {x}
+{x} Lv.{x}	{x} Cấp {x}
+Level {x}! 4 cards ({x} passive)	Cấp {x}! 4 thẻ ({x} bị động)
+Tickets: {x} · ×10 tickets: {x}	Vé: {x} · Vé ×10: {x}
+Weekly challenge: {x}	Thử thách tuần: {x}
+You have {x} gifts!	Bạn có {x} món quà!
+You unlocked the {x} difficulty!	Bạn đã mở độ khó {x}!
+Starts with {x}	Bắt đầu với {x}
+Starts with {x} · {x}, {x}	Bắt đầu với {x} · {x}, {x}
+{x}'s moves	Chiêu thức của {x}
+{x}'s room	Phòng của {x}
+Evolves {x}	Tiến hóa {x}
+Evolves into {x}: at max level, with a {x} card	Tiến hóa thành {x}: ở cấp tối đa, với thẻ {x}
+Not its strong side: {x}% damage	Không phải hệ mạnh: sát thương {x}%
+Attack ×{x} · Sp. Atk ×{x} · Defense {x} · Sp. Def {x}	Tấn công ×{x} · Tấn công đặc biệt ×{x} · Phòng thủ {x} · Phòng thủ đặc biệt {x}
+HP {x} · Attack {x} · Speed {x}	HP {x} · Tấn công {x} · Tốc độ {x}
+All {x}-type	Toàn hệ {x}
+All wild Pokémon and bosses are {x}-type.	Mọi Pokémon hoang dã và boss đều hệ {x}.
++15% damage to {x}-type Pokémon.	+15% sát thương lên Pokémon hệ {x}.
++20% damage with {x}-type moves.	+20% sát thương với chiêu hệ {x}.
++8% damage with {x}-type moves.	+8% sát thương với chiêu hệ {x}.
++35% {x}-type damage at low HP (under 1/3).	+35% sát thương hệ {x} khi máu thấp (dưới 1/3).
++40% {x}-type damage and takes half damage from Fire.	+40% sát thương hệ {x} và chịu một nửa sát thương từ hệ Lửa.
+{x}-type attacks deal no damage: they heal it a little.	Đòn hệ {x} không gây sát thương: còn hồi máu cho nó một chút.
+TREASURE · {x} m	KHO BÁU · {x} m
+TREASURE · {x} m · {x} s	KHO BÁU · {x} m · {x} s
+Mystery {x}	Bí ẩn {x}
+Shiny {x}	Shiny {x}
+{x} Shiny Charm!	Bùa Shiny {x}!
+{x} Shiny Charm · 2% shiny	Bùa Shiny {x} · Shiny 2%
+L/R generation · START: {x} · 2% shiny in its banner	L/R thế hệ · START: {x} · Shiny 2% ở banner
+PULL {x}/10	QUAY {x}/10
+You don't have it yet. Get it from the {x} banner or by defeating it when it appears shiny.	Bạn chưa có. Hãy lấy từ banner {x} hoặc đánh bại khi nó xuất hiện bản Shiny.
+Reward: +{x} PokéCoins · +{x} ×10 tickets · Arceus Medal	Phần thưởng: +{x} PokéCoins · +{x} vé ×10 · Huy chương Arceus
+Arceus holds the {x}! It is now {x} type	Arceus cầm {x}! Giờ nó là hệ {x}
+Arceus holds the {x} ({x} type)! Take down his {x} legendaries and he lowers his guard: here he can be defeated!	Arceus cầm {x} (hệ {x})! Hạ {x} Huyền thoại của nó thì nó hạ thủ: lúc này có thể đánh bại!
+Defeat Eternatus on {x} to unlock it	Hạ Eternatus ở độ khó {x} để mở khóa
+Watching {x} · L/R: switch	Đang xem {x} · L/R: đổi người
+{x} · Complete! Master aura	{x} · Hoàn thành! Hào quang bậc thầy
+\"{x} Master\" title	Danh hiệu \"{x} Bậc thầy\"
+Its Mega Stone: press Y in a run and it becomes {x}	Mega Stone của nó: nhấn Y trong trận để biến thành {x}
+{x}% chance that an item is its Mega Stone	{x}% khả năng một vật phẩm là Mega Stone của nó
+Megas {x}/{x} · {x}	Mega {x}/{x} · {x}
+Gacha · {x}	Chiêu mộ · {x}
+Upgrades · {x}	Nâng cấp · {x}
+screen {x}	màn hình {x}
+you have {x}	bạn có {x}
+ping {x} ms	ping {x} ms
+Couldn't create the room. {x}	Không tạo được phòng. {x}
+Couldn't join {x}'s room. {x}	Không vào được phòng của {x}. {x}
+{x} can't be found (Wi-Fi off or name misspelled?).	Không tìm thấy {x} (Wi-Fi tắt hoặc gõ sai tên?).
+{x} · host	{x} · chủ phòng
+{x} · No items	{x} · Không vật phẩm
+{x} · More passives at high levels	{x} · Thêm bị động ở cấp cao
+{x} · ×{x} coins and tickets	{x} · ×{x} xu và vé
+{x} from a teammate! {x}	{x} từ đồng đội! {x}
+{x} from a teammate! {x} for {x} s	{x} từ đồng đội! {x} trong {x} s
+{x} {x}/{x} · Shiny Charm	{x} {x}/{x} · Bùa Shiny
+{x} ready! On exit	{x} sẵn sàng! Khi thoát
+{x}: recharging {x} s	{x}: đang nạp {x} s
+{x}: random second move	{x}: chiêu thứ hai ngẫu nhiên
+{x} defeated · {x} coins · {x} candy	Đã hạ {x} · {x} xu · {x} kẹo
+{x} new · {x} shiny · +{x} PokéCoins	{x} mới · {x} Shiny · +{x} PokéCoins
+{x} of your Pokémon can learn it	{x} Pokémon của bạn có thể học chiêu này
+{x} will also start with {x}	{x} cũng sẽ bắt đầu với {x}
+{x} (A to use it, B to switch orbs): {x}	{x} (A để dùng, B để đổi orb): {x}

@@ -130,5 +130,12 @@ This says nothing about Old/New 3DS hardware.
   bags. The machine unlocks after the first finished Co-op run with AI (a 3DS stand-in for the
   Web's Co-op lab mission). The menu is now 13 items in 5 rows. Host tests and emulator
   `lab100` cover rolls, the guaranteed Dome Fossil, revival and the file; not run on hardware.
+- Berry: ten Berries with the Web prices and rules (Oran, Sitrus, Liechi, Salac, Ganlon, Leppa, Lum,
+  Petaya, Starf, Enigma). Bought in the shop's third tab, up to two picked before each Explore run
+  (10 s, START to go, B for none), consumed on use, effects in the solo run only. State in `berry-v1.dat`.
+  Starf and Enigma are Rescue Berry rewards in the Web and the 3DS has no Rescue mode, so they cannot
+  be obtained. Host tests cover the numbers and the engine hooks (cooldown, armour, heal, Enigma);
+  emulator `berry100` covers buy, equip and the file; not run on hardware.
+- Also in this build: 304 more Vietnamese strings (natures, Orbs, plates, in-run texts).
 - Pippi's tips only (no Pippi companion), chapters 5-10, regional Rank,
   Raid lobby, Web save import and crossplay are not implemented.

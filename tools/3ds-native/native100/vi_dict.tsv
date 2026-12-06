@@ -523,3 +523,215 @@ No healing of any kind: no berries, springs, regeneration or healing moves.	Khô
 The whole run is at night: you only see what's close to you.	Cả trận là ban đêm: chỉ thấy những gì ở gần.
 All wild Pokémon and bosses are %s-type.	Mọi Pokémon hoang và boss đều hệ %s.
 And held items don't appear: you get coins instead.	Và vật phẩm giữ không xuất hiện: bạn nhận xu thay thế.
+Brave	Can đảm
+Calm	Điềm tĩnh
+Cautious	Thận trọng
+Chaotic	Hỗn loạn
+Cheerful	Vui vẻ
+Clever	Lanh lợi
+Impulsive	Bốc đồng
+Loner	Thích một mình
+Loyal	Trung thành
+Mischievous	Tinh nghịch
+Patient	Kiên nhẫn
+Proud	Kiêu hãnh
+Serene	Thanh thản
+Shy	Nhút nhát
+Sweet	Ngọt ngào
+Tenacious	Bền bỉ
+brave	can đảm
+calm	điềm tĩnh
+cautious	thận trọng
+chaotic	hỗn loạn
+cheerful	vui vẻ
+clever	lanh lợi
+impulsive	bốc đồng
+loner	thích một mình
+loyal	trung thành
+mischievous	tinh nghịch
+patient	kiên nhẫn
+proud	kiêu hãnh
+serene	thanh thản
+shy	nhút nhát
+sweet	ngọt ngào
+tenacious	bền bỉ
+Slumber Orb	Orb Ngủ Say
+Slow Orb	Orb Làm Chậm
+Blowback Orb	Orb Đẩy Lùi
+Focus Orb	Orb Tập Trung
+Luminous Orb	Orb Phát Sáng
+Quick Orb	Orb Tăng Tốc
+Heal Orb	Orb Hồi Phục
+Flame Plate	Tấm Lửa
+Splash Plate	Tấm Nước
+Zap Plate	Tấm Điện
+Meadow Plate	Tấm Cỏ
+Icicle Plate	Tấm Băng
+Fist Plate	Tấm Giác đấu
+Toxic Plate	Tấm Độc
+Earth Plate	Tấm Đất
+Sky Plate	Tấm Bay
+Mind Plate	Tấm Siêu linh
+Insect Plate	Tấm Bọ
+Stone Plate	Tấm Đá
+Spooky Plate	Tấm Ma
+Draco Plate	Tấm Rồng
+Dread Plate	Tấm Bóng tối
+Iron Plate	Tấm Thép
+Pixie Plate	Tấm Tiên
+Blank Plate	Tấm Trống
+Plate	Tấm
+Dynamax	Dynamax
+Dynamax Energy	Năng lượng Dynamax
+Dynamax Cannon	Pháo Dynamax
+Terastal	Terastal
+Z-Ring	Vòng Z
+Boss	Boss
+Candy	Kẹo
+Chests	Rương
+Shop	Cửa hàng
+Gift	Quà
+Gift opened!	Đã mở quà!
+Received!	Đã nhận!
+A: Open the gift!	A: mở quà!
+A: next gift	A: quà tiếp theo
+A: put it on	A: mặc vào
+A: take it off	A: cởi ra
+A: buy	A: mua
+A: buy or put on · B: back	A: mua hoặc mặc · B: quay lại
+A: continue	A: tiếp tục
+B: cancel	B: hủy
+Bought	Đã mua
+Cancelled.	Đã hủy.
+Never	Không bao giờ
+Before	Trước
+Waiting	Đang chờ
+Searching…	Đang tìm…
+Syncing…	Đang đồng bộ…
+Updates	Cập nhật
+Up to date	Đã mới nhất
+Connected	Đã kết nối
+No connection	Không có kết nối
+Boss fight	Đánh boss
+Always 4 cards	Luôn có 4 thẻ
+Arceus	Arceus
+Arceus can now be hit	Arceus đã có thể bị đánh trúng
+Arceus falls in Quick mode	Arceus gục ở chế độ Nhanh
+Powers with Y	Sức mạnh bằng nút Y
+Press Y to Mega Evolve	Nhấn Y để Mega Tiến Hóa
+You don't have enough candy.	Bạn không đủ kẹo.
+You don't have that Pokémon	Bạn chưa có Pokémon này
+You don't have that Pokémon yet	Bạn chưa có Pokémon này
+You have a gift!	Bạn có một món quà!
+You level up like before	Bạn lên cấp như trước
+Welcome! Mints, Capsules and TMs. What you buy goes to your Bag.	Chào mừng! Bạc hà, Viên nang và TM. Đồ bạn mua sẽ vào Túi đồ.
+Welcome! There will be more things in the shop soon.	Chào mừng! Cửa hàng sẽ sớm có thêm nhiều món.
+Your item, at a glance	Vật phẩm của bạn, xem nhanh
+Summary at the end	Tóm tắt khi kết thúc
+Moves in the Collection	Chiêu thức trong Bộ sưu tập
+Nature and ability	Tính cách và đặc tính
+Pokémon name	Tên Pokémon
+Its strong side: 100% damage	Hệ mạnh: sát thương 100%
+Level badge, types, color-coded HP, framed minimap and moves on cards in their type's color.	Huy hiệu cấp, hệ, thanh máu theo màu, bản đồ nhỏ có khung và chiêu thức trên thẻ theo màu hệ.
+When joining two moves, the first one you choose stays marked. Press it again (or B) to unmark it.	Khi nối hai chiêu, chiêu đầu tiên bạn chọn sẽ được đánh dấu. Nhấn lại (hoặc B) để bỏ đánh dấu.
+Choose your second move	Chọn chiêu thứ hai của bạn
+Choose which move always goes in each slot, for muscle memory. If you don't have that many moves yet, it goes to the nearest slot.	Chọn chiêu luôn nằm ở mỗi ô để quen tay. Nếu chưa đủ chiêu, chiêu sẽ vào ô gần nhất.
+With the \"Repertoire\" upgrade bought, press A on it in Upgrades and choose which second move you start with (or random).	Khi đã mua nâng cấp \"Repertoire\", nhấn A tại mục Nâng cấp để chọn chiêu thứ hai bạn khởi đầu (hoặc ngẫu nhiên).
+Decide whether to keep the first item, and check on the bottom screen what the one you carry does.	Hãy quyết định có giữ vật phẩm đầu tiên không, và xem màn hình dưới để biết vật phẩm đang mang có tác dụng gì.
+It makes a hidden treasure nearby shine. Follow the golden arrow (and the dot on the minimap): when you get there it drops tickets and coins.	Nó làm một kho báu ẩn gần đó phát sáng. Hãy đi theo mũi tên vàng (và chấm trên bản đồ nhỏ): khi đến nơi sẽ rơi vé và xu.
+Small chests open when you walk over them. Big chests open from a bit further away and no longer soak up your attacks.	Rương nhỏ mở khi bạn bước qua. Rương lớn mở từ xa hơn một chút và không còn hứng đòn của bạn.
+They drop from chests, bosses and sometimes defeated Pokémon. A uses the selected one, B switches (or tap it below): they put enemies to sleep, slow them or push them away, or give you critical chance or speed.	Chúng rơi từ rương, boss và đôi khi từ Pokémon bị hạ. A dùng Orb đang chọn, B để đổi (hoặc chạm vào bên dưới): chúng làm kẻ địch ngủ, chậm hoặc bị đẩy lùi, hay cho bạn thêm tỉ lệ chí mạng hoặc tốc độ.
+Treasure against the clock	Kho báu chạy đua với thời gian
+Mystery Dungeon orbs	Orb Mystery Dungeon
+Breakneck Blitz	Breakneck Blitz
+All region	Tất cả vùng
+Kanto	Kanto
+Johto	Johto
+Hoenn	Hoenn
+Sinnoh	Sinnoh
+Kalos	Kalos
+Alola	Alola
+Galar	Galar
+Hisui	Hisui
+Paldea	Paldea
+Unova	Unova
+Shiny	Shiny
+SHINY!	SHINY!
+Shiny 1%	Shiny 1%
+Pull 100 at a time (or 10 at a time). Complete a region's Pokédex and its Shiny Charm gives you 2% shiny in its banner.	Quay 100 lần một (hoặc 10 lần một). Hoàn thành Pokédex của một vùng, Bùa Shiny của vùng đó cho Shiny 2% ở banner.
+Coming soon	Sắp có
+Reward and Arceus Medal	Phần thưởng và Huy chương Arceus
+Legendaries in 3 phases	Huyền thoại 3 giai đoạn
+Quick mode only: take down his 8 legendaries and Arceus lowers his guard. He has lots of HP and gets furious, but if you defeat him, the run ends in victory.	Chỉ ở chế độ Nhanh: hạ 8 Huyền thoại của Arceus thì Arceus hạ thủ. Arceus rất nhiều máu và nổi giận, nhưng hạ được nó thì trận kết thúc bằng chiến thắng.
+Winning gives 2500 PokéCoins and 3 ×10 tickets. Your Pokémon wears the medal in the Collection and next to its name in the menu. Normal mode stays the same.	Thắng được 2500 PokéCoins và 3 vé ×10. Pokémon của bạn đeo huy chương trong Bộ sưu tập và cạnh tên trong menu. Chế độ Thường vẫn như cũ.
+At minute 20 (13 in quick mode) the sky turns red: three phases, cores with lasers and the Eternabeam. Win and you get a power.	Ở phút 20 (13 ở chế độ Nhanh) bầu trời chuyển đỏ: ba giai đoạn, lõi bắn laser và Eternabeam. Thắng sẽ nhận một sức mạnh.
+Beat Eternatus to get Mega Evolution without a stone, Dynamax, Z-Ring or Terastal for the rest of the run.	Hạ Eternatus để có Mega Tiến Hóa không cần đá, Dynamax, Vòng Z hoặc Terastal trong phần còn lại của trận.
+Normal, Hard and Nightmare, in both modes, with bigger rewards. Beat Eternatus to unlock the next one.	Thường, Khó và Ác Mộng, ở cả hai chế độ, thưởng lớn hơn. Hạ Eternatus để mở độ tiếp theo.
+Rift legendaries unleash their power at 2/3 HP and get enraged at 1/3. Their ultimate attack: hide behind a rock or a tree!	Huyền thoại khe nứt tung sức mạnh ở 2/3 máu và nổi giận ở 1/3. Chiêu tối thượng của chúng: hãy nấp sau tảng đá hoặc thân cây!
+Break the 4 cores · the barrier switches off now and then: cross it then · the red clouds are closing in on the arena	Phá 4 lõi · hàng rào thỉnh thoảng tắt: hãy băng qua lúc đó · mây đỏ đang thu hẹp đấu trường
+Quick mode (20 min) · with password	Chế độ Nhanh (20 phút) · có mật khẩu
+Normal mode (30 min) · with password	Chế độ Thường (30 phút) · có mật khẩu
+· with password	· có mật khẩu
+Open rooms (updated automatically):	Phòng đang mở (tự cập nhật):
+Nearby rooms (updated automatically):	Phòng gần đây (tự cập nhật):
+Password (optional)	Mật khẩu (tùy chọn)
+Password (empty: no password)	Mật khẩu (để trống: không đặt)
+Room password	Mật khẩu phòng
+Wrong password: the host won't let you in	Sai mật khẩu: chủ phòng không cho bạn vào
+Host leaves? Keep playing	Chủ phòng thoát? Vẫn chơi tiếp
+Runs with your friends, nearby or online. If you fall, watch the others with L and R.	Chơi cùng bạn bè, ở gần hoặc trực tuyến. Nếu bạn gục, hãy xem người khác bằng L và R.
+Play: Normal (Judgment at 30 min) or Quick (at 20). In a group, the room picks its mode and can have a password (lock in the list).	Chơi: Thường (Phán Quyết ở phút 30) hoặc Nhanh (ở phút 20). Khi chơi nhóm, phòng chọn chế độ và có thể đặt mật khẩu (có biểu tượng khóa trong danh sách).
+In Play: the same Pokémon, map and condition for everyone that week. One attempt; survive 3 minutes to win a ×10 ticket.	Trong Chơi: cùng một Pokémon, bản đồ và điều kiện cho mọi người trong tuần đó. Chỉ một lượt; sống sót 3 phút để nhận vé ×10.
+Mints, Ability Capsules and 8 new TMs every day, for PokéCoins. Press R in the menu; what you buy goes to your Bag.	Bạc hà, Viên nang Đặc tính và 8 TM mới mỗi ngày, mua bằng PokéCoins. Nhấn R trong menu; đồ bạn mua sẽ vào Túi đồ.
+Kecleon Shop	Kecleon Shop
+Kecleon	Kecleon
+More things coming soon to the Kecleon Shop	Kecleon Shop sắp có thêm nhiều món
+Top right of the menu, with R. During Halloween it sells costumes for candy. More things coming to the shop soon.	Ở góc trên bên phải menu, nhấn R. Trong dịp Halloween có bán trang phục đổi bằng kẹo. Cửa hàng sắp có thêm nhiều món.
+Every Pokémon has its own, the same as on the website. Its ability does things in the run: more damage, dodging, healing, bringing the sun…	Mỗi Pokémon có đặc tính riêng, giống như trên website. Đặc tính có tác dụng trong trận: thêm sát thương, né tránh, hồi máu, gọi nắng…
+They teach moves outside its types that it learns in the games. Use them on its page (Collection → SELECT): they show up in its level-up cards.	Chúng dạy chiêu ngoài hệ của Pokémon mà nó học được trong game. Dùng ở trang của Pokémon (Bộ sưu tập → SELECT): chiêu sẽ xuất hiện trong thẻ lên cấp.
+SELECT in the Collection: each Pokémon's moves in large, with their type and what they do. Darkrai now learns 8 more.	SELECT trong Bộ sưu tập: chiêu thức của mỗi Pokémon hiển thị lớn, kèm hệ và tác dụng. Darkrai giờ học thêm 8 chiêu.
+Above, the damage and damage per second of each move, the total and your item. In a group, each teammate's with L/R.	Phía trên là sát thương và sát thương mỗi giây của từng chiêu, tổng cộng và vật phẩm của bạn. Khi chơi nhóm, xem của từng đồng đội bằng L/R.
+Every run adds points to your Pokémon: picture, title, frame and the golden master aura. See it in the Collection.	Mỗi trận cộng điểm cho Pokémon của bạn: ảnh, danh hiệu, khung và hào quang bậc thầy vàng. Xem trong Bộ sưu tập.
+\"Mega Stone\" upgrade	Nâng cấp \"Mega Stone\"
+Get its Mega Stone	Lấy Mega Stone của nó
+It drops from chests and bosses, always your Pokémon's, each with its own artwork. If it has two Megas, either can drop.	Nó rơi từ rương và boss, luôn là của Pokémon bạn đang dùng, mỗi cái một hình riêng. Nếu có hai Mega, cái nào cũng có thể rơi.
+In Upgrades, for Pokémon with a Mega: the Mega Stone drops more and more often (up to 40%).	Trong Nâng cấp, với Pokémon có Mega: Mega Stone rơi ngày càng thường xuyên (tối đa 40%).
+Your shinies Mega Evolve as shinies. And in a group everyone has their own Mega: let's see who shines brightest!	Pokémon Shiny của bạn Mega Tiến Hóa cũng là Shiny. Khi chơi nhóm, mỗi người có Mega riêng: xem ai tỏa sáng nhất nào!
+Wearing it	Đang mặc
+Get it and you'll be able to put it on	Có được nó là bạn mặc được
+It will wear it once you get that Pokémon	Nó sẽ mặc khi bạn có Pokémon đó
+Normal mode stays the same.	Chế độ Thường vẫn như cũ.
+The Luminous Orb and its treasure	Orb Phát Sáng và kho báu của nó
+No more guest lag	Hết giật lag cho khách
+Much faster updates	Cập nhật nhanh hơn nhiều
+Refreshed touch screen	Màn hình cảm ứng được làm mới
+Clearer bonds	Liên kết rõ ràng hơn
+Cloud sync fixed	Đã sửa đồng bộ đám mây
+Reddit bugs fixed	Đã sửa lỗi từ Reddit
+Minute 8 slowdown fixed	Đã sửa giật lag ở phút 8
+Shinies and group play	Shiny và chơi nhóm
+Z Megas and 40 s cooldown	Mega Z và hồi chiêu 40 giây
+TMs forever	TM dùng mãi mãi
+Costumes with X	Trang phục bằng nút X
+The game, properly in English	Game bằng tiếng Anh chuẩn
+What's new	Có gì mới
+WHAT'S NEW!	CÓ GÌ MỚI!
+Updates at a glance	Cập nhật xem nhanh
+Rewards from your lost victory	Phần thưởng từ chiến thắng đã mất
+Ghost types from every region · 2% shiny · until November 2	Hệ Ma của mọi vùng · Shiny 2% · đến 2 tháng 11
+TM	TM
+move name	tên chiêu
+move description	mô tả chiêu
+description	mô tả
+yes	có
+maximum	tối đa
+graphics	đồ họa
+Out of memory.	Hết bộ nhớ.
+Can't write to the SD card.	Không ghi được vào thẻ SD.
+This may take a while	Việc này có thể mất một lúc
+Don't turn off the console	Đừng tắt máy
+Local play can't be used (is wireless off?)	Không dùng được chơi cục bộ (có đang tắt không dây không?)
+The connection to the server was lost.	Mất kết nối tới máy chủ.
+The consoles got out of sync (game error). Run over.	Các máy bị lệch đồng bộ (lỗi game). Trận kết thúc.
+Someone with another version of the game is trying to join	Có người dùng phiên bản game khác đang cố vào
+The host has another version of the game	Chủ phòng dùng phiên bản game khác

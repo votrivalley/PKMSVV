@@ -14,10 +14,15 @@
 #include "core/pkmsvv_badges.h"
 #include "core/pkmsvv_region.h"
 #include "core/gacha.h"
+#include "core/game.h"
+#include <memory>
 #include "core/pkmsvv_guide.h"
 #include "core/pkmsvv_story.h"
 #include "core/pkmsvv_fossil.h"
+#include "core/pkmsvv_berry.h"
 #include "core/gacha.h"
+#include "core/game.h"
+#include <memory>
 #include "core/i18n.h"
 #include "core/pkmsvv_vi.h"
 #include "core/mons.h"
@@ -600,4 +605,181 @@ TEST_CASE("PKMSVV100 Research Lab: fossil Pokemon are never in a gacha pool") {
       for (int i = 0; i < n; ++i) { CHECK_FALSE(pkmsvv_fossil_is_dex(out[i])); ++checked; }
     }
   CHECK(checked > 100);
+}
+
+TEST_CASE("PKMSVV100 Vietnamese: natures, Orbs, plates and in-run texts are translated") {
+  CHECK(std::string(pkmsvv_vi_tr("Brave")) == "Can đảm");
+  CHECK(std::string(pkmsvv_vi_tr("Slumber Orb")) == "Orb Ngủ Say");
+  CHECK(std::string(pkmsvv_vi_tr("Flame Plate")) == "Tấm Lửa");
+  CHECK(std::string(pkmsvv_vi_tr("Lv. 12")) == "Cấp 12");
+  CHECK(std::string(pkmsvv_vi_tr("30 tickets")) == "30 vé");
+  CHECK(std::string(pkmsvv_vi_tr("Press Y to Mega Evolve")) == "Nhấn Y để Mega Tiến Hóa");
+  CHECK(pkmsvv_vi_tr("A sentence nobody translated") == nullptr);
+}
+
+TEST_CASE("PKMSVV100 Berry: buying, taking, effects over a run and the file") {
+  BerryState st;
+  int64_t coins = 1000;
+  CHECK(pkmsvv_berry_buy(st, coins, BE_ORAN) == BB_OK);
+  CHECK(coins == 900);
+  CHECK(st.bag[BE_ORAN] == 1);
+  CHECK(pkmsvv_berry_buy(st, coins, BE_STARF) == BB_RARE);    // Rescue Berry reward only
+  CHECK(pkmsvv_berry_buy(st, coins, BE_ENIGMA) == BB_RARE);
+  CHECK(pkmsvv_berry_buy(st, coins, 99) == BB_BAD);
+  CHECK(pkmsvv_berry_buy(st, coins, BE_PETAYA) == BB_OK);     // 780
+  CHECK(pkmsvv_berry_buy(st, coins, BE_PETAYA) == BB_NO_COINS);
+  CHECK(coins == 120);
+  st.bag[BE_SALAC] = 999;
+  CHECK(pkmsvv_berry_buy(st, coins, BE_SALAC) == BB_FULL);
+  CHECK(coins == 120);
+  CHECK(pkmsvv_berry_total(st) == 1 + 1 + 999);
+  CHECK(pkmsvv_berry_take(st, BE_ORAN));
+  CHECK_FALSE(pkmsvv_berry_take(st, BE_ORAN));
+  CHECK(pkmsvv_berry_types_used(st) == 1);
+
+  // Liechi: +30% attack at the start, fading to nothing at 90 s.
+  BerryRun r;
+  const int li[1] = {BE_LIECHI};
+  pkmsvv_berry_start(r, li, 1, 0.0f);
+  BerryTick t = pkmsvv_berry_tick(r, 0.0f, false);
+  CHECK(t.atk_k == doctest::Approx(1.30f));
+  t = pkmsvv_berry_tick(r, 45.0f, false);
+  CHECK(t.atk_k == doctest::Approx(1.15f));
+  t = pkmsvv_berry_tick(r, 60.0f, false);
+  CHECK(t.atk_k == doctest::Approx(1.0f));
+  // Leppa: -20% cooldown for 45 s only.
+  const int le[1] = {BE_LEPPA};
+  pkmsvv_berry_start(r, le, 1, 0.0f);
+  CHECK(pkmsvv_berry_tick(r, 10.0f, false).cd_k == doctest::Approx(0.8f));
+  CHECK(pkmsvv_berry_tick(r, 36.0f, false).cd_k == doctest::Approx(1.0f));
+  // Ganlon armour fades.
+  const int ga[1] = {BE_GANLON};
+  pkmsvv_berry_start(r, ga, 1, 0.0f);
+  CHECK(pkmsvv_berry_armor(r) == doctest::Approx(0.30f));
+  pkmsvv_berry_tick(r, 45.0f, false);
+  CHECK(pkmsvv_berry_armor(r) == doctest::Approx(0.15f));
+  // Starf borrows one of four effects for 60 s.
+  const int sf[1] = {BE_STARF};
+  pkmsvv_berry_start(r, sf, 1, 0.0f);
+  CHECK(r.starf == BE_LIECHI);
+  pkmsvv_berry_start(r, sf, 1, 0.99f);
+  CHECK(r.starf == BE_LEPPA);
+  CHECK(pkmsvv_berry_tick(r, 10.0f, false).cd_k == doctest::Approx(0.75f));
+  CHECK(pkmsvv_berry_tick(r, 55.0f, false).cd_k == doctest::Approx(1.0f));
+  // Oran and Sitrus heal once each; Petaya gives +50% attack for 10 s.
+  const int os[2] = {BE_ORAN, BE_SITRUS};
+  pkmsvv_berry_start(r, os, 2, 0.0f);
+  CHECK(pkmsvv_berry_after_hurt(r, 0.5f, true, false).heal_frac == 0.0f);
+  CHECK(pkmsvv_berry_after_hurt(r, 0.2f, true, false).heal_frac == doctest::Approx(0.60f));   // both thresholds crossed
+  CHECK(pkmsvv_berry_after_hurt(r, 0.1f, true, false).heal_frac == 0.0f);                      // once per run
+  const int pe[1] = {BE_PETAYA};
+  pkmsvv_berry_start(r, pe, 1, 0.0f);
+  pkmsvv_berry_after_hurt(r, 0.2f, true, false);
+  CHECK(pkmsvv_berry_tick(r, 1.0f, false).atk_k == doctest::Approx(1.5f));
+  CHECK(pkmsvv_berry_tick(r, 10.0f, false).atk_k == doctest::Approx(1.0f));
+  // Lum: first bad status is cleansed and ignored for 3 s, once.
+  const int lu[1] = {BE_LUM};
+  pkmsvv_berry_start(r, lu, 1, 0.0f);
+  CHECK_FALSE(pkmsvv_berry_tick(r, 1.0f, false).cleanse);
+  CHECK(pkmsvv_berry_tick(r, 1.0f, true).cleanse);
+  CHECK(pkmsvv_berry_tick(r, 1.0f, true).cleanse);
+  CHECK_FALSE(pkmsvv_berry_tick(r, 2.0f, true).cleanse);
+  // Enigma: one 8% chance per run.
+  const int en[1] = {BE_ENIGMA};
+  pkmsvv_berry_start(r, en, 1, 0.0f);
+  CHECK(pkmsvv_berry_enigma(r, 0.5f) == 0.0f);
+  CHECK(pkmsvv_berry_enigma(r, 0.0f) == 0.0f);        // already spent
+  pkmsvv_berry_start(r, en, 1, 0.0f);
+  CHECK(pkmsvv_berry_enigma(r, 0.05f) == doctest::Approx(7.0f));
+  // At most two different Berries.
+  const int three[4] = {BE_ORAN, BE_ORAN, BE_LUM, BE_LEPPA};
+  pkmsvv_berry_start(r, three, 4, 0.0f);
+  CHECK(r.n == 2);
+  CHECK(r.has(BE_ORAN));
+  CHECK(r.has(BE_LUM));
+  CHECK_FALSE(r.has(BE_LEPPA));
+
+  // The file.
+  const std::string dir = fresh_dir();
+  CHECK(pkmsvv_berry_total(pkmsvv_berry_load(dir.c_str())) == 0);
+  REQUIRE(pkmsvv_berry_save(dir.c_str(), st));
+  const BerryState b = pkmsvv_berry_load(dir.c_str());
+  CHECK(b.bag[BE_SALAC] == 999);
+  CHECK(b.bag[BE_PETAYA] == 1);
+  CHECK(b.used == st.used);
+  put(dir + "/berry-v1.dat", "PKMSVV_BERRY_V1\nB=1,2,3\n");
+  CHECK(pkmsvv_berry_total(pkmsvv_berry_load(dir.c_str())) == 0);
+  put(dir + "/berry-v1.dat", "garbage");
+  CHECK(pkmsvv_berry_total(pkmsvv_berry_load(dir.c_str())) == 0);
+  CHECK_FALSE(pkmsvv_berry_save((dir + "/nowhere").c_str(), st));
+}
+
+TEST_CASE("PKMSVV100 Berry in the engine: Leppa cooldown, Ganlon armour, Oran heal, Enigma") {
+  auto mk = [] {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 3; c.judged = 1;
+    g->start_run(c);
+    g->enemies.clear();
+    return g;
+  };
+  {  // Leppa: -20% cooldown for 45 s, then it ends.
+    auto g = mk();
+    g->debug_immortal = true;
+    Player& p = g->players[0];
+    const float base = p.cd_mul;
+    g->pkmsvv_berry_on = true;
+    const int ids[1] = {BE_LEPPA};
+    pkmsvv_berry_start(g->pkmsvv_berry, ids, 1, 0.0f);
+    Input in{};
+    g->step(&in);
+    CHECK(p.cd_mul == doctest::Approx(base * 0.8f).epsilon(0.01));
+    for (int i = 0; i < 60 * 46; ++i) g->step(&in);
+    CHECK(p.cd_mul == doctest::Approx(base).epsilon(0.01));
+  }
+  {  // Ganlon removes 30% of the damage at the start.
+    auto a = mk();
+    auto b = mk();
+    b->pkmsvv_berry_on = true;
+    const int ids[1] = {BE_GANLON};
+    pkmsvv_berry_start(b->pkmsvv_berry, ids, 1, 0.0f);
+    const float ha = a->players[0].hp, hb = b->players[0].hp;
+    player_hurt(*a, a->players[0], 20.0f);
+    player_hurt(*b, b->players[0], 20.0f);
+    const float la = ha - a->players[0].hp, lb = hb - b->players[0].hp;
+    REQUIRE(la > 0.5f);
+    CHECK(lb == doctest::Approx(la * 0.7f).epsilon(0.02));
+  }
+  {  // Oran heals 20% once, when a hit leaves you under 30%.
+    auto a = mk();
+    auto b = mk();
+    b->pkmsvv_berry_on = true;
+    const int ids[1] = {BE_ORAN};
+    pkmsvv_berry_start(b->pkmsvv_berry, ids, 1, 0.0f);
+    for (Game* g : {a.get(), b.get()}) g->players[0].hp = g->players[0].max_hp * 0.31f;
+    player_hurt(*a, a->players[0], 30.0f);
+    player_hurt(*b, b->players[0], 30.0f);
+    CHECK(b->players[0].hp > a->players[0].hp + b->players[0].max_hp * 0.1f);
+    CHECK(b->pkmsvv_berry.once[BE_ORAN]);
+  }
+  {  // Enigma: some fatal blows are survived with 1 HP and 7 s of invulnerability, once per run.
+    auto g = mk();
+    Player& p = g->players[0];
+    int saved = 0;
+    for (int i = 0; i < 400 && !saved; ++i) {
+      g->pkmsvv_berry_on = true;
+      const int ids[1] = {BE_ENIGMA};
+      pkmsvv_berry_start(g->pkmsvv_berry, ids, 1, 0.0f);
+      p.dead = false; p.hp = 1; p.invuln = 0;
+      player_hurt(*g, p, 500.0f);
+      if (!p.dead) {
+        saved = 1;
+        CHECK(p.hp == doctest::Approx(1.0f));
+        CHECK(p.invuln > 6.0f);
+        p.invuln = 0;
+        player_hurt(*g, p, 500.0f);      // the Berry is spent
+        CHECK(p.dead);
+      }
+    }
+    CHECK(saved == 1);
+  }
 }
