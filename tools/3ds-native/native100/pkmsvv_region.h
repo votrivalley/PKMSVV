@@ -23,4 +23,12 @@ inline int pkmsvv_region_biome(int index) {
   return index >= 0 && index < 10 ? kBiome[index] : 0;
 }
 
+// Chiêu mộ odds of the PKMSVV Web Beta (Legendary 0.5%, Common 46%; the engine had 1.5% and 45%).
+// Applied at start-up instead of editing the generated engine table, so the engine's own data
+// tests keep their reference and a signed data pack can still replace it.
+inline void pkmsvv_apply_web_gacha_rates() {
+  static const float kWeb[5] = {46.0f, 30.0f, 17.0f, 6.5f, 0.5f};   // rarity 1..5
+  for (int i = 0; i < 5; ++i) kGachaRates[i] = kWeb[i];
+}
+
 }  // namespace ps

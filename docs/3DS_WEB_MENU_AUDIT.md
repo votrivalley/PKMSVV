@@ -14,7 +14,7 @@ every Web screen was opened: PokéBox, Arena (locked) and Memories were not.
 | Shop items | Bạc hà 1500 (random), Viên nang 1500 (random, 5% hidden), Kẹo Tái Huấn Luyện 3000, TM Trống 500, 8 daily TMs | Alpha10: Bạc hà 1500 and Viên nang 1500, both random as on the Web; Hidden Capsule not sold (stock kept, usable with X); 8 daily TMs | Kẹo Tái Huấn Luyện (needs Pippi) and TM Trống (needs a new save field) not ported |
 | Bag | Own menu entry, pick target Pokémon, sell at half price | Own menu entry; items are used from the Pokémon sheet (A twice); Y twice sells at half price | Target is picked on the sheet, not in the bag |
 | Recruitment | Only Pokémon defeated in Explore; Pokémon and Special Power tabs | Upstream gacha, no discovery gate, regional forms tab | Different rule |
-| Gacha rates | 0.5 / 6.5 / 17 / 30 / 46 % (legendary to common), shiny 1% | 1.5 / 6.5 / 17 / 30 / 45 %, shiny 1% (2% with Iris charm) | Legendary is 3x more likely natively |
+| Gacha rates | 0.5 / 6.5 / 17 / 30 / 46 % (legendary to common), shiny 1% | Alpha10: same table; pity after 70 pulls and the Iris charm are the engine's | Web pity unchecked; Pokédex discovery gate not ported (needs a "seen" save field) |
 | Missions | Missions, achievements, profile; daily with reroll, weekly | Missions, achievements, statistics | Close; reroll not checked |
 | Settings | Audio, graphics, controls, accessibility, support, info; Pippi chat toggle | One list; language is Spanish or English only | No Vietnamese option, no support/donate |
 | Research lab, Pippi, Arena | Present | Absent | Not ported |

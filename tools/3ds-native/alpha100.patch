@@ -1736,7 +1736,7 @@ index 529462b6..6772f859 100644
    shop_demo_ = true;
    news_t_ = 0;
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..f674e122 100644
+index dfd8f709..6fa305a8 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -1778,7 +1778,15 @@ index dfd8f709..f674e122 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -623,7 +641,9 @@ int main(int argc, char** argv) {
+@@ -312,6 +330,7 @@ void show_install(const char* msg, int pct) {
+ 
+ int main(int argc, char** argv) {
+   const u64 boot_t0 = svcGetSystemTick();
++  pkmsvv_apply_web_gacha_rates();   // PKMSVV Web Beta odds for Chiêu mộ
+   mkdir("sdmc:/3ds", 0777);
+   mkdir(kDir, 0777);
+   crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
+@@ -623,7 +642,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -1789,7 +1797,7 @@ index dfd8f709..f674e122 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +665,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +666,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -1801,7 +1809,7 @@ index dfd8f709..f674e122 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +680,14 @@ int main(int argc, char** argv) {
+@@ -663,6 +681,14 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -1816,7 +1824,7 @@ index dfd8f709..f674e122 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +879,38 @@ int main(int argc, char** argv) {
+@@ -854,6 +880,38 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -1855,7 +1863,7 @@ index dfd8f709..f674e122 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1101,12 +1158,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1159,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -1870,7 +1878,7 @@ index dfd8f709..f674e122 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1174,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1175,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);

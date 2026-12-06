@@ -29,6 +29,9 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 - The upstream pokesurvivor.com account prompt, menu shortcut (X) and settings
   row are removed.
 
+- Chiêu mộ odds follow the Web Beta: Legendary 0.5% (engine had 1.5%), Common 46% (45%).
+  Applied at start-up; the pity (a Legendary guaranteed after 70 pulls) and the free pulling of
+  any species are still the engine's, so the real Legendary rate stays above 0.5%.
 - Main menu follows the Web order and names; Túi đồ and Kecleon shop have their own
   entries. Kecleon shop is Vietnamese, Bạc hà and Viên nang are random as on the Web,
   the Hidden Capsule is no longer sold, and Bag items sell for half price (Y twice).

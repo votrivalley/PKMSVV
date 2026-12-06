@@ -12,6 +12,7 @@
 #include "core/game.h"
 #include "core/pkmsvv_badges.h"
 #include "core/pkmsvv_region.h"
+#include "core/gacha.h"
 #include "core/mons.h"
 #include "core/pkmsvv_starter.h"
 #include "core/pkmsvv_web_regions.h"
@@ -385,4 +386,16 @@ TEST_CASE("PKMSVV100 every region has its own terrain slot") {
   CHECK(biomes.size() == 10);
   for (int i = 0; i < 7; ++i) CHECK(pkmsvv_region_biome(i) == i);   // Kanto..Alola unchanged
   for (int i = 0; i < 10; ++i) CHECK(pkmsvv_region_biome(i) < kBiomeHw);
+}
+
+TEST_CASE("PKMSVV100 Chieu mo uses the Web odds: Legendary 0.5%, Common 46%") {
+  float saved[5];
+  std::memcpy(saved, kGachaRates, sizeof(saved));
+  pkmsvv_apply_web_gacha_rates();
+  CHECK(kGachaRates[4] == doctest::Approx(0.5f));
+  CHECK(kGachaRates[0] == doctest::Approx(46.0f));
+  float total = 0;
+  for (int i = 0; i < 5; ++i) total += kGachaRates[i];
+  CHECK(total == doctest::Approx(100.0f));
+  std::memcpy(kGachaRates, saved, sizeof(saved));
 }

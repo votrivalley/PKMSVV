@@ -26,8 +26,8 @@ qa.CASES += [
     ('cover100', ['PKMSVV_COVER100_PASS loaded=10 w=400 h=240']),
     ('shop100', ['PKMSVV_SHOP100_SHELF_PASS', 'PKMSVV_SHOP100_MINT_PASS', 'PKMSVV_SHOP100_CAPSULE_PASS',
                  'PKMSVV_SHOP100_HIDDEN_USE_PASS', 'PKMSVV_SHOP100_SELL_PASS']),
-    ('badge100write', ['PKMSVV_BADGE100_FS rename_over_existing=', 'PKMSVV_BADGE100_WRITE_PASS regions=7']),
-    ('badge100read', ['PKMSVV_BADGE100_RELOAD_PASS regions=7']),
+    ('badge100write', ['PKMSVV_BADGE100_FS rename_over_existing=', 'PKMSVV_BADGE100_WRITE_PASS regions=10']),
+    ('badge100read', ['PKMSVV_BADGE100_RELOAD_PASS regions=10']),
 ]
 
 if __name__ == '__main__':
