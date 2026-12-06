@@ -22,5 +22,11 @@ every Web screen was opened: PokéBox, Arena (locked) and Memories were not.
 
 Changed in Alpha10: the first two rows, the menu, the shop tabs and items, the bag, selling and the Vietnamese shop text. The daily TM list still differs: the native engine gives everyone the same eight, the Web swaps the last for one the partner can learn. Everything else above is unchanged.
 
+Sprites and art (checked after the first audit): the native game still uses the engine's own
+Pokémon sprites (1,175 normal, 1,159 shiny), not the Web sprites. Ported from the Web so far:
+the ten region covers. Not ported: Pippi and lab art, story art, fossil and Berry items, menu
+icons, Mega 8-direction sheets, regional-form sprites (1026-1082). Fusion icons are skipped on
+purpose.
+
 Side observation on the Web itself: in the Vietnamese shop, TM type names were
 shown in Spanish (Volador, Eléctrico, Acero).

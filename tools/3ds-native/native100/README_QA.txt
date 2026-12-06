@@ -17,6 +17,7 @@ Thay đổi so với Alpha09.9
   - Sửa các thông báo cũ nói vùng kế tiếp "chưa được port" dù đã chơi được.
   - Người chơi mới mặc định là Pikachu (save cũ giữ nguyên).
   - Bỏ đăng nhập tài khoản web pokesurvivor.com.
+  - Màn chọn vùng dùng 10 ảnh bìa của bản Web (cắt 400x240).
   - Menu đổi tên/thứ tự theo bản Web; Túi đồ và Kecleon shop có nút riêng.
   - Shop tiếng Việt: Bạc hà và Viên nang đổi ngẫu nhiên như Web, không bán
     Viên nang Ẩn, bán lại nửa giá (bấm Y hai lần). Dùng vật phẩm ở thẻ Pokémon

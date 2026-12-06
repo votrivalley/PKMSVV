@@ -174,6 +174,7 @@ jobs:
             apt-get install -y -qq --no-install-recommends python3 python3-pil python3-fonttools fonts-dejavu-core
             python3 tools/cia/gen_banner.py build/cia
             source tools/env.sh
+            python3 tools/pkmsvv_build_region_covers.py assets-src/pkmsvv-region-covers romfs/gfx
             python3 tools/gen_font.py
             make -j2
           '
