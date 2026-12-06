@@ -23,6 +23,7 @@ Thay đổi so với Alpha09.9
   - Màn chọn vùng dùng 10 ảnh bìa của bản Web (cắt 400x240).
   - Việt hóa thêm: Tùy chọn, Có gì mới, Nhiệm vụ, Chiêu mộ, nhiều màn trong trận. Còn nhiều
     chữ tiếng Anh ở mô tả chiêu/đặc tính và các bảng dữ liệu dài.
+  - Pippi hướng dẫn lần đầu (chỉ lời thoại, chưa phải bạn đồng hành Pippi đầy đủ).
   - Co-op: màn chọn theo bản Web; "Chơi với 1/2/3 AI" có đồng đội do máy điều khiển
     (chế độ Sống Sót). Năm chế độ còn lại chưa có.
   - Menu đổi tên/thứ tự theo bản Web; Túi đồ và Kecleon shop có nút riêng.

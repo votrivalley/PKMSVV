@@ -14,6 +14,7 @@
 #include "core/pkmsvv_badges.h"
 #include "core/pkmsvv_region.h"
 #include "core/gacha.h"
+#include "core/pkmsvv_guide.h"
 #include "core/i18n.h"
 #include "core/pkmsvv_vi.h"
 #include "core/mons.h"
@@ -448,4 +449,30 @@ TEST_CASE("PKMSVV100 Vietnamese templates carry the numbers over") {
   CHECK(pkmsvv_vi_tr("Reach level in a run") == nullptr);          // no number, no exact entry
   CHECK(pkmsvv_vi_tr("Nothing like it 7") == nullptr);
   CHECK(std::string(pkmsvv_vi_tr("Legendary")) == "Huyền thoại");
+}
+
+TEST_CASE("PKMSVV100 Pippi tips: every scene has Vietnamese lines and remembers it was shown") {
+  for (int sc = 0; sc < GS_COUNT; ++sc) {
+    const char* const* lines = nullptr;
+    const int n = pkmsvv_guide_lines(sc, &lines);
+    REQUIRE(n > 0);
+    for (int i = 0; i < n; ++i) {
+      const std::string l = lines[i];
+      CHECK(l.size() > 30);
+      CHECK(l.size() < 220);
+    }
+  }
+  CHECK(pkmsvv_guide_lines(GS_COUNT, nullptr) == 0);
+  const std::string dir = fresh_dir();
+  CHECK(pkmsvv_guide_load(dir.c_str()) == 0u);
+  REQUIRE(pkmsvv_guide_mark(dir.c_str(), GS_STARTER));
+  CHECK(pkmsvv_guide_load(dir.c_str()) == 1u);
+  REQUIRE(pkmsvv_guide_mark(dir.c_str(), GS_COOP));
+  CHECK(pkmsvv_guide_load(dir.c_str()) == ((1u << GS_STARTER) | (1u << GS_COOP)));
+  put(dir + "/pippi-guide-v1.dat", "garbage");               // damaged file: tips just show again
+  CHECK(pkmsvv_guide_load(dir.c_str()) == 0u);
+  REQUIRE(pkmsvv_guide_mark(dir.c_str(), GS_REGION));
+  CHECK(pkmsvv_guide_load(dir.c_str()) == (1u << GS_REGION));
+  CHECK_FALSE(pkmsvv_guide_mark(dir.c_str(), -1));
+  CHECK_FALSE(pkmsvv_guide_mark((dir + "/nowhere").c_str(), GS_STARTER));
 }

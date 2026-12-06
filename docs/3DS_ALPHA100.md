@@ -29,6 +29,11 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 - The upstream pokesurvivor.com account prompt, menu shortcut (X) and settings
   row are removed.
 
+- Pippi tips: a dialogue box (Clefairy sprite, Vietnamese lines from the Web guide) shows once on
+  the first menu, the region chooser, before the first Explore run, and the Co-op chooser. Lines that
+  promise things the 3DS does not have (Pippi healing or buffing, Berry, PokéBox, Research Lab) were
+  left out or trimmed; the dash line uses X. "Shown" flags live in `pippi-guide-v1.dat`, not the save.
+  This is only the tips, not the Pippi companion: no Bond, no support skills, no portraits, no chat.
 - Vietnamese UI, in three layers. (1) About 190 strings written in the code were translated in
   place (match screens, collection, upgrades, Chiêu mộ, ficha, Co-op rooms). (2) A Vietnamese layer
   sits on top of the engine's own English translation (`i18n_set_vi`): `vi_dict.tsv` holds ~520

@@ -17,7 +17,8 @@ every Web screen was opened: PokéBox, Arena (locked) and Memories were not.
 | Gacha rates | 0.5 / 6.5 / 17 / 30 / 46 % (legendary to common), shiny 1% | Alpha10: same table; pity after 70 pulls and the Iris charm are the engine's | Web pity unchecked; Pokédex discovery gate not ported (needs a "seen" save field) |
 | Missions | Missions, achievements, profile; daily with reroll, weekly | Missions, achievements, statistics | Close; reroll not checked |
 | Settings | Audio, graphics, controls, accessibility, support, info; Pippi chat toggle | Alpha10: one Vietnamese list (language fixed to Vietnamese) | No tabs, no support/donate |
-| Research lab, Pippi, Arena | Present | Absent | Not ported |
+| Research lab, Arena | Present | Absent | Not ported |
+| Pippi | Companion, tips, chat | First-time tips only (Alpha10) | Companion features missing |
 | Season event, save backup | Christmas event, backup/restore button | Upstream Halloween event; no backup button | Not ported |
 
 Changed in Alpha10: the first two rows, the menu, the shop tabs and items, the bag, selling and the Vietnamese shop text. The daily TM list still differs: the native engine gives everyone the same eight, the Web swaps the last for one the partner can learn. Everything else above is unchanged.
