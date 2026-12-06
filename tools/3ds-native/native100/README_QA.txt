@@ -15,6 +15,8 @@ Thay đổi so với Alpha09.9
     (chưa xác nhận máy thật có cho phép không). File hỏng được giữ lại thành
     .corrupt. Lưu thất bại sẽ báo và thử lại.
   - Sửa các thông báo cũ nói vùng kế tiếp "chưa được port" dù đã chơi được.
+  - Người chơi mới mặc định là Pikachu (save cũ giữ nguyên).
+  - Bỏ đăng nhập tài khoản web pokesurvivor.com.
 
 Chưa có: Galar, Paldea, Tháp Thiên Không; bản đồ riêng của Web; toàn bộ truyện
 và Pippi; Rank dạng vùng; lobby Raid AI; nhập save Web; crossplay.

@@ -21,6 +21,7 @@ def main():
     subprocess.run(['git', '-C', str(root), 'apply', '--check', patch], check=True)
     subprocess.run(['git', '-C', str(root), 'apply', patch], check=True)
     for name, target in (('pkmsvv_badges.h', 'src/core'), ('pkmsvv_badges.cpp', 'src/core'),
+                         ('pkmsvv_starter.h', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)
     # HOME Menu banner text; the caller regenerates build/cia/banner.png.

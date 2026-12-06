@@ -32,7 +32,7 @@ def main():
     payload = {'PKMSVV-Alpha10.0.cia': cia, 'PKMSVV-Alpha10.0.3dsx': three}
     for name in ['LICENSE', 'LICENSE-NONCOMMERCIAL.md', 'CREDITS.md']:
         payload['licenses/'+name] = (a.license_dir/name).read_bytes()
-    for name in ['3DS_ALPHA100.md', '3DS_NATIVE_PORT_PIPELINE.md', '3DS_WEB_PARITY_MATRIX.md',
+    for name in ['3DS_ALPHA100.md', '3DS_WEB_MENU_AUDIT.md', '3DS_NATIVE_PORT_PIPELINE.md', '3DS_WEB_PARITY_MATRIX.md',
                  '3DS_UPSTREAM_SYNC.md', '3DS_PERFORMANCE_REPORT.md', '3DS_HANDOFF.md']:
         payload['docs/'+name] = (repo/'docs'/name).read_bytes()
     payload['data/regions-v1.json'] = (repo/'data/3ds-native/regions-v1.json').read_bytes()

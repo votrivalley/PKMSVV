@@ -19,6 +19,12 @@ CIA version 0.10.0. Experimental QA, not a stable release, not pushed or merged.
 - A failed badge write notifies once and retries every 5 s while the claiming run
   is still in memory (old code retried every frame, silently).
 - Notices no longer call already playable regions unported.
+- New profiles start as Pikachu after the current Web prologue; the upstream
+  personality quiz is skipped. Existing saves are not modified.
+- The upstream pokesurvivor.com account prompt, menu shortcut (X) and settings
+  row are removed.
+
+Menu, Co-op and shop differences: `3DS_WEB_MENU_AUDIT.md`.
 
 Apply with `python tools/3ds-native/prepare_native.py <fresh v1.0.0 tree>`
 (default `--alpha 100`). CI: `.github/workflows/build-3ds-pipeline100.yml`.
@@ -26,8 +32,8 @@ The 099 workflow and its eight scenarios are kept.
 
 ## Verification (local WSL replay of the workflow, not GitHub Actions)
 
-- Selected host suites with ASan/UBSan: 29 cases, 42,897 assertions passed.
-- Full host run: 182 passed, 664,918 assertions; 2 cases excluded by name:
+- Selected host suites with ASan/UBSan: 30 cases, 42,904 assertions passed.
+- Full host run (count in `qa/host-full.log`); 2 cases excluded by name:
   the upstream title check (this fork renames the game) and the weekly golden
   (the committed golden data has fewer than 40 weeks and the upstream Web
   sources to regenerate it are not published). Both also fail on Alpha09.9.
@@ -55,8 +61,6 @@ This says nothing about Old/New 3DS hardware.
   `player_init`). Normal boot sends new players to starter selection first.
   Inherited, left unchanged.
 - The minimap names the Alola terrain "Rift · Emerald Jungle".
-- The upstream pokesurvivor.com account screen is still reachable from the UI;
-  not exercised.
 - Rebuilding one tree twice is byte-identical, but the rebuilt Alpha09.9 3DSX
   differs from the earlier local one (`91d4953b…` vs `09e96655…`). Same size and
   identical RomFS (4697 files); cause of the code difference not determined.

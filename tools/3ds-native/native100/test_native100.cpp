@@ -10,7 +10,9 @@
 
 #include "core/game.h"
 #include "core/pkmsvv_badges.h"
+#include "core/pkmsvv_starter.h"
 #include "core/pkmsvv_web_regions.h"
+#include "core/save_io.h"
 #include "sim.h"
 
 using namespace ps;
@@ -101,6 +103,22 @@ TEST_CASE("PKMSVV100 regions open strictly in badge order") {
   badge[kPKMSVVNativeRegions - 1] = true;
   CHECK_FALSE(pkmsvv_region_open(7, badge));  // Galar is still data only
   CHECK_FALSE(pkmsvv_region_open(-1, badge));
+}
+
+TEST_CASE("PKMSVV100 a new profile starts as Pikachu and old saves are left alone") {
+  auto s = std::make_unique<Save>();
+  new_save(*s, "QA_ONLY", 1000);
+  s->partner = 0;
+  REQUIRE(pkmsvv_grant_starter(*s, 5000));
+  CHECK(s->starter == 25);
+  CHECK(s->partner == 25);
+  CHECK(s->owns(25));
+  auto old = std::make_unique<Save>();
+  new_save(*old, "QA_ONLY", 1000);
+  old->starter = old->partner = 813;  // an Alpha09 profile that got Scorbunny
+  CHECK_FALSE(pkmsvv_grant_starter(*old, 5000));
+  CHECK(old->partner == 813);
+  CHECK_FALSE(old->owns(25));
 }
 
 TEST_CASE("PKMSVV100 badge ledger rejects bad regions and unwritable folders") {

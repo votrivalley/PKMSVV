@@ -94,18 +94,19 @@ index 0130ded9..9548ffd5 100644
  // escribe gen_data desde reference/web/UPSTREAM (ver gamedata.h).
  
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..176ecf45 100644
+index 9336cf6c..eddf94c3 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
-@@ -23,6 +23,7 @@
+@@ -23,6 +23,8 @@
  #include "core/power.h"
  #include "core/mons.h"
  #include "core/orbs.h"
 +#include "core/pkmsvv_badges.h"
++#include "core/pkmsvv_starter.h"
  #include "core/save_io.h"
  #include "core/stats.h"
  #include "core/version.h"
-@@ -41,213 +42,19 @@ namespace ps {
+@@ -41,213 +43,19 @@ namespace ps {
  
  
  
@@ -325,7 +326,7 @@ index 9336cf6c..176ecf45 100644
    apply_settings();
    load_credits();
    backdrop_init();
-@@ -498,15 +305,11 @@ void App::start_run() {
+@@ -498,15 +306,11 @@ void App::start_run() {
      if (!autotest) { std::snprintf(s_->wtry, sizeof(s_->wtry), "%s", w.week); save_now(); }
    }
    // First real PKMSVV C++ gameplay rule: Kanto for solo normal runs.
@@ -344,7 +345,7 @@ index 9336cf6c..176ecf45 100644
    const u64 t0 = svcGetSystemTick();
    g_->now_ms = now_ms();
    r_->sprites.async = false;   // precarga: todo en el momento
-@@ -831,46 +634,28 @@ void App::update(const UiIn& in0, float dt) {
+@@ -831,46 +635,28 @@ void App::update(const UiIn& in0, float dt) {
      }
    }
    g_->now_ms = now_ms();
@@ -413,7 +414,28 @@ index 9336cf6c..176ecf45 100644
      }
    }
    cloud_tick();
-@@ -1389,7 +1174,7 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
+@@ -889,11 +675,6 @@ void App::update(const UiIn& in0, float dt) {
+     news_checked_ = true;
+     if (news_unseen()) { open_news(); return; }
+   }
+-  // Al abrir: ¿conectar con pokesurvivor.com? (una vez; no si ya hay cuenta o dijo «Nunca»)
+-  if (scene == SC_MENU && !cloud_asked_ && !autotest && !tour && !st_->cloud_never && !cloud3ds::account().on) {
+-    cloud_asked_ = true;
+-    go(SC_CLOUDASK);
+-  }
+   notices(dt);
+   if (scene != SC_RUN) {
+     backdrop_step(dt);
+@@ -1344,8 +1125,6 @@ void App::in_menu(const UiIn& in) {
+   if (in.down & KEY_A) pick = cur_;
+   // Y: alterna normal / shiny del compañero (si tienes su shiny).
+   if ((in.down & KEY_Y) && s_->owns_shiny(s_->partner)) { s_->partner_shiny = !s_->partner_shiny; save_now(); }
+-  // X: la cuenta de pokesurvivor.com (sincronizar, entrar, salir).
+-  if (in.down & KEY_X) { account_back_ = SC_MENU; go(SC_ACCOUNT); return; }
+   if (in.down & KEY_SELECT) { audio::play("select"); open_news(); return; }
+   // La barra de la versión nueva (o START): a Actualizaciones.
+   if ((in.down & KEY_START) || (update_bar() && in_rect(&in, 6, 40, 308, 20))) { audio::play("select"); update_back_ = SC_MENU; go(SC_UPDATE); return; }
+@@ -1389,23 +1168,30 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
  };
  // The native port has only ONE playable biome; locking 1..9 is honest.
  // Real Region Journey seals are not imported from JS/Save Guardian yet.
@@ -421,8 +443,24 @@ index 9336cf6c..176ecf45 100644
 +bool pkmsvv_native_region_playable(int i) { return i >= 0 && i < kPKMSVVNativeRegions; }
  
  struct PKMSVVIntroLine { const char* speaker; const char* line; };
- // Verbatim dialogue from PKMSVV Web src/pkmsvv-story.js, prologue,
-@@ -1406,6 +1191,11 @@ const PKMSVVIntroLine kPKMSVVIntro[] = {
+-// Verbatim dialogue from PKMSVV Web src/pkmsvv-story.js, prologue,
+-// except name-entry turns: native 3DS has no name entry yet.
++// Verbatim dialogue from PKMSVV Web src/pkmsvv-story.js (prologue and first
++// reveal line), except the name-entry turns: native 3DS has no name entry yet.
+ const PKMSVVIntroLine kPKMSVVIntro[] = {
+   {"???", "...Mình đang ở đâu?"},
+   {"Tôi", "Tối quá... Mình còn sống sao?"},
+   {"Tôi", "Tên của mình... Sao không thể nhớ nổi?"},
++  {"Tôi", "Cơ thể mình... có gì đó không đúng."},
+   {"Giọng nói bí ẩn", "Ngươi cuối cùng cũng tỉnh lại."},
+-  {"Giọng nói bí ẩn", "Đây là vùng đất của những ký ức thất lạc."},
+-  {"Giọng nói bí ẩn", "Nếu muốn tiếp tục, trái tim ngươi phải chọn một hình hài."},
+-  {"Giọng nói bí ẩn", "Hãy trả lời các câu hỏi. Đừng nghĩ quá lâu... hãy là chính mình."}
++  {"Giọng nói bí ẩn", "Đây là vùng đất của những ký ức thất lạc. Khi bước qua ranh giới giữa hai thế giới, ngươi đã đánh mất những ký ức của mình."},
++  {"Giọng nói bí ẩn", "Bước qua cánh cổng này, ngươi sẽ có cơ hội bắt đầu lại. Rồi từng bước, con đường dẫn về những ký ức ấy sẽ mở ra."},
++  {"Giọng nói bí ẩn", "Hình hài mới đang chờ ngươi ở phía bên kia. Hãy mở mắt ra..."},
++  {"Tôi", "Mình... đã biến thành một Pokémon?!"}
+ };
  constexpr int kPKMSVVIntroCount = int(sizeof(kPKMSVVIntro) / sizeof(kPKMSVVIntro[0]));
  } // namespace
  
@@ -434,16 +472,12 @@ index 9336cf6c..176ecf45 100644
  void App::start_pkm_kalos_qa(int dex,bool immortal) {
    region_selected_ = 5;
    set_autotest(dex,immortal);
-@@ -1457,35 +1247,18 @@ void App::in_pkm_region(const UiIn& in) {
+@@ -1457,35 +1243,18 @@ void App::in_pkm_region(const UiIn& in) {
    if (in.down & KEY_A) pick = cur_;
    if (pick < 0) return;
    cur_ = pick;
 -  if (pick == 1 && !pkmsvv_kanto_badge_saved_) {
-+  if (pkmsvv_native_region_playable(pick) && !pkmsvv_region_open(pick, pkmsvv_badge_saved_)) {
-+    char title[48], body[64];
-+    std::snprintf(title, sizeof(title), "%s chưa mở", kPKMSVVBadgeRegion[pick]);
-+    std::snprintf(body, sizeof(body), "Hạ boss %s phút 15 lấy Huy hiệu.", kPKMSVVBadgeRegion[pick - 1]);
-     audio::play("error");
+-    audio::play("error");
 -    g_notices.push("Johto chưa mở","Hạ boss Kanto 15 phút lấy Huy hiệu.",-1);
 -    return;
 -  }
@@ -463,7 +497,11 @@ index 9336cf6c..176ecf45 100644
 -    return;
 -  }
 -  if (pick == 5 && !pkmsvv_unova_badge_saved_) {
--    audio::play("error");
++  if (pkmsvv_native_region_playable(pick) && !pkmsvv_region_open(pick, pkmsvv_badge_saved_)) {
++    char title[48], body[64];
++    std::snprintf(title, sizeof(title), "%s chưa mở", kPKMSVVBadgeRegion[pick]);
++    std::snprintf(body, sizeof(body), "Hạ boss %s phút 15 lấy Huy hiệu.", kPKMSVVBadgeRegion[pick - 1]);
+     audio::play("error");
 -    g_notices.push("Kalos chưa mở","Hạ boss Unova phút 15 lấy Huy hiệu.",-1);
 +    g_notices.push(title, body, -1);
      return;
@@ -476,7 +514,7 @@ index 9336cf6c..176ecf45 100644
      return;
    }
    // Run config Kanto Gen1, not upstream Quick/Weekly, only after explicit choice.
-@@ -1502,11 +1275,7 @@ void App::bottom_pkm_region() {
+@@ -1502,11 +1271,7 @@ void App::bottom_pkm_region() {
      const int c = i % 2, line = i / 2;
      const float x = 9 + c * 153, y = 31 + line * 36;
      const bool selected = cur_ == i;
@@ -489,7 +527,7 @@ index 9336cf6c..176ecf45 100644
      const u32 dark = C2D_Color32(23, 30, 52, 255);
      const u32 locked = C2D_Color32(38, 39, 52, 255);
      C2D_DrawRectSolid(x, y, 0, 147, 33, selected ? C_SEL : open ? dark : locked);
-@@ -1514,32 +1283,25 @@ void App::bottom_pkm_region() {
+@@ -1514,32 +1279,25 @@ void App::bottom_pkm_region() {
      char label[56];
      std::snprintf(label, sizeof(label), "%d. %s", i + 1, kPKMSVVRegionLabels[i]);
      r_->text_fit(label, x + 8, y + 2, 133, 0.42f, open ? C_TEXT : C_MUTED, false, 0);
@@ -535,7 +573,7 @@ index 9336cf6c..176ecf45 100644
    C2D_DrawRectSolid(28, 12, 0, 344, 45, C2D_Color32(12, 25, 43, 195));
    r_->text("POKÉMON CHUYỂN SINH 3DS", 200, 20, 0.59f, C_GOLD, 1);
    r_->text("CHỌN VÙNG KHÁM PHÁ", 200, 44, 0.37f, C_TEXT, 1);
-@@ -1551,30 +1313,16 @@ void App::top_pkm_region() {
+@@ -1551,30 +1309,16 @@ void App::top_pkm_region() {
    }
    r_->text(kPKMSVVRegionLabels[idx], 200, 81, 0.72f, C_GOLD, 1);
    char info[128];
@@ -575,7 +613,66 @@ index 9336cf6c..176ecf45 100644
  }
  
  void App::in_pkm_story(const UiIn& in) {
-@@ -3268,7 +3016,7 @@ void App::draw_top(float eye) {
+@@ -1589,7 +1333,14 @@ void App::in_pkm_story(const UiIn& in) {
+     if (pk_story_pos_ >= kPKMSVVIntroCount) {
+       pk_story_pos_ = 0;
+       if (pk_story_replay_) go(SC_PKM_REGION);
+-      else go(SC_TEST); // First-time personality & starter choices
++      else {
++        // Pikachu for every new profile; the upstream quiz is not used.
++        if (pkmsvv_grant_starter(*s_, now_ms())) {
++          save_now();
++          g_notices.push("Pikachu gia nhập đội!", "", -1);
++        }
++        go(SC_MENU);
++      }
+     }
+   }
+ }
+@@ -3054,7 +2805,7 @@ void App::bottom_goals() {
+ constexpr int kSetY = 24, kSetStep = 19, kSetH = 17;
+ 
+ void App::in_settings(const UiIn& in) {
+-  const int n = 10;
++  const int n = 9;
+   if (in.rep & KEY_DUP) cur_ = (cur_ + n - 1) % n;
+   if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % n;
+   for (int i = 0; i < n; ++i) if (in_rect(&in, 6, kSetY + i * kSetStep, 308, kSetH)) cur_ = i;
+@@ -3072,8 +2823,7 @@ void App::in_settings(const UiIn& in) {
+       case 5: st_->music = clamp(st_->music + d * 10, 0, 100); break;
+       case 6: st_->sfx = clamp(st_->sfx + d * 10, 0, 100); break;
+       case 7: st_->stereo = !st_->stereo; break;
+-      case 8: settings_write(dir_, *st_); go(SC_ACCOUNT); return;
+-      case 9:   // la pantalla de actualizaciones (los datos van con cada versión: 0.26.2)
++      case 8:   // la pantalla de actualizaciones (los datos van con cada versión: 0.26.2)
+         settings_write(dir_, *st_); update_back_ = SC_SETTINGS; go(SC_UPDATE); return;
+     }
+     apply_settings();
+@@ -3083,9 +2833,9 @@ void App::in_settings(const UiIn& in) {
+ 
+ void App::bottom_settings() {
+   header("Ajustes");
+-  static const char* const L[10] = {"Idioma", "Calidad", "Números de daño", "Menos sacudidas", "Mostrar FPS", "Música", "Efectos", "3D", "Cuenta web",
++  static const char* const L[9] = {"Idioma", "Calidad", "Números de daño", "Menos sacudidas", "Mostrar FPS", "Música", "Efectos", "3D",
+                                     "Actualizaciones"};
+-  char v[10][24];
++  char v[9][24];
+   std::snprintf(v[0], 24, "%s", st_->lang == 1 ? "English" : "Español");
+   static const char* const Q[4] = {"Auto", "Baja", "Media", "Alta"};
+   if (st_->quality < 0) {   // en automático, qué modelo ha detectado
+@@ -3101,9 +2851,8 @@ void App::bottom_settings() {
+   std::snprintf(v[5], 24, "%d %%", st_->music);
+   std::snprintf(v[6], 24, "%d %%", st_->sfx);
+   std::snprintf(v[7], 24, "%s", tr(st_->stereo ? "Sí" : "No"));
+-  std::snprintf(v[8], 24, "%.23s", cloud3ds::account().on ? cloud3ds::account().name.c_str() : tr("Sin conectar"));
+-  std::snprintf(v[9], 24, "%s (A)", kVersion);
+-  for (int i = 0; i < 10; ++i) {
++  std::snprintf(v[8], 24, "%s (A)", kVersion);
++  for (int i = 0; i < 9; ++i) {
+     const float y = kSetY + i * kSetStep;
+     C2D_DrawRectSolid(6, y, 0, 308, kSetH, i == cur_ ? C_SEL : C_PANEL);
+     // (el texto largo, un poco más pequeño para que quepa con su valor)
+@@ -3268,7 +3017,7 @@ void App::draw_top(float eye) {
            C2D_DrawRectSolid(x, ny + 26, 0, 46, 14, rgb(kTypeColor[pm->types[k]]));
            r_->text(kTypeName[pm->types[k]], x + 23, ny + 26, 0.32f, C_TEXT, 1);
          }
