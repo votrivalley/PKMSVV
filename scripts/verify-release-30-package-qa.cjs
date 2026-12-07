@@ -21,7 +21,10 @@ function sameTree(from,to){
  }return entries.length;
 }
 const files=['game/index.html','game/js/app.min.js','ai/game/index.html','game/js/ui/pkmsvv-raid-local-capability.js','game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js','game/js/ui/pkmsvv-raid-party-qa.js','game/assets/pokemon/150025/Idle.png','game/assets/pokemon/500037/Idle.png'];
-const hashes=Object.fromEntries(files.map(rel=>[rel,digest(file(site,rel))]));
+const {PILOT,ACTIONS}=require('../src/pkmsvv-legendary-raid-qa.js');
+const raidSheets=PILOT.flatMap(dex=>[false,true].flatMap(shiny=>ACTIONS.map(action=>'game/assets/pokemon/'+dex+'/'+(shiny?'s/':'')+action+'.png')));
+assert.equal(raidSheets.length,168);
+const hashes=Object.fromEntries([...files,...raidSheets].map(rel=>[rel,digest(file(site,rel))]));
 const marker='window.PKMSVVRaidHostCapability=null;\n';
 assert.equal(fs.readFileSync(path.join(site,files[3]),'utf8'),marker);
 assert.match(fs.readFileSync(path.join(site,files[2]),'utf8'),/<base href="\/game\/">/);

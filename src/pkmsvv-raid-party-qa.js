@@ -68,10 +68,10 @@ function readRaidUpgradeRanks(raw){
    try{
     await Promise.all(expected.map(async spec=>{
      if(!G.DEX_BY?.[spec.dex]||!G.baseStartOf(spec.dex)||!assets.every(a=>G.SPRITE_META?.[spec.dex]?.a?.[a]))throw Error('Incomplete native ally '+spec.dex);
-     await Promise.all(assets.map(async action=>{
-      const img=new Image();img.src='assets/pokemon/'+spec.dex+'/'+action+'.png';
-      await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Missing ally sprite');
-     }));
+     const verifySprite=G.PKMSVVLegendaryRaidQA?.verifySprite;
+     if(typeof verifySprite!=='function')throw Error('Raid sprite verifier unavailable');
+     const decoded=await Promise.all(assets.map(action=>verifySprite('assets/pokemon/'+spec.dex+'/'+action+'.png')));
+     if(!decoded.every(Boolean))throw Error('Missing ally sprite '+spec.dex);
     }));
     if(configured===expected)ready=true;
    }catch(_){if(configured===expected)ready=false;}

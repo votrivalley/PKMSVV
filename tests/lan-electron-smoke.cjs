@@ -16,6 +16,8 @@ async function run(){
   app=await _electron.launch({executablePath:packaged||require('electron'),args});
   const page=await app.firstWindow();
   const rendererErrors=[];page.on('pageerror',e=>rendererErrors.push(String(e)));page.on('console',m=>{if(['error','warning'].includes(m.type()))rendererErrors.push(m.type()+': '+m.text().slice(0,500));});
+  page.on('response',r=>{if(r.status()>=400&&r.url().includes('/assets/pokemon/'))rendererErrors.push('sprite HTTP '+r.status()+' '+r.url());});
+  page.on('requestfailed',r=>{if(r.url().includes('/assets/pokemon/'))rendererErrors.push('sprite request '+r.failure()?.errorText+' '+r.url());});
   await page.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVLANDesktop?.connect,null,{timeout:30000});
   assert.equal(await page.evaluate(()=>window.PKMSVV_LOCAL_UI_MODE),'lan');
   if(raid){

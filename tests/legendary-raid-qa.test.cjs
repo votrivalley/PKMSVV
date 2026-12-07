@@ -48,3 +48,18 @@ test('all twelve species are reachable with equal intervals; reward and combat r
  const pool=PILOT.map(dex=>({dex,normal:true,shiny:true}));
  for(const [i,dex] of PILOT.entries()){let j=0;const rolls=[(i+.5)/PILOT.length,.95];assert.deepEqual(pickEncounter(pool,()=>rolls[j++]),{dex,variant:'normal'});}
 });
+
+test('Shared Raid sprite loader bounds concurrent decodes, coalesces in-flight paths and retries only failures',async()=>{
+ const {createSpriteVerifier}=require('../src/pkmsvv-legendary-raid-qa.js');
+ const calls=new Map(),failures=[];let active=0,peak=0;
+ const verify=createSpriteVerifier(async(url,attempt)=>{
+  active++;peak=Math.max(peak,active);calls.set(url,(calls.get(url)||0)+1);
+  try{await new Promise(r=>setTimeout(r,1));if(url==='missing'||url==='retry'&&attempt<2)throw Error('Decode rejected');return url!=='empty';}
+  finally{active--;}
+ },(url,err)=>failures.push([url,err.message]));
+ const first=verify('retry');assert.equal(verify('retry'),first,'same in-flight image request');
+ const rows=await Promise.all([first,verify('missing'),verify('empty'),...Array.from({length:16},(_,i)=>verify('ok'+i))]);
+ assert.equal(rows[0],true);assert.equal(rows[1],false);assert.equal(rows[2],false);assert.ok(rows.slice(3).every(Boolean));assert.equal(peak,4);
+ assert.equal(calls.get('retry'),3);assert.equal(calls.get('missing'),3);assert.equal(calls.get('empty'),3);assert.equal(calls.get('ok0'),1);
+ assert.deepEqual(failures.map(x=>x[0]).sort(),['empty','missing']);
+});

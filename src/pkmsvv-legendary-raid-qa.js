@@ -28,11 +28,45 @@
   const c=pool[Math.floor(roll()*pool.length)],chance=roll(),shiny=c.shiny&&(chance<rate||pity.includes(c.dex));
   return Object.freeze({dex:c.dex,variant:shiny?'shiny':'normal'});
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE};
+ // Decode through a shared bounded queue. Electron can reject image
+ // decoding under the burst of 168 boss sheets plus AI/menu requests.
+ // A transient failure must not invalidate a whole species; a permanent
+ // failure must NEVER enable a missing variant or bypass metadata checks.
+ function createSpriteVerifier(decode,report=()=>{},limit=4,attempts=3){
+  const pending=new Map(),queue=[];let active=0;
+  function drain(){
+   while(active<limit&&queue.length){
+    const {url,resolve}=queue.shift();active++;
+    (async()=>{
+     let failure;
+     for(let attempt=0;attempt<attempts;attempt++){
+      try{if(await decode(url,attempt)===true)return true;throw Error('Image has no decoded pixels');}
+      catch(err){failure=err;}
+     }
+     try{report(url,failure);}catch(_){}
+     return false;
+    })().then(ok=>{pending.delete(url);active--;resolve(ok);drain();});
+   }
+  }
+  return url=>{
+   if(pending.has(url))return pending.get(url);
+   let done;const task=new Promise(resolve=>{done=resolve;});
+   pending.set(url,task);queue.push({url,resolve:done});drain();return task;
+  };
+ }
+ if(typeof module!=='undefined'&&module.exports)module.exports={PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE,createSpriteVerifier};
  if(typeof document==='undefined'||typeof G==='undefined'||!G.PKMSVVStory?.legendaryRaidProgress)return;
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const rootId='pkmsvv-legendary-raid-hub',entryId='pkmsvv-legendary-raid-entry';
  const verified=new Map();
+ const verifySprite=createSpriteVerifier(async(url,attempt)=>{
+  const image=new Image();
+  // Retry on a new request rather than reusing a failed decode entry.
+  if(attempt)await new Promise(resolve=>setTimeout(resolve,80*attempt));
+  image.src=url+(attempt?'?pkmsvvRaidRetry='+attempt:'');
+  await image.decode();
+  return image.naturalWidth>0&&image.naturalHeight>0;
+ },(url,err)=>console.warn('[Raid sprite verification failed]',url,String(err?.message||err)));
  let root=null,selected=150,variant='normal',serial=0,party=false,verifying=false;
  let lobbyView=false,lobbyBusy=false,lobbyCode='',lobbyError='',lobbyFocus='',viewKind='qa',lobbyRole='join';
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
@@ -46,13 +80,8 @@
   const meta=G.SPRITE_META?.[dex];
   const check=async shiny=>{
    if(!sheets(meta,shiny))return false;
-   try{
-    await Promise.all(ACTIONS.map(async a=>{
-     const i=new Image();i.src='assets/pokemon/'+dex+'/'+(shiny?'s/':'')+a+'.png';
-     await i.decode();
-     if(!i.naturalWidth||!i.naturalHeight)throw Error('Missing decoded sprite');
-    }));return true;
-   }catch(_){return false;}
+   const results=await Promise.all(ACTIONS.map(a=>verifySprite('assets/pokemon/'+dex+'/'+(shiny?'s/':'')+a+'.png')));
+   return results.every(Boolean);
   };
   const [normal,shiny]=await Promise.all([check(false),check(true)]);
   const result=Object.freeze({normal,shiny});verified.set(dex,result);return result;
@@ -419,7 +448,7 @@
  const old=G.MenuUI?.open;
  if(typeof old==='function')G.MenuUI.open=function(...args){const r=old.apply(this,args);mount();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
- G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,pickEncounter,ENCOUNTER_SHINY_RATE,prepareRandom,startRandom,openAiLobby,openLobby,openResult,open,close,mount,refreshResult(){if(root)render();},
+ G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,verifySprite,pickEncounter,ENCOUNTER_SHINY_RATE,prepareRandom,startRandom,openAiLobby,openLobby,openResult,open,close,mount,refreshResult(){if(root)render();},
   refreshLobby(){
    if(!root||!lobbyView||lobbyBusy)return;
    const room=G.PKMSVVRaidLanQA?.lobby(),section=root.querySelector('.pkmsvv-raid-lobby');
