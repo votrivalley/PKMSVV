@@ -1,3 +1,8 @@
+## Candidate 3000013 — donation-free Battle Royale compile repair (2026-12-07)
+
+- CI #48 (47753412952) failed during shared native compilation: patch-web-multiplayer.cjs still used the removed over-ask donation element as its insertion anchor. All publish/package/update jobs skipped. Move the existing Royale result insertion to the stable btn-again callback anchor, preserving original result content, retry callback and gameplay. Do not restore the donation UI.
+- Add a regression that executes the actual downstream Royale patch after donation removal and checks both normal and Royale result rendering. Run this test before native compilation as well as the existing full locale/controller suite. Build 3000013 is an unpublished candidate; retain all gates, previous published feed and permanent signer. No main merge or 3DS changes.
+
 ## Candidate 3000012 — remove client donations (2026-12-07)
 
 Owner explicitly requests all client donations removed across all languages. Candidate removes bank/PayPal/QR and upstream Ko-fi UI/result solicitation, retains credits and gameplay. Legacy donate route redirects to About; controller and compiled tests now require absence. CI #47 (47743725850) failed native French Shop due to Reforge Prism strings incorrectly treating non-English languages as Vietnamese; corrected display-only translations. No weakened save/package/signature or deployment gates. Build 3000012 supersedes 3000011, not verified live. No main merge/3DS changes.

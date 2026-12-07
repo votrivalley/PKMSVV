@@ -19,6 +19,23 @@ test('Shared removal preserves original boot compatibility and eliminates result
  for(const p of ['js/data/funding.js','js/ui/support-ui.js'])vm.runInNewContext(get(p),{G});
  assert.equal(G.Funding.url,'');G.SupportUI.init();G.SupportUI.open();G.SupportUI.close();
  assert.doesNotMatch(get('dev.html'),/btn-support|scr-support|donaciones/);assert.match(get('dev.html'),/Author credit/);
- assert.doesNotMatch(get('js/ui/run-ui.js'),/askSupport|over-ask/);assert.match(get('js/ui/run-ui.js'),/btn-again/);new vm.Script(get('js/ui/run-ui.js'));
+ assert.doesNotMatch(get('js/ui/run-ui.js'),/askSupport|over-ask/);assert.match(get('js/ui/run-ui.js'),/btn-again/);
+ // Execute the real downstream patch on the already donation-free fixture.
+ // This checks build ordering, exact anchor, ordinary results, Royale results,
+ // and the retained retry callback without restoring any donation markup.
+ const multiplayer=read('scripts/patch-web-multiplayer.cjs');
+ const blocks=multiplayer.match(/patch\('js\/ui\/run-ui\.js',[\s\S]*?\);(?=\r?\n)/g)||[];
+ const resultPatch=blocks.filter(b=>b.includes('G.Royale.html'));
+ assert.equal(resultPatch.length,1);
+ vm.runInNewContext(resultPatch[0],{patch(rel,from,to){
+  assert.equal(rel,'js/ui/run-ui.js');const parts=get(rel).split(from);
+  assert.equal(parts.length,2,'downstream result anchor must exist exactly once');write(rel,parts.join(to));
+ }});
+ const runSource=get('js/ui/run-ui.js');assert.doesNotMatch(runSource,/askSupport|over-ask/);
+ const stats={innerHTML:'',insertAdjacentHTML(where,html){assert.equal(where,'afterbegin');this.innerHTML=html+this.innerHTML;}},again={};
+ const context={G:{Royale:{html:r=>r.label}},$:id=>id==='over-stats'?stats:id==='btn-again'?again:assert.fail('Unexpected DOM ID '+id)};
+ vm.runInNewContext(runSource,context);
+ const retry=()=>{};context.showOver({},retry);assert.equal(stats.innerHTML,'result');assert.equal(again.onclick,retry);
+ context.showOver({royale:{label:'<b>Winner</b>'}},retry);assert.equal(stats.innerHTML,'<b>Winner</b>result');assert.equal(again.onclick,retry);
  }finally{fs.rmSync(game,{recursive:true,force:true})}
 });

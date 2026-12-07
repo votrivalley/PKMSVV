@@ -1,3 +1,8 @@
+## Candidate 3000013 — donation-free Battle Royale compile repair (2026-12-07)
+
+- CI #48 (47753412952) failed during shared native compilation: patch-web-multiplayer.cjs still used the removed over-ask donation element as its insertion anchor. All publish/package/update jobs skipped. Move the existing Royale result insertion to the stable btn-again callback anchor, preserving original result content, retry callback and gameplay. Do not restore the donation UI.
+- Add a regression that executes the actual downstream Royale patch after donation removal and checks both normal and Royale result rendering. Run this test before native compilation as well as the existing full locale/controller suite. Build 3000013 is an unpublished candidate; retain all gates, previous published feed and permanent signer. No main merge or 3DS changes.
+
 ## Candidate 3000012 — remove client donations (owner 2026-12-07)
 
 - Remove all creator donation UI from the shared Web/PC/Android client in all seven locales, including bank details, PayPal QR/link, original Ko-fi menu/result request and legal solicitation. Retain free/noncommercial wording, credits, save behavior, offline/LAN and gameplay support systems. Legacy Settings donation route goes to About, no account tab. Never expose payment links from Electron.

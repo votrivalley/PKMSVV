@@ -61,7 +61,7 @@ jobs:
           PKMSVV_TEST_PREPARED_30: '0'
         run: >-
           node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
-          tests/android-signing-identity.test.cjs tests/season-event.test.cjs
+          tests/android-signing-identity.test.cjs tests/season-event.test.cjs tests/support-settings.test.cjs
       - name: Mixed Wi-Fi peer address and compatibility regression units
         run: node --test tests/wifi-mixed-peer-address.test.cjs
       - name: Winter costume pin, ownership and visual isolation units
