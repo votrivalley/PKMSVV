@@ -6,6 +6,8 @@ on:
       - 'scripts/online-beta-config.cjs'
       - 'scripts/prepare-web.cjs'
       - 'tests/online-beta-config.test.cjs'
+      - 'scripts/online-beta-legacy-migration.cjs'
+      - 'tests/online-beta-legacy-migration.test.cjs'
       - '.github/workflows/online-beta-isolation.yml'
   workflow_dispatch:
 permissions:
@@ -18,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check scripts/prepare-web.cjs && node --test tests/online-beta-config.test.cjs
+      - run: node --check scripts/prepare-web.cjs && node --check scripts/online-beta-legacy-migration.cjs && node --test tests/online-beta-config.test.cjs tests/online-beta-legacy-migration.test.cjs
