@@ -1,0 +1,197 @@
+name: Priority public Web 3000015 (verified artifact only)
+'on':
+  push:
+    branches:
+      - release/web-3000015-priority
+permissions:
+  contents: read
+jobs:
+  publish_priority_web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: pkmsvv-production-web-publish
+      cancel-in-progress: false
+    env:
+      PUBLIC_URL: https://pkmsvv-web.pages.dev
+      BETA_URL: https://beta.pkmsvv-web.pages.dev
+      PKMSVV_FINAL_NATIVE_SHA: 8268af047999ca673de105eccec4e73092014bc741e4ed48a06854e85fa1d848
+      SOURCE_SHA: 076551e00ffcd3825b051709837ea6aecaf503b1
+      SOURCE_RUN: '47785961779'
+      WEB_ID: '16046380430'
+      WEB_DIGEST: sha256:d269157c58c58af5a1647e314f8015c7f5b90a5f1309001829935e7d4ce081ad
+      SIGNED_ID: '16046152204'
+      SIGNED_DIGEST: sha256:a50cbd0397344e6a1f956d4ef2d59479ca62f56f8831bf4dfb79b2d135bce139
+      PKMSVV_WEB_FIRST: '1'
+      PKMSVV_PUBLIC_WEB_APPROVED: '1'
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify pinned source, passing Web gates and immutable artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          test "$(git diff --name-only "$SOURCE_SHA" HEAD | sort)" = "$(printf '%s\n' .github/workflows/web-3000015-priority.yml AGENTS.md docs/CLOUD_HANDOFF.md scripts/prepare-public-web-30.cjs | sort)"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/raid-ai-lobby-20261204" --jq '.object.sha')
+          test "$current" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" 'select(.head_sha==$sha and .head_branch=="fix/raid-ai-lobby-20261204" and .event=="push")' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > "$RUNNER_TEMP/source-jobs.json"
+          jq -e '(.jobs|map({key:.name,value:.conclusion})|from_entries) as $j | ($j.native=="success" and $j["packages (windows-latest)"]=="success" and $j["packages (ubuntu-latest)"]=="success" and $j.publish_web_test=="success" and $j.stage_app_update=="success") and any(.jobs[]; .name=="native" and any(.steps[]; .name=="Exact production origin Research Lab sprites, five stations and real research upgrade" and .conclusion=="success")) and any(.jobs[]; .name=="publish_web_test" and any(.steps[]; .name=="Live Beta Research Lab and Construction assets / machine economy" and .conclusion=="success"))' "$RUNNER_TEMP/source-jobs.json" > /dev/null
+          if jq -e 'any(.jobs[]; .name=="android_update_install_qa" and .conclusion=="success")' "$RUNNER_TEMP/source-jobs.json" >/dev/null; then echo PKMSVV_NATIVE_INSTALL_QA_PASSED=1 >> "$GITHUB_ENV"; fi
+          for spec in "$WEB_ID,$WEB_DIGEST,PKMSVV-3.0-Web-Test-Verified-Beta" "$SIGNED_ID,$SIGNED_DIGEST,PKMSVV-SIGNED-UPDATE-CANDIDATE"; do
+            IFS=, read -r id digest name <<< "$spec"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" | jq -e --arg sha "$SOURCE_SHA" --arg digest "$digest" --arg name "$name" --arg run "$SOURCE_RUN" 'select(.name==$name and .digest==$digest and .expired==false and .workflow_run.head_sha==$sha and (.workflow_run.id|tostring)==$run)' >/dev/null
+          done
+          echo WEB_PRIORITY_SOURCE_GATES_PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-3.0-Web-Test-Verified-Beta
+          path: dist/promotion
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-SIGNED-UPDATE-CANDIDATE
+          path: dist/update-publish-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+      - name: Verify staged signed identity and exact tested Web artifact (no feed activation)
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cfg=require('./config/update-channel.json'),{verifyEnvelope}=require('./desktop/update-core.cjs');
+          const p=verifyEnvelope(JSON.parse(fs.readFileSync('dist/update-publish-candidate/update.json','utf8')),cfg);
+          assert.equal(p.build,3000015);assert.equal(p.build,cfg.build);assert.equal(p.commit,process.env.SOURCE_SHA);assert.ok(p.platforms.windows&&p.platforms.windowsFast&&p.platforms.android);
+          console.log('SIGNED_STAGED_RELEASE_VERIFIED='+p.build);
+          NODE
+          mv dist/promotion/lan dist/lan
+          GITHUB_SHA="$SOURCE_SHA" GITHUB_RUN_ID="$SOURCE_RUN" node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
+          for f in build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-modal-navigation-qa.js game/css/pkmsvv-recruitment-qa.css game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-research-skin-economy-qa.js game/images/coop-lab/research-v3/manifest.json game/images/coop-lab/research-v3/backdrop.png; do
+            curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/$f?public=$GITHUB_SHA" -o "$RUNNER_TEMP/public-check"
+            cmp "$RUNNER_TEMP/public-check" "dist/lan/$f"
+          done
+          GITHUB_SHA="$SOURCE_SHA" GITHUB_RUN_ID="$SOURCE_RUN" node scripts/prepare-public-web-30.cjs
+      - name: Install browser QA dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+      - name: Recheck full candidate Research on exact production origin
+        run: timeout 240s node tests/public-research-release-browser.cjs
+      - name: Set disposable fixture path inside runner
+        run: echo "PKMSVV_PUBLIC_FIXTURE=$RUNNER_TEMP/pkmsvv-public-fixture.json" >> "$GITHUB_ENV"
+      - name: Test old public local profile on candidate before upload
+        run: |
+          timeout 150s node tests/public-web-save-migration-browser.cjs seed
+          timeout 150s node tests/public-web-save-migration-browser.cjs candidate
+      - name: Pin existing successful production deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          cf="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pkmsvv-web"
+          curl -fsS --max-time 45 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$cf" | jq -e 'select(.success and .result.production_branch=="pkmsvv-web") | .result.canonical_deployment | select(.environment=="production" and .latest_stage.status=="success") | {id,url}' > "$RUNNER_TEMP/public-before.json"
+          old=$(jq -er '.url | select(test("^https://[a-z0-9-]+\\.pkmsvv-web\\.pages\\.dev$"))' "$RUNNER_TEMP/public-before.json")
+          for f in build-info.json game/js/app.min.js; do
+            curl -fsSL --retry 2 --max-time 45 "$old/$f?rollback=$GITHUB_SHA" -o "$RUNNER_TEMP/previous-$(basename "$f")"
+            curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$PUBLIC_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/public-check"
+            cmp "$RUNNER_TEMP/public-check" "$RUNNER_TEMP/previous-$(basename "$f")"
+          done
+      - name: Deploy public Web for explicitly authorized commit only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/raid-ai-lobby-20261204" --jq '.object.sha')
+          test "$current" = "$SOURCE_SHA" || { echo 'Superseded public candidate'; exit 1; }
+          cf="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pkmsvv-web"
+          current_deploy=$(curl -fsS --max-time 45 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$cf" | jq -er '.result.canonical_deployment.id')
+          test "$current_deploy" = "$(jq -r .id "$RUNNER_TEMP/public-before.json")"
+          # Do not overwrite a newer release or redeploy if original CI already promoted this game.
+          jq -e '.production==true and (.build==3000014 or .build==3000015)' "$RUNNER_TEMP/previous-build-info.json" >/dev/null
+          if jq -e '.build==3000015' "$RUNNER_TEMP/previous-build-info.json" >/dev/null; then
+            jq -e --arg sha "$SOURCE_SHA" --arg app "$PKMSVV_FINAL_NATIVE_SHA" '.qaCommit==$sha and .appSha256==$app' "$RUNNER_TEMP/previous-build-info.json" >/dev/null
+            echo PKMSVV_PUBLIC_ALREADY_CURRENT=1 >> "$GITHUB_ENV"
+            echo 'Production already on exact game; verify it live without upload'
+            exit 0
+          fi
+          touch .public-upload-started
+          npx --yes wrangler@4 pages deploy dist/public-web --project-name pkmsvv-web --branch pkmsvv-web --commit-hash "$SOURCE_SHA"
+      - name: Verify production bytes and run live save, UI and Wi-Fi checks
+        env:
+          PKMSVV_PRESENTATION_REMOTE_URL: https://pkmsvv-web.pages.dev
+          PKMSVV_WIFI_REMOTE_URL: https://pkmsvv-web.pages.dev
+          PKMSVV_RESEARCH_REMOTE_URL: https://pkmsvv-web.pages.dev
+        run: |
+          set -euo pipefail
+          if [ "${PKMSVV_PUBLIC_ALREADY_CURRENT:-0}" = 1 ]; then
+            for f in build-info.json game/build-info.json; do
+              curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$PUBLIC_URL/$f?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/public-check"
+              jq -e --arg sha "$SOURCE_SHA" --arg app "$PKMSVV_FINAL_NATIVE_SHA" '.production==true and .build==3000015 and .qaCommit==$sha and .appSha256==$app' "$RUNNER_TEMP/public-check" >/dev/null
+              cp "$RUNNER_TEMP/public-check" "dist/public-web/$f"
+            done
+          fi
+          verified=no
+          for n in $(seq 1 24); do
+            ok=yes
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-modal-navigation-qa.js game/css/pkmsvv-recruitment-qa.css game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-research-skin-economy-qa.js game/images/coop-lab/research-v3/manifest.json game/images/coop-lab/research-v3/backdrop.png sw.js save-rescue.html; do
+              if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$PUBLIC_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/public-check" || ! cmp -s "$RUNNER_TEMP/public-check" "dist/public-web/$f"; then ok=no; break; fi
+            done
+            if [ "$ok" = yes ]; then verified=yes; break; fi
+            sleep 5
+          done
+          test "$verified" = yes
+          timeout 150s node tests/public-web-save-migration-browser.cjs live
+          timeout 240s node tests/public-research-release-browser.cjs
+          timeout 150s node tests/release-30-presentation-browser.cjs
+          timeout 150s node tests/beta-wifi-host-join-browser.cjs
+          echo "PUBLIC_WEB_RELEASE_VERIFIED=$PUBLIC_URL/game/"
+      - name: Roll back only our failed production upload
+        if: failure()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -e .public-upload-started ]; then echo 'Production untouched'; exit 0; fi
+          cf="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pkmsvv-web"
+          old=$(jq -er '.id' "$RUNNER_TEMP/public-before.json")
+          current=$(curl -fsS --max-time 45 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$cf" | jq -e '.result.canonical_deployment | {id,commit:.deployment_trigger.metadata.commit_hash}')
+          if [ "$(jq -r .id <<< "$current")" != "$old" ]; then
+            test "$(jq -r .commit <<< "$current")" = "$SOURCE_SHA" || { echo 'Unrelated deployment; do not roll it back'; exit 1; }
+            curl -fsS --max-time 45 -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$cf/deployments/$old/rollback" | jq -e '.success==true' > /dev/null
+          fi
+          for n in $(seq 1 24); do
+            if curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$PUBLIC_URL/build-info.json?rollback=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/public-check" && cmp -s "$RUNNER_TEMP/public-check" "$RUNNER_TEMP/previous-build-info.json" &&
+               curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$PUBLIC_URL/game/js/app.min.js?rollback=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/public-check" && cmp -s "$RUNNER_TEMP/public-check" "$RUNNER_TEMP/previous-app.min.js"; then
+              echo 'PREVIOUS_PUBLIC_WEB_ROLLBACK_VERIFIED'; exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Production rollback not verified'; exit 1
+      - name: Retain promotion evidence (no save data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-public-web-promotion-evidence
+          path: dist/public-web-promotion-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Clean synthetic local fixture
+        if: always()
+        run: rm -f "$PKMSVV_PUBLIC_FIXTURE" "$RUNNER_TEMP/public-check"
+
