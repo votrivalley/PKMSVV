@@ -32,7 +32,11 @@ test('Windows launcher stays in native EXE window and never opens browser',()=>{
  assert.match(src,/show:!smokeTest/,'Smoke test remains hidden; player EXE remains visible');
  assert.match(src,/fullscreen:!smokeTest/,'Player EXE must start fullscreen, hidden smoke remains windowed');
  assert.doesNotMatch(src,/explorer\.exe|Browser fallback/);
- assert.match(src,/if\(url==='https:\/\/www\.paypal\.com\/paypalme\/ronvotri'\)void shell\.openExternal\(url\)/,'only the user-selected support URL opens externally');
+ assert.doesNotMatch(src,/paypalme|ko-fi\.com|shell\.openExternal/,'Removed donation links must not open externally');
+ const handler=src.match(/win\.webContents\.setWindowOpenHandler\((\(\)=>\(\{action:'deny'\}\))\);/);
+ assert.ok(handler,'Every external window must be denied');
+ const deny=require('node:vm').runInNewContext(handler[1]);
+ for(const url of ['https://www.paypal.com/','https://ko-fi.com/','https://example.invalid/','http://127.0.0.1:37816/game/','file:///tmp/example'])assert.equal(deny({url}).action,'deny',url);
  assert.match(src,/Game UI ready after/);
 });
 

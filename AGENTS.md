@@ -1,3 +1,8 @@
+## Candidate 3000014 — remove obsolete Windows donation exception test (2026-12-07)
+
+- CI #49 (47754312099) successfully compiled the integrated donation-free build; the five square/desktop/touch result checks and three-viewport NO_DONATION_CLIENT_PASS proved the UI is absent, old donation route is ordinary Settings, save and ps.ask unchanged. The only failed workflow step stopped at tests/lan-startup.test.cjs: an obsolete assertion required the removed PayPal external-window exception. The subsequent full controller/7-language browser suite did not run in that step.
+- Replace the obsolete assertion with strict no-payment-link/no-external-opener checks and evaluate the actual Electron deny handler for five URL types, keeping native fullscreen/startup/navigation tests intact. Add launcher tests to the early precompile gate; retain later tests. Build 3000014 is unpublished until existing native/package/install-over/activation/Web gates pass. Do not reintroduce any donation functionality, modify gameplay/save or rotate signer. No main merge or 3DS change.
+
 ## Candidate 3000013 — donation-free Battle Royale compile repair (2026-12-07)
 
 - CI #48 (47753412952) failed during shared native compilation: patch-web-multiplayer.cjs still used the removed over-ask donation element as its insertion anchor. All publish/package/update jobs skipped. Move the existing Royale result insertion to the stable btn-again callback anchor, preserving original result content, retry callback and gameplay. Do not restore the donation UI.
