@@ -8377,5 +8377,20 @@
   "Cộng hưởng huyền thoại": "Ressonância Lendária",
   "View": "Ver",
   "+10%": "+10%",
-  "· −10%": "· −10%"
+  "· −10%": "· −10%",
+  "Recently acquired": "Obtidos recentemente",
+  "Favorites first": "Favoritos primeiro",
+  "Fossil region": "Região dos fósseis",
+  "All regions": "Todas as regiões",
+  "Show": "Mostrar",
+  "Materials ready": "Materiais suficientes",
+  "Missing materials": "Materiais faltando",
+  "Owned / restored": "Obtidos / restaurados",
+  "Fossil collection progress": "Progresso da coleção de fósseis",
+  "Can restore: ": "Pode restaurar: ",
+  "Can restore:": "Pode restaurar:",
+  "Showing: ": "Exibindo: ",
+  "Showing:": "Exibindo:",
+  "No matching fossils.": "Nenhum fóssil correspondente.",
+  "Break rocks in {name} (Solo Explore).": "Quebre rochas em {name} (Exploração solo)."
 }

@@ -1054,5 +1054,109 @@
     "Derrotados ",
     "击败数 ",
     "擊敗數 "
+  ],
+  [
+    "Recently acquired",
+    "Obtenus récemment",
+    "Ottenuti di recente",
+    "Obtidos recentemente",
+    "最近获得",
+    "最近獲得"
+  ],
+  [
+    "Favorites first",
+    "Favoris en premier",
+    "Prima i preferiti",
+    "Favoritos primeiro",
+    "收藏优先",
+    "最愛優先"
+  ],
+  [
+    "Fossil region",
+    "Région des fossiles",
+    "Regione dei fossili",
+    "Região dos fósseis",
+    "化石地区",
+    "化石地區"
+  ],
+  [
+    "All regions",
+    "Toutes les régions",
+    "Tutte le regioni",
+    "Todas as regiões",
+    "所有地区",
+    "所有地區"
+  ],
+  [
+    "Show",
+    "Afficher",
+    "Mostra",
+    "Mostrar",
+    "显示",
+    "顯示"
+  ],
+  [
+    "Materials ready",
+    "Matériaux suffisants",
+    "Materiali sufficienti",
+    "Materiais suficientes",
+    "材料准备好",
+    "材料準備好"
+  ],
+  [
+    "Missing materials",
+    "Matériaux manquants",
+    "Materiali mancanti",
+    "Materiais faltando",
+    "缺少材料",
+    "缺少材料"
+  ],
+  [
+    "Owned / restored",
+    "Obtenus / restaurés",
+    "Posseduti / restaurati",
+    "Obtidos / restaurados",
+    "已拥有 / 已恢复",
+    "已擁有 / 已恢復"
+  ],
+  [
+    "Fossil collection progress",
+    "Progression de la collection de fossiles",
+    "Progresso collezione fossili",
+    "Progresso da coleção de fósseis",
+    "化石收集进度",
+    "化石收集進度"
+  ],
+  [
+    "Can restore: ",
+    "À restaurer : ",
+    "Da restaurare: ",
+    "Pode restaurar: ",
+    "可恢复： ",
+    "可恢復： "
+  ],
+  [
+    "Showing: ",
+    "Affichage : ",
+    "Mostrati: ",
+    "Exibindo: ",
+    "显示： ",
+    "顯示： "
+  ],
+  [
+    "No matching fossils.",
+    "Aucun fossile correspondant.",
+    "Nessun fossile corrispondente.",
+    "Nenhum fóssil correspondente.",
+    "没有符合条件的化石。",
+    "沒有符合條件的化石。"
+  ],
+  [
+    "Break rocks in {name} (Solo Explore).",
+    "Brisez des rochers à {name} (Exploration solo).",
+    "Rompi le rocce a {name} (Esplorazione in solitaria).",
+    "Quebre rochas em {name} (Exploração solo).",
+    "在{name}击碎岩石（单人探索）。",
+    "在{name}擊碎岩石（單人探索）。"
   ]
 ]

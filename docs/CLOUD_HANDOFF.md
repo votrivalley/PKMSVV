@@ -1,3 +1,26 @@
+## Candidate 3000011 — finish public multi-platform release (2026-12-07)
+
+Owner requests final build for PC/Android/Web and preparation for public.
+Carry 3000010 QoL and GUI launcher repair unchanged, no 3DS/main changes.
+CI #44 public Web failed before upload in OLD production fixture reload:
+13679 rather than 13579. Inspected pinned upstream js/data/achievements.js
+(own1 goal 1, reward coins 100), js/systems/progress.js (checkAch adds dated
+ach receipt and grants reward) and js/ui/menu.js (calls checkAch on menu open).
+This matches the observed +100; actual old runtime remains to be verified.
+The corrected synthetic seed settles own1 via the real old runtime, requires
+the definition/reward and exact first or already-earned delta, asserts repeated
+checkAch is idempotent, commits fixed 13579 and 17/2 tickets, and checks
+wallet/starter/ownership/sentinel AND own1 receipt on two old reloads.
+Candidate and post-deploy same-origin reload retain exact same expected state.
+No edited gameplay reward logic, fabricated receipt, permissive amount or
+bypassed guard. Run still must pass old fixture, candidate, actual production
+bytes/receipt and Wi-Fi QA, with rollback as before. Actual old-worker/PWA
+offline caching and physical devices not certified.
+Use [publish-production-web] for this owner-authorized final candidate.
+3000010 native QA reported failure in Offline language packs, native Settings and controller selection regressions. Its QoL labels were absent in all five extra dictionaries: confirmed 13 new labels missing. Add curated translations and exact pack SHA/entry counts, verified every new CJK ideograph already occurs in the previous glyph-covered pack, retain existing licensed font bytes. Fossil item names remain canonical English outside VI; new map hint uses the existing {name} placeholder. Do not claim the old log's specific cause until available. Preserve all QA gates. Live native feed 3000008,
+Beta rollback verified artifact 16007173688 from CI #44; no new live claims
+until all gates actually pass.
+
 ## Candidate 3000010 — collection/fossil QoL and FAST test repair (2026-12-07)
 
 Owner approved only PokéBox sorting/remembered filters and fossil restoration

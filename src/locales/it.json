@@ -8377,5 +8377,20 @@
   "Cộng hưởng huyền thoại": "Risonanza leggendaria",
   "View": "Visualizza",
   "+10%": "+10%",
-  "· −10%": "· −10%"
+  "· −10%": "· −10%",
+  "Recently acquired": "Ottenuti di recente",
+  "Favorites first": "Prima i preferiti",
+  "Fossil region": "Regione dei fossili",
+  "All regions": "Tutte le regioni",
+  "Show": "Mostra",
+  "Materials ready": "Materiali sufficienti",
+  "Missing materials": "Materiali mancanti",
+  "Owned / restored": "Posseduti / restaurati",
+  "Fossil collection progress": "Progresso collezione fossili",
+  "Can restore: ": "Da restaurare: ",
+  "Can restore:": "Da restaurare:",
+  "Showing: ": "Mostrati: ",
+  "Showing:": "Mostrati:",
+  "No matching fossils.": "Nessun fossile corrispondente.",
+  "Break rocks in {name} (Solo Explore).": "Rompi le rocce a {name} (Esplorazione in solitaria)."
 }

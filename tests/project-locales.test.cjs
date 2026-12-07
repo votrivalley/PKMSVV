@@ -33,3 +33,8 @@ test('Offline CJK subsets match committed packs, glyph proof and licensed font b
 test('Menu Normal/Shiny reuses native click semantics and restores display language',()=>{
  const menu=read('src/pkmsvv-pc-menu-clean-qa.js'),patch=read('scripts/patch-v14-title-readability.cjs'),css=read('src/pkmsvv-retro-theme.css');assert.ok(menu.includes("event.target?.closest?.('#menu-shiny button')"));assert.ok(menu.includes('syncHome();'));assert.ok(patch.includes('const nName=L(NATURE_VI[n.id]||n.n[1],n.n[1]);'));assert.ok(patch.includes("details.setAttribute('translate','no')"));assert.match(css,/pkmsvv-panel-enter/);assert.match(css,/\.scr\.dim\{animation:none/);
 });
+
+test('New collection and fossil QoL labels are present in every offline language pack',()=>{
+ const keys=["Recently acquired","Favorites first","Fossil region","All regions","Show","Materials ready","Missing materials","Owned / restored","Fossil collection progress","Can restore: ","Showing: ","No matching fossils.","Break rocks in {name} (Solo Explore)."];
+ for(const lang of langs){const dict=require('../src/locales/'+lang+'.json');for(const key of keys){assert.ok(dict[key],lang+' missing '+key);}}
+});

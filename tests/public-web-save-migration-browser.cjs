@@ -12,11 +12,37 @@ const origin='https://pkmsvv-web.pages.dev',mode=process.argv[2],file=process.en
   await ctx.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;if(!localStorage.getItem('pkmsvv.web.saveMode'))localStorage.setItem('pkmsvv.web.saveMode','local');});
   const p=await ctx.newPage();await p.goto(target+'/ai/game/?pkmsvvPublicQA='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
   await p.waitForFunction(()=>!!window.G?.DB?.save,null,{timeout:60000});
-  const read=()=>p.evaluate(()=>({coins:G.DB.save.coins,t1:G.DB.save.tickets.t1,t10:G.DB.save.tickets.t10,partner:G.DB.save.partner,owned:!!G.DB.save.owned?.[25],sentinel:localStorage.getItem('pkmsvv.public.qa.sentinel')}));
+  const read=()=>p.evaluate(()=>({coins:G.DB.save.coins,t1:G.DB.save.tickets.t1,t10:G.DB.save.tickets.t10,partner:G.DB.save.partner,owned:!!G.DB.save.owned?.[25],own1:G.DB.save.ach?.own1||null,sentinel:localStorage.getItem('pkmsvv.public.qa.sentinel')}));
   if(mode==='seed'){
-   await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,coins:13579,tickets:{t1:17,t10:2},pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned={...s.owned,25:{at:1}};G.DB.commit(true);localStorage.setItem('pkmsvv.public.qa.sentinel','local-only');});
-   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!G.DB?.save);
-   const expected=await read();assert.deepEqual(expected,{coins:13579,t1:17,t10:2,partner:25,owned:true,sentinel:'local-only'});
+   // A fresh test profile with an injected starter triggers the existing
+   // native own1 achievement (+100 coins) on the first menu/boot. Do NOT
+   // mistake that legitimate one-time reward for a migration delta. Settle
+   // it through the actual old engine, verify the receipt and the precise
+   // reward, then establish the known wallet sentinel and commit. No real
+   // player data, fake receipts, changing reward code or relaxed comparison.
+   const seed=await p.evaluate(async()=>{
+    const s=G.DB.save;if(G.DB.guest)throw Error('Expected persistent local QA profile');
+    Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+    s.owned={...s.owned,25:{at:1}};
+    const a=G.AchDefs?.BY?.own1;if(!a||a.goal!==1||a.reward?.coins!==100||typeof G.Progress?.checkAch!=='function')throw Error('Old achievement definition changed; investigate before release');
+    const before=s.coins,already=!!s.ach?.own1;
+    G.Progress.checkAch();
+    if(!Number.isSafeInteger(s.ach?.own1)||s.ach.own1<=0||s.coins-before!==(already?0:100))throw Error('Old starter achievement did not settle exactly once');
+    const settled=s.coins,receipt=s.ach.own1;
+    G.Progress.checkAch();
+    if(s.coins!==settled||s.ach.own1!==receipt)throw Error('Repeated achievement settlement');
+    s.coins=13579;s.tickets={t1:17,t10:2};
+    if(await G.DB.commit(true)===false)throw Error('Old fixture commit refused');
+    localStorage.setItem('pkmsvv.public.qa.sentinel','local-only');
+    return {receipt,already,delta:settled-before};
+   });
+   const expected={coins:13579,t1:17,t10:2,partner:25,owned:true,own1:seed.receipt,sentinel:'local-only'};
+   assert.deepEqual(await read(),expected,'Old fixture baseline');
+   for(let n=0;n<2;n++){
+    await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!G.DB?.save);
+    assert.deepEqual(await read(),expected,'Old production must retain settled wallet and achievement across reload');
+   }
+   console.log('OLD_PUBLIC_OWN1_SETTLED='+JSON.stringify({already:seed.already,delta:seed.delta,receiptPresent:true}));
    fs.writeFileSync(file,JSON.stringify({expected,storage:await ctx.storageState()}),{mode:0o600});
   }else{
    await p.waitForFunction(()=>G.PKMSVVModalNavQA&&G.PKMSVVBoxHubUI&&G.PKMSVVSaveUI,null,{timeout:60000});

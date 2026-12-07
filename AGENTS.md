@@ -1,3 +1,16 @@
+## Public Web final promotion — owner request 2026-12-07
+
+- Promote only the same fully tested signed PC/Android/Web candidate, after
+  existing native/package/Beta/install-over/activation gates. No main merge.
+- Old public fixture must settle the native own1 achievement through its
+  actual engine before fixing the wallet sentinel. Verify exact existing
+  +100 PokéCoins award if unearned, zero if earned, persisted receipt and
+  idempotence, two unchanged old reloads, and exact migration/live reload
+  equality including the receipt. Never relax wallet comparison or grant
+  artificial rewards in real saves. If old source differs, fail closed.
+- Keep actual production deployment pin/rollback and byte comparison;
+  physical-device QA and old PWA offline behavior remain separate.
+
 ## Collection and fossil QoL — owner scope 2026-12-07
 
 - Owner approved only PokéBox view/sorting and fossil restoration UI. Do not

@@ -8377,5 +8377,20 @@
   "Cộng hưởng huyền thoại": "傳奇共鳴",
   "View": "查看",
   "+10%": "+10%",
-  "· −10%": "· −10%"
+  "· −10%": "· −10%",
+  "Recently acquired": "最近獲得",
+  "Favorites first": "最愛優先",
+  "Fossil region": "化石地區",
+  "All regions": "所有地區",
+  "Show": "顯示",
+  "Materials ready": "材料準備好",
+  "Missing materials": "缺少材料",
+  "Owned / restored": "已擁有 / 已恢復",
+  "Fossil collection progress": "化石收集進度",
+  "Can restore: ": "可恢復： ",
+  "Can restore:": "可恢復：",
+  "Showing: ": "顯示： ",
+  "Showing:": "顯示：",
+  "No matching fossils.": "沒有符合條件的化石。",
+  "Break rocks in {name} (Solo Explore).": "在{name}擊碎岩石（單人探索）。"
 }
