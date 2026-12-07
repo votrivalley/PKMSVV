@@ -13,6 +13,8 @@ function replaceOnce(file, from, to) {
   fs.writeFileSync(file, content.replace(from, to), 'utf8');
 }
 function loadConfig() {
+  // Explicit isolated Online Beta; never fall back to the legacy project.
+  if (process.env.PKMSVV_ONLINE_BETA === '1') return require('./online-beta-config.cjs').validateOnlineBeta(process.env);
   const local = path.join(root, 'config', 'firebase.web.local.json');
   const raw = (process.env.PKMSVV_FIREBASE_CONFIG_JSON || '').trim() ||
     (fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : '');

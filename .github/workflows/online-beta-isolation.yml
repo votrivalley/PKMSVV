@@ -1,0 +1,21 @@
+name: Online Beta isolation preflight
+on:
+  push:
+    branches: [feature/online-30-isolated-beta]
+    paths:
+      - 'scripts/online-beta-config.cjs'
+      - 'scripts/prepare-web.cjs'
+      - 'tests/online-beta-config.test.cjs'
+      - '.github/workflows/online-beta-isolation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  config-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/prepare-web.cjs && node --test tests/online-beta-config.test.cjs
