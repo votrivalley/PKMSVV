@@ -9,6 +9,9 @@
  if(root&&root.G)root.G.PKMSVVBox3=api;
 })(typeof globalThis==='object'?globalThis:this,function(){
  'use strict';
+ // Display-only strings for this legacy card; no save/price/rate changes.
+ const PRISM_LOCALES=Object.freeze({"Reforge Prism":["Prisme de reforge","Prisma di riforgiatura","Prisma de reforja","重铸棱镜","重鑄稜鏡"],"Change Rank branch; keep Rank level.":["Changez de voie de rang sans perdre votre niveau.","Cambia percorso di rango senza perdere il livello.","Mude o caminho de Rank sem perder o nível.","更改段位路线，保留等级。","更改段位路線，保留等級。"],"🔮 Reforge Prism obtained!":["🔮 Prisme de reforge obtenu !","🔮 Prisma di riforgiatura ottenuto!","🔮 Prisma de reforja obtido!","🔮 获得重铸棱镜！","🔮 獲得重鑄稜鏡！"],"Use":["Utiliser","Usa","Usar","使用","使用"],"Open PokéBox to change your Rank branch.":["Ouvrez la PokéBox pour changer de voie de rang.","Apri PokéBox per cambiare percorso di rango.","Abra a PokéBox para mudar o caminho de Rank.","打开 PokéBox 更改段位路线。","打開 PokéBox 更改段位路線。"],"Sell 3,250":["Vendre 3 250","Vendi 3.250","Vender 3.250","出售 3,250","出售 3,250"],"Reforge Prism sold for 3,250 PokéCoins.":["Prisme vendu pour 3 250 PokéCoins.","Prisma venduto per 3.250 PokéCoins.","Prisma vendido por 3.250 PokéCoins.","重铸棱镜已售出，获得 3,250 PokéCoins。","重鑄稜鏡已售出，獲得 3,250 PokéCoins。"],"✓ Purchased":["✓ Acheté","✓ Acquistato","✓ Comprado","✓ 已购买","✓ 已購買"],"Invalid save profile; purchase disabled.":["Profil de sauvegarde invalide ; achat indisponible.","Profilo di salvataggio non valido; acquisto disabilitato.","Perfil de save inválido; compra desativada.","存档无效，无法购买。","存檔無效，無法購買。"],"Not enough PokéCoins.":["PokéCoins insuffisants.","PokéCoins insufficienti.","PokéCoins insuficientes.","PokéCoins 不足。","PokéCoins 不足。"],"Guest profiles cannot buy items.":["Les invités ne peuvent pas acheter d'objets.","Gli ospiti non possono acquistare oggetti.","Convidados não podem comprar itens.","访客无法购买道具。","訪客無法購買道具。"]});
+ const prismText=(vi,en)=>{const lang=typeof G==='undefined'?'en':G.I18n?.lang;if(lang==='vi')return vi;const index=['fr','it','pt-BR','zh-Hans','zh-Hant'].indexOf(lang);return index<0?en:(PRISM_LOCALES[en]?.[index]??en);};
  const ITEM='reforge-prism',PRICE=6500,SHOP_RATE=0.12,PITY=0,MAX_DROPS_PER_RUN=999;
  const RATES=Object.freeze({normal:.002,elite:.004,legend:.008});
  const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
@@ -196,8 +199,7 @@
     try{
      const reward=defeated(this,Math.random,db.save);
      if(reward.dropped&&typeof G!=='undefined'){
-      const vi=G.I18n?.lang!=='en';
-      G.UI?.toast?.(vi?'🔮 Nhặt được Lăng Kính Tái Khắc!':'🔮 Reforge Prism obtained!',3600);
+            G.UI?.toast?.(prismText("🔮 Nhặt được Lăng Kính Tái Khắc!","🔮 Reforge Prism obtained!"),3600);
      }
     }catch(e){if(typeof console!=='undefined')console.warn('[PokéBox Prism reward]',e.message);}
     // Independent standard-item loot rolls, including Co-op PvE. Save writes
@@ -234,11 +236,10 @@
    const section=document.createElement('section');section.id='pkmbx-prism-store';
    section.setAttribute('translate','no');
    section.className='pkmk-card pkmbx-prism-store';
-   const vi=G.I18n?.lang!=='en';
-   const title=vi?'Lăng Kính Tái Khắc':'Reforge Prism';
+      const title=prismText("Lăng Kính Tái Khắc","Reforge Prism");
    // Render Prism like a native Mint/Capsule: artwork, one short description,
    // ordinary stock/price button, no extra tutorial banner or metadata paragraph.
-   const itemDescription=vi?'Đổi nhánh Rank, giữ nguyên cấp.':'Change Rank branch; keep Rank level.';
+   const itemDescription=prismText("Đổi nhánh Rank, giữ nguyên cấp.","Change Rank branch; keep Rank level.");
    section.innerHTML='<div class="pkmk-product-art pkmbx-prism-product-icon" aria-hidden="true"><svg class="pkmbx-prism-glass" viewBox="0 0 64 64" role="img" aria-label="Reforge Prism" xmlns="http://www.w3.org/2000/svg"><path d="M35 39L53 57 60 50 42 32" fill="#e6c7a4" stroke="#0c1120" stroke-width="4" stroke-linejoin="round"/><path d="M47 45L55 53" stroke="#866b51" stroke-width="2"/><circle cx="26" cy="24" r="20" fill="#322757" stroke="#0a1120" stroke-width="5"/><circle cx="26" cy="24" r="15.5" fill="#b497ef" stroke="#ede2ff" stroke-width="2"/><path d="M12 21L23 11 36 17 33 35 20 38 12 29Z" fill="#775ec4" opacity=".72"/><path d="M19 16L28 12 35 20 29 29 17 27Z" fill="#cdb5ff" opacity=".9"/><path d="M22 15L25 21 31 24 25 27 22 33 19 27 13 24 19 21Z" fill="#fff7d7"/><circle cx="36" cy="34" r="2" fill="#fff"/></svg></div>'+
     '<div class="pkmk-product-copy pkmbx-prism-product-info"><b>'+title+'</b><small>'+itemDescription+'</small></div>'+
     '<div class="pkmk-product-tail pkmbx-prism-actions"></div>';
@@ -247,10 +248,10 @@
     // empty placeholder. Replace only that placeholder; preserve Mint/TM/Berry cards.
     const empty=list.querySelector('.pkmk-empty');if(empty)empty.remove();
     const action=document.createElement('button');action.type='button';
-    action.className='btn small pkmbx-prism-use';action.textContent=vi?'Sử dụng':'Use';
+    action.className='btn small pkmbx-prism-use';action.textContent=prismText("Sử dụng","Use");
     action.onclick=()=>{
      if(typeof G.PKMSVVBoxHubUI?.openBox!=='function'){
-      G.UI?.toast?.(vi?'Vào PokéBox để đổi nhánh Rank.':'Open PokéBox to change your Rank branch.',2200);
+      G.UI?.toast?.(prismText("Vào PokéBox để đổi nhánh Rank.","Open PokéBox to change your Rank branch."),2200);
       return;
      }
      G.UI?.hide?.('scr-kecleon');
@@ -259,10 +260,10 @@
     section.querySelector('.pkmbx-prism-actions').append(action);
     const sellAction=document.createElement('button');
     sellAction.type='button';sellAction.className='btn small ghost pkmbx-prism-sell';
-    sellAction.textContent=vi?'Bán 3.250':'Sell 3,250';
+    sellAction.textContent=prismText("Bán 3.250","Sell 3,250");
     sellAction.onclick=()=>{
      try{sell(db.save);G.UI?.refreshCoins?.();ui.render();
-      G.UI?.toast?.(vi?'Đã bán Lăng Kính +3.250 PokéCoins.':'Reforge Prism sold for 3,250 PokéCoins.',2500);
+      G.UI?.toast?.(prismText("Đã bán Lăng Kính +3.250 PokéCoins.","Reforge Prism sold for 3,250 PokéCoins."),2500);
      }catch(e){G.UI?.toast?.(e.message,2500);}
     };
     section.querySelector('.pkmbx-prism-actions').append(sellAction);
@@ -274,8 +275,8 @@
    }
    const button=document.createElement('button');
    button.className='btn small gold pkmbx-prism-buy';button.type='button';
-   button.textContent=offer.bought?(vi?'✓ Đã mua':'✓ Purchased'):
-    PRICE.toLocaleString('vi-VN')+' PokéCoins';
+   button.textContent=offer.bought?(prismText("✓ Đã mua","✓ Purchased")):
+    PRICE.toLocaleString(G.I18n?.locale||'vi-VN')+' PokéCoins';
    button.disabled=!offer.canBuy;
    button.onclick=()=>{
     button.disabled=true;
@@ -288,9 +289,9 @@
    if(!offer.canBuy&&!offer.bought){
     const reason=document.createElement('p');reason.className='pkmbx-prism-unavailable';
     reason.textContent=!validPurchase(s)?
-     (vi?'Hồ sơ lưu không hợp lệ, chưa thể mua.':'Invalid save profile; purchase disabled.'):
-     Number(s?.coins)<PRICE?(vi?'Không đủ PokéCoins.':'Not enough PokéCoins.'):
-     (vi?'Hồ sơ khách không thể mua vật phẩm.':'Guest profiles cannot buy items.');
+     (prismText("Hồ sơ lưu không hợp lệ, chưa thể mua.","Invalid save profile; purchase disabled.")):
+     Number(s?.coins)<PRICE?(prismText("Không đủ PokéCoins.","Not enough PokéCoins.")):
+     (prismText("Hồ sơ khách không thể mua vật phẩm.","Guest profiles cannot buy items."));
     section.appendChild(reason);
    }
    // Add alongside ordinary Mint/Capsule cards, not alone after the TM grid.

@@ -22,8 +22,8 @@ for(const [width,height,touch] of [[720,720,true],[720,720,false],[480,480,true]
   assert.equal(await actions.evaluate(e=>e===document.querySelector('#pkmsvv-coop-actions')),true,'Move original controls instead of rebuilding them');
  }
  await p.locator('#pkmsvv-coop-close').click();
- const result=await p.evaluate(()=>{localStorage.removeItem('ps.ask');const before=JSON.stringify(G.DB.save);G.RunUI.showOver({time:37,level:2,kills:43,bosses:0,coins:186,breakdown:'QA',t1:2,t10:1,moves:[],record:true,caught:[]},()=>{});const noAsk=!document.querySelector('#over-ask,.support-ask');G.UI.hide('scr-over');G.SettingsUI.open('donate');const donate=!!document.querySelector('.pkmsvv-support-settings, .pkmsvv-support-content')||document.querySelector('#set-content')?.textContent.includes('PayPal')||!!G.PKMSVVSupportSettings;G.SettingsUI.close();return{noAsk,donate,saveUnchanged:before===JSON.stringify(G.DB.save),askUnchanged:localStorage.getItem('ps.ask')===null};});
- assert.deepEqual(result,{noAsk:true,donate:true,saveUnchanged:true,askUnchanged:true});
+ const result=await p.evaluate(()=>{localStorage.removeItem('ps.ask');const before=JSON.stringify(G.DB.save);G.RunUI.showOver({time:37,level:2,kills:43,bosses:0,coins:186,breakdown:'QA',t1:2,t10:1,moves:[],record:true,caught:[]},()=>{});const noAsk=!document.querySelector('#over-ask,.support-ask');G.UI.hide('scr-over');G.SettingsUI.open('donate');const donate=!!document.querySelector('[data-t="donate"],#pkmsvv-support-settings,#btn-support,#scr-support,[data-support-paypal]')||!!G.PKMSVVSupportSettings;G.SettingsUI.close();return{noAsk,donate,saveUnchanged:before===JSON.stringify(G.DB.save),askUnchanged:localStorage.getItem('ps.ask')===null};});
+ assert.deepEqual(result,{noAsk:true,donate:false,saveUnchanged:true,askUnchanged:true});
  await p.evaluate(()=>{const draw=G.HUD.draw;G.HUD.draw=function(...args){window.__squareHUDArgs=args;return draw.apply(this,args);};if(!G.PKMSVVQuickRegion.choose(0))throw Error('Cannot start Explore HUD test');});
  await p.waitForFunction(()=>G.Game.player,null,{timeout:45000});
  // Some profiles open the existing pre-match Berry prompt; use its normal skip.

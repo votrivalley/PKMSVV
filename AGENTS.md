@@ -1,3 +1,8 @@
+## Candidate 3000012 — remove client donations (owner 2026-12-07)
+
+- Remove all creator donation UI from the shared Web/PC/Android client in all seven locales, including bank details, PayPal QR/link, original Ko-fi menu/result request and legal solicitation. Retain free/noncommercial wording, credits, save behavior, offline/LAN and gameplay support systems. Legacy Settings donation route goes to About, no account tab. Never expose payment links from Electron.
+- CI #47 failed native offline language regression: French Shop displayed Vietnamese Reforge Prism title, description and insufficient-funds notice. Repair display-only legacy Prism language selection and verify the five extra locale glyph sets; retain prices, rules and QA. All release jobs skipped. Build 3000012 is a new candidate, not live until existing gates pass.
+
 ## Public Web final promotion — owner request 2026-12-07
 
 - Promote only the same fully tested signed PC/Android/Web candidate, after

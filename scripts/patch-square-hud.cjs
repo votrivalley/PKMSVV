@@ -16,9 +16,7 @@ function apply(base){
  patch('const bx = sx + totalW + 12, by = sy + S / 2 - 12;','const bx = squareHUD ? squareHUD.item.x+S+8 : sx + totalW + 12, by = squareHUD ? squareHUD.item.y-30 : sy + S / 2 - 12;');
  patch('const ix = sx - S - 18, iy = sy;','const ix = squareHUD ? squareHUD.item.x : sx - S - 18, iy = squareHUD ? squareHUD.item.y : sy;');
  fs.writeFileSync(file,fs.readFileSync(path.join(__dirname,'../src/pkmsvv-square-hud.js'),'utf8')+'\n'+s);
- const run=path.join(base,'js/ui/run-ui.js');s=fs.readFileSync(run,'utf8');
- patch('    if (!G.Funding || !G.Funding.url) return false;','    return false; // Owner: voluntary support lives only in Settings > Donate.');
- fs.writeFileSync(run,s);
+
 }
 if(require.main===module)apply(path.join(__dirname,'../vendor/pokesurvivor'));
 module.exports={apply};

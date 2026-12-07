@@ -1214,25 +1214,13 @@ if(process.env.PKMSVV_WINTER_COSTUME_QA==='1'){
  patch('js/entities/player.js',"    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });",
   "    if(!G.PKMSVVWinterCostumeQA?.draw(this,ctx,this.x,this.y,{flash:this.flash>0,softFlash:true,alpha,color:'#ffcb3d'})) this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });");
 }
-// Voluntary creator support is a native Settings tab in shared Web/PC/
-// Android source, not the old upstream SupportUI or a separate overlay.
-fs.copyFileSync(path.join(project,'src','pkmsvv-support-paypal-qr.js'),path.join(game,'js','ui','pkmsvv-support-paypal-qr.js'));
-fs.copyFileSync(path.join(project,'src','pkmsvv-support-settings.js'),path.join(game,'js','ui','pkmsvv-support-settings.js'));
-fs.appendFileSync(path.join(game,'css','style.css'),'\n'+fs.readFileSync(path.join(project,'src','pkmsvv-support-settings.css'),'utf8')+'\n','utf8');
-patch('dev.html','<script defer src="js/ui/settings-ui.js"></script>',
- '<script defer src="js/ui/pkmsvv-support-paypal-qr.js"></script>\n<script defer src="js/ui/pkmsvv-support-settings.js"></script>\n<script defer src="js/ui/settings-ui.js"></script>');
-patch('dev.html','<button class="gen-tab" data-t="acc">Cuenta</button>',
- '<button class="gen-tab" data-t="donate" translate="no">Ủng hộ</button>');
-patch('js/ui/settings-ui.js',
- "    document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });",
- "    document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });\n    document.querySelector('#set-tabs [data-t=\"donate\"]').textContent=G.PKMSVVSupportSettings.locale(G.I18n.lang).tab;");
-patch('js/ui/settings-ui.js',
- "    } else if (tab === 'acc') {\n      renderAccount(box);",
- "    } else if (tab === 'donate') {\n      G.PKMSVVSupportSettings.render(box,G.I18n.lang);\n      return;\n    } else if (tab === 'acc') {\n      renderAccount(box);");
+// Owner 2026-12-07: remove creator support from every client, not just hide it.
+require('./remove-client-donations.cjs').apply(game);
+patch('dev.html','<button class="gen-tab" data-t="acc">Cuenta</button>','');
 // Offline builds have no login/account tab. Preserve all existing local data
 // and route legacy callers to About instead of the former account pane.
 patch('js/ui/settings-ui.js','    if (t) tab = t;',
- '    if (t) tab = t===\'acc\'?\'about\':t;\n    if(tab===\'acc\')tab=\'about\';');
+ '    if (t) tab = (t===\'acc\'||t===\'donate\')?\'about\':t;\n    if(tab===\'acc\'||tab===\'donate\')tab=\'about\';');
 // A native device-local checkbox, accessible from menu and pause Settings.
 // The speech gate is in Pippi, never the combat/support or story engine.
 patch('js/core/settings.js','aimManual: false','aimManual: false, pkmsvvMutePippiExplore: false');

@@ -118,7 +118,7 @@ jobs:
         run: npm run prepare:lan
       - name: Native Rift roster, real boss identity, victory and Pokédex unlock
         run: timeout 180s node tests/rift-roster-browser.cjs
-      - name: Square HUD, original Donate-only result and contextual Co-op actions
+      - name: Square HUD, no donation result and contextual Co-op actions
         run: timeout 300s node tests/square-hud-coop-browser.cjs
       - name: English language isolation, real reload switching and desktop/touch UI
         run: >-
@@ -204,7 +204,7 @@ jobs:
       - name: Real 3.0.0 Settings and bilingual news on desktop/mobile browser
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 120s node tests/release-30-presentation-browser.cjs
-      - name: Voluntary support tab and controls
+      - name: No donation UI or payment controls
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 90s node tests/support-settings-browser.cjs
       - name: National 1025 roster in real engine
@@ -703,7 +703,7 @@ jobs:
           set -euo pipefail
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/js/ui/pkmsvv-story.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md game/js/lang/fr.js game/js/lang/it.js game/js/lang/pt-BR.js game/js/lang/zh-Hans.js game/js/lang/zh-Hant.js game/assets/fonts/pkmsvv-cjk-sc.woff2 game/assets/fonts/pkmsvv-cjk-tc.woff2 game/js/ui/pkmsvv-modal-navigation-qa.js game/js/ui/pkmsvv-support-settings.js game/js/ui/pkmsvv-support-paypal-qr.js; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/js/ui/pkmsvv-story.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md game/js/lang/fr.js game/js/lang/it.js game/js/lang/pt-BR.js game/js/lang/zh-Hans.js game/js/lang/zh-Hant.js game/assets/fonts/pkmsvv-cjk-sc.woff2 game/assets/fonts/pkmsvv-cjk-tc.woff2 game/js/ui/pkmsvv-modal-navigation-qa.js game/js/ui/support-ui.js game/js/data/funding.js; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi

@@ -1,3 +1,7 @@
+## Candidate 3000012 — remove client donations (2026-12-07)
+
+Owner explicitly requests all client donations removed across all languages. Candidate removes bank/PayPal/QR and upstream Ko-fi UI/result solicitation, retains credits and gameplay. Legacy donate route redirects to About; controller and compiled tests now require absence. CI #47 (47743725850) failed native French Shop due to Reforge Prism strings incorrectly treating non-English languages as Vietnamese; corrected display-only translations. No weakened save/package/signature or deployment gates. Build 3000012 supersedes 3000011, not verified live. No main merge/3DS changes.
+
 ## Candidate 3000011 — finish public multi-platform release (2026-12-07)
 
 Owner requests final build for PC/Android/Web and preparation for public.

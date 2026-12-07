@@ -17,9 +17,11 @@ test('Every regional display alias uses primary-source species names without cha
  const r=require('../src/locales/regional-display-names.json');assert.deepEqual(r.unmatchedSlugs,[]);assert.equal(Object.keys(r.names).length,57);
  for(const l of langs){const d=require('../src/locales/'+l+'.json');for(const row of Object.values(r.names))assert.equal(d[row.sourceEnglish],row[l]);}
 });
-test('Donation routing is Vietnamese bank only, PayPal for every other choice',()=>{
- const S=require('../src/pkmsvv-support-settings.js');assert.equal(S.PAYPAL,'https://www.paypal.com/paypalme/ronvotri');assert.equal(S.ACCOUNT.number,'0161000887445');for(const l of ['en',...langs]){assert.ok(S.INTERNATIONAL[l]);assert.ok(S.locale(l).open);}
- const desktop=read('desktop/lan-main.cjs');assert.ok(desktop.includes("url==='https://www.paypal.com/paypalme/ronvotri'"));assert.ok(desktop.includes("return {action:'deny'}"));
+test('No creator donation payload is bundled or externally opened',()=>{
+ const prepare=read('scripts/prepare-game.cjs'),desktop=read('desktop/lan-main.cjs');
+ assert.doesNotMatch(prepare,/PKMSVVSupportSettings|pkmsvv-support-paypal-qr\.js/);
+ assert.doesNotMatch(desktop,/paypalme|ko-fi\.com/);
+ assert.equal(fs.existsSync(path.join(root,'src/pkmsvv-support-settings.js')),false);
 });
 test('Inline display transformation preserves data and is idempotent',()=>{
  const {localizeDisplayCode}=require('../scripts/localize-display-code.cjs');const s="const title=G.I18n.lang==='en'?'Settings':'Cài đặt';const id=G.I18n.lang==='en'?'move_en':'move_vi';const qty=G.I18n.lang==='en'?2:3;";const r=localizeDisplayCode(s);assert.equal(r.count,1);assert.equal(localizeDisplayCode(r.source).source,r.source);

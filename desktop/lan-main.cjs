@@ -2,7 +2,7 @@
 /* LAN portable bootstrap. Open /game/ DIRECTLY: loading the old landing '/'
  * immediately redirects, causing Electron loadURL to reject ERR_ABORTED (-3).
  */
-const {app,BrowserWindow,Menu,dialog,ipcMain,shell}=require('electron');
+const {app,BrowserWindow,Menu,dialog,ipcMain}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const {startServer}=require('../lan-server/server.cjs');
@@ -62,11 +62,8 @@ if(!lock){
    Menu.setApplicationMenu(null);
    win.on('closed',()=>{win=null;app.quit();});
    log('Native Electron window loading game at LAN port '+server.port);
-   win.webContents.setWindowOpenHandler(({url})=>{
-    // Explicit external support link only. The game stays in its offline window.
-    if(url==='https://www.paypal.com/paypalme/ronvotri')void shell.openExternal(url).catch(()=>{});
-    return {action:'deny'};
-   });
+   // No client donation or payment links. Deny new windows.
+   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
    const origins=new Set(['http://127.0.0.1:'+server.port]);
    require('./native-updater.cjs').installDesktopUpdater({app,ipcMain,win,ownOrigin:'http://127.0.0.1:'+server.port,disabled:smokeTest});
    let joining=false;
