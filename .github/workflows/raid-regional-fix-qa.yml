@@ -1063,14 +1063,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          # Include the signed source commit and all three QA-only descendants.
+          fetch-depth: 8
       - name: Verify original successful native release and immutable Beta artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "9b6a788fd7d2d7a73c70d6707e87163a93f5ce25"
-          test "$(git rev-parse HEAD^^)" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD^)" = "c0f332379df27acf4c1b7ef4cb5f2f74e8d00fc2"
+          test "$(git rev-parse HEAD^^)" = "9b6a788fd7d2d7a73c70d6707e87163a93f5ce25"
+          test "$(git rev-parse HEAD^^^)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          test "$(git rev-list --count "$SOURCE_SHA"..HEAD)" = 3
           test "$(git diff --name-only "$SOURCE_SHA" HEAD | sort)" = "$(printf '%s\n' .github/workflows/raid-regional-fix-qa.yml AGENTS.md docs/CLOUD_HANDOFF.md tests/public-web-save-migration-browser.cjs tests/release-30-presentation-browser.cjs | sort)"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" 'select(.head_sha==$sha and .head_branch=="fix/raid-ai-lobby-20261204" and .event=="push" and .status=="completed" and .conclusion=="failure")' > /dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" | jq -e '(.jobs|map({key:.name,value:.conclusion})|from_entries) as $j | ($j.native=="success" and $j["packages (windows-latest)"]=="success" and $j["packages (ubuntu-latest)"]=="success" and $j.publish_web_test=="success" and $j.stage_app_update=="success" and $j.android_update_install_qa=="success" and $j.activate_app_update=="success" and $j.publish_public_web=="failure") and any(.jobs[]; .name=="publish_public_web" and any(.steps[]; .name=="Test old public local profile on candidate before upload" and .conclusion=="failure"))' > /dev/null
