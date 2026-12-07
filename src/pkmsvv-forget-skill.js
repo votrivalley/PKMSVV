@@ -13,19 +13,26 @@ G.PKMSVVForgetSkill=(()=>{
  function renderPage(){
   const p=current();if(!p)return false;
   const offset=p.page*3;
+  const focused=document.activeElement;
   for(let i=0;i<p.buttons.length;i++){
    p.buttons[i].hidden=i<offset||i>=offset+3;
    p.buttons[i].setAttribute?.('data-pkmsvv-forget-slot',String(i-offset));
   }
   p.shade.setAttribute('data-pkmsvv-forget-page',String(p.page+1));
   p.pageLabel.textContent=(p.page+1)+' / '+Math.ceil(p.buttons.length/3);
+  // A keyboard/controller page change must not leave focus on a hidden card.
+  if(p.buttons.includes(focused)&&focused.hidden&&!competitive())p.buttons[offset]?.focus?.({preventScroll:true});
+  G.PKMSVVModalNavQA?.invalidate?.();
   return true;
  }
- function nextPage(){
+ function stepPage(delta){
   const p=current();if(!p||p.buttons.length<=3)return false;
-  p.page=(p.page+1)%Math.ceil(p.buttons.length/3);
+  const pages=Math.ceil(p.buttons.length/3);
+  p.page=(p.page+delta+pages)%pages;
   return renderPage();
  }
+ function nextPage(){return stepPage(1);}
+ function previousPage(){return stepPage(-1);}
  function selectSlot(slot){
   const p=current();if(!p||!Number.isInteger(slot)||slot<0||slot>2)return false;
   const absolute=p.page*3+slot;
@@ -68,7 +75,19 @@ G.PKMSVVForgetSkill=(()=>{
   hint.textContent+=competitive()?L(' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: giữ R + X/Y/B để chọn, A sang trang.',' Keys 1/2/3: choose; 4: next page. Controller: hold R + X/Y/B to choose; A for next page.'):L(' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: X/Y/B để chọn, A sang trang.',' Keys 1/2/3: choose; 4: next page. Controller: X/Y/B to choose; A for next page.');
   const pageLabel=document.createElement('p');
   pageLabel.className='pkmsvv-forget-page';
-  panel.append(title,hint,grid,pageLabel);
+  pageLabel.setAttribute('aria-live','polite');
+  const nav=document.createElement('nav');nav.className='pkmsvv-forget-pagination';
+  const pageButton=(direction,label,fn)=>{
+   const b=document.createElement('button');b.type='button';b.className='pkmsvv-forget-page-button';
+   b.setAttribute('data-pkmsvv-forget-page-action',direction);
+   b.textContent=direction==='prev'?'‹ '+label:label+' ›';
+   b.setAttribute('aria-label',label);b.onclick=()=>fn();
+   return b;
+  };
+  const prevButton=pageButton('prev',L('Trang trước','Previous'),previousPage);
+  const nextButton=pageButton('next',L('Trang sau','next'),nextPage);
+  nav.append(prevButton,pageLabel,nextButton);
+  panel.append(title,hint,grid,nav);
   const buttons=[];
   for(const m of choices){
    const button=document.createElement('button');button.type='button';button.className='pkmsvv-forget-choice';
@@ -88,7 +107,7 @@ G.PKMSVVForgetSkill=(()=>{
   }
   const close=document.createElement('button');close.type='button';close.className='pkmsvv-forget-close';
   close.textContent=L('Đóng','Close');close.onclick=()=>closePicker();panel.append(close);
-  picker={shade,buttons,pageLabel,page:0};
+  picker={shade,buttons,pageLabel,prevButton,nextButton,page:0};
   shade.append(panel);document.body.append(shade);
   renderPage();
   if(!competitive())panel.querySelector?.('button')?.focus?.();
@@ -108,5 +127,5 @@ G.PKMSVVForgetSkill=(()=>{
    return out;
   };
  }
- return {full,options,remove,open,current,nextPage,selectSlot,closePicker,blocksSolo};
+ return {full,options,remove,open,current,nextPage,previousPage,selectSlot,closePicker,blocksSolo};
 })();

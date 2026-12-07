@@ -366,8 +366,9 @@
    }
    return;
   }
-  if(root.id==='pkmsvv-forget-skill'&&(key==='4'||key==='pagedown')){
-   if(G.PKMSVVForgetSkill?.nextPage?.()){
+  if(root.id==='pkmsvv-forget-skill'&&(key==='4'||key==='pagedown'||key==='pageup')){
+   const forget=G.PKMSVVForgetSkill;
+   if(key==='pageup'?forget?.previousPage?.():forget?.nextPage?.()){
     e.preventDefault();e.stopImmediatePropagation?.();
    }
    return;

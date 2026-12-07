@@ -37,7 +37,14 @@ fs.appendFileSync(path.join(game,'css','style.css'),`
 .pkmsvv-forget-icon svg{width:24px;height:24px}
 .pkmsvv-forget-close{display:block;margin:8px 0 0 auto;border:1px solid #9b91bf;
  border-radius:8px;background:#303d5c;color:#fff;padding:7px 12px;touch-action:manipulation}
-.pkmsvv-forget-choice:focus-visible{outline:3px solid #ffe97e}
+.pkmsvv-forget-choice:focus-visible,.pkmsvv-forget-page-button:focus-visible{outline:3px solid #ffe97e}
+.pkmsvv-forget-pagination{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin-top:8px}
+.pkmsvv-forget-pagination .pkmsvv-forget-page{margin:0;text-align:center;white-space:nowrap;color:#ffe59e;font-weight:800}
+.pkmsvv-forget-page-button{min-width:0;min-height:38px;padding:5px 8px;line-height:1.2;font-size:12px;font-weight:800;overflow-wrap:anywhere;text-transform:capitalize;
+ border:1px solid #a48ac8;border-radius:8px;background:#35436b;color:#fff;cursor:pointer;touch-action:manipulation}
+.pkmsvv-forget-page-button:hover{background:#465680}
+.pkmsvv-forget-competitive .pkmsvv-forget-page-button{min-height:32px;font-size:11px;padding:4px}
+.pkmsvv-forget-competitive .pkmsvv-forget-pagination{gap:4px;margin-top:5px}
 /* The left thumb stays on canvas while the other thumb picks a card. */
 .pkmsvv-forget-skill.pkmsvv-forget-competitive{pointer-events:none;background:transparent;
  display:block;padding:0}

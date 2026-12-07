@@ -73,3 +73,11 @@ test('Solo forgetting blocks world updates until choosing or closing; competitiv
  assert.match(read('scripts/patch-skill-forget.cjs'),/blocksSolo/);
  assert.match(read('scripts/prepare-lan.cjs'),/pkmsvv-modal-navigation-qa\.js/);
 });
+
+test('Visible previous/next buttons cycle all eight moves without choosing or spending the opportunity',()=>{
+ const f=harness();assert.ok(f.lib.open(f.actor));const p=f.lib.current();
+ assert.equal(p.prevButton.attrs['data-pkmsvv-forget-page-action'],'prev');assert.equal(p.nextButton.attrs['data-pkmsvv-forget-page-action'],'next');
+ p.nextButton.click();assert.equal(p.pageLabel.textContent,'2 / 3');p.nextButton.click();assert.equal(p.pageLabel.textContent,'3 / 3');
+ p.prevButton.click();assert.equal(p.pageLabel.textContent,'2 / 3');p.prevButton.click();assert.equal(p.pageLabel.textContent,'1 / 3');p.prevButton.click();assert.equal(p.pageLabel.textContent,'3 / 3');
+ assert.equal(f.actor.moves.length,8);assert.equal(f.toast,0);assert.equal(f.lib.selectSlot(2),false);assert.equal(f.lib.selectSlot(1),true);assert.equal(f.actor.moves.length,7);assert.ok(!f.actor.moves.some(m=>m.id==='skill-7'));assert.equal(f.toast,1);
+});

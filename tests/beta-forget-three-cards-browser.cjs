@@ -4,9 +4,11 @@
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const assert=require('node:assert/strict'),path=require('node:path');
 (async()=>{
- const server=await startServer({root:path.resolve(__dirname,'../dist/lan'),host:'127.0.0.1',port:0});
+ const remote=process.env.PKMSVV_FORGET_REMOTE_URL||'';
+ if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev'&&!(remote==='https://pkmsvv-web.pages.dev'&&process.env.PKMSVV_PUBLIC_WEB_APPROVED==='1'))throw Error('Unexpected remote Forget test origin');
+ const server=remote?null:await startServer({root:path.resolve(__dirname,'../dist/lan'),host:'127.0.0.1',port:0});
  const browser=await chromium.launch({headless:true,...(process.env.PKMSVV_BROWSER?{executablePath:process.env.PKMSVV_BROWSER}:{})});
- const page=await browser.newPage({viewport:{width:1280,height:800}});
+ const page=await browser.newPage({viewport:{width:1280,height:800},serviceWorkers:'block'});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  try{
   await page.addInitScript(()=>{
@@ -15,10 +17,10 @@ const assert=require('node:assert/strict'),path=require('node:path');
     axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0,touched:false}))};
    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__qaPad]});
   });
-  await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded',timeout:45000});
+  await page.goto((remote||'http://127.0.0.1:'+server.port)+'/game/',{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForFunction(()=>!!window.G?.DB?.save&&!!G.PKMSVVQuickRegion?.choose&&!!G.PKMSVVModalNavQA?.pollModal,null,{timeout:40000});
   await page.evaluate(()=>{
-   Object.assign(G.DB.save,{partner:150,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+   Object.assign(G.DB.save,{starter:25,partner:150,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});G.DB.save.owned={...G.DB.save.owned,25:{at:1},150:{at:1}};G.DB.commit(true);
    G.MenuUI.open();G.PKMSVVQuickRegion.choose(0);
    window.__qaKeep=setInterval(()=>{
     [...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();
@@ -43,6 +45,11 @@ const assert=require('node:assert/strict'),path=require('node:path');
   await page.keyboard.down('d');await page.waitForTimeout(650);await page.keyboard.up('d');
   const frozen=await page.evaluate(()=>({time:G.Game.st.time,x:G.Game.player.x,y:G.Game.player.y,blocking:G.PKMSVVForgetSkill.blocksSolo()}));
   assert.equal(frozen.blocking,true);assert.equal(frozen.time,setup.time,'world clock frozen');assert.equal(frozen.x,setup.x);assert.equal(frozen.y,setup.y);
+  const label=page.locator('.pkmsvv-forget-page'),prev=page.locator('[data-pkmsvv-forget-page-action="prev"]'),next=page.locator('[data-pkmsvv-forget-page-action="next"]'),cards=page.locator('.pkmsvv-forget-choice:visible');
+  const check=async(n,count)=>{assert.equal(await label.innerText(),n+' / 3');assert.equal(await cards.count(),count);assert.equal(await page.evaluate(()=>G.Game.player.moves.length),8);};
+  await check(1,3);await next.click();await check(2,3);await next.click();await check(3,2);
+  await prev.click();await check(2,3);await prev.click();await check(1,3);
+  await page.keyboard.press('4');await check(2,3);await page.keyboard.press('PageDown');await check(3,2);await page.keyboard.press('PageUp');await check(2,3);await page.keyboard.press('PageUp');await check(1,3);
   await page.keyboard.press('2');
   await page.waitForFunction(()=>!G.PKMSVVForgetSkill.current(),null,{timeout:5000});
   const key=await page.evaluate(()=>({length:G.Game.player.moves.length,has:G.Game.player.moves.some(m=>m.id==='psybeam')}));
@@ -59,6 +66,6 @@ const assert=require('node:assert/strict'),path=require('node:path');
   await page.waitForFunction(t=>G.Game.st.time>t,setup.time,{timeout:5000});
   assert.equal(await page.evaluate(()=>G.Game.player.moves.length),7);
   assert.deepEqual(errors,[]);
-  console.log('BETA_FORGET_THREE_CARDS_KEY_PAD_PAUSE_PASS');
- }finally{await page.evaluate(()=>clearInterval(window.__qaKeep)).catch(()=>{});await browser.close();await server.close();}
+  console.log('FORGET_PUBLIC_MOUSE_KEY_PAD_PAUSE_PASS');
+ }finally{await page.evaluate(()=>clearInterval(window.__qaKeep)).catch(()=>{});await browser.close();await server?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

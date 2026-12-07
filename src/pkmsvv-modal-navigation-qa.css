@@ -107,7 +107,7 @@ body.pkmsvv-competitive-evo .pkmsvv-evo-panel .pkmsvv-evo-option{
 #pkmsvv-forget-skill .pkmsvv-forget-choice[data-pkmsvv-forget-slot="1"]::before{content:"R + Y"}
 #pkmsvv-forget-skill .pkmsvv-forget-choice[data-pkmsvv-forget-slot="2"]::before{content:"R + B"}
 #pkmsvv-forget-skill .pkmsvv-forget-page{
- margin:8px 0 2px;text-align:center;color:#ffe59e;font-weight:800;
+ margin:0;text-align:center;color:#ffe59e;font-weight:800;
 }
 @media(max-width:620px){
  #pkmsvv-forget-skill .pkmsvv-forget-grid{gap:3px}

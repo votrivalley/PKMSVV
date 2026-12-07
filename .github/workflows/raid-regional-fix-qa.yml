@@ -128,6 +128,8 @@ jobs:
           tests/web-forget-controller.test.cjs
 
           node tests/english-locale-browser.cjs
+      - name: Forget skill page buttons and keyboard / gamepad on actual battle
+        run: timeout 130s node tests/beta-forget-three-cards-browser.cjs
       - name: Offline language packs, native Settings and controller selection regressions
         run: |
           node --test tests/project-locales.test.cjs tests/modal-input-qa.test.cjs tests/support-settings.test.cjs tests/kecleon.test.cjs tests/menu-pokemon-hub-regression.test.cjs tests/menu-icon-structure.test.cjs tests/lan-startup.test.cjs
@@ -725,6 +727,10 @@ jobs:
         env:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
+      - name: Live Beta Forget skill paging and selection
+        env:
+          PKMSVV_FORGET_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 130s node tests/beta-forget-three-cards-browser.cjs
       - name: Live Beta Co-op Legendary Raid gateway (locked, unlocked, Solo/AI)
         env:
           PKMSVV_RAID_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
@@ -993,6 +999,7 @@ jobs:
           PKMSVV_WIFI_REMOTE_URL: https://pkmsvv-web.pages.dev
           PKMSVV_RESEARCH_REMOTE_URL: https://pkmsvv-web.pages.dev
           PKMSVV_RAID_REMOTE_URL: https://pkmsvv-web.pages.dev
+          PKMSVV_FORGET_REMOTE_URL: https://pkmsvv-web.pages.dev
         run: |
           set -euo pipefail
           verified=no
@@ -1008,6 +1015,7 @@ jobs:
           timeout 150s node tests/public-web-save-migration-browser.cjs live
           timeout 240s node tests/public-research-release-browser.cjs
           timeout 210s node tests/raid-local-capability-browser.cjs
+          timeout 130s node tests/beta-forget-three-cards-browser.cjs
           timeout 150s node tests/release-30-presentation-browser.cjs
           timeout 150s node tests/beta-wifi-host-join-browser.cjs
           echo "PUBLIC_WEB_RELEASE_VERIFIED=$PUBLIC_URL/game/"
