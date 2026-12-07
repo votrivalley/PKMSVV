@@ -1,3 +1,11 @@
+## Build 3000010 candidate — launcher QA repair
+
+CI #45 built the actual GUI launcher and both ZIPs, but blocked publication
+on two Windows test issues (short/long path alias and shadowed hash helper).
+Compare canonical native realpaths and use existing shared helpers; preserve
+all launch, migration, file identity and smoke assertions. The live signed
+feed remains 3000008 until the new complete gates pass.
+
 ## Fast Start GUI launcher — build 3000009 candidate (2026-12-07)
 
 Owner rejected the CMD launcher in published 3000008. New player ZIP root has

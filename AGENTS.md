@@ -1,3 +1,19 @@
+## Collection and fossil QoL — owner scope 2026-12-07
+
+- Owner approved only PokéBox view/sorting and fossil restoration UI. Do not
+  add an individual lock/protection feature, clone mechanism, extra copies,
+  currencies or rebalance Rank. Existing protections and rules stay intact.
+- PokéBox remembers search/filter/sort/page/focused species/scroll per existing
+  local profile in separate UI preferences, not save data. Reset available.
+  New sorts use existing favorite flags and real owned/shiny acquisition dates;
+  no invented dates for legacy/regional records. Sorting must never reorder
+  the actual six-member team or change active fighter, inventory or ownership.
+- Fossil UI: region and materials-ready/missing/owned filters, ready recipes
+  first, current/required counts, actual map hints and existing 25-species
+  progress. Preserve undiscovered names/art mystery and mission machine lock.
+  No changes to rock chance, formulas, Co-op difficulty, rewards or atomic
+  restore logic. Test actual compiled UI on desktop, portrait and square.
+
 ## Controller repeat actions and square Recruitment (owner decision 2026-12-06)
 
 - Preserve the same logical action, selected Pokémon/machine and scroll

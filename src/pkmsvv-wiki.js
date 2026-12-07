@@ -38,6 +38,14 @@ G.PKMSVVWiki=(()=>{
   .pkmsvv-pc-close{border:2px solid #f0d485;background:#ffe084;color:#163847;font-weight:900;
    padding:8px 13px;border-radius:9px;cursor:pointer}
   .pkmsvv-pc-hint{margin:0 0 13px;color:#c0e5e1;font-size:13px}
+  .pkmsvv-fossil-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0 12px;min-width:0}
+  .pkmsvv-fossil-tools label{display:flex;flex-direction:column;gap:4px;flex:1 1 145px;min-width:0;font-size:12px;color:#d8eeeb}
+  .pkmsvv-fossil-tools select{box-sizing:border-box;width:100%;min-width:0;min-height:36px;background:#173c4c;color:#effbf8;border:1px solid #82b9b5;border-radius:7px;padding:5px}
+  .pkmsvv-fossil-tools select:focus-visible{outline:3px solid #ffe084}
+  .pkmsvv-fossil-list progress{display:block;box-sizing:border-box;width:100%;height:10px;margin:3px 0 7px;accent-color:#75d4b0}
+  .pkmsvv-fossil-row[data-fossil-ready="true"]{border-color:#8bd8ac}
+  .pkmsvv-fossil-source{overflow-wrap:anywhere;color:#d6e8bb}
+  .pkmsvv-fossil-list [data-fossil-result-count]{font-size:12px;color:#d8eeeb;margin:6px 0}
   .pkmsvv-pc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .pkmsvv-pc-card{border:2px solid #88c9c3;background:linear-gradient(180deg,#235b64,#174450);
    border-radius:13px;padding:10px 9px 13px;cursor:pointer;color:#faffff;
@@ -354,6 +362,19 @@ G.PKMSVVWiki=(()=>{
    };stage.append(btn);
   }
   artArea.append(artTitle,artHint,stage,detail);box.append(artArea);
+  const tools=document.createElement('div');tools.className='pkmsvv-fossil-tools';
+  const makeFilter=(id,label,options)=>{
+   const holder=document.createElement('label'),select=document.createElement('select');select.id=id;
+   holder.append(document.createTextNode(label),select);
+   for(const [value,text] of options){const opt=document.createElement('option');opt.value=String(value);opt.textContent=text;select.append(opt);}
+   tools.append(holder);return select;
+  };
+  const source=G.PKMSVVFossils;
+  const gens=[...new Set((source?.recipes||[]).map(r=>r.generation))].sort((a,b)=>a-b);
+  const genFilter=makeFilter('pkmsvv-fossil-gen',tr('Vùng tìm hóa thạch','Fossil region'),[[0,tr('Tất cả vùng','All regions')],...gens.map(g=>[g,source?.regionPools?.[g]?.name||'Gen '+g])]);
+  const stateFilter=makeFilter('pkmsvv-fossil-filter',tr('Hiển thị','Show'),[['all',tr('Tất cả','All')],['ready',tr('Đủ nguyên liệu','Materials ready')],['missing',tr('Chưa đủ nguyên liệu','Missing materials')],['owned',tr('Đã sở hữu / hồi sinh','Owned / restored')]]);
+  genFilter.onchange=stateFilter.onchange=()=>draw();
+  box.append(tools);
   const list=document.createElement('div');list.className='pkmsvv-fossil-list';box.append(list);
   // Fossils are tangible rocks until restored; never expose undiscovered
   // Pokémon silhouettes or species names as the primary list artwork.
@@ -383,7 +404,7 @@ G.PKMSVVWiki=(()=>{
     list.append(waiting);return;
    }
    const stock=document.createElement('p');stock.className='pkmsvv-pc-hint';
-   const pieces=F.materials.filter(m=>(Number(bag[m.id])||0)>0).map(m=>m.nameVi+' ×'+bag[m.id]);
+   const pieces=F.materials.filter(m=>(Number(bag[m.id])||0)>0).map(m=>tr(m.nameVi,m.nameEn)+' ×'+bag[m.id]);
    stock.textContent=tr('Túi hóa thạch: ','Fossils: ')+(pieces.join(' · ')||tr('Trống trơn. Đá còn cứng hơn đầu bạn đó.','Empty! Try breaking some rocks.'));
    list.append(stock);
    const progress=F.collectionProgress?.(s)||{revived:0,recipes:F.recipes.length,collected:0,total:25,complete:false};
@@ -398,14 +419,30 @@ G.PKMSVVWiki=(()=>{
    const explain=document.createElement('small');explain.className='pkmsvv-fossil-collection-hint';
    explain.textContent=tr('Có 15 loài hồi sinh trực tiếp từ hóa thạch và 10 dạng tiến hóa. Đã phục nguyên '+progress.revived+'/'+progress.recipes+' loài gốc.',
     '15 Pokémon revive directly from fossils; 10 are evolutions. Revived '+progress.revived+'/'+progress.recipes+' base species.');
-   list.append(medal,explain);
-   for(const formula of F.recipes){
-    const restored=s?.pkmsvvFossils?.restored?.[formula.dex]===true;
-    const own=!!s?.owned?.[formula.dex];
-    const found=formula.materialIds.some(id=>!!s?.pkmsvvFossils?.discovered?.[id]||(Number(bag[id])||0)>0)||restored;
-    const can=unlocked&&!!G.DEX_BY?.[formula.dex]&&!!G.SPRITE_META?.[formula.dex]&&
-     !own&&formula.materialIds.every(id=>(Number(bag[id])||0)>=formula.materialIds.filter(x=>x===id).length);
+   const bar=document.createElement('progress');bar.max=progress.total;bar.value=progress.collected;
+   bar.setAttribute('aria-label',tr('Tiến độ sưu tầm hóa thạch','Fossil collection progress'));
+   list.append(medal,bar,explain);
+   const known=id=>!!s?.pkmsvvFossils?.discovered?.[id]||(Number(bag[id])||0)>0;
+   const rows=F.recipes.map(formula=>{
+    const restored=s?.pkmsvvFossils?.restored?.[formula.dex]===true,own=!!s?.owned?.[formula.dex];
+    const found=formula.materialIds.some(known)||restored;
+    const enough=formula.materialIds.every(id=>(Number(bag[id])||0)>=formula.materialIds.filter(x=>x===id).length);
+    const ready=!own&&!restored&&enough;
+    const can=unlocked&&!G.DB?.guest&&!!G.DEX_BY?.[formula.dex]&&!!G.SPRITE_META?.[formula.dex]&&ready;
+    return {formula,restored,own,found,enough,ready,can};
+   });
+   const order=r=>r.can?0:r.ready?1:r.own||r.restored?3:2;
+   const selectedGen=Number(genFilter.value),state=stateFilter.value;
+   const shown=rows.filter(r=>(!selectedGen||r.formula.generation===selectedGen)&&
+    (state==='all'||state==='ready'&&r.ready||state==='missing'&&!r.own&&!r.restored&&!r.enough||state==='owned'&&(r.own||r.restored)))
+    .sort((a,b)=>order(a)-order(b)||a.formula.generation-b.formula.generation||a.formula.dex-b.formula.dex);
+   const count=document.createElement('p');count.dataset.fossilResultCount=String(shown.length);count.setAttribute('aria-live','polite');
+   count.textContent=tr('Có thể hồi sinh: ','Can restore: ')+rows.filter(r=>r.can).length+' · '+tr('Hiển thị: ','Showing: ')+shown.length+'/'+rows.length;
+   list.append(count);
+   if(!shown.length){const empty=document.createElement('p');empty.className='pkmsvv-pc-hint';empty.textContent=tr('Không có hóa thạch phù hợp.','No matching fossils.');list.append(empty);}
+   for(const {formula,restored,own,found,ready,can} of shown){
     const row=document.createElement('article');row.className='pkmsvv-fossil-row';
+    row.dataset.fossilGen=String(formula.generation);row.dataset.fossilReady=String(ready);
     const combined=!restored&&formula.materialIds.length===2;
     row.classList.toggle('pkmsvv-fossil-combination',combined);
     row.dataset.fossilState=restored?'restored':found?'found':'unknown';
@@ -433,20 +470,23 @@ G.PKMSVVWiki=(()=>{
     }
     const detail=document.createElement('div');detail.className='pkmsvv-fossil-detail';
     const name=document.createElement('strong');
-    name.textContent=restored?formula.name+' · Gen '+formula.generation:
-     found?formula.materialIds.map(id=>F.materials.find(m=>m.id===id)?.nameVi||id).join(' + ')+' · Gen '+formula.generation:
-     tr('??? · Hóa thạch chưa phát hiện','??? · Undiscovered fossil')+' · Gen '+formula.generation;
+    const materialName=id=>{const m=F.materials.find(x=>x.id===id);return restored||known(id)?tr(m?.nameVi||id,m?.nameEn||id):'???';};
+    const region=F.regionPools?.[formula.generation]?.name||'Gen '+formula.generation;
+    name.textContent=restored?formula.name+' · '+region:
+     found?formula.materialIds.map(materialName).join(' + ')+' · '+region:
+     tr('??? · Hóa thạch chưa phát hiện','??? · Undiscovered fossil')+' · '+region;
     const ingredients=document.createElement('small');
-    ingredients.textContent=found||restored?
-     formula.materialIds.map(id=>(F.materials.find(m=>m.id===id)?.nameVi||id)+' ×'+(bag[id]||0)).join(' + '):
-     tr('Chưa tìm thấy hóa thạch này trong Khám phá.','This fossil has not been found in Explore.');
+    ingredients.dataset.fossilIngredients='1';
+    ingredients.textContent=[...new Set(formula.materialIds)].map(id=>materialName(id)+' ('+(Number(bag[id])||0)+'/'+formula.materialIds.filter(x=>x===id).length+')').join(' + ');
+    const hint=document.createElement('small');hint.className='pkmsvv-fossil-source';
+    if(!own&&!restored&&!ready)hint.textContent=tr('Tìm bằng cách đập đá tại '+region+' (Khám phá Solo).','Break rocks in '+region+' (Solo Explore).');
     const status=document.createElement('small');
     status.textContent=restored?tr('Đã hồi sinh · Hiện Pokémon','Restored · Pokémon revealed'):
      own?tr('Đã sở hữu Pokémon (chưa phục nguyên tại máy)','Already owns Pokémon (not restored at machine)'):
      !unlocked?tr('Máy khóa · Hoàn thành Co-op lần đầu','Machine locked · Complete first Co-op mission'):
      can?tr('Đủ vật liệu · Có thể hồi sinh','Materials ready · Can restore'):
      tr('Cần tìm đủ hóa thạch','Find required fossils');
-    detail.append(name,ingredients,status);
+    detail.append(name,ingredients,status);if(hint.textContent)detail.append(hint);
     // The 10 evolved species are collectible separately, not independent
     // fossil fragments. Never reveal a species name before base restoration.
     if(restored&&Array.isArray(formula.evolutionDexIds)&&formula.evolutionDexIds.length){
@@ -465,7 +505,7 @@ G.PKMSVVWiki=(()=>{
      if(button.disabled)return;
      const result=F.restore(formula.dex);
      if(!result.ok){G.UI?.toast?.(tr('Không thể phục nguyên. Hóa thạch vẫn được giữ.','Could not restore. Materials preserved.'),2600);return;}
-     draw();list.querySelector('[data-fossil-dex="'+formula.dex+'"]')?.focus({preventScroll:true});
+     draw();const next=list.querySelector('.pkmsvv-fossil-revive:not(:disabled)');(next||stateFilter).focus({preventScroll:true});
     };
     row.append(art,detail,button);list.append(row);
    }

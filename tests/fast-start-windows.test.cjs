@@ -91,10 +91,10 @@ test('Fresh ZIP has only GUI launcher and GameData; legacy and fresh launchers f
   }else fs.copyFileSync(launcher,path.join(home,launchName));
   const exe=path.join(home,launchName);
   execFileSync(exe,[],{windowsHide:true,timeout:10000,stdio:'pipe'});
-  assert.equal(path.resolve(await wait(path.join(data,'app-1','probe.txt'))),path.join(data,'app-1'));
+  assert.equal(fs.realpathSync.native(await wait(path.join(data,'app-1','probe.txt'))),fs.realpathSync.native(path.join(data,'app-1')));
   pointer(data,'app-2');
   execFileSync(exe,[],{windowsHide:true,timeout:10000,stdio:'pipe'});
-  assert.equal(path.resolve(await wait(path.join(data,'app-2','probe.txt'))),path.join(data,'app-2'));
+  assert.equal(fs.realpathSync.native(await wait(path.join(data,'app-2','probe.txt'))),fs.realpathSync.native(path.join(data,'app-2')));
  }
  report.fastLauncherQA={freshArchive:true,legacyMigration:true,currentPointerLaunch:true,sameAppBytes:true,realGuiProbe:true};
  fs.writeFileSync(reportFile,JSON.stringify(report,null,2)+'\n');
@@ -134,9 +134,7 @@ test('Install actual release ZIP through signed manager from disposable lower-ma
  const installed=resolveFastInstallation(newExe,build);assert.ok(installed);assert.equal(resolveFastInstallation(oldExe,prev),null);
  assert.equal(installLegacyLauncher(installed),true,'Signed updated app creates legacy installation root EXE');
  assert.equal(hash(path.join(root,launchName)),report.fastLauncher.sha256);
- const inventory=(d,base=d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?inventory(path.join(d,e.name),base):[path.relative(base,path.join(d,e.name))]).sort();
  const oldFiles=inventory(oldDir),newFiles=inventory(newDir);assert.deepEqual(newFiles,oldFiles);assert.equal(newFiles.length,result.files);
- const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
  for(const rel of newFiles)if(rel!=='PKMSVV-FAST-APP.json')assert.equal(hash(path.join(newDir,rel)),hash(path.join(oldDir,rel)),'Installed bytes differ: '+rel);
  assert.equal(fs.readFileSync(save,'utf8'),before);
  execFileSync(process.execPath,['tests/lan-electron-smoke.cjs'],{env:{...process.env,PKMSVV_PC_EXE:newExe,PKMSVV_TEST_RAID_AUTO:'1'},stdio:'inherit',timeout:180000});

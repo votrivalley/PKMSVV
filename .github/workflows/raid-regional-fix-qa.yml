@@ -184,6 +184,8 @@ jobs:
         run: timeout 110s node tests/controller-story-sweep-browser.cjs
       - name: Original fossil sprites, parent upgrade Back and restored Rayquaza visual
         run: node --test tests/fossil-item-art.test.cjs tests/berry-rescue.test.cjs tests/android-signing-identity.test.cjs && timeout 120s node tests/fossil-upgrade-finale-browser.cjs
+      - name: PokéBox view preferences and fossil restoration QoL
+        run: timeout 150s node tests/collection-fossil-qol-browser.cjs
       - name: Winter scene desktop and touch
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/december-season-native-browser.cjs
@@ -319,6 +321,7 @@ jobs:
             dist/square-hud-coop-qa/
             dist/controller-repeat-purchase-qa/
             dist/rift-roster-qa/
+            dist/collection-fossil-qol-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only

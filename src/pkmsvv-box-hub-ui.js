@@ -47,6 +47,57 @@
   onlyRankReady=false,boxGen=0,boxSort='dex',view='info',page=0,dexQuery='',dexPage=0,
   dexGen=0,dexRarity=0,dexStatus='all',dexType='',dexSort='num',dexFavorites=false;
  const PAGE=30,DEX_PAGE=35;
+ // UI preferences only, separate from the save, ownership and ready team.
+ // Scope by the existing local profile; guests/unknown profiles use only
+ // an in-memory snapshot of their actual save object.
+ const BOX_SORTS=['dex','name','rank','copies','rarity','new','favorite'];
+ const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
+ let boxViewKey=null,boxViewSave=null,boxViewMemory=null,boxScroll={},boxFilterOpen=false;
+ function viewStorageKey(){
+  if(G.DB?.guest)return null;
+  try{const id=JSON.parse(localStorage.getItem('ps.session')||'null');
+   return typeof id==='string'&&id.length>0&&id.length<=96?'pkmsvv.box-view.v1.'+encodeURIComponent(id):null;
+  }catch(_){return null;}
+ }
+ function readBoxView(){
+  const key=viewStorageKey(),save=currentSave();let data=null;
+  if(key&&key===boxViewKey||!key&&!boxViewKey&&save===boxViewSave)data=boxViewMemory;
+  if(!data&&key)try{data=JSON.parse(localStorage.getItem(key)||'null');}catch(_){}
+  boxViewKey=key;boxViewSave=save;
+  return data&&typeof data==='object'&&!Array.isArray(data)?data:{};
+ }
+ function captureBoxView(){
+  if(!boxPane?.isConnected||boxPane.querySelector('.pkmbx-hub-panel')?.hidden)return;
+  if(viewStorageKey()!==boxViewKey||!boxViewKey&&currentSave()!==boxViewSave)return;
+  boxScroll=Object.fromEntries(BOX_SCROLL.map(sel=>[sel,Math.max(0,Math.round(boxPane.querySelector(sel)?.scrollTop||0))]));
+  boxFilterOpen=boxPane.querySelector('#pkmbx-box-filter-fields')?.dataset.open==='true';
+  const data={query,onlyFavorites,onlyShiny,onlyRankReady,boxGen,boxSort,page,focused,boxScroll,boxFilterOpen};
+  boxViewMemory=data;
+  if(boxViewKey)try{localStorage.setItem(boxViewKey,JSON.stringify(data));}catch(_){}
+ }
+ function restoreBoxScroll(){
+  for(const sel of BOX_SCROLL){const el=boxPane?.querySelector(sel),n=boxScroll[sel];
+   if(el&&Number.isFinite(n)&&n>=0)el.scrollTop=Math.min(n,Math.max(0,el.scrollHeight-el.clientHeight));
+  }
+ }
+ function syncBoxControls(){
+  if(!boxPane)return;
+  for(const [id,value] of [['pkmbx-query',query],['pkmbx-sort',boxSort],['pkmbx-box-gen',String(boxGen)]])
+   boxPane.querySelector('#'+id).value=value;
+  for(const [id,value] of [['pkmbx-favorite',onlyFavorites],['pkmbx-shiny',onlyShiny],['pkmbx-ready',onlyRankReady]])
+   boxPane.querySelector('#'+id).checked=value;
+  boxPane.querySelector('#pkmbx-box-filter-fields').dataset.open=String(boxFilterOpen);
+  boxPane.querySelector('#pkmbx-box-filter-toggle').setAttribute('aria-expanded',String(boxFilterOpen));
+ }
+ function filterChanged(){
+  page=0;boxScroll={};renderBox();
+  const grid=boxPane.querySelector('#pkmbx-grid');if(grid)grid.scrollTop=0;
+  captureBoxView();
+ }
+ function resetBoxFilters(){
+  query='';onlyFavorites=false;onlyShiny=false;onlyRankReady=false;boxGen=0;boxSort='dex';
+  syncBoxControls();filterChanged();
+ }
  // Cache read-only preview until the next full Box render/save action.
  let boxItemsCache=null;
  const regionalPalette=new Map();let regionalDexFocus=null;
@@ -653,7 +704,10 @@
     '<option value="name">'+L('Tên','Name')+'</option>'+
     '<option value="rank">Rank</option>'+
     '<option value="copies">'+L('Số bản sao','Copies')+'</option>'+
-    '<option value="rarity">'+L('Độ hiếm','Rarity')+'</option></select></label>'+
+    '<option value="rarity">'+L('Độ hiếm','Rarity')+'</option>'+
+    '<option value="new">'+L('Mới sở hữu','Recently acquired')+'</option>'+
+    '<option value="favorite">'+L('Yêu thích trước','Favorites first')+'</option></select></label>'+
+   '<button type="button" class="btn small" id="pkmbx-reset-filters">'+L('Đặt lại','Reset')+'</button>'+
    '</div><span id="pkmbx-found-count" class="pkmbx-found-count" aria-live="polite"></span></div>'+
    '<div id="pkmbx-legacy-migration" class="pkmbx-legacy-migration" hidden></div>'+
    '<nav class="pkmbx-page pkmbx-box-carousel" aria-label="'+L('Chuyển hộp Pokémon','Switch Pokémon boxes')+'">'+
@@ -672,16 +726,19 @@
   boxFilterToggle.onclick=()=>{
    const open=boxFilters.dataset.open!=='true';
    boxFilters.dataset.open=String(open);
-   boxFilterToggle.setAttribute('aria-expanded',String(open));
+   boxFilterToggle.setAttribute('aria-expanded',String(open));captureBoxView();
   };
-  boxPane.querySelector('#pkmbx-query').oninput=e=>{query=e.target.value;page=0;renderBox();};
-  boxPane.querySelector('#pkmbx-favorite').onchange=e=>{onlyFavorites=e.target.checked;page=0;renderBox();};
-  boxPane.querySelector('#pkmbx-shiny').onchange=e=>{onlyShiny=e.target.checked;page=0;renderBox();};
-  boxPane.querySelector('#pkmbx-ready').onchange=e=>{onlyRankReady=e.target.checked;page=0;renderBox();};
-  boxPane.querySelector('#pkmbx-box-gen').onchange=e=>{boxGen=Number(e.target.value);page=0;renderBox();};
-  boxPane.querySelector('#pkmbx-sort').onchange=e=>{boxSort=e.target.value;page=0;renderBox();};
-  boxPane.querySelector('#pkmbx-prev').onclick=()=>{page=Math.max(0,page-1);renderBox();};
-  boxPane.querySelector('#pkmbx-next').onclick=()=>{page++;renderBox();};
+  boxPane.querySelector('#pkmbx-query').maxLength=100;
+  boxPane.querySelector('#pkmbx-query').oninput=e=>{query=e.target.value;filterChanged();};
+  boxPane.querySelector('#pkmbx-favorite').onchange=e=>{onlyFavorites=e.target.checked;filterChanged();};
+  boxPane.querySelector('#pkmbx-shiny').onchange=e=>{onlyShiny=e.target.checked;filterChanged();};
+  boxPane.querySelector('#pkmbx-ready').onchange=e=>{onlyRankReady=e.target.checked;filterChanged();};
+  boxPane.querySelector('#pkmbx-box-gen').onchange=e=>{boxGen=Number(e.target.value);filterChanged();};
+  boxPane.querySelector('#pkmbx-sort').onchange=e=>{boxSort=e.target.value;filterChanged();};
+  boxPane.querySelector('#pkmbx-reset-filters').onclick=resetBoxFilters;
+  const turnPage=delta=>{page=Math.max(0,page+delta);renderBox();boxPane.querySelector('#pkmbx-grid').scrollTop=0;captureBoxView();};
+  boxPane.querySelector('#pkmbx-prev').onclick=()=>turnPage(-1);
+  boxPane.querySelector('#pkmbx-next').onclick=()=>turnPage(1);
  }
  function renderBox(){
   if(!boxPane?.isConnected)return;
@@ -723,7 +780,13 @@
   const boxName=x=>x.regionalOnly?regionalFormName(regionalDefinition(x.dex)):monName(x.dex);
   const boxMon=x=>x.regionalOnly?regionalDefinition(x.dex)?.mon:G.DEX_BY?.[x.dex];
   const dexOrder=(a,b)=>{const fa=a.regionalOnly?regionalDefinition(a.dex):null,fb=b.regionalOnly?regionalDefinition(b.dex):null;return (fa?regionalGen(fa):boxMon(a)?.gen||0)-(fb?regionalGen(fb):boxMon(b)?.gen||0)||(fa?regionalDexNumber(fa):a.dex)-(fb?regionalDexNumber(fb):b.dex)||a.dex-b.dex;};
+  // The national owned/shiny ledgers store real acquisition dates. Old
+  // receipts (including regional forms) without dates sort last, by Dex.
+  const dateFor=x=>x.regionalOnly?0:Math.max(0,...[s?.owned?.[x.dex]?.at,s?.shiny?.[x.dex]?.at].filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>0));
+  const favoriteFor=x=>groups.get(x.dex)?.some(it=>it.favorite)?1:0;
   shown.sort((a,b)=>{
+   if(boxSort==='new')return dateFor(b)-dateFor(a)||dexOrder(a,b);
+   if(boxSort==='favorite')return favoriteFor(b)-favoriteFor(a)||dexOrder(a,b);
    if(boxSort==='name')return String(boxName(a)).localeCompare(String(boxName(b)))||dexOrder(a,b);
    if(boxSort==='rank')return (rankFor(b)?.rank||0)-(rankFor(a)?.rank||0)||dexOrder(a,b);
    if(boxSort==='copies')return (counts.get(b.dex)||0)-(counts.get(a.dex)||0)||dexOrder(a,b);
@@ -848,6 +911,7 @@
  function showPC(which){
   if(!boxPane?.isConnected)return;
   const target=['box','dex','upgrade'].includes(which)?which:'box';
+  if(target!=='box'&&currentTab()==='box')captureBoxView();
   if(target==='dex')ensureDex();
   if(target==='upgrade')ensureUpgrades();
   const hubPanel=boxPane.querySelector('.pkmbx-hub-panel');
@@ -861,7 +925,7 @@
   }
   if(target==='dex')renderDex();
   else if(target==='upgrade')renderUpgrades();
-  else renderBox();
+  else{renderBox();restoreBoxScroll();}
   G.PKMSVVPippiGuide?.openFeature?.(target);
  }
  // Controller shoulder navigation works in the SAME overlay, preserving the
@@ -887,22 +951,27 @@
   if(!currentSave())return;
   closeBox();
   view=(['rank','info'].includes(nextView)||nextView==='mastery'&&G.PKMSVVBigUpdateQA)?nextView:'info';
-  page=0;query='';onlyFavorites=false;onlyShiny=false;onlyRankReady=false;boxGen=0;boxSort='dex';
+  const prefs=readBoxView();
+  query=typeof prefs.query==='string'?prefs.query.slice(0,100):'';
+  onlyFavorites=prefs.onlyFavorites===true;onlyShiny=prefs.onlyShiny===true;onlyRankReady=prefs.onlyRankReady===true;
+  boxGen=Number.isInteger(prefs.boxGen)&&prefs.boxGen>=0&&prefs.boxGen<=9?prefs.boxGen:0;
+  boxSort=BOX_SORTS.includes(prefs.boxSort)?prefs.boxSort:'dex';
+  page=Number.isInteger(prefs.page)&&prefs.page>=0&&prefs.page<10000?prefs.page:0;
+  boxScroll=prefs.boxScroll&&typeof prefs.boxScroll==='object'?prefs.boxScroll:{};
+  boxFilterOpen=prefs.boxFilterOpen===true;
   const s=currentSave();
   const active=G.PKMSVVRegionalSelectionQA?.current?.(),items=listPreview();
   regionalPalette.clear();regionalDexFocus=null;
-  focused=active?'regional:'+active.formId:
+  const remembered=typeof prefs.focused==='string'&&prefs.focused.length<128?prefs.focused:null;
+  const exists=remembered&&(items.some(x=>x.id===remembered)||(/^regional:[0-9]+$/.test(remembered)&&regionalRecord(s,Number(remembered.slice(9)))));
+  focused=exists?remembered:active?'regional:'+active.formId:
    Hub.active(s)?.id||items.find(x=>x.dex===Number(s?.partner)&&x.shiny===!!s?.partnerShiny)?.id||null;
-  ensureBox();
-  boxPane.querySelector('#pkmbx-query').value='';
-  for(const id of ['pkmbx-favorite','pkmbx-shiny','pkmbx-ready'])boxPane.querySelector('#'+id).checked=false;
-  boxPane.querySelector('#pkmbx-sort').value='dex';
-  boxPane.querySelector('#pkmbx-box-gen').value='0';
+  ensureBox();syncBoxControls();
   showPC(target);
  }
  function openBox(nextView='info'){openPC('box',nextView);}
  function openUpgrades(){if(!boxPane?.isConnected)openPC('upgrade');else showPC('upgrade');}
- function closeBox(){boxPane?.remove();boxPane=null;dexPane=null;upgradePane=null;}
+ function closeBox(){captureBoxView();boxPane?.remove();boxPane=null;dexPane=null;upgradePane=null;}
  function evoRules(){
   return G.PKMSVV_EVOLUTION_DATA?.rules||[];
  }

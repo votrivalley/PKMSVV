@@ -1,3 +1,24 @@
+## Candidate 3000010 — collection/fossil QoL and FAST test repair (2026-12-07)
+
+Owner approved only PokéBox sorting/remembered filters and fossil restoration
+UI, declined additional Pokémon protection/lock. Source changes confined to
+Box view preferences/sorting and fossil read-only list/filter/count/hint/progress;
+existing favorite protection, Rank, team, restoration/drop/reward logic intact.
+Real acquisition dates from owned/shiny entries, undated regional/legacy records
+sort last by Dex, no new gameplay save fields. Profile-local UI preferences only.
+Compiled browser gate covers three viewports, favorite/date sorting, page/focus/
+scroll restore, tab/reset, no save mutation, correct fossil region/status filters,
+locked machine, unknown ingredient names, native actual two-fragment restoration.
+CI #45 47699190496: GUI launcher actually compiled (293888 bytes), ZIP created;
+native and Android passed, Windows failed in test assertions due to 8.3 short
+path alias vs canonical path and shadowed hash const temporal dead zone. Fix
+both tests using native realpath and shared hash/inventory helpers, not weaker
+assertions or skipped tests. No build 3000009 feed activation or Beta promotion.
+3000010 carries the real launcher, full QA and existing signed update gates.
+Verified previous published feed 3000008; rollback remains #44 artifact 16007173688.
+Public production Web old-save seed coin discrepancy remains unresolved; no
+production deploy this QoL build, no 3DS branch edits. Physical QA pending.
+
 ## Build 3000009 candidate — owner correction: PC FAST must launch EXE (2026-12-07)
 
 Build 3000008 was published successfully in CI #44 (47695203114). Native,
