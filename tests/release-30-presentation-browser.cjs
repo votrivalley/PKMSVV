@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 (async()=>{
  const remote=process.env.PKMSVV_PRESENTATION_REMOTE_URL||'';
- if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev')throw Error('Unexpected remote test origin');
+ if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev'&&!(remote==='https://pkmsvv-web.pages.dev'&&process.env.PKMSVV_PUBLIC_WEB_APPROVED==='1'))throw Error('Unexpected remote test origin');
  const server=remote?null:await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  const url=(remote||'http://127.0.0.1:'+server.port)+'/game/';
  let browser;const results=[];
