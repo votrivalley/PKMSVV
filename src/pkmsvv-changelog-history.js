@@ -95,8 +95,8 @@ G.CHANGELOG = [
         "Fixed moves, transformations, Rifts and Co-op; improved AI and resource management."
       ],
       [
-        "Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm; thêm mục Ủng hộ.",
-        "Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls; added creator support."
+        "Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm.",
+        "Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls."
       ],
       [
         "Raid người thật cần Host nội bộ tương thích; Web tĩnh và Android standalone hỗ trợ Solo/AI, không cung cấp Node Raid Host.",

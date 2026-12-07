@@ -40,3 +40,9 @@ test('New collection and fossil QoL labels are present in every offline language
  const keys=["Recently acquired","Favorites first","Fossil region","All regions","Show","Materials ready","Missing materials","Owned / restored","Fossil collection progress","Can restore: ","Showing: ","No matching fossils.","Break rocks in {name} (Solo Explore)."];
  for(const lang of langs){const dict=require('../src/locales/'+lang+'.json');for(const key of keys){assert.ok(dict[key],lang+' missing '+key);}}
 });
+
+test('Compiled locale news drops creator support without introducing glyphs',()=>{
+ const {withoutDonationNews}=require('../scripts/install-project-locales.cjs');
+ const old=["Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm; thêm mục Ủng hộ.","Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls; added creator support."],fresh=["Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm.","Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls."];
+ for(const lang of langs){const raw=require('../src/locales/'+lang+'.json'),out=withoutDonationNews(raw,lang);assert.equal(Object.keys(out).length,Object.keys(raw).length);for(const key of old)assert.equal(Object.hasOwn(out,key),false);for(const key of fresh){assert.equal(out[key],raw[old[1]].split(/[;；]/u)[0].trimEnd()+(lang.startsWith('zh')?'。':'.'));for(const ch of out[key])assert.ok(raw[old[1]].includes(ch),lang+' introduced glyph '+ch);}}
+});

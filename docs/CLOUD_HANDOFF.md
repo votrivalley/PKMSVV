@@ -1,3 +1,8 @@
+## Candidate 3000015 — fix public Research Lab V3 host gate (2026-12-07)
+
+Owner screenshot after public 3000014: old one-layer Construction art and "Chưa có sprite". Exact released source src/pkmsvv-wiki.js approvedLabV3Preview excluded pkmsvv-web.pages.dev although modular art, six layers, Basic/Specialized skins, ResearchMachine economy and flags were packaged. Local/Beta QA masked this bug. Enable exact public origin only with packaged V3 runtime flag; no production query overrides or unknown hosts. No new assets, prices, gameplay, rewards or save schema changes. Inspect 14 related runtime modules: no similar hostname gate found. Candidate NOT yet live.
+Add source policy unit and real public-origin browser regression; preserve signed artifact/save/rollback gates, update Beta rollback pin to actual CI #50 build 3000014. Previous Android code 3000014, new build 3000015, same signer and ID. Remove obsolete creator-support wording in VI/EN news and derive five other locale aliases from committed translations without new glyphs. Shared engine/news change requires coordinated PC/Android/Web build. No main merge or 3DS changes.
+
 ## RELEASED — Pokémon Chuyển Sinh 3.0.0, build 3000014 (2026-12-07)
 
 - CI #53 (47780534924) SUCCESS. Public Web https://pkmsvv-web.pages.dev/game/ verified at 08:29:08 UTC (15:29:08 ICT). Cloudflare deployment https://1ea481c9.pkmsvv-web.pages.dev. Exact signed game commit 8195b6d29a8945da23a2af4617fd1405cdf1d99d, engine SHA256 a892c1e8a5d3657726e95808a8950abca78d657482bf3b99cde0df905aaf1a41. CI #53 is a QA-only promotion; native/Beta artifact remains CI #50.

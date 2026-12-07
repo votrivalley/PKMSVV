@@ -61,7 +61,7 @@ jobs:
           PKMSVV_TEST_PREPARED_30: '0'
         run: >-
           node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
-          tests/android-signing-identity.test.cjs tests/season-event.test.cjs tests/support-settings.test.cjs tests/lan-startup.test.cjs
+          tests/android-signing-identity.test.cjs tests/season-event.test.cjs tests/support-settings.test.cjs tests/lan-startup.test.cjs tests/research-public-origin.test.cjs
       - name: Mixed Wi-Fi peer address and compatibility regression units
         run: node --test tests/wifi-mixed-peer-address.test.cjs
       - name: Winter costume pin, ownership and visual isolation units
@@ -116,6 +116,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Exact production origin Research Lab sprites, five stations and real research upgrade
+        run: timeout 240s node tests/public-research-release-browser.cjs
       - name: Native Rift roster, real boss identity, victory and Pokédex unlock
         run: timeout 180s node tests/rift-roster-browser.cjs
       - name: Square HUD, no donation result and contextual Co-op actions
@@ -573,10 +575,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47695203114'
-      BACKUP_ID: '16007173688'
-      BACKUP_COMMIT: a0bb5c77e62028fd9e2585a6b8898d798e1ca007
-      BACKUP_DIGEST: sha256:771b8ab24c3e88fa97791a05e77ecb29d15d272b2601e2c9d19113c1660a83e7
+      BACKUP_RUN: '47756909620'
+      BACKUP_ID: '16032578407'
+      BACKUP_COMMIT: 8195b6d29a8945da23a2af4617fd1405cdf1d99d
+      BACKUP_DIGEST: sha256:c27c36e3b90eb0f359c4f3ea02f31a682da61301fafb1817c684a849fd34184a
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -703,7 +705,7 @@ jobs:
           set -euo pipefail
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/js/ui/pkmsvv-story.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md game/js/lang/fr.js game/js/lang/it.js game/js/lang/pt-BR.js game/js/lang/zh-Hans.js game/js/lang/zh-Hant.js game/assets/fonts/pkmsvv-cjk-sc.woff2 game/assets/fonts/pkmsvv-cjk-tc.woff2 game/js/ui/pkmsvv-modal-navigation-qa.js game/js/ui/support-ui.js game/js/data/funding.js; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-raid-local-capability.js game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-box-hub-ui.js game/js/ui/pkmsvv-legendary-raid-qa.js game/js/ui/pkmsvv-legendary-raid-rewards-qa.js game/js/ui/pkmsvv-legendary-raid-combat-qa.js game/css/pkmsvv-legendary-raid-qa.css game/js/ui/pkmsvv-pippi.js game/js/ui/pkmsvv-pippi-guide.js game/js/ui/pkmsvv-story.js game/assets/pokemon/150025/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png game/assets/pokemon/700393/s/Idle.png game/assets/story/chapter5-trials.webp game/CREDITS.md game/js/lang/fr.js game/js/lang/it.js game/js/lang/pt-BR.js game/js/lang/zh-Hans.js game/js/lang/zh-Hant.js game/assets/fonts/pkmsvv-cjk-sc.woff2 game/assets/fonts/pkmsvv-cjk-tc.woff2 game/js/ui/pkmsvv-modal-navigation-qa.js game/js/ui/support-ui.js game/js/data/funding.js game/js/ui/pkmsvv-research-skin-economy-qa.js game/images/coop-lab/research-v3/manifest.json game/images/coop-lab/research-v3/backdrop.png; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$BETA_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/beta-live" || ! cmp -s "$RUNNER_TEMP/beta-live" "dist/lan/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then echo "WEB_30_BETA_BYTES_VERIFIED=$BETA_URL/game/"; exit 0; fi
@@ -715,6 +717,10 @@ jobs:
         env:
           PKMSVV_PRESENTATION_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 150s node tests/release-30-presentation-browser.cjs
+      - name: Live Beta Research Lab and Construction assets / machine economy
+        env:
+          PKMSVV_RESEARCH_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 240s node tests/public-research-release-browser.cjs
       - name: Live Beta WebRTC Host and Join
         env:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
@@ -985,12 +991,13 @@ jobs:
         env:
           PKMSVV_PRESENTATION_REMOTE_URL: https://pkmsvv-web.pages.dev
           PKMSVV_WIFI_REMOTE_URL: https://pkmsvv-web.pages.dev
+          PKMSVV_RESEARCH_REMOTE_URL: https://pkmsvv-web.pages.dev
         run: |
           set -euo pipefail
           verified=no
           for n in $(seq 1 24); do
             ok=yes
-            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-modal-navigation-qa.js game/css/pkmsvv-recruitment-qa.css sw.js save-rescue.html; do
+            for f in build-info.json game/build-info.json game/index.html game/js/app.min.js ai/game/index.html game/js/ui/pkmsvv-modal-navigation-qa.js game/css/pkmsvv-recruitment-qa.css game/js/ui/pkmsvv-qa-runtime-config.js game/js/ui/pkmsvv-research-skin-economy-qa.js game/images/coop-lab/research-v3/manifest.json game/images/coop-lab/research-v3/backdrop.png sw.js save-rescue.html; do
               if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$PUBLIC_URL/$f?rev=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/public-check" || ! cmp -s "$RUNNER_TEMP/public-check" "dist/public-web/$f"; then ok=no; break; fi
             done
             if [ "$ok" = yes ]; then verified=yes; break; fi
@@ -998,6 +1005,7 @@ jobs:
           done
           test "$verified" = yes
           timeout 150s node tests/public-web-save-migration-browser.cjs live
+          timeout 240s node tests/public-research-release-browser.cjs
           timeout 150s node tests/release-30-presentation-browser.cjs
           timeout 150s node tests/beta-wifi-host-join-browser.cjs
           echo "PUBLIC_WEB_RELEASE_VERIFIED=$PUBLIC_URL/game/"

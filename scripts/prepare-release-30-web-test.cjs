@@ -17,6 +17,12 @@ function validate(){
  assert.equal(fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js'),'utf8'),'window.PKMSVVRaidHostCapability=null;\n');
  assert.match(fs.readFileSync(path.join(root,'ai/game/index.html'),'utf8'),/<base href="\/game\/">/);
  assert.ok(!fs.existsSync(path.join(root,'sw.js')));
+ const runtime=fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-qa-runtime-config.js'),'utf8');
+ for(const flag of ['PKMSVV_RESEARCH_V3_QA','PKMSVV_RESEARCH_SKIN_QA','PKMSVV_RESEARCH_MACHINE_QA'])assert.ok(runtime.includes('window.'+flag+'=true;'),'Missing Research release flag '+flag);
+ const lab=path.join(root,'game/images/coop-lab/research-v3'),manifest=JSON.parse(fs.readFileSync(path.join(lab,'manifest.json'),'utf8'));
+ assert.equal(manifest.layers.length,6);assert.equal(manifest.background,'backdrop.png');
+ for(const file of ['backdrop.png',...manifest.layers.map(l=>l.file),...['support','mega','berry','companion','fossil'].flatMap(id=>['skins/'+id+'-basic.png','skins/'+id+'-advanced.png']),'skins/companion-basic-floor.png','skins/companion-advanced-rim.png','skins/support-basic-wall.png'])assert.ok(fs.statSync(path.join(lab,file)).size>0,'Missing Research asset '+file);
+ assert.ok(fs.statSync(path.join(root,'game/js/ui/pkmsvv-research-skin-economy-qa.js')).size>0);
  assert.equal(sha(path.join(root,APPROVED_STORY)),NEW_STORY_SHA,'owner-approved Chapter 5 image required');
  // RC1 is still the immutable asset baseline. The Raid UI and LAN client
  // were intentionally revised by the owner after RC1; verify their exact

@@ -75,6 +75,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const required=lang==='vi'?['Có gì mới — 3.0 so với 2.0','10 chương','1.025 loài','57 hình thái','Khám phá Solo','Cửa hàng Kecleon','73 kỹ năng']:['What’s New — 3.0 vs 2.0','ten-chapter','1,025 species','57 regional forms','Solo Explore','Kecleon Shop','73 moves'];
    for(const v of required)assert.ok(text.includes(v),lang+' missing '+v);
    assert.doesNotMatch(text,/Giáng sinh|Noel|mùa đông|Christmas|Winter|Abomasnow/i);
+   assert.doesNotMatch(text,/thêm mục Ủng hộ|added creator support|donation|paypal/i);
    assert.ok(!text.includes(lang==='vi'?'What’s New — 3.0 vs 2.0':'Có gì mới — 3.0 so với 2.0'));
    await page.setViewportSize({width:844,height:390});
    const bounds=await body.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));

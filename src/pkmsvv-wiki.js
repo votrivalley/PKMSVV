@@ -649,9 +649,13 @@ G.PKMSVVWiki=(()=>{
  // Research Lab modular furnishing renderer: no painted-in purchases.
  // Each owned object is its own alpha asset, positioned by the shared catalog.
  // A screenshot of the original furnished room is reference art only.
- // Approved V3 artwork defaults on only in the packaged isolated QA build, not a release.
+ // Public 3.0 uses the same reviewed V3 sprites and machine economy as Beta.
  function approvedLabV3Preview(){
-  if(typeof window==='undefined'||!['localhost','127.0.0.1','beta.pkmsvv-web.pages.dev','research-ui-qa.pkmsvv-web.pages.dev'].includes(window.location.hostname))return false;
+  if(typeof window==='undefined'||!window.location)return false;
+  const host=window.location.hostname;
+  // Public is enabled only by the packaged feature flag, never a query override.
+  if(host==='pkmsvv-web.pages.dev')return window.PKMSVV_RESEARCH_V3_QA===true;
+  if(!['localhost','127.0.0.1','beta.pkmsvv-web.pages.dev','research-ui-qa.pkmsvv-web.pages.dev'].includes(host))return false;
   const q=new URLSearchParams(window.location.search);
   if(q.get('pkmsvvLabV3')==='1')return true;
   if(q.get('pkmsvvLabV3')==='0'||q.has('pkmsvvLabLayers'))return false;

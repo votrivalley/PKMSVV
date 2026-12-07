@@ -4,13 +4,24 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {localizePairHelpers}=require('./localize-pair-helpers.cjs');
 const {localizeDisplayCode}=require('./localize-display-code.cjs');
 const root=path.resolve(__dirname,'..');
+// Trim obsolete donation clause without introducing new glyphs.
+function withoutDonationNews(dict,lang){
+ const old=["Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm; thêm mục Ủng hộ.","Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls; added creator support."];
+ const fresh=["Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm.","Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls."];
+ const value=dict[old[1]];
+ if(typeof value!=='string'||dict[old[0]]!==value||!/[;；]/u.test(value))throw Error('Missing legacy news pair '+lang);
+ const trimmed=value.split(/[;；]/u)[0].trimEnd()+(lang.startsWith('zh')?'。':'.');
+ if(fresh.some(k=>Object.hasOwn(dict,k)))throw Error('News alias already exists '+lang);
+ const result={...dict};for(const k of old)delete result[k];for(const k of fresh)result[k]=trimmed;
+ return result;
+}
 function install(game){
  const manifest=require('../src/locales/manifest.json'),names={'fr':'fr','it':'it','pt-BR':'pt','zh-Hans':'zh-cn','zh-Hant':'zh-hant'};
  for(const [lang,file] of Object.entries(names)){
   const bytes=fs.readFileSync(path.join(root,'src/locales',lang+'.json'));
   if(crypto.createHash('sha256').update(bytes).digest('hex')!==manifest.languages[lang].sha256)throw Error('Locale fingerprint mismatch '+lang);
   const target=path.join(game,'js/data/lang-'+file+'.js'),source=fs.readFileSync(target,'utf8'),marker='/* PKMSVV PROJECT LOCALE */';
-  fs.writeFileSync(target,source.split(marker)[0]+marker+'\nG.I18n.add('+JSON.stringify(JSON.parse(bytes))+','+JSON.stringify(lang)+');\n');
+  fs.writeFileSync(target,source.split(marker)[0]+marker+'\nG.I18n.add('+JSON.stringify(withoutDonationNews(JSON.parse(bytes),lang))+','+JSON.stringify(lang)+');\n');
  }
  let changed=0;
  function scan(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())scan(f);else if(e.name.endsWith('.js')&&!f.includes(path.sep+'data'+path.sep)&&!f.includes(path.sep+'lang'+path.sep)&&e.name!=='app.min.js'){const pairs=localizePairHelpers(fs.readFileSync(f,'utf8')),next=localizeDisplayCode(pairs.source);if(next.count||pairs.count){fs.writeFileSync(f,next.source);changed+=next.count;}}}}
@@ -19,7 +30,7 @@ function install(game){
  for(const f of fontMeta.fonts){const lang=f.lang==='sc'?'zh-Hans':'zh-Hant';if(f.projectPackSha256!==manifest.languages[lang].sha256||f.missingCJK.length)throw Error('Stale CJK glyph proof '+lang);const bytes=fs.readFileSync(path.join(root,'assets/fonts',f.subsetFile));if(crypto.createHash('sha256').update(bytes).digest('hex')!==f.subsetSha256)throw Error('CJK font fingerprint mismatch '+lang);}
  const folder=path.join(game,'assets/fonts');fs.mkdirSync(folder,{recursive:true});
  for(const name of ['pkmsvv-cjk-sc.woff2','pkmsvv-cjk-tc.woff2','NOTO-CJK-OFL.txt','pkmsvv-cjk-provenance.json'])fs.copyFileSync(path.join(root,'assets/fonts',name),path.join(folder,name));
- const revision=crypto.createHash('sha256').update(JSON.stringify({languages:manifest.languages,fonts:fontMeta.fonts.map(f=>f.subsetSha256)})).digest('hex');
+ const revision=crypto.createHash('sha256').update(JSON.stringify({languages:manifest.languages,fonts:fontMeta.fonts.map(f=>f.subsetSha256),newsDonationTrim:1})).digest('hex');
  const core=path.join(game,'js/core/pkmsvv-project-locales.js'),revisionMarker='/* PKMSVV LOCALE REVISION */';
  fs.writeFileSync(core,fs.readFileSync(core,'utf8').split(revisionMarker)[0]+revisionMarker+'\nG.PKMSVVLocaleRevision='+JSON.stringify(revision)+';\n');
  const fontHash=code=>fontMeta.fonts.find(f=>f.lang===code).subsetSha256.slice(0,16);
@@ -32,4 +43,4 @@ function install(game){
  const dev=path.join(game,'dev.html');let html=fs.readFileSync(dev,'utf8');if(!html.includes('css/pkmsvv-project-locales.css'))html=html.replace('</head>','<link rel="stylesheet" href="css/pkmsvv-project-locales.css">\n</head>');fs.writeFileSync(dev,html);
  console.log('PROJECT_LOCALES_INSTALLED='+JSON.stringify({languages:Object.keys(names),inlineDisplayExpressions:changed,status:manifest.status}));
 }
-module.exports={install};if(require.main===module)install(path.resolve(process.argv[2]||path.join(root,'vendor/pokesurvivor')));
+module.exports={install,withoutDonationNews};if(require.main===module)install(path.resolve(process.argv[2]||path.join(root,'vendor/pokesurvivor')));
