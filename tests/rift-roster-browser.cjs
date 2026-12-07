@@ -25,9 +25,9 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    const q=G.PKMSVVQuickRegion,api=G.PKMSVVRiftRoster,player=G.Game.player,s=G.DB.save,records=[];
    const ok=(value,message)=>{if(!value)throw Error(message);};
    player.moves=[];player.slots=[];player.invuln=2000;
-   function open(tierRoll){
-    const old=Math.random;let first=true;
-    Math.random=()=>{if(first){first=false;return tierRoll;}return old();};
+   function open(tierRoll,speciesRoll){
+    const old=Math.random;let calls=0;
+    Math.random=()=>{calls++;if(calls===1)return tierRoll;if(calls===2&&speciesRoll!==undefined)return speciesRoll;return old();};
     try{G.Rift.debugArena();}finally{Math.random=old;}
     const a=G.Rift.arena,b=a&&G.EnemyMgr.get(a.bossId);
     ok(a?.phase==='fight'&&b&&!b.remote&&!b.dead&&b.dex===a.dex&&b.def?.pkmsvvRiftBoss===true&&b.pkmsvvRiftBoss===true,'Native Rift identity mismatch');
@@ -47,12 +47,25 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    }
    q.endRun();ok(q.beginRun(0,G.World.biome),'Return to Kanto');
    const beforeLegends=JSON.stringify(s.legends||{}),wins=s.stats.riftWins||0;
-   const {a,b}=open(.9),id=b.dex;
-   ok(!G.PKMSVVDexDefeats.unlocked(s,id),'Test must select a previously undiscovered species');
+   // Recruitment has an independent egg-evolution gate. A randomly chosen
+   // Rare Rift target can be a legitimate egg-evolution species (e.g. Jynx),
+   // which must NOT enter Recruitment merely on defeat. Keep the 18 random
+   // roster/identity checks above; choose a normal defeat-policy target for
+   // this positive real-kill assertion. Do not mutate pools, policy or save.
+   const pool=api.pool(0,3);
+   const target=pool.find(m=>!G.PKMSVVDexDefeats.unlocked(s,m.dex)&&G.PKMSVVBigUpdateQA.eggGachaPolicy(s,m.dex)===null);
+   ok(target,'No undiscovered normal-policy Rare Kanto Rift target');
+   const weights=pool.map(m=>G.PKMSVVDexDefeats.unlocked(s,m.dex)?1:api.UNDISCOVERED_WEIGHT);
+   const index=pool.indexOf(target),total=weights.reduce((sum,w)=>sum+w,0);
+   const roll=(weights.slice(0,index).reduce((sum,w)=>sum+w,0)+weights[index]/2)/total;
+   ok(api.pick(null,(()=>{const rolls=[.9,roll];return ()=>rolls.shift();})())?.dex===target.dex,'Deterministic draw does not select expected real target');
+   const {a,b}=open(.9,roll),id=b.dex;
+   ok(id===target.dex,'Native Rift did not use deterministic draw: expected '+target.dex+', got '+id);
+   ok(!G.PKMSVVDexDefeats.unlocked(s,id)&&G.PKMSVVBigUpdateQA.eggGachaPolicy(s,id)===null,'Test must select a previously undiscovered normal-policy species: '+id);
    b.hurt(b.hp+(b.shield||0)+1,'#fff',0,0,0);
    ok(b.dead&&b.hp<=0,'Native lethal hit did not kill');
    G.Progress.kill(b);
-   ok(G.PKMSVVDexDefeats.unlocked(s,id)&&G.PKMSVVDexDefeats.canRecruit(s,id),'Actual Rift kill did not unlock Recruitment');
+   ok(G.PKMSVVDexDefeats.unlocked(s,id)&&G.PKMSVVDexDefeats.canRecruit(s,id),'Actual Rift kill did not unlock Recruitment: '+JSON.stringify({dex:id,unlocked:G.PKMSVVDexDefeats.unlocked(s,id),canRecruit:G.PKMSVVDexDefeats.canRecruit(s,id),eggPolicy:G.PKMSVVBigUpdateQA.eggGachaPolicy(s,id),sameProfile:G.DB.save===s,inExplore:G.PKMSVVDexDefeats.inExplore(),ledger:s.pkmsvvDefeatedDex?.[id]}));
    ok(JSON.stringify(s.legends||{})===beforeLegends,'Rare Rift target incorrectly entered Legendary record');
    G.Rift.update(0,player,G.Game.st.time);
    ok(a.phase==='won'&&(s.stats.riftWins||0)===wins+1,'Rift victory event missing');
