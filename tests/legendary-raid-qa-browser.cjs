@@ -158,6 +158,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const ray=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[384],ledger:G.DB.save.pkmsvvLegendaryRaidV1,progress:G.PKMSVVLegendaryRaidRewardsQA.progress(G.DB.save,384)}));
   assert.equal(ray.owned.from,'legendary-raid');assert.equal(ray.result.reward.award.dex,384);assert.equal(ray.result.reward.award.shiny,false);assert.equal(ray.progress.clears,0);
   assert.deepEqual(ray.ledger[150],shiny.ledger[150]);assert.match(ray.ledger[384].normal,/^[a-f0-9]{32}$/);
+  // A finished battle can render its QA result before the bounded
+  // asynchronous sprite verification finishes. Keep the real gate and
+  // assert eligibility after the UI explicitly signals verification done.
+  await page.locator('#pkmsvv-legendary-raid-hub[data-raid-verifying="0"]').waitFor({timeout:20000});
+  const rayAssets=await page.evaluate(()=>G.PKMSVVLegendaryRaidQA.catalog().find(c=>c.dex===384));
+  assert.equal(rayAssets?.normal,true,'Rayquaza normal assets must still verify');
+  assert.equal(rayAssets?.shiny,true,'Rayquaza shiny assets must still verify');
+  assert.equal(rayAssets?.hunt,true,'Normal reward must unlock Rayquaza Shiny Hunter');
+  assert.equal(await page.locator('[data-raid-dex="384"]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('[data-raid-variant="shiny"]').isDisabled(),false);
   await page.screenshot({path:path.join(out,'raid-rayquaza-normal-reward.png')});await page.keyboard.press('Escape');
   const beforeQuit=await page.evaluate(()=>JSON.stringify(G.DB.save));
