@@ -134,13 +134,34 @@
    field(code,tr('Mã phòng','Room code'),'code');
    if(!random||lobbyRole==='host')action('create',tr('Tạo phòng','Create room'),()=>random?lan.createRandom():lan.create(selected,variant,true,false,true),random?false:!combat?.canStart(selected,variant,false,false));
    const join=action('join',tr('Vào phòng','Join room'),submit,!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim()));
+   // Normal PC has its own Host. A guest can still reach a friend's Host,
+   // rather than trying that room code on its own empty local server.
+   if(random&&lobbyRole==='join'&&!verifying&&!lobbyBusy&&window.PKMSVVCoop?.mountRaidHostJoin){
+    const other=document.createElement('details');other.className='pkmsvv-coop-advanced';other.dataset.raidOtherHost='1';
+    const summary=document.createElement('summary');summary.textContent=tr('Kết nối Host khác','Connect to another Host');other.append(summary);
+    window.PKMSVVCoop.mountRaidHostJoin(other);section.append(other);
+   }
   }else{
    section.dataset.raidRoom=room.id;
    section.dataset.raidOpen=room.open?'1':'0';
    const title=document.createElement('p');title.dataset.raidLobbyTitle='1';section.prepend(title);
    const code=document.createElement('input');code.type='text';code.value=room.id;code.readOnly=true;
    field(code,tr('Mã phòng để chia sẻ','Room code to share'),'share');
-   if(random){const invite=new URL('/game/',location.origin);invite.search=new URLSearchParams({pkmsvvRole:'join',pkmsvvMode:'raid',pkmsvvCode:room.id}).toString();const link=document.createElement('input');link.type='text';link.readOnly=true;link.value=invite.href;field(link,tr('Link mời cùng Wi-Fi','Wi-Fi invitation link'),'invite');}
+   if(random){
+    const invite=new URL('/game/',location.origin);invite.search=new URLSearchParams({pkmsvvRole:'join',pkmsvvMode:'raid',pkmsvvCode:room.id}).toString();
+    const link=document.createElement('input');link.type='text';link.readOnly=true;
+    const local=['127.0.0.1','localhost'].includes(location.hostname);
+    link.value=local?'':invite.href;field(link,tr('Link mời cùng Wi-Fi','Wi-Fi invitation link'),'invite');
+    // A loopback invite opens the guest's own server, not the host's.
+    if(local){
+     link.placeholder=tr('Đang lấy địa chỉ LAN…','Getting LAN address…');link.disabled=true;
+     fetch('/lan/info',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(info=>{
+      const ip=(Array.isArray(info.addresses)?info.addresses:[]).find(s=>typeof s==='string'&&/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(s)&&s.split('.').length===4&&s.split('.').every(n=>/^\d{1,3}$/.test(n)&&+n<=255));
+      if(!ip||!Number.isInteger(info.port)||info.port<1024||info.port>65535)throw Error();
+      if(!link.isConnected)return;invite.hostname=ip;invite.port=String(info.port);link.value=invite.href;link.disabled=verifying||lobbyBusy;
+     }).catch(()=>{if(link.isConnected)link.placeholder=tr('Chưa có IP LAN; kiểm tra Wi-Fi','No LAN IP; check Wi-Fi');});
+    }
+   }
    const list=document.createElement('div');list.className='lobby-members';list.dataset.raidLobbyMembers='1';section.insertBefore(list,actions);
    const self=room.members.find(m=>m.uid===room.uid);
    if(room.open&&self){

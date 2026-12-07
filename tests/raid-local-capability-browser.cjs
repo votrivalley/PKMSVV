@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 (async()=>{
  const remote=process.env.PKMSVV_RAID_REMOTE_URL||'';
- if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev')throw Error('Unexpected remote Raid test origin');
+ if(remote&&remote!=='https://beta.pkmsvv-web.pages.dev'&&!(remote==='https://pkmsvv-web.pages.dev'&&process.env.PKMSVV_PUBLIC_WEB_APPROVED==='1'))throw Error('Unexpected remote Raid test origin');
  const root=path.resolve('dist/lan');
  const marker=path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js');
  if(!remote)assert.equal(fs.readFileSync(marker,'utf8'),'window.PKMSVVRaidHostCapability=null;\n');
@@ -17,9 +17,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   }
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const reports=[];
-  const cases=remote?[[null,'/game/',null]]:[[disabled,'/game/?pkmsvvRaidLanQA=1',null],[enabled,'/ai/game/?pkmsvvWifi=1',{protocol:1,auto:true}]];
+  const cases=remote?[[null,'/game/',null],[null,'/ai/game/',null]]:[[disabled,'/game/?pkmsvvRaidLanQA=1',null],[enabled,'/ai/game/?pkmsvvWifi=1',{protocol:1,auto:true}]];
   for(const [server,route,expected] of cases){
-   const ctx=await browser.newContext({viewport:{width:1280,height:800}}),p=await ctx.newPage(),errors=[];
+   const ctx=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block'}),p=await ctx.newPage(),errors=[];
    p.on('pageerror',e=>errors.push(String(e)));
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
    await p.goto((remote||'http://127.0.0.1:'+server.port)+route,{waitUntil:'domcontentloaded',timeout:40000});
@@ -62,10 +62,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await p.locator('[data-role="ai"]').click();
     await p.locator('[data-raid-ai-pick="0"]').waitFor();
     assert.equal(await p.evaluate(()=>G.Game.state),'ui','AI choice opens lobby before gameplay');
+    // Select a different actual AI Pokémon before starting, as a real player.
+    const picker=p.locator('[data-raid-ai-pick="0"]');
+    const other=await picker.evaluate(el=>[...el.options].find(o=>!o.disabled&&o.value==='133')?.value);
+    assert.equal(other,'133');await picker.selectOption(other);
     await p.locator('[data-raid-ai-start]').click();
     await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVLegendaryRaidCombatQA.status()?.random===true,null,{timeout:30000});
     const encounter=await p.evaluate(()=>{const s=G.PKMSVVLegendaryRaidCombatQA.status(),e=G.EnemyMgr.get(s.bossId);return {dex:s.dex,variant:s.variant,actor:e.dex,shiny:e.shiny,party:s.partySize,reward:s.rewardedMode};});
-    assert.ok([150,384,144,145,146,249,250,382,383,483,484,487].includes(encounter.dex));assert.equal(encounter.actor,encounter.dex);assert.equal(encounter.shiny,encounter.variant==='shiny');assert.equal(encounter.party,4);assert.equal(encounter.reward,true);
+    assert.ok([150,384,144,145,146,249,250,382,383,483,484,487].includes(encounter.dex));assert.equal(encounter.actor,encounter.dex);assert.equal(encounter.shiny,encounter.variant==='shiny');assert.equal(encounter.party,4);assert.equal(encounter.reward,true);assert.ok(await p.evaluate(()=>G.PKMSVVRaidPartyQA.actors().some(a=>a.dex===133)),'Selected AI enters the actual battle');
     await p.evaluate(()=>G.Game.quit());
     await p.locator('[data-raid-result="quit"]').waitFor();
     assert.equal(await p.locator('[data-raid-dex],[data-raid-variant],[data-raid-practice],[data-raid-rewarded],.pkmsvv-raid-qa-note').count(),0);

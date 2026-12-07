@@ -43,3 +43,12 @@ test('A Host that accepts TCP but never answers times out instead of trapping th
   assert.ok(Date.now()-start<1500);
  }finally{for(const s of connections)s.destroy();await new Promise(r=>stalled.close(r));}
 });
+
+test('PC Raid invitations retain the mode, room code and Join role',()=>{
+ const code='abcDEF0123456789';
+ const u=hostURL('http://192.168.1.20:37816/game/?pkmsvvRole=host&pkmsvvMode=raid&pkmsvvCode='+code,{mode:'coop',role:'host'});
+ assert.equal(u.searchParams.get('pkmsvvMode'),'raid');assert.equal(u.searchParams.get('pkmsvvCode'),code);assert.equal(u.searchParams.get('pkmsvvRole'),'join');
+ for(const mode of ['raid','berry','berryeasy','fossil_lab','arena','champion'])assert.equal(hostURL('192.168.1.20',{mode}).searchParams.get('pkmsvvMode'),mode);
+ assert.throws(()=>hostURL('192.168.1.20/game/?pkmsvvMode=raid&pkmsvvCode=too-short'));
+ assert.throws(()=>hostURL('192.168.1.20/game/?pkmsvvMode=unknown&pkmsvvCode='+code));
+});

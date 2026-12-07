@@ -12,7 +12,7 @@ const {hostURL,allowedNavigation,probeHost}=require('./lan-connection.cjs');
 
 app.setAppUserModelId('com.votrivalley.pkmsvv.lan');
 const smokeTest=process.argv.includes('--smoke-test');
-const raidPilot=process.argv.includes('--raid-qa');
+const requireRaidQA=process.argv.includes('--raid-qa');
 app.setPath('userData',path.join(app.getPath('appData'),smokeTest?'PKMSVV-LAN-QA-'+process.pid:'PKMSVV-LAN-Beta'));
 let server=null,discovery=null,win=null,quitting=false;
 const baseLog=()=>path.join(app.getPath('userData'),'lan-host-startup.log');
@@ -48,6 +48,11 @@ if(!lock){
   }
   let selected;
   try{
+   // The public PC launcher must enable the same verified Raid Host as QA.
+   // Old builds without the exact static capability marker remain playable.
+   let raidPilot=false;
+   try{raidPilot=fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js'),'utf8')==='window.PKMSVVRaidHostCapability=null;\n';}catch(_){}
+   if(requireRaidQA&&!raidPilot)throw Error('Raid QA requires a compatible game build');
    selected=await startOnAvailablePort(options=>startServer({...options,raidPilot,raidAuto:raidPilot}),{root,host:'0.0.0.0',ports:[37816,37817,37818,37819]});
    server=selected.server;
    discovery=startDiscovery({port:server.port,logger:log});

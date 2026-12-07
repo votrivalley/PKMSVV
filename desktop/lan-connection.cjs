@@ -12,11 +12,18 @@ function hostURL(address,{role='join',mode='coop'}={}){
  try{url=new URL(/^http:\/\//i.test(text)?text:'http://'+text);}catch(_){throw Error('Nhập IP:cổng của Host, ví dụ 192.168.1.20:37816.');}
  if(url.protocol!=='http:'||url.username||url.password||isIP(url.hostname)!==4||!privateAddress(url.hostname)||
     (url.port&&(+url.port<1024||+url.port>65535)))throw Error('Chỉ cho phép địa chỉ IPv4 trong mạng LAN và cổng 1024–65535.');
+ // Preserve the invitation's exact room and mode. Do not redirect a Raid
+ // invitation to a generic Survival room.
+ const modes=['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion','raid'];
+ const invitedCode=url.searchParams.get('pkmsvvCode'),invitedMode=url.searchParams.get('pkmsvvMode');
+ if(invitedCode!==null&&(!/^[A-Za-z0-9_-]{12,45}$/.test(invitedCode)||!modes.includes(invitedMode)))throw Error('Lời mời phòng không hợp lệ.');
+ if(invitedCode!==null&&invitedMode==='raid'&&!/^[A-Za-z0-9_-]{16}$/.test(invitedCode))throw Error('Mã phòng Raid không hợp lệ.');
  // A bare address uses the game's port, not HTTP port 80.
  if(!url.port)url.port='37816';
  url.pathname='/game/';url.search='';url.hash='';
- url.searchParams.set('pkmsvvRole',['host','join','ai'].includes(role)?role:'join');
- url.searchParams.set('pkmsvvMode',['coop','royale','eggrush'].includes(mode)?mode:'coop');
+ url.searchParams.set('pkmsvvRole',invitedCode?'join':['host','join','ai'].includes(role)?role:'join');
+ url.searchParams.set('pkmsvvMode',invitedCode?invitedMode:modes.includes(mode)?mode:'coop');
+ if(invitedCode)url.searchParams.set('pkmsvvCode',invitedCode);
  return url;
 }
 function allowedNavigation(target,origins){

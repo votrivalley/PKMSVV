@@ -430,7 +430,7 @@ jobs:
         run: |
           $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
           $env:PKMSVV_TEST_RAID_AUTO='1'
-          node --test tests/app-updater.test.cjs tests/app-updater-windows.test.cjs tests/fast-start-layout.test.cjs
+          node --test tests/app-updater.test.cjs tests/app-updater-windows.test.cjs tests/fast-start-layout.test.cjs tests/lan-connection.test.cjs tests/lan-startup.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Native Windows update tests failed' }
           node tests/lan-electron-smoke.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Packaged PC smoke failed' }
@@ -575,10 +575,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47756909620'
-      BACKUP_ID: '16032578407'
-      BACKUP_COMMIT: 8195b6d29a8945da23a2af4617fd1405cdf1d99d
-      BACKUP_DIGEST: sha256:c27c36e3b90eb0f359c4f3ea02f31a682da61301fafb1817c684a849fd34184a
+      BACKUP_RUN: '47785961779'
+      BACKUP_ID: '16046380430'
+      BACKUP_COMMIT: 076551e00ffcd3825b051709837ea6aecaf503b1
+      BACKUP_DIGEST: sha256:d269157c58c58af5a1647e314f8015c7f5b90a5f1309001829935e7d4ce081ad
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -728,7 +728,7 @@ jobs:
       - name: Live Beta Co-op Legendary Raid gateway (locked, unlocked, Solo/AI)
         env:
           PKMSVV_RAID_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
-        run: timeout 120s node tests/raid-local-capability-browser.cjs
+        run: timeout 210s node tests/raid-local-capability-browser.cjs
       - name: Live Beta independent regional profiles and existing-save regression
         env:
           PKMSVV_REGIONAL_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
@@ -992,6 +992,7 @@ jobs:
           PKMSVV_PRESENTATION_REMOTE_URL: https://pkmsvv-web.pages.dev
           PKMSVV_WIFI_REMOTE_URL: https://pkmsvv-web.pages.dev
           PKMSVV_RESEARCH_REMOTE_URL: https://pkmsvv-web.pages.dev
+          PKMSVV_RAID_REMOTE_URL: https://pkmsvv-web.pages.dev
         run: |
           set -euo pipefail
           verified=no
@@ -1006,6 +1007,7 @@ jobs:
           test "$verified" = yes
           timeout 150s node tests/public-web-save-migration-browser.cjs live
           timeout 240s node tests/public-research-release-browser.cjs
+          timeout 210s node tests/raid-local-capability-browser.cjs
           timeout 150s node tests/release-30-presentation-browser.cjs
           timeout 150s node tests/beta-wifi-host-join-browser.cjs
           echo "PUBLIC_WEB_RELEASE_VERIFIED=$PUBLIC_URL/game/"

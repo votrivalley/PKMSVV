@@ -132,7 +132,7 @@
   viewResize=new ResizeObserver(placeActions);viewResize.observe(view);
   view.querySelector('[data-mode="'+(berryMode(mode)?'berry':mode)+'"]').focus();
  }
- function addressEntry(role,target=detail){
+ function addressEntry(role,target=detail,requestedMode=mode){
   const p=document.createElement('p');p.textContent=lan()?
    L('Nếu bạn bè tạo phòng trên một máy Host khác, dán link mời hoặc địa chỉ LAN ở đây:','If a friend hosts on another PC, paste their invitation link or LAN address:'):
    L('Dán link mời được Host gửi cho bạn (máy cùng Wi-Fi).','Paste the invitation sent by your Host on the same Wi-Fi.');
@@ -148,7 +148,7 @@
    try{
     const address=input.value.trim();
     if(window.PKMSVVLANDesktop?.connect){
-     const result=await window.PKMSVVLANDesktop.connect({address,role,mode});
+     const result=await window.PKMSVVLANDesktop.connect({address,role,mode:requestedMode});
      if(!result.ok)throw Error(result.error);
      return;
     }
@@ -164,9 +164,10 @@
     const invitedMode=u.searchParams.get('pkmsvvMode');
     u.pathname='/game/';u.search='';u.hash='';
     u.searchParams.set('pkmsvvRole',invitedCode?'join':role);
-    u.searchParams.set('pkmsvvMode',invitedCode&&validMode(invitedMode)?invitedMode:mode);
+    if(invitedCode&&!validMode(invitedMode))throw Error('Lời mời phòng không hợp lệ.');
+    u.searchParams.set('pkmsvvMode',invitedCode?invitedMode:requestedMode);
     if(invitedCode){
-     if(!/^[A-Za-z0-9_-]{12,45}$/.test(invitedCode))throw Error('Mã phòng trong lời mời không hợp lệ.');
+     if(!/^[A-Za-z0-9_-]{12,45}$/.test(invitedCode)||invitedMode==='raid'&&!/^[A-Za-z0-9_-]{16}$/.test(invitedCode))throw Error('Mã phòng trong lời mời không hợp lệ.');
      u.searchParams.set('pkmsvvCode',invitedCode);
     }
     // HTTPS browsers cannot probe HTTP LAN hosts; top-level navigation is allowed.
@@ -360,5 +361,5 @@
   }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
- window.PKMSVVCoop={open,get mode(){return mode;}};
+ window.PKMSVVCoop={open,mountRaidHostJoin(target){if(target&&raidReady())addressEntry('join',target,'raid');},get mode(){return mode;}};
 })();

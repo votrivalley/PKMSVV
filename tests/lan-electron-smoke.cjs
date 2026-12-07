@@ -12,7 +12,7 @@ async function run(){
  try{
   const packaged=process.env.PKMSVV_PC_EXE,raid=process.env.PKMSVV_TEST_RAID_AUTO==='1';
   const args=packaged?['--smoke-test']:[path.resolve('desktop/lan-main.cjs'),'--smoke-test'];
-  if(raid)args.push('--raid-qa');
+  // Deliberately NO --raid-qa: test the actual public launcher.
   app=await _electron.launch({executablePath:packaged||require('electron'),args});
   const page=await app.firstWindow();
   await page.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVLANDesktop?.connect,null,{timeout:30000});
@@ -21,6 +21,22 @@ async function run(){
    await page.waitForFunction(()=>!!G.PKMSVVRaidLanQA,null,{timeout:30000});
    assert.deepEqual(await page.evaluate(()=>window.PKMSVVRaidHostCapability),{protocol:1,auto:true});
    assert.equal(new URL(page.url()).search,'');
+   // Exercise the actual public menu and a real Host room, not just a marker.
+   await page.evaluate(()=>{window.__pkmsvvPippiGuideQABypass=true;const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});s.owned={...s.owned,25:{at:1}};G.DB.commit(true);G.Flow.goMenu();});
+   await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);
+   await page.locator('#scr-menu [data-go="multiplayer"]:visible,#scr-menu [data-go="online"]:visible,#pkmsvv-coop-lan-entry:visible,#pkmsvv-full-lan-entry:visible').first().click();
+   await page.locator('[data-raid-coop-entry]').click();await page.locator('[data-role="host"]').click();
+   await page.locator('[data-raid-lobby-control="share"]').waitFor({timeout:45000});
+   assert.equal(await page.evaluate(()=>G.PKMSVVRaidLanQA.lobby()?.raid),null);
+   assert.ok(/^[A-Za-z0-9_-]{16}$/.test(await page.locator('[data-raid-lobby-control="share"]').inputValue()));
+   const invite=page.locator('[data-raid-lobby-control="invite"]');
+   await invite.waitFor();assert.doesNotMatch(await invite.inputValue(),/localhost|127\.0\.0\.1/);
+   await page.locator('[data-raid-lobby-control="leave"]').click();
+   await page.locator('[data-raid-coop-entry]').waitFor();
+   await page.locator('[data-role="join"]').click();await page.locator('[data-raid-other-host]').waitFor({timeout:45000});
+   await page.locator('#pkmsvv-legendary-raid-hub [data-back]').click();await page.locator('#pkmsvv-coop-close').click();
+   console.log('PACKAGED_PC_PUBLIC_RAID_HOST_PASS');
+
   }
   if(process.env.PKMSVV_TEST_CONTROLLER_AUDIT==='1'){
    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
