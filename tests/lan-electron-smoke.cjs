@@ -15,22 +15,42 @@ async function run(){
   // Deliberately NO --raid-qa: test the actual public launcher.
   app=await _electron.launch({executablePath:packaged||require('electron'),args});
   const page=await app.firstWindow();
+  const rendererErrors=[];page.on('pageerror',e=>rendererErrors.push(String(e)));page.on('console',m=>{if(['error','warning'].includes(m.type()))rendererErrors.push(m.type()+': '+m.text().slice(0,500));});
   await page.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVLANDesktop?.connect,null,{timeout:30000});
   assert.equal(await page.evaluate(()=>window.PKMSVV_LOCAL_UI_MODE),'lan');
   if(raid){
    await page.waitForFunction(()=>!!G.PKMSVVRaidLanQA,null,{timeout:30000});
    assert.deepEqual(await page.evaluate(()=>window.PKMSVVRaidHostCapability),{protocol:1,auto:true});
    assert.equal(new URL(page.url()).search,'');
+   // The ordinary user runs a visible Electron window. Image.decode and
+   // background UI scheduling can be throttled when the smoke window is hidden.
+   // Keep the isolated smoke profile and actual packaged launcher, show only
+   // this test window during Raid interaction; never bypass the sprite gate.
+   await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(x=>!x.isDestroyed());if(!w)throw Error('Missing packaged PC window');w.show();w.focus();});
+   await page.waitForFunction(()=>document.visibilityState==='visible',null,{timeout:15000});
    // Exercise the actual public menu and a real Host room, not just a marker.
    await page.evaluate(()=>{window.__pkmsvvPippiGuideQABypass=true;const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});s.owned={...s.owned,25:{at:1}};G.DB.commit(true);G.Flow.goMenu();});
    await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);
    await page.locator('#scr-menu [data-go="multiplayer"]:visible,#scr-menu [data-go="online"]:visible,#pkmsvv-coop-lan-entry:visible,#pkmsvv-full-lan-entry:visible').first().click();
-   await page.locator('[data-raid-coop-entry]').click();await page.locator('[data-role="host"]').click();
-   await page.locator('[data-raid-lobby-control="share"]').waitFor({timeout:45000});
+   await page.locator('[data-raid-coop-entry]').click();
+   assert.equal(await page.locator('[data-raid-coop-entry]').getAttribute('aria-pressed'),'true');
+   try{
+    await page.locator('#pkmsvv-coop-actions [data-role="host"]').click();
+    await page.locator('[data-raid-lobby-control="share"]').waitFor({timeout:45000});
+   }catch(err){
+    const state=await page.evaluate(()=>({url:location.href,visibility:document.visibilityState,state:G.Game?.state,menu:G.UI?.isOpen?.('scr-menu'),mode:window.PKMSVVCoop?.mode,capability:window.PKMSVVRaidHostCapability,raidSocketConnected:G.PKMSVVRaidSocketQA?.connected,unlocked:G.PKMSVVStory?.endgameUnlocked?.(),catalog:G.PKMSVVLegendaryRaidQA?.catalog?.().map(({dex,normal,shiny})=>({dex,normal,shiny})),lobby:G.PKMSVVRaidLanQA?.lobby?.(),status:G.PKMSVVRaidLanQA?.status?.()?.error,hub:document.getElementById('pkmsvv-legendary-raid-hub')?.innerText.slice(0,2000),coop:document.getElementById('pkmsvv-coop-detail')?.innerText.slice(0,1000)})).catch(e=>({readError:String(e)}));
+    console.error('PACKAGED_PC_RAID_FAILURE='+JSON.stringify({state,rendererErrors:rendererErrors.slice(-20)}));
+    throw err;
+   }
    assert.equal(await page.evaluate(()=>G.PKMSVVRaidLanQA.lobby()?.raid),null);
    assert.ok(/^[A-Za-z0-9_-]{16}$/.test(await page.locator('[data-raid-lobby-control="share"]').inputValue()));
    const invite=page.locator('[data-raid-lobby-control="invite"]');
-   await invite.waitFor();assert.doesNotMatch(await invite.inputValue(),/localhost|127\.0\.0\.1/);
+   await invite.waitFor();
+   const info=await page.evaluate(()=>fetch('/lan/info',{cache:'no-store'}).then(r=>r.json()));
+   if(info.addresses?.length){
+    await page.waitForFunction(()=>{const v=document.querySelector('[data-raid-lobby-control="invite"]')?.value;return !!v&&!/localhost|127\.0\.0\.1/.test(v);},null,{timeout:15000});
+    const url=new URL(await invite.inputValue());assert.ok(info.addresses.includes(url.hostname));assert.equal(url.searchParams.get('pkmsvvMode'),'raid');assert.equal(url.searchParams.get('pkmsvvCode'),await page.locator('[data-raid-lobby-control="share"]').inputValue());
+   }else assert.equal(await invite.inputValue(),'','No LAN address must not produce a loopback invitation');
    await page.locator('[data-raid-lobby-control="leave"]').click();
    await page.locator('[data-raid-coop-entry]').waitFor();
    await page.locator('[data-role="join"]').click();await page.locator('[data-raid-other-host]').waitFor({timeout:45000});
