@@ -136,7 +136,7 @@ test('normal Co-op Host settles authentic terminal only, shared team kills, star
  const terminal=api.finalizeCoopHost(p,{t:61,ki:101,bo:1,why:'host'});
  assert.equal(terminal.pkmsvvProgressRun.serial,1);
  G.Coop.active=false;G.Coop.isHost=false;
- assert.equal(api.settle(s,p,61,true).points,7);
+ assert.equal(api.settle(s,p,61,true).points,7);assert.equal(s.pkmsvvCoopLab.coopCoins,10);
  assert.equal(s.pkmsvvMastery[25],7);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);
  assert.equal(s.pkmsvvCoopProgress['room-A'].serial,1);assert.equal(api.settle(s,p,61,true),null);
  assert.equal(api.beginCoop(s,{...p},cfg,uid,true),false,'saved match cannot be awarded twice');
@@ -155,7 +155,7 @@ test('Client requires matching native Host frames and terminal; wrong room, seri
  assert.equal(api.acceptCoopTerminal(p,last,'host'),true);
  assert.equal(api.acceptCoopTerminal(p,last,'host'),false);
  G.Coop.active=false;
- assert.equal(api.settle(s,p,61,true).points,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);
+ assert.equal(api.settle(s,p,61,true).points,1);assert.equal(s.pkmsvvCoopLab.coopCoins,10);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);
 });
 test('roster change, wrong modes, bot local and early termination cannot award',()=>{
  for(const kind of ['roster','early','mode','bot','disconnect']){
@@ -222,7 +222,7 @@ test('Egg Rush first and second get two/one Baby eggs plus support friendship wi
   const before=JSON.stringify(s.owned);
   if(host)assert.equal(api.finalizeCoopHost(p,data).pkmsvvProgressRun.mode,'eggrush');
   else assert.equal(api.acceptCoopTerminal(p,{...data,pkmsvvProgressRun:tag},'host'),true);
-  const r=api.settle(s,p,720,true);assert.equal(r.awarded,rank===1?2:1);assert.equal(r.friendship,1);
+  const r=api.settle(s,p,720,true);assert.equal(r.awarded,rank===1?2:1);assert.equal(r.friendship,1);assert.equal(r.coopCoins,[120,90,60,40][rank-1]);
   assert.equal(G.EggRush.localReward.awarded,r.awarded);assert.equal(s.pkmsvvSupportBond[rank===1?151:175],1);
   if(rank===1)assert.equal(s.pkmsvvSupportShiny[151],true);
   assert.equal(JSON.stringify(s.owned),before);assert.equal(s.pkmsvvMastery,undefined);
@@ -342,4 +342,20 @@ test('Mastery portrait can restore original styles when switching unlocked cosme
  api.applyMasteryPortrait(portrait,25);assert.equal(portrait.style.borderColor,'#e9bf54');assert.match(portrait.style.filter,/drop-shadow/);assert.equal(title.hidden,false);
  api.setMasteryStyle(s,25,{titleTier:0,gold:false,glow:false});api.applyMasteryPortrait(portrait,25);
  assert.equal(portrait.style.borderColor,'blue');assert.equal(portrait.style.filter,'none');assert.equal(title.hidden,true);
+});
+
+test('Royale actual host result and guest rank awards share one locked receipt, no forged rank or short match',()=>{
+ for(const host of [true,false]){
+  const f=coopFixture(host),{G,s,p,api,cfg,uid}=f;
+  cfg.mode='royale';G.Social.room.mode='royale';G.Royale={active:true};
+  assert.equal(api.beginCoop(s,p,cfg,uid,host),true);
+  const tag={room:'room-A',serial:1,seed:123,host:'host',rift:null,mode:'royale'};
+  for(const time of [1,120]){f.clock(time);if(host)assert.ok(api.observeCoopHost(p,{time,kills:10,bosses:0}));else assert.ok(api.observeCoopFrame(p,{t:time,ki:10,bo:0,pkmsvvProgressRun:tag},'host'));}
+  const royale={winner:'host',finishedAt:120,standings:[{uid:'host',time:120,points:2200,win:true},{uid:'guest',time:119,points:1190,win:false}]};
+  G.Royale.outcome=royale;
+  const data={t:120,ki:10,bo:0,royale,pkmsvvProgressRun:tag};
+  if(host)assert.ok(api.finalizeCoopHost(p,data).pkmsvvProgressRun);
+  else {assert.equal(api.acceptCoopTerminal(p,{...data,royale:{...royale,standings:[{...royale.standings[0],points:9999},royale.standings[1]]}},'host'),false);assert.ok(api.acceptCoopTerminal(p,data,'host'));}
+  assert.equal(api.settle(s,p,120,true).coopCoins,host?150:100);assert.equal(s.pkmsvvCoopLab.coopCoins,host?150:100);assert.equal(api.settle(s,p,120,true),null);
+ }
 });

@@ -137,8 +137,8 @@
   G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session);}
  // Normal survival Co-op only. Identity comes from the actual LAN/Wi-Fi
  // locked room and native begin configuration, never from an award packet.
- function party(members){
-  if(!Array.isArray(members)||members.length<2||members.length>4)return null;
+ function party(members,mode='coop'){
+  if(!Array.isArray(members)||members.length<2||members.length>(mode==='royale'?10:4))return null;
   const ids=new Set(),rows=[];
   for(const m of members){
    if(typeof m?.uid!=='string'||!m.uid||m.uid.length>128||ids.has(m.uid)||m.disconnected)return null;
@@ -158,20 +158,20 @@
  function roomMatches(r){
   const room=G.Social?.room;
   return !!(r&&r.profile===save()&&!G.DB?.guest&&room?.id===r.room&&room.host===r.host&&
-    room.mode===r.mode&&room.open===false&&room.matchSerial===r.serial&&party(room.members)===r.roster&&
+    room.mode===r.mode&&room.open===false&&room.matchSerial===r.serial&&party(room.members,r.mode)===r.roster&&
     G.Social?.uid===r.uid&&G.Net?.uid===r.uid);
  }
  function beginCoop(s,p,cfg,uid,host){
   if(!s||s!==save()||G.DB?.guest||!p||p.remote||p.lanBot||coopRuns.has(p))return false;
-  const room=G.Social?.room,dex=dexId(p.dex),roster=party(room?.members);
+  const room=G.Social?.room,dex=dexId(p.dex),roster=party(room?.members,cfg?.mode);
   // The native start packet intentionally contains only UID/name/dex/Shiny;
   // the locked lobby roster is the canonical bot/human classification.
   const cfgParty=Array.isArray(cfg?.members)?party(cfg.members.map(m=>{
    const member=room?.members?.find(x=>x.uid===m?.uid);
    return member?{uid:m.uid,bot:member.bot===true,disconnected:member.disconnected}:null;
-  })):null;
+  }),cfg?.mode):null;
   const mode=cfg?.mode;
-  if(!['coop','eggrush'].includes(mode)||room?.mode!==mode||(mode==='eggrush'&&room.members?.length!==4)||room.open!==false||!roomId(room.id)||
+  if(!['coop','eggrush','royale'].includes(mode)||room?.mode!==mode||(mode==='eggrush'&&room.members?.length!==4)||room.open!==false||!roomId(room.id)||
      !Number.isSafeInteger(room.matchSerial)||room.matchSerial<1||!Number.isSafeInteger(cfg.seed)||cfg.seed<0||
      cfg.host!==room.host||typeof uid!=='string'||uid!==G.Net?.uid||uid!==G.Social?.uid||
      host!==(uid===room.host)||!roster||roster!==cfgParty||
@@ -183,8 +183,8 @@
   return true;
  }
  function validType(v){return v===null||typeof v==='string'&&/^[a-z]{3,12}$/.test(v)&&(!G.U?.TYPE_NAME||own(G.U.TYPE_NAME,v));}
- function tag(r){return {room:r.room,serial:r.serial,seed:r.seed,host:r.host,rift:r.riftType,...(r.mode==='eggrush'?{mode:r.mode}:{})};}
- function matchingTag(r,v){return !!(v&&v.room===r.room&&v.serial===r.serial&&v.seed===r.seed&&v.host===r.host&&(r.mode==='eggrush'?v.mode==='eggrush'&&v.rift===null:!v.mode||v.mode==='coop')&&validType(v.rift));}
+ function tag(r){return {room:r.room,serial:r.serial,seed:r.seed,host:r.host,rift:r.riftType,...(r.mode!=='coop'?{mode:r.mode}:{})};}
+ function matchingTag(r,v){return !!(v&&v.room===r.room&&v.serial===r.serial&&v.seed===r.seed&&v.host===r.host&&(r.mode!=='coop'?v.mode===r.mode&&v.rift===null:!v.mode||v.mode==='coop')&&validType(v.rift));}
  function observeCoop(r,t,kills,bosses,rift){
   if(!r||r.invalid||r.terminal||r.settled)return false;
   if(!roomMatches(r)){r.invalid=true;return false;}
@@ -242,12 +242,49 @@
      (rows[i-1].points===rows[i].points&&rows[i-1].eggs<rows[i].eggs))return null;
   return rows.find(row=>row.uid===r.uid)||null;
  }
+
+ function creditCoins(s,amount){
+  if(!Number.isSafeInteger(amount)||amount<=0||s.pkmsvvCoopLab!==undefined&&!isObj(s.pkmsvvCoopLab))return 0;
+  const w=s.pkmsvvCoopLab||{},before=w.coopCoins??0;
+  if(!Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(before+amount))return 0;
+  s.pkmsvvCoopLab={...w,coopCoins:before+amount};return amount;
+ }
+ function royaleRank(r,data){
+  const out=data?.royale,mode=G.Royale,roster=JSON.parse(r.roster).map(x=>x[0]);
+  if(!mode?.active||!out||r.isHost&&out!==mode.outcome||
+     !Array.isArray(out.standings)||out.standings.length!==roster.length||
+     !Number.isSafeInteger(out.finishedAt)||Math.abs(out.finishedAt-r.t)>1.5||
+     !(out.winner===null||roster.includes(out.winner)))return null;
+  const seen=new Set();let last=Infinity,rank=0;
+  for(const [i,row] of out.standings.entries()){
+   if(!roster.includes(row?.uid)||seen.has(row.uid)||!Number.isSafeInteger(row.time)||
+      row.time<0||row.time>out.finishedAt||row.win!==(row.uid===out.winner)||
+      (row.win&&row.time!==out.finishedAt)||row.points!==row.time*10+(row.win?1000:0)||row.points>last)return null;
+   seen.add(row.uid);last=row.points;if(row.uid===r.uid)rank=i+1;
+  }
+  if(out.winner!==null&&out.standings[0].uid!==out.winner)return null;
+  return rank?{rank,winner:out.winner}:null;
+ }
+ function validateTerminalMode(r,data){
+  if(r.mode==='eggrush'){r.eggRush=verifyEggRush(r,data);return !!r.eggRush;}
+  if(r.mode==='royale'){r.royale=royaleRank(r,data);return !!r.royale;}
+  return r.mode==='coop';
+ }
+ function markPaid(s,r,journal){
+  const next={...journal,[r.room]:{serial:r.serial,at:Date.now()}};
+  s.pkmsvvCoopProgress=Object.fromEntries(Object.entries(next).sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0])).slice(0,MAX_COOP_ROOMS));
+ }
+ function settleOther(s,r,journal){
+  if(r.mode!=='royale'||!r.royale)return null;
+  const amount=r.royale.winner===r.uid?150:r.royale.winner!==null&&r.royale.rank<=3?100:50;
+  const coins=creditCoins(s,amount);if(!coins)return null;markPaid(s,r,journal);return {coopCoins:coins,rank:r.royale.rank};
+ }
  function finalizeCoopHost(p,data){
   const r=coopRuns.get(p);
   if(!r?.isHost||!G.Coop?.isHost||p!==G.Game?.player||!data||r.frames<2||
      !observeCoop(r,data.t,data.ki,data.bo,r.riftType))return data;
   if(r.t<MIN_TIME)return data;
-  if(r.mode==='eggrush'){r.eggRush=verifyEggRush(r,data);if(!r.eggRush)return data;}
+  if(!validateTerminalMode(r,data))return data;
   r.terminal=true;
   return {...data,pkmsvvProgressRun:tag(r)};
  }
@@ -256,7 +293,7 @@
   if(!r||r.isHost||from!==r.host||p!==G.Game?.player||r.frames<2||
      !matchingTag(r,data?.pkmsvvProgressRun)||
      !observeCoop(r,data.t,data.ki,data.bo,data.pkmsvvProgressRun.rift)||r.t<MIN_TIME)return false;
-  if(r.mode==='eggrush'){r.eggRush=verifyEggRush(r,data);if(!r.eggRush)return false;}
+  if(!validateTerminalMode(r,data))return false;
   r.terminal=true;return true;
  }
  function settleEggRush(s,r,journal){
@@ -290,8 +327,9 @@
   if(JSON.stringify(draft).length>(G.PKMSVVBox2?.MAX_SAVE_CHARS||1400000))return null;
   // Native endRun commits the full result together, including high-water
   // receipt, bond and eggs. Its run retry writes the SAME state on failure.
+  const coopCoins=creditCoins(draft,[120,90,60,40][row.rank-1]);
   Object.assign(s,draft);
-  const receipt={rank:row.rank,friendship:row.eggs,want,awarded:reward.length,pending,blocked};
+  const receipt={rank:row.rank,friendship:row.eggs,want,awarded:reward.length,pending,blocked,coopCoins};
   G.EggRush?.setLocalReward?.(receipt);
   return receipt;
  }
@@ -303,6 +341,7 @@
   let journal;
   try{journal=receipts(s);if((journal[r.room]?.serial||0)>=r.serial)return null;}catch(_){return null;}
   if(r.mode==='eggrush')return settleEggRush(s,r,journal);
+  if(r.mode!=='coop')return settleOther(s,r,journal);
   const points=Math.min(120,Math.floor(Math.min(r.t,1800)/60)+Math.floor(r.kills/100)+Math.min(5,r.bosses)*5);
   if(s.pkmsvvMastery!==undefined&&!isObj(s.pkmsvvMastery))return null;
   s.pkmsvvMastery={...(s.pkmsvvMastery||{}),[r.dex]:Math.min(MAX_POINTS,summary(s,r.dex).points+points)};
@@ -324,7 +363,8 @@
   const next={...journal,[r.room]:{serial:r.serial,at:Date.now()}};
   const rows=Object.entries(next).sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0]));
   s.pkmsvvCoopProgress=Object.fromEntries(rows.slice(0,MAX_COOP_ROOMS));
-  return {dex:r.dex,points,progress,riftReward};
+  const coopCoins=creditCoins(s,Math.min(200,Math.floor(r.t/60)*10));
+  return {dex:r.dex,points,progress,riftReward,coopCoins};
  }
  function begin(s,p,coop){
   const region=G.PKMSVVQuickRegion,idx=region?.selectedRegion,dex=dexId(p?.dex);
@@ -349,14 +389,14 @@
  }
  function registerRift(p,arena,boss){
   const r=p&&(runs.get(p)||coopRuns.get(p)),co=!!(r&&coopRuns.get(p)===r);
-  if(!r||r.settled||r.profile!==save()||(co?(!r.isHost||!G.Coop?.isHost||!roomMatches(r)):competitive())||G.DB?.guest||p!==G.Game?.player||
+  if(!r||r.settled||r.profile!==save()||(co?(r.mode!=='coop'||!r.isHost||!G.Coop?.isHost||!roomMatches(r)):competitive())||G.DB?.guest||p!==G.Game?.player||
      arena!==G.Rift?.arena||arena?.phase!=='fight'||!boss||boss.dead||boss.remote||
      boss.id!==arena.bossId||!dexId(arena.dex)||Number(boss.dex)!==Number(arena.dex)||boss.legend!==true||riftBosses.has(arena))return false;
   riftBosses.set(arena,{run:r,boss});return true;
  }
  function markRiftWin(p,arena){
   const r=p&&(runs.get(p)||coopRuns.get(p)),proof=arena&&riftBosses.get(arena),co=!!(r&&coopRuns.get(p)===r);
-  if(!r||r.settled||r.profile!==save()||r.riftType!==null||(co?(!r.isHost||!G.Coop?.isHost||!roomMatches(r)):competitive())||G.DB?.guest||
+  if(!r||r.settled||r.profile!==save()||r.riftType!==null||(co?(r.mode!=='coop'||!r.isHost||!G.Coop?.isHost||!roomMatches(r)):competitive())||G.DB?.guest||
      p!==G.Game?.player||arena!==G.Rift?.arena||arena?.phase!=='won'||proof?.run!==r||
      !proof.boss.dead||Number(proof.boss.dex)!==Number(arena.dex)||!Number.isFinite(proof.boss.hp)||proof.boss.hp>0||typeof arena.type!=='string')return false;
   r.riftType=arena.type;return true;

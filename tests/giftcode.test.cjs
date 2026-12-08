@@ -18,10 +18,10 @@ test('expiry, group aliases, personal profile, unknown codes and malformed catal
  const s=save(),other='f'.repeat(64),c=structuredClone(api.bundled);c.entries.push({...c.entries[0],digest:other});
  assert.equal(api.award(s,c,digest,now,id(1)).ok,true);
  assert.equal(api.award(s,c,other,now,id(2)).reason,'claimed');
- c.entries[1].group='personal-test';c.entries[1].profile=id(7);c.entries[1].until=now+1000;
+ const alias=c.entries.at(-1);alias.group='personal-test';alias.profile=id(7);alias.until=now+1000;
  assert.equal(api.award(s,c,other,now,id(2)).reason,'profile');s[api.PROFILE]=id(7);
  assert.equal(api.award(s,c,other,now+1000,id(2)).reason,'expired');assert.equal(api.award(s,c,other,now,id(2)).ok,true);
- c.entries[1].rewards.coins=-1;assert.equal(api.catalog(c),null);assert.equal(api.normalize(' quadonate '),'QUADONATE');assert.equal(api.normalize('<script>'),null);
+ alias.rewards.coins=-1;assert.equal(api.catalog(c),null);assert.equal(api.normalize(' quadonate '),'QUADONATE');assert.equal(api.normalize('<script>'),null);
  assert.equal(api.award(save(),api.bundled,'a'.repeat(64),now,id(1)).reason,'unknown');
 });
 test('receipt loss or same-group different redemption is incompatible; old save migration is additive',()=>{
@@ -50,4 +50,10 @@ test('browser redemption uses the actual Shop transaction, storage freshness and
  const restored=JSON.parse(before);G.DB.save=restored;
  assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'save');assert.equal(restored.coins,100);assert.equal(writes,1);
  G.DB.save=s;const p=await G.PKMSVVGiftcode.profile();assert.match(p,/^[a-f0-9]{32}$/);assert.equal(await G.PKMSVVGiftcode.profile(),p);assert.equal(writes,2);
+});
+
+test('ten distinct bundled free gift groups, exact cumulative wallet totals, all claim once',()=>{
+ const s={coins:0,tickets:{t10:0,t1:0},arenaGacha:{points:0},pkmsvvCoopLab:{coopCoins:0},owned:{25:true}};
+ assert.equal(api.bundled.entries.length,10);for(const [i,e] of api.bundled.entries.entries()){assert.ok(api.award(s,api.bundled,e.digest,now,id(i+1)).ok);assert.equal(api.award(s,api.bundled,e.digest,now,id(100+i)).reason,'claimed');}
+ assert.deepEqual([s.coins,s.tickets.t10,s.arenaGacha.points,s.pkmsvvCoopLab.coopCoins],[135000,24,2550,2420]);assert.deepEqual(s.owned,{25:true});assert.equal(s.pkmsvvCoopLab.machineUnlocked,undefined);
 });
