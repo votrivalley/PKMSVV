@@ -47,7 +47,7 @@ G.PKMSVVWiki=(()=>{
   .pkmsvv-build-wallet{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex-wrap:wrap;padding:6px 10px;border:1px solid #f0d485;border-radius:8px;background:#102f3e;color:#fff0b5;font-size:clamp(11px,1.4vw,15px);font-weight:800}
   .pkmsvv-build-wallet strong{font-size:1.25em;color:#ffe084;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .pkmsvv-build-unlock{margin:0 0 10px;padding:9px 12px;border:1px solid #f0d485;border-radius:8px;color:#ffe084;background:#263f45;font-weight:750;font-size:clamp(12px,1.5vw,15px);line-height:1.4;overflow-wrap:anywhere}
-  .pkmsvv-build-unlock[hidden]{display:none}
+  #pkmsvv-wiki-overlay .pkmsvv-build-unlock[hidden]{display:none!important}
   @media(max-width:520px){.pkmsvv-build-panel .pkmsvv-build-wallet{order:3;flex:1 1 100%}}
   .pkmsvv-pc-close{border:2px solid #f0d485;background:#ffe084;color:#163847;font-weight:900;
    padding:8px 13px;border-radius:9px;cursor:pointer}
@@ -932,7 +932,10 @@ G.PKMSVVWiki=(()=>{
   const walletValue=document.createElement('strong');walletValue.dataset.buildWallet='1';wallet.append(walletLabel,walletValue);
   back.dataset.back='1';head.append(title,wallet,back);box.append(head);
   const E=G.PKMSVVCoopEconomy;
-  const unlocked=E?.isMachineUnlocked?.(G.DB?.save)===true;
+  // Same strict persisted flag used by the rank/egg transaction gates;
+  // do not rely on an optional economy facade that may omit the accessor.
+  const researchUnlocked=()=>G.DB?.save?.pkmsvvCoopLab?.machineUnlocked===true;
+  const unlocked=researchUnlocked();
   const skinQA=approvedLabV3Preview()&&window.PKMSVV_RESEARCH_SKIN_QA===true;
   const current=()=>E?.normal?.(G.DB?.save)||G.DB?.save?.pkmsvvCoopLab||{};
   const note=document.createElement('p');note.className='pkmsvv-pc-hint';
@@ -998,7 +1001,7 @@ G.PKMSVVWiki=(()=>{
    const save=current();
    const balance=Number.isSafeInteger(save.coopCoins)&&save.coopCoins>=0?save.coopCoins:0;
    walletValue.textContent=balance.toLocaleString(G.I18n?.locale||'vi-VN');walletValue.dataset.coins=String(balance);
-   requirement.hidden=E?.isMachineUnlocked?.(G.DB?.save)===true;
+   requirement.hidden=researchUnlocked();
    desc.textContent=tr('Đang trang bị: ','Equipped: ')+
     (tr(names[save.equippedDecorBySlot?.[slot]]?.[0]||'',names[save.equippedDecorBySlot?.[slot]]?.[1]||'')||
     tr('Chưa có vật phẩm','Empty'))+

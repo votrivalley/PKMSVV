@@ -60,6 +60,8 @@ const production='https://pkmsvv-web.pages.dev',beta='https://beta.pkmsvv-web.pa
     await verify('.pkmsvv-build-stage');assert.equal(await read(),before);
     {
      await p.evaluate(()=>{const s=G.DB.save;s.pkmsvvCoopLab={...s.pkmsvvCoopLab,machineUnlocked:true,coopCoins:240};if(G.DB.commit(true)!==true)throw Error('Fixture unlock failed');G.PKMSVVWiki.construction();});
+     const unlockState=await p.evaluate(()=>{const e=document.querySelector('[data-research-unlock-hint]');return {saved:G.DB.save.pkmsvvCoopLab.machineUnlocked,rankGate:window.PKMSVVResearchMachines.status(G.DB.save,'fossil').unlocked,hidden:e?.hidden,display:e&&getComputedStyle(e).display};});
+     assert.deepEqual(unlockState,{saved:true,rankGate:true,hidden:true,display:'none'},'Requirement must track actual saved unlock and hide');
      assert.equal(await requirement.isVisible(),false);assert.equal(await wallet.getAttribute('data-coins'),'240');
      await verify('.pkmsvv-build-stage');await p.locator('[data-build-slot="shelf_right"]').click();
      const coins=await p.evaluate(()=>G.DB.save.coins),upgrade=p.locator('[data-research-upgrade="power"]');
