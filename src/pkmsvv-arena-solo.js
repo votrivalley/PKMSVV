@@ -84,6 +84,7 @@ G.PKMSVVArenaSolo=(()=>{
  }
  function hideCountView(){const el=$('pkmsvv-arena-solo-countdown');if(el)el.hidden=true;}
  function reset(){
+  G.PKMSVVBigUpdateQA?.cancelArenaEggProgress?.(G.Game?.player);
   active=false;stage='idle';target=null;opponent=null;lastSecond=-1;fightCue=0;
   selectedInstanceId=null;selectedShiny=false;prepBossSpawned=false;trainedInstance=null;
   hideCountView();
@@ -93,6 +94,7 @@ G.PKMSVVArenaSolo=(()=>{
  }
  function finish(win){
   if(!active)return;
+  G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
   const result=win?tr('🏆 Bạn thắng Solo 1v1!','🏆 You won Solo 1v1!'):
    tr('Trận Solo 1v1 kết thúc.','Solo 1v1 match ended.');
   reset();
@@ -126,6 +128,7 @@ G.PKMSVVArenaSolo=(()=>{
   // Native room setup and evolution must never reset a fully awakened Pokémon
   // to the default three slots. Do not create free moves or change old saves.
   const fighter=G.Game?.player,skillSave=G.DB?.save;
+  G.PKMSVVBigUpdateQA?.beginArenaEggProgress?.(fighter);
   if(fighter&&Number(fighter.dex)===selected&&!!fighter.shiny===selectedShiny)trainedInstance=selectedInstanceId;
   const unlocked=Number(G.PKMSVVSkillTrack?.progress?.(skillSave,fighter?.kills)?.count);
   if(fighter&&Number.isFinite(unlocked)&&unlocked>=3&&unlocked<=8)
