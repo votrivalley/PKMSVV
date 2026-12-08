@@ -615,6 +615,7 @@ G.PKMSVVChampionArena=(()=>{
   // Champion and Sky use the same permanent Skill Awakening capacity as
   // Explore; changing Arena mode must never revert an unlocked team to 3.
   const fighter=G.Game?.player,skillSave=G.DB?.save;
+  G.PKMSVVBigUpdateQA?.beginArenaEggProgress?.(fighter);
   const unlocked=Number(G.PKMSVVSkillTrack?.progress?.(skillSave,fighter?.kills)?.count);
   if(fighter&&Number.isFinite(unlocked)&&unlocked>=3&&unlocked<=8)
    fighter.maxMoves=Math.max(Number(fighter.maxMoves)||3,unlocked);
@@ -735,6 +736,7 @@ G.PKMSVVChampionArena=(()=>{
   // Champion and Sky use the same permanent Skill Awakening capacity as
   // Explore; changing Arena mode must never revert an unlocked team to 3.
   const fighter=G.Game?.player,skillSave=G.DB?.save;
+  G.PKMSVVBigUpdateQA?.beginArenaEggProgress?.(fighter);
   const unlocked=Number(G.PKMSVVSkillTrack?.progress?.(skillSave,fighter?.kills)?.count);
   if(fighter&&Number.isFinite(unlocked)&&unlocked>=3&&unlocked<=8)
    fighter.maxMoves=Math.max(Number(fighter.maxMoves)||3,unlocked);
@@ -829,6 +831,7 @@ G.PKMSVVChampionArena=(()=>{
  }
  function finishSky(victory){
   if(!active||stage!=='sky')return;
+  G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
   const save=G.DB?.save;
   if(victory&&save){save.pkmsvvRayquazaDefeated=true;G.DB.commit(true);}
   returnToMenu();updatePanel();
@@ -1015,6 +1018,7 @@ G.PKMSVVChampionArena=(()=>{
  // Session owns only its own startRun. A new Berry/Co-op/Solo run,
  // quit or external menu action MUST invalidate every Arena timer/actor.
  function cancelSession(){
+  G.PKMSVVBigUpdateQA?.cancelArenaEggProgress?.(G.Game?.player);
   clearOpponentSupports();
   if(!active)return false;
   clearRoundEffects();
@@ -1040,6 +1044,7 @@ G.PKMSVVChampionArena=(()=>{
  }
  function done(reason,rank){
   if(!active)return;
+  G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
   if(rank===2&&!lastPodium&&opp){
    lastPodium=[opp,{id:'you',name:tr('Bạn','You'),dex:G.DB?.save?.partner||25},
     semiLosers.length===2?aiWinner(semiLosers[0],semiLosers[1]):semiLosers[0]].filter(Boolean);
