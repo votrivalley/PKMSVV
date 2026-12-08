@@ -36,8 +36,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
   });
   await page.waitForFunction(()=>G.Game.state==='over'&&!!G.EggRush.localReward,null,{timeout:20000});
-  const result=await page.evaluate(room=>({rank:G.EggRush.localReward.rank,reward:G.EggRush.localReward.awarded,pending:G.EggRush.localReward.pending,bond:G.EggRush.localReward.friendship,eggs:Object.values(G.DB.save.pkmsvvIncubator.eggs),receipt:G.DB.save.pkmsvvCoopProgress[room],outcome:G.EggRush.outcome}),room);
-  assert.equal(result.rank,1);assert.equal(result.reward,1);assert.equal(result.pending,1);assert.equal(result.eggs.length,6);assert.equal(result.eggs.filter(e=>e.from==='egg-rush-baby').length,1);assert.equal(result.receipt.serial,1);
+  const result=await page.evaluate(room=>({rank:G.EggRush.localReward.rank,reward:G.EggRush.localReward.awarded,pending:G.EggRush.localReward.pending,bond:G.EggRush.localReward.friendship,coopCoins:G.EggRush.localReward.coopCoins,wallet:G.DB.save.pkmsvvCoopLab.coopCoins,eggs:Object.values(G.DB.save.pkmsvvIncubator.eggs),receipt:G.DB.save.pkmsvvCoopProgress[room],outcome:G.EggRush.outcome}),room);
+  assert.equal(result.rank,1);assert.equal(result.coopCoins,120);assert.equal(result.wallet,1320);assert.equal(result.reward,1);assert.equal(result.pending,1);assert.equal(result.eggs.length,6);assert.equal(result.eggs.filter(e=>e.from==='egg-rush-baby').length,1);assert.equal(result.receipt.serial,1);
   await page.waitForSelector('.pkmsvv-egg-scoring-done',{timeout:12000});
   const labels=await page.locator('.pkmsvv-egg-hatched-label').allTextContents();
   assert.ok(labels.length>0&&labels.every(t=>/^(✨ )?\+(5|10|20|40) (điểm|pts)$/.test(t)),JSON.stringify(labels));
@@ -67,7 +67,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await button.click();await page.waitForFunction(level=>G.DB.save.pkmsvvIncubator.level===level+1,level);
   }
   const upgraded=await page.evaluate(()=>({level:G.DB.save.pkmsvvIncubator.level,coins:G.DB.save.pkmsvvCoopLab.coopCoins}));
-  assert.deepEqual(upgraded,{level:3,coins:840});
+  assert.deepEqual(upgraded,{level:3,coins:960});
   await page.screenshot({path:path.join(out,'incubator-upgrade-construction.png')});
   await page.locator('#pkmsvv-wiki-overlay .pkmsvv-pc-header button[data-back]').click();
   await page.locator('[data-research-hotspot="support"]').click();
@@ -79,7 +79,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save,null,{timeout:40000});
   assert.equal(await page.evaluate(room=>G.DB.save.pkmsvvCoopProgress[room].serial,room),1);
   const persisted=await page.evaluate(()=>({level:G.DB.save.pkmsvvIncubator.level,coins:G.DB.save.pkmsvvCoopLab.coopCoins,pending:G.PKMSVVBigUpdateQA.prizeCount(G.DB.save.pkmsvvIncubator),eggs:Object.keys(G.DB.save.pkmsvvIncubator.eggs).length,active:G.PKMSVVBigUpdateQA.activeIds(G.DB.save.pkmsvvIncubator)}));
-  assert.deepEqual(persisted,{level:3,coins:840,pending:0,eggs:6,active:['egg-2','egg-3']});
+  assert.deepEqual(persisted,{level:3,coins:960,pending:0,eggs:6,active:['egg-2','egg-3']});
   fs.writeFileSync(path.join(out,'egg-rush-rank-prizes.json'),JSON.stringify({result,labels,persisted},null,2));console.log('NATIVE_EGG_RUSH_PRIZES_PASS='+JSON.stringify({rank:result.rank,reward:result.reward,pending:result.pending,bond:result.bond,labels,persisted}));
  }finally{await browser.close();await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

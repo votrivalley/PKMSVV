@@ -1,0 +1,35 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});let browser;
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  const origin='http://127.0.0.1:'+server.port,reports=[];
+  for(const v of [{width:1280,height:800,route:'/game/',lang:'vi'},{width:720,height:720,route:'/ai/game/',lang:'en'}]){
+   const context=await browser.newContext({viewport:{width:v.width,height:v.height},hasTouch:v.width!==1280,serviceWorkers:'block'});
+   const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+   await context.route('https://raw.githubusercontent.com/votrivalley/PKMSVV/updates/giftcodes.json*',r=>r.fulfill({status:404,body:''}));
+   await context.addInitScript(lang=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',lang);},v.lang);
+   await p.goto(origin+v.route,{waitUntil:'domcontentloaded',timeout:45000});
+   await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVGiftcode&&!!G.PKMSVVSaveUI,null,{timeout:45000});
+   await p.evaluate(()=>{
+    const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+    s.owned={...s.owned,25:{at:1}};if(G.DB.commit(true)!==true)throw Error('Fixture not committed');G.Flow.goMenu();
+   });
+   await p.waitForFunction(()=>G.UI.isOpen('scr-menu'));
+   const read=()=>p.evaluate(()=>{const s=G.DB.save;return{coins:s.coins,t10:s.tickets?.t10||0,arena:s.arenaGacha?.points||0,coop:s.pkmsvvCoopLab?.coopCoins||0,unlocked:!!s.pkmsvvCoopLab?.machineUnlocked,owned:Object.keys(s.owned).sort(),claims:s.pkmsvvGiftClaimsV1||{}}});
+   const before=await read();
+   await p.locator('#btn-giftcode').click();const input=p.locator('[data-giftcode-input]');await input.fill('QUADONATE');await input.press('Enter');
+   await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===1,null,{timeout:10000});
+   const after=await read();assert.equal(after.coins-before.coins,50000);assert.equal(after.t10-before.t10,10);assert.equal(after.arena-before.arena,1000);assert.equal(after.coop-before.coop,500);assert.equal(after.unlocked,before.unlocked);assert.deepEqual(after.owned,before.owned);
+   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVGiftcode&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
+   const restored=await read();assert.deepEqual(restored,after);
+   await p.locator('#btn-giftcode').click();await p.locator('[data-giftcode-input]').fill('quadonate');await p.locator('[data-giftcode-input]').press('Enter');
+   await p.waitForFunction(()=>/đã nhận|already claimed/i.test(document.querySelector('[data-giftcode-panel] [role="status"]')?.textContent||''),null,{timeout:10000});
+   assert.deepEqual(await read(),after);assert.deepEqual(errors,[]);
+   reports.push({route:v.route,width:v.width,height:v.height,lang:v.lang,delta:[50000,10,1000,500],retained:true});await context.close();
+  }
+  console.log('GIFTCODE_NATIVE_MENU_PASS='+JSON.stringify(reports));
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

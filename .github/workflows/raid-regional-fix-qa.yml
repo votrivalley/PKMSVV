@@ -74,6 +74,8 @@ jobs:
           tests/pokebox-stage4.test.cjs tests/regional-forms-qa.test.cjs tests/legendary-raid-qa.test.cjs
           tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs
           tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs
+      - name: Giftcode and all-mode Co-op currency regression units
+        run: node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/coop-lab-core.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/progression-merge.test.cjs tests/save-guardian-regression.test.cjs
       - name: Rift selection and generation regression units
         run: node --test tests/rift-roster.test.cjs tests/encounter-rarity-qa.test.cjs
       - name: Exact import plan, fallback and pixel validation units
@@ -116,6 +118,12 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Giftcode real native menu and persistent redemption on desktop and touch
+        run: timeout 150s node tests/giftcode-native-browser.cjs
+      - name: Two genuine Co-op profiles settle Survival coins and retain on reload
+        run: timeout 260s node tests/big-update-progression-coop-browser.cjs
+      - name: Native Egg Rush rank reward and incubator wallet persistence
+        run: timeout 220s node tests/egg-rush-rank-prize-browser.cjs
       - name: Exact production origin Research Lab sprites, five stations and real research upgrade
         run: timeout 240s node tests/public-research-release-browser.cjs
       - name: Native Rift roster, real boss identity, victory and Pokédex unlock
@@ -577,10 +585,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47785961779'
-      BACKUP_ID: '16046380430'
-      BACKUP_COMMIT: 076551e00ffcd3825b051709837ea6aecaf503b1
-      BACKUP_DIGEST: sha256:d269157c58c58af5a1647e314f8015c7f5b90a5f1309001829935e7d4ce081ad
+      BACKUP_RUN: '47855803892'
+      BACKUP_ID: '16076664177'
+      BACKUP_COMMIT: c46d53f21566e23c1d24f5c37170d7daa0b0c023
+      BACKUP_DIGEST: sha256:102ea2fa29c2da22851f406e12ded82ad322ecbb90a24abb74531bb733b60231
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

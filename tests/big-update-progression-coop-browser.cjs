@@ -79,8 +79,8 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   await host.screenshot({path:path.join(OUT,'coop-host-playing.png')});await guest.screenshot({path:path.join(OUT,'coop-client-playing.png')});
   await host.evaluate(()=>G.Game.quit());
   await Promise.all(pages.map(p=>p.waitForFunction(()=>G.DB.save.pkmsvvMastery?.[25]>0&&G.DB.save.pkmsvvIncubator?.eggs?.['egg-1']?.kills===500,null,{timeout:18000})));
-  const result=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,receipt:G.DB.save.pkmsvvCoopProgress[id],state:G.Game.state}),id)));
-  assert.equal(result[0].mastery,result[1].mastery);for(const r of result){assert.equal(r.egg,500);assert.equal(r.rare,1000);assert.equal(r.receipt.serial,1);}
+  const result=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,receipt:G.DB.save.pkmsvvCoopProgress[id],coopCoins:G.DB.save.pkmsvvCoopLab?.coopCoins,state:G.Game.state}),id)));
+  assert.equal(result[0].mastery,result[1].mastery);for(const r of result){assert.equal(r.egg,500);assert.equal(r.rare,1000);assert.equal(r.receipt.serial,1);assert.ok(r.coopCoins>=10&&r.coopCoins<=200);}assert.equal(result[0].coopCoins,result[1].coopCoins);
   await Promise.all(pages.map(p=>p.evaluate(()=>clearInterval(window.__coopKeeper))));
   // A genuine native completed game has a durable, same-epoch transport
   // marker. Exercise two actual direct WebRTC links for a new locked lobby:
@@ -112,8 +112,8 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   assert.deepEqual(mission,{ok:true,claimed:true,source:'mission-baby',again:false});
   for(const p of pages)await p.reload({waitUntil:'domcontentloaded'});
   for(const p of pages)await p.waitForFunction(()=>!!G.DB?.save,null,{timeout:40000});
-  const reloaded=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,serial:G.DB.save.pkmsvvCoopProgress[id].serial}),id)));
-  for(let i=0;i<2;i++)assert.deepEqual(reloaded[i],{mastery:result[i].mastery,egg:500,rare:1000,serial:1});
+  const reloaded=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,serial:G.DB.save.pkmsvvCoopProgress[id].serial,coopCoins:G.DB.save.pkmsvvCoopLab?.coopCoins}),id)));
+  for(let i=0;i<2;i++)assert.deepEqual(reloaded[i],{mastery:result[i].mastery,egg:500,rare:1000,serial:1,coopCoins:result[i].coopCoins});
   assert.deepEqual(errors,[]);
   const report={before,result,mission,reloaded,epoch,replacement,transport:'two independent origins, direct WebRTC, 2 humans + 2 bots'};
   fs.writeFileSync(path.join(OUT,'coop-progression.json'),JSON.stringify(report,null,2));console.log('COOP_PROGRESSION_NATIVE_PASS='+JSON.stringify(report));
