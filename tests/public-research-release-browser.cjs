@@ -74,7 +74,13 @@ const production='https://pkmsvv-web.pages.dev',beta='https://beta.pkmsvv-web.pa
     }
     assert.deepEqual(missing,[]);assert.deepEqual(errors,[]);
     reports.push({...profile,origin:target,interceptedCandidate:!!server,allSixLayers:true,fiveStations:true,freePreviews:true,lockedResearch:true,fundedLockedHint:true,walletHeader:true,realUpgrade:true});
-   }finally{await context.close();}
+   }finally{
+    // The intercepted production-origin route can still be serving large
+    // background images after the last assertion. Drain active handlers
+    // BEFORE disposing their request context; don't swallow route failures.
+    try{if(server)await context.unrouteAll({behavior:'wait'});}
+    finally{await context.close();}
+   }
   }
   fs.mkdirSync('dist/release-30-qa',{recursive:true});fs.writeFileSync('dist/release-30-qa/research-public-browser.json',JSON.stringify(reports,null,2));
   console.log('PUBLIC_RESEARCH_RELEASE_BROWSER_PASS='+JSON.stringify(reports));
