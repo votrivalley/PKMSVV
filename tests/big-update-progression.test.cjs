@@ -448,3 +448,26 @@ test('new non-Baby eggs roll Shiny once at award; exact threshold, old queued eg
    assert.equal(api.settle(s,p,720,true).progress,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);assert.equal(api.settle(s,p,720,true),null);
   }
  });
+
+test('PvP progress uses authenticated locked-room serial and atomic once-only KO settlement',()=>{
+ const {G,s,p,api}=setup();s.pkmsvvIncubator.eggs['egg-1'].kills=100;
+ const members=[{uid:'host',dex:25},{uid:'guest',dex:19}];
+ G.Social={uid:'guest',room:{id:'pvp1',host:'host',mode:'champion',open:false,matchSerial:1,members}};
+ G.Net={uid:'guest'};G.Coop.active=true;G.PKMSVVArenaPvp={active:true};
+ const cfg={mode:'champion',seed:123,host:'host',members};
+ assert.equal(api.beginPvpEggProgress(p,cfg),true);
+ const before=JSON.stringify(s);assert.equal(api.finishPvpEggProgress(p,4),0);assert.equal(JSON.stringify(s),before);
+ G.DB.commit=()=>false;assert.equal(api.finishPvpEggProgress(p,2),0);assert.equal(JSON.stringify(s),before);
+ G.DB.commit=()=>true;assert.equal(api.finishPvpEggProgress(p,2),2);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,102);
+ assert.equal(s.pkmsvvCoopProgress.pvp1.serial,1);assert.equal(api.finishPvpEggProgress(p,2),0);
+ api.cancelPvpEggProgress(p);assert.equal(api.beginPvpEggProgress(p,cfg),false);
+ G.Social.room.matchSerial=2;assert.equal(api.beginPvpEggProgress(p,cfg),true);
+ assert.equal(api.finishPvpEggProgress(p,0),0);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,102);assert.equal(s.pkmsvvCoopProgress.pvp1.serial,2);
+});
+test('match snapshot credits only selected existing egg ids and refuses invalid counts',()=>{
+ const {s,api}=setup();const i=s.pkmsvvIncubator;i.serial=2;i.eggs['egg-1'].kills=100;i.eggs['egg-2']={dex:19,kills:10,from:'rift',region:0};
+ const ids=api.snapshotEggSlots(s);
+ assert.equal(api.creditMatchEggProgress(s,ids,1),1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,101);assert.equal(s.pkmsvvIncubator.eggs['egg-2'].kills,10);
+ assert.equal(api.creditMatchEggProgress(s,['egg-1','egg-1'],1),0);
+ assert.equal(api.creditMatchEggProgress(s,ids,-1),0);
+});

@@ -345,6 +345,52 @@
   try{const next=copy(incubator(s)),progress=advanceEggs(next,r.egg,r.kills);if(progress)s.pkmsvvIncubator=next;return progress;}
   catch(err){console.warn('[Incubator match progress] preserved',err);return 0;}
  }
+ // Match-start snapshot: never credit eggs selected after the fight.
+ function snapshotEggSlots(s=save()){
+  if(!s||s!==save()||G.DB?.guest)return [];
+  try{return activeIds(incubator(s));}catch(_){return [];}
+ }
+ function creditMatchEggProgress(s,ids,kills){
+  if(!s||!Array.isArray(ids)||ids.length>3||new Set(ids).size!==ids.length||
+     ids.some(id=>typeof id!=='string'||!/^egg-[1-9][0-9]*$/.test(id))||
+     !Number.isSafeInteger(kills)||kills<1||kills>1000000)return 0;
+  return creditIncubatorProgress(s,{egg:ids,kills});
+ }
+ // Human PvP: reuse authenticated locked-room high-water receipts.
+ const pvpEggRuns=new WeakMap();
+ function beginPvpEggProgress(p,cfg){
+  const s=save(),room=G.Social?.room,uid=G.Social?.uid,mode=cfg?.mode;
+  if(!s||G.DB?.guest||!p||p!==G.Game?.player||p.remote||p.lanBot||!G.Coop?.active||pvpEggRuns.has(p)||
+     !['arena','champion'].includes(mode)||room?.mode!==mode||room.open!==false||!roomId(room.id)||
+     !Number.isSafeInteger(room.matchSerial)||room.matchSerial<1||!Number.isSafeInteger(cfg.seed)||cfg.seed<0||
+     cfg.host!==room.host||uid!==G.Net?.uid||!Array.isArray(room.members)||room.members.length!==2||
+     !room.members.every(m=>!m.bot&&!m.disconnected)||!room.members.some(m=>m.uid===uid)||
+     !room.members.some(m=>m.uid===room.host)||!Array.isArray(cfg.members)||cfg.members.length!==2)return false;
+  const roster=party(room.members,mode);
+  if(!roster||party(cfg.members,mode)!==roster)return false;
+  try{
+   if((receipts(s)[room.id]?.serial||0)>=room.matchSerial)return false;
+   pvpEggRuns.set(p,{profile:s,room:room.id,host:room.host,uid,mode,serial:room.matchSerial,roster,egg:snapshotEggSlots(s),settled:false});
+   return true;
+  }catch(_){return false;}
+ }
+ function finishPvpEggProgress(p,kills){
+  const s=save(),r=p&&pvpEggRuns.get(p);
+  if(!r||r.settled||!G.Coop?.active||!G.PKMSVVArenaPvp?.active||p!==G.Game?.player||
+     !roomMatches(r)||typeof G.DB?.commit!=='function'||!Number.isSafeInteger(kills)||kills<0||kills>(r.mode==='arena'?1:3))return 0;
+  const hadEgg=own(s,'pkmsvvIncubator'),oldEgg=s.pkmsvvIncubator,hadReceipt=own(s,'pkmsvvCoopProgress'),oldReceipt=s.pkmsvvCoopProgress;
+  try{
+   const journal=receipts(s);if((journal[r.room]?.serial||0)>=r.serial){r.settled=true;return 0;}
+   const progress=creditMatchEggProgress(s,r.egg,kills);markPaid(s,r,journal);
+   if(G.DB.commit(true)===false)throw Error('PvP incubator commit failed');
+   r.settled=true;return progress;
+  }catch(err){
+   if(hadEgg)s.pkmsvvIncubator=oldEgg;else delete s.pkmsvvIncubator;
+   if(hadReceipt)s.pkmsvvCoopProgress=oldReceipt;else delete s.pkmsvvCoopProgress;
+   console.warn('[PvP incubator] preserved',err);return 0;
+  }
+ }
+ function cancelPvpEggProgress(p){if(p)pvpEggRuns.delete(p);}
  function settleOther(s,r,journal){
   if(r.mode==='royale'){
    if(!r.royale)return null;
@@ -925,7 +971,7 @@
   if(!fromLab)return;
   const panel=document.createElement('section');panel.dataset.recruitEggPanel='1';panel.setAttribute('translate','no');panel.lang=G.I18n?.lang==='en'?'en':'vi';panel.style.cssText='display:grid;gap:10px;padding:12px;margin:8px 0;border:1px solid #a89661;border-radius:9px;background:#213949;color:#fff2cf;overflow-wrap:anywhere';
   const hero=document.createElement('div');hero.className='pkmsvv-incubator-hero';panel.append(hero);
-  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá, Arena AI hoặc các trận Co-op có kết quả hợp lệ để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore, AI Arena or validated Co-op matches; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
+  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ Pokémon trong Khám phá, Arena AI/PvP, Raid có thưởng hoặc các trận Co-op có kết quả hợp lệ để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat Pokémon in Explore, AI/PvP Arena, rewarded Raid or validated Co-op matches; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
   const odds=document.createElement('p');odds.dataset.eggOdds='1';odds.setAttribute('translate','no');odds.style.cssText='margin:0;color:#ffe1a2;font-size:.9em;line-height:1.4';odds.textContent=eggOddsLabel();panel.append(odds);
   const say=msg=>G.UI?.toast?.(msg,3000);
   try{
@@ -999,5 +1045,5 @@
    row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,snapshotEggSlots,creditMatchEggProgress,beginPvpEggProgress,finishPvpEggProgress,cancelPvpEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);

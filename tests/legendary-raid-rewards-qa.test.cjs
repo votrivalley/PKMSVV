@@ -108,3 +108,19 @@ test('Rewarded native Raid coins include repeat random clears without changing P
  const old=structuredClone(s);delete old.pkmsvvRaidCoinReceipts;assert.equal(R.coinRetains(old,s),false);
  assert.throws(()=>require('../src/pkmsvv-progression-merge.js').apply(structuredClone(old),old,s));
 });
+
+test('Raid incubation is atomic with the rewarded clear receipt; retry once and ignore practice/loss',()=>{
+ const s=profile();s.pkmsvvIncubator={eggs:{'egg-1':{kills:10}},active:'egg-1'};let fail=true;
+ const db={save:s,guest:false,mode:'local',grant(d,from){s.owned[d]={at:1,from};}};
+ const shop={transaction(kind,fn){const old=JSON.parse(JSON.stringify(s));try{const r=fn(s);if(!r||fail)throw Error('save');return r;}catch(_){for(const k of Object.keys(s))delete s[k];Object.assign(s,old);return null;}}};
+ const previous=global.G;global.G={PKMSVVBigUpdateQA:{creditMatchEggProgress(d,ids,kills){assert.deepEqual(ids,['egg-1']);assert.equal(kills,1);d.pkmsvvIncubator.eggs['egg-1'].kills++;return 1;}}};
+ try{
+  const q={dex:150,variant:'normal',reason:'win',receipt:id(2001),encounter:true,coinReward:true,eggSlots:['egg-1']};
+  assert.equal(R.settle(s,q,db,shop),null);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,10);
+  fail=false;assert.equal(R.settle(s,q,db,shop).eggProgress,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
+  assert.equal(R.settle(s,q,db,shop).unchanged,true);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
+  assert.equal(R.settle(s,{...q,receipt:id(2002),reason:'lost'},db,shop).unchanged,true);
+  assert.equal(R.settle(s,{...q,receipt:id(2003),coinReward:false},db,shop).unchanged,true);
+  assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
+ }finally{if(previous===undefined)delete global.G;else global.G=previous;}
+});

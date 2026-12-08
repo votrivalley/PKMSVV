@@ -15,6 +15,7 @@ G.PKMSVVArenaPvp=(()=>{
     members().length===2&&members().every(m=>!m.bot&&typeof m.uid==='string');
  let active=false,host=false,uid='',hostUid='',seed=null,people=[],hp={},stage='idle',matchType='arena',round=1,scores={};
  let elapsed=0,serial=0,received=-1,frameClock=0,winner=null,casts=new Map(),orbClock=0;
+ let kos={},terminalKos=null;
  let lastSyncRequest=-Infinity,lastSyncReply=-Infinity,lastSnapshotAt=-Infinity;
  let element=null,result=null;
  // The Host already repeats "apvp" result snapshots each frame. The only
@@ -55,6 +56,7 @@ G.PKMSVVArenaPvp=(()=>{
   createPickPanel();
  }
  function cleanup(){
+  G.PKMSVVBigUpdateQA?.cancelPvpEggProgress?.(local());kos={};terminalKos=null;
   active=false;host=false;stage='idle';winner=null;people=[];hp={};matchType='arena';round=1;scores={};casts.clear();
   frameClock=0;orbClock=0;elapsed=0;received=-1;matchRoom='';startedWhileClosed=false;
   lastSyncRequest=-Infinity;lastSyncReply=-Infinity;lastSnapshotAt=-Infinity;
@@ -109,6 +111,8 @@ G.PKMSVVArenaPvp=(()=>{
   serial=0;received=-1;lastSyncRequest=-Infinity;lastSyncReply=-Infinity;lastSnapshotAt=-Infinity;
   matchType=cfg.mode;round=1;scores=Object.fromEntries(people.map(m=>[m.uid,0]));
   hp=Object.fromEntries(people.map(m=>[m.uid,HP]));
+  kos=Object.fromEntries(people.map(m=>[m.uid,0]));
+  G.PKMSVVBigUpdateQA?.beginPvpEggProgress?.(pl,cfg);
   normalize(pl);
   const left=uid===hostUid;
   pl.x=left?-135:135;pl.y=0;pl.aim=left?0:Math.PI;pl.moveAngle=pl.aim;
@@ -270,7 +274,7 @@ G.PKMSVVArenaPvp=(()=>{
   const opponent=G.Coop?.mate?.(victim)?.pl;
   if(opponent?.net)opponent.net.hp=Math.max(1,hp[victim]);
   G.FX?.burst?.(coords(victim)?.x||0,coords(victim)?.y||0,'#ff8a92',5,70);
-  if(hp[victim]<=0)settleRound(from);
+  if(hp[victim]<=0){kos[from]=(kos[from]||0)+1;settleRound(from);}
   sendState(true);
   return true;
  }
@@ -287,11 +291,30 @@ G.PKMSVVArenaPvp=(()=>{
   else G.Net?.send?.(hostUid,request);
   return true;
  }
+ // Point/time/disconnect victories never increment the KO counter.
+ function acceptKOs(data,oldStage){
+  if(!data.kos||typeof data.kos!=='object'||!Number.isSafeInteger(data.round)||data.round<1||data.round>(matchType==='arena'?1:3))return;
+  if(Object.keys(data.kos).length!==people.length||!people.every(m=>Number.isSafeInteger(data.kos[m.uid])&&data.kos[m.uid]>=kos[m.uid]&&data.kos[m.uid]<=data.round))return;
+  if(people.reduce((sum,m)=>sum+data.kos[m.uid],0)>data.round)return;
+  if(matchType==='champion'&&people.some(m=>data.kos[m.uid]>Number(data.scores?.[m.uid])))return;
+  if(matchType==='arena'&&people.some(m=>data.kos[m.uid]>0&&data.hp?.[peerId(m.uid)]!==0))return;
+  if(oldStage==='result'){
+   if(!terminalKos||people.some(m=>terminalKos[m.uid]!==data.kos[m.uid]))return;
+  }else{
+   kos=Object.fromEntries(people.map(m=>[m.uid,data.kos[m.uid]]));
+   if(data.stage==='result')terminalKos={...kos};
+  }
+  if(data.stage==='result'&&terminalKos)G.PKMSVVBigUpdateQA?.finishPvpEggProgress?.(local(),terminalKos[uid]);
+ }
  function sendState(force=false){
   if(!mode()||!host)return;
   if(!force&&frameClock>0)return;
   frameClock=FRAME_RATE;
-  const packet={k:'apvp',seed,seq:++serial,stage,time:elapsed,hp:{...hp},winner,matchType,round,scores:{...scores},
+  if(stage==='result'){
+   terminalKos=terminalKos||{...kos};
+   G.PKMSVVBigUpdateQA?.finishPvpEggProgress?.(local(),terminalKos[uid]);
+  }
+  const packet={k:'apvp',seed,seq:++serial,stage,time:elapsed,hp:{...hp},winner,matchType,round,scores:{...scores},kos:{...kos},
    dexes:Object.fromEntries(people.map(m=>[m.uid,m.dex])),
    shiny:Object.fromEntries(people.map(m=>[m.uid,!!m.shiny])),ready:[...pickReady]};
   G.Net?.broadcast?.(packet);
@@ -318,6 +341,7 @@ G.PKMSVVArenaPvp=(()=>{
   for(const m of people)scores[m.uid]=clamp(data.scores?.[m.uid],0,3);
   for(const m of people)hp[m.uid]=clamp(data.hp?.[m.uid],0,HP);
   winner=data.winner&&people.some(m=>m.uid===data.winner)?data.winner:null;
+  acceptKOs(data,oldStage);
   applyHp();renderPick();render();
  }
  function applyHp(){

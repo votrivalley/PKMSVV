@@ -309,9 +309,9 @@
   last=Object.freeze({...pending.result,rewardPending:false,rewardDiscarded:true});
   pending=null;return true;
  }
- function applyAward(outcome,profile,draw){
+ function applyAward(outcome,profile,draw,eggSlots){
   if(!draw||G.DB.save!==profile)return;
-  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,coinReward:true,...draw});
+  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,coinReward:true,...draw,eggSlots});
   const reward=saveAward(profile,request);
   if(reward)outcome.reward=reward;
   else{outcome.rewardPending=true;pending={profile,request,result:{...outcome}};}
@@ -329,14 +329,14 @@
    if(lanVictory){outcome.rewardedMode=true;outcome.awaitingAward=true;awaitingAward=true;}
    lastLanSnapshot=nativeSnapshot(s,reason);
    cleanup(s);G.Game?.toUI?.();
-   if(earned)applyAward(outcome,s.profile,s.draw);
+   if(earned)applyAward(outcome,s.profile,s.draw,s.eggSlots);
    last=Object.freeze(outcome);
    G.Flow?.goMenu?.();
    void (s.random?G.PKMSVVLegendaryRaidQA.openResult():G.PKMSVVLegendaryRaidQA.open());
    if(lanVictory)void lanVictory.then(draw=>{
     awaitingAward=false;
     const settled={...outcome,awaitingAward:false};
-    applyAward(settled,s.profile,draw);last=Object.freeze(settled);
+    applyAward(settled,s.profile,draw,s.eggSlots);last=Object.freeze(settled);
     G.PKMSVVLegendaryRaidQA.refreshResult();
    });
   });
@@ -485,6 +485,7 @@
   let draw=null;
   if(reward===true)try{draw=secureDraw(random);}catch(_){return false;}
   const s={dex,variant,reward,party,lan,draw,random,profile:G.DB.save,stats:bossProfile(dex,variant),phase:1,lock:0,elapsed:0,player:null,boss:null,ending:false,starting:true,biome:G.World.biome,lastPaint:-1};
+  s.eggSlots=(reward===true||lan)?Object.freeze(G.PKMSVVBigUpdateQA?.snapshotEggSlots?.(s.profile)||[]):Object.freeze([]);
   run=s;last=null;lastLanSnapshot=null;G.PKMSVVLegendaryRaidQA.close();
   try{
    G.Game.startRun(null);s.player=G.Game.player;s.starting=false;

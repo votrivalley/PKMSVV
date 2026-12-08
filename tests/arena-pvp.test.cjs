@@ -51,6 +51,7 @@ function instance(myUid,opts={}){
   Combat:{tick(){},clearFields(){}},Projectiles:{clear(){}},Pickups:{clear(){}},Hazards:{clear(){}},
   FX:{burst(){damage++}}
  };
+ const eggClaims=[];G.PKMSVVBigUpdateQA={beginPvpEggProgress(){return true;},cancelPvpEggProgress(){},finishPvpEggProgress(p,kills){eggClaims.push(kills);}};
  let now=10000;
  vm.runInNewContext(SOURCE,{G,document,window:{addEventListener(name,fn){windowEvents[name]=fn}},performance:{now(){return now}}});
  const api=G.PKMSVVArenaPvp;
@@ -64,7 +65,7 @@ function instance(myUid,opts={}){
   for(let remain=dt;remain>0;remain-=Math.min(remain,1/30))
    G.EnemyMgr.update(Math.min(remain,1/30),[]);
  }
- return {G,api,me,other,document,docEvents,windowEvents,elements,network,emit,disconnect,notifyRoom,frame,start,cfg,advance(t){now+=t},get damage(){return damage},
+ return {G,api,me,other,document,docEvents,windowEvents,elements,network,eggClaims,emit,disconnect,notifyRoom,frame,start,cfg,advance(t){now+=t},get damage(){return damage},
   get spawns(){return spawns},get gameQuit(){return gameQuit}};
 }
 test('Human Arena PvP chooses only a Ready Team Pokémon, not the unready active partner',()=>{
@@ -250,6 +251,9 @@ test('Champion PvP is a real human-only first-to-two series, synchronized across
  assert.equal(host.api.stage,'result');assert.equal(host.api.winner,'guest');
  for(const packet of host.network)guest.emit('host',packet);
  assert.equal(guest.api.winner,'guest');assert.equal(guest.api.scores.guest,2);
+ assert.equal(host.eggClaims.at(-1),0);assert.equal(guest.eggClaims.at(-1),2);
+ const terminal=host.network.filter(p=>p.k==='apvp'&&p.stage==='result').at(-1);assert.deepEqual({...terminal.kos},{host:0,guest:2});
+ guest.emit('host',{...terminal,seq:terminal.seq+100,kos:{host:0,guest:3}});assert.equal(guest.eggClaims.at(-1),2);
  const fake=instance('host',{mode:'champion',ai:true});fake.start();assert.equal(fake.api.active,false);
  assert.equal(host.gameQuit,0,'Champion PvP must not grant Survival or Crown Journey progression');
 });
@@ -327,7 +331,9 @@ test('Android foreground requests Host resync after dropped Champion terminal; n
  host.emit('guest',req);
  const terminal=host.network.at(-1);
  assert.equal(terminal.stage,'result','Host sends authoritative final state');
+ assert.deepEqual({...terminal.kos},{host:0,guest:0});
  guest.emit('host',terminal);
+ assert.equal(guest.eggClaims.at(-1),0,'point/time expiry cannot add a KO');
  assert.equal(guest.api.stage,'result');
  assert.equal(guest.api.winner,host.api.winner);
  const received=guest.api.winner;
