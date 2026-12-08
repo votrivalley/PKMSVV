@@ -11,7 +11,8 @@ test('online multiplayer checks the live Web build before joining, hosting and q
  assert.match(s,/fetch\('\/game\/version\.json\?t='\+Date\.now\(\),\{cache:'no-store'\}\)/);
  assert.match(s,/versionOkay=\(local===remote\.v\)/);
  assert.match(s,/if\(!\(await checkVersion\(\)\)\)return;/);
- assert.match(s,/btn\.textContent=vi\(\)\?'↻ Tải bản Web mới'/);
+ assert.match(s,/btn\.textContent=.*PKMSVVLocale\?\.text\?\.\('↻ Tải bản Web mới','↻ Reload latest Web build'\)/);
+ assert.match(s,/vi\(\)\?'↻ Tải bản Web mới':'↻ Reload latest Web build'/);
  assert.match(s,/location\.replace\('\/game\/\?update='/);
  assert.match(s,/checkVersion\(\); \/\/ show update prompt/);
 });

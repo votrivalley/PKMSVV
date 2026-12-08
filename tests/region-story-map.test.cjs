@@ -83,8 +83,11 @@ test('Region map stays fixed across preparation, native spawn and 4-minute world
  assert.strictEqual(G.EnemyMgr.add,originalAdd,'original manager restored after region tick');
  G.World.setBiome(999,true);
  assert.equal(G.World.biome,0,'native world rotation cannot change Kanto starter biome');
- lib.update(91);
- assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,1);
+ assert.equal(lib.FIRST_PREP_SECONDS,300,'opening preparation lasts five minutes');
+ lib.update(239);
+ assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,undefined,'no premature mini-boss');
+ lib.update(1);
+ assert.equal(G.EnemyMgr.last._pkmsvvChampionPrepBoss,1,'first mini-boss spawns exactly at minute four');
  assert.ok(G.EnemyMgr.last.dex>=1&&G.EnemyMgr.last.dex<=151,'regional prep boss must stay native');
  lib.nextDuel();
  assert.equal(G.World.biome,0,'countdown and Arena keep Kanto Explore map');

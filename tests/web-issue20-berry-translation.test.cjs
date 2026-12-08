@@ -9,7 +9,7 @@ const SOURCE=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-berry.js'),'utf8
 function boot(lang='vi'){
  const elements=[],intervals=new Map();let id=0,launches=0;
  const node=tag=>{
-  const el={tagName:tag,children:[],className:'',style:{},hidden:false,attributes:{},
+  const el={tagName:tag,children:[],className:'',style:{},dataset:{},hidden:false,attributes:{},
    setAttribute(k,v){this.attributes[k]=v;},
    append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;},
    remove(){this.removed=true;},classList:{add(){},remove(){}}};
