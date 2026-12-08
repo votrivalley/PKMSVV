@@ -318,6 +318,29 @@
   const next={...journal,[r.room]:{serial:r.serial,at:Date.now()}};
   s.pkmsvvCoopProgress=Object.fromEntries(Object.entries(next).sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0])).slice(0,MAX_COOP_ROOMS));
  }
+ // Offline Arena uses real Enemy deaths, not the bracket's simulated wins.
+ const arenaEggRuns=new WeakMap();
+ function arenaEggMode(){return !G.Coop?.active&&(G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active);}
+ function beginArenaEggProgress(p=G.Game?.player){
+  const s=save();if(!s||G.DB?.guest||!p||p!==G.Game?.player||p.remote||p.lanBot||!arenaEggMode()||arenaEggRuns.has(p))return false;
+  try{arenaEggRuns.set(p,{profile:s,egg:activeIds(incubator(s)),kills:0,seen:new WeakSet(),settled:false});return true;}catch(_){return false;}
+ }
+ function recordArenaDefeat(e){
+  const p=G.Game?.player,r=p&&arenaEggRuns.get(p);
+  if(!r||r.settled||r.profile!==save()||G.DB?.guest||!arenaEggMode()||!e?.dead||!Number.isFinite(e.hp)||e.hp>0||
+     e.remote||e.friendly||e.pkmsvvFriendly||e.isPlayer||e.def?.friendly||e.def?.pkmsvvFriendly||
+     e.pkmsvvBossGuard||e.def?.pkmsvvBossGuard||!G.DEX_BY?.[dexId(e.dex??e.def?.dex)]||r.seen.has(e))return false;
+  r.seen.add(e);r.kills=Math.min(1000000,r.kills+1);return true;
+ }
+ function finishArenaEggProgress(p=G.Game?.player){
+  const s=save(),r=p&&arenaEggRuns.get(p);
+  if(!r||r.settled||r.profile!==s||G.DB?.guest||p!==G.Game?.player||!arenaEggMode()||typeof G.DB?.commit!=='function')return 0;
+  const had=own(s,'pkmsvvIncubator'),before=s.pkmsvvIncubator;
+  r.settled=true;const progress=creditIncubatorProgress(s,r);if(!progress)return 0;
+  try{if(G.DB.commit(true)===false)throw Error('Arena incubator commit failed');return progress;}
+  catch(err){if(had)s.pkmsvvIncubator=before;else delete s.pkmsvvIncubator;r.settled=false;console.warn('[Arena incubator] preserved',err);return 0;}
+ }
+ function cancelArenaEggProgress(p=G.Game?.player){if(p)arenaEggRuns.delete(p);}
  function creditIncubatorProgress(s,r){
   try{const next=copy(incubator(s)),progress=advanceEggs(next,r.egg,r.kills);if(progress)s.pkmsvvIncubator=next;return progress;}
   catch(err){console.warn('[Incubator match progress] preserved',err);return 0;}
@@ -902,7 +925,7 @@
   if(!fromLab)return;
   const panel=document.createElement('section');panel.dataset.recruitEggPanel='1';panel.setAttribute('translate','no');panel.lang=G.I18n?.lang==='en'?'en':'vi';panel.style.cssText='display:grid;gap:10px;padding:12px;margin:8px 0;border:1px solid #a89661;border-radius:9px;background:#213949;color:#fff2cf;overflow-wrap:anywhere';
   const hero=document.createElement('div');hero.className='pkmsvv-incubator-hero';panel.append(hero);
-  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá hoặc các trận Co-op có kết quả hợp lệ để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore or validated Co-op matches; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
+  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá, Arena AI hoặc các trận Co-op có kết quả hợp lệ để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore, AI Arena or validated Co-op matches; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
   const odds=document.createElement('p');odds.dataset.eggOdds='1';odds.setAttribute('translate','no');odds.style.cssText='margin:0;color:#ffe1a2;font-size:.9em;line-height:1.4';odds.textContent=eggOddsLabel();panel.append(odds);
   const say=msg=>G.UI?.toast?.(msg,3000);
   try{
@@ -976,5 +999,5 @@
    row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);
