@@ -130,6 +130,7 @@ G.PKMSVVSaveUI=(()=>{
    const key=getKey();
    if(!key||!G.DB.save||G.DB.guest)throw Error('Hãy mở hồ sơ chơi offline trước khi nhập save.');
    const path='ps.save.'+key,old=localStorage.getItem(path);
+   if(G.PKMSVVLegendaryRaidRewardsQA?.coinRetains&&!G.PKMSVVLegendaryRaidRewardsQA.coinRetains(s,G.DB.save))throw Error(L('Save nhập thiếu lịch sử thưởng Raid.','Imported save lacks Raid reward receipts.'));
    if(G.PKMSVVGiftcode&&!G.PKMSVVGiftcode.retains(s,G.DB.save))throw Error(L('Save nhập thiếu lịch sử Giftcode hoặc mã hồ sơ. Không thể ghi đè.','Imported save lacks gift receipts or profile ID. Restore refused.'));
    const accounts=localStorage.getItem('ps.accounts');
    if(!accounts)throw Error('Không tìm thấy hồ sơ lưu trên máy này.');

@@ -120,23 +120,50 @@
  // Convert an already validated award plan into native collection rows and
  // receipt in a single existing Shop.transaction. No extra currency or
  // direct DB.commit; rollback and Guardian are owned by that transaction.
+
+ function coinRows(s){
+  const raw=s?.pkmsvvRaidCoinReceipts;
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>4096||
+     Object.entries(raw).some(([k,v])=>!(/^[a-f0-9]{32}$/).test(k)||![200,300].includes(v)))return null;
+  return raw;
+ }
+ function coinRetains(newer,older){
+  const a=coinRows(newer),b=coinRows(older);
+  return !!a&&!!b&&Object.entries(b).every(([k,v])=>a[k]===v);
+ }
+
+ function coinPlan(s,q,plan){
+  if(q?.coinReward!==true||s?.pkmsvvChapter10Done!==true||q.reason!=='win'||!DEXES.includes(q.dex)||
+     !['normal','shiny'].includes(q.variant)||!validId(q.receipt))return 0;
+  const ledger=coinRows(s);if(!ledger)bad();
+  if(own(ledger,q.receipt)||contains(validateProfile(s),q.receipt))return 0;
+  if(!plan&&(q.encounter!==true||!s.owned?.[q.dex]))return 0;
+  const amount=q.variant==='shiny'?300:200,w=s.pkmsvvCoopLab;
+  if(Object.keys(ledger).length>=4096||w!==undefined&&!object(w))bad();
+  const balance=w?.coopCoins??0;
+  if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(balance+amount))bad();
+  return amount;
+ }
  function settle(save,request,db,shop){
   if(!db||db.save!==save||db.guest||db.mode!=='local'||typeof shop?.transaction!=='function')return null;
   try{
-   const plan=planClear(save,request);
-   if(!plan)return {ok:true,award:null,clears:progress(save,request.dex)?.clears||0,unchanged:true};
+   const plan=planClear(save,request),coins=coinPlan(save,request,plan),prior=coinRows(save);
+   if(request.coinReward===true&&!prior)bad();
+   if(!plan&&!coins||request.coinReward===true&&own(prior,request.receipt))return {ok:true,award:null,clears:progress(save,request.dex)?.clears||0,unchanged:true};
    return shop.transaction('legendary-raid-clear',draft=>{
     if(draft!==save||db.save!==save)return null;
-    const current=planClear(draft,request);
-    if(!current)return null;
-    if(current.grant){
+    const current=planClear(draft,request),amount=coinPlan(draft,request,current);
+    if(!current&&!amount||request.coinReward===true&&own(coinRows(draft),request.receipt))return null;
+    if(current?.grant){
      const {dex,shiny,from}=current.grant;
      if(shiny){if(db.grantShiny(dex,from)!==true)return null;}
      else{if(draft.owned?.[dex])return null;db.grant(dex,from);}
      if(!draft.owned?.[dex]||(shiny&&!draft.shiny?.[dex]))return null;
     }
-    writeLedger(draft,current.ledger);
-    return {ok:true,award:current.grant,clears:current.clears,guaranteed:current.guaranteed,unchanged:false};
+    if(current)writeLedger(draft,current.ledger);
+    if(amount){draft.pkmsvvRaidCoinReceipts={...coinRows(draft),[request.receipt]:amount};draft.pkmsvvCoopLab={...(draft.pkmsvvCoopLab||{}),coopCoins:(draft.pkmsvvCoopLab?.coopCoins??0)+amount};}
+    return {ok:true,award:current?.grant??null,clears:current?.clears??progress(draft,request.dex)?.clears??0,guaranteed:current?.guaranteed??false,unchanged:!current,...(amount?{coopCoins:amount}:{})};
    },save);
   }catch(_){return null;}
  }
@@ -144,7 +171,7 @@
   validateProfile(save);
   return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed).sort((a,b)=>a-b);
  }
- const api=Object.freeze({DEXES,LEGACY_DEXES,RATE,GUARANTEE,KEY,EXPANSION_KEY,validate,validateProfile,writeLedger,progress,pityDexes,planClear,retains,settle});
+ const api=Object.freeze({DEXES,LEGACY_DEXES,RATE,GUARANTEE,KEY,EXPANSION_KEY,validate,validateProfile,writeLedger,progress,pityDexes,planClear,retains,coinRetains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined')G.PKMSVVLegendaryRaidRewardsQA=api;
 })();

@@ -248,10 +248,22 @@
   }
   return true;
  }
+
+ function coinRows(s){
+  const raw=s?.pkmsvvRaidCoinReceipts;
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>4096||
+     Object.entries(raw).some(([k,v])=>!(/^[a-f0-9]{32}$/).test(k)||![200,300].includes(v)))return null;
+  return raw;
+ }
+ function coinRetains(newer,older){
+  const a=coinRows(newer),b=coinRows(older);
+  return !!a&&!!b&&Object.entries(b).every(([k,v])=>a[k]===v);
+ }
  function raidDelta(a,b){
   const x=raidLedger(a),y=raidLedger(b);
   const count=o=>Object.values(o||{}).reduce((n,r)=>n+(r.normal?1:0)+r.hunts.length,0);
-  return {before:count(x),after:count(y),loss:!raidRetains(y,x)};
+  return {before:count(x),after:count(y),loss:!raidRetains(y,x)||!coinRetains(b,a)};
  }
  const regress=(oldText,next)=>{
   const a=score(oldText),b=score(next);
@@ -436,7 +448,7 @@
   if(!key)return {ok:false,reason:'invalid snapshot slot'};
   const next=safeRead(key),current=safeRead(SAVE);
   if(!good(next))return {ok:false,reason:'snapshot missing or invalid'};
-  if(good(current)&&giftDelta(JSON.parse(current),JSON.parse(next)).loss)return {ok:false,reason:'Giftcode receipt or profile loss'};
+  if(good(current)&&(giftDelta(JSON.parse(current),JSON.parse(next)).loss||!coinRetains(JSON.parse(next),JSON.parse(current))))return {ok:false,reason:'Giftcode receipt or profile loss'};
   // Do not overwrite the only good save if backup of current cannot persist.
   const safety='pkmsvv.safe.v2.'+PROFILE+'.prerestore';
   if(good(current)&&!safeWrite(safety,current))return {ok:false,reason:'unable to preserve current save'};

@@ -311,7 +311,7 @@
  }
  function applyAward(outcome,profile,draw){
   if(!draw||G.DB.save!==profile)return;
-  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,...draw});
+  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,coinReward:true,...draw});
   const reward=saveAward(profile,request);
   if(reward)outcome.reward=reward;
   else{outcome.rewardPending=true;pending={profile,request,result:{...outcome}};}

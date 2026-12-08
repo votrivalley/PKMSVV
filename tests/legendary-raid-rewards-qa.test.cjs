@@ -92,3 +92,19 @@ test('expanded rewards use a separate field and reject cross-field duplicates or
  const newer=structuredClone(s);apply(newer,clear(newer,144,'shiny',304,0));
  assert.equal(R.retains(R.validateProfile(newer),R.validateProfile(s)),true);
 });
+
+test('Rewarded native Raid coins include repeat random clears without changing Pokemon ownership; duplicate and save rollback guarded',()=>{
+ const s=profile();let fail=false;
+ const db={save:s,guest:false,mode:'local',grant(d,from){s.owned[d]={at:1,from};},grantShiny(d,from){s.shiny[d]={at:1,from};return true;}};
+ const shop={transaction(kind,fn){const old=JSON.parse(JSON.stringify(s));try{const r=fn(s);if(!r||fail)throw Error('save');return r;}catch(_){for(const k of Object.keys(s))delete s[k];Object.assign(s,old);return null;}}};
+ const q={dex:150,variant:'normal',reason:'win',receipt:id(999),encounter:true,coinReward:true};
+ assert.equal(R.settle(s,q,db,shop).coopCoins,200);assert.equal(s.pkmsvvCoopLab.coopCoins,200);assert.ok(s.owned[150]);
+ assert.equal(R.settle(s,q,db,shop).unchanged,true);assert.equal(s.pkmsvvCoopLab.coopCoins,200);
+ const shiny={...q,variant:'shiny',receipt:id(1000)};
+ fail=true;const before=JSON.stringify(s);assert.equal(R.settle(s,shiny,db,shop),null);assert.equal(JSON.stringify(s),before);
+ fail=false;assert.equal(R.settle(s,shiny,db,shop).coopCoins,300);assert.ok(s.shiny[150]);
+ assert.equal(R.settle(s,{...q,receipt:id(1001)},db,shop).coopCoins,200);assert.equal(s.pkmsvvCoopLab.coopCoins,700);
+ assert.equal(R.settle(s,{...q,receipt:id(1002),reason:'quit'},db,shop).unchanged,true);assert.equal(s.pkmsvvCoopLab.coopCoins,700);
+ const old=structuredClone(s);delete old.pkmsvvRaidCoinReceipts;assert.equal(R.coinRetains(old,s),false);
+ assert.throws(()=>require('../src/pkmsvv-progression-merge.js').apply(structuredClone(old),old,s));
+});

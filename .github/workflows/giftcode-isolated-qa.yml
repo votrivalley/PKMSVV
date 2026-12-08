@@ -22,4 +22,4 @@ jobs:
           node --check src/pkmsvv-progression-merge.js
       - name: Giftcode, real wallet transaction, Save Guardian, merge and no-payment regressions
         run: |
-          node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/save-guardian-regression.test.cjs tests/progression-merge.test.cjs tests/winter-calendar.test.cjs tests/support-settings.test.cjs
+          node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/save-guardian-regression.test.cjs tests/progression-merge.test.cjs tests/winter-calendar.test.cjs tests/support-settings.test.cjs

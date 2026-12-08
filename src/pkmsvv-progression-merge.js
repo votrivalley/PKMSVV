@@ -281,9 +281,21 @@
   }
   return true;
  }
+
+ function coinRows(s){
+  const raw=s?.pkmsvvRaidCoinReceipts;
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>4096||
+     Object.entries(raw).some(([k,v])=>!(/^[a-f0-9]{32}$/).test(k)||![200,300].includes(v)))return null;
+  return raw;
+ }
+ function coinRetains(newer,older){
+  const a=coinRows(newer),b=coinRows(older);
+  return !!a&&!!b&&Object.entries(b).every(([k,v])=>a[k]===v);
+ }
  function apply(merged,newer,older){
   const raid=raidLedger(newer),priorRaid=raidLedger(older);
-  if(!raidRetains(raid,priorRaid))conflict();
+  if(!raidRetains(raid,priorRaid)||!coinRetains(newer,older))conflict();
   if(giftDelta(older,newer).loss)conflict();
   const winter=checkWinter(newer,older);
   checkPowerUnlocks(newer,older);
@@ -308,7 +320,7 @@
   if(eggs!==undefined)merged.pkmsvvIncubator=copy(eggs);
   if(winter!==undefined)merged.pkmsvvWinterCalendar2026=winter;
   for(const key of ['pkmsvvGiftClaimsV1','pkmsvvGiftProfileV1'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
-  for(const key of ['pkmsvvLegendaryRaidV1','pkmsvvLegendaryRaidExpansionV1'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
+  for(const key of ['pkmsvvLegendaryRaidV1','pkmsvvLegendaryRaidExpansionV1','pkmsvvRaidCoinReceipts'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
   return merged;
  }
  const api={apply,recordTM,eraseTM,tmJournal};if(typeof module!=='undefined'&&module.exports)module.exports=api;

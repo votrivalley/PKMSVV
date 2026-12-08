@@ -312,7 +312,7 @@
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;
    const reward=result.reward;
    const label=result.awaitingAward?tr('Đang xác nhận thưởng LAN…','Confirming LAN reward…'):result.rewardPending?tr('Lưu thưởng thất bại. Thử lưu lại, không quay lại tỷ lệ.','Reward save failed. Retry the same roll.'):result.rewardDiscarded?tr('Đã bỏ thưởng chưa lưu','Unsaved reward discarded'):reward?.award?tr('Đã nhận ','Received ')+G.DEX_BY[reward.award.dex].name+(reward.award.shiny?' Shiny':''):reward&&!reward.unchanged?tr('Tiến độ Shiny: ','Shiny progress: ')+reward.clears+'/15':tr('Không nhận thưởng','No reward');
-   p.textContent=(G.DEX_BY[result.dex]?.name||'Raid')+(result.variant==='shiny'?' Shiny':'')+' · '+(result.reason==='win'?tr('Chiến thắng','Victory'):result.reason==='timeout'?tr('Hết thời gian','Time expired'):result.reason==='lost'?tr('Thất bại','Defeat'):tr('Đã rời trận','Abandoned'))+' · '+Math.floor(result.seconds)+'s · '+label;panel.append(p);
+   p.textContent=(G.DEX_BY[result.dex]?.name||'Raid')+(result.variant==='shiny'?' Shiny':'')+' · '+(result.reason==='win'?tr('Chiến thắng','Victory'):result.reason==='timeout'?tr('Hết thời gian','Time expired'):result.reason==='lost'?tr('Thất bại','Defeat'):tr('Đã rời trận','Abandoned'))+' · '+Math.floor(result.seconds)+'s · '+label+(reward?.coopCoins?' · +'+reward.coopCoins+' '+tr('Xu Đồng Đội','Co-op Coins'):'');panel.append(p);
    if(Array.isArray(result.skillStats)&&result.skillStats.length){
     const stats=document.createElement('section');stats.className='pkmsvv-raid-skill-stats';stats.dataset.raidSkillStats='1';
     const title=document.createElement('h3');title.textContent=tr('Thống kê kỹ năng','Skill damage');stats.append(title);
