@@ -108,6 +108,16 @@ function settle(save,receipt,commit,random=Math.random){
   s.pkmsvvDefeatedDex={...(s.pkmsvvDefeatedDex||{}),140:true};
  });
 }
+
+ // Only called from the native locked mixed-human terminal gate. No DB commit
+ // here: native endRun commits this outcome and its per-room receipt together.
+ function settleMixedFossil(save,m){
+  const w=save?.pkmsvvCoopLab;
+  if(m?.mode!=='fossil_lab'||!save||w!==undefined&&(!w||typeof w!=='object'||Array.isArray(w))||
+     (w?.coopCoins!==undefined&&(!Number.isSafeInteger(w.coopCoins)||w.coopCoins<0)))return {ok:false,reason:'save'};
+  return settle(save,{mission:'fossil_lab',verified:true,cleared:true,seq:normal(save).lastSettledSeq+1,
+   durationSeconds:m.time,partySize:m.partySize,optionalObjectives:m.optionalObjectives},()=>true);
+ }
 const SUPPLIES=new Map(config.shop.sections.flatMap(section=>section.items||[]).filter(x=>x.type==='consumable').map(x=>[x.id,x]));
 /* Keep inventory transactions ready for native missions. A not-yet-playable
  * item is NOT sold by the QA UI, so no player pays for inert promises. */
@@ -329,4 +339,4 @@ function createBerryRewardGate(){
 
 const stationSkinEconomy=createStationSkinEconomy(config.stationSkins);
 
-module.exports={config,normal,isMachineUnlocked,buy,equip,settle,exchange,weekKey,buySupply,stationSkinEconomy,createStationSkinEconomy,createMachineUpgradeEconomy,createFossilRewardGate,createBerryRewardGate};
+module.exports={config,normal,isMachineUnlocked,buy,equip,settle,exchange,weekKey,buySupply,stationSkinEconomy,createStationSkinEconomy,createMachineUpgradeEconomy,createFossilRewardGate,createBerryRewardGate,settleMixedFossil};

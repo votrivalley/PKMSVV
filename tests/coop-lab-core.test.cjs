@@ -122,3 +122,11 @@ test('items without playable missions cannot take paid coins in QA',()=>{
  assert.equal(lab.buySupply(save,'challenge_voucher',()=>true).reason,'not-live');
  assert.equal(save.pkmsvvCoopLab.coopCoins,240);
 });
+
+test('mixed fossil award reuses first clear, preserves wallet and never charges invalid proof',()=>{
+ const s={pkmsvvCoopLab:{coopCoins:500,machineUnlocked:false}};
+ const m={mode:'fossil_lab',time:480,partySize:2,optionalObjectives:2};
+ assert.equal(lab.settleMixedFossil(s,m).reward,240);assert.equal(s.pkmsvvCoopLab.coopCoins,740);assert.ok(s.owned[140]);
+ assert.equal(lab.settleMixedFossil(s,m).reward,160);assert.equal(s.pkmsvvCoopLab.coopCoins,900);
+ const old=JSON.stringify(s);assert.equal(lab.settleMixedFossil(s,{...m,time:479}).ok,false);assert.equal(JSON.stringify(s),old);
+});

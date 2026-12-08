@@ -359,3 +359,33 @@ test('Royale actual host result and guest rank awards share one locked receipt, 
   assert.equal(api.settle(s,p,120,true).coopCoins,host?150:100);assert.equal(s.pkmsvvCoopLab.coopCoins,host?150:100);assert.equal(api.settle(s,p,120,true),null);
  }
 });
+
+test('mixed Berry and Fossil terminals pay each human once; solo missions keep their original gate',()=>{
+ for(const mode of ['berry','berryeasy','fossil_lab'])for(const host of [true,false]){
+  const f=coopFixture(host),{G,s,p,cfg,uid}=f;let t=0;
+  vm.runInNewContext(src,{G,console,performance:{now:()=>t*1000},PKMSVVCoopLabMissionAward:require('../src/pkmsvv-coop-lab-core.cjs').settleMixedFossil});
+  const api=G.PKMSVVBigUpdateQA;
+  cfg.mode=mode;G.Social.room.mode=mode;
+  if(mode!=='fossil_lab'){const bots=[{uid:'bot1',dex:25,bot:true},{uid:'bot2',dex:25,bot:true}];cfg.members.push(...bots);}
+  const summary=mode==='fossil_lab'?{success:true,time:480,partySize:2,fragments:9,rotom:true,machineHp:240,rotomHp:60,verified:true,optionalObjectives:2}:{success:true,trees:[100,50,0],easy:mode==='berryeasy',time:480,bossStage:2};
+  G.PKMSVVBerryRescue={bossStage:2,lastMissionProof:summary};
+  G.PKMSVVFossilExpedition={session:{rotom:{merged:true},boss:{defeated:true},sites:[{hits:3},{hits:3},{hits:3}]},lastMissionProof:summary};
+  assert.equal(api.beginCoop(s,p,cfg,uid,host),true);
+  const tag={room:'room-A',serial:1,seed:123,host:'host',rift:null,mode};
+  for(const time of [1,480]){t=time;if(host)assert.ok(api.observeCoopHost(p,{time,kills:10,bosses:2}));else assert.ok(api.observeCoopFrame(p,{t:time,ki:10,bo:2,pkmsvvProgressRun:tag},'host'));}
+  const field=mode==='fossil_lab'?'fossilExpedition':'berryRescue',data={t:480,ki:10,bo:2,[field]:summary};
+  if(host){
+   assert.equal(api.finalizeCoopHost(p,{...data,[field]:{...summary}}).pkmsvvProgressRun,undefined);
+   assert.ok(api.finalizeCoopHost(p,data).pkmsvvProgressRun);
+  }else{
+   assert.equal(api.acceptCoopTerminal(p,{...data,[field]:{...summary,success:false},pkmsvvProgressRun:tag},'host'),false);
+   assert.ok(api.acceptCoopTerminal(p,{...data,pkmsvvProgressRun:tag},'host'));
+  }
+  const want=mode==='fossil_lab'?240:mode==='berry'?100:60;
+  assert.equal(api.settle(s,p,480,true).coopCoins,want);assert.equal(s.pkmsvvCoopLab.coopCoins,want);assert.equal(api.settle(s,p,480,true),null);
+  if(mode==='fossil_lab'){assert.equal(s.pkmsvvCoopLab.machineUnlocked,true);assert.ok(s.owned[140]);}
+  else assert.notEqual(s.pkmsvvCoopLab.machineUnlocked,true);
+ }
+ const f=coopFixture(true),{G,s,p,api,cfg,uid}=f;cfg.mode='fossil_lab';G.Social.room.mode=cfg.mode;cfg.members[1].bot=true;
+ assert.equal(api.beginCoop(s,p,cfg,uid,true),false);
+});

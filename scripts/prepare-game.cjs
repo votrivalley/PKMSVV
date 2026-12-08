@@ -1009,7 +1009,7 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
   '    let pkmsvvStartPending=false;\n    async function start() {\n      const room = G.Social.room;');
  patch('js/ui/social-ui.js','      G.Social.setOpen(false);\n      G.Net.broadcast(cfg);\n      G.Flow.startCoop(cfg);',
   [
-   '      if(G.LanBus&&G.PKMSVVBigUpdateQA&&["coop","eggrush","royale"].includes(room.mode)){',
+   '      if(G.LanBus&&G.PKMSVVBigUpdateQA&&["coop","eggrush","royale","berry","berryeasy","fossil_lab"].includes(room.mode)){',
    '        if(pkmsvvStartPending||room.open!==true)return;',
    '        pkmsvvStartPending=true;',
    '        try{',
@@ -1112,7 +1112,7 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  patch('js/game.js','    G.PKMSVVEvo.reset(pl);',
   '    G.PKMSVVEvo.reset(pl);\n    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);');
  patch('js/game.js','    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);',
-  '    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);\n    G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);');
+  '    G.PKMSVVCollect.onRunEnd(save,pl.dex,time);\n    const pkmsvvCoopProgress=G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);');
 }
 if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
  // Select the exact owned form at the real native startRun, preserving the
@@ -1137,8 +1137,8 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
   '    if(!pl.regionalIdentity)G.PKMSVVCollect.onRunEnd(save,pl.dex,time);');
  patch('js/game.js','    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);',
   '    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);\n    G.PKMSVVRegionalProgressionQA.begin(save,pl,coop);');
- patch('js/game.js','    G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);',
-  '    G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);\n    G.PKMSVVRegionalProgressionQA.settle(save,pl,time,coop);');
+ patch('js/game.js','    const pkmsvvCoopProgress=G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);',
+  '    const pkmsvvCoopProgress=G.PKMSVVBigUpdateQA?.settle(save,pl,time,coop);\n    G.PKMSVVRegionalProgressionQA.settle(save,pl,time,coop);');
  patch('js/game.js','    const ok = clean();','    const ok = !pl.regionalIdentity && clean();');
  // The earlier global-upgrade pass rewrites the native slot setup.
  // Reset before the confirmed starter/second-move anchors instead of
@@ -1213,6 +1213,11 @@ if(process.env.PKMSVV_WINTER_COSTUME_QA==='1'){
   '    G.PKMSVVBigUpdateQA?.begin(save,pl,coop);\n    G.PKMSVVWinterCostumeQA?.begin(save,pl,coop);');
  patch('js/entities/player.js',"    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });",
   "    if(!G.PKMSVVWinterCostumeQA?.draw(this,ctx,this.x,this.y,{flash:this.flash>0,softFlash:true,alpha,color:'#ffcb3d'})) this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });");
+}
+// Surface only a confirmed native result save; a rejected write keeps the native retry.
+if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
+ patch('js/game.js',"    G.DB.commit('run');",
+  "    const pkmsvvRunSaved=G.DB.commit('run');\n    if(pkmsvvRunSaved===true&&pkmsvvCoopProgress?.coopCoins>0)G.UI?.toast?.('+'+pkmsvvCoopProgress.coopCoins+' '+(G.I18n?.lang==='en'?'Co-op Coins':'Xu Đồng Đội'),4500);");
 }
 // Owner 2026-12-07: remove creator support from every client, not just hide it.
 require('./remove-client-donations.cjs').apply(game);

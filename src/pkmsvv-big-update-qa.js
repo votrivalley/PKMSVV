@@ -171,11 +171,12 @@
    return member?{uid:m.uid,bot:member.bot===true,disconnected:member.disconnected}:null;
   }),cfg?.mode):null;
   const mode=cfg?.mode;
-  if(!['coop','eggrush','royale'].includes(mode)||room?.mode!==mode||(mode==='eggrush'&&room.members?.length!==4)||room.open!==false||!roomId(room.id)||
+  if(!['coop','eggrush','royale','berry','berryeasy','fossil_lab'].includes(mode)||room?.mode!==mode||(['eggrush','berry','berryeasy'].includes(mode)&&room.members?.length!==4)||room.open!==false||!roomId(room.id)||
      !Number.isSafeInteger(room.matchSerial)||room.matchSerial<1||!Number.isSafeInteger(cfg.seed)||cfg.seed<0||
      cfg.host!==room.host||typeof uid!=='string'||uid!==G.Net?.uid||uid!==G.Social?.uid||
      host!==(uid===room.host)||!roster||roster!==cfgParty||
      !room.members.some(m=>m.uid===uid&&!m.bot)||!room.members.some(m=>m.uid===cfg.host&&!m.bot)||!dex||!s.owned?.[dex])return false;
+  if(['berry','berryeasy','fossil_lab'].includes(mode)&&JSON.parse(roster).filter(x=>!x[1]).length<2)return false;
   let egg=[];
   try{if((receipts(s)[room.id]?.serial||0)>=room.matchSerial)return false;egg=activeIds(incubator(s));}catch(_){return false;}
   coopRuns.set(p,{profile:s,dex,egg,mode,room:room.id,serial:room.matchSerial,seed:cfg.seed,uid,host:cfg.host,
@@ -265,9 +266,31 @@
   if(out.winner!==null&&out.standings[0].uid!==out.winner)return null;
   return rank?{rank,winner:out.winner}:null;
  }
+
+ function validateMission(r,data){
+  if(JSON.parse(r.roster).filter(x=>!x[1]).length<2)return null;
+  if(r.mode==='berry'||r.mode==='berryeasy'){
+   const v=data?.berryRescue,m=G.PKMSVVBerryRescue;
+   if(!v||v.success!==true||v.easy!==(r.mode==='berryeasy')||!Number.isSafeInteger(v.time)||
+      v.time<480||v.time>512||Math.abs(v.time-r.t)>1.5||!Array.isArray(v.trees)||v.trees.length!==3||
+      !v.trees.every(h=>Number.isInteger(h)&&h>=0&&h<=100)||!v.trees.some(h=>h>0)||
+      v.bossStage!==2||!m||m.bossStage!==2||(r.isHost&&m.lastMissionProof!==v))return null;
+   return {mode:r.mode,trees:v.trees.slice(),time:v.time};
+  }
+  const v=data?.fossilExpedition,m=G.PKMSVVFossilExpedition,q=m?.session;
+  if(r.mode!=='fossil_lab'||!v||v.success!==true||!Number.isFinite(v.time)||v.time<480||v.time>482||Math.abs(v.time-r.t)>1.5||
+     v.partySize!==JSON.parse(r.roster).length||v.fragments!==9||v.rotom!==true||
+     !Number.isFinite(v.machineHp)||v.machineHp<=0||v.machineHp>360||
+     !Number.isFinite(v.rotomHp)||v.rotomHp<0||v.rotomHp>100||v.verified!==true||
+     v.optionalObjectives!==Number(v.machineHp>=216)+Number(v.rotomHp>=50)||!q||
+     !q.rotom?.merged||!q.boss?.defeated||q.sites?.length!==3||!q.sites.every(x=>x.hits===3)||
+     (r.isHost&&m.lastMissionProof!==v))return null;
+  return {mode:r.mode,time:v.time,partySize:v.partySize,optionalObjectives:v.optionalObjectives};
+ }
  function validateTerminalMode(r,data){
   if(r.mode==='eggrush'){r.eggRush=verifyEggRush(r,data);return !!r.eggRush;}
   if(r.mode==='royale'){r.royale=royaleRank(r,data);return !!r.royale;}
+  if(['berry','berryeasy','fossil_lab'].includes(r.mode)){r.mission=validateMission(r,data);return !!r.mission;}
   return r.mode==='coop';
  }
  function markPaid(s,r,journal){
@@ -275,9 +298,20 @@
   s.pkmsvvCoopProgress=Object.fromEntries(Object.entries(next).sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0])).slice(0,MAX_COOP_ROOMS));
  }
  function settleOther(s,r,journal){
-  if(r.mode!=='royale'||!r.royale)return null;
-  const amount=r.royale.winner===r.uid?150:r.royale.winner!==null&&r.royale.rank<=3?100:50;
-  const coins=creditCoins(s,amount);if(!coins)return null;markPaid(s,r,journal);return {coopCoins:coins,rank:r.royale.rank};
+  if(r.mode==='royale'){
+   if(!r.royale)return null;
+   const amount=r.royale.winner===r.uid?150:r.royale.winner!==null&&r.royale.rank<=3?100:50;
+   const coins=creditCoins(s,amount);if(!coins)return null;markPaid(s,r,journal);return {coopCoins:coins,rank:r.royale.rank};
+  }
+  if(!r.mission)return null;
+  const m=r.mission;
+  if(m.mode==='fossil_lab'){
+   const award=root.PKMSVVCoopLabMissionAward?.(s,m);
+   if(!award?.ok)return null;markPaid(s,r,journal);return {coopCoins:award.reward,firstClear:award.firstClear};
+  }
+  const survivors=m.trees.filter(h=>h>0).length;
+  const coins=creditCoins(s,(m.mode==='berryeasy'?40:60)+(m.mode==='berryeasy'?10:20)*survivors);
+  if(!coins)return null;markPaid(s,r,journal);return {coopCoins:coins};
  }
  function finalizeCoopHost(p,data){
   const r=coopRuns.get(p);

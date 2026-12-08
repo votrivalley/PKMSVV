@@ -21,7 +21,7 @@ G.PKMSVVFossilExpedition=(()=>{
   uiButton=null,lastAction=-100,lastBossHint=-100,sendClock=0,scanClock=0,
   waveClock=0,waveIndex=0,duelClock=0,cachedThreats=0,rendered=new Set(),lastFinish=null,
   machineTarget=null,speedStage=-1,speedClock=0,distressNode=null,distressUntil=0,distressShown=false,
-  worldCollider=null,escortRoute=[],escortRepathAt=0,rewardGate=null,lastReward=null;
+  worldCollider=null,escortRoute=[],escortRepathAt=0,rewardGate=null,lastReward=null,lastMissionProof=null;
  const botTimes=new Map(),humanTimes=new Map(),remoteSeq=new Map();
  let outgoingSeq=0,lastRequest=-100,escortUid=null;
  const matchSerial=()=>Number.isSafeInteger(room()?.matchSerial)?room().matchSerial:0;
@@ -187,7 +187,7 @@ function updateRotomSOS(){
   worldCollider=null;
  }
  function begin({mode}={}){
-  end();finished=false;lastFinish=null;lastReward=null;lastAction=-100;lastBossHint=-100;scanClock=sendClock=waveClock=duelClock=speedClock=0;speedStage=-1;waveIndex=0;distressUntil=0;distressShown=false;botTimes.clear();humanTimes.clear();remoteSeq.clear();outgoingSeq=0;lastRequest=-100;escortUid=null;
+  end();finished=false;lastFinish=null;lastReward=null;lastMissionProof=null;lastAction=-100;lastBossHint=-100;scanClock=sendClock=waveClock=duelClock=speedClock=0;speedStage=-1;waveIndex=0;distressUntil=0;distressShown=false;botTimes.clear();humanTimes.clear();remoteSeq.clear();outgoingSeq=0;lastRequest=-100;escortUid=null;
   if((mode||room()?.mode)!==KEY)return false;
   const r=room();
   if(!ready||r?.mode!==KEY||!Array.isArray(r.members)||r.members.length<2||r.members.length>4){
@@ -530,9 +530,13 @@ function updateRotomSOS(){
       tr('+'+lastReward.reward+' Xu Đồng Đội','+'+lastReward.reward+' Co-op Coins'),4500);
     }else G.UI?.toast?.(tr('Chưa lưu được thưởng Co-op. Không cộng xu.','Co-op reward could not be saved. No coins credited.'),3500);
    }
-   finish?.({success:!!result.result?.cleared,reason:result.reason,
+   const proof=C.receipt(current,1);
+   const summary={success:!!result.result?.cleared,reason:result.reason,
     time:current.elapsed,partySize:current.team.length,fragments:fragments(),
-    machineHp:current.machine.hp,rotom:current.rotom.merged});
+    machineHp:current.machine.hp,rotom:current.rotom.merged,rotomHp:current.rotom.hp,
+    verified:!!proof,optionalObjectives:proof?.optionalObjectives??0};
+   lastMissionProof=proof?summary:null;
+   finish?.(summary);
   }
  }
  function onEvent(ev){
@@ -743,7 +747,7 @@ function updateRotomSOS(){
  }
  return {nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
   drawables,beginFrame,drawMissing,hud,reward,end,
-  get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
+  get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get lastMissionProof(){return lastMissionProof},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
   get machineCollisionActive(){return !!worldCollider&&G.World?.isFree===worldCollider.wrapper;},
   get objectivePositionDiagnostics(){
    if(!current)return [];

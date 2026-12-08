@@ -149,7 +149,7 @@ for(const file of ['lan-connect.html','lan-connect.js'])
    const browserCore=labCore.replace(configAnchor,JSON.stringify(labCatalog));
    const skinModule='pkmsvv-research-skin-economy-qa.js';
    const skinBundle='(function(){const module={exports:{}};\n'+browserCore+
-    '\nconst E=module.exports;window.PKMSVVStationSkinEconomy=Object.freeze({...E.stationSkinEconomy,registry:E.config.stationSkins});if(window.PKMSVV_RESEARCH_MACHINE_QA===true&&window.G?.GlobalPower)window.PKMSVVResearchMachines=Object.freeze(E.createMachineUpgradeEconomy(G.GlobalPower));if(window.PKMSVV_FOSSIL_REWARDS_QA===true)window.PKMSVVCreateFossilRewardGate=E.createFossilRewardGate;if(window.PKMSVV_BERRY_COINS_QA===true)window.PKMSVVCreateBerryRewardGate=E.createBerryRewardGate;})();\n';
+    '\nconst E=module.exports;window.PKMSVVStationSkinEconomy=Object.freeze({...E.stationSkinEconomy,registry:E.config.stationSkins});if(window.PKMSVV_RESEARCH_MACHINE_QA===true&&window.G?.GlobalPower)window.PKMSVVResearchMachines=Object.freeze(E.createMachineUpgradeEconomy(G.GlobalPower));if(window.PKMSVV_FOSSIL_REWARDS_QA===true){window.PKMSVVCreateFossilRewardGate=E.createFossilRewardGate;window.PKMSVVCoopLabMissionAward=E.settleMixedFossil;}if(window.PKMSVV_BERRY_COINS_QA===true)window.PKMSVVCreateBerryRewardGate=E.createBerryRewardGate;})();\n';
    fs.mkdirSync(path.join(folder,'js/ui'),{recursive:true});
    fs.writeFileSync(path.join(folder,'js/ui',skinModule),skinBundle);
    injectScript.push('<script defer src="js/ui/'+skinModule+'?v='+revision+'"></script>');
