@@ -12,7 +12,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const gate=await page.evaluate(async()=>{
    const s=G.DB.save,a=G.PKMSVVLegendaryRaidQA;
    Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvRayquazaDefeated:true,pkmsvvChapter10Done:false});
-   s.owned={...s.owned,25:{at:1}};delete s.owned[150];delete s.owned[384];s.shiny={...s.shiny};delete s.shiny[150];delete s.shiny[384];G.Flow.goMenu();
+   s.owned={...s.owned,25:{at:1}};delete s.owned[150];delete s.owned[384];s.shiny={...s.shiny};delete s.shiny[150];delete s.shiny[384];
+   s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,19:true};s.pkmsvvIncubator={serial:1,active:'egg-1',eggs:{'egg-1':{dex:19,kills:100,region:0,from:'region-boss'}},hatched:{}};G.Flow.goMenu();
    const before={open:await a.open(),entry:!!document.getElementById('pkmsvv-legendary-raid-entry'),catalog:a.catalog().length};
    s.pkmsvvChapter10Done=true;s.pkmsvvChapter10Seen=true;s.owned[150]={at:1};G.Flow.goMenu();
    const assets={};for(const dex of a.PILOT)assets[dex]=await a.verify(dex);
@@ -130,6 +131,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{const s=G.DB.save;delete s.owned[150];delete s.shiny[150];delete s.pkmsvvLegendaryRaidV1;G.DB.commit(true);G.Flow.goMenu();});
   await openRewarded('normal');await win();
   const normal=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[150],shiny:G.DB.save.shiny[150]||null,ledger:G.DB.save.pkmsvvLegendaryRaidV1}));
+  assert.equal(normal.result.reward.eggProgress,1);assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills),101);
   assert.equal(normal.owned.from,'legendary-raid');assert.equal(normal.shiny,null);assert.equal(normal.result.reward.award.shiny,false);assert.match(normal.ledger[150].normal,/^[a-f0-9]{32}$/);
   await page.locator('[data-raid-variant="normal"]').click();assert.equal(await page.locator('[data-raid-rewarded]').isDisabled(),true);
   await page.keyboard.press('Escape');
@@ -141,15 +143,18 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{window.__raidCommit=G.DB.commit;G.DB.commit=()=>false;});
   await win();
   const failed=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),shiny:!!G.DB.save.shiny[150],clears:G.DB.save.pkmsvvLegendaryRaidV1[150].hunts.length}));
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills),101,'failed save cannot advance the egg');
   assert.equal(failed.result.rewardPending,true);assert.equal(failed.shiny,false);assert.equal(failed.clears,14);
   await page.evaluate(()=>{G.DB.commit=window.__raidCommit;delete window.__raidCommit;});
   await page.locator('[data-raid-retry]').click();
   await page.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.result()?.reward?.award?.shiny===true,null,{timeout:10000});
   const shiny=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),shiny:G.DB.save.shiny[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,retry:G.PKMSVVLegendaryRaidCombatQA.retryAward()}));
+  assert.equal(shiny.result.reward.eggProgress,1);assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills),102);
   assert.equal(shiny.shiny.from,'legendary-raid');assert.equal(shiny.result.reward.guaranteed,true);assert.equal(shiny.ledger[150].hunts.length,15);assert.equal(shiny.ledger[150].hunts.at(-1).won,true);assert.equal(shiny.retry,false);
   await page.screenshot({path:path.join(out,'raid-mewtwo-shiny-reward.png')});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
   const reload=await page.evaluate(()=>({owned:G.DB.save.owned[150],shiny:G.DB.save.shiny[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,progress:G.PKMSVVLegendaryRaidRewardsQA.progress(G.DB.save,150)}));
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills),102,'Raid incubation persisted through reload');
   assert.equal(reload.owned.from,'legendary-raid');assert.equal(reload.shiny.from,'legendary-raid');assert.deepEqual(reload.ledger,shiny.ledger);assert.equal(reload.progress.collected,true);
   // Rayquaza must grant only Rayquaza, preserve Mewtwo history and
   // unlock only Rayquaza Shiny. Clear fixture's preexisting Normal.

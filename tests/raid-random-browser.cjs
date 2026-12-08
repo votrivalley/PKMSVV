@@ -18,6 +18,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;
     Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
     s.owned={...s.owned,25:{at:1},...(host?Object.fromEntries(R.DEXES.map(d=>[d,{at:1}])):{})};s.shiny={};delete s[R.KEY];delete s[R.EXPANSION_KEY];
+    s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,19:true};
+    s.pkmsvvIncubator={level:3,serial:2,active:'egg-1',extra:['egg-2'],eggs:{'egg-1':{dex:19,kills:100,region:0,from:'region-boss'},'egg-2':{dex:175,kills:200,goal:1000,region:9,from:'mission-baby'}},hatched:{}};
     if(host){const ledger={};for(const [i,dex] of R.DEXES.entries())ledger[dex]={normal:null,hunts:Array.from({length:14},(_,j)=>({id:(1+i*14+j).toString(16).padStart(32,'0'),won:false}))};R.writeLedger(s,ledger);}
     G.DB.commit(true);G.Flow.goMenu();
    },host);
@@ -47,10 +49,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(i<2)await host.waitForFunction(()=>G.PKMSVVLegendaryRaidCombatQA.status()?.lock===0,null,{timeout:15000});
   }
   await Promise.all(pages.map(p=>p.waitForFunction(()=>{const r=G.PKMSVVLegendaryRaidCombatQA.result();return r?.reason==='win'&&!r.awaitingAward&&!r.rewardPending&&r.reward?.ok===true;},null,{timeout:25000})));
-  const awards=await Promise.all(pages.map(p=>p.evaluate(d=>{const R=G.PKMSVVLegendaryRaidRewardsQA,s=G.DB.save,r=G.PKMSVVLegendaryRaidCombatQA.result();return {award:r.reward.award,owned:!!s.owned[d],shiny:!!s.shiny[d],clears:R.progress(s,d).clears};},dex)));
+  const awards=await Promise.all(pages.map(p=>p.evaluate(d=>{const R=G.PKMSVVLegendaryRaidRewardsQA,s=G.DB.save,r=G.PKMSVVLegendaryRaidCombatQA.result();return {award:r.reward.award,owned:!!s.owned[d],shiny:!!s.shiny[d],clears:R.progress(s,d).clears,eggProgress:r.reward.eggProgress,kills:Object.values(s.pkmsvvIncubator.eggs).map(e=>e.kills)};},dex)));
   assert.equal(awards[0].shiny,true);assert.equal(awards[0].award.shiny,true);assert.equal(awards[0].clears,15);
   assert.equal(awards[1].owned,true);assert.equal(awards[1].shiny,false);assert.equal(awards[1].award.shiny,false);
-  for(const p of pages)assert.equal(await p.locator('[data-raid-dex],[data-raid-variant],.pkmsvv-raid-qa-note').count(),0);
+  for(const award of awards){assert.equal(award.eggProgress,2);assert.deepEqual(award.kills,[101,201]);}
+  for(const p of pages){assert.equal(await p.locator('[data-raid-dex],[data-raid-variant],.pkmsvv-raid-qa-note').count(),0);await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!G.DB?.save,null,{timeout:40000});assert.deepEqual(await p.evaluate(()=>Object.values(G.DB.save.pkmsvvIncubator.eggs).map(e=>e.kills)),[101,201]);}
   assert.deepEqual(errors,[]);
   console.log('RANDOM_RAID_NATIVE_PASS='+JSON.stringify({seen,awards,shared:true,random:true,normalFirst:true,noSecondRoll:true}));
  }finally{await browser?.close();await server.close();}

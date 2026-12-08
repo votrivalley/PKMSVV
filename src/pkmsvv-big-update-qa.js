@@ -322,7 +322,7 @@
  const arenaEggRuns=new WeakMap();
  function arenaEggMode(){return !G.Coop?.active&&(G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active);}
  function beginArenaEggProgress(p=G.Game?.player){
-  const s=save();if(!s||G.DB?.guest||!p||p!==G.Game?.player||p.remote||p.lanBot||!arenaEggMode()||arenaEggRuns.has(p))return false;
+  const s=save();if(!s||G.DB?.guest||G.Game?.state!=='playing'||!p||p!==G.Game?.player||p.remote||p.lanBot||!arenaEggMode()||arenaEggRuns.has(p))return false;
   try{arenaEggRuns.set(p,{profile:s,egg:activeIds(incubator(s)),kills:0,seen:new WeakSet(),settled:false});return true;}catch(_){return false;}
  }
  function recordArenaDefeat(e){

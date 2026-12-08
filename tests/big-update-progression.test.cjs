@@ -471,3 +471,14 @@ test('match snapshot credits only selected existing egg ids and refuses invalid 
  assert.equal(api.creditMatchEggProgress(s,['egg-1','egg-1'],1),0);
  assert.equal(api.creditMatchEggProgress(s,ids,-1),0);
 });
+
+test('Arena incubation waits for actual playing actor after deferred Berry selection',()=>{
+ const {G,s,p,api}=setup();G.PKMSVVArenaSolo={active:true};
+ G.Game.state='ui';assert.equal(api.beginArenaEggProgress(p),false);
+ const fighter={dex:25};G.Game.player=fighter;G.Game.state='playing';
+ assert.equal(api.beginArenaEggProgress(fighter),true);
+ assert.equal(api.beginArenaEggProgress(fighter),false);
+ assert.equal(api.recordArenaDefeat({dex:19,dead:true,hp:0}),true);
+ assert.equal(api.finishArenaEggProgress(fighter),1);
+ assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);
+});

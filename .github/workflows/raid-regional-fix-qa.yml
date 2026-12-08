@@ -3,11 +3,12 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
   push:
     branches:
       - fix/raid-ai-lobby-20261204
+      - fix/incubator-dex-and-mode-progress-20261208
   workflow_dispatch: {}
 permissions:
   contents: read
 concurrency:
-  group: raid-regional-fix-qa
+  group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
 jobs:
   native:
@@ -120,8 +121,12 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
-      - name: Mystery eggs all-gen pool, independent rare rates, actual locked Dex hatch and reload
+      - name: Mystery eggs unlocked Dex pool, independent rare rates, legacy lock and real hatch reload
         run: timeout 140s node tests/mystery-egg-hatch-browser.cjs
+      - name: Incubation actual Arena deaths, authenticated PvP and Raid atomic settlement
+        run: |
+          node --test tests/big-update-progression.test.cjs tests/arena-pvp.test.cjs tests/legendary-raid-rewards-qa.test.cjs
+          timeout 140s node tests/incubator-arena-native-browser.cjs
       - name: Giftcode real native menu and persistent redemption on desktop and touch
         run: timeout 150s node tests/giftcode-native-browser.cjs
       - name: Two genuine Co-op profiles settle Survival coins and retain on reload
@@ -385,7 +390,7 @@ jobs:
   packages:
     needs: native
     if: >-
-      ${{ success() && github.event_name == 'push' &&
+      ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
       contains(github.event.head_commit.message || '', '[package-controller]') &&
       contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
     strategy:

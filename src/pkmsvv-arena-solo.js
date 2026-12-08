@@ -275,6 +275,8 @@ G.PKMSVVArenaSolo=(()=>{
  function update(dt){
   if(!active||G.Game?.state!=='playing')return;
   const p=G.Game.player;if(!p)return;
+  // Berry selection can defer creation of the actual local player.
+  G.PKMSVVBigUpdateQA?.beginArenaEggProgress?.(p);
   if(p.dead){finish(false);return;}
   elapsed+=Math.max(0,Number(dt)||0);
   const sec=Math.floor(elapsed);

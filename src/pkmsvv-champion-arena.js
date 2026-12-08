@@ -1092,6 +1092,7 @@ G.PKMSVVChampionArena=(()=>{
   if(!active||G.Game?.state!=='playing')return;
   const pl=G.Game.player;
   if(!pl)return;
+  G.PKMSVVBigUpdateQA?.beginArenaEggProgress?.(pl);
   if(stage==='mega-transition'){
    transitionClock=Math.max(0,transitionClock-Math.max(0,Number(dt)||0));
    if(transitionClock<=0){
