@@ -164,6 +164,14 @@ This says nothing about Old/New 3DS hardware.
   the Champion tournament, Crown Seals, Arena points. The rival uses the engine's ranged enemy behaviour, not
   the Web's champion AI, and coins earned while farming are kept as in any run. Menu labels now use one size.
   Host tests (`PKMSVV100 Arena Solo`) and emulator `arena100` cover it; not run on hardware.
+- Support Pokémon from egg nests (Web src/v15/eggs.js), real solo runs only: two slots; a nest appears off
+  screen (first at 55 s, then about every 100 s) with an edge arrow; stand on it 2 s; the egg hatches by fighting
+  (24 s, -1.5 s per kill, -5 s per level, at least 10.7 s, +3 s per hit); eight babies plus Ditto 8% and Mew 4%
+  help (stun, physical/special buff, slow, heal, shield, magnet, sleep, Ditto hit, Mew area); stats 50-80% (Shiny
+  100%); they take capped contact damage and a new nest follows 20-60 s after one faints. Bond per species is in
+  `support-v1.dat`. Not ported: enemies targeting supports, projectiles and hazards hitting them, Ditto copying
+  your moves (it uses the Web's own fallback hit), egg art. Off in weekly, group and QA runs unless QA asks.
+  Host tests (`PKMSVV100 support eggs`) and emulator `eggs100` cover it; not run on hardware.
 - Memories chain: chapter 5 opens by reading chapter 4; chapter 6 needs chapter 5 read and both modes
   finished; chapter 7 also needs 5 Berry types used. Chapters 8-10 still need Arena, Mega and Crown Seals.
   Host tests (`PKMSVV100 Memories chain`, `Sống Còn`) and emulator `royale100` cover it; not run on hardware.

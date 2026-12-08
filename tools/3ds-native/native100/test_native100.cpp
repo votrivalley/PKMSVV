@@ -21,6 +21,7 @@
 #include "core/pkmsvv_fossil.h"
 #include "core/pkmsvv_berry.h"
 #include "core/pkmsvv_arena.h"
+#include "core/pkmsvv_support.h"
 #include "core/gacha.h"
 #include "core/game.h"
 #include <memory>
@@ -1038,4 +1039,85 @@ TEST_CASE("PKMSVV100 Arena Solo in the engine: farm, choose, swap species, duel 
   run(*h, 1);
   CHECK(h->state == ST_OVER);
   CHECK(h->arena_won);
+}
+
+TEST_CASE("PKMSVV100 support eggs: odds, bond, hatch clock and the bond file") {
+  SupportBond b;
+  CHECK(pkmsvv_support_roll(b, 0.0f) == 8);            // Ditto 8%
+  CHECK(pkmsvv_support_roll(b, 0.079f) == 8);
+  CHECK(pkmsvv_support_roll(b, 0.09f) == 9);           // Mew 4%
+  CHECK(pkmsvv_support_roll(b, 0.13f) == 0);
+  CHECK(pkmsvv_support_roll(b, 0.9999f) == 7);
+  CHECK(pkmsvv_support_def(0).dex == 172);
+  CHECK(pkmsvv_support_def(9).dex == 151);
+  CHECK(pkmsvv_support_multiplier(b, 0) == doctest::Approx(1.0f));
+  CHECK(pkmsvv_support_cooldown(b, 0, false) == doctest::Approx(10.0f));
+  CHECK(pkmsvv_support_cooldown(b, 0, true) == doctest::Approx(10.0f * 2 / 3));
+  b.hatched[0] = 100;
+  CHECK(pkmsvv_support_multiplier(b, 0) == doctest::Approx(1.6f));
+  CHECK(pkmsvv_support_cooldown(b, 0, false) == doctest::Approx(5.5f));
+  CHECK(pkmsvv_support_shiny_chance(b, 0) == doctest::Approx(0.03f));
+  CHECK(pkmsvv_support_hatch_left(0, 0, 0) == doctest::Approx(24.0f));
+  CHECK(pkmsvv_support_hatch_left(5, 100, 0) == doctest::Approx(32.0f / 3.0f - 5));   // the floor
+  CHECK(pkmsvv_support_hatch_left(30, 0, 3) == 0.0f);
+  const std::string dir = fresh_dir();
+  CHECK(pkmsvv_support_load(dir.c_str()).hatched[0] == 0);
+  REQUIRE(pkmsvv_support_save(dir.c_str(), b));
+  CHECK(pkmsvv_support_load(dir.c_str()).hatched[0] == 100);
+  put(dir + "/support-v1.dat", "garbage");
+  CHECK(pkmsvv_support_load(dir.c_str()).hatched[0] == 0);
+}
+
+TEST_CASE("PKMSVV100 support eggs in the engine: nest, egg, hatch, help and fainting") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 9; c.judged = 1; c.support = true;
+  g->start_run(c);
+  g->debug_immortal = true;
+  Player& p = g->players[0];
+  auto run = [&](float secs) {
+    for (int i = 0; i < int(secs * 60) && g->state != ST_OVER; ++i) {
+      Input in{}; g->step(&in);
+      if (g->state == ST_LEVELUP) { Input card{}; card.cmd = CMD_CARD; g->step(&card); }
+    }
+  };
+  run(50);
+  CHECK_FALSE(g->nest_on);
+  run(7);
+  REQUIRE(g->nest_on);
+  const float dx = g->nest_x - p.x, dy = g->nest_y - p.y;
+  CHECK(std::sqrt(dx * dx + dy * dy) > 900.0f);          // off screen
+  g->nest_x = p.x; g->nest_y = p.y;                      // walk onto it
+  run(2.5f);
+  CHECK_FALSE(g->nest_on);
+  REQUIRE(g->sup[0].used);
+  CHECK_FALSE(g->sup[0].hatched);
+  run(35);
+  REQUIRE(g->sup[0].hatched);
+  CHECK(g->sup[0].max_hp > 0);
+  CHECK(g->sup[0].scale >= 0.5f);
+  CHECK(g->sup_new[g->sup[0].kind] == 1);
+  // Heal helper: tops you up.
+  g->sup[0].kind = 4; g->sup[0].cd = 0; g->sup[0].hp = g->sup[0].max_hp;
+  p.hp = p.max_hp * 0.5f; p.invuln = 5;
+  const float before = p.hp;
+  run(0.1f);
+  CHECK(p.hp > before);
+  // Shield soaks damage before HP.
+  p.sup_shield = 1000; p.invuln = 0;
+  const float hp0 = p.hp;
+  player_hurt(*g, p, 20.0f);
+  CHECK(p.hp == doctest::Approx(hp0));
+  CHECK(p.sup_shield < 1000.0f);
+  // A fainted helper frees the slot and a new nest is scheduled later.
+  g->sup[0].hp = 0; g->sup[0].hit_cd = 0;
+  run(0.1f);
+  CHECK_FALSE(g->sup[0].used);
+  CHECK(g->nest_at > float(g->time) + 15.0f);
+  // Off by default: tests, QA and group runs never see nests.
+  std::unique_ptr<Game> off(new Game());
+  RunConfig c2; c2.dex = 25; c2.seed = 9; c2.judged = 1;
+  off->start_run(c2);
+  off->debug_immortal = true;
+  for (int i = 0; i < 60 * 60; ++i) { Input in{}; off->step(&in); if (off->state == ST_LEVELUP) { Input card{}; card.cmd = CMD_CARD; off->step(&card); } }
+  CHECK_FALSE(off->nest_on);
 }
