@@ -8,7 +8,10 @@ G.PKMSVVEncounterRarity=(()=>{
  const done=new WeakSet(),cache=new Map();
  const region=()=>G.PKMSVVQuickRegion?.active?G.PKMSVVQuickRegion.selectedRegion:-1;
  function pool(index,rarity,rift){
-  const key=index+':'+rarity+':'+(rift?1:0);
+  // The same Region has a different ordinary roster at each wave tier.
+  // Do not freeze early-game species eligibility for the rest of a run.
+  const wave=index>=0&&!rift?(G.PKMSVVQuickRegion?.encounterTier?.()??0):0;
+  const key=index+':'+rarity+':'+(rift?1:0)+':'+wave;
   if(cache.has(key))return cache.get(key);
   const list=(G.DEX||[]).filter(p=>{
    if(Number(p.rarity)!==rarity||p.leg||p.legendary||!G.SPRITE_META?.[p.dex]||G.PKMSVVBigUpdateQA?.isEggOnly?.(p.dex)||G.PKMSVVFossils?.isFossilDex?.(p.dex))return false;
