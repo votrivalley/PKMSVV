@@ -903,7 +903,14 @@ test('Explore difficulty eases Kanto across the full run and increases continuou
  for(const final of [false,true]){
   for(let i=1;i<10;i++){const a=q.timedBossDifficulty(i-1,final,20),b=q.timedBossDifficulty(i,final,20);assert.ok(b.hp>a.hp&&b.dmg>=a.dmg);assert.ok(b.hp/a.hp<=1.25);}
   assert.equal(q.timedBossDifficulty(0,final,20).hp,final?42000:18000);
-  assert.equal(q.timedBossDifficulty(9,final,20).hp,final?188000:100000);
+  for(const i of [8,9])for(const sourceDamage of [0,20,100]){
+   const b=q.timedBossDifficulty(i,final,sourceDamage);
+   assert.equal(b.hp,(final?62000:28000)+i*(final?14000:8000),'late regions retain original full HP');
+   assert.equal(b.dmg,Math.max((final?43:24)+i*4,sourceDamage),'late regions retain original full damage');
+  }
+  for(const mini of [false,true])for(const i of [8,9])for(const t of [0,720,1800]){
+   const c=q.exploreDifficulty(i,t,mini);assert.equal(c.hp,1);assert.equal(c.dmg,1);
+  }
  }
 });
 

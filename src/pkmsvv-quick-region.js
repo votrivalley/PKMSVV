@@ -22,7 +22,8 @@
  const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
  // Explore-only first-run accessibility, with smooth regional and time ramps.
  // No changes to native spawn rate/cap, rewards, species, player or save data.
- const BADGE_HP=Object.freeze([18000,22000,27000,33000,40000,48000,58000,70000,84000,100000]);
+ // Retain the easy Kanto endpoint and the original full-strength Paldea/Sky.
+ const BADGE_HP=Object.freeze([18000,22000,27000,33000,41000,50000,61000,75000,92000,100000]);
  const FINAL_HP=Object.freeze([42000,50000,60000,72000,86000,100000,118000,144000,174000,188000]);
  function exploreDifficulty(index,seconds=0,mini=false){
   if(!Number.isInteger(index)||index<0||index>=9)return {hp:1,dmg:1};
