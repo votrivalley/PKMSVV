@@ -22,6 +22,7 @@
 #include "core/pkmsvv_berry.h"
 #include "core/pkmsvv_arena.h"
 #include "core/pkmsvv_support.h"
+#include "core/pkmsvv_update.h"
 #include "core/gacha.h"
 #include "core/game.h"
 #include <memory>
@@ -1120,4 +1121,35 @@ TEST_CASE("PKMSVV100 support eggs in the engine: nest, egg, hatch, help and fain
   off->debug_immortal = true;
   for (int i = 0; i < 60 * 60; ++i) { Input in{}; off->step(&in); if (off->state == ST_LEVELUP) { Input card{}; card.cmd = CMD_CARD; off->step(&card); } }
   CHECK_FALSE(off->nest_on);
+}
+
+TEST_CASE("PKMSVV100 update notice: tags, only releases with a 3DS file, and bad answers") {
+  CHECK(pkmsvv_release_serial("pkmsvv-beta-3000023-15d5824d25a4") == 3000023L);
+  CHECK(pkmsvv_release_serial("v3.0.1") == 3000001L);
+  CHECK(pkmsvv_release_serial("v2.10.4") == 2010004L);
+  CHECK(pkmsvv_release_serial("pkmsvv-beta-x") == 0L);
+  CHECK(pkmsvv_release_serial("pkmsvv-pippi-follow-coop-qa-20261115") == 0L);
+  CHECK(pkmsvv_release_serial("v3.0") == 0L);
+  char b[48];
+  pkmsvv_release_label(3000023L, b, sizeof(b));
+  CHECK(std::string(b) == "3.0.0 (build 23)");
+  const std::string json =
+      R"([{"tag_name":"pkmsvv-beta-3000099-a","assets":[{"name":"PKMSVV-3.0.0-Android.apk"}]},)"
+      R"({"tag_name":"pkmsvv-beta-3000050-b","draft":true,"assets":[{"name":"PKMSVV-3DS.cia"}]},)"
+      R"({"tag_name":"pkmsvv-beta-3000023-c","assets":[{"name":"PKMSVV-3DS-3.0.0.CIA"}]},)"
+      R"({"tag_name":"pkmsvv-beta-3000010-d","assets":[{"name":"PKMSVV-3DS-3.0.0.3dsx"}]}])";
+  UpdateInfo i;
+  REQUIRE(pkmsvv_release_pick(json.data(), json.size(), 3000000L, i));
+  CHECK(i.newer);
+  CHECK(i.serial == 3000023L);          // the PC-only and the draft releases do not count
+  CHECK(std::string(i.url) == "https://github.com/votrivalley/PKMSVV/releases/tag/pkmsvv-beta-3000023-c");
+  REQUIRE(pkmsvv_release_pick(json.data(), json.size(), 3000023L, i));
+  CHECK_FALSE(i.newer);                  // same build: nothing to say
+  const std::string none = R"([{"tag_name":"pkmsvv-beta-3000099-a","assets":[]}])";
+  REQUIRE(pkmsvv_release_pick(none.data(), none.size(), 3000000L, i));
+  CHECK_FALSE(i.newer);
+  const std::string error = R"({"message":"API rate limit exceeded"})";
+  CHECK_FALSE(pkmsvv_release_pick(error.data(), error.size(), 3000000L, i));
+  CHECK_FALSE(pkmsvv_release_pick("<html>", 6, 3000000L, i));
+  CHECK_FALSE(pkmsvv_release_pick(nullptr, 0, 3000000L, i));
 }

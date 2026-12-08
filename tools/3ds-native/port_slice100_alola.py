@@ -29,8 +29,20 @@ def main():
                          ('pkmsvv_berry.h', 'src/core'), ('pkmsvv_berry.cpp', 'src/core'),
                          ('pkmsvv_arena.h', 'src/core'), ('pkmsvv_arena.cpp', 'src/core'),
                          ('pkmsvv_support.h', 'src/core'), ('pkmsvv_support.cpp', 'src/core'),
+                         ('pkmsvv_update.h', 'src/core'), ('pkmsvv_update.cpp', 'src/core'), ('pkmsvv_release.h', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)
+    # A release build says which release it is (PKMSVV_SERIAL, e.g. 3000023); a hand build stays at the default.
+    import os
+    serial = os.environ.get('PKMSVV_SERIAL', '').strip()
+    if serial:
+        if not serial.isdigit():
+            raise SystemExit('PKMSVV_SERIAL must be a number')
+        head = root/'src/core/pkmsvv_release.h'
+        head.write_text('#pragma once
+#define PKMSVV_RELEASE_SERIAL %sL
+' % int(serial), encoding='utf8', newline='
+')
     # Region covers: converted to RomFS textures by the build step (needs tex3ds).
     shutil.copytree(HERE.parents[1]/'assets/3ds-native/region-covers', root/'assets-src/pkmsvv-region-covers', dirs_exist_ok=True)
     shutil.copyfile(HERE/'native100'/'build_region_covers.py', root/'tools/pkmsvv_build_region_covers.py')
