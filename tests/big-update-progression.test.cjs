@@ -360,7 +360,7 @@ test('Royale actual host result and guest rank awards share one locked receipt, 
   const data={t:120,ki:10,bo:0,royale,pkmsvvProgressRun:tag};
   if(host)assert.ok(api.finalizeCoopHost(p,data).pkmsvvProgressRun);
   else {assert.equal(api.acceptCoopTerminal(p,{...data,royale:{...royale,standings:[{...royale.standings[0],points:9999},royale.standings[1]]}},'host'),false);assert.ok(api.acceptCoopTerminal(p,data,'host'));}
-  assert.equal(api.settle(s,p,120,true).coopCoins,host?150:100);assert.equal(s.pkmsvvCoopLab.coopCoins,host?150:100);assert.equal(api.settle(s,p,120,true),null);
+  const result=api.settle(s,p,120,true);assert.equal(result.coopCoins,host?150:100);assert.equal(result.progress,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);assert.equal(s.pkmsvvCoopLab.coopCoins,host?150:100);assert.equal(api.settle(s,p,120,true),null);
  }
 });
 
@@ -386,7 +386,7 @@ test('mixed Berry and Fossil terminals pay each human once; solo missions keep t
    assert.ok(api.acceptCoopTerminal(p,{...data,pkmsvvProgressRun:tag},'host'));
   }
   const want=mode==='fossil_lab'?240:mode==='berry'?100:60;
-  assert.equal(api.settle(s,p,480,true).coopCoins,want);assert.equal(s.pkmsvvCoopLab.coopCoins,want);assert.equal(api.settle(s,p,480,true),null);
+  const result=api.settle(s,p,480,true);assert.equal(result.coopCoins,want);assert.equal(result.progress,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);assert.equal(s.pkmsvvCoopLab.coopCoins,want);assert.equal(api.settle(s,p,480,true),null);
   if(mode==='fossil_lab'){assert.equal(s.pkmsvvCoopLab.machineUnlocked,true);assert.ok(s.owned[140]);}
   else assert.notEqual(s.pkmsvvCoopLab.machineUnlocked,true);
  }
@@ -396,7 +396,7 @@ test('mixed Berry and Fossil terminals pay each human once; solo missions keep t
 
 test('Incubator must still reject a funded wallet until first fossil clear',()=>{const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvCoopLab={machineUnlocked:false,coopCoins:370};const before=JSON.stringify(s);assert.throws(()=>api.upgradeIncubator(1));assert.equal(JSON.stringify(s),before);s.pkmsvvCoopLab.machineUnlocked=true;assert.equal(api.upgradeIncubator(1).remaining,250);});
 
-test('mystery eggs use all-gen real sprite catalog and independent doubled rates; hatch receipt opens unseen Dex without fake defeat',()=>{
+test('mystery eggs use unlocked all-gen sprite catalog; legacy locked eggs preserve progress and cannot bypass Dex',()=>{
  const {G,s,p,api}=setup(()=>0);
  const config=require('../config/gameplay.json');
  assert.equal(api.LEGEND_RATE,2*config.shiny.gachaLegendPercent/100);
@@ -404,17 +404,21 @@ test('mystery eggs use all-gen real sprite catalog and independent doubled rates
  G.DEX_BY[150]={rarity:5};G.DEX_BY[249]={rarity:5};G.DEX_BY[140]={rarity:3};G.DEX_BY[906]={rarity:1};G.DEX_BY[1026]={rarity:5};G.DEX_BY[1025]={rarity:5};
  for(const d of [150,249,140,906,1026])G.SPRITE_META[d]={a:{Idle:{},Walk:{}}};
  G.PKMSVVFossils={isFossilDex:d=>d===140};G.Sprites={hasShiny:()=>true};
+ Object.assign(s.pkmsvvDefeatedDex,{249:true,140:true,906:true,1025:true,1026:true});
  const pool=Array.from(api.eligibleDex(s,0,s.pkmsvvIncubator));
- assert.ok(pool.includes(249)&&pool.includes(906)&&pool.includes(140));assert.ok(!pool.includes(1025)&&!pool.includes(1026));
+ assert.ok(pool.includes(249)&&pool.includes(906)&&pool.includes(140));assert.ok(!pool.includes(150)&&!pool.includes(1025)&&!pool.includes(1026));
  assert.equal(api.pickReward(s,[19,249],0,()=>.015999),249);
  assert.equal(api.pickReward(s,[19,249],0,()=>.016),19);
- assert.equal(api.eggDiscovered(s,150),false);
  assert.equal(api.begin(s,p,null),true);assert.equal(api.markBadge(p,{dead:true,hp:0,pkmsvvExploreBoss:true},0),true);
- const receipt=api.settle(s,p,901,false),e=s.pkmsvvIncubator.eggs[receipt.reward];assert.equal(e.dex,150);assert.equal(e.shiny,true);assert.equal(api.eggDiscovered(s,150),false);
+ const receipt=api.settle(s,p,901,false),e=s.pkmsvvIncubator.eggs[receipt.reward];assert.equal(e.dex,249);assert.equal(e.shiny,true);
  G.Game.state='ui';e.kills=api.goalFor(e);const before=JSON.stringify(s);G.DB.commit=()=>false;
- assert.throws(()=>api.hatch(receipt.reward));assert.equal(JSON.stringify(s),before);assert.equal(api.eggDiscovered(s,150),false);
- G.DB.commit=()=>true;const hatched=api.hatch(receipt.reward);assert.equal(hatched.dex,150);assert.equal(hatched.shiny,true);
- assert.ok(s.owned[150]&&s.shiny[150]);assert.equal(api.eggDiscovered(s,150),true);assert.equal(s.pkmsvvDefeatedDex[150],undefined);assert.throws(()=>api.hatch(receipt.reward));
+ assert.throws(()=>api.hatch(receipt.reward));assert.equal(JSON.stringify(s),before);
+ G.DB.commit=()=>true;const hatched=api.hatch(receipt.reward);assert.equal(hatched.dex,249);assert.equal(hatched.shiny,true);
+ assert.ok(s.owned[249]&&s.shiny[249]);assert.equal(api.eggDiscovered(s,249),true);assert.throws(()=>api.hatch(receipt.reward));
+ // A locked egg awarded before this patch stays unchanged, never deleted or rerolled.
+ const inc=s.pkmsvvIncubator,id='egg-'+(++inc.serial);inc.eggs[id]={dex:150,kills:500,region:0,from:'region-boss',shiny:true};
+ const locked=JSON.stringify(s);assert.throws(()=>api.hatch(id),/Pokédex/);assert.equal(JSON.stringify(s),locked);assert.equal(api.eggDiscovered(s,150),false);
+ s.pkmsvvDefeatedDex[150]=true;assert.equal(api.hatch(id).dex,150);assert.ok(s.shiny[150]);
 });
 test('new non-Baby eggs roll Shiny once at award; exact threshold, old queued eggs remain unchanged',()=>{
  for(const [roll,expected] of [[.008999,true],[.009,false]]){
