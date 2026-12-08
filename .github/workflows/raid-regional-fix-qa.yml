@@ -78,6 +78,8 @@ jobs:
         run: node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/coop-lab-core.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/progression-merge.test.cjs tests/save-guardian-regression.test.cjs
       - name: Rift selection and generation regression units
         run: node --test tests/rift-roster.test.cjs tests/encounter-rarity-qa.test.cjs tests/dex-defeats-qa.test.cjs
+      - name: Explore corrected actor name regression
+        run: node --test --test-name-pattern='exploration horde identity cache' tests/quick-region.test.cjs
       - name: Exact import plan, fallback and pixel validation units
         run: >-
           node --test tests/web-gmax-native.test.cjs tests/web-gmax-native-pinned.test.cjs

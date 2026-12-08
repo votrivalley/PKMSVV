@@ -29,5 +29,3 @@ test('Rift species remains limited to Rare or Epic and never becomes Legendary',
  const result=f.api.choose(-1,true,false);
  assert.ok([25,445].includes(result));
 });
-
-test('Regional rarity cache advances with the native wave tier and resets on a fresh opening',()=>{const f=fixture(false);let wave=0;const n={dex:33,name:'Nidorino',rarity:2};f.G.DEX.push(n);f.G.DEX_BY[33]=n;f.G.SPRITE_META[33]={};f.G.PKMSVVQuickRegion={active:true,selectedRegion:0,encounterTier:()=>wave,isAllowed:()=>true,eligibleByTime:d=>d!==33||wave>=2};assert.equal(f.api.pool(0,2,false).includes(33),false);wave=2;assert.equal(f.api.pool(0,2,false).includes(33),true);wave=0;assert.equal(f.api.pool(0,2,false).includes(33),false);});

@@ -860,9 +860,9 @@ test('exploration horde identity cache skips repeated species validation but not
  h.G.DEX=[{dex:25,gen:1},{dex:152,gen:2}];
  h.G.SPRITE_META={25:{},152:{}};
  assert.equal(quick.choose(0),true);
- const enemy={dex:152,def:{dex:152,name:'Chikorita'},hp:200,maxHp:200};
+ const enemy={dex:152,name:'Chikorita',def:{dex:152,name:'Chikorita'},hp:200,maxHp:200};
  assert.equal(quick.enforceLiveEnemy(enemy,0),true);
- assert.equal(enemy.dex,25);
+ assert.equal(enemy.dex,25);assert.equal(enemy.name,'Pikachu');assert.equal(enemy.def.name,'Pikachu');
  let lookups=0;
  const before=h.G.DEX_BY;
  h.G.DEX_BY=new Proxy(before,{get(target,key){lookups++;return target[key]}});

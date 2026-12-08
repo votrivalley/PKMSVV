@@ -695,6 +695,8 @@
   // Never change damage/HP, biome, boss flags, rewards or player Pokémon.
   // Only the visible species identity and sprite are changed.
   enemy.dex=next;
+  // Keep the visible name aligned with the corrected sprite and actual Dex.
+  enemy.name=mon.name||('Pokémon '+next);
   checkedIdentity.set(enemy,{index,dex:next});
   if(enemy.mon)enemy.mon=mon;
   if(enemy.def&&typeof enemy.def==='object')

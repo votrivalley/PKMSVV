@@ -29,27 +29,23 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    // Native manager and lethal hit, no direct grant or manual Progress.kill.
    const nidorino=G.DEX_BY[33];ok(nidorino?.name==='Nidorino'&&nidorino.rarity===2,'Wrong Nidorino roster');
    ok(!G.PKMSVVDexDefeats.unlocked(s,33)&&!G.PKMSVVDexDefeats.canRecruit(s,33),'Nidorino must start locked');
-   // Early ordinary waves cannot contain evolved Nidorino. Warm the real
-   // rarity cache at the opening, advance the QA run clock to a valid
-   // encounter tier, and use the real rarity picker with deterministic rolls.
-   const rarity=G.PKMSVVEncounterRarity;
-   ok(!q.eligibleByTime(33,0,0)&&!rarity.pool(0,2,false).includes(33),'Opening must not spawn Nidorino');
+   // The actual unified LAN/PC/Android/Web build uses QuickRegion's
+   // progressivePool + native constructor/manager, NOT the obsolete
+   // standalone rarity overlay. Exercise the real wave gate unmodified.
+   const initialTime=G.Game.st.time;
+   ok(!q.eligibleByTime(33,0,0)&&!q.progressivePool(0,0).includes(33),'Opening must not spawn Nidorino');
    G.Game.debugTime(480);
-   ok(q.eligibleByTime(33,0),'Nidorino must be eligible in this wave');
-   const uncommon=rarity.pool(0,2,false),choice=uncommon.indexOf(33);
-   ok(choice>=0,'Late encounter pool must contain Nidorino');
+   ok(G.Game.st.time===480&&q.eligibleByTime(33,0),'Nidorino must be eligible in this wave');
+   ok(q.progressivePool(0).includes(33),'Actual late-wave roster must contain Nidorino');
    const wild=new G.Enemy({dex:33,name:'Nidorino',hp:100,spd:0,dmg:1,xp:1,behavior:'chase'},player.x+60,player.y,{hp:1,spd:1,dmg:1});
-   const oldRandom=Math.random,rolls=[.5,.75,(choice+.5)/uncommon.length];
-   Math.random=()=>rolls.length?rolls.shift():oldRandom();
-   try{rarity.grade(wild);}finally{Math.random=oldRandom;}
-   G.EnemyMgr.add(wild);ok(wild.dex===33&&wild.anim?.dex===33&&!wild.dead,'Actual Nidorino actor mismatch: '+wild.dex);
+   G.EnemyMgr.add(wild);ok(wild.dex===33&&wild.anim?.dex===33&&wild.name==='Nidorino'&&!wild.dead,'Actual Nidorino actor mismatch: '+JSON.stringify({dex:wild.dex,sprite:wild.anim?.dex,name:wild.name}));
    ok(!G.PKMSVVDexDefeats.unlocked(s,33),'Spawn alone opened Nidorino');
    wild.hurt(wild.hp+(wild.shield||0)+1,'#fff',0,0,0);
    ok(wild.dead&&wild.hp<=0,'Lethal hit failed');
    G.EnemyMgr.update(0,[player]);
    const dex33={dex:wild.dex,unlocked:G.PKMSVVDexDefeats.unlocked(s,33),canRecruit:G.PKMSVVDexDefeats.canRecruit(s,33),pool:G.Gacha.pool(2,1).some(m=>m.dex===33),stored:JSON.parse(localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session')))||'{}').pkmsvvDefeatedDex?.[33]===true};
    ok(dex33.unlocked&&dex33.canRecruit&&dex33.pool&&dex33.stored,'Nidorino missed unlock: '+JSON.stringify(dex33));
-   G.Game.debugTime(0);
+   G.Game.debugTime(initialTime);
    function open(tierRoll,speciesRoll){
     const old=Math.random;let calls=0;
     Math.random=()=>{calls++;if(calls===1)return tierRoll;if(calls===2&&speciesRoll!==undefined)return speciesRoll;return old();};
