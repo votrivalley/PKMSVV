@@ -20,7 +20,7 @@ test('badge eggs require authentic dead regional boss and eligible exact species
  assert.equal(api.markBadge(p,{dead:true,hp:0,pkmsvvExploreBoss:true},0),true);
  const receipt=api.settle(s,p,901,false);assert.equal(receipt.reward,'egg-2');assert.equal(s.pkmsvvIncubator.eggs['egg-2'].dex,19);assert.equal(s.pkmsvvIncubator.eggs['egg-2'].kills,0);
 });
-test('guest, short run, co-op and arena cannot earn progress',()=>{
+test('guest, short run, co-op and arena cannot use Explore settlement',()=>{
  for(const mode of ['guest','coop','arena','short']){
   const {G,s,p,api}=setup();if(mode==='guest')G.DB.guest=true;if(mode==='coop')G.Coop.active=true;if(mode==='arena')G.PKMSVVArenaSolo={active:true};
   api.begin(s,p,null);assert.equal(api.settle(s,p,mode==='short'?59:900,false),null);assert.equal(s.pkmsvvMastery,undefined);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,499);
@@ -43,13 +43,15 @@ test('mastery tiers cosmetic only and active egg locked while playing',()=>{
  s.pkmsvvMastery={25:750};assert.equal(api.summary(s,25).gold,true);assert.equal(api.summary(s,25).aura,true);assert.equal(api.summary(s,25).next,null);
 });
 
-test('19 baby species hatch from a region boss without inventing a defeat, and stay outside Gacha',()=>{
+test('19 baby species remain outside Gacha; region boss Baby awards now require unlocked Dex',()=>{
  const {G,s,p,api}=setup();assert.equal(api.EGG_ONLY.length,19);
  G.DEX_BY[175]={rarity:1};G.SPRITE_META[175]={a:{Idle:{},Walk:{}}};
  G.PKMSVVQuickRegion.selectedRegion=1;G.PKMSVVQuickRegion.speciesFor=()=>[175];
  // Restrict only this test's sprite-ready catalog, not production selection.
  delete G.SPRITE_META[19];
  assert.equal(api.eggGachaPolicy(s,175),false);
+ assert.ok(!api.eligibleDex(s,1,s.pkmsvvIncubator).includes(175),'locked Baby excluded from ordinary boss pool');
+ G.PKMSVVDexDefeats.unlocked=(x,d)=>d===175||d===16||!!x.pkmsvvDefeatedDex[d];
  assert.equal(api.begin(s,p,null),true);assert.equal(api.markBadge(p,{dead:true,hp:0,pkmsvvExploreBoss:true},1),true);
  const receipt=api.settle(s,p,901,false);assert.equal(receipt.reward,'egg-2');
  assert.equal(s.pkmsvvIncubator.eggs['egg-2'].dex,175);assert.equal(s.pkmsvvIncubator.eggs['egg-2'].from,'baby-egg');
@@ -89,6 +91,7 @@ test('Munchlax Berry egg shares authentic save commit; full bag or rollback neve
 
 test('Rift rewards require the recorded native dead boss and are settled once per run',()=>{
  const {G,s,p,api}=setup();G.DEX_BY[175]={rarity:1,types:['fairy']};G.SPRITE_META[175]={a:{Idle:{},Walk:{}}};
+ G.PKMSVVDexDefeats.unlocked=(x,d)=>d===175||d===16||!!x.pkmsvvDefeatedDex[d];
  G.PKMSVVQuickRegion.selectedRegion=1;G.PKMSVVQuickRegion.speciesFor=()=>[175];
  // Restrict only this test's sprite-ready catalog, not production selection.
  delete G.SPRITE_META[19];
@@ -427,3 +430,21 @@ test('new non-Baby eggs roll Shiny once at award; exact threshold, old queued eg
   const got=api.settle(s,p,901,false);assert.equal(s.pkmsvvIncubator.eggs[got.reward].shiny,expected);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].shiny,undefined);
  }
 });
+
+ test('AI Arena credits native defeated Pokémon once per active slot; excludes timeout, guards, remote and aborted runs',()=>{
+  for(const mode of ['PKMSVVArenaSolo','PKMSVVChampionArena']){
+   const {G,s,p,api}=setup();G[mode]={active:true};const i=s.pkmsvvIncubator;i.level=3;i.serial=3;i.eggs['egg-1'].kills=100;
+   i.eggs['egg-2']={dex:19,kills:30,region:0,from:'rift'};i.eggs['egg-3']={dex:25,kills:40,region:0,from:'region-boss'};i.extra=['egg-2'];
+   assert.ok(api.beginArenaEggProgress(p));const dead={dex:19,dead:true,hp:0};assert.ok(api.recordArenaDefeat(dead));assert.equal(api.recordArenaDefeat(dead),false);
+   for(const e of [{dex:19,dead:true,hp:20},{dex:19,dead:false,hp:0},{dex:19,dead:true,hp:0,remote:true},{dex:19,dead:true,hp:0,pkmsvvBossGuard:true},{dex:19,dead:true,hp:0,friendly:true}])assert.equal(api.recordArenaDefeat(e),false);
+   assert.ok(api.recordArenaDefeat({dex:16,dead:true,hp:0}));const before=JSON.stringify(s);G.DB.commit=()=>false;assert.equal(api.finishArenaEggProgress(p),0);assert.equal(JSON.stringify(s),before);
+   G.DB.commit=()=>true;assert.equal(api.finishArenaEggProgress(p),4);assert.deepEqual(Object.values(s.pkmsvvIncubator.eggs).map(e=>e.kills),[102,32,40]);assert.equal(api.finishArenaEggProgress(p),0);
+   api.cancelArenaEggProgress(p);assert.ok(api.beginArenaEggProgress(p));assert.ok(api.recordArenaDefeat({dex:19,dead:true,hp:0}));api.cancelArenaEggProgress(p);assert.equal(api.finishArenaEggProgress(p),0);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,102);
+  }
+ });
+ test('Egg Rush credits validated shared kills in the selected incubator only',()=>{
+  for(const host of [true,false]){const {s,p,api,data,tag}=eggRushFixture(host,host?1:2);data.ki=14;
+   if(host)assert.ok(api.finalizeCoopHost(p,data).pkmsvvProgressRun);else assert.ok(api.acceptCoopTerminal(p,{...data,pkmsvvProgressRun:tag},'host'));
+   assert.equal(api.settle(s,p,720,true).progress,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);assert.equal(api.settle(s,p,720,true),null);
+  }
+ });
