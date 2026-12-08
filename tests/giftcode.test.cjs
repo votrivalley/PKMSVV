@@ -45,7 +45,7 @@ test('browser redemption uses the actual Shop transaction, storage freshness and
  for(const file of ['../src/kecleon/upstream/data/shop.js','../src/pkmsvv-giftcode.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx);
  const before=JSON.stringify(s);allow=false;
  assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'save');assert.equal(JSON.stringify(s),before);assert.equal(writes,0);
- allow=true;assert.equal((await G.PKMSVVGiftcode.redeem(' quadonate ')).ok,true);assert.equal(writes,1);assert.equal(s.coins,50100);
+ allow=true;assert.equal((await G.PKMSVVGiftcode.redeem(' quadonate071226 ')).ok,true);assert.equal(writes,1);assert.equal(s.coins,50100);
  assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'claimed');assert.equal(writes,1);
  const restored=JSON.parse(before);G.DB.save=restored;
  assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'save');assert.equal(restored.coins,100);assert.equal(writes,1);
@@ -54,6 +54,11 @@ test('browser redemption uses the actual Shop transaction, storage freshness and
 
 test('ten distinct bundled free gift groups, exact cumulative wallet totals, all claim once',()=>{
  const s={coins:0,tickets:{t10:0,t1:0},arenaGacha:{points:0},pkmsvvCoopLab:{coopCoins:0},owned:{25:true}};
- assert.equal(api.bundled.entries.length,10);for(const [i,e] of api.bundled.entries.entries()){assert.ok(api.award(s,api.bundled,e.digest,now,id(i+1)).ok);assert.equal(api.award(s,api.bundled,e.digest,now,id(100+i)).reason,'claimed');}
+ assert.equal(api.bundled.entries.length,11);assert.equal(new Set(api.bundled.entries.map(e=>e.group)).size,10);const seen=new Set();for(const [i,e] of api.bundled.entries.entries()){const result=api.award(s,api.bundled,e.digest,now,id(i+1));if(seen.has(e.group))assert.equal(result.reason,'claimed');else{assert.ok(result.ok);seen.add(e.group);}assert.equal(api.award(s,api.bundled,e.digest,now,id(100+i)).reason,'claimed');}
  assert.deepEqual([s.coins,s.tickets.t10,s.arenaGacha.points,s.pkmsvvCoopLab.coopCoins],[135000,24,2550,2420]);assert.deepEqual(s.owned,{25:true});assert.equal(s.pkmsvvCoopLab.machineUnlocked,undefined);
+});
+
+test('numbered thank-you code and legacy alias share a single reward in either order',()=>{
+ const numbered=crypto.createHash('sha256').update('QUADONATE071226').digest('hex');
+ for(const [first,second] of [[numbered,digest],[digest,numbered]]){const s=save();assert.equal(api.award(s,api.bundled,first,now,id(1)).ok,true);assert.equal(api.award(s,api.bundled,second,now,id(2)).reason,'claimed');assert.equal(s.coins,50100);assert.equal(s.pkmsvvCoopLab.coopCoins,520);}
 });

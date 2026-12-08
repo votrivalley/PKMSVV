@@ -8,3 +8,6 @@ Base: verified 3.0.0 build 3000017, checkpoint 9149371ec16ca79acdb67f88833752fd1
 - Codes are not secrets against a determined player; local saves/clocks are editable. Save backup rollback outside the protected installation, independent devices and unsupported Web Locks cannot provide absolute anti-replay. Do not sell codes for this noncommercial build.
 - Exact prior community gift list could not be retrieved; no guessed community codes activated. Personal-code binding supported by the catalogue, but not issued yet.
 - No release, production deploy, feed activation, build-number increment, or online-beta/3DS edits. Full real Web, PC and Android QA required before release.
+
+## Owner revision — six-digit suffixes
+Ten reward groups remain unchanged. QUADONATE071226 is the preferred code; legacy QUADONATE is a same-group alias, not an extra reward. Nine community codes have six-digit numeric suffixes (no separator), with only SHA-256 digests in the bundled catalog. Old unreleased long-suffix community digests are replaced. Unit test checks 11 distinct digests, 10 groups, and both alias orders. The previous release candidate compile failed due to a duplicated game commit anchor; the confirmed coin toast is now placed in the existing exclusive-session run-save hook. Full build and deployment must pass before claiming any code is live.

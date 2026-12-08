@@ -1214,11 +1214,6 @@ if(process.env.PKMSVV_WINTER_COSTUME_QA==='1'){
  patch('js/entities/player.js',"    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });",
   "    if(!G.PKMSVVWinterCostumeQA?.draw(this,ctx,this.x,this.y,{flash:this.flash>0,softFlash:true,alpha,color:'#ffcb3d'})) this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });");
 }
-// Surface only a confirmed native result save; a rejected write keeps the native retry.
-if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
- patch('js/game.js',"    G.DB.commit('run');",
-  "    const pkmsvvRunSaved=G.DB.commit('run');\n    if(pkmsvvRunSaved===true&&pkmsvvCoopProgress?.coopCoins>0)G.UI?.toast?.('+'+pkmsvvCoopProgress.coopCoins+' '+(G.I18n?.lang==='en'?'Co-op Coins':'Xu Đồng Đội'),4500);");
-}
 // Owner 2026-12-07: remove creator support from every client, not just hide it.
 require('./remove-client-donations.cjs').apply(game);
 patch('dev.html','<button class="gen-tab" data-t="acc">Cuenta</button>','');

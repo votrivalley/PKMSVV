@@ -14,16 +14,20 @@ const PKMSVVGiftcodePolicy=(function giftPolicy(){
   digest:'4da1620009dd3766af7b37e80188ef7d9250e7dbda01bb60fda039adcbec602c',
   group:'community-thanks-2026',from:Date.parse('2026-12-08T00:00:00Z'),until:null,profile:null,
   rewards:{coins:50000,t10:10,arena:1000,coop:500}
+ },{
+  digest:'c8df75f093faa14cfa0d50d5b529e49d7b5e67cbe62dbd7207fe593b3b47d684',
+  group:'community-thanks-2026',from:Date.parse('2026-12-08T00:00:00Z'),until:null,profile:null,
+  rewards:{coins:50000,t10:10,arena:1000,coop:500}
  },
-  {"digest":"1d4f42510945b9834f486d25a85fc8ee941183349799b5b42d1759e2d2528885","group":"community-2026-01","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":2000,"t10":1,"arena":0,"coop":100}},
-  {"digest":"d7795d9c453f1f7c6feb9e81ffb04223cd877ff161de7968007ccff32132713f","group":"community-2026-02","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":5000,"t10":1,"arena":100,"coop":120}},
-  {"digest":"5aa960e47b0523ea5470e3e447bb1772e5e1fd0409f6e05004d26771007272e6","group":"community-2026-03","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":5000,"t10":2,"arena":100,"coop":150}},
-  {"digest":"d0a01116d26d68a8cd5facc47dc85637f633f55a67aed52f7f16fe0d322366cd","group":"community-2026-04","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":0,"arena":0,"coop":200}},
-  {"digest":"7f543bb7d0a8eff56e589afd81b3159d6ddcac7beca30af49f3ae8eb15b1ad7a","group":"community-2026-05","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":8000,"t10":1,"arena":150,"coop":200}},
-  {"digest":"23f1112155bcb16b9d59f939fcb06388c54f940172e6463a28fa1c48b2612b29","group":"community-2026-06","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":2,"arena":200,"coop":250}},
-  {"digest":"78325ca9bb7a8ebf3e556b954c284b63dbf344b8f4bb15ded9aea7b7daa4ec2c","group":"community-2026-07","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":1,"arena":200,"coop":250}},
-  {"digest":"a95050e778e330f06d5620ad80604752b990ff09fd384897b3ac3db685153c2d","group":"community-2026-08","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":15000,"t10":3,"arena":300,"coop":300}},
-  {"digest":"b5adf6bfaef0950addb8d264891924f3af8f3a66db452880545c28ee912a812f","group":"community-2026-09","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":20000,"t10":3,"arena":500,"coop":350}}
+  {"digest":"b230cb01d7141457b1f5166738b150469f960b860a73f37ba0320b37d02a0527","group":"community-2026-01","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":2000,"t10":1,"arena":0,"coop":100}},
+  {"digest":"fbfa0edf08d07798a59dd076469037ad58b6675e7ed997df812f4c779de1abf6","group":"community-2026-02","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":5000,"t10":1,"arena":100,"coop":120}},
+  {"digest":"7a335b9830b7a371df44a8546eab1d5c2dc6896ee58d227f21e80e80105ce18d","group":"community-2026-03","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":5000,"t10":2,"arena":100,"coop":150}},
+  {"digest":"5e71ade3ef189d17c5084f98a79df8ff33bbbd5b3a8899e839396a86ab1cc8bc","group":"community-2026-04","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":0,"arena":0,"coop":200}},
+  {"digest":"e12387f711215150239360b35a403ff906982a7af41af193a37a2589a38839e1","group":"community-2026-05","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":8000,"t10":1,"arena":150,"coop":200}},
+  {"digest":"b4bbd68fec67fe57994c999e1e91de29c7bb73547c2c779f3aba7a97e2d361c0","group":"community-2026-06","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":2,"arena":200,"coop":250}},
+  {"digest":"3ef95725df17f1756777de3f3dca2ddbbe39c3fd0d34dd95801b8169ad0036b0","group":"community-2026-07","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":1,"arena":200,"coop":250}},
+  {"digest":"8ee6c74377512bc5206f714ac967aab7bcc5dd66247194c5dfc027e793018dea","group":"community-2026-08","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":15000,"t10":3,"arena":300,"coop":300}},
+  {"digest":"751db4f1d8c24e8d4997eaa39d1ce4ede44877207512ce8fcfc3efc532a764c5","group":"community-2026-09","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":20000,"t10":3,"arena":500,"coop":350}}
  ]};
  function receipts(raw){
   if(raw===undefined)return {};

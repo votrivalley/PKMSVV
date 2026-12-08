@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.waitForFunction(()=>G.UI.isOpen('scr-menu'));
    const read=()=>p.evaluate(()=>{const s=G.DB.save;return{coins:s.coins,t10:s.tickets?.t10||0,arena:s.arenaGacha?.points||0,coop:s.pkmsvvCoopLab?.coopCoins||0,unlocked:!!s.pkmsvvCoopLab?.machineUnlocked,owned:Object.keys(s.owned).sort(),claims:s.pkmsvvGiftClaimsV1||{}}});
    const before=await read();
-   await p.locator('#btn-giftcode').click();const input=p.locator('[data-giftcode-input]');await input.fill('QUADONATE');await input.press('Enter');
+   await p.locator('#btn-giftcode').click();const input=p.locator('[data-giftcode-input]');await input.fill('QUADONATE071226');await input.press('Enter');
    await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===1,null,{timeout:10000});
    const after=await read();assert.equal(after.coins-before.coins,50000);assert.equal(after.t10-before.t10,10);assert.equal(after.arena-before.arena,1000);assert.equal(after.coop-before.coop,500);assert.equal(after.unlocked,before.unlocked);assert.deepEqual(after.owned,before.owned);
    await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVGiftcode&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
