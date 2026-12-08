@@ -180,6 +180,25 @@
   const masteryLost=keys(m0).filter(k=>(m1[k]??0)<m0[k]);
   return {invalid:false,loss:lost.length>0||masteryLost.length>0||regionalProgressLoss(a,b),before:before.size,after:after.size,lost,gained,masteryLost,m0,m1};
  }
+
+ function giftReceipts(raw){
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>2048)return null;
+  const hashes=new Set(),nonces=new Set();
+  for(const [k,v] of Object.entries(raw)){
+   if(!/^[a-z][a-z0-9_-]{0,47}$/.test(k)||['constructor','prototype','__proto__'].includes(k)||typeof v!=='string'||!(/^[a-f0-9]{64}:[a-f0-9]{32}$/).test(v))return null;
+   const [h,n]=v.split(':');if(hashes.has(h)||nonces.has(n))return null;hashes.add(h);nonces.add(n);
+  }
+  return raw;
+ }
+ function giftDelta(a,b){
+  const old=giftReceipts(a?.pkmsvvGiftClaimsV1),next=giftReceipts(b?.pkmsvvGiftClaimsV1);
+  const profile=s=>s?.pkmsvvGiftProfileV1===undefined||typeof s.pkmsvvGiftProfileV1==='string'&&/^[a-f0-9]{32}$/.test(s.pkmsvvGiftProfileV1);
+  if(!old||!next||!profile(a)||!profile(b))return {loss:true,before:1,after:0,lost:[],gained:[]};
+  const lost=Object.keys(old).filter(k=>next[k]!==old[k]),gained=Object.keys(next).filter(k=>!Object.hasOwn(old,k));
+  if(a?.pkmsvvGiftProfileV1!==undefined&&a.pkmsvvGiftProfileV1!==b?.pkmsvvGiftProfileV1)lost.push('profile-id');
+  return {loss:lost.length>0,before:Object.keys(old).length,after:Object.keys(next).length,lost,gained};
+ }
  function winterReceipts(raw){
   if(raw===undefined)return {};
   if(!record(raw))return null;
@@ -275,7 +294,7 @@
    if(next||keys(currentCoop).length<128||!Object.values(currentCoop).every(v=>Number(v?.at)>=Number(prior?.at)))return true;
   }
   if(!learnedRetained(older,newer))return true;
-  if(regionalDelta(older,newer).loss||winterDelta(older,newer).loss)return true;
+  if(regionalDelta(older,newer).loss||winterDelta(older,newer).loss||giftDelta(older,newer).loss)return true;
   // Removing an entire inventory field is a schema/data-loss regression,
   // unlike ordinary consumption that can reduce individual item counts.
   for(const name of ['bag','tms'])
@@ -350,6 +369,8 @@
    if(regional.lost.length||regional.gained.length)permanent.push({name:'Lịch sử thu phục hình thái vùng',before:regional.before,after:regional.after,change:regional.lost.length?'loss':'gain',lost:regional.lost.slice(0,12),gained:regional.gained.slice(0,12)});
    for(const id of new Set([...keys(regional.m0),...keys(regional.m1)]))note('Tinh thông hình thái #'+id,qty(regional.m0[id]),qty(regional.m1[id]));
   }
+  const gift=giftDelta(a,b);
+  if(gift.loss||gift.gained.length)permanent.push({name:'Giftcode',before:gift.before,after:gift.after,change:gift.loss?'loss':'gain',lost:gift.lost,gained:gift.gained});
   const winter=winterDelta(a,b);
   if(winter.invalid||winter.loss||winter.gained.length)permanent.push({name:'Lịch quà Giáng sinh 2026',before:winter.before,after:winter.after,change:winter.loss?'loss':'gain',lost:winter.lost,gained:winter.gained});
   const raid=raidDelta(a,b);
@@ -415,6 +436,7 @@
   if(!key)return {ok:false,reason:'invalid snapshot slot'};
   const next=safeRead(key),current=safeRead(SAVE);
   if(!good(next))return {ok:false,reason:'snapshot missing or invalid'};
+  if(good(current)&&giftDelta(JSON.parse(current),JSON.parse(next)).loss)return {ok:false,reason:'Giftcode receipt or profile loss'};
   // Do not overwrite the only good save if backup of current cannot persist.
   const safety='pkmsvv.safe.v2.'+PROFILE+'.prerestore';
   if(good(current)&&!safeWrite(safety,current))return {ok:false,reason:'unable to preserve current save'};

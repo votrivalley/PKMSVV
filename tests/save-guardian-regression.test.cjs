@@ -187,3 +187,11 @@ test('Guardian blocks lost independent regional Rank receipts or purchased upgra
  for(const field of ['pkmsvvRegionalRanksQA','pkmsvvRegionalUpgradesQA']){const next=structuredClone(original);delete next[field];assert.equal(g.regress(JSON.stringify(original),JSON.stringify(next)),true);}
  const next=structuredClone(original);next.pkmsvvRegionalUpgradesQA.forms[500037].levels.hp=2;next.coins-=100;assert.equal(g.regress(JSON.stringify(original),JSON.stringify(next)),false);
 });
+
+test('Giftcode receipts and personal profile IDs are permanent, spending wallets is not regression',()=>{
+ const old=save();old.pkmsvvGiftClaimsV1={thanks:'a'.repeat(64)+':'+ 'b'.repeat(32)};old.pkmsvvGiftProfileV1='c'.repeat(32);
+ const g=run(old).guardian,next=structuredClone(old);next.coins=0;next.arenaGacha.points=0;
+ assert.equal(g.regress(JSON.stringify(old),JSON.stringify(next)),false);
+ delete next.pkmsvvGiftClaimsV1;assert.equal(g.regress(JSON.stringify(old),JSON.stringify(next)),true);
+ assert.equal(g.compare(JSON.stringify(old),JSON.stringify(next)).permanent.some(x=>x.name==='Giftcode'&&x.change==='loss'),true);
+});

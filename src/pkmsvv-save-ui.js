@@ -130,6 +130,7 @@ G.PKMSVVSaveUI=(()=>{
    const key=getKey();
    if(!key||!G.DB.save||G.DB.guest)throw Error('Hãy mở hồ sơ chơi offline trước khi nhập save.');
    const path='ps.save.'+key,old=localStorage.getItem(path);
+   if(G.PKMSVVGiftcode&&!G.PKMSVVGiftcode.retains(s,G.DB.save))throw Error(L('Save nhập thiếu lịch sử Giftcode hoặc mã hồ sơ. Không thể ghi đè.','Imported save lacks gift receipts or profile ID. Restore refused.'));
    const accounts=localStorage.getItem('ps.accounts');
    if(!accounts)throw Error('Không tìm thấy hồ sơ lưu trên máy này.');
    const guardian=window.PKMSVVSaveGuardian;
@@ -224,6 +225,7 @@ G.PKMSVVSaveUI=(()=>{
    box.appendChild(wrap);
    const msg=wrap.querySelector('#'+prefix+'-msg'),file=wrap.querySelector('#'+prefix+'-file');
    mountGuardianDetails(wrap,msg);
+   G.PKMSVVGiftcode?.mount(wrap);
    wrap.querySelector('#'+prefix+'-export').onclick=async()=>{
      try{
        const data=backup(),filename='PokemonChuyenSinh-Save-'+new Date().toISOString().slice(0,10)+'.json';
@@ -273,6 +275,12 @@ G.PKMSVVSaveUI=(()=>{
    button.setAttribute('aria-label',L('Sao lưu hoặc khôi phục Save','Back up or restore save'));
    button.setAttribute('translate','no');
    button.onclick=openQuick;
+   const menu=document.querySelector('#scr-menu .menu-left');
+   if(menu&&!document.getElementById('btn-giftcode')){
+    const gift=document.createElement('button');gift.type='button';gift.id='btn-giftcode';gift.className='btn small';gift.textContent='Giftcode';gift.setAttribute('translate','no');
+    gift.onclick=()=>{if(!isOpen())openQuick();quick?.querySelector('[data-giftcode-input]')?.focus?.({preventScroll:true});};menu.append(gift);
+    G.PKMSVVModalNavQA?.invalidate?.();
+   }
  }
  return {mount,backup,validate,restore,reviewSummary,reviewRestore,initQuick,openQuick,closeQuick,isOpen};
 })();

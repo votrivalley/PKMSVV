@@ -214,6 +214,25 @@
  // Unique one-time calendar receipts travel with the native currency ledger.
  // Divergent same-day grants or a missing old receipt must not be merged:
  // the native ledger can add contributions from two independent devices.
+
+ function giftReceipts(raw){
+  if(raw===undefined)return {};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>2048)return null;
+  const hashes=new Set(),nonces=new Set();
+  for(const [k,v] of Object.entries(raw)){
+   if(!/^[a-z][a-z0-9_-]{0,47}$/.test(k)||['constructor','prototype','__proto__'].includes(k)||typeof v!=='string'||!(/^[a-f0-9]{64}:[a-f0-9]{32}$/).test(v))return null;
+   const [h,n]=v.split(':');if(hashes.has(h)||nonces.has(n))return null;hashes.add(h);nonces.add(n);
+  }
+  return raw;
+ }
+ function giftDelta(a,b){
+  const old=giftReceipts(a?.pkmsvvGiftClaimsV1),next=giftReceipts(b?.pkmsvvGiftClaimsV1);
+  const profile=s=>s?.pkmsvvGiftProfileV1===undefined||typeof s.pkmsvvGiftProfileV1==='string'&&/^[a-f0-9]{32}$/.test(s.pkmsvvGiftProfileV1);
+  if(!old||!next||!profile(a)||!profile(b))return {loss:true,before:1,after:0,lost:[],gained:[]};
+  const lost=Object.keys(old).filter(k=>next[k]!==old[k]),gained=Object.keys(next).filter(k=>!Object.hasOwn(old,k));
+  if(a?.pkmsvvGiftProfileV1!==undefined&&a.pkmsvvGiftProfileV1!==b?.pkmsvvGiftProfileV1)lost.push('profile-id');
+  return {loss:lost.length>0,before:Object.keys(old).length,after:Object.keys(next).length,lost,gained};
+ }
  function winterClaims(raw){
   if(raw===undefined)return {};
   if(!obj(raw))conflict();
@@ -265,6 +284,7 @@
  function apply(merged,newer,older){
   const raid=raidLedger(newer),priorRaid=raidLedger(older);
   if(!raidRetains(raid,priorRaid))conflict();
+  if(giftDelta(older,newer).loss)conflict();
   const winter=checkWinter(newer,older);
   checkPowerUnlocks(newer,older);
   const a=newer?.pkmsvvIncubator,b=older?.pkmsvvIncubator;
@@ -287,6 +307,7 @@
   if(e!==undefined)merged.pkmsvvEggEvolutions=e;
   if(eggs!==undefined)merged.pkmsvvIncubator=copy(eggs);
   if(winter!==undefined)merged.pkmsvvWinterCalendar2026=winter;
+  for(const key of ['pkmsvvGiftClaimsV1','pkmsvvGiftProfileV1'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
   for(const key of ['pkmsvvLegendaryRaidV1','pkmsvvLegendaryRaidExpansionV1'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
   return merged;
  }

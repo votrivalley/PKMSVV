@@ -10,6 +10,7 @@ function patch(file,from,to){
 for(const [src,dst] of [
  ['src/pkmsvv-collection.js','js/data/pkmsvv-collection.js'],
  ['src/pkmsvv-collection-ui.js','js/ui/pkmsvv-collection-ui.js'],
+ ['src/pkmsvv-giftcode.js','js/ui/pkmsvv-giftcode.js'],
  ['src/pkmsvv-save-ui.js','js/ui/pkmsvv-save-ui.js']
 ])fs.copyFileSync(path.join(project,src),path.join(game,dst));
 patch('dev.html',
@@ -17,7 +18,7 @@ patch('dev.html',
  '<script defer src="js/data/missions.js"></script>\n<script defer src="js/data/pkmsvv-collection.js"></script>');
 patch('dev.html',
  '<script defer src="js/ui/goals-ui.js"></script>',
- '<script defer src="js/ui/goals-ui.js"></script>\n<script defer src="js/ui/pkmsvv-collection-ui.js"></script>\n<script defer src="js/ui/pkmsvv-save-ui.js"></script>');
+ '<script defer src="js/ui/goals-ui.js"></script>\n<script defer src="js/ui/pkmsvv-collection-ui.js"></script>\n<script defer src="js/ui/pkmsvv-giftcode.js"></script>\n<script defer src="js/ui/pkmsvv-save-ui.js"></script>');
 
 // ALL GEN is the FIRST tab and DEFAULT selection. Each banner has independent pity.
 patch('js/systems/gacha.js',
