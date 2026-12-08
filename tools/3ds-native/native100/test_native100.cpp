@@ -20,6 +20,7 @@
 #include "core/pkmsvv_story.h"
 #include "core/pkmsvv_fossil.h"
 #include "core/pkmsvv_berry.h"
+#include "core/pkmsvv_arena.h"
 #include "core/gacha.h"
 #include "core/game.h"
 #include <memory>
@@ -951,4 +952,90 @@ TEST_CASE("PKMSVV100 Memories: every story line has one of the 15 illustrations"
   CHECK(std::string(pkmsvv_story_art(7, 8)) == "chapter6-champion");
   CHECK(std::string(pkmsvv_story_art(9, 0)) == "");
   CHECK(std::string(pkmsvv_story_art(2, 99)) == "");
+}
+
+TEST_CASE("PKMSVV100 Arena Solo: AI numbers, shrinking arena, ready team and the unlock rule") {
+  CHECK(pkmsvv_arena_factor(0.0f) == doctest::Approx(0.9f));
+  CHECK(pkmsvv_arena_factor(1.0f) == doctest::Approx(1.2f));
+  const ArenaAi weak = pkmsvv_arena_ai(0.9f), strong = pkmsvv_arena_ai(1.2f);
+  CHECK(weak.hp == 288.0f);
+  CHECK(strong.hp == 384.0f);
+  CHECK(weak.dmg == doctest::Approx(9.9f));
+  CHECK(strong.shot_cd < weak.shot_cd);
+  CHECK(pkmsvv_arena_ai(5.0f).hp == 384.0f);                 // clamped to 120%
+  for (int i = 0; i <= 20; ++i) CHECK(pkmsvv_arena_rival(25, float(i) / 20.0f) != 25);
+  CHECK(pkmsvv_arena_radius(0) == 20.0f);
+  CHECK(pkmsvv_arena_radius(149) == 20.0f);
+  CHECK(pkmsvv_arena_radius(165) == 19.0f);
+  CHECK(pkmsvv_arena_radius(600) == 9.0f);
+  ArenaTeam t;
+  for (int d = 1; d <= 6; ++d) CHECK(pkmsvv_arena_toggle(t, d));
+  CHECK_FALSE(pkmsvv_arena_toggle(t, 7));                    // six at most
+  CHECK(pkmsvv_arena_toggle(t, 3));                          // remove: the rest stays packed
+  CHECK(pkmsvv_arena_count(t) == 5);
+  CHECK(t.dex[2] == 4);
+  CHECK(pkmsvv_arena_has(t, 6));
+  const std::string dir = fresh_dir();
+  CHECK(pkmsvv_arena_count(pkmsvv_arena_load(dir.c_str())) == 0);
+  REQUIRE(pkmsvv_arena_save(dir.c_str(), t));
+  CHECK(pkmsvv_arena_count(pkmsvv_arena_load(dir.c_str())) == 5);
+  put(dir + "/arena-v1.dat", "garbage");
+  CHECK(pkmsvv_arena_count(pkmsvv_arena_load(dir.c_str())) == 0);
+  StoryState st;
+  st.unlocked = 0x7Fu;
+  CHECK_FALSE(pkmsvv_story_arena_open(st));
+  CHECK(pkmsvv_story_mark_seen(st, 7));
+  CHECK_FALSE(pkmsvv_story_arena_open(st));                  // modes still missing
+  pkmsvv_story_mp(st, MP_COOP);
+  pkmsvv_story_mp(st, MP_ROYALE);
+  CHECK(pkmsvv_story_arena_open(st));
+}
+
+TEST_CASE("PKMSVV100 Arena Solo in the engine: farm, choose, swap species, duel and finish") {
+  auto mk = [](float prep) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 21; c.judged = 1; c.arena = true; c.arena_prep = prep;
+    g->start_run(c);
+    g->debug_immortal = true;
+    return g;
+  };
+  auto run = [](Game& g, float secs) { for (int i = 0; i < int(secs * 60) && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } } };
+  auto g = mk(35);
+  Player& p = g->players[0];
+  const float xp0 = p.xp_mul;
+  run(*g, 1);
+  CHECK(p.xp_mul == doctest::Approx(xp0 * 2));
+  run(*g, 6);
+  CHECK(g->arena_stage == AR_WARN);
+  run(*g, 20);                                              // 27 s: 35 - 10 passed
+  CHECK(g->arena_stage == AR_SELECT);
+  CHECK(p.xp_mul == doctest::Approx(xp0));
+  CHECK(g->enemies.n == 0);
+  arena_choose(*g, 6, false);                               // Charizard for the duel
+  run(*g, 10.5f);
+  CHECK(g->arena_stage == AR_INTRO);
+  CHECK(p.dex == 6);
+  CHECK(p.max_hp == doctest::Approx(320.0f));
+  run(*g, 3.2f);
+  CHECK(g->arena_stage == AR_FIGHT);
+  CHECK(g->arena_rival != 6);
+  Enemy* e = g->enemy_by_id(g->arena_target);
+  REQUIRE(e);
+  CHECK(e->max_hp >= 288.0f);
+  CHECK(e->max_hp <= 384.0f);
+  e->hp = 0; e->dead = true;                                // the rival falls
+  run(*g, 1);
+  CHECK(g->state == ST_OVER);
+  CHECK(g->arena_stage == AR_DONE);
+  CHECK(g->arena_won);
+  auto h = mk(35);                                          // time limit: the higher HP fraction wins
+  run(*h, 38.4f);                                           // 25 s farm, 10 s choosing, 3 s intro
+  REQUIRE(h->arena_stage == AR_FIGHT);
+  Enemy* r = h->enemy_by_id(h->arena_target);
+  REQUIRE(r);
+  r->max_hp = 100000; r->hp = 20000;                        // alive at the limit, with 20% left
+  h->arena_t = kArenaDuel - 0.1f;
+  run(*h, 1);
+  CHECK(h->state == ST_OVER);
+  CHECK(h->arena_won);
 }

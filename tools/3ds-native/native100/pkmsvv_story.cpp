@@ -119,6 +119,8 @@ bool pkmsvv_story_mp(StoryState& st, unsigned mode_bit) {
 
 int pkmsvv_story_mp_required(const StoryState& st) { return ((st.mp & MP_COOP) ? 1 : 0) + ((st.mp & MP_ROYALE) ? 1 : 0); }
 
+bool pkmsvv_story_arena_open(const StoryState& st) { return (st.seen & 64u) && pkmsvv_story_mp_required(st) == 2; }
+
 bool pkmsvv_story_refresh(StoryState& st, int berry_types_used) {
   bool changed = false;
   if ((st.seen & 8u) && unlock(st, 5)) changed = true;

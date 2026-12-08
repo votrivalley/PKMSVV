@@ -268,17 +268,20 @@ index 4f563bc8..88acab19 100644
  }
  
 diff --git a/src/core/game.cpp b/src/core/game.cpp
-index 83eacc0e..c882de15 100644
+index 83eacc0e..cc442b80 100644
 --- a/src/core/game.cpp
 +++ b/src/core/game.cpp
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,9 @@
  // game.cpp — flujo de la partida y paso principal (game.js de la web).
  //   estados: ui (menús), playing, levelup, paused, choice (objeto o vínculo), over
 +#include "core/pkmsvv_region.h"
++#include "core/anim.h"
++#include "core/mons.h"
++#include "core/pkmsvv_arena.h"
  #include "core/weekly.h"
  #include "core/game.h"
  #include "core/evo.h"
-@@ -144,9 +145,18 @@ void Game::start_run(const RunConfig& c, Save* s) {
+@@ -144,9 +148,20 @@ void Game::start_run(const RunConfig& c, Save* s) {
    next_enemy_id = next_proj_id = next_pickup_id = 1;
    pkmsvv_badge_boss_id = pkmsvv_final_boss_id = -1;
    pkmsvv_badge_claimed = pkmsvv_region_victory = false;
@@ -290,14 +293,16 @@ index 83eacc0e..c882de15 100644
 +  royale_zone = 0; royale_out = 0; royale_finished = false;
 +  for (int i = 0; i < 3; ++i) { rescue_hp[i] = cfg.rescue ? 180.0f : 180.0f; rescue_pct[i] = 100; rescue_thr[i] = 0; rescue_bnear[i] = false; }
 +  rescue_threat_t = 0; rescue_final_alive = false; rescue_boss = 0; rescue_done = rescue_success = false;
++  arena_stage = AR_PREP; arena_t = 0; arena_factor = 1; arena_r = 20; arena_rival = 0; arena_target = -1;
++  arena_choice = int16_t(cfg.dex); arena_choice_shiny = cfg.shiny; arena_boost = false; arena_won = false;
    spawner_reset(*this);
    rift_reset(*this);
    riftboss_reset(*this);
-+  if (cfg.rescue) spawner.boss_idx = nbosses;   // (no story bosses: the two waves come from the rescue clock)
++  if (cfg.rescue || cfg.arena) spawner.boss_idx = nbosses;   // (no story bosses: the two waves come from the rescue clock)
    eterna_reset(*this);
    eterna_wins = 0;
    judgment_reset(*this);
-@@ -156,7 +166,7 @@ void Game::start_run(const RunConfig& c, Save* s) {
+@@ -156,7 +171,7 @@ void Game::start_run(const RunConfig& c, Save* s) {
    path_clear(*this);
    world.reset(int32_t(rng.next() * 1e6f));
    world.set_halloween(hw);
@@ -306,7 +311,7 @@ index 83eacc0e..c882de15 100644
    world.set_biome(run_biome(region_start_biome), true);
    biome = region_start_biome;
    time = 0; pending_levels = 0;
-@@ -483,6 +493,7 @@ static void maybe_level_up(Game& g) {
+@@ -483,6 +498,7 @@ static void maybe_level_up(Game& g) {
    for (int i = 0; i < g.nplayers; ++i) {
      Player& p = g.players[i];
      if (!p.active) continue;
@@ -314,7 +319,7 @@ index 83eacc0e..c882de15 100644
      p.picked = false;
      levelup_offer(g, p);
    }
-@@ -714,6 +725,177 @@ static void coop_tick(Game& g, float dt) {
+@@ -714,6 +730,312 @@ static void coop_tick(Game& g, float dt) {
    if (g.death_t > 1.6f) { g.death_t = 0; game_end_run(g, true); }
  }
  
@@ -489,10 +494,145 @@ index 83eacc0e..c882de15 100644
 +  if (T >= kRescueDuration && (!g.rescue_final_alive || T >= kRescueDuration + 30.0f)) finish(true);
 +}
 +
++// ---------------- Arena Solo 1v1 vs AI ----------------
++// Web src/pkmsvv-arena-solo.js: 10-15 min of farming (x2 spawns and XP), a warning at 30 s, 10 s to pick,
++// 3 s intro, then a duel: you with the baseline stats and your learned moves against an AI at 90-120% of them,
++// in a walled arena that shrinks after 150 s; at 240 s the higher HP fraction wins.
++
++void arena_choose(Game& g, int dex, bool shiny) {
++  if (!g.cfg.arena || g.arena_stage != AR_SELECT || !mon_by_dex(dex)) return;
++  g.arena_choice = int16_t(dex);
++  g.arena_choice_shiny = shiny;
++}
++
++static void arena_clear(Game& g) {
++  g.enemies.clear();
++  g.projectiles.clear();
++  g.hazards.clear();
++}
++
++static void arena_begin_intro(Game& g) {
++  Player& p = g.players[0];
++  const int dex = mon_by_dex(g.arena_choice) ? g.arena_choice : p.dex;
++  if (dex != p.dex || g.arena_choice_shiny != p.shiny) {   // the same Pokémon object, another species
++    p.dex = int16_t(dex);
++    mon_with_nature(*mon_by_dex(dex), p.nature, p.mon_buf);
++    p.shiny = g.arena_choice_shiny && has_shiny(dex);
++    p.scale = player_scale(dex);
++    p.anim.init(dex, p.scale, p.shiny);
++    p.r = player_radius(dex);
++    p.body_h = body_height(dex, p.scale);
++  }
++  p.mon_buf.hp = int16_t(kArenaHp);
++  p.mon_buf.pa = p.mon_buf.sa = p.mon_buf.atk = kArenaAtk;
++  p.mon_buf.df = p.mon_buf.sd = kArenaDef;
++  p.mon_buf.spd = int16_t(kArenaSpd);
++  p.mon = &p.mon_buf;
++  p.max_hp = p.hp = kArenaHp;
++  p.base_atk = kArenaAtk;
++  p.base_spd = kArenaSpd;
++  p.atk_mul = 1;
++  p.spd_mul = 1;
++  p.dead = false;
++  arena_clear(g);
++  g.pickups.clear();
++  g.arena_rival = int16_t(pkmsvv_arena_rival(dex, g.rng.next()));
++  g.arena_r = 20;
++  g.world.set_arena(true, 0, 0, g.arena_r, 0, true);
++  p.x = 0; p.y = 95;
++  p.invuln = 4;
++  g.arena_stage = AR_INTRO;
++  g.arena_t = 0;
++}
++
++static void arena_begin_duel(Game& g) {
++  Player& p = g.players[0];
++  const ArenaAi ai = pkmsvv_arena_ai(g.arena_factor);
++  const int dex = g.arena_rival;
++  EnemyDef d;
++  d.dex = int16_t(dex);
++  d.behavior = BH_RANGED;
++  d.hp = ai.hp; d.spd = ai.spd; d.dmg = ai.dmg; d.xp = 0;
++  d.shot_dmg = ai.dmg; d.shot_cd = ai.shot_cd; d.range = 220;
++  Enemy* e = enemy_spawn(g, d, p.x + 170, p.y - 45, Scale3(), true);
++  if (e) {   // the rival keeps exactly 90..120% of your numbers, and looks like a normal Pokémon
++    e->max_hp = e->hp = ai.hp;
++    e->spd = ai.spd;
++    e->dmg = ai.dmg;
++    e->scale = player_scale(dex);
++    e->anim.init(dex, e->scale, false);
++    e->r = player_radius(dex);
++    e->body_h = body_height(dex, e->scale);
++    g.arena_target = e->id;
++  }
++  g.arena_stage = AR_FIGHT;
++  g.arena_t = 0;
++  g.say("BẮT ĐẦU!", 2);
++}
++
++static void arena_finish(Game& g, bool won) {
++  g.arena_stage = AR_DONE;
++  g.arena_won = won;
++  g.say(won ? "Bạn thắng Solo 1v1!" : "Trận Solo 1v1 kết thúc.", 4);
++  game_end_run(g, !won);
++}
++
++static void arena_tick(Game& g, float dt) {
++  Player& p = g.players[0];
++  if (g.arena_stage == AR_DONE) return;
++  if (p.dead) { arena_finish(g, false); return; }
++  if (g.arena_stage <= AR_WARN && !g.arena_boost) {
++    p.xp_mul *= kArenaFarmMult;
++    g.arena_boost = true;
++    g.arena_factor = pkmsvv_arena_factor(g.rng.next());
++    g.say("Solo 1v1: quái x2 và EXP x2 khi farm trước trận!", 4);
++  }
++  g.arena_t += dt;
++  const float prep = g.cfg.arena_prep;
++  if (g.arena_stage == AR_PREP) {
++    if (g.arena_t >= prep - kArenaWarn) { g.arena_stage = AR_WARN; g.say("Đấu trường mở sau 30 giây!", 3); }
++    return;
++  }
++  if (g.arena_stage == AR_WARN) {
++    if (g.arena_t >= prep - kArenaSelect) {
++      if (g.arena_boost) { p.xp_mul /= kArenaFarmMult; g.arena_boost = false; }
++      arena_clear(g);
++      if (p.invuln < 12) p.invuln = 12;   // nothing hurts you while you choose
++      g.arena_stage = AR_SELECT;
++      g.arena_t = 0;
++    }
++    return;
++  }
++  if (g.arena_stage == AR_SELECT) {
++    if (g.arena_t >= kArenaSelect) arena_begin_intro(g);
++    return;
++  }
++  if (g.arena_stage == AR_INTRO) {
++    if (g.arena_t >= kArenaIntro) arena_begin_duel(g);
++    return;
++  }
++  // fight
++  const Enemy* target = nullptr;
++  for (const Enemy& e : g.enemies) if (e.id == g.arena_target && !e.dead) { target = &e; break; }
++  if (!target) { arena_finish(g, true); return; }
++  const float r = pkmsvv_arena_radius(g.arena_t);
++  if (r != g.arena_r) {
++    g.arena_r = r;
++    g.world.set_arena(false);
++    g.world.set_arena(true, 0, 0, r, 0, true);
++    const float lim = (r - 1.5f) * kTS;   // bring both fighters back inside the new walls
++    auto inside = [lim](float& x, float& y) { const float d = std::sqrt(x * x + y * y); if (d > lim) { x *= lim / d; y *= lim / d; } };
++    inside(p.x, p.y);
++    for (Enemy& e : g.enemies) inside(e.x, e.y);
++  }
++  if (g.arena_t >= kArenaDuel)
++    arena_finish(g, p.hp / std::fmax(1.0f, p.max_hp) > target->hp / std::fmax(1.0f, target->max_hp));
++}
++
  // ---------------- paso ----------------
  
  void Game::step(const Input* inputs) {
-@@ -766,7 +948,7 @@ void Game::step(const Input* inputs) {
+@@ -766,7 +1088,7 @@ void Game::step(const Input* inputs) {
    }
    time += dt;
  
@@ -501,19 +641,20 @@ index 83eacc0e..c882de15 100644
    if (b != biome && !in_arena(*this) && !judgment_active(*this)) {
      biome = b;
      world.set_biome(run_biome(b));
-@@ -798,19 +980,20 @@ void Game::step(const Input* inputs) {
+@@ -798,19 +1120,21 @@ void Game::step(const Input* inputs) {
    hazards_update(*this, dt);
    for (int i = 0; i < nplayers; ++i) if (players[i].active) interact_update(*this, players[i], dt);
    interact_bigchests(*this, dt);
 -  if (!cfg.kanto_only) {
-+  if (!cfg.kanto_only && !cfg.rescue) {
++  if (!cfg.kanto_only && !cfg.rescue && !cfg.arena) {
      rift_update(*this, dt);
      eterna_update(*this, dt);
    }
    treasure_update(*this, dt);
 -  if (!cfg.kanto_only) judgment_update(*this, dt);
-+  if (!cfg.kanto_only && !cfg.rescue) judgment_update(*this, dt);
-   events_update(*this, dt);
+-  events_update(*this, dt);
++  if (!cfg.kanto_only && !cfg.rescue && !cfg.arena) judgment_update(*this, dt);
++  if (!cfg.arena || arena_stage < AR_SELECT) events_update(*this, dt);
    weather_update(*this, dt);
    // Desafío «Sin curaciones»: la vida no sube de ninguna forma
    if (weekly_noheal(*this))
@@ -521,23 +662,25 @@ index 83eacc0e..c882de15 100644
    fx.update(dt);
 -  if (coop) { coop_tick(*this, dt); sync_team(*this); }
 +  if (cfg.rescue && state != ST_OVER) rescue_tick(*this, dt);
++  if (cfg.arena && state == ST_PLAYING) arena_tick(*this, dt);
 +  if (coop) { if (cfg.royale) royale_tick(*this, dt); else coop_tick(*this, dt); sync_team(*this); }
  
    if (cfg.kanto_only && pkmsvv_region_victory && pkmsvv_badge_claimed) {
      say("Đã đánh bại Mewtwo! Kết thúc bản thử Kanto.", 4.0f);
 diff --git a/src/core/game.h b/src/core/game.h
-index 8b6a535d..ef335a10 100644
+index 8b6a535d..4e135d0f 100644
 --- a/src/core/game.h
 +++ b/src/core/game.h
-@@ -14,6 +14,7 @@
+@@ -14,6 +14,8 @@
  #pragma once
  #include <cstdint>
  
++#include "core/pkmsvv_arena.h"
 +#include "core/pkmsvv_berry.h"
  #include "core/anim.h"
  #include "core/camera.h"
  #include "core/fx.h"
-@@ -277,6 +278,8 @@ struct Enemy {
+@@ -277,6 +279,8 @@ struct Enemy {
    bool boss = false, legend = false, judge = false, shiny = false, golden = false;
    bool arceus = false;          // el blanco de Arceus en la Sentencia (invisible, le sigue; nunca cae)
    float scale = 1;
@@ -546,21 +689,34 @@ index 8b6a535d..ef335a10 100644
    Animator anim;
    float r = 0, body_h = 0;
    float max_hp = 0, hp = 0, spd = 0, dmg = 0, xp = 0;
-@@ -494,6 +497,8 @@ struct RunConfig {
+@@ -494,6 +498,10 @@ struct RunConfig {
    // Dificultad (web, 13-11-2026): 0 Normal, 1 Difícil, 2 Pesadilla (core/diff.h). En grupo, la del anfitrión.
    uint8_t diff = 0;
    uint8_t demo_level = 0;
++  bool arena = false;          // PKMSVV Arena Solo 1v1 vs AI (solo only)
++  float arena_prep = 600;      // seconds of farming before the duel (600..900)
 +  bool rescue = false;   // PKMSVV Giải Cứu Berry: defend three Berry trees for 8 minutes (2..4 players)
 +  bool royale = false;   // PKMSVV Sống Còn: no revive, shrinking safe zone, last one alive wins (2..4 players)
    // Halloween (core/halloween.h): la partida es del evento (mapa de noche, caramelos,
    // el gran Gengar). En grupo lo decide el anfitrión.
    uint8_t hw = 0;
-@@ -585,6 +590,28 @@ struct Game {
+@@ -585,6 +593,39 @@ struct Game {
    // PKMSVV native Region Journey: run-local, reset every exploration run.
    int32_t pkmsvv_badge_boss_id = -1, pkmsvv_final_boss_id = -1;
    bool pkmsvv_badge_claimed = false, pkmsvv_region_victory = false;
 +  uint32_t pkmsvv_orb_used = 0;
 +  uint32_t pkmsvv_rocks_broken = 0;   // rocks destroyed this run (Research Lab fossils)
++  // PKMSVV Arena Solo
++  int8_t arena_stage = AR_PREP;
++  float arena_t = 0;                  // seconds in the current stage (prep and warn share one clock)
++  float arena_factor = 1;             // AI strength, 0.9..1.2
++  float arena_r = 20;                 // duel radius in tiles
++  int16_t arena_rival = 0;
++  int16_t arena_choice = 0;           // your Pokémon for the duel
++  bool arena_choice_shiny = false;
++  int32_t arena_target = -1;
++  bool arena_boost = false;           // the x2 XP of the preparation is on
++  bool arena_won = false;
 +  // PKMSVV Giải Cứu Berry (rescue): three trees, boss waves at 4:00 and 8:00.
 +  float rescue_hp[3] = {180, 180, 180};
 +  float rescue_scale = 1;             // QA only: the 480 s compressed (1 = real time)
@@ -584,7 +740,7 @@ index 8b6a535d..ef335a10 100644
    Rng rng, vrng;
    World world;
    Camera camera;
-@@ -883,6 +910,14 @@ void rift_update(Game& g, float dt);
+@@ -883,6 +924,16 @@ void rift_update(Game& g, float dt);
  float rift_time_left(const Game& g);
  // Fin de la partida (game.cpp): el resumen y, con partida guardada, lo que se guarda.
  void game_end_run(Game& g, bool dead);
@@ -596,6 +752,8 @@ index 8b6a535d..ef335a10 100644
 +bool rescue_target(const Game& g, float x, float y, float& tx, float& ty);   // nearest living tree
 +void rescue_goal(const Game& g, const Player& p, int slot, float& gx, float& gy);   // where a bot defends
 +float rescue_speed_factor(int stage);
++// Arena Solo: pick your duel Pokémon (only while choosing).
++void arena_choose(Game& g, int dex, bool shiny);
  // riftboss.cpp (el legendario de la grieta pelea de verdad: kit por tipo, 3 fases, ataque definitivo)
  void riftboss_arm(Game& g, Enemy& e, float dmg);
  void riftboss_update(Game& g, Enemy& e, float dt);
@@ -813,6 +971,29 @@ index d016c5d7..63f7795c 100644
    if (p.guard_t > 0) p.guard_t -= dt;
    for (int k = 0; k < 2; ++k) if (p.screen_t[k] > 0) p.screen_t[k] -= dt;
    if (p.rest_t > 0) {
+diff --git a/src/core/spawner.cpp b/src/core/spawner.cpp
+index 6c6d1310..da58d76d 100644
+--- a/src/core/spawner.cpp
++++ b/src/core/spawner.cpp
+@@ -125,7 +125,8 @@ void spawner_update(Game& g, float dt) {
+   // En la Sentencia de Arceus, sólo sus legendarios.
+   if (in_arena(g) || judgment_active(g)) return;
+   // (t = tiempo equivalente: en el modo rápido todo llega antes, ver game_teq)
+-  const float t = game_teq(g);
++  if (g.cfg.arena && g.arena_stage > AR_WARN) return;
++  const float t = g.cfg.arena ? std::fmod(float(g.time), 180.0f) : game_teq(g);
+ 
+   // --- jefes ---
+   if (g.spawner.boss_idx < g.nbosses) {
+@@ -140,7 +141,7 @@ void spawner_update(Game& g, float dt) {
+ 
+   // --- goteo normal ---
+   if (g.enemies.n < kEnemyCap) {
+-    g.spawner.acc += spawner_rate(g, t) * (boss_fight ? 0.25f : 1) * dt;
++    g.spawner.acc += spawner_rate(g, t) * (boss_fight ? 0.25f : 1) * (g.cfg.arena ? kArenaFarmMult : 1.0f) * dt;
+     int n = int(std::floor(g.spawner.acc));
+     g.spawner.acc -= n;
+     while (n-- > 0 && g.enemies.n < kEnemyCap) spawn_one(g, anchor(g), t, 0, false);
 diff --git a/src/core/version.h b/src/core/version.h
 index 0130ded9..9548ffd5 100644
 --- a/src/core/version.h
@@ -846,10 +1027,10 @@ index 5e73bea5..8c732be6 100644
  }
  
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..046834be 100644
+index 9336cf6c..4e2d3fac 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
-@@ -23,6 +23,12 @@
+@@ -23,6 +23,13 @@
  #include "core/power.h"
  #include "core/mons.h"
  #include "core/orbs.h"
@@ -858,11 +1039,12 @@ index 9336cf6c..046834be 100644
 +#include "core/pkmsvv_story.h"
 +#include "core/pkmsvv_fossil.h"
 +#include "core/pkmsvv_berry.h"
++#include "core/pkmsvv_arena.h"
 +#include "core/pkmsvv_starter.h"
  #include "core/save_io.h"
  #include "core/stats.h"
  #include "core/version.h"
-@@ -41,220 +47,32 @@ namespace ps {
+@@ -41,220 +48,33 @@ namespace ps {
  
  
  
@@ -1083,6 +1265,7 @@ index 9336cf6c..046834be 100644
 +  story_ = pkmsvv_story_load(dir_);
 +  fossil_ = pkmsvv_fossil_load(dir_);
 +  berry_ = pkmsvv_berry_load(dir_);
++  arena_team_ = pkmsvv_arena_load(dir_);
 +  story_refresh();
 +  fossil_rng_ ^= uint32_t(now_ms()) | 1u;
    apply_settings();
@@ -1096,7 +1279,7 @@ index 9336cf6c..046834be 100644
      go(SC_PKM_STORY);
    }
    else go(SC_MENU);
-@@ -374,7 +192,9 @@ void App::start_update_demo() {
+@@ -374,7 +194,9 @@ void App::start_update_demo() {
  }
  
  void App::apply_settings() {
@@ -1107,7 +1290,7 @@ index 9336cf6c..046834be 100644
    // Calidad automática según el modelo: alta en la New 3DS, media en la vieja.
    bool n3ds = false;
    APT_CheckNew3DS(&n3ds);
-@@ -398,6 +218,7 @@ void App::leave_to_menu() {
+@@ -398,6 +220,7 @@ void App::leave_to_menu() {
  }
  
  void App::go(Scene sc) {
@@ -1115,7 +1298,7 @@ index 9336cf6c..046834be 100644
    scene = sc;
    cur_ = cur2_ = scroll_ = 0;
    if (sc == SC_PKM_REGION) {
-@@ -406,6 +227,7 @@ void App::go(Scene sc) {
+@@ -406,6 +229,7 @@ void App::go(Scene sc) {
      backdrop_init();
    }
    if (sc == SC_MENU) {
@@ -1123,7 +1306,7 @@ index 9336cf6c..046834be 100644
      pkmsvv_skill_x_at_ = pkmsvv_skill_touch_at_ = 0;
      pkmsvv_skill_x_toggled_ = pkmsvv_skill_touch_toggled_ = false;
      pkmsvv_skill_touch_cancel_ = false;
-@@ -419,7 +241,7 @@ void App::go(Scene sc) {
+@@ -419,7 +243,7 @@ void App::go(Scene sc) {
        for (int gen = 1; gen <= 9; ++gen)
          if ((mask & (1 << gen)) && !(iris_mask_ & (1 << gen))) {
            char t[80];
@@ -1132,7 +1315,7 @@ index 9336cf6c..046834be 100644
            g_notices.push(t, "Tienes su Pokédex completa: shiny al 2 % en su banner", -1);
          }
      iris_mask_ = mask;
-@@ -447,6 +269,8 @@ void App::over_tab_step(int d) {
+@@ -447,6 +271,8 @@ void App::over_tab_step(int d) {
  void App::over_tab_next() { over_tab_step(1); }
  
  void App::start_run() {
@@ -1141,7 +1324,15 @@ index 9336cf6c..046834be 100644
    pkmsvv_skill_x_at_ = pkmsvv_skill_touch_at_ = 0;
    pkmsvv_skill_x_toggled_ = pkmsvv_skill_touch_toggled_ = false;
    pkmsvv_skill_touch_cancel_ = false;
-@@ -498,15 +322,11 @@ void App::start_run() {
+@@ -468,6 +294,7 @@ void App::start_run() {
+   cfg.pmove2 = autotest ? int16_t(-1) : s_->pmove2[cfg.dex];
+   if (autotest && auto_move_ >= 0) cfg.upgrades[UP_START] = 1;
+   cfg.seed = autotest ? 12345u : uint32_t(osGetTime());
++  if (arena_pending_) { cfg.arena = true; cfg.arena_prep = arena_prep_; cfg.mode = MODE_NORMAL; cfg.diff = 0; }
+   // Halloween (core/halloween.h): lo que sea al empezar vale toda la partida.
+   cfg.hw = hw3ds::on() ? 1 : 0;
+   cfg.skin = int8_t(autotest ? (auto_skin ? skin_for_dex(cfg.dex) : -1) : skin_worn(*s_, cfg.dex));
+@@ -498,15 +325,11 @@ void App::start_run() {
      if (!autotest) { std::snprintf(s_->wtry, sizeof(s_->wtry), "%s", w.week); save_now(); }
    }
    // First real PKMSVV C++ gameplay rule: Kanto for solo normal runs.
@@ -1152,15 +1343,16 @@ index 9336cf6c..046834be 100644
 +  cfg.pkmsvv_region_index = uint8_t(region_selected_ >= 0 && region_selected_ < kPKMSVVNativeRegions
 +                                        ? region_selected_ : 0);
    cfg.pkmsvv_region_gen = uint8_t(cfg.pkmsvv_region_index + 1);
-   cfg.kanto_only = (cfg.mode == MODE_NORMAL && !cfg.weekly && cfg.nplayers == 1 &&
+-  cfg.kanto_only = (cfg.mode == MODE_NORMAL && !cfg.weekly && cfg.nplayers == 1 &&
 -                    (region_selected_ == 0 || region_selected_ == 1 || region_selected_ == 2 ||
 -                     region_selected_ == 3 || region_selected_ == 4 ||
 -                     region_selected_ == 5 || autotest));
++  cfg.kanto_only = (cfg.mode == MODE_NORMAL && !cfg.weekly && !cfg.arena && cfg.nplayers == 1 &&
 +                    ((region_selected_ >= 0 && region_selected_ < kPKMSVVNativeRegions) || autotest));
    const u64 t0 = svcGetSystemTick();
    g_->now_ms = now_ms();
    r_->sprites.async = false;   // precarga: todo en el momento
-@@ -831,46 +651,28 @@ void App::update(const UiIn& in0, float dt) {
+@@ -831,46 +654,28 @@ void App::update(const UiIn& in0, float dt) {
      }
    }
    g_->now_ms = now_ms();
@@ -1229,7 +1421,7 @@ index 9336cf6c..046834be 100644
      }
    }
    cloud_tick();
-@@ -889,11 +691,13 @@ void App::update(const UiIn& in0, float dt) {
+@@ -889,11 +694,13 @@ void App::update(const UiIn& in0, float dt) {
      news_checked_ = true;
      if (news_unseen()) { open_news(); return; }
    }
@@ -1247,7 +1439,7 @@ index 9336cf6c..046834be 100644
    notices(dt);
    if (scene != SC_RUN) {
      backdrop_step(dt);
-@@ -905,6 +709,7 @@ void App::update(const UiIn& in0, float dt) {
+@@ -905,6 +712,7 @@ void App::update(const UiIn& in0, float dt) {
    }
    // El aviso de que la vez anterior se rompió: se va con cualquier botón.
    if (crash3ds::last()[0] && scene != SC_RUN && (in.down & (KEY_A | KEY_B | KEY_X | KEY_Y | KEY_START))) { crash_seen_ = true; if (scene == SC_MENU) return; }
@@ -1255,7 +1447,7 @@ index 9336cf6c..046834be 100644
    switch (scene) {
      case SC_RUN: in_run(in); break;
      case SC_TEST: case SC_RESULT: case SC_STARTERS: in_test(in); break;
-@@ -912,6 +717,10 @@ void App::update(const UiIn& in0, float dt) {
+@@ -912,6 +720,11 @@ void App::update(const UiIn& in0, float dt) {
      case SC_MODE: in_mode(in); break;
      case SC_PKM_REGION: in_pkm_region(in); break;
      case SC_PKM_STORY: in_pkm_story(in); break;
@@ -1263,29 +1455,46 @@ index 9336cf6c..046834be 100644
 +    case SC_PKM_MEMORY: in_pkm_memory(in); break;
 +    case SC_PKM_LAB: in_pkm_lab(in); break;
 +    case SC_PKM_BERRY: in_pkm_berry(in); break;
++    case SC_PKM_ARENA: in_pkm_arena(in); break;
      case SC_SHOP: in_shop(in); break;
      case SC_GIFT: in_gift(in); break;
      case SC_ROOMSET: in_roomset(in); break;
-@@ -1211,7 +1020,7 @@ void App::in_run(const UiIn& in0) {
+@@ -941,6 +754,11 @@ void App::update(const UiIn& in0, float dt) {
+ void App::in_run(const UiIn& in0) {
+   UiIn in = in0;
+   Game& g = *g_;
++  if (g.cfg.arena && g.state == ST_PLAYING && g.arena_stage == AR_SELECT) {   // only the picker listens
++    arena_pick_input(in);
++    pending_input = Input();
++    return;
++  }
+   if (!autotest && g.state == ST_PLAYING && pkmsvv_explore_speed_allowed() &&
+       in_rect(&in, 250, 58, 62, 24)) {
+     pkmsvv_speed_1p5_ = !pkmsvv_speed_1p5_;
+@@ -1211,7 +1029,11 @@ void App::in_run(const UiIn& in0) {
        // En grupo: un momento para que los demás reciban lo último; luego, al menú.
        if (coop_over_t_ > 1.5f && (in.down & (KEY_A | KEY_B))) { coop_leave(); go(SC_MENU); }
      } else {
 -      if (in.down & KEY_A) start_run();
-+      if (in.down & KEY_A) begin_explore_run();
++      if (in.down & KEY_A) {   // "play again" repeats the same kind of match
++        if (g.cfg.arena) go(SC_PKM_ARENA);
++        else if (ai_run_) start_ai_coop(g.nplayers, g.cfg.royale ? 1 : g.cfg.rescue ? 2 : 0);
++        else begin_explore_run();
++      }
        if (in.down & KEY_B) go(SC_MENU);
      }
    }
-@@ -1323,7 +1132,8 @@ void App::bottom_test() {
+@@ -1323,7 +1145,8 @@ void App::bottom_test() {
  
  // Botones del menú: 3 × 3.
  static float menu_x(int i) { return 8 + (i % 3) * 104.0f; }
 -static float menu_y(int i) { return 66 + (i / 3) * 52.0f; }
 +static float menu_y(int i) { return 62 + (i / 3) * 32.0f; }
-+constexpr int kMenuCount = 13;   // Web order; Arena is not ported
++constexpr int kMenuCount = 14;   // Web order
  
  // Con la cuenta de pokesurvivor.com, el gacha sólo con conexión: se comprueba al entrar.
  // (force: el autotest «gachared» también la comprueba)
-@@ -1334,18 +1144,18 @@ void App::open_gacha(bool force) {
+@@ -1334,18 +1157,18 @@ void App::open_gacha(bool force) {
  }
  
  void App::in_menu(const UiIn& in) {
@@ -1312,7 +1521,7 @@ index 9336cf6c..046834be 100644
    if (in.down & KEY_SELECT) { audio::play("select"); open_news(); return; }
    // La barra de la versión nueva (o START): a Actualizaciones.
    if ((in.down & KEY_START) || (update_bar() && in_rect(&in, 6, 40, 308, 20))) { audio::play("select"); update_back_ = SC_MENU; go(SC_UPDATE); return; }
-@@ -1355,18 +1165,22 @@ void App::in_menu(const UiIn& in) {
+@@ -1355,18 +1178,23 @@ void App::in_menu(const UiIn& in) {
    cur_ = pick;
    switch (pick) {
      case 0: go(SC_PKM_REGION); break; // Pokémon Chuyển Sinh: chọn Region TRƯỚC khi chạy
@@ -1323,7 +1532,8 @@ index 9336cf6c..046834be 100644
 +    case 1: go(SC_DEX); break;       // Pokémon
 +    case 2: go(SC_PKM_LAB); break;    // Phòng nghiên cứu
 +    case 3: go(SC_PKM_COOP); break;   // Co-op
-+    case 4:   // Chiêu mộ
++    case 4: go(SC_PKM_ARENA); break;  // Arena
++    case 5:   // Chiêu mộ
        // Halloween: la primera vez, en la Noche Espectral (como la web).
        if (hw3ds::on() && !spooky_seen_) { spooky_seen_ = true; bgen_ = kGachaSpooky; }
        open_gacha(false);
@@ -1332,18 +1542,18 @@ index 9336cf6c..046834be 100644
 -    case 6: go(SC_SETTINGS); break;
 -    case 7: go(SC_CREDITS); break;
 -    case 8: quit = true; break;
-+    case 5: open_shop(0); break;     // Kecleon shop
-+    case 6: open_shop(1); break;     // Túi đồ
-+    case 7: go(SC_GOALS); break;     // Nhiệm vụ
-+    case 8: go(SC_SETTINGS); break;  // Tùy chọn
-+    case 9: go(SC_UPGRADES); break;  // Nâng cấp
-+    case 10: go(SC_PKM_MEMORY); break;   // Ký Ức
-+    case 11: go(SC_CREDITS); break;
-+    case 12: quit = true; break;
++    case 6: open_shop(0); break;     // Kecleon shop
++    case 7: open_shop(1); break;     // Túi đồ
++    case 8: go(SC_GOALS); break;     // Nhiệm vụ
++    case 9: go(SC_SETTINGS); break;  // Tùy chọn
++    case 10: go(SC_UPGRADES); break;  // Nâng cấp
++    case 11: go(SC_PKM_MEMORY); break;   // Ký Ức
++    case 12: go(SC_CREDITS); break;
++    case 13: quit = true; break;
    }
  }
  
-@@ -1389,23 +1203,35 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
+@@ -1389,23 +1217,35 @@ const int kPKMSVVRegionCovers[kPKMSVVRegionCount] = {
  };
  // The native port has only ONE playable biome; locking 1..9 is honest.
  // Real Region Journey seals are not imported from JS/Save Guardian yet.
@@ -1385,7 +1595,7 @@ index 9336cf6c..046834be 100644
  void App::start_pkm_kalos_qa(int dex,bool immortal) {
    region_selected_ = 5;
    set_autotest(dex,immortal);
-@@ -1440,7 +1266,7 @@ void App::start_pkm_region_demo() {
+@@ -1440,7 +1280,7 @@ void App::start_pkm_region_demo() {
  void App::in_pkm_region(const UiIn& in) {
    if (in.down & KEY_B) { go(SC_MENU); return; }
    if (in.down & KEY_Y) {
@@ -1394,7 +1604,7 @@ index 9336cf6c..046834be 100644
      go(SC_PKM_STORY);
      return;
    }
-@@ -1457,35 +1283,19 @@ void App::in_pkm_region(const UiIn& in) {
+@@ -1457,35 +1297,19 @@ void App::in_pkm_region(const UiIn& in) {
    if (in.down & KEY_A) pick = cur_;
    if (pick < 0) return;
    cur_ = pick;
@@ -1437,7 +1647,7 @@ index 9336cf6c..046834be 100644
      return;
    }
    // Run config Kanto Gen1, not upstream Quick/Weekly, only after explicit choice.
-@@ -1493,7 +1303,8 @@ void App::in_pkm_region(const UiIn& in) {
+@@ -1493,7 +1317,8 @@ void App::in_pkm_region(const UiIn& in) {
    st_->play_mode = MODE_NORMAL;
    st_->diff = 0;
    weekly_run_ = false;
@@ -1447,7 +1657,7 @@ index 9336cf6c..046834be 100644
  }
  
  void App::bottom_pkm_region() {
-@@ -1502,44 +1313,327 @@ void App::bottom_pkm_region() {
+@@ -1502,44 +1327,502 @@ void App::bottom_pkm_region() {
      const int c = i % 2, line = i / 2;
      const float x = 9 + c * 153, y = 31 + line * 36;
      const bool selected = cur_ == i;
@@ -1689,6 +1899,181 @@ index 9336cf6c..046834be 100644
 +  }
 +}
 +
++// ---------------- Arena Solo 1v1 ----------------
++
++int App::arena_owned(int16_t* out) const {
++  int n = 0;
++  for (int i = 0; i < kDexCount; ++i) if (s_->owns(kDex[i].dex)) out[n++] = int16_t(kDex[i].dex);
++  return n;
++}
++
++void App::arena_start() {
++  for (int i = 0; i < kArenaTeam; ++i)   // species no longer owned leave the team
++    if (arena_team_.dex[i] > 0 && !s_->owns(arena_team_.dex[i])) { pkmsvv_arena_toggle(arena_team_, arena_team_.dex[i]); --i; }
++  if (!pkmsvv_arena_count(arena_team_)) pkmsvv_arena_toggle(arena_team_, s_->partner);
++  pkmsvv_arena_save(dir_, arena_team_);
++  arena_pending_ = true;
++  region_selected_ = -1;
++  weekly_run_ = false;
++  start_run();
++  arena_pending_ = false;
++  // The Web farms with your Pokémon and preselects it when it is in the team, else the first slot.
++  if (!pkmsvv_arena_has(arena_team_, g_->arena_choice)) {
++    g_->arena_choice = arena_team_.dex[0];
++    g_->arena_choice_shiny = false;
++  }
++}
++
++void App::arena_qa_start(float prep) {
++  if (!s_->partner) { if (!s_->owns(25)) s_->owned_at[25] = now_ms(); s_->partner = 25; }
++  story_.unlocked = 0x7Fu; story_.seen = 0x7Fu; story_.mp = MP_COOP | MP_ROYALE;
++  arena_team_ = ArenaTeam();
++  arena_prep_ = prep;
++  arena_start();
++}
++
++void App::in_pkm_arena(const UiIn& in) {
++  if (in.down & KEY_B) { go(SC_MENU); return; }
++  if (!pkmsvv_story_arena_open(story_)) return;
++  static int16_t list[kMaxDex + 1];
++  const int n = arena_owned(list);
++  if (!n) return;
++  if (cur_ >= n) cur_ = n - 1;
++  if (in.rep & KEY_DUP) cur_ = (cur_ + n - 1) % n;
++  if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % n;
++  if (in.rep & (KEY_L | KEY_DLEFT)) cur_ = std::max(0, cur_ - 8);
++  if (in.rep & (KEY_R | KEY_DRIGHT)) cur_ = std::min(n - 1, cur_ + 8);
++  const int top = std::max(0, std::min(std::max(0, n - 8), cur_ - 3));
++  int pick = -1;
++  for (int k = 0; k < 8 && top + k < n; ++k) if (in_rect(&in, 11, 42 + k * 18, 298, 17)) pick = top + k;
++  bool act = (in.down & KEY_A) != 0;
++  if (pick >= 0 && (in.down & KEY_TOUCH)) { cur_ = pick; act = true; }
++  if (act) {
++    if (pkmsvv_arena_toggle(arena_team_, list[cur_])) pkmsvv_arena_save(dir_, arena_team_);
++    else audio::play("error");
++    return;
++  }
++  if ((in.down & KEY_START) || (in_rect(&in, 11, 192, 298, 24) && (in.down & KEY_TOUCH))) {
++    audio::play("confirm");
++    arena_prep_ = kArenaPrepMin + fossil_next() * (kArenaPrepMax - kArenaPrepMin);
++    arena_start();
++  }
++}
++
++void App::bottom_pkm_arena() {
++  header("ARENA · SOLO 1v1");
++  if (!pkmsvv_story_arena_open(story_)) {
++    r_->text("Arena đang khóa", 160, 52, 0.50f, C_GOLD, 1);
++    char b[96];
++    std::snprintf(b, sizeof(b), "Đọc Chương 7 trong Ký Ức: %s", (story_.seen & 64u) ? "xong" : "chưa");
++    r_->text(b, 160, 90, 0.40f, (story_.seen & 64u) ? rgb(0x7fd1b9) : C_TEXT, 1);
++    std::snprintf(b, sizeof(b), "Hoàn thành Sống Sót: %s", (story_.mp & MP_COOP) ? "xong" : "chưa");
++    r_->text(b, 160, 112, 0.40f, (story_.mp & MP_COOP) ? rgb(0x7fd1b9) : C_TEXT, 1);
++    std::snprintf(b, sizeof(b), "Hoàn thành Sống Còn: %s", (story_.mp & MP_ROYALE) ? "xong" : "chưa");
++    r_->text(b, 160, 134, 0.40f, (story_.mp & MP_ROYALE) ? rgb(0x7fd1b9) : C_TEXT, 1);
++    r_->text("B: quay lại", 160, 222, 0.34f, C_MUTED, 1);
++    return;
++  }
++  static int16_t list[kMaxDex + 1];
++  const int n = arena_owned(list);
++  const int top = std::max(0, std::min(std::max(0, n - 8), cur_ - 3));
++  for (int k = 0; k < 8 && top + k < n; ++k) {
++    const int dex = list[top + k];
++    const float y = 42 + k * 18;
++    const bool sel = top + k == cur_, in_team = pkmsvv_arena_has(arena_team_, dex);
++    rrect(11, y, 298, 17, sel ? C2D_Color32(40, 54, 88, 255) : C2D_Color32(19, 28, 46, 255));
++    if (sel) rframe(11, y, 298, 17, C_GOLD);
++    const Mon* m = mon_by_dex(dex);
++    r_->text_fit(m ? m->name : "?", 18, y + 2, 200, 0.38f, in_team ? C_GOLD : C_TEXT, false, 0);
++    if (in_team) r_->text("Trong đội", 303, y + 3, 0.32f, C_GOLD, 2);
++  }
++  rrect(11, 192, 298, 24, C2D_Color32(120, 50, 40, 255));
++  char b[64];
++  std::snprintf(b, sizeof(b), "Đấu AI ngẫu nhiên · đội %d/6", pkmsvv_arena_count(arena_team_));
++  r_->text(b, 160, 197, 0.42f, C_TEXT, 1);
++  r_->text("A: thêm/bớt · L/R: lật trang · START: vào trận · B: về", 160, 222, 0.30f, C_MUTED, 1);
++}
++
++void App::top_pkm_arena() {
++  C2D_DrawRectSolid(16, 16, 0, 368, 208, C2D_Color32(12, 10, 20, 225));
++  r_->text("ĐẤU TRƯỜNG · SOLO 1v1", 200, 24, 0.56f, C_GOLD, 1);
++  r_->text_wrap("Farm 10–15 phút (quái và EXP x2), cảnh báo 30 giây, chọn 1 trong đội 6 Pokémon, rồi đấu AI mạnh 90–120% chỉ số.",
++                200, 52, 0.34f, C_TEXT, 340, 1);
++  for (int i = 0; i < kArenaTeam; ++i) {
++    const float x = 44 + i * 62;
++    C2D_DrawRectSolid(x - 26, 112, 0, 52, 66, C2D_Color32(30, 36, 56, 255));
++    const int dex = arena_team_.dex[i];
++    if (dex > 0 && mon_by_dex(dex)) {
++      draw_mon(dex, false, x, 170, 1.4f);
++      r_->text_fit(mon_by_dex(dex)->name, x, 182, 58, 0.28f, C_TEXT, false, 1);
++    } else {
++      r_->text("trống", x, 140, 0.30f, C_MUTED, 1);
++    }
++  }
++  r_->text("Đội hình 6 sẵn sàng", 200, 200, 0.34f, C_MUTED, 1);
++}
++
++void App::arena_pick_input(const UiIn& in) {
++  const int n = pkmsvv_arena_count(arena_team_);
++  if (!n) return;
++  int at = 0;
++  for (int i = 0; i < n; ++i) if (arena_team_.dex[i] == g_->arena_choice) at = i;
++  if (in.rep & KEY_DLEFT) at = (at + n - 1) % n;
++  if (in.rep & KEY_DRIGHT) at = (at + 1) % n;
++  if (in.rep & KEY_DUP) at = (at + n - 2) % n;
++  if (in.rep & KEY_DDOWN) at = (at + 2) % n;
++  for (int i = 0; i < n; ++i)
++    if (in_rect(&in, 10 + (i % 2) * 152, 44 + (i / 2) * 54, 148, 50) && (in.down & KEY_TOUCH)) at = i;
++  const int dex = arena_team_.dex[at];
++  arena_choose(*g_, dex, dex == s_->partner && s_->partner_shiny && s_->owns_shiny(dex));
++}
++
++void App::arena_pick_draw() {
++  C2D_DrawRectSolid(0, 0, 0, 320, 240, C2D_Color32(10, 12, 24, 255));
++  char b[64];
++  std::snprintf(b, sizeof(b), "Chọn Pokémon · %ds", std::max(0, int(kArenaSelect - g_->arena_t + 0.99f)));
++  r_->text(b, 160, 14, 0.50f, C_GOLD, 1);
++  for (int i = 0; i < pkmsvv_arena_count(arena_team_); ++i) {
++    const float x = 10 + (i % 2) * 152, y = 44 + (i / 2) * 54;
++    const int dex = arena_team_.dex[i];
++    const bool sel = dex == g_->arena_choice;
++    rrect(x, y, 148, 50, sel ? C2D_Color32(60, 70, 110, 255) : C2D_Color32(24, 32, 52, 255));
++    if (sel) rframe(x, y, 148, 50, C_GOLD);
++    if (mon_by_dex(dex)) {
++      draw_mon(dex, false, x + 26, y + 44, 1.2f);
++      r_->text_fit(mon_by_dex(dex)->name, x + 52, y + 18, 90, 0.38f, sel ? C_GOLD : C_TEXT, false, 0);
++    }
++  }
++  r_->text("D-pad / chạm để chọn", 160, 222, 0.34f, C_MUTED, 1);
++}
++
++void App::arena_overlay() {
++  const Game& g = *g_;
++  char b[96];
++  if (g.state == ST_OVER) {
++    C2D_DrawRectSolid(40, 198, 0, 320, 18, C2D_Color32(0, 0, 0, 180));
++    r_->text(g.arena_won ? "BẠN THẮNG SOLO 1v1!" : "Trận Solo 1v1 kết thúc", 200, 200, 0.44f, g.arena_won ? C_GOLD : C_TEXT, 1);
++    return;
++  }
++  if (g.arena_stage <= AR_WARN) {
++    const int left = std::max(0, int(g.cfg.arena_prep - g.arena_t + 0.99f));
++    std::snprintf(b, sizeof(b), "ARENA · chuẩn bị %d:%02d%s", left / 60, left % 60, g.arena_stage == AR_WARN ? " · SẮP VÀO TRẬN!" : "");
++  } else if (g.arena_stage == AR_SELECT) {
++    std::snprintf(b, sizeof(b), "ARENA · chọn Pokémon ở màn dưới");
++  } else if (g.arena_stage == AR_INTRO) {
++    const Mon* m = mon_by_dex(g.arena_choice);
++    std::snprintf(b, sizeof(b), "%s sẵn sàng...", m ? m->name : "");
++    char c[8];
++    std::snprintf(c, sizeof(c), "%d", std::max(1, int(kArenaIntro - g.arena_t + 0.99f)));
++    r_->text(c, 200, 90, 1.6f, C_GOLD, 1);
++  } else {
++    const Mon* m = mon_by_dex(g.arena_rival);
++    std::snprintf(b, sizeof(b), "SOLO VS AI %s · %ds", m ? m->name : "", std::max(0, int(kArenaDuel - g.arena_t + 0.99f)));
++  }
++  C2D_DrawRectSolid(70, 2, 0, 260, 13, C2D_Color32(0, 0, 0, 160));
++  r_->text(b, 200, 3, 0.34f, g.arena_stage == AR_WARN ? C_GOLD : C_TEXT, 1, false);
++}
++
 +// ---------------- Pippi tips ----------------
 +
 +void App::guide_open(int scene, bool then_start) {
@@ -1801,7 +2186,7 @@ index 9336cf6c..046834be 100644
    C2D_DrawRectSolid(28, 12, 0, 344, 45, C2D_Color32(12, 25, 43, 195));
    r_->text("POKÉMON CHUYỂN SINH 3DS", 200, 20, 0.59f, C_GOLD, 1);
    r_->text("CHỌN VÙNG KHÁM PHÁ", 200, 44, 0.37f, C_TEXT, 1);
-@@ -1551,66 +1645,569 @@ void App::top_pkm_region() {
+@@ -1551,66 +1834,569 @@ void App::top_pkm_region() {
    }
    r_->text(kPKMSVVRegionLabels[idx], 200, 81, 0.72f, C_GOLD, 1);
    char info[128];
@@ -2405,7 +2790,7 @@ index 9336cf6c..046834be 100644
    r_->text("VÙNG ĐẤT KÝ ỨC", 200, 116, 0.38f, C_MUTED, 1);
  }
  
-@@ -1685,18 +2282,18 @@ void App::bottom_mode() {
+@@ -1685,18 +2471,18 @@ void App::bottom_mode() {
      C2D_DrawRectSolid(12, y, 0, 296, 52, sel ? C2D_Color32(52, 40, 92, 255) : C2D_Color32(34, 28, 60, 255));
      C2D_DrawRectSolid(12, y, 0, sel ? 3 : 2, 52, vio);
      r_->text(tr("Desafío semanal"), 24, y + 2, 0.55f, sel ? C2D_Color32(0xe2, 0xc4, 0xff, 255) : C_TEXT);
@@ -2427,7 +2812,7 @@ index 9336cf6c..046834be 100644
      r_->text("A: chơi · B: quay lại", 160, 226, 0.34f, C_MUTED, 1);
      return;
    }
-@@ -1715,7 +2312,7 @@ void App::bottom_mode() {
+@@ -1715,7 +2501,7 @@ void App::bottom_mode() {
        else std::snprintf(b, sizeof(b), tr("%s · ×%.1f monedas y tickets"), tr(kDiffName[d]), double(kDiffModes[d].reward));
        r_->text_fit(b, 160, 200, 230, 0.42f, col, true, 1);
      } else {
@@ -2436,7 +2821,7 @@ index 9336cf6c..046834be 100644
        r_->text_fit(b, 160, 202, 230, 0.34f, C_MUTED, false, 1);
      }
    }
-@@ -1796,11 +2393,11 @@ void App::bottom_menu() {
+@@ -1796,11 +2582,11 @@ void App::bottom_menu() {
    }
    // Los botones: tarjetas con su icono y su color (Jugar, siempre destacado)
    const int pend = progress_pending(*s_, now_ms());
@@ -2445,15 +2830,15 @@ index 9336cf6c..046834be 100644
 -  static const uint32_t AC[9] = {0x5fe08a, 0x5fc8ff, 0xff6b6b, 0xffcb3d, 0xc47bff, 0xff9a4d, 0x9fb0cc, 0xff8ad8, 0x8a96b0};
 -  for (int i = 0; i < 9; ++i) {
 -    const float x = menu_x(i), y = menu_y(i), w = 96, h = 46;
-+  static const char* const L[kMenuCount] = {"Khám phá", "Pokémon", "Phòng nghiên cứu", "Co-op", "Chiêu mộ", "Kecleon shop", "Túi đồ", "Nhiệm vụ", "Tùy chọn", "Nâng cấp", "Ký Ức", "Credits", "Thoát"};
-+  static const char* const IC[kMenuCount] = {"ball", "ball2", "book", "friends", "ticket10", "coin", "capsule", "trophy", "gear", "up", "flag", "heart", nullptr};
-+  static const uint32_t AC[kMenuCount] = {0x5fe08a, 0xff6b6b, 0xe0b070, 0x5fc8ff, 0xc47bff, 0xffd23f, 0x7fd1b9, 0xff9a4d, 0x9fb0cc, 0xffcb3d, 0xb48cff, 0xff8ad8, 0x8a96b0};
++  static const char* const L[kMenuCount] = {"Khám phá", "Pokémon", "Phòng nghiên cứu", "Co-op", "Arena", "Chiêu mộ", "Kecleon shop", "Túi đồ", "Nhiệm vụ", "Tùy chọn", "Nâng cấp", "Ký Ức", "Credits", "Thoát"};
++  static const char* const IC[kMenuCount] = {"ball", "ball2", "book", "friends", "fist", "ticket10", "coin", "capsule", "trophy", "gear", "up", "flag", "heart", nullptr};
++  static const uint32_t AC[kMenuCount] = {0x5fe08a, 0xff6b6b, 0xe0b070, 0x5fc8ff, 0xff6b4a, 0xc47bff, 0xffd23f, 0x7fd1b9, 0xff9a4d, 0x9fb0cc, 0xffcb3d, 0xb48cff, 0xff8ad8, 0x8a96b0};
 +  for (int i = 0; i < kMenuCount; ++i) {
 +    const float x = menu_x(i), y = menu_y(i), w = 96, h = 30;
      const bool sel = i == cur_;
      const uint32_t ac = AC[i];
      if (sel) rrect(x - 3, y - 3, w + 6, h + 6, rgbf(ac, 0.18f + 0.12f * std::sin(t_ * 4)));
-@@ -1810,8 +2407,8 @@ void App::bottom_menu() {
+@@ -1810,8 +2596,8 @@ void App::bottom_menu() {
      C2D_DrawRectSolid(x + 1, y + 1, 0, w - 2, 1, rgbf(0xffffff, sel ? 0.22f : 0.1f));
      rframe(x, y, w, h, sel ? rgb(0xffd23f) : rgb(mix(0x2a3450, ac, 0.45f)));
      // Icono, sobre un disco de su color
@@ -2464,14 +2849,14 @@ index 9336cf6c..046834be 100644
      const int ic = IC[i] ? r_->icons.find(IC[i]) : -1;
      if (ic >= 0) {   // (centrado en su disco: los iconos miden 12 px)
        const float iw = r_->icons.sub(ic).width * 1.5f, ih = r_->icons.sub(ic).height * 1.5f;
-@@ -1823,15 +2420,15 @@ void App::bottom_menu() {
+@@ -1823,15 +2609,15 @@ void App::bottom_menu() {
        C2D_DrawRectSolid(cx + 1, cy - 1, 0, 6, 2, rgb(0xeaf2ff));
        C2D_DrawTriangle(cx + 9, cy, rgb(0xeaf2ff), cx + 5, cy - 4, rgb(0xeaf2ff), cx + 5, cy + 4, rgb(0xeaf2ff), 0);
      }
 -    r_->text_fit(L[i], cx, y + 28, w - 8, 0.44f, sel || i == 0 ? rgb(0xffffff) : C_TEXT, true, 1);
 -    if (i == 5 && pend) { std::snprintf(b, sizeof(b), "%d", pend); C2D_DrawCircleSolid(x + 86, y + 8, 0, 7, C2D_Color32(255, 95, 109, 255)); r_->text(b, x + 86, y + 1, 0.34f, C_TEXT, 1, false); }
-+    r_->text_fit(L[i], x + 28, y + 8, w - 31, 0.40f, sel || i == 0 ? rgb(0xffffff) : C_TEXT, true, 0);
-+    if (i == 7 && pend) { std::snprintf(b, sizeof(b), "%d", pend); C2D_DrawCircleSolid(x + 86, y + 6, 0, 7, C2D_Color32(255, 95, 109, 255)); r_->text(b, x + 86, y - 1, 0.34f, C_TEXT, 1, false); }
++    r_->text_fit(L[i], x + 28, y + 9, w - 31, 0.36f, sel || i == 0 ? rgb(0xffffff) : C_TEXT, true, 0);
++    if (i == 8 && pend) { std::snprintf(b, sizeof(b), "%d", pend); C2D_DrawCircleSolid(x + 86, y + 6, 0, 7, C2D_Color32(255, 95, 109, 255)); r_->text(b, x + 86, y - 1, 0.34f, C_TEXT, 1, false); }
    }
    // Abajo: novedades (con un punto si hay sin ver) y el cambio a shiny.
    {
@@ -2484,7 +2869,7 @@ index 9336cf6c..046834be 100644
      if (news_unseen()) C2D_DrawCircleSolid(6 + w, 223, 0, 3.5f, C2D_Color32(255, 95, 109, 255));
    }
    if (s_->owns_shiny(s_->partner)) r_->text("Y: Thường / Shiny", 312, 224, 0.32f, C_MUTED, 2);
-@@ -1922,7 +2519,7 @@ void App::in_dex(const UiIn& in) {
+@@ -1922,7 +2708,7 @@ void App::in_dex(const UiIn& in) {
        audio::play("select");
        char b[96];
        std::snprintf(b, sizeof(b), "%s", next >= 0 ? kSkins[next].name : mon_by_dex(d)->name);
@@ -2493,7 +2878,7 @@ index 9336cf6c..046834be 100644
        save_now();
      } else {
        audio::play("error");
-@@ -1939,7 +2536,7 @@ void App::in_dex(const UiIn& in) {
+@@ -1939,7 +2725,7 @@ void App::in_dex(const UiIn& in) {
      s_->partner_shiny = view_shiny_ && s_->owns_shiny(list[cur_]);
      save_now();
      char b[96];
@@ -2502,7 +2887,7 @@ index 9336cf6c..046834be 100644
      g_notices.push(b, "", -1);
    }
    if (in.down & KEY_B) go(SC_MENU);
-@@ -2002,8 +2599,8 @@ void App::bottom_dex() {
+@@ -2002,8 +2788,8 @@ void App::bottom_dex() {
      if (dex == s_->partner) C2D_DrawRectSolid(x + (sh ? 33 : 43), y + 3, 0, 4, 4, C_GOLD);
      if (dex >= 0 && dex <= kMaxDex && s_->arceus_win[dex] > 0) r_->draw_medal(x + 7, y + 34, 4.5f);   // (derrotó a Arceus)
    }
@@ -2513,7 +2898,7 @@ index 9336cf6c..046834be 100644
  }
  
  void App::fit_text(const char* s, float x, float y, float maxw, float size, u32 color, bool shadow) {
-@@ -2058,7 +2655,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2058,7 +2844,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
      // X: cambiar de disfraz (si tiene alguno comprado).
      bool any = false;
      for (int k = 0; k < kSkinCount; ++k) if (kSkins[k].sell && kSkins[k].dex == dex && s_->skin_at[k] > 0) any = true;
@@ -2522,7 +2907,7 @@ index 9336cf6c..046834be 100644
    }
    char b[128];
    std::snprintf(b, sizeof(b), "Nº %03d · %s", p->num > 0 ? int(p->num) : int(p->dex), GEN_NAMES[p->gen - 1]);
-@@ -2067,7 +2664,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2067,7 +2853,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
    std::snprintf(b, sizeof(b), "%s %s", std::string(size_t(p->rarity), '*').c_str(), kRarityName[p->rarity]);
    r_->text(b, 300, 50, 0.38f, rgb(kRarityColor[p->rarity]), 1);
    if (!own) {
@@ -2531,7 +2916,7 @@ index 9336cf6c..046834be 100644
      r_->text_wrap(b, 300, 90, 0.38f, C_MUTED, 180, 1);
      return;
    }
-@@ -2089,7 +2686,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2089,7 +2875,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
      C2D_DrawRectSolid(X + 8, Y + 19, 0, W - 16, 5, C2D_Color32(0, 0, 0, 150));
      C2D_DrawRectSolid(X + 8, Y + 19, 0, (W - 16) * std::max(0.0f, std::min(1.0f, k)), 5, C_GOLD);
      if (nx >= 0) std::snprintf(b, sizeof(b), "%d / %d · %s", int(pts), int(kMasteryTiers[nx].at), tr(kMasteryTiers[nx].name));
@@ -2540,7 +2925,7 @@ index 9336cf6c..046834be 100644
      r_->text_fit(b, X + 8, Y + 26, W - 16, 0.3f, lv >= MT_TITLE ? C_GOLD : C_TEXT, false);
    }
    for (int k = 0; k < 2; ++k) {
-@@ -2130,7 +2727,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2130,7 +2916,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
      r_->text_fit(ab.id >= 0 ? abil_name(ab.id) : "—", 276, 138, 118, 0.34f, ab.slot == 2 ? C_GOLD : C_TEXT);
    }
    const TmBits taught = tm_taught_bits(*s_, dex);
@@ -2549,7 +2934,7 @@ index 9336cf6c..046834be 100644
    r_->text_fit(b, 300, 154, 196, 0.36f, C_GOLD, true, 1);
    int16_t pool[kMaxMoves];
    const int np = move_pool_for_dex(dex, p->types, pool, kMaxMoves, taught);
-@@ -2139,11 +2736,11 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2139,11 +2925,11 @@ void App::top_detail(int dex, bool shiny, bool own) {
      if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 214 + (i % 10) * 18, 170 + (i / 10) * 18, 0);
    }
    if (np > 20) { std::snprintf(b, sizeof(b), "+%d", np - 20); r_->text(b, 396, 188, 0.32f, C_MUTED, 2); }
@@ -2563,7 +2948,7 @@ index 9336cf6c..046834be 100644
    }
  }
  
-@@ -2196,7 +2793,7 @@ void App::bottom_dex_moves(int dex) {
+@@ -2196,7 +2982,7 @@ void App::bottom_dex_moves(int dex) {
      const int tm = tm_index_of_move(pool[i]);
      if (tm >= 0 && taught.test(tm)) { C2D_DrawRectSolid(x + box - 13, y, 0, 13, 8, C2D_Color32(127, 147, 255, 230)); r_->text("MT", x + box - 6.5f, y - 1, 0.24f, C_TEXT, 1, false); }
    }
@@ -2572,7 +2957,7 @@ index 9336cf6c..046834be 100644
  }
  
  void App::top_dex_move(int dex) {
-@@ -2224,12 +2821,12 @@ void App::top_dex_move(int dex) {
+@@ -2224,12 +3010,12 @@ void App::top_dex_move(int dex) {
    const bool natural = d.type == T_NORMAL || d.type == m->types[0] || d.type == m->types[1];
    const int tmi = tm_index_of_move(id);
    float y = 172;
@@ -2589,7 +2974,7 @@ index 9336cf6c..046834be 100644
      r_->text_wrap(b, 150, y, 0.34f, C2D_Color32(0xff, 0x8a, 0xd8, 255), 240);
    }
  }
-@@ -2374,7 +2971,7 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2374,7 +3160,7 @@ void App::in_upgrades(const UiIn& in) {
        g_->dirty = true;
        audio::play("select");
        char b[96];
@@ -2598,7 +2983,7 @@ index 9336cf6c..046834be 100644
        g_notices.push(b, "", -1);
      }
      if (in.down & KEY_B) { save_now(); scene = SC_UPGRADES; cur_ = UP_START; }
-@@ -2400,7 +2997,7 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2400,7 +3186,7 @@ void App::in_upgrades(const UiIn& in) {
        g_->dirty = true;
        audio::play("select");
        char b[96];
@@ -2607,7 +2992,7 @@ index 9336cf6c..046834be 100644
        else std::snprintf(b, sizeof(b), "%s: segundo movimiento al azar", mon_by_dex(up_dex_)->name);
        g_notices.push(b, "", -1);
      }
-@@ -2423,7 +3020,7 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2423,7 +3209,7 @@ void App::in_upgrades(const UiIn& in) {
        int at = -1, cnt = 0;
        for (int k = 0; k < 3; ++k) { if (l[k] == id) at = k; if (l[k] >= 0) cnt++; }
        if (at >= 0) { for (int k = at; k < 2; ++k) l[k] = l[k + 1]; l[2] = -1; }
@@ -2616,7 +3001,7 @@ index 9336cf6c..046834be 100644
        else l[cnt] = int8_t(id);
        g_->dirty = true;
      }
-@@ -2447,8 +3044,8 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2447,8 +3233,8 @@ void App::in_upgrades(const UiIn& in) {
          audio::play("buy");
          save_now();
          char b[96];
@@ -2627,7 +3012,7 @@ index 9336cf6c..046834be 100644
        }
        return;
      }
-@@ -2496,7 +3093,7 @@ void App::bottom_upgrades() {
+@@ -2496,7 +3282,7 @@ void App::bottom_upgrades() {
    std::snprintf(b, sizeof(b), "Mejoras · %s", mon_by_dex(up_dex_)->name);
    header(b);
    if (scene == SC_BIND) {
@@ -2636,7 +3021,7 @@ index 9336cf6c..046834be 100644
      for (int i = 0; i < 4; ++i) {
        const float y = 80 + i * 34;
        C2D_DrawRectSolid(10, y, 0, 300, 30, i == cur_ ? C_SEL : C_PANEL);
-@@ -2506,14 +3103,14 @@ void App::bottom_upgrades() {
+@@ -2506,14 +3292,14 @@ void App::bottom_upgrades() {
        r_->text_fit(id >= 0 ? kMoves[id].name : "Libre", 200, y + 7, 150, 0.42f, C_TEXT, true, 1);
        if (i == cur_) { r_->text("<", 120, y + 7, 0.42f, C_MUTED, 1); r_->text(">", 280, y + 7, 0.42f, C_MUTED, 1); }
      }
@@ -2653,7 +3038,7 @@ index 9336cf6c..046834be 100644
      for (int i = 0; i < 9 && scroll_ + i < n; ++i) {
        const int id = ids[scroll_ + i];
        const float y = 40 + i * 20;
-@@ -2522,7 +3119,7 @@ void App::bottom_upgrades() {
+@@ -2522,7 +3308,7 @@ void App::bottom_upgrades() {
        if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 14, y + 1, 0);
        r_->text_fit(kMoves[id].name, 36, y + 2, 118, 0.36f, id == cur ? C_GOLD : C_TEXT, true);
        cat_tag(r_, id, mon_by_dex(up_dex_), 182, y);
@@ -2662,7 +3047,7 @@ index 9336cf6c..046834be 100644
        if (id == cur) r_->text("ELEGIDO", 304, y + 2, 0.32f, C_GOLD, 2);
      }
      r_->text("A: chọn · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
-@@ -2532,13 +3129,13 @@ void App::bottom_upgrades() {
+@@ -2532,13 +3318,13 @@ void App::bottom_upgrades() {
      int16_t ids[kMaxMoves];
      const int n = move2_choices_sorted(*s_, up_dex_, ids) + 1;
      const int cur = s_->pmove2[up_dex_];
@@ -2678,7 +3063,7 @@ index 9336cf6c..046834be 100644
        else {
          const int ic = r_->move_icon[id];
          if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 14, y + 1, 0);
-@@ -2557,7 +3154,7 @@ void App::bottom_upgrades() {
+@@ -2557,7 +3343,7 @@ void App::bottom_upgrades() {
      for (int i = 0; i < np0; ++i) if (pool[i] != st) pool[np++] = pool[i];
      int cnt = 0;
      for (int k = 0; k < 3; ++k) if (s_->pban[up_dex_][k] >= 0) cnt++;
@@ -2687,7 +3072,7 @@ index 9336cf6c..046834be 100644
      r_->text(b, 160, 25, 0.34f, C_MUTED, 1);
      for (int i = 0; i < 9 && scroll_ + i < np; ++i) {
        const int id = pool[scroll_ + i];
-@@ -2570,7 +3167,7 @@ void App::bottom_upgrades() {
+@@ -2570,7 +3356,7 @@ void App::bottom_upgrades() {
        r_->text_fit(kMoves[id].name, 36, y + 2, 210, 0.36f, on ? C2D_Color32(255, 95, 109, 255) : C_TEXT, true);
        if (on) r_->text("VETADO", 304, y + 2, 0.32f, C2D_Color32(255, 95, 109, 255), 2);
      }
@@ -2696,7 +3081,7 @@ index 9336cf6c..046834be 100644
      return;
    }
    for (int i = 0; i < 7; ++i) {
-@@ -2578,13 +3175,13 @@ void App::bottom_upgrades() {
+@@ -2578,13 +3364,13 @@ void App::bottom_upgrades() {
      if (k > atajos_row()) break;
      const float y = 28 + i * 28;
      C2D_DrawRectSolid(6, y, 0, 308, 26, k == cur_ ? C_SEL : C_PANEL);
@@ -2713,7 +3098,7 @@ index 9336cf6c..046834be 100644
        C2D_DrawRectSolid(210, y + 18, 0, 4, 4, got ? C_GOLD : C2D_Color32(60, 70, 96, 255));
        if (got) r_->text("Máx.", 308, y + 4, 0.36f, C_MUTED, 2);
        else {
-@@ -2598,7 +3195,7 @@ void App::bottom_upgrades() {
+@@ -2598,7 +3384,7 @@ void App::bottom_upgrades() {
        r_->draw_mega_stone(mega_index(up_dex_, 0), 10, y + 1, 24);
        if (mega_count(up_dex_) > 1) r_->draw_mega_stone(mega_index(up_dex_, 1), 22, y + 11, 14);   // (y la otra, pequeña)
        r_->text("Megapiedra", 38, y + 1, 0.38f, C_TEXT);
@@ -2722,7 +3107,7 @@ index 9336cf6c..046834be 100644
        r_->text(b, 38, y + 13, 0.28f, C_MUTED, 0, false);
        for (int p = 0; p < kMegaUpMax; ++p) C2D_DrawRectSolid(210 + p * 6, y + 18, 0, 4, 4, p < ml ? C_GOLD : C2D_Color32(60, 70, 96, 255));
        if (ml >= kMegaUpMax) r_->text("Máx.", 308, y + 4, 0.36f, C_MUTED, 2);
-@@ -2625,9 +3222,9 @@ void App::bottom_upgrades() {
+@@ -2625,9 +3411,9 @@ void App::bottom_upgrades() {
        r_->text(b, 308, y + 2, 0.38f, s_->coins >= upgrade_cost(k, lv) ? C_GOLD : C2D_Color32(140, 110, 70, 255), 2);
      }
    }
@@ -2734,7 +3119,7 @@ index 9336cf6c..046834be 100644
    r_->text(hint, 160, 226, 0.32f, C_MUTED, 1);
  }
  
-@@ -2682,7 +3279,7 @@ void App::in_gacha(const UiIn& in) {
+@@ -2682,7 +3468,7 @@ void App::in_gacha(const UiIn& in) {
    // Con la cuenta de pokesurvivor.com, se tira en su servidor (desde el 15-11-2026 sólo valen
    // los Pokémon que salen ahí): sale cuando contesta (pull_tick).
    if (cloud3ds::account().on && !autotest) {
@@ -2743,7 +3128,7 @@ index 9336cf6c..046834be 100644
      if (cloud3ds::state() != cloud3ds::JOB_IDLE) { audio::play("error"); g_notices.push("Un momento: se está sincronizando", "Prueba otra vez en unos segundos.", -1); return; }
      pull_had_iris_ = gacha_has_iris(*s_, bgen_);
      cloud_t0_updated_ = s_->updated; cloud_t0_partner_ = s_->partner * 2 + (s_->partner_shiny ? 1 : 0);
-@@ -2755,7 +3352,7 @@ void App::in_pull(const UiIn& in, float dt) {
+@@ -2755,7 +3541,7 @@ void App::in_pull(const UiIn& in, float dt) {
        cur_ = -1;   // (ningún botón de tirar elegido: otra A no vuelve a tirar)
        if (iris_gen_ >= 0) {
          char t[80];
@@ -2752,7 +3137,7 @@ index 9336cf6c..046834be 100644
          g_notices.push(t, "Tienes su Pokédex completa: shiny al 2 % en su banner", -1);
          audio::play("legend");
          iris_gen_ = -1;
-@@ -2780,18 +3377,18 @@ void App::in_pull(const UiIn& in, float dt) {
+@@ -2780,18 +3566,18 @@ void App::in_pull(const UiIn& in, float dt) {
  void App::bottom_gacha() {
    const BannerDef& bn = gacha_banner(bgen_);
    char b[128];
@@ -2775,7 +3160,7 @@ index 9336cf6c..046834be 100644
    else std::snprintf(b, sizeof(b), "Amuleto Iris: te faltan %d (shiny al 2 %% en este banner)", all - own);
    r_->text_fit(b, 160, 48, 304, 0.32f, bgen_ == kGachaSpooky ? C2D_Color32(255, 160, 80, 255) : own >= all ? C2D_Color32(0xff, 0x8a, 0xd8, 255) : C_MUTED, false, 1);
    // Selector de región: anterior · ACTUAL · siguiente (L/R o tocar a los lados)
-@@ -2823,7 +3420,7 @@ void App::bottom_gacha() {
+@@ -2823,7 +3609,7 @@ void App::bottom_gacha() {
      if (i == cur_) C2D_DrawRectSolid(20, y, 0, 3, 24, C_GOLD);
      r_->text(L[i], 160, y + 4, 0.4f, ok ? C_TEXT : C2D_Color32(110, 120, 140, 255), 1);
    }
@@ -2784,7 +3169,7 @@ index 9336cf6c..046834be 100644
    if (gacha_net_ != 0) {   // comprobando la conexión, o sin ella
      C2D_DrawRectSolid(0, 0, 0, 320, 240, C2D_Color32(6, 10, 20, 225));
      if (gacha_net_ == 1) {
-@@ -2833,7 +3430,7 @@ void App::bottom_gacha() {
+@@ -2833,7 +3619,7 @@ void App::bottom_gacha() {
        char w[80];
        std::snprintf(w, sizeof(w), "%s%.*s", tr("Conectando con pokesurvivor.com"), dots, "...");
        r_->text_fit(w, 160, 102, 228, 0.4f, C_GOLD, false, 1);
@@ -2793,7 +3178,7 @@ index 9336cf6c..046834be 100644
      } else {
        rrect(14, 44, 292, 156, C2D_Color32(24, 34, 60, 250));
        rframe(14, 44, 292, 156, rgb(0xff6b6b));
-@@ -2841,7 +3438,7 @@ void App::bottom_gacha() {
+@@ -2841,7 +3627,7 @@ void App::bottom_gacha() {
        r_->text_wrap(tr("pokesurvivor.com está limitando el gacha sin conexión para evitar a la gente que hace trampas. Estamos tratando de solucionarlo: disculpa las molestias."),
                      160, 82, 0.42f, C_TEXT, 268, 1);
        r_->text_wrap(tr("Conéctate a internet y vuelve a entrar en el gacha."), 160, 154, 0.36f, C_GOLD, 268, 1);
@@ -2802,7 +3187,7 @@ index 9336cf6c..046834be 100644
      }
      return;
    }
-@@ -2884,10 +3481,10 @@ void App::top_pull() {
+@@ -2884,10 +3670,10 @@ void App::top_pull() {
      if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), x + 6, y + 11, 0, nullptr, 2, 2);
    }
    if (stopped[2]) std::snprintf(led, sizeof(led), "%s%s", r.shiny ? "SHINY · " : "", kRarityName[r.rarity]);
@@ -2815,7 +3200,7 @@ index 9336cf6c..046834be 100644
    r_->text(led, mx + 80, my + 18, 0.4f, stopped[2] ? rgb(r.shiny ? 0x9ae6ff : kRarityColor[r.rarity]) : rgb(0xffe9a0), 1);
    // Palanca.
    const float lev = t < 0.2f ? t / 0.2f : t < 0.4f ? 1 - (t - 0.2f) / 0.2f : 0;
-@@ -2899,7 +3496,7 @@ void App::top_pull() {
+@@ -2899,7 +3685,7 @@ void App::top_pull() {
      char b[96];
      std::snprintf(b, sizeof(b), "%s%s", r.shiny ? "★ " : "", mon_by_dex(r.dex)->name);
      r_->text(b, 200, 196, 0.5f, C_TEXT, 1);
@@ -2824,7 +3209,7 @@ index 9336cf6c..046834be 100644
      // Nuevo: con qué naturaleza y habilidad le ha tocado (la oculta, en dorado), como la web.
      if (r.is_new) {
        const AbilPick ab = abil_of(*s_, r.dex);
-@@ -2921,7 +3518,7 @@ void App::bottom_pull() {
+@@ -2921,7 +3707,7 @@ void App::bottom_pull() {
      // Resumen de la ×100: nuevos, shiny y Pokémonedas; las cartas de mejor a peor.
      int nn = 0, ns = 0, coins = 0;
      for (int i = 0; i < 100; ++i) { nn += pulls_[i].is_new; ns += pulls_[i].shiny; coins += pulls_[i].refund; }
@@ -2833,7 +3218,7 @@ index 9336cf6c..046834be 100644
      std::snprintf(b, sizeof(b), "%d nuevos · %d shiny · +%d Pokémonedas", nn, ns, coins);
      r_->text_fit(b, 160, 26, 304, 0.4f, C_GOLD, true, 1);
      constexpr int COLS = 8;
-@@ -2937,11 +3534,11 @@ void App::bottom_pull() {
+@@ -2937,11 +3723,11 @@ void App::bottom_pull() {
          if (r.is_new) r_->text(r.shiny ? "SHINY" : "NUEVO", x + 18, y + 43, 0.26f, C_GOLD, 1, false);
          else { std::snprintf(b, sizeof(b), "+%d", r.refund); r_->text(b, x + 18, y + 43, 0.26f, C_MUTED, 1, false); }
        }
@@ -2847,7 +3232,7 @@ index 9336cf6c..046834be 100644
    for (int i = 0; i <= pull_i_ && i < nspins(); ++i) {
      const PullResult& r = spin(i);
      const bool shown = pull_done_ || i < pull_i_;
-@@ -2953,10 +3550,10 @@ void App::bottom_pull() {
+@@ -2953,10 +3739,10 @@ void App::bottom_pull() {
      std::snprintf(b, sizeof(b), "%s", std::string(size_t(r.rarity), '*').c_str());
      r_->text(b, x + 29, y + 4, 0.32f, rgb(kRarityColor[r.rarity]), 1);
      r_->text(mon_by_dex(r.dex)->name, x + 29, y + 56, 0.28f, C_TEXT, 1, false);
@@ -2860,7 +3245,7 @@ index 9336cf6c..046834be 100644
  }
  
  // ---------------- misiones, logros y estadísticas ----------------
-@@ -3007,11 +3604,11 @@ void App::bottom_goals() {
+@@ -3007,11 +3793,11 @@ void App::bottom_goals() {
        else std::snprintf(b, sizeof(b), "%d tk · %d", int(rw.t1), int(rw.coins));
        r_->text(b, 308, y + 18, 0.3f, mission_done(m) && !m.claimed ? C_GOLD : C_MUTED, 2, false);
      }
@@ -2874,7 +3259,7 @@ index 9336cf6c..046834be 100644
      r_->text(b, 160, 25, 0.36f, C_MUTED, 1);
      for (int i = 0; i < 6; ++i) {
        const int k = scroll_ + i;
-@@ -3054,7 +3651,7 @@ void App::bottom_goals() {
+@@ -3054,7 +3840,7 @@ void App::bottom_goals() {
  constexpr int kSetY = 24, kSetStep = 19, kSetH = 17;
  
  void App::in_settings(const UiIn& in) {
@@ -2883,7 +3268,7 @@ index 9336cf6c..046834be 100644
    if (in.rep & KEY_DUP) cur_ = (cur_ + n - 1) % n;
    if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % n;
    for (int i = 0; i < n; ++i) if (in_rect(&in, 6, kSetY + i * kSetStep, 308, kSetH)) cur_ = i;
-@@ -3064,7 +3661,7 @@ void App::in_settings(const UiIn& in) {
+@@ -3064,7 +3850,7 @@ void App::in_settings(const UiIn& in) {
    if (in.tap && in_rect(&in, 6, kSetY + cur_ * kSetStep, 308, kSetH)) d = 1;
    if (d) {
      switch (cur_) {
@@ -2892,7 +3277,7 @@ index 9336cf6c..046834be 100644
        case 1: st_->quality = ((st_->quality + 1 + d + 4) % 4) - 1; break;
        case 2: st_->dmg_numbers = !st_->dmg_numbers; break;
        case 3: st_->calm = !st_->calm; break;
-@@ -3072,9 +3669,6 @@ void App::in_settings(const UiIn& in) {
+@@ -3072,9 +3858,6 @@ void App::in_settings(const UiIn& in) {
        case 5: st_->music = clamp(st_->music + d * 10, 0, 100); break;
        case 6: st_->sfx = clamp(st_->sfx + d * 10, 0, 100); break;
        case 7: st_->stereo = !st_->stereo; break;
@@ -2902,7 +3287,7 @@ index 9336cf6c..046834be 100644
      }
      apply_settings();
    }
-@@ -3082,41 +3676,38 @@ void App::in_settings(const UiIn& in) {
+@@ -3082,41 +3865,38 @@ void App::in_settings(const UiIn& in) {
  }
  
  void App::bottom_settings() {
@@ -2960,7 +3345,7 @@ index 9336cf6c..046834be 100644
  }
  
  // Píldora con los tickets (normal y ×10) y su icono, centrada en cx.
-@@ -3160,7 +3751,7 @@ void App::bottom_credits() {
+@@ -3160,7 +3940,7 @@ void App::bottom_credits() {
      line++;
      p += std::strlen(p) + 1;
    }
@@ -2969,16 +3354,17 @@ index 9336cf6c..046834be 100644
  }
  
  // ---------------- dibujo ----------------
-@@ -3176,6 +3767,8 @@ void App::draw_top(float eye) {
+@@ -3176,6 +3956,9 @@ void App::draw_top(float eye) {
      if (still_now_) g_->players[g_->local].anim.dir = int8_t(dir_from_angle(kPi / 2));   // (grabación: mirando abajo)
      r_->draw_top(*g_, eye); coop_overlay();
      if (g_->state == ST_OVER) r_->draw_over_summary(*g_, over_tab_ < 0 ? g_->local : over_tab_);   // (la insignia de la nube, sólo en el menú: aquí tapaba el resumen)
 +    if (g_->cfg.royale) royale_overlay();   // (after the summary: the ranking line sits on top)
 +    if (g_->cfg.rescue) rescue_overlay();
++    if (g_->cfg.arena) arena_overlay();
    }
    else {
      if (eye <= 0) C2D_TextBufClear(r_->tbuf);
-@@ -3198,7 +3791,7 @@ void App::draw_top(float eye) {
+@@ -3198,7 +3981,7 @@ void App::draw_top(float eye) {
          } else {
            const StarterDef& s = kStarters[cur_];
            char b[128];
@@ -2987,7 +3373,7 @@ index 9336cf6c..046834be 100644
            r_->text_fit(b, 200, 44, 390, 0.38f, C_GOLD, true, 1);
          }
          break;
-@@ -3207,6 +3800,10 @@ void App::draw_top(float eye) {
+@@ -3207,6 +3990,11 @@ void App::draw_top(float eye) {
        case SC_GIFT: top_gift(); break;
        case SC_PKM_REGION: top_pkm_region(); break;
        case SC_PKM_STORY: top_pkm_story(); break;
@@ -2995,10 +3381,11 @@ index 9336cf6c..046834be 100644
 +      case SC_PKM_MEMORY: top_pkm_memory(); break;
 +      case SC_PKM_LAB: top_pkm_lab(); break;
 +      case SC_PKM_BERRY: top_pkm_berry(); break;
++      case SC_PKM_ARENA: top_pkm_arena(); break;
        case SC_MODE: {   // (tu compañero y el reloj de la Sentencia del modo elegido)
          if (cur_ == kModeWeekly) {   // el desafío de la semana: su Pokémon, su condición y cuánto le queda
            const Weekly w = weekly_now();
-@@ -3220,14 +3817,14 @@ void App::draw_top(float eye) {
+@@ -3220,14 +4008,14 @@ void App::draw_top(float eye) {
            r_->text_fit(tr(lb), 296, 40, 196, 0.5f, C_GOLD, true, 1);
            weekly_desc(w, b, sizeof(b));
            r_->text_wrap(tr(b), 296, 62, 0.36f, C_TEXT, 192, 1);
@@ -3015,7 +3402,7 @@ index 9336cf6c..046834be 100644
                         prize ? C2D_Color32(0x5f, 0xe0, 0x8a, 255) : C_GOLD, false, 1);
            r_->text_fit(tr("No suma maestría"), 296, 198, 196, 0.32f, C_MUTED, false, 1);
            break;
-@@ -3268,7 +3865,7 @@ void App::draw_top(float eye) {
+@@ -3268,7 +4056,7 @@ void App::draw_top(float eye) {
            C2D_DrawRectSolid(x, ny + 26, 0, 46, 14, rgb(kTypeColor[pm->types[k]]));
            r_->text(kTypeName[pm->types[k]], x + 23, ny + 26, 0.32f, C_TEXT, 1);
          }
@@ -3024,7 +3411,7 @@ index 9336cf6c..046834be 100644
          // Halloween: cuenta atrás (desde dos semanas antes, cuánto falta; durante, cuánto queda).
          {
            bool on; int64_t ms;
-@@ -3311,7 +3908,7 @@ void App::draw_top(float eye) {
+@@ -3311,7 +4099,7 @@ void App::draw_top(float eye) {
          }
          if (scene == SC_UPGRADES && cur_ < UP_COUNT) r_->text_wrap(kUpgrades[cur_].unit, 200, 44, 0.42f, C_GOLD, 340, 1);
          else if (scene == SC_UPGRADES && cur_ == four_row())
@@ -3033,7 +3420,7 @@ index 9336cf6c..046834be 100644
                          200, 40, 0.38f, C_GOLD, 360, 1);
          else if (scene == SC_UPGRADES && cur_ == UP_COUNT && has_mega(up_dex_)) {
            // (sus megas: con dos, X e Y o normal y Z)
-@@ -3323,7 +3920,7 @@ void App::draw_top(float eye) {
+@@ -3323,7 +4111,7 @@ void App::draw_top(float eye) {
              ms += kMegas[mi].mon.name;
              ms += " (" + std::to_string(int(mega_boost(mi).time)) + " s)";
            }
@@ -3042,7 +3429,7 @@ index 9336cf6c..046834be 100644
          }
          break;
        }
-@@ -3331,7 +3928,7 @@ void App::draw_top(float eye) {
+@@ -3331,7 +4119,7 @@ void App::draw_top(float eye) {
          const BannerDef& bn = gacha_banner(bgen_);
          C2D_DrawRectangle(0, 0, 0, TW, TH, rgb(bn.color[0], 230), rgb(bn.color[1], 230), rgb(bn.color[1], 230), rgb(bn.color[2], 230));
          char b[64];
@@ -3051,7 +3438,7 @@ index 9336cf6c..046834be 100644
          else if (bgen_ == kGachaSpooky) std::snprintf(b, sizeof(b), "Noche Espectral");
          else std::snprintf(b, sizeof(b), "%s Misterioso", bn.name);
          r_->text(b, 200, 12, 0.7f, C_GOLD, 1);
-@@ -3371,9 +3968,9 @@ void App::draw_top(float eye) {
+@@ -3371,9 +4159,9 @@ void App::draw_top(float eye) {
    if (crash3ds::last()[0] && !crash_seen_ && scene != SC_RUN) {
      C2D_DrawRectSolid(10, 150, 0, 380, 82, C2D_Color32(60, 16, 24, 240));
      C2D_DrawRectSolid(10, 150, 0, 3, 82, C2D_Color32(255, 95, 109, 255));
@@ -3063,7 +3450,15 @@ index 9336cf6c..046834be 100644
    }
    // Avisos de misiones y logros (arriba, encima de todo).
    if (g_notices.n) {
-@@ -3426,6 +4023,10 @@ void App::draw_bottom() {
+@@ -3388,6 +4176,7 @@ void App::draw_top(float eye) {
+ void App::draw_bottom() {
+   if (scene == SC_RUN) {
+     r_->draw_bottom(*g_, autotest);
++    if (g_->cfg.arena && g_->state == ST_PLAYING && g_->arena_stage == AR_SELECT) { arena_pick_draw(); return; }
+     if (g_->state == ST_PLAYING && pkmsvv_explore_speed_allowed()) {
+       const u32 edge = pkmsvv_speed_1p5_
+         ? C2D_Color32(99, 226, 148, 255) : C2D_Color32(97, 116, 152, 245);
+@@ -3426,6 +4215,11 @@ void App::draw_bottom() {
      case SC_MODE: bottom_mode(); break;
      case SC_PKM_REGION: bottom_pkm_region(); break;
      case SC_PKM_STORY: bottom_pkm_story(); break;
@@ -3071,10 +3466,11 @@ index 9336cf6c..046834be 100644
 +    case SC_PKM_MEMORY: bottom_pkm_memory(); break;
 +    case SC_PKM_LAB: bottom_pkm_lab(); break;
 +    case SC_PKM_BERRY: bottom_pkm_berry(); break;
++    case SC_PKM_ARENA: bottom_pkm_arena(); break;
      case SC_SHOP: bottom_shop(); break;
      case SC_GIFT: bottom_gift(); break;
      case SC_ROOMSET: bottom_roomset(); break;
-@@ -3444,6 +4045,7 @@ void App::draw_bottom() {
+@@ -3444,6 +4238,7 @@ void App::draw_bottom() {
      case SC_NEWS: bottom_news(); break;
      default: break;
    }
@@ -3083,7 +3479,7 @@ index 9336cf6c..046834be 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..88601ac7 100644
+index 08ec7f1a..87a26d5d 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -14,6 +14,8 @@
@@ -3095,7 +3491,7 @@ index 08ec7f1a..88601ac7 100644
  #include "core/settings.h"
  #include "platform/3ds/net3ds.h"
  #include "platform/3ds/render.h"
-@@ -28,7 +30,11 @@ enum Scene : int8_t {
+@@ -28,7 +30,12 @@ enum Scene : int8_t {
    SC_SHOP,     // Tienda Kecleon (Halloween: disfraces por caramelos)
    SC_GIFT,     // Regalos (core/gift.h)
    SC_PKM_REGION,  // PKMSVV native: Region chooser before every exploration run
@@ -3104,11 +3500,12 @@ index 08ec7f1a..88601ac7 100644
 +  SC_PKM_COOP,    // PKMSVV native: Co-op chooser (Web layout) and AI teammates
 +  SC_PKM_MEMORY,  // PKMSVV native: Ky Uc (story chapters)
 +  SC_PKM_LAB,     // PKMSVV native: Phong nghien cuu (fossil lab)
-+  SC_PKM_BERRY    // PKMSVV native: Berry picker before an Explore run
++  SC_PKM_BERRY,   // PKMSVV native: Berry picker before an Explore run
++  SC_PKM_ARENA    // PKMSVV native: Arena Solo (Ready Team and entry)
  };
  
  // Pestañas de la ficha de un Pokémon (Colección → SELECT; app_ficha.cpp).
-@@ -72,11 +78,19 @@ class App {
+@@ -72,11 +79,19 @@ class App {
    void bottom_pkm_story();
    void top_pkm_story();
    void start_pkm_region_demo();
@@ -3128,7 +3525,7 @@ index 08ec7f1a..88601ac7 100644
    void in_roomset(const UiIn& in);
    void bottom_roomset();
    void coop_create_room();
-@@ -95,7 +109,16 @@ class App {
+@@ -95,7 +110,16 @@ class App {
    void bottom_mode();
    // La Tienda Kecleon (app_shop.cpp): Mentas, Cápsulas, MT del día y la Mochila
    // (y en Halloween, los disfraces de bruja), con su puesto arriba.
@@ -3146,7 +3543,7 @@ index 08ec7f1a..88601ac7 100644
    void in_shop(const UiIn& in);
    void bottom_shop();
    void top_shop();
-@@ -110,7 +133,20 @@ class App {
+@@ -110,7 +134,20 @@ class App {
    void shop_say(const char* s);   // bocadillo del Kecleon morado
    void shop_cheer();              // saltos y confeti al comprar
    void shop_stall(float dt);
@@ -3168,7 +3565,7 @@ index 08ec7f1a..88601ac7 100644
    float shop_scroll_ = 0;
    char shop_say_[96] = {};
    float shop_say_t_ = 0, shop_cheer_t_ = 0, shop_t0_ = 0;
-@@ -127,7 +163,7 @@ class App {
+@@ -127,7 +164,7 @@ class App {
    void in_ficha(const UiIn& in, int dex);
    void bottom_ficha(int dex);
    void top_ficha(int dex);
@@ -3177,7 +3574,7 @@ index 08ec7f1a..88601ac7 100644
    // Autotest «ficha»: la ficha de su compañero, pestaña a pestaña (capturas).
    void start_ficha_demo();
    void ficha_demo_step(float dt);
-@@ -245,13 +281,50 @@ class App {
+@@ -245,13 +282,62 @@ class App {
    // Region and story UI are native-only state; never mutate Web seals/save.
    int region_selected_ = -1;
    int pk_story_pos_ = 0;
@@ -3190,12 +3587,24 @@ index 08ec7f1a..88601ac7 100644
 +  bool rescue_claimed_ = false;
 +  int rescue_award_[4] = {-1, -1, -1, -1}, rescue_n_ = 0;
 +  void royale_overlay();
++  ArenaTeam arena_team_;                // Ready Team of up to 6 owned species (own file)
++  bool arena_pending_ = false;
++  float arena_prep_ = 600;
++  int arena_owned(int16_t* out) const;
++  void arena_start();
++  void in_pkm_arena(const UiIn& in);
++  void bottom_pkm_arena();
++  void top_pkm_arena();
++  void arena_pick_input(const UiIn& in);
++  void arena_pick_draw();
++  void arena_overlay();
 +  void rescue_overlay();
 +  void story_refresh();
 +  void story_match_done(unsigned mode_bit);
 +public:
 +  unsigned story_mp() const { return story_.mp; }
 +  int berry_total() const { return pkmsvv_berry_total(berry_); }
++  void arena_qa_start(float prep);   // QA: unlock on the QA profile, fill the team, start with a short farm
 +private:
 +  int berry_pick_[2] = {-1, -1}, berry_n_ = 0;
 +  float berry_t_ = 10;
@@ -4434,7 +4843,7 @@ index 529462b6..133fb27b 100644
    shop_demo_ = true;
    news_t_ = 0;
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..ad1c7092 100644
+index dfd8f709..64dc1201 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -4446,7 +4855,7 @@ index dfd8f709..ad1c7092 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +115,12 @@ struct Autotest {
+@@ -113,6 +115,13 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
@@ -4454,12 +4863,13 @@ index dfd8f709..ad1c7092 100644
 +  int pk_region_idx = -1;   // Galar 7, Paldea 8, Sky Pillar 9
 +  bool shop100 = false, cover100 = false, aicoop100 = false, story100 = false, memory_demo = false, lab100 = false, lab_demo = false, berry100 = false, berry_demo = false, royale100 = false, r_k1 = false, r_k2 = false;
 +  int r_wait = 0;
-+  bool royale_vis = false, rescue100 = false;
++  bool royale_vis = false, rescue100 = false, arena100 = false, arena_hit = false;
++  float arena_rival_hp = 0;
 +  bool pk_badge100_write = false, pk_badge100_read = false;
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -155,6 +163,13 @@ void read_autotest(Autotest& a) {
+@@ -155,6 +164,13 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "menu")) a.menu = true;
    else if (!std::strcmp(first, "mejoras")) a.upgrades = true;
    else if (!std::strcmp(first, "region")) a.pk_region_demo = true;
@@ -4473,7 +4883,7 @@ index dfd8f709..ad1c7092 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +181,22 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +182,23 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
@@ -4489,6 +4899,7 @@ index dfd8f709..ad1c7092 100644
 +  else if (!std::strcmp(first, "shop100")) { a.shop100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "cover100")) { a.cover100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "royale100")) { a.royale100 = true; a.seconds = 30; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "arena100")) { a.arena100 = true; a.seconds = 90; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "rescue100")) { a.rescue100 = true; a.seconds = 90; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "royale100v")) { a.royale100 = a.royale_vis = true; a.seconds = 60; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "aicoop100")) { a.aicoop100 = true; a.seconds = 30; a.dex = 25; a.immortal = true; }
@@ -4496,7 +4907,7 @@ index dfd8f709..ad1c7092 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -312,6 +343,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +345,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -4504,7 +4915,7 @@ index dfd8f709..ad1c7092 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +446,9 @@ int main(int argc, char** argv) {
+@@ -414,6 +448,9 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -4514,7 +4925,7 @@ index dfd8f709..ad1c7092 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +658,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +660,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -4525,7 +4936,7 @@ index dfd8f709..ad1c7092 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +682,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +684,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -4537,10 +4948,16 @@ index dfd8f709..ad1c7092 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +697,31 @@ int main(int argc, char** argv) {
+@@ -663,6 +699,37 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
++  } else if (at.on && at.arena100) {
++    app.auto_mode=0; app.auto_diff=0;
++    app.set_autotest(25,true);
++    app.auto_hold_over = true;
++    app.arena_qa_start(15.0f);
++    at.next_log=10;
 +  } else if (at.on && at.rescue100) {
 +    app.auto_mode=0; app.auto_diff=0;
 +    app.set_autotest(25,true);
@@ -4569,7 +4986,7 @@ index dfd8f709..ad1c7092 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +913,41 @@ int main(int argc, char** argv) {
+@@ -854,6 +921,41 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -4611,10 +5028,17 @@ index dfd8f709..ad1c7092 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1170,42 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1178,54 @@ int main(int argc, char** argv) {
        }
        continue;
      }
++    if (at.on && at.arena100) {   // QA: real prep, warning, selection and intro; the rival is felled 2 s into the duel
++      if (g->arena_stage == AR_FIGHT && !at.arena_hit && g->arena_t > 2) {
++        if (Enemy* e = g->enemy_by_id(g->arena_target)) { at.arena_rival_hp = e->max_hp; e->hp = 0; e->dead = true; }
++        at.arena_hit = true;
++      }
++      if (g->state == ST_OVER && ++at.r_wait > 120) break;
++    }
 +    if (at.on && at.rescue100) {   // QA: the 480 s match is compressed 20 times; the real clock, bosses and ending run
 +      g->rescue_scale = 0.05f;
 +      if (g->state == ST_OVER && ++at.r_wait > 120) break;
@@ -4630,6 +5054,11 @@ index dfd8f709..ad1c7092 100644
      if (at.on && at.coop && !at.end_screen && g->state == ST_OVER && app.scene == SC_RUN) break;
    }
  
++  if (at.log && at.arena100) {
++    const bool ok = g->cfg.arena && g->state == ST_OVER && g->arena_stage == AR_DONE;
++    std::fprintf(at.log, "PKMSVV_ARENA100_END_%s stage=%d won=%d rival=%d\n", ok ? "PASS" : "FAIL", int(g->arena_stage), int(g->arena_won), int(g->arena_rival));
++    std::fprintf(at.log, "PKMSVV_ARENA100_RIVAL_%s hp=%d\n", at.arena_rival_hp >= 288 && at.arena_rival_hp <= 384 ? "PASS" : "FAIL", int(at.arena_rival_hp));
++  }
 +  if (at.log && at.rescue100) {
 +    const bool ok = g->cfg.rescue && g->state == ST_OVER && g->rescue_done && g->rescue_boss == 2;
 +    std::fprintf(at.log, "PKMSVV_RESCUE100_END_%s done=%d success=%d boss=%d trees=%d,%d,%d\n", ok ? "PASS" : "FAIL", int(g->rescue_done),
@@ -4654,7 +5083,7 @@ index dfd8f709..ad1c7092 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1227,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1247,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -4669,7 +5098,7 @@ index dfd8f709..ad1c7092 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1243,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1263,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);

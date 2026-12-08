@@ -155,6 +155,15 @@ This says nothing about Old/New 3DS hardware.
   more (Enigma 1.5%, Starf 3%, Petaya 7.5%, Lum 8%, else Oran..Leppa), added to your Berry bag only (AI have none).
   Your teammates are AI (2-4 players, no Wi-Fi rooms), only the normal difficulty (no Easy), simple C2D trees.
   Host tests and emulator `rescue100` (the 480 s compressed 20x, real bosses and ending) cover it.
+- Arena Solo 1v1 vs AI (menu item 5, Web src/pkmsvv-arena-solo.js): locked until chapter 7 is read and both
+  Sống Sót and Sống Còn are finished. Ready Team of up to 6 owned species (`arena-v1.dat`; the Web keeps
+  individual Pokémon in PokéBox, the 3DS save only has species). 10-15 min farm with x2 spawns and XP and no
+  story bosses, Rift or Judgment, 30 s warning, 10 s pick on the bottom screen, 3 s intro, then a duel: 320 HP
+  baseline with your learned moves against a rival from the Web pool at 90-120% of it, in a walled arena that
+  shrinks from 20 to 9 tiles after 150 s; at 240 s the higher HP fraction wins. Not ported: the Wi-Fi invite,
+  the Champion tournament, Crown Seals, Arena points. The rival uses the engine's ranged enemy behaviour, not
+  the Web's champion AI, and coins earned while farming are kept as in any run. Menu labels now use one size.
+  Host tests (`PKMSVV100 Arena Solo`) and emulator `arena100` cover it; not run on hardware.
 - Memories chain: chapter 5 opens by reading chapter 4; chapter 6 needs chapter 5 read and both modes
   finished; chapter 7 also needs 5 Berry types used. Chapters 8-10 still need Arena, Mega and Crown Seals.
   Host tests (`PKMSVV100 Memories chain`, `Sống Còn`) and emulator `royale100` cover it; not run on hardware.

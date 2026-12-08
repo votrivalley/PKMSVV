@@ -39,6 +39,8 @@ int pkmsvv_story_mp_required(const StoryState& st);   // how many of Sống Sót
 // Chapters 5..7: 5 after reading 4; 6 after reading 5 and finishing both modes; 7 also needs 5 Berry types used.
 // Call after reading a chapter, finishing a match or using a Berry. Returns true if a chapter opened.
 bool pkmsvv_story_refresh(StoryState& st, int berry_types_used);
+// Web arenaUnlocked: chapter 7 read and both Sống Sót and Sống Còn finished.
+bool pkmsvv_story_arena_open(const StoryState& st);
 
 StoryState pkmsvv_story_load(const char* dir);   // missing/damaged file => only chapter 1
 bool pkmsvv_story_save(const char* dir, const StoryState& st);

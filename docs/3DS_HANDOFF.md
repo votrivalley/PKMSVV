@@ -10,13 +10,13 @@ Built since Alpha09.9, all with host tests (ASan) and emulator scenarios, none o
 ten Explore regions with the Web covers, Kecleon shop (Mint, Capsule, TM, Berry tab), Pikachu start,
 Pippi first-time tips, Vietnamese text layers and font, news and settings, Co-op with AI teammates,
 Sống Còn (battle royale vs AI), Giải Cứu Berry (ported from the Web source), Berry items, Research Lab
-(fossils), Ký Ức chapters 1-7 with the Web illustrations on the top screen.
+(fossils), Arena Solo 1v1 vs AI, Ký Ức chapters 1-7 with the Web illustrations on the top screen.
 
 Rules that are this port's own and not the Web's, so do not mistake them for parity: the lab machine
 unlocks after the first finished Co-op run with AI; AI Co-op counts as Sống Sót; Sống Còn zone numbers,
 shared XP and AI-only lobby (the upstream Web royale code is not in the repository).
 
-Next, in rough order of size: Arena and PokéBox (the Web stores individual Pokémon, the 3DS save stores
+Next, in rough order of size: Champion Arena and PokéBox (the Web stores individual Pokémon, the 3DS save stores
 species), Pippi companion, Ký Ức chapters 8-10, Egg Rush (rules absent from the repo), Web save import,
 crossplay, and above all real-hardware QA (touch, performance, SD writes, `.cia` install on a spare profile).
 

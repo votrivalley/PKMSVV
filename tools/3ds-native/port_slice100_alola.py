@@ -27,6 +27,7 @@ def main():
                          ('pkmsvv_story.h', 'src/core'), ('pkmsvv_story.cpp', 'src/core'), ('pkmsvv_story_data.h', 'src/core'),
                          ('pkmsvv_fossil.h', 'src/core'), ('pkmsvv_fossil.cpp', 'src/core'),
                          ('pkmsvv_berry.h', 'src/core'), ('pkmsvv_berry.cpp', 'src/core'),
+                         ('pkmsvv_arena.h', 'src/core'), ('pkmsvv_arena.cpp', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)
     # Region covers: converted to RomFS textures by the build step (needs tex3ds).

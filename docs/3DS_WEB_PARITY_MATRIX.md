@@ -22,6 +22,8 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Pippi companion (Bond, support skills, chat) | Not implemented | Only Pippi's first-time tips exist |
 | Sống Còn (battle royale) | Partial | 2-4 players with AI teammates, shrinking zone, no revive, last alive wins, ranks, completion recorded. Not the Web rules byte for byte (upstream code absent), no Wi-Fi rooms, no 10-player rooms, shared XP |
 | Memories chapters 5-7 | Partial | Playable text; unlocked by Sống Sót + Sống Còn + 5 Berry types as the Web gates say. Chapters 8-10 missing; the 15 story illustrations for chapters 1-7 are shown on the top screen (no animation or Pippi sprite) |
+| Arena Solo 1v1 vs AI | Partial | Web numbers and unlock rule, species-based Ready Team, engine ranged AI; no Wi-Fi invite |
+| Champion Arena / PokéBox | Not implemented | No tournament, Crown Seals, Arena points, individual Pokémon |
 | Berry items | Partial | Ten Berries, Web prices and effects, shop tab, pre-run picker (max 2), consumption, `berry-v1.dat`. Starf and Enigma come from Giải Cứu Berry only, no Berry sprites |
 | Giải Cứu Berry (Co-op mode) | Partial | Rules, numbers and rewards from the Web source; AI teammates only, normal difficulty only, simple trees, no Wi-Fi rooms |
 | Research lab (fossils) | Partial | 15 materials, 15 recipes, Web drop rates and region pools; breaking a rock in Explore can drop a fossil; the lab revives the fossil Pokémon; fossils are removed from gacha and wild spawns. The Web unlocks the machine with the first Co-op lab mission, which the 3DS lacks: the 3DS unlocks it with the first finished Co-op run with AI teammates (a stand-in, not the Web rule). No lab art, no Pippi lab lines, no dex-defeat ledger entry |
