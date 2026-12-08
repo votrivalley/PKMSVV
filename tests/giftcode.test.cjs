@@ -34,3 +34,20 @@ test('real Shop.transaction rolls back both wallets and receipt on rejected comm
  const before=JSON.stringify(s);assert.equal(G.Shop.transaction('giftcode-claim',draft=>api.award(draft,api.bundled,digest,now,id(1))),null);assert.equal(JSON.stringify(s),before);
  G.DB.commit=()=>true;assert.equal(G.Shop.transaction('giftcode-claim',draft=>api.award(draft,api.bundled,digest,now,id(1))).ok,true);
 });
+
+test('browser redemption uses the actual Shop transaction, storage freshness and no duplicate credit',async()=>{
+ const path=require('node:path'),s=save(),key='ps.save.pkmsvv_offline',data=new Map([[key,JSON.stringify(s)],['ps.session',JSON.stringify('pkmsvv_offline')]]);
+ let writes=0,allow=true;
+ const localStorage={getItem:k=>data.get(k)??null,setItem(k,v){data.set(k,String(v));}};
+ class FakeDate extends Date {static now(){return now;}}
+ const G={DB:{save:s,mode:'local',guest:false,commit(){if(!allow)return false;writes++;localStorage.setItem(key,JSON.stringify(s));return true;}},Game:{state:'ui'},UI:{isOpen:id=>id==='scr-menu'}};
+ const ctx=vm.createContext({G,localStorage,crypto:crypto.webcrypto,navigator:{onLine:false,locks:{request:async(_key,fn)=>fn()}},Date:FakeDate,TextEncoder,Uint8Array,atob,console,window:{}});
+ for(const file of ['../src/kecleon/upstream/data/shop.js','../src/pkmsvv-giftcode.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx);
+ const before=JSON.stringify(s);allow=false;
+ assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'save');assert.equal(JSON.stringify(s),before);assert.equal(writes,0);
+ allow=true;assert.equal((await G.PKMSVVGiftcode.redeem(' quadonate ')).ok,true);assert.equal(writes,1);assert.equal(s.coins,50100);
+ assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'claimed');assert.equal(writes,1);
+ const restored=JSON.parse(before);G.DB.save=restored;
+ assert.equal((await G.PKMSVVGiftcode.redeem('QUADONATE')).reason,'save');assert.equal(restored.coins,100);assert.equal(writes,1);
+ G.DB.save=s;const p=await G.PKMSVVGiftcode.profile();assert.match(p,/^[a-f0-9]{32}$/);assert.equal(await G.PKMSVVGiftcode.profile(),p);assert.equal(writes,2);
+});

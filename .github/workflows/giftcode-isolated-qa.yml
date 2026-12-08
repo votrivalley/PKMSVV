@@ -1,0 +1,25 @@
+name: Giftcode isolated QA (no deployment)
+on:
+  push:
+    branches: [feature/giftcode-qa-20261208]
+permissions:
+  contents: read
+jobs:
+  giftcode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks for shared client and save integration
+        run: |
+          node --check src/pkmsvv-giftcode.js
+          node --check scripts/patch-collection.cjs
+          node --check src/pkmsvv-save-ui.js
+          node --check src/cloudflare/save-guardian.js
+          node --check src/pkmsvv-progression-merge.js
+      - name: Giftcode, real wallet transaction, Save Guardian, merge and no-payment regressions
+        run: |
+          node --test tests/giftcode.test.cjs tests/save-guardian-regression.test.cjs tests/progression-merge.test.cjs tests/winter-calendar.test.cjs tests/support-settings.test.cjs
