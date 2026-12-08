@@ -36,14 +36,19 @@
   return previous?Object.fromEntries(Object.keys(s.owned||{}).concat(Object.keys(s.shiny||{}))
    .map(dexId).filter(Boolean).map(id=>[id,true])):{};
  }
- function inExplore(){
+ function exploreContext(){
   const region=G.PKMSVVQuickRegion;
-  return G.Game?.state==='playing'&&region?.active===true&&
+  return region?.active===true&&
    Number.isInteger(region.selectedRegion)&&region.selectedRegion>=0&&
    !G.Coop?.active&&!G.PKMSVVChampionArena?.active&&
    !G.PKMSVVArenaSolo?.active&&!G.PKMSVVArenaPvp?.active&&
    !G.Royale?.active&&!G.EggRush?.active;
  }
+ function inExplore(){return G.Game?.state==='playing'&&exploreContext();}
+ // A combat tick can open a choice or level-up before its remaining hits or
+ // manager settlement finish. Require the same live Explore context and an
+ // actual native death, not a sighting or menu action.
+ function nativeExploreDeath(){return ['playing','levelup','choice'].includes(G.Game?.state)&&exploreContext();}
  function isDefeatable(e){
   return !!e&&!e.remote&&!e.pkmsvvBossGuard&&!e.def?.pkmsvvBossGuard&&
    e.pkmsvvGuardianOf===undefined&&e.def?.pkmsvvGuardianOf===undefined&&
@@ -55,9 +60,9 @@
   if(!id||!G.DEX_BY?.[id]||!s||db?.guest||db?.save!==s||G.PKMSVVBigUpdateQA?.isEggOnly?.(id))return false;
   if(unlocked(s,id))return false;
   const previous=s.pkmsvvDefeatedDex,had=own(s,'pkmsvvDefeatedDex');
-  const next=ensureLedger(s);next[id]=true;
-  s.pkmsvvDefeatedDex=next;
   try{
+   const next=ensureLedger(s);next[id]=true;
+   s.pkmsvvDefeatedDex=next;
    if(db?.save===s&&db?.commit?.(true)===false)throw Error('Defeat ledger persistence failed');
    return true;
   }catch(err){
@@ -112,21 +117,54 @@
 
  // Sightings do not create progress. Do not hook EnemyMgr.add/update.
 
+ const witnessed=new WeakMap();
+ function settleNativeDeath(e,record){
+  if(!record||G.DB?.save!==record.profile||!e?.dead||!isDefeatable(e))return false;
+  return persistDefeat(record.profile,record.dex);
+ }
  function installEnemy(){
   const proto=G.Enemy?.prototype;
   if(!proto||typeof proto.die!=='function'||proto.die._pkmsvvDexDefeats)return false;
   const prior=proto.die;
   const wrapped=function(...args){
    const wasDead=!!this.dead;
-   const validExploreKill=inExplore()&&isDefeatable(this);
+   const validExploreKill=nativeExploreDeath()&&isDefeatable(this);
    const dex=dexId(this.dex??this.def?.dex),profile=G.DB?.save;
-   const result=prior.apply(this,args);
-   // The last boss may synchronously end the run in die(). Trust the pre-death mode snapshot.
-   if(validExploreKill&&!wasDead&&this.dead&&dex)persistDefeat(profile,dex);
-   return result;
+   try{return prior.apply(this,args);}
+   finally{
+    // The last boss may synchronously end the run in die(). Trust the
+    // pre-death snapshot, including a failed first save attempt.
+    if(validExploreKill&&!wasDead&&this.dead&&dex&&profile){
+     const record={profile,dex};
+     witnessed.set(this,record);
+     settleNativeDeath(this,record);
+    }
+   }
   };
   wrapped._pkmsvvDexDefeats=true;
   proto.die=wrapped;return true;
+ }
+ // Native EnemyMgr.update calls Progress.kill when it removes a real dead
+ // enemy. Cover lethal paths that bypass die(), and retry a witnessed death
+ // if its first immediate commit failed. Never count fleeing/despawned,
+ // guardian-dissolve, remote or non-Explore actors. No extra reward or XP.
+ function installProgress(){
+  const progress=G.Progress;
+  if(!progress||typeof progress.kill!=='function'||progress.kill._pkmsvvDexDefeats)return false;
+  const previous=progress.kill;
+  function kill(e,...args){
+   const valid=e?.dead===true&&isDefeatable(e);
+   const captured=valid?witnessed.get(e):null;
+   const native=valid&&nativeExploreDeath()&&typeof e.hp==='number'&&e.hp<=0?
+    {profile:G.DB?.save,dex:dexId(e.dex??e.def?.dex)}:null;
+   try{return previous.call(this,e,...args);}
+   finally{
+    const record=captured||native;
+    if(record?.profile&&record.dex)settleNativeDeath(e,record);
+    if(captured)witnessed.delete(e);
+   }
+  }
+  kill._pkmsvvDexDefeats=true;progress.kill=kill;return true;
  }
  function installGacha(){
   const gacha=G.Gacha;if(!gacha||typeof gacha.pull!=='function'||gacha.pull._pkmsvvDexDefeats)return false;
@@ -183,7 +221,7 @@
   wrapped._pkmsvvDexDefeats=true;gacha.pull=wrapped;
   return true;
  }
- function install(){const enemy=installEnemy(),gacha=installGacha();installEvolution();return enemy&&gacha;}
+ function install(){const enemy=installEnemy(),gacha=installGacha();installProgress();installEvolution();return enemy&&gacha;}
  install();
  G.PKMSVVDexDefeats={unlocked,canRecruit,markDefeated,markEvolved,observeEvolution,installEvolution,inExplore,isDefeatable,ensureLedger,install,legacyProfile};
 })();

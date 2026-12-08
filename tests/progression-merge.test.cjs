@@ -126,3 +126,5 @@ test('expanded Raid history is an independent protected prefix, not a migration 
  const reused=structuredClone(b);reused[R.EXPANSION_KEY][144].hunts[0].id='a'.repeat(32);assert.throws(()=>apply({},reused,a),/PROGRESSION_CONFLICT/);
  const misplaced=structuredClone(b);misplaced[R.KEY][144]=misplaced[R.EXPANSION_KEY][144];delete misplaced[R.EXPANSION_KEY][144];assert.throws(()=>apply({},misplaced,a),/PROGRESSION_CONFLICT/);
 });
+
+test('Confirmed national Pokédex discoveries are monotonic in a conservative save merge',()=>{const a={pkmsvvDefeatedDex:{25:true,33:true}},b={pkmsvvDefeatedDex:{25:true,34:true,33:false}};assert.deepEqual(apply({},b,a).pkmsvvDefeatedDex,{25:true,33:true,34:true});assert.deepEqual(apply({}, {},a).pkmsvvDefeatedDex,a.pkmsvvDefeatedDex);assert.throws(()=>apply({}, {pkmsvvDefeatedDex:{9999:true}},a),/PROGRESSION_CONFLICT/);});

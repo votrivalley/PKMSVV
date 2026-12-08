@@ -195,3 +195,5 @@ test('Giftcode receipts and personal profile IDs are permanent, spending wallets
  delete next.pkmsvvGiftClaimsV1;assert.equal(g.regress(JSON.stringify(old),JSON.stringify(next)),true);
  assert.equal(g.compare(JSON.stringify(old),JSON.stringify(next)).permanent.some(x=>x.name==='Giftcode'&&x.change==='loss'),true);
 });
+
+test('Save Guardian notices lost Pokédex discoveries even when owned collection and currency stay identical',()=>{const a=save();a.pkmsvvDefeatedDex={25:true,33:true};const b=structuredClone(a);delete b.pkmsvvDefeatedDex[33];const g=run(a).guardian;assert.equal(g.regress(JSON.stringify(a),JSON.stringify(b)),true);assert.ok(g.compare(JSON.stringify(a),JSON.stringify(b)).permanent.some(r=>r.name==='Pokédex'&&r.change==='loss'&&r.lost.includes('33')));});

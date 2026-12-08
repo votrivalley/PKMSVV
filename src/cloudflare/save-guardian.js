@@ -276,7 +276,7 @@
   // A swapped collection entry with the same count is still lost progress.
   for(const path of ['owned','shiny','itemsFound','evoMoves','ach','legends'])
    if(!keys(older[path]).every(k=>Object.hasOwn(newer[path]||{},k)))return true;
-  for(const path of ['megaStones','megaForms','megaStoryCleared','pkmsvvPowerItems','pkmsvvEggEvolutions'])
+  for(const path of ['megaStones','megaForms','megaStoryCleared','pkmsvvPowerItems','pkmsvvEggEvolutions','pkmsvvDefeatedDex'])
    if(!retained(older[path],newer[path]))return true;
   for(const path of ['seals','trophies'])
    if(!retained(older.arenas?.pkmChampion?.[path],
@@ -338,7 +338,7 @@
    permanent.push({name,before:oldV,after:newV,change:newV>oldV?'gain':'loss'});
   };
   const nameMaps=[
-   ['Pokémon',['owned']],['Shiny',['shiny']],['Mega đã mở',['megaForms']],
+   ['Pokémon',['owned']],['Shiny',['shiny']],['Pokédex',['pkmsvvDefeatedDex']],['Mega đã mở',['megaForms']],
    ['Vật phẩm đã tìm',['itemsFound']],['TM đã học',['ptm']],
    ['Berry đã sử dụng',['pkmsvvBerry','used']],
    ['Skin máy nghiên cứu',['pkmsvvCoopLab','stationSkins','owned']],

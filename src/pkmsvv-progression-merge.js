@@ -313,8 +313,10 @@
   // Validate everything before modifying the draft passed by native DB.
   const m=mastery(newer?.pkmsvvMastery,older?.pkmsvvMastery),e=evolutions(newer?.pkmsvvEggEvolutions,older?.pkmsvvEggEvolutions);
   const c=coopReceipts(newer?.pkmsvvCoopProgress,older?.pkmsvvCoopProgress);
+  const discovered=evolutions(newer?.pkmsvvDefeatedDex,older?.pkmsvvDefeatedDex);
   mergeTMs(merged,newer,older);
   if(c!==undefined)merged.pkmsvvCoopProgress=c;
+  if(discovered!==undefined)merged.pkmsvvDefeatedDex=discovered;
   if(m!==undefined)merged.pkmsvvMastery=m;
   if(e!==undefined)merged.pkmsvvEggEvolutions=e;
   if(eggs!==undefined)merged.pkmsvvIncubator=copy(eggs);

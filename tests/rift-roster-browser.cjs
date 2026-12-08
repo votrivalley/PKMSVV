@@ -25,6 +25,18 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    const q=G.PKMSVVQuickRegion,api=G.PKMSVVRiftRoster,player=G.Game.player,s=G.DB.save,records=[];
    const ok=(value,message)=>{if(!value)throw Error(message);};
    player.moves=[];player.slots=[];player.invuln=2000;
+   // Reproduce the reported Nidorino (#033) on the actual local game.
+   // Native manager and lethal hit, no direct grant or manual Progress.kill.
+   const nidorino=G.DEX_BY[33];ok(nidorino?.name==='Nidorino'&&nidorino.rarity===2,'Wrong Nidorino roster');
+   ok(!G.PKMSVVDexDefeats.unlocked(s,33)&&!G.PKMSVVDexDefeats.canRecruit(s,33),'Nidorino must start locked');
+   const wild=new G.Enemy({dex:33,name:'Nidorino',hp:100,spd:0,dmg:1,xp:1,behavior:'chase'},player.x+60,player.y,{hp:1,spd:1,dmg:1});
+   G.EnemyMgr.add(wild);ok(wild.dex===33&&wild.anim?.dex===33&&!wild.dead,'Actual Nidorino actor mismatch: '+wild.dex);
+   ok(!G.PKMSVVDexDefeats.unlocked(s,33),'Spawn alone opened Nidorino');
+   wild.hurt(wild.hp+(wild.shield||0)+1,'#fff',0,0,0);
+   ok(wild.dead&&wild.hp<=0,'Lethal hit failed');
+   G.EnemyMgr.update(0,[player]);
+   const dex33={dex:wild.dex,unlocked:G.PKMSVVDexDefeats.unlocked(s,33),canRecruit:G.PKMSVVDexDefeats.canRecruit(s,33),pool:G.Gacha.pool(2,1).some(m=>m.dex===33),stored:JSON.parse(localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session')))||'{}').pkmsvvDefeatedDex?.[33]===true};
+   ok(dex33.unlocked&&dex33.canRecruit&&dex33.pool&&dex33.stored,'Nidorino missed unlock: '+JSON.stringify(dex33));
    function open(tierRoll,speciesRoll){
     const old=Math.random;let calls=0;
     Math.random=()=>{calls++;if(calls===1)return tierRoll;if(calls===2&&speciesRoll!==undefined)return speciesRoll;return old();};
@@ -69,7 +81,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    ok(JSON.stringify(s.legends||{})===beforeLegends,'Rare Rift target incorrectly entered Legendary record');
    G.Rift.update(0,player,G.Game.st.time);
    ok(a.phase==='won'&&(s.stats.riftWins||0)===wins+1,'Rift victory event missing');
-   return {records,unlockedDex:id,realNativeDeath:true,legendaryLedgerUnchanged:true,riftVictory:true};
+   return {records,nidorino:dex33,unlockedDex:id,realNativeDeath:true,legendaryLedgerUnchanged:true,riftVictory:true};
   });
   assert.equal(report.records.length,18);assert.deepEqual(errors,[]);
   await p.screenshot({path:path.join(out,'rift-victory.png')});fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');

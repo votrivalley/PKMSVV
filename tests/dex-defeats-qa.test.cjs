@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-dex-defeats-qa.js'),'utf8');
 function fixture(){
  const mons=[{dex:1,rarity:1,gen:1},{dex:4,rarity:1,gen:1},{dex:25,rarity:2,gen:1},{dex:19,rarity:1,gen:1},
- {dex:152,rarity:1,gen:2},{dex:155,rarity:1,gen:2}];
+ {dex:152,rarity:1,gen:2},{dex:155,rarity:1,gen:2},{dex:33,rarity:2,gen:1}];
  const s={owned:{1:{at:1}},shiny:{},partner:1,stats:{runs:0},tickets:{t1:2}};
  let commits=0,failure=false;
  class Enemy{
@@ -12,7 +12,7 @@ function fixture(){
  }
  const G={DEX:mons,DEX_BY:Object.fromEntries(mons.map(m=>[m.dex,m])),
   DB:{save:s,get guest(){return false},commit(){if(failure)return false;commits++;return true}},
-  Enemy,Game:{state:'playing',player:{x:0,y:0}},
+  Enemy,Game:{state:'playing',player:{x:0,y:0}},Progress:{kill(){}},
   PKMSVVQuickRegion:{active:true,selectedRegion:0},
   Coop:{active:false},PKMSVVChampionArena:{active:false},PKMSVVArenaSolo:{active:false},
   PKMSVVArenaPvp:{active:false},Royale:{active:false},EggRush:{active:false},
@@ -226,4 +226,13 @@ test('egg-only babies and gated evolution prizes never enter native paid Gacha f
  p.dex=468;p.pkmEvoHistory.push({from:176,to:468,at:30});
  assert.equal(f.api.markEvolved(f.s,176,468,p),true);
  assert.deepEqual(f.G.Gacha.pool(1).map(x=>x.dex),[176,468]);
+});
+
+test('Nidorino: every real Explore death unlocks both Dex and Recruitment; manager retries rejected commit',()=>{
+ for(const shiny of [false,true])for(const mode of ['playing','levelup','choice']){const f=fixture();f.G.Game.state=mode;const e=new f.Enemy(33);e.shiny=shiny;e.hp=0;e.die();assert.equal(f.api.unlocked(f.s,33),true);assert.equal(f.api.canRecruit(f.s,33),true);assert.deepEqual(f.G.Gacha.pool(2,1).map(x=>x.dex),[33]);f.G.Progress.kill(e);assert.equal(f.commits,1);}
+ const f=fixture(),e=new f.Enemy(33);e.hp=0;f.failure=true;e.die();assert.equal(f.api.unlocked(f.s,33),false);f.failure=false;f.G.Progress.kill(e);assert.equal(f.api.unlocked(f.s,33),true);assert.equal(f.commits,1);
+});
+test('Native counted lethal fallback excludes alive, escaped, guard, remote and competitive actors',()=>{
+ const f=fixture();for(const props of [{dead:false,hp:0},{dead:true,hp:10},{dead:true,hp:0,remote:true},{dead:true,hp:0,pkmsvvBossGuard:true}]){const e=Object.assign(new f.Enemy(33),props);f.G.Progress.kill(e);assert.equal(f.api.unlocked(f.s,33),false);}
+ f.G.Coop.active=true;f.G.Progress.kill(Object.assign(new f.Enemy(33),{dead:true,hp:0}));assert.equal(f.api.unlocked(f.s,33),false);f.G.Coop.active=false;f.G.Progress.kill(Object.assign(new f.Enemy(33),{dead:true,hp:0}));assert.equal(f.api.canRecruit(f.s,33),true);assert.equal(f.commits,1);
 });
