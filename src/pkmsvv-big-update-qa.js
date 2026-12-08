@@ -561,8 +561,8 @@
   return atomic(s,d=>{
    const i=copy(incubator(d)),current=levelOf(i),next=INCUBATOR_LEVELS[current],wallet=d.pkmsvvCoopLab;
    if(expected!==current||!next)throw Error(L('Cấp máy đã thay đổi hoặc đạt tối đa.','Incubator level changed or is maxed.'));
-   if(!isObj(wallet)||wallet.machineUnlocked!==true||!Number.isSafeInteger(wallet.coopCoins)||wallet.coopCoins<next.cost)
-    throw Error(L('Cần mở Xây dựng và đủ Xu Đồng Đội.','Unlock construction and earn enough Co-op Coins.'));
+   if(!isObj(wallet)||!Number.isSafeInteger(wallet.coopCoins)||wallet.coopCoins<next.cost)
+    throw Error(L('Không đủ Xu Đồng Đội.','Not enough Co-op Coins.'));
    d.pkmsvvCoopLab={...wallet,coopCoins:wallet.coopCoins-next.cost};
    i.level=next.level;d.pkmsvvIncubator=i;return {level:next.level,capacity:next.capacity,slots:next.slots,remaining:d.pkmsvvCoopLab.coopCoins};
   });
@@ -928,8 +928,9 @@
    const label=document.createElement('strong');label.textContent=L('Máy ấp trứng · Cấp ','Incubator · Level ')+current+'/5';
    const desc=document.createElement('small');desc.textContent=capacity(i)+' '+L('chỗ chứa','storage')+' · '+slots(i)+' '+L('ô ấp','active slots')+(next?' → '+next.capacity+' / '+next.slots:'');
    const btn=document.createElement('button');btn.type='button';btn.className='pkmsvv-pc-close';btn.dataset.incubatorLevel=String(current);
-   btn.disabled=!next||!menuOnly()||!!G.DB?.guest||wallet?.machineUnlocked!==true||!Number.isSafeInteger(wallet.coopCoins)||wallet.coopCoins<next.cost;
+   btn.disabled=!next||!menuOnly()||!!G.DB?.guest||!Number.isSafeInteger(wallet?.coopCoins)||wallet.coopCoins<next.cost;
    btn.textContent=next?L('Nâng · ','Upgrade · ')+next.cost+' '+L('Xu Đồng Đội','Co-op Coins'):'MAX';
+   if(next&&Number.isSafeInteger(wallet?.coopCoins)&&wallet.coopCoins<next.cost){const missing=L('Không đủ Xu Đồng Đội.','Not enough Co-op Coins.');btn.title=missing;desc.textContent+=' · '+missing;}
    btn.onclick=()=>{if(!btn.isConnected||btn.disabled||s!==save())return;btn.disabled=true;try{upgradeIncubator(current,s);G.UI?.refreshCoins?.();G.UI?.toast?.(L('Đã nâng máy ấp!','Incubator upgraded!'),2200);}catch(err){G.UI?.toast?.(String(err.message||err),3000);}refresh?.();};
    const art=document.createElement('div');art.className='pkmsvv-incubator-upgrade-art';
    art.append(incubatorArt(current,true));

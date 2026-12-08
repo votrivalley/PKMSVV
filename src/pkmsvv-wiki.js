@@ -35,6 +35,10 @@ G.PKMSVVWiki=(()=>{
    gap:12px;margin-bottom:12px;padding:7px 5px;
    background:#17434e;border-radius:8px}
   .pkmsvv-pc-header h2{margin:0;font-size:clamp(19px,3vw,28px);color:#ffe28a}
+  .pkmsvv-build-panel .pkmsvv-pc-header{flex-wrap:wrap;gap:6px 12px}
+  .pkmsvv-build-wallet{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex-wrap:wrap;padding:6px 10px;border:1px solid #f0d485;border-radius:8px;background:#102f3e;color:#fff0b5;font-size:clamp(11px,1.4vw,15px);font-weight:800}
+  .pkmsvv-build-wallet strong{font-size:1.25em;color:#ffe084;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  @media(max-width:520px){.pkmsvv-build-panel .pkmsvv-build-wallet{order:3;flex:1 1 100%}}
   .pkmsvv-pc-close{border:2px solid #f0d485;background:#ffe084;color:#163847;font-weight:900;
    padding:8px 13px;border-radius:9px;cursor:pointer}
   .pkmsvv-pc-hint{margin:0 0 13px;color:#c0e5e1;font-size:13px}
@@ -913,7 +917,10 @@ G.PKMSVVWiki=(()=>{
   const title=document.createElement('h2');title.textContent=tr('🛠 XÂY DỰNG','🛠 BUILD MODE');
   const back=document.createElement('button');back.type='button';back.className='pkmsvv-pc-close';
   back.textContent=tr('← Phòng nghiên cứu','← Research Lab');back.onclick=open;
-  back.dataset.back='1';head.append(title,back);box.append(head);
+  const wallet=document.createElement('div');wallet.className='pkmsvv-build-wallet';wallet.setAttribute('role','status');wallet.setAttribute('aria-live','polite');
+  const walletLabel=document.createElement('span');walletLabel.textContent=tr('Xu Đồng Đội','Co-op Coins')+':';
+  const walletValue=document.createElement('strong');walletValue.dataset.buildWallet='1';wallet.append(walletLabel,walletValue);
+  back.dataset.back='1';head.append(title,wallet,back);box.append(head);
   const E=G.PKMSVVCoopEconomy;
   const unlocked=E?.isMachineUnlocked?.(G.DB?.save)===true;
   const skinQA=approvedLabV3Preview()&&window.PKMSVV_RESEARCH_SKIN_QA===true;
@@ -978,6 +985,8 @@ G.PKMSVVWiki=(()=>{
    stage.querySelectorAll('.pkmsvv-build-spot').forEach(b=>b.classList.toggle('selected',b.dataset.buildSlot===slot));
    h.textContent=tr(record[5],record[6]);
    const save=current();
+   const balance=Number.isSafeInteger(save.coopCoins)&&save.coopCoins>=0?save.coopCoins:0;
+   walletValue.textContent=balance.toLocaleString(G.I18n?.locale||'vi-VN');walletValue.dataset.coins=String(balance);
    desc.textContent=tr('Đang trang bị: ','Equipped: ')+
     (tr(names[save.equippedDecorBySlot?.[slot]]?.[0]||'',names[save.equippedDecorBySlot?.[slot]]?.[1]||'')||
     tr('Chưa có vật phẩm','Empty'))+
@@ -1036,8 +1045,10 @@ G.PKMSVVWiki=(()=>{
       const label=document.createElement('span');label.textContent=tr(stat.vi,stat.en)+' · Lv '+stat.level+'/'+stat.max;
       const effect=document.createElement('small');effect.textContent=tr(stat.viUnit,stat.enUnit);
       const b=document.createElement('button');b.type='button';b.className='pkmsvv-pc-close';b.dataset.researchUpgrade=stat.id;
-      b.disabled=!mview.unlocked||stat.level>=stat.max||mview.coins<stat.price||G.DB?.guest||typeof G.DB?.commit!=='function';
-      b.textContent=stat.level>=stat.max?'MAX':tr('Nâng · '+stat.price+' xu','Upgrade · '+stat.price+' coins');
+      const maxed=stat.level>=stat.max,short=mview.coins<stat.price;
+      b.disabled=!mview.unlocked||maxed||short||G.DB?.guest||typeof G.DB?.commit!=='function';
+      b.textContent=maxed?'MAX':tr('Nâng · '+stat.price+' xu','Upgrade · '+stat.price+' coins');
+      if(!maxed&&short){const why=tr('Không đủ Xu Đồng Đội.','Not enough Co-op Coins.');effect.textContent+=' · '+why;b.title=why;}
       b.onclick=async()=>{
        if(b.disabled)return;b.disabled=true;
        const player=G.DB?.save,file=skinFile(station,station+'_advanced');
@@ -1045,11 +1056,12 @@ G.PKMSVVWiki=(()=>{
        const expected=[source?.naturalWidth,source?.naturalHeight];
        const valid=file&&await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===expected[0]&&img.naturalHeight===expected[1]);img.onerror=()=>resolve(false);img.src='images/coop-lab/research-v3/'+file;});
        if(!stage.isConnected||!b.isConnected||player!==G.DB?.save)return;
-       if(!valid){inspect(slot);return;}
+       if(!valid){G.UI?.toast?.(tr('Chưa tải được hình máy.','Machine artwork unavailable.'),2200);inspect(slot);return;}
        const result=machine.upgrade(player,station,stat.id,()=>G.DB.commit(true));
        if(result.ok){delete stage.dataset['skin'+station];renderFurnitureLayers(stage);G.UI?.refreshCoins?.();}
-       else G.UI?.toast?.(tr('Chưa nâng được.','Upgrade unavailable.'),2200);
+       else G.UI?.toast?.(result.reason==='coins'?tr('Không đủ Xu Đồng Đội.','Not enough Co-op Coins.'):tr('Chưa nâng được.','Upgrade unavailable.'),2200);
        inspect(slot);
+       const next=items.querySelector('[data-research-upgrade="'+stat.id+'"]');if(next&&!next.disabled)next.focus({preventScroll:true});
       };
       row.append(label,effect,b);items.append(row);
      }

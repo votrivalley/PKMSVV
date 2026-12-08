@@ -53,6 +53,29 @@ const production='https://pkmsvv-web.pages.dev',beta='https://beta.pkmsvv-web.pa
     assert.equal(await read(),before,'Preview must never mutate wallet or save');
     await p.locator('[data-build-preview-reset]').click();await p.waitForFunction(()=>document.querySelectorAll('.pkmsvv-build-stage [data-lab-skin="default"]').length===6);
     await verify('.pkmsvv-build-stage');assert.equal(await read(),before);
+    // Exact report: 370 shared coins, no Fossil mission clear, upgrades cost 80.
+    // Test both desktop and touch without changing the restoration unlock.
+    {
+     await p.evaluate(()=>{const s=G.DB.save;s.pkmsvvCoopLab={...s.pkmsvvCoopLab,machineUnlocked:false,coopCoins:370};if(G.DB.commit(true)!==true)throw Error('Fixture wallet failed');G.PKMSVVWiki.construction();});
+     await verify('.pkmsvv-build-stage');
+     const wallet=p.locator('[data-build-wallet]');
+     assert.equal(await wallet.getAttribute('data-coins'),'370');
+     await p.locator('[data-build-slot="center"]').click();
+     const vital=p.locator('[data-research-upgrade="vital"]');
+     assert.equal(await vital.isEnabled(),true);assert.match(await vital.textContent(),/80/);
+     await vital.click();await p.waitForFunction(()=>G.DB.save.pkmsvvResearchRanks?.vital===1&&G.DB.save.pkmsvvCoopLab?.coopCoins===290);
+     assert.equal(await wallet.getAttribute('data-coins'),'290');
+     await p.locator('[data-research-upgrade="guard"]').click();await p.waitForFunction(()=>G.DB.save.pkmsvvResearchRanks?.guard===1&&G.DB.save.pkmsvvCoopLab?.coopCoins===210);
+     assert.equal(await wallet.getAttribute('data-coins'),'210');
+     await p.locator('[data-build-slot="shelf_left"]').click();assert.equal(await wallet.getAttribute('data-coins'),'210');
+     await p.locator('[data-incubator-level="1"]').click();await p.waitForFunction(()=>G.DB.save.pkmsvvIncubator?.level===2&&G.DB.save.pkmsvvCoopLab?.coopCoins===90);
+     assert.equal(await wallet.getAttribute('data-coins'),'90');
+     await p.locator('[data-build-slot="center"]').click();assert.equal(await vital.isDisabled(),true);
+     assert.equal(await p.evaluate(()=>G.DB.save.pkmsvvCoopLab.machineUnlocked),false);
+     await p.reload({waitUntil:'domcontentloaded'});await ready();
+     await p.waitForFunction(()=>G.DB.save.pkmsvvResearchRanks?.vital===1&&G.DB.save.pkmsvvResearchRanks?.guard===1&&G.DB.save.pkmsvvIncubator?.level===2&&G.DB.save.pkmsvvCoopLab?.coopCoins===90);
+     await p.evaluate(()=>G.PKMSVVWiki.construction());assert.equal(await wallet.getAttribute('data-coins'),'90');
+    }
     if(!profile.touch){
      await p.evaluate(()=>{const s=G.DB.save;s.pkmsvvCoopLab={...s.pkmsvvCoopLab,machineUnlocked:true,coopCoins:240};if(G.DB.commit(true)!==true)throw Error('Fixture unlock failed');G.PKMSVVWiki.construction();});
      await verify('.pkmsvv-build-stage');await p.locator('[data-build-slot="shelf_right"]').click();
@@ -67,7 +90,7 @@ const production='https://pkmsvv-web.pages.dev',beta='https://beta.pkmsvv-web.pa
      assert.equal(await p.locator('.pkmsvv-research-room [data-lab-layer="mega"]').getAttribute('data-lab-skin'),'mega_advanced');
     }
     assert.deepEqual(missing,[]);assert.deepEqual(errors,[]);
-    reports.push({...profile,origin:target,interceptedCandidate:!!server,allSixLayers:true,fiveStations:true,freePreviews:true,lockedResearch:true,realUpgrade:!profile.touch});
+    reports.push({...profile,origin:target,interceptedCandidate:!!server,allSixLayers:true,fiveStations:true,freePreviews:true,lockedResearch:true,sharedWalletWithoutFossil:true,realUpgrade:true});
    }finally{await context.close();}
   }
   fs.mkdirSync('dist/release-30-qa',{recursive:true});fs.writeFileSync('dist/release-30-qa/research-public-browser.json',JSON.stringify(reports,null,2));

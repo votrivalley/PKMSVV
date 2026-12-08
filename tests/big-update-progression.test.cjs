@@ -389,3 +389,5 @@ test('mixed Berry and Fossil terminals pay each human once; solo missions keep t
  const f=coopFixture(true),{G,s,p,api,cfg,uid}=f;cfg.mode='fossil_lab';G.Social.room.mode=cfg.mode;cfg.members[1].bot=true;
  assert.equal(api.beginCoop(s,p,cfg,uid,true),false);
 });
+
+test('Incubator accepts a shared wallet before the first fossil clear without granting fossil access',()=>{const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvCoopLab={machineUnlocked:false,coopCoins:370};const result=api.upgradeIncubator(1);assert.equal(result.remaining,250);assert.equal(s.pkmsvvCoopLab.machineUnlocked,false);assert.equal(s.owned?.[140],undefined);assert.throws(()=>api.upgradeIncubator(2+1));});

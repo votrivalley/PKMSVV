@@ -75,7 +75,7 @@ jobs:
           tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs
           tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs
       - name: Giftcode and all-mode Co-op currency regression units
-        run: node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/coop-lab-core.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/progression-merge.test.cjs tests/save-guardian-regression.test.cjs
+        run: node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/coop-lab-core.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/progression-merge.test.cjs tests/save-guardian-regression.test.cjs tests/research-station-skin-economy.test.cjs
       - name: Rift selection and generation regression units
         run: node --test tests/rift-roster.test.cjs tests/encounter-rarity-qa.test.cjs tests/dex-defeats-qa.test.cjs
       - name: Explore corrected actor name regression
@@ -587,10 +587,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47970314538'
-      BACKUP_ID: '16129255221'
-      BACKUP_COMMIT: 4768398ab825005f6433cf1b8e4fc8fe94f8cec6
-      BACKUP_DIGEST: sha256:c0141e158f459c4b109e75a41fb9bf32a004315cf302108ad75c2e3c04d87e1a
+      BACKUP_RUN: '47982190231'
+      BACKUP_ID: '16132818769'
+      BACKUP_COMMIT: 9544b70ea84fdf70abe5370d9e1eeeaef555573a
+      BACKUP_DIGEST: sha256:5d1cd68b2f4c90ad3c4c838f7fc96fa69600376ce6b72b4c9ff35925e01cbd9d
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
