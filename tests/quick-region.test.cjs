@@ -714,7 +714,7 @@ test('Legendary wild Pokémon cannot bypass the 15-minute Region Boss, even afte
  }
  h.G.EnemyMgr.update(.016);
  assert.equal(q.regionalBoss?.dex,150,'the explicit timed boss still uses its legendary identity');
- assert.ok(q.regionalBoss.hp>=28000,'timed mascot boss gets substantial encounter HP');
+ assert.equal(q.regionalBoss.hp,18000,'Kanto timed mascot boss uses newcomer HP target');
 });
 
 test('15-minute legend only, 30-minute Judgment only, no 10/20-minute or 5-second spam',()=>{
@@ -875,26 +875,36 @@ test('exploration horde identity cache skips repeated species validation but not
 });
 
 
-test('Kanto entry eases only regular wilds in first 12m, never bosses or other game modes',()=>{
+test('Explore difficulty eases Kanto across the full run and increases continuously by region',()=>{
  const h=harness(),q=h.G.PKMSVVQuickRegion;
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
  assert.equal(q.choose(0),true);
- const intro={dex:12,maxHp:1000,hp:1000,dmg:20,dead:false};
- assert.equal(q.balanceKantoEnemy(intro,60),true);
- assert.equal(intro.maxHp,830);assert.ok(Math.abs(intro.dmg-14.4)<1e-8);
- assert.equal(q.balanceKantoEnemy(intro,60),false,'one-time balance, never multiply each frame');
- assert.equal(intro.hp,830);
- const middle={dex:12,maxHp:1000,hp:1000,dmg:20,dead:false};
- assert.equal(q.balanceKantoEnemy(middle,320),true);
- assert.equal(middle.maxHp,900);assert.equal(middle.dmg,16);
- const late={dex:12,maxHp:1000,hp:1000,dmg:20,dead:false};
- assert.equal(q.balanceKantoEnemy(late,800),false,'after onboarding full difficulty');
- assert.equal(late.maxHp,1000);
- const boss={dex:12,maxHp:1000,hp:1000,dmg:20,boss:true,dead:false};
- assert.equal(q.balanceKantoEnemy(boss,60),false,'mini and stage bosses not nerfed');
- assert.equal(boss.maxHp,1000);
- h.G.Coop.active=true;
- const coop={dex:12,maxHp:1000,hp:1000,dmg:20};
- assert.equal(q.balanceKantoEnemy(coop,60),false,'no changes outside Explore');
+ const intro={dex:12,maxHp:1000,hp:500,dmg:20,xp:9,spd:100};
+ assert.equal(q.balanceKantoEnemy(intro,0),true);
+ assert.equal(intro.maxHp,650);assert.equal(intro.hp,325);close(intro.dmg,11);
+ assert.equal(intro.xp,9);assert.equal(intro.spd,100);
+ assert.equal(q.balanceKantoEnemy(intro,0),false,'no repeated multiplication');
+ const late={dex:12,maxHp:1000,hp:1000,dmg:20};
+ assert.equal(q.balanceKantoEnemy(late,1800),true);assert.equal(late.maxHp,820);close(late.dmg,15.6);
+ const mini={dex:12,maxHp:1000,hp:1000,dmg:20,boss:true};
+ assert.equal(q.balanceKantoEnemy(mini,0),true);assert.equal(mini.maxHp,720);close(mini.dmg,13.2);
+ for(const field of ['pkmsvvExploreBoss','pkmsvvStoryBoss','pkmsvvRiftBoss','pkmsvvBossGuard','remote','friendly','dead','legend','isSupport','judge']){
+  const e={dex:12,maxHp:1000,hp:1000,dmg:20,[field]:true};assert.equal(q.balanceExploreEnemy(e,0),false,field);assert.equal(e.maxHp,1000);
+ }
+ for(const mode of ['Coop','Arena','Royale','EggRush','Judgment','PKMSVVChampionArena','PKMSVVBerryRescue']){
+  const old=h.G[mode];h.G[mode]={...old,active:true};assert.equal(q.balanceExploreEnemy({dex:12,maxHp:1000,hp:1000,dmg:20},0),false,mode);h.G[mode]=old;
+ }
+ h.G.Rift={inArena:true};assert.equal(q.balanceExploreEnemy({dex:12,maxHp:1000,hp:1000,dmg:20},0),false);
+ h.G.Rift.inArena=false;
+ for(const mini of [false,true])for(const t of [0,60,240,479,480,719,720,721,900,1800]){
+  for(let i=1;i<9;i++){const a=q.exploreDifficulty(i-1,t,mini),b=q.exploreDifficulty(i,t,mini);assert.ok(b.hp>a.hp&&b.dmg>a.dmg,'region '+i);}
+  for(let i=0;i<8;i++){const a=q.exploreDifficulty(i,t,mini),b=q.exploreDifficulty(i,t+1,mini);assert.ok(b.hp>=a.hp&&b.dmg>=a.dmg&&b.hp-a.hp<.001&&b.dmg-a.dmg<.001);}
+ }
+ for(const final of [false,true]){
+  for(let i=1;i<10;i++){const a=q.timedBossDifficulty(i-1,final,20),b=q.timedBossDifficulty(i,final,20);assert.ok(b.hp>a.hp&&b.dmg>=a.dmg);assert.ok(b.hp/a.hp<=1.25);}
+  assert.equal(q.timedBossDifficulty(0,final,20).hp,final?42000:18000);
+  assert.equal(q.timedBossDifficulty(9,final,20).hp,final?188000:100000);
+ }
 });
 
 test('Sky Pillar uses real in-game marble/gold/cloud chunk renderer only in Explore 10',()=>{

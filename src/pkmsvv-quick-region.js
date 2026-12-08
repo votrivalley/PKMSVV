@@ -20,6 +20,24 @@
  // National Dex mascots chosen for the nine exploration Gen covers.
  // Keep the tenth, mixed-generation Sky Pillar, using its existing Rayquaza art.
  const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
+ // Explore-only first-run accessibility, with smooth regional and time ramps.
+ // No changes to native spawn rate/cap, rewards, species, player or save data.
+ const BADGE_HP=Object.freeze([18000,22000,27000,33000,40000,48000,58000,70000,84000,100000]);
+ const FINAL_HP=Object.freeze([42000,50000,60000,72000,86000,100000,118000,144000,174000,188000]);
+ function exploreDifficulty(index,seconds=0,mini=false){
+  if(!Number.isInteger(index)||index<0||index>=9)return {hp:1,dmg:1};
+  const t=Math.max(0,Math.min(1800,Number(seconds)||0));
+  const progress=Math.min(1,t/720),late=Math.max(0,t-720)/1080;
+  const hp=mini?.72+.08*progress+.04*late:.65+.10*progress+.07*late;
+  const dmg=mini?.66+.08*progress+.06*late:.55+.10*progress+.13*late;
+  const region=index/8;
+  return {hp:hp+(1-hp)*region,dmg:dmg+(1-dmg)*region};
+ }
+ function timedBossDifficulty(index,final=false,sourceDamage=0){
+  if(!Number.isInteger(index)||index<0||index>=REGION_COUNT)return null;
+  const oldDmg=Math.max((final?43:24)+index*4,Number(sourceDamage)||0);
+  return {hp:(final?FINAL_HP:BADGE_HP)[index],dmg:Math.max(1,Math.round(oldDmg*(index>=8?1:.75+.25*index/8)))};
+ }
 
  // No gameplay badge: the selected place and Gen are already clear in chooser.
  // Progressive wildlife is shared by all ten exploration maps, Sky included.
@@ -301,9 +319,9 @@
   const hero=G.Game?.player,mon=G.DEX_BY?.[dex];
   if(!hero||!mon||typeof G.Enemy!=='function'||typeof G.EnemyMgr?.add!=='function')return false;
   const source=G.Enemies?.BOSSES?.[0]||{};
-  const hp=Math.round((final?62000:28000)+run.index*(final?14000:8000));
+  const {hp,dmg}=timedBossDifficulty(run.index,final,source.dmg);
   const def={...source,dex,name:mon.name||('Pokémon '+dex),
-   hp,dmg:Math.max((final?43:24)+run.index*4,Number(source.dmg)||0),
+   hp,dmg,
    spd:Math.max(70,Math.min(145,Number(source.spd)||90)),
    xp:0,behavior:source.behavior||'boss',pkmsvvExploreBoss:true};
   try{
@@ -643,30 +661,33 @@
  // is immutable in normal gameplay; cache per actor+region+dex in a WeakMap.
  // If an event legitimately changes a species, the dex mismatch rechecks it.
  const checkedIdentity=new WeakMap();
- const kantoBalanced=new WeakSet();
- // New-player Kanto: only early ordinary wildlife is softened. Keep all
- // wave density, XP, drops, mini-bosses, 15m/30m bosses and other Regions.
- function balanceKantoEnemy(enemy,elapsed=encounterSeconds()){
-  if(!enemy||typeof enemy!=='object'||kantoBalanced.has(enemy)||
-   regionIndex()!==0||G.Coop?.active||getChampion()?.active||
-   enemy.dead||enemy.remote||enemy.boss||enemy.elite||enemy.isBoss||
-   enemy.pkmsvvExploreBoss||enemy.pkmsvvBossGuard||G.PKMSVVWinterBoss?.isActor?.(enemy,0)||
+ const exploreBalanced=new WeakSet();
+ function balanceExploreEnemy(enemy,elapsed=encounterSeconds()){
+  const index=regionIndex(),def=enemy?.def;
+  if(!enemy||typeof enemy!=='object'||exploreBalanced.has(enemy)||
+   index<0||index>=8||G.Coop?.active||getChampion()?.active||
+   G.Arena?.active||G.Royale?.active||G.EggRush?.active||G.Judgment?.active||G.Rift?.inArena||
+   G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||
+   enemy.dead||enemy.remote||enemy.legend||enemy.judge||enemy.arceus||
+   enemy.pkmsvvExploreBoss||def?.pkmsvvExploreBoss||enemy.pkmsvvStoryBoss||def?.pkmsvvStoryBoss||
+   enemy.pkmsvvRiftBoss||def?.pkmsvvRiftBoss||enemy.pkmsvvBossGuard||enemy.pkmsvvGuardianOf!==undefined||isBossGuardian(def)||
+   G.PKMSVVWinterBoss?.isActor?.(enemy,index)||
    enemy.pkmsvvFriendly||enemy.friendly||enemy.isPlayer||enemy.isSupport||
-   !Number.isInteger(Number(enemy.dex??enemy.def?.dex)))return false;
-  const t=Math.max(0,Number(elapsed)||0);
-  if(t>=720)return false;
-  const hpFactor=t<240?.83:t<480?.90:.96;
-  const dmgFactor=t<240?.72:t<480?.80:.91;
-  if(!Number.isFinite(enemy.maxHp)||!Number.isFinite(enemy.hp)||
+   !Number.isInteger(Number(enemy.dex??def?.dex)))return false;
+  if(!Number.isFinite(enemy.maxHp)||!Number.isFinite(enemy.hp)||enemy.hp<=0||
    !Number.isFinite(enemy.dmg)||enemy.maxHp<=0||enemy.dmg<=0)return false;
-  kantoBalanced.add(enemy);
-  try{
-   const ratio=Math.max(0,Math.min(1,enemy.hp/enemy.maxHp));
-   enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*hpFactor));
-   enemy.hp=Math.max(1,Math.round(enemy.maxHp*ratio));
-   enemy.dmg=Math.max(.1,enemy.dmg*dmgFactor);
-   return true;
-  }catch(_){return false;}
+  const mini=bossLike(enemy)||bossLike(def||{})||enemy.pkmsvvPressureElite||enemy.pkmsvvPressureBoss;
+  const {hp:hpFactor,dmg:dmgFactor}=exploreDifficulty(index,elapsed,!!mini);
+  exploreBalanced.add(enemy);
+  const ratio=Math.max(0,Math.min(1,enemy.hp/enemy.maxHp));
+  enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*hpFactor));
+  enemy.hp=Math.max(1,Math.round(enemy.maxHp*ratio));
+  enemy.dmg=Math.max(.1,enemy.dmg*dmgFactor);
+  return true;
+ }
+ // Compatibility entry for earlier QA tooling.
+ function balanceKantoEnemy(enemy,elapsed=encounterSeconds()){
+  return regionIndex()===0&&balanceExploreEnemy(enemy,elapsed);
  }
 
  function enforceLiveEnemy(enemy,index){
@@ -715,7 +736,7 @@
   const index=regionIndex();
   if(index>=0&&!getChampion()?.active&&!G.Coop?.active){
    enforceLiveEnemy(args[0],index);
-   if(index===0)balanceKantoEnemy(args[0]);
+   balanceExploreEnemy(args[0]);
   }
   return prev.apply(this,args);
  });
@@ -740,7 +761,7 @@
    all&&typeof all==='object'?Object.values(all):[];
   for(const enemy of actors){
    if(enforceLiveEnemy(enemy,index))correctedSpawns++;
-   if(index===0)balanceKantoEnemy(enemy);
+   balanceExploreEnemy(enemy);
   }
   return out;
  });
@@ -770,7 +791,7 @@
   spawnRegionBoss,finishRegionMatch,updateRegionBoss,beginRun,endRun,
   SEAL_SECONDS,FINAL_BOSS_SECONDS,THEMES,targetBiome,distinctMapBiomes,
   mascots:REGION_MASCOTS,nationalGen,speciesFor,isAllowed,pokemonStrength,encounterTier,eligibleByTime,
-  progressivePool,enforceGeneration,regionEnemyDefinition,enforceLiveEnemy,balanceKantoEnemy,
+  progressivePool,enforceGeneration,regionEnemyDefinition,enforceLiveEnemy,balanceKantoEnemy,balanceExploreEnemy,exploreDifficulty,timedBossDifficulty,
   get active(){return regionIndex()>=0},
   get selectedRegion(){return regionIndex()},
   get regionalBoss(){return current?.badgeBoss||null},

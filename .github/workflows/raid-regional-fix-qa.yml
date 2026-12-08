@@ -79,7 +79,7 @@ jobs:
       - name: Rift selection and generation regression units
         run: node --test tests/rift-roster.test.cjs tests/encounter-rarity-qa.test.cjs tests/dex-defeats-qa.test.cjs
       - name: Explore corrected actor name regression
-        run: node --test --test-name-pattern='exploration horde identity cache' tests/quick-region.test.cjs
+        run: node --test --test-name-pattern='exploration horde identity cache|Explore difficulty eases Kanto|Legendary wild Pokémon cannot bypass' tests/quick-region.test.cjs
       - name: Exact import plan, fallback and pixel validation units
         run: >-
           node --test tests/web-gmax-native.test.cjs tests/web-gmax-native-pinned.test.cjs
@@ -587,10 +587,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '47982190231'
-      BACKUP_ID: '16132818769'
-      BACKUP_COMMIT: 9544b70ea84fdf70abe5370d9e1eeeaef555573a
-      BACKUP_DIGEST: sha256:5d1cd68b2f4c90ad3c4c838f7fc96fa69600376ce6b72b4c9ff35925e01cbd9d
+      BACKUP_RUN: '47999145652'
+      BACKUP_ID: '16140922508'
+      BACKUP_COMMIT: 384642878f08509bdb63b89d1bad68a478ce3620
+      BACKUP_DIGEST: sha256:7c05958f196cb2f30422c643bd6e9031d5f9e7df9f759edc24f3a49b0d489793
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

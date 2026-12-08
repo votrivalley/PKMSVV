@@ -38,7 +38,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    ok(G.Game.st.time===480&&q.eligibleByTime(33,0),'Nidorino must be eligible in this wave');
    ok(q.progressivePool(0).includes(33),'Actual late-wave roster must contain Nidorino');
    const wild=new G.Enemy({dex:33,name:'Nidorino',hp:100,spd:0,dmg:1,xp:1,behavior:'chase'},player.x+60,player.y,{hp:1,spd:1,dmg:1});
-   G.EnemyMgr.add(wild);ok(wild.dex===33&&wild.anim?.dex===33&&wild.name==='Nidorino'&&!wild.dead,'Actual Nidorino actor mismatch: '+JSON.stringify({dex:wild.dex,sprite:wild.anim?.dex,name:wild.name}));
+   const rawWild={hp:wild.maxHp,dmg:wild.dmg,xp:wild.xp},curve=q.exploreDifficulty(0,480);
+   G.EnemyMgr.add(wild);
+   ok(wild.maxHp===Math.max(1,Math.round(rawWild.hp*curve.hp))&&Math.abs(wild.dmg-Math.max(.1,rawWild.dmg*curve.dmg))<1e-7&&wild.xp===rawWild.xp,'Live Explore difficulty mismatch '+JSON.stringify({rawWild,curve,hp:wild.maxHp,dmg:wild.dmg,xp:wild.xp}));
+   ok(wild.dex===33&&wild.anim?.dex===33&&wild.name==='Nidorino'&&!wild.dead,'Actual Nidorino actor mismatch: '+JSON.stringify({dex:wild.dex,sprite:wild.anim?.dex,name:wild.name}));
    ok(!G.PKMSVVDexDefeats.unlocked(s,33),'Spawn alone opened Nidorino');
    wild.hurt(wild.hp+(wild.shield||0)+1,'#fff',0,0,0);
    ok(wild.dead&&wild.hp<=0,'Lethal hit failed');
