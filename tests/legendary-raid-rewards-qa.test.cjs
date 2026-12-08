@@ -120,7 +120,9 @@ test('Raid incubation is atomic with the rewarded clear receipt; retry once and 
   fail=false;assert.equal(R.settle(s,q,db,shop).eggProgress,1);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
   assert.equal(R.settle(s,q,db,shop).unchanged,true);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
   assert.equal(R.settle(s,{...q,receipt:id(2002),reason:'lost'},db,shop).unchanged,true);
-  assert.equal(R.settle(s,{...q,receipt:id(2003),coinReward:false},db,shop).unchanged,true);
+  // The legacy species ledger may still record a legitimate non-coin clear.
+  // The incubator specifically must not advance without the rewarded-clear receipt.
+  assert.equal(R.settle(s,{...q,receipt:id(2003),coinReward:false},db,shop).eggProgress,undefined);
   assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
  }finally{if(previous===undefined)delete global.G;else global.G=previous;}
 });
