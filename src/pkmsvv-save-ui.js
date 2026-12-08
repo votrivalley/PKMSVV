@@ -282,6 +282,7 @@ G.PKMSVVSaveUI=(()=>{
     gift.onclick=()=>{if(!isOpen())openQuick();quick?.querySelector('[data-giftcode-input]')?.focus?.({preventScroll:true});};menu.append(gift);
     G.PKMSVVModalNavQA?.invalidate?.();
    }
+   G.PKMSVVGiftcode?.offerUpdate?.();
  }
  return {mount,backup,validate,restore,reviewSummary,reviewRestore,initQuick,openQuick,closeQuick,isOpen};
 })();

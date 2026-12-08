@@ -62,3 +62,5 @@ test('numbered thank-you code and legacy alias share a single reward in either o
  const numbered=crypto.createHash('sha256').update('QUADONATE071226').digest('hex');
  for(const [first,second] of [[numbered,digest],[digest,numbered]]){const s=save();assert.equal(api.award(s,api.bundled,first,now,id(1)).ok,true);assert.equal(api.award(s,api.bundled,second,now,id(2)).reason,'claimed');assert.equal(s.coins,50100);assert.equal(s.pkmsvvCoopLab.coopCoins,520);}
 });
+
+test('public update announcement code matches exactly its original reward group',()=>{const h=crypto.createHash('sha256').update('CHUYENSINH716250').digest('hex'),s=save();const r=api.award(s,api.bundled,h,now,id(1));assert.equal(r.ok,true);assert.deepEqual(r.rewards,{coins:15000,t10:3,arena:300,coop:300});assert.ok(s[api.KEY]['community-2026-08']);assert.equal(api.award(s,api.bundled,h,now,id(2)).reason,'claimed');});

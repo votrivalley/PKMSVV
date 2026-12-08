@@ -97,7 +97,11 @@ const PKMSVVGiftcodePolicy=(function giftPolicy(){
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=PKMSVVGiftcodePolicy;
 if(typeof G!=='undefined')(function browserRuntime(P){
- const tr=(vi,en)=>G.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi);
+ // Giftcode owns its seven-language strings, like the native updater. No
+ // missing dictionary entries, save mutations or changes to pinned font packs.
+ const giftWords=new Map([["Enter a free gift code. Each code or reward group can be claimed once per save.","Saisissez un code cadeau gratuit. Chaque code ou groupe de récompenses ne peut être utilisé qu’une fois par sauvegarde.","Inserisci un codice regalo gratuito. Ogni codice o gruppo di premi è utilizzabile una sola volta per salvataggio.","Digite um código de presente gratuito. Cada código ou grupo de recompensas só pode ser usado uma vez por save.","输入免费兑换码。每个兑换码或奖励组在每个存档中只能领取一次。","輸入免費兌換碼。每個兌換碼或獎勵組在每個存檔中只能領取一次。"],["Enter Giftcode","Saisir le code cadeau","Inserisci codice regalo","Digite o código","输入兑换码","輸入兌換碼"],["Redeem","Récupérer","Riscatta","Resgatar","领取","領取"],["Checking code…","Vérification du code…","Verifica del codice…","Verificando código…","正在检查兑换码…","正在檢查兌換碼…"],["Invalid or unreleased code.","Code invalide ou non disponible.","Codice non valido o non disponibile.","Código inválido ou ainda indisponível.","兑换码无效或尚未开放。","兌換碼無效或尚未開放。"],["Code not yet active or expired.","Code non actif ou expiré.","Codice non ancora attivo o scaduto.","Código ainda não ativo ou expirado.","兑换码尚未生效或已过期。","兌換碼尚未生效或已過期。"],["This save already claimed this code or group.","Ce code ou groupe a déjà été utilisé sur cette sauvegarde.","Questo codice o gruppo è già stato riscattato nel salvataggio.","Este código ou grupo já foi resgatado neste save.","此存档已领取该兑换码或奖励组。","此存檔已領取該兌換碼或獎勵組。"],["This code belongs to a different profile.","Ce code appartient à un autre profil.","Questo codice appartiene a un altro profilo.","Este código pertence a outro perfil.","此兑换码属于其他个人资料。","此兌換碼屬於其他個人資料。"],["Cannot save. Return to the main menu, close other tabs or reload.","Impossible de sauvegarder. Revenez au menu principal, fermez les autres onglets ou rechargez.","Impossibile salvare. Torna al menu principale, chiudi le altre schede o ricarica.","Não foi possível salvar. Volte ao menu principal, feche outras abas ou recarregue.","无法保存。请返回主菜单，关闭其他页面或重新加载。","無法儲存。請返回主選單，關閉其他頁面或重新載入。"],["Received: ","Reçu : ","Ricevuto: ","Recebido: ","已领取：","已領取："],["purple x10 tickets","tickets violets x10","biglietti viola x10","bilhetes roxos x10","紫色十连券","紫色十連券"],["Arena Points","Points d’arène","Punti Arena","Pontos de Arena","竞技场积分","競技場積分"],["Co-op Coins","Pièces coopératives","Monete co-op","Moedas cooperativas","合作币","合作幣"],["Profile ID (personal gifts)","ID du profil (cadeaux personnels)","ID profilo (regali personali)","ID do perfil (presentes pessoais)","个人资料 ID（个人礼物）","個人資料 ID（個人禮物）"],["Unable to create profile ID.","Impossible de créer l’ID du profil.","Impossibile creare l’ID profilo.","Não foi possível criar o ID do perfil.","无法创建个人资料 ID。","無法建立個人資料 ID。"],["Update gift 3.0","Cadeau de mise à jour 3.0","Regalo aggiornamento 3.0","Presente da atualização 3.0","3.0 更新礼物","3.0 更新禮物"],["Thank you for playing Pokémon Chuyển Sinh!","Merci de jouer à Pokémon Chuyển Sinh !","Grazie per giocare a Pokémon Chuyển Sinh!","Obrigado por jogar Pokémon Chuyển Sinh!","感谢游玩 Pokémon Chuyển Sinh！","感謝遊玩 Pokémon Chuyển Sinh！"],["Main menu → Giftcode → enter the code → Redeem.","Menu principal → Giftcode → saisissez le code → Récupérer.","Menu principale → Giftcode → inserisci il codice → Riscatta.","Menu principal → Giftcode → digite o código → Resgatar.","主菜单 → Giftcode → 输入兑换码 → 领取。","主選單 → Giftcode → 輸入兌換碼 → 領取。"],["Copy","Copier","Copia","Copiar","复制","複製"],["Copied!","Copié !","Copiato!","Copiado!","已复制！","已複製！"],["Select and copy the code manually.","Sélectionnez et copiez le code manuellement.","Seleziona e copia il codice manualmente.","Selecione e copie o código manualmente.","请手动选择并复制兑换码。","請手動選擇並複製兌換碼。"],["Open Giftcode","Ouvrir Giftcode","Apri Giftcode","Abrir Giftcode","打开 Giftcode","打開 Giftcode"],["Close (do not show again)","Fermer (ne plus afficher)","Chiudi (non mostrare più)","Fechar (não mostrar novamente)","关闭（不再显示）","關閉（不再顯示）"],["View update gift","Voir le cadeau de mise à jour","Vedi il regalo di aggiornamento","Ver presente da atualização","查看更新礼物","查看更新禮物"]].map(([en,...variants])=>[en,variants]));
+ const langs=['fr','it','pt-BR','zh-Hans','zh-Hant'];
+ function tr(vi,en){const lang=G.I18n?.lang;if(lang==='vi'||!lang)return vi;if(lang==='en')return en;const variants=giftWords.get(en);return variants?.[langs.indexOf(lang)]??G.PKMSVVLocale?.text?.(vi,en)??en;}
  const endpoint='https://raw.githubusercontent.com/votrivalley/PKMSVV/updates/giftcodes.json';
  const keySpki='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECBAYnjmrNF2oh+2pblI+DKPc3z189aEHLPuJzoAGULj/5x6E7dHoSg3Ak51Rahm23sXMr8lpta07pVw+z6Czdg==';
  const cacheKey='pkmsvv.giftcodes.signed.v1',bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -177,6 +181,77 @@ if(typeof G!=='undefined')(function browserRuntime(P){
    });
   }catch(_){return null;}finally{busy=false;}
  }
+
+ // Public announcement only; the other nine gift groups remain undisclosed.
+ // A campaign id changes only when there is a different update announcement.
+ const notice={id:'3000018',code:'CHUYENSINH716250',group:'community-2026-08',digest:'8ee6c74377512bc5206f714ac967aab7bcc5dd66247194c5dfc027e793018dea'};
+ const noticeKey='pkmsvv.giftNotice.'+notice.id;
+ let noticeRoot=null,noticeTimer=null,noticeDone=false,oldInstall=false;
+ if(typeof document!=='undefined'){
+  try{
+   const key=storageKey();
+   oldInstall=!!(key&&localStorage.getItem(key))||!!localStorage.getItem('ps.save.pkmsvv_offline');
+   noticeDone=!!localStorage.getItem(noticeKey);
+   // Fresh installs can view the same announcement from Giftcode. Never
+   // misidentify their next ordinary reload as an upgrade.
+   if(!oldInstall&&!noticeDone){localStorage.setItem(noticeKey,'fresh');noticeDone=true;}
+  }catch(_){}
+ }
+ function dismissNotice(){
+  if(!noticeRoot)return;
+  const previous=noticeRoot._previousFocus;
+  noticeRoot.remove();noticeRoot=null;noticeDone=true;
+  try{localStorage.setItem(noticeKey,'dismissed');}catch(_){}
+  G.PKMSVVModalNavQA?.invalidate?.();
+  if(previous?.isConnected)previous.focus({preventScroll:true});
+ }
+ async function copyNotice(code,status){
+  let copied=false;
+  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(notice.code);copied=true;}}catch(_){}
+  if(!copied){
+   try{
+    const range=document.createRange();range.selectNodeContents(code);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+    copied=document.execCommand('copy')===true;
+    if(copied)selection.removeAllRanges();
+   }catch(_){}
+  }
+  if(status.isConnected)status.textContent=copied?tr('Đã sao chép!','Copied!'):tr('Hãy chọn và sao chép mã thủ công.','Select and copy the code manually.');
+ }
+ function openNotice(manual=false){
+  if(typeof document==='undefined'||!eligible()||noticeRoot)return false;
+  if(!manual&&(noticeDone||!oldInstall||G.DB.save?.[P.KEY]?.[notice.group]||G.PKMSVVModalNavQA?.active?.()))return false;
+  const entry=P.bundled.entries.find(e=>e.digest===notice.digest&&e.group===notice.group);
+  if(!entry||Date.now()<entry.from||entry.until!==null&&Date.now()>=entry.until)return false;
+  const previous=document.activeElement,root=document.createElement('div');
+  root.id='pkmsvv-update-gift-overlay';root.setAttribute('translate','no');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','pkmsvv-update-gift-title');
+  root.style.cssText='position:fixed;inset:0;z-index:11001;box-sizing:border-box;background:#03131cdd;display:grid;place-items:center;padding:12px';
+  const box=document.createElement('section');box.className='box';
+  box.style.cssText='box-sizing:border-box;width:min(520px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:#174650;color:#efffff;border:2px solid #ffe18b;padding:clamp(10px,2.5vw,20px);border-radius:14px;display:flex;flex-direction:column;gap:8px;text-align:center';
+  const heading=document.createElement('h2');heading.id='pkmsvv-update-gift-title';heading.style.cssText='margin:0;color:#ffe18b';heading.textContent='🎁 '+tr('Quà cập nhật 3.0','Update gift 3.0');
+  const intro=document.createElement('p');intro.style.margin='0';intro.textContent=tr('Cảm ơn bạn đã đồng hành cùng Pokémon Chuyển Sinh!','Thank you for playing Pokémon Chuyển Sinh!');
+  const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px';
+  const code=document.createElement('code');code.dataset.updateGiftCode='';code.textContent=notice.code;code.style.cssText='user-select:all;-webkit-user-select:all;font-size:clamp(14px,3vw,19px);font-weight:bold;overflow-wrap:anywhere;padding:8px;background:#082e38;border-radius:6px;color:#fff4b8';
+  const button=(key,label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset[key]='';b.textContent=label;b.onclick=fn;return b;};
+  const status=document.createElement('div');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.cssText='font-size:12px;min-height:1em';
+  const copy=button('updateGiftCopy',tr('Sao chép','Copy'),()=>copyNotice(code,status));row.append(code,copy);
+  const rewards=document.createElement('div');rewards.dataset.updateGiftRewards='';rewards.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
+  const r=entry.rewards;
+  for(const [n,label] of [[r.coins,'PokéCoins'],[r.t10,tr('vé tím x10','purple x10 tickets')],[r.arena,tr('Điểm Arena','Arena Points')],[r.coop,tr('Xu Đồng Đội','Co-op Coins')]]){
+   if(!n)continue;const item=document.createElement('div');item.style.cssText='padding:6px;background:#082e38;border-radius:6px;overflow-wrap:anywhere';const num=document.createElement('b');num.textContent=n.toLocaleString(G.I18n?.lang||'vi');const small=document.createElement('div');small.textContent=label;small.style.fontSize='12px';item.append(num,small);rewards.append(item);
+  }
+  const help=document.createElement('p');help.style.cssText='font-size:13px;margin:0';help.textContent=tr('Menu chính → Giftcode → nhập mã → Nhận quà.','Main menu → Giftcode → enter the code → Redeem.');
+  const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:6px';
+  const enter=button('updateGiftEnter',tr('Mở Giftcode','Open Giftcode'),()=>{dismissNotice();document.getElementById('btn-giftcode')?.click();const input=document.querySelector('#scr-pkmsvv-save-quick [data-giftcode-input]');if(input){input.value=notice.code;input.focus({preventScroll:true});}});enter.classList.add('gold');
+  const close=button('updateGiftClose',tr('Đóng (không hiện lại)','Close (do not show again)'),dismissNotice);close.dataset.back='';
+  actions.append(enter,close);box.append(heading,intro,row,status,rewards,help,actions);root.append(box);root._previousFocus=previous;noticeRoot=root;document.body.append(root);G.PKMSVVModalNavQA?.invalidate?.();close.focus({preventScroll:true});return true;
+ }
+ function offerUpdate(){
+  if(typeof document==='undefined'||noticeDone||!oldInstall||noticeRoot||noticeTimer!==null)return;
+  const tryMenu=()=>{noticeTimer=null;if(noticeDone||noticeRoot||!eligible()||G.DB.save?.[P.KEY]?.[notice.group])return;
+   if(G.PKMSVVModalNavQA?.active?.()){noticeTimer=setTimeout(tryMenu,500);return;}openNotice(false);
+  };
+  noticeTimer=setTimeout(tryMenu,0);
+ }
  function mount(box){
   if(!box||box.querySelector('[data-giftcode-panel]'))return;
   const section=document.createElement('section');section.className='pkm-backup';section.dataset.giftcodePanel='1';section.setAttribute('translate','no');
@@ -201,7 +276,8 @@ if(typeof G!=='undefined')(function browserRuntime(P){
   const personal=document.createElement('button');personal.type='button';personal.className='btn small';personal.textContent=tr('Mã hồ sơ (quà cá nhân)','Profile ID (personal gifts)');
   const personalOut=document.createElement('p');personalOut.style.cssText='overflow-wrap:anywhere;user-select:text';
   personal.onclick=async()=>{personal.disabled=true;try{personalOut.textContent=await profile()||tr('Chưa thể tạo mã hồ sơ.','Unable to create profile ID.');}finally{personal.disabled=false;}};
-  row.append(field,btn);section.append(title,p,row,status,personal,personalOut);box.prepend(section);
+  const updateGift=document.createElement('button');updateGift.type='button';updateGift.className='btn small';updateGift.dataset.viewUpdateGift='';updateGift.textContent=tr('Xem quà cập nhật','View update gift');updateGift.onclick=()=>openNotice(true);
+  row.append(field,btn);section.append(title,p,row,status,updateGift,personal,personalOut);box.prepend(section);
  }
- G.PKMSVVGiftcode=Object.freeze({mount,redeem,profile,retains:P.retains});
+ G.PKMSVVGiftcode=Object.freeze({mount,redeem,profile,offerUpdate,openNotice,retains:P.retains});
 })(PKMSVVGiftcodePolicy);

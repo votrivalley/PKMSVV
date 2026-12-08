@@ -20,6 +20,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.waitForFunction(()=>G.UI.isOpen('scr-menu'));
    const read=()=>p.evaluate(()=>{const s=G.DB.save;return{coins:s.coins,t10:s.tickets?.t10||0,arena:s.arenaGacha?.points||0,coop:s.pkmsvvCoopLab?.coopCoins||0,unlocked:!!s.pkmsvvCoopLab?.machineUnlocked,owned:Object.keys(s.owned).sort(),claims:s.pkmsvvGiftClaimsV1||{}}});
    const before=await read();
+   // Simulate an existing installation opening the new campaign for the first time.
+   await p.evaluate(()=>localStorage.removeItem('pkmsvv.giftNotice.3000018'));
+   await p.reload({waitUntil:'domcontentloaded'});
+   const pop=p.locator('#pkmsvv-update-gift-overlay');await pop.waitFor({state:'visible',timeout:45000});
+   assert.equal(await pop.locator('[data-update-gift-code]').textContent(),'CHUYENSINH716250');
+   assert.equal(await pop.locator('[data-update-gift-rewards] > div').count(),4);
+   assert.equal(await p.evaluate(()=>G.PKMSVVModalNavQA.active()?.id),'pkmsvv-update-gift-overlay');
+   assert.deepEqual(await read(),before);
+   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+   await pop.locator('[data-update-gift-copy]').click();
+   await p.waitForFunction(()=>/Đã sao chép|Copied!/.test(document.querySelector('#pkmsvv-update-gift-overlay [role=status]')?.textContent||''));
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'CHUYENSINH716250');
+   await pop.locator('[data-update-gift-close]').click();await pop.waitFor({state:'detached'});
+   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVGiftcode&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
+   assert.equal(await pop.count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem('pkmsvv.giftNotice.3000018')),'dismissed');assert.deepEqual(await read(),before);
    await p.locator('#btn-giftcode').click();const input=p.locator('[data-giftcode-input]');await input.fill('QUADONATE071226');await input.press('Enter');
    await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===1,null,{timeout:10000});
    const after=await read();assert.equal(after.coins-before.coins,50000);assert.equal(after.t10-before.t10,10);assert.equal(after.arena-before.arena,1000);assert.equal(after.coop-before.coop,500);assert.equal(after.unlocked,before.unlocked);assert.deepEqual(after.owned,before.owned);
@@ -27,7 +42,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const restored=await read();assert.deepEqual(restored,after);
    await p.locator('#btn-giftcode').click();await p.locator('[data-giftcode-input]').fill('quadonate');await p.locator('[data-giftcode-input]').press('Enter');
    await p.waitForFunction(()=>/đã nhận|already claimed/i.test(document.querySelector('[data-giftcode-panel] [role="status"]')?.textContent||''),null,{timeout:10000});
-   assert.deepEqual(await read(),after);assert.deepEqual(errors,[]);
+   assert.deepEqual(await read(),after);
+   await p.locator('[data-view-update-gift]').click();await pop.waitFor({state:'visible'});
+   await pop.locator('[data-update-gift-enter]').click();await pop.waitFor({state:'detached'});
+   assert.equal(await p.locator('[data-giftcode-input]').inputValue(),'CHUYENSINH716250');
+   await p.locator('[data-giftcode-input]').press('Enter');await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===2);
+   const final=await read();assert.deepEqual([final.coins-after.coins,final.t10-after.t10,final.arena-after.arena,final.coop-after.coop],[15000,3,300,300]);assert.deepEqual(errors,[]);
    reports.push({route:v.route,width:v.width,height:v.height,lang:v.lang,delta:[50000,10,1000,500],retained:true});await context.close();
   }
   console.log('GIFTCODE_NATIVE_MENU_PASS='+JSON.stringify(reports));
