@@ -1,6 +1,26 @@
 name: PKMSVV 3DS Alpha10 - Alola + Badge Ledger + Emulator QA
 on:
+  # A release workflow of this repository can call this one to ship 3DS next to PC and Android:
+  #   uses: votrivalley/PKMSVV/.github/workflows/build-3ds-pipeline100.yml@feature/3ds-alola-badge-alpha100
+  #   with: { release_tag: <the tag it just published> }
+  #   permissions: { contents: write }
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Release to attach the 3DS files to
+        required: true
+        type: string
+      source_ref:
+        description: Branch holding the 3DS port
+        required: false
+        type: string
+        default: feature/3ds-alola-badge-alpha100
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release to attach the 3DS files to (empty = only build and test)
+        required: false
+        type: string
   push:
     branches:
       - feature/3ds-alola-badge-alpha100
@@ -13,7 +33,7 @@ permissions:
 env:
   NATIVE_TOOLCHAIN: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
 concurrency:
-  group: pkmsvv-native-pipeline100
+  group: pkmsvv-native-pipeline100-${{ github.ref }}-${{ inputs.release_tag }}
   cancel-in-progress: true
 jobs:
   compile:
@@ -22,6 +42,16 @@ jobs:
     steps:
       - name: Checkout only the isolated PKMSVV build harness
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - name: Release serial from the release tag (empty for a plain build)
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          serial="$(python3 tools/3ds-native/release_serial.py "${RELEASE_TAG:-}")"
+          if [ -n "${GITHUB_ENV:-}" ] && [ -n "$serial" ]; then echo "PKMSVV_SERIAL=$serial" >> "$GITHUB_ENV"; fi
       - name: Fetch pinned open source 3DS engine v1.0.0
         shell: bash
         run: |
@@ -203,9 +233,13 @@ jobs:
           tools/cache/cia/bt/linux-x86_64/bannertool makesmdh \
             -s "PKMSVV Alpha 10.0" -l "Alola native; isolated QA"  \
             -p "Votri Valley" -i assets-src/icon-48.png -o build/cia/icon.icn
+          # The CIA title version grows with the release serial, so a newer release installs over an older one.
+          v=$(( ${PKMSVV_SERIAL:-3000000} - 3000000 + 1024 ))
+          test "$v" -ge 1024
+          test "$v" -le 65535
           tools/cache/cia/makerom -f cia -o pkmsvv-kanto01.cia \
             -target t -exefslogo -elf pkmsvv-kanto01.elf -rsf tools/cia/app.rsf \
-            -icon build/cia/icon.icn -banner build/cia/banner.bnr -major 0 -minor 10 -micro 0
+            -icon build/cia/icon.icn -banner build/cia/banner.bnr -major $((v >> 10)) -minor $(((v >> 4) & 63)) -micro $((v & 15))
           test "$(stat -c %s pkmsvv-kanto01.cia)" -gt 10000000
           sha256sum pkmsvv-kanto01.3dsx pkmsvv-kanto01.cia
       - name: Check CIA does not overwrite original PokéSurvivor Title ID
@@ -392,3 +426,31 @@ jobs:
             PKMSVV-3DS-Alpha10.0-QA.zip
           retention-days: 7
           if-no-files-found: error
+
+  # Only when asked for a release: put the tested 3DS files next to the PC and Android ones.
+  attach:
+    needs: compile
+    if: ${{ inputs.release_tag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-3DS-NATIVE-PIPELINE-ALPHA100
+      - name: Attach the 3DS files to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          cia="$(find . -type f -path '*native-3ds/pkmsvv-kanto01.cia' | head -1)"
+          dsx="$(find . -type f -path '*native-3ds/pkmsvv-kanto01.3dsx' | head -1)"
+          test -s "$cia"
+          test -s "$dsx"
+          cp "$cia" "PKMSVV-3DS-$RELEASE_TAG.cia"
+          cp "$dsx" "PKMSVV-3DS-$RELEASE_TAG.3dsx"
+          gh release upload "$RELEASE_TAG" "PKMSVV-3DS-$RELEASE_TAG.cia" "PKMSVV-3DS-$RELEASE_TAG.3dsx" \
+            --repo "$GITHUB_REPOSITORY" --clobber

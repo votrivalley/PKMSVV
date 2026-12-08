@@ -1138,7 +1138,7 @@ TEST_CASE("PKMSVV100 update notice: tags, only releases with a 3DS file, and bad
       R"({"tag_name":"pkmsvv-beta-3000050-b","draft":true,"assets":[{"name":"PKMSVV-3DS.cia"}]},)"
       R"({"tag_name":"pkmsvv-beta-3000023-c","assets":[{"name":"PKMSVV-3DS-3.0.0.CIA"}]},)"
       R"({"tag_name":"pkmsvv-beta-3000010-d","assets":[{"name":"PKMSVV-3DS-3.0.0.3dsx"}]}])";
-  UpdateInfo i;
+  PkUpdateInfo i;
   REQUIRE(pkmsvv_release_pick(json.data(), json.size(), 3000000L, i));
   CHECK(i.newer);
   CHECK(i.serial == 3000023L);          // the PC-only and the draft releases do not count
@@ -1152,4 +1152,62 @@ TEST_CASE("PKMSVV100 update notice: tags, only releases with a 3DS file, and bad
   CHECK_FALSE(pkmsvv_release_pick(error.data(), error.size(), 3000000L, i));
   CHECK_FALSE(pkmsvv_release_pick("<html>", 6, 3000000L, i));
   CHECK_FALSE(pkmsvv_release_pick(nullptr, 0, 3000000L, i));
+}
+
+TEST_CASE("PKMSVV100 self-update: only this repository's file with a published SHA-256, and title versions") {
+  const std::string hash = "sha256:" + std::string(62, 'a') + "0f";
+  const std::string good = "https://github.com/votrivalley/PKMSVV/releases/download/t/PKMSVV-3DS.cia";
+  auto rel = [&](const std::string& url, const std::string& digest) {
+    return std::string(R"([{"tag_name":"pkmsvv-beta-3000023-c","assets":[{"name":"PKMSVV-3DS.cia","size":5000000,"browser_download_url":")") +
+           url + R"(","digest":")" + digest + R"("}]}])";
+  };
+  PkUpdateInfo i;
+  std::string j = rel(good, hash);
+  REQUIRE(pkmsvv_release_pick(j.data(), j.size(), 3000000L, i));
+  CHECK(i.newer);
+  REQUIRE(i.cia.ok);
+  CHECK(std::string(i.cia.url) == good);
+  CHECK(i.cia.size == 5000000u);
+  CHECK(i.cia.sha256[0] == 0xaa);
+  CHECK(i.cia.sha256[31] == 0x0f);
+  CHECK_FALSE(i.x3dsx.ok);
+  j = rel(good, "");                                    // no hash published
+  REQUIRE(pkmsvv_release_pick(j.data(), j.size(), 3000000L, i));
+  CHECK(i.newer);
+  CHECK_FALSE(i.cia.ok);
+  j = rel("https://evil.example/PKMSVV-3DS.cia", hash);  // not this repository
+  REQUIRE(pkmsvv_release_pick(j.data(), j.size(), 3000000L, i));
+  CHECK_FALSE(i.cia.ok);
+  j = rel(good, "sha256:" + std::string(64, 'z'));
+  REQUIRE(pkmsvv_release_pick(j.data(), j.size(), 3000000L, i));
+  CHECK_FALSE(i.cia.ok);
+  CHECK(pkmsvv_title_version(3000000L) == 1024u);
+  CHECK(pkmsvv_title_version(3000023L) == 1047u);
+  CHECK(pkmsvv_title_version(3001000L) > pkmsvv_title_version(3000999L));
+  CHECK(pkmsvv_title_version(2999999L) == 0u);
+  CHECK(pkmsvv_title_version(3070000L) == 0u);
+}
+
+TEST_CASE("PKMSVV100 self-update: SHA-256 matches the published test vectors, in any chunking") {
+  auto hex = [](PkSha256& h) {
+    uint8_t d[32];
+    h.done(d);
+    std::string s;
+    static const char* const H = "0123456789abcdef";
+    for (uint8_t b : d) { s += H[b >> 4]; s += H[b & 15]; }
+    return s;
+  };
+  PkSha256 e;
+  CHECK(hex(e) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  PkSha256 a;
+  a.add("abc", 3);
+  CHECK(hex(a) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  const std::string msg = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+  PkSha256 b;
+  for (char c : msg) b.add(&c, 1);
+  CHECK(hex(b) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
+  PkSha256 m;
+  const std::string chunk(1000, 'a');
+  for (int i = 0; i < 1000; ++i) m.add(chunk.data(), chunk.size());
+  CHECK(hex(m) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
 }

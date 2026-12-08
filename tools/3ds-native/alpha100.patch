@@ -3873,7 +3873,7 @@ index 9336cf6c..32d6d630 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..25fe41bc 100644
+index 08ec7f1a..cb8c54af 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -14,6 +14,8 @@
@@ -3968,7 +3968,7 @@ index 08ec7f1a..25fe41bc 100644
    // Autotest «ficha»: la ficha de su compañero, pestaña a pestaña (capturas).
    void start_ficha_demo();
    void ficha_demo_step(float dt);
-@@ -245,13 +282,76 @@ class App {
+@@ -245,13 +282,79 @@ class App {
    // Region and story UI are native-only state; never mutate Web seals/save.
    int region_selected_ = -1;
    int pk_story_pos_ = 0;
@@ -4000,6 +4000,7 @@ index 08ec7f1a..25fe41bc 100644
 +  bool pk_update_started_ = false;
 +  void pk_update_check();               // background look at the GitHub releases
 +  const char* update_bar_text() const;
++  void pk_update_download();
 +  void top_update();
 +  void rescue_overlay();
 +  void story_refresh();
@@ -4010,6 +4011,8 @@ index 08ec7f1a..25fe41bc 100644
 +  static void update_shutdown();            // joins the check thread before the network goes down
 +  void update_qa_fixture(FILE* log);
 +  void update_qa_live(FILE* log);
++  void update_qa_cia(FILE* log);
++  void update_qa_download(FILE* log);   // manual QA: download the file dl-qa.txt describes, check its hash   // manual QA: refuse a wrong CIA, install a newer one
 +  void support_qa_start();           // QA: a normal run with nests switched on
 +  int support_bond_total() const { int n = 0; for (int i = 0; i < kSupportKinds; ++i) n += support_bond_.hatched[i]; return n; }
 +  void arena_qa_start(float prep);   // QA: unlock on the QA profile, fill the team, start with a short farm
@@ -5251,16 +5254,18 @@ index 529462b6..133fb27b 100644
    shop_demo_ = true;
    news_t_ = 0;
 diff --git a/src/platform/3ds/app_update.cpp b/src/platform/3ds/app_update.cpp
-index 0b76f188..2021430c 100644
+index 0b76f188..b733e6d5 100644
 --- a/src/platform/3ds/app_update.cpp
 +++ b/src/platform/3ds/app_update.cpp
-@@ -1,91 +1,146 @@
+@@ -1,91 +1,267 @@
 -// app_update.cpp — pantalla «Actualizaciones»: la versión que tienes, la
 -// publicada, buscar/descargar, instalar ya (cierra el juego) y volver a la
 -// versión anterior. La lógica está en prog3ds y core/update.
-+// app_update.cpp — PKMSVV update notice, like the PC build: look at the public GitHub releases in the
-+// background and show "a new version exists" with a QR code to the release page. The game never downloads
-+// or installs anything (the upstream self-updater is not used).
++// app_update.cpp — PKMSVV self-update from the repository's public GitHub releases.
++// The check runs in the background. Nothing is downloaded until the player presses A. The file must come from
++// this repository and match the size and SHA-256 GitHub publishes for it; a .cia must also be this game and
++// newer. It is installed as the game closes, and the installed version is never deleted first.
++// The upstream self-updater (another server) is not used.
  #include <3ds.h>
  
  #include <cstdio>
@@ -5275,8 +5280,8 @@ index 0b76f188..2021430c 100644
  #include "platform/3ds/app.h"
  #include "platform/3ds/app_ui.h"
 -#include "platform/3ds/datos3ds.h"
--#include "platform/3ds/prog3ds.h"
 +#include "platform/3ds/cloud3ds.h"
+ #include "platform/3ds/prog3ds.h"
 +#include "platform/3ds/qrcodegen.h"
  
  namespace ps {
@@ -5285,15 +5290,22 @@ index 0b76f188..2021430c 100644
 -constexpr int kRows = 3;
 -constexpr float kRowY = 128, kRowStep = 24;   // (3 filas hasta y=200: debajo cabe el aviso)
 +
-+enum { UP_IDLE, UP_CHECKING, UP_NEWER, UP_LATEST, UP_FAILED };
++enum { UP_IDLE, UP_CHECKING, UP_NEWER, UP_LATEST, UP_FAILED, UP_DOWNLOADING, UP_READY, UP_DL_FAILED };
 +volatile int g_state = UP_IDLE;
-+UpdateInfo g_info;
++volatile int g_pct = 0;
++volatile bool g_cancel = false;
++PkUpdateInfo g_info;
++char g_error[128] = {};
 +Thread g_thread = nullptr;
++
++const char* file_name() { return prog3ds::is_cia() ? "nueva.cia" : "nueva.3dsx"; }
++const PkUpdateFile& wanted() { return prog3ds::is_cia() ? g_info.cia : g_info.x3dsx; }
++bool can_install() { return prog3ds::supported() && wanted().ok; }
 +
 +void check_now() {
 +  std::string body, err;
 +  int status = 0;
-+  UpdateInfo info;
++  PkUpdateInfo info;
 +  if (cloud3ds::http_get(kUpdateApi, body, status, err) && status == 200 &&
 +      pkmsvv_release_pick(body.data(), body.size(), PKMSVV_RELEASE_SERIAL, info)) {
 +    g_info = info;
@@ -5304,7 +5316,33 @@ index 0b76f188..2021430c 100644
 +  }
 +}
 +
-+void worker(void*) { check_now(); }
++void download_now() {
++  const PkUpdateFile f = wanted();
++  std::string err;
++  const std::string path = prog3ds::pk_path(file_name());
++  bool ok = cloud3ds::http_download(f.url, path, f.size, f.sha256, &g_pct, &g_cancel, err, true);
++  if (ok) {
++    ok = prog3ds::pk_check_file(file_name(), err);
++    if (!ok) std::remove(path.c_str());
++  }
++  if (ok) {
++    prog3ds::pk_queue_install(file_name());
++    g_state = UP_READY;
++  } else {
++    std::snprintf(g_error, sizeof(g_error), "%s", g_cancel ? "Đã hủy tải." : err.c_str());
++    g_state = UP_DL_FAILED;
++  }
++}
++
++void check_worker(void*) { check_now(); }
++void download_worker(void*) { download_now(); }
++
++bool start_thread(void (*fn)(void*)) {
++  s32 prio = 0x30;
++  svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
++  g_thread = threadCreate(fn, nullptr, 64 * 1024, prio + 1, -2, false);
++  return g_thread != nullptr;
++}
 +
 +void draw_page_qr(const char* text, float x, float y, float side) {
 +  static char last[192] = {};
@@ -5329,26 +5367,36 @@ index 0b76f188..2021430c 100644
  
 +void App::update_shutdown() {
 +  if (!g_thread) return;
++  g_cancel = true;   // a half download is thrown away; a finished one is already queued
 +  threadJoin(g_thread, U64_MAX);
 +  threadFree(g_thread);
 +  g_thread = nullptr;
 +}
 +
 +void App::pk_update_check() {
-+  if (g_state == UP_CHECKING) return;
++  if (g_state == UP_CHECKING || g_state == UP_DOWNLOADING || g_state == UP_READY) return;
 +  update_shutdown();
++  g_cancel = false;
 +  g_state = UP_CHECKING;
-+  s32 prio = 0x30;
-+  svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
-+  g_thread = threadCreate(worker, nullptr, 64 * 1024, prio + 1, -2, false);
-+  if (!g_thread) g_state = UP_FAILED;
++  if (!start_thread(check_worker)) g_state = UP_FAILED;
 +}
 +
-+bool App::update_bar() const { return g_state == UP_NEWER; }
++void App::pk_update_download() {
++  if (!(g_state == UP_NEWER || g_state == UP_DL_FAILED) || !can_install()) return;
++  update_shutdown();
++  g_cancel = false;
++  g_pct = 0;
++  g_state = UP_DOWNLOADING;
++  if (!start_thread(download_worker)) g_state = UP_DL_FAILED;
++}
++
++bool App::update_bar() const { return g_state == UP_NEWER || g_state == UP_DOWNLOADING || g_state == UP_READY; }
 +
 +const char* App::update_bar_text() const {
-+  static char b[64];
-+  std::snprintf(b, sizeof(b), "Có bản mới build %ld · START để xem", g_info.serial % 1000);
++  static char b[72];
++  if (g_state == UP_DOWNLOADING) std::snprintf(b, sizeof(b), "Đang tải bản mới... %d%%", int(g_pct));
++  else if (g_state == UP_READY) std::snprintf(b, sizeof(b), "Đã tải xong · thoát game để cài");
++  else std::snprintf(b, sizeof(b), "Có bản mới build %ld · START để cập nhật", g_info.serial % 1000);
 +  return b;
 +}
 +
@@ -5360,6 +5408,7 @@ index 0b76f188..2021430c 100644
 -  if (in.down & KEY_A) pick = cur_;
 -  if (in.down & KEY_B) {   // (vuelve a donde estabas: el menú o Ajustes)
 +  if (in.down & KEY_B) {
++    if (g_state == UP_DOWNLOADING) { g_cancel = true; return; }
      if (update_back_ == SC_MENU) go(SC_MENU);
      else { go(SC_SETTINGS); cur_ = 9; }
      return;
@@ -5378,35 +5427,36 @@ index 0b76f188..2021430c 100644
 -      if (!busy) prog3ds::start_rollback();
 -      break;
 -  }
-+  if ((in.down & KEY_A) || in.tap) pk_update_check();
++  if (!((in.down & KEY_A) || in.tap)) return;
++  if (g_state == UP_READY) quit = true;   // main installs it on the way out
++  else if ((g_state == UP_NEWER || g_state == UP_DL_FAILED) && can_install()) pk_update_download();
++  else if (g_state != UP_DOWNLOADING) pk_update_check();
  }
  
  void App::bottom_update() {
 -  header("Actualizaciones");
--  char b[160];
++  header("CẬP NHẬT");
++  char mine[48], theirs[48];
++  pkmsvv_release_label(PKMSVV_RELEASE_SERIAL, mine, sizeof(mine));
+   char b[160];
 -  std::snprintf(b, sizeof(b), "Tienes la versión %s · build %d (%s)%s", kVersion, PS_BUILD, PS_COMMIT, prog3ds::is_cia() ? " · .cia" : " · .3dsx");
 -  r_->text(b, 160, 28, 0.34f, C_TEXT, 1);
 -  const UpdateEntry& e = prog3ds::latest();
 -  if (e.ok) {
 -    std::snprintf(b, sizeof(b), "Publicada: versión %s · build %d (%s)", e.version.c_str(), e.build, e.fecha.c_str());
 -    r_->text(b, 160, 44, 0.34f, e.build == PS_BUILD ? C_MUTED : C_GOLD, 1);
--  }
++  std::snprintf(b, sizeof(b), "Bản đang dùng: %s · %s", mine, prog3ds::is_cia() ? ".cia" : ".3dsx");
++  r_->text(b, 160, 36, 0.36f, C_TEXT, 1);
++  const int st = g_state;
++  const char* foot = "A: kiểm tra lại · B: quay lại";
++  if (st == UP_NEWER || st == UP_DOWNLOADING || st == UP_READY || st == UP_DL_FAILED) {
++    pkmsvv_release_label(g_info.serial, theirs, sizeof(theirs));
++    std::snprintf(b, sizeof(b), "Bản mới: %s", theirs);
++    r_->text(b, 160, 60, 0.44f, C_GOLD, 1);
+   }
 -  if (!prog3ds::supported()) {
 -    r_->text_wrap("Abre el juego desde el Homebrew Launcher (o instala el .cia) para que pueda actualizarse solo.", 160, 64, 0.32f, C_MUTED, 290, 1);
-+  header("CẬP NHẬT");
-+  char mine[48], theirs[48];
-+  pkmsvv_release_label(PKMSVV_RELEASE_SERIAL, mine, sizeof(mine));
-+  char b[128];
-+  std::snprintf(b, sizeof(b), "Bản đang dùng: %s", mine);
-+  r_->text(b, 160, 40, 0.40f, C_TEXT, 1);
-+  const int st = g_state;
-+  if (st == UP_NEWER) {
-+    pkmsvv_release_label(g_info.serial, theirs, sizeof(theirs));
-+    std::snprintf(b, sizeof(b), "Đã có bản mới: %s", theirs);
-+    r_->text(b, 160, 66, 0.44f, C_GOLD, 1);
-+    r_->text_wrap("Quét mã QR ở màn trên để mở trang tải, rồi cài file .cia bằng FBI (hoặc chép .3dsx vào thẻ SD).", 160, 96, 0.36f, C_TEXT, 290, 1);
-+    r_->text_wrap("Game không tự cài đè. Save của bạn nằm riêng và được giữ nguyên khi cài bản mới cùng Title ID.", 160, 144, 0.34f, C_MUTED, 290, 1);
-   } else {
+-  } else {
 -    const std::string st = prog3ds::status();
 -    r_->text_wrap(st.c_str(), 160, 62, 0.34f, prog3ds::state() == prog3ds::ST_FAILED ? C2D_Color32(255, 138, 150, 255) : C_TEXT, 290, 1);
 -    if (prog3ds::state() == prog3ds::ST_DOWNLOADING) {
@@ -5415,8 +5465,37 @@ index 0b76f188..2021430c 100644
 -      C2D_DrawRectSolid(30, 96, 0, 260 * k, 8, C_GOLD);
 -      std::snprintf(b, sizeof(b), "%d %%", prog3ds::pct());
 -      r_->text(b, 160, 104, 0.3f, C_MUTED, 1);
--    }
--  }
++  if (st == UP_NEWER) {
++    if (can_install()) {
++      rrect(30, 94, 260, 40, C2D_Color32(40, 110, 70, 255));
++      r_->text("Cập nhật ngay (A)", 160, 106, 0.50f, C_TEXT, 1);
++      std::snprintf(b, sizeof(b), "Tải %.0f MB, kiểm tra SHA-256, cài khi thoát game. Save được giữ nguyên.", double(wanted().size) / 1048576.0);
++      r_->text_wrap(b, 160, 150, 0.34f, C_MUTED, 290, 1);
++      foot = "A: cập nhật · B: để sau";
++    } else {
++      r_->text_wrap("Bản này không tự cài được ở đây. Quét mã QR ở màn trên để tải rồi cài bằng FBI.", 160, 100, 0.36f, C_TEXT, 290, 1);
+     }
++  } else if (st == UP_DOWNLOADING) {
++    C2D_DrawRectSolid(30, 108, 0, 260, 12, C2D_Color32(0, 0, 0, 180));
++    C2D_DrawRectSolid(30, 108, 0, 260 * (float(g_pct) / 100.0f), 12, C_GOLD);
++    std::snprintf(b, sizeof(b), "Đang tải... %d%%", int(g_pct));
++    r_->text(b, 160, 128, 0.40f, C_TEXT, 1);
++    r_->text_wrap("Đừng tắt máy hay tắt Wi-Fi.", 160, 156, 0.34f, C_MUTED, 290, 1);
++    foot = "B: hủy";
++  } else if (st == UP_READY) {
++    rrect(30, 94, 260, 40, C2D_Color32(40, 110, 70, 255));
++    r_->text("Thoát và cài (A)", 160, 106, 0.50f, C_TEXT, 1);
++    r_->text_wrap("Game sẽ đóng và cài bản mới. Chờ cài xong rồi mở lại.", 160, 150, 0.34f, C_MUTED, 290, 1);
++    foot = "A: thoát và cài · B: cài khi thoát sau";
++  } else if (st == UP_DL_FAILED) {
++    r_->text_wrap(g_error, 160, 96, 0.38f, C2D_Color32(255, 138, 150, 255), 290, 1);
++    r_->text_wrap("Bản đang dùng không thay đổi.", 160, 140, 0.34f, C_MUTED, 290, 1);
++    foot = "A: thử lại · B: quay lại";
++  } else {
++    const char* msg = st == UP_CHECKING ? "Đang kiểm tra..." : st == UP_LATEST ? "Chưa có bản 3DS nào mới hơn." :
++                      st == UP_FAILED ? "Không kiểm tra được. Hãy bật Wi-Fi rồi bấm A." : "Bấm A để kiểm tra.";
++    r_->text_wrap(msg, 160, 90, 0.40f, st == UP_FAILED ? C2D_Color32(255, 138, 150, 255) : C_TEXT, 290, 1);
+   }
 -  const bool busy = prog3ds::state() == prog3ds::ST_CHECKING || prog3ds::state() == prog3ds::ST_DOWNLOADING;
 -  const bool newer = e.ok && e.build != PS_BUILD && prog3ds::state() != prog3ds::ST_READY;
 -  const char* labels[kRows] = {busy ? "Buscando…" : newer ? "Descargar la versión nueva" : "Buscar ahora",
@@ -5428,20 +5507,14 @@ index 0b76f188..2021430c 100644
 -    C2D_DrawRectSolid(10, y, 0, 300, kRowStep - 3, i == cur_ ? C_SEL : C_PANEL);
 -    if (i == cur_) C2D_DrawRectSolid(10, y, 0, 3, kRowStep - 3, C_GOLD);
 -    r_->text(labels[i], 160, y + 1, 0.38f, off ? C_MUTED : C_TEXT, 1);
-+    const char* msg = st == UP_CHECKING ? "Đang kiểm tra..." : st == UP_LATEST ? "Chưa có bản 3DS nào mới hơn." :
-+                      st == UP_FAILED ? "Không kiểm tra được. Hãy bật Wi-Fi rồi bấm A." : "Bấm A để kiểm tra.";
-+    r_->text_wrap(msg, 160, 80, 0.40f, st == UP_FAILED ? C2D_Color32(255, 138, 150, 255) : C_TEXT, 290, 1);
-+    r_->text_wrap("Game chỉ báo khi có bản mới, giống bản PC. Không tự tải, không tự cài.", 160, 130, 0.34f, C_MUTED, 290, 1);
-   }
--  r_->text_wrap("La versión nueva del juego (con sus datos) se busca y se baja sola al encender; se instala al salir.", 160, 206, 0.3f, C_MUTED, 290, 1);
--  r_->text("A: elegir · B: volver", 160, 226, 0.32f, C_MUTED, 1);
-+  r_->text("A: kiểm tra lại · B: quay lại", 160, 224, 0.32f, C_MUTED, 1);
++  r_->text(foot, 160, 224, 0.32f, C_MUTED, 1);
 +}
 +
 +void App::top_update() {
 +  C2D_DrawRectSolid(96, 12, 0, 208, 216, C2D_Color32(8, 15, 28, 235));
-+  r_->text(g_state == UP_NEWER ? "Tải bản mới" : "Trang phát hành", 200, 18, 0.42f, C_GOLD, 1);
-+  draw_page_qr(g_state == UP_NEWER ? g_info.url : kUpdatePage, 110, 40, 180);
++  const bool newer = g_state == UP_NEWER || g_state == UP_DOWNLOADING || g_state == UP_READY || g_state == UP_DL_FAILED;
++  r_->text(newer ? "Trang của bản mới" : "Trang phát hành", 200, 18, 0.42f, C_GOLD, 1);
++  draw_page_qr(newer ? g_info.url : kUpdatePage, 110, 40, 180);
 +}
 +
 +// QA: the same parser and screen, fed with a fixed answer (no network).
@@ -5450,7 +5523,7 @@ index 0b76f188..2021430c 100644
 +      "[{\"tag_name\":\"pkmsvv-beta-3000099-aaaa\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3.0.0-Android.apk\"}]},"
 +      "{\"tag_name\":\"pkmsvv-beta-3000023-bbbb\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3DS-3.0.0.cia\"}]},"
 +      "{\"tag_name\":\"pkmsvv-beta-3000010-cccc\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3DS-3.0.0.3dsx\"}]}]";
-+  UpdateInfo info;
++  PkUpdateInfo info;
 +  const bool ok = pkmsvv_release_pick(kJson, std::strlen(kJson), 3000000L, info);
 +  if (log) std::fprintf(log, "PKMSVV_UPDATE100_PICK_%s serial=%ld newer=%d\n", ok && info.newer && info.serial == 3000023L ? "PASS" : "FAIL", info.serial, int(info.newer));
 +  g_info = info;
@@ -5463,11 +5536,131 @@ index 0b76f188..2021430c 100644
 +  g_state = UP_CHECKING;
 +  check_now();
 +  if (log) std::fprintf(log, "PKMSVV_UPDATELIVE_%s state=%d serial=%ld\n", g_state == UP_NEWER || g_state == UP_LATEST ? "PASS" : "FAIL", int(g_state), g_info.serial);
++}
++
++// Manual QA only (internet): dl-qa.txt holds "<url> <size> <sha256 hex>".
++void App::update_qa_download(FILE* log) {
++  char url[320] = {}, hex[80] = {};
++  unsigned long size = 0;
++  FILE* f = std::fopen(prog3ds::pk_path("dl-qa.txt").c_str(), "rb");
++  if (!f || std::fscanf(f, "%319s %lu %64s", url, &size, hex) != 3 || std::strlen(hex) != 64) {
++    if (f) std::fclose(f);
++    if (log) std::fprintf(log, "PKMSVV_DLQA_FAIL no dl-qa.txt\n");
++    return;
++  }
++  std::fclose(f);
++  uint8_t sha[32];
++  for (int i = 0; i < 32; ++i) {
++    unsigned v = 0;
++    std::sscanf(hex + i * 2, "%2x", &v);
++    sha[i] = uint8_t(v);
+   }
+-  r_->text_wrap("La versión nueva del juego (con sus datos) se busca y se baja sola al encender; se instala al salir.", 160, 206, 0.3f, C_MUTED, 290, 1);
+-  r_->text("A: elegir · B: volver", 160, 226, 0.32f, C_MUTED, 1);
++  const std::string out = prog3ds::pk_path("dl-qa.bin");
++  std::string err;
++  volatile int pct = 0;
++  volatile bool cancel = false;
++  const bool ok = cloud3ds::http_download(url, out, size, sha, &pct, &cancel, err, true);
++  if (log) std::fprintf(log, "PKMSVV_DLQA_GOOD_%s pct=%d %s\n", ok ? "PASS" : "FAIL", int(pct), err.c_str());
++  std::remove(out.c_str());
++  sha[0] ^= 0xFF;   // a wrong hash must never leave a file behind
++  err.clear();
++  const bool bad = cloud3ds::http_download(url, out, size, sha, &pct, &cancel, err, true);
++  FILE* left = std::fopen(out.c_str(), "rb");
++  if (left) std::fclose(left);
++  if (log) std::fprintf(log, "PKMSVV_DLQA_BADHASH_%s file_left=%d\n", !bad && !left ? "PASS" : "FAIL", int(left != nullptr));
++}
++
++// Manual QA only: needs qa-wrong.cia (another title) and qa-new.cia (this game) in the game's SD folder.
++void App::update_qa_cia(FILE* log) {
++  std::string err;
++  const bool wrong = prog3ds::pk_install_file("qa-wrong.cia", err);
++  if (log) std::fprintf(log, "PKMSVV_CIA100_WRONGTITLE_%s %s\n", !wrong ? "PASS" : "FAIL", err.c_str());
++  err.clear();
++  const bool good = prog3ds::pk_install_file("qa-new.cia", err);
++  if (log) std::fprintf(log, "PKMSVV_CIA100_INSTALL_%s %s\n", good ? "PASS" : "FAIL", err.c_str());
++  err.clear();
++  const bool again = prog3ds::pk_install_file("qa-new.cia", err);
++  if (log) std::fprintf(log, "PKMSVV_CIA100_NOTNEWER_%s %s\n", !again ? "PASS" : "FAIL", err.c_str());
  }
  
  }  // namespace ps
+diff --git a/src/platform/3ds/cloud3ds.cpp b/src/platform/3ds/cloud3ds.cpp
+index da111053..a1b7c03c 100644
+--- a/src/platform/3ds/cloud3ds.cpp
++++ b/src/platform/3ds/cloud3ds.cpp
+@@ -1,4 +1,5 @@
+ // cloud3ds.cpp — ver cloud3ds.h.
++#include "core/pkmsvv_update.h"
+ #include "platform/3ds/crash3ds.h"
+ #include "platform/3ds/cloud3ds.h"
+ 
+@@ -596,13 +597,14 @@ bool http_get(const std::string& url, std::string& body, int& status, std::strin
+ }
+ 
+ namespace {
+-struct Dl { FILE* f; UpdateHasher h; uint64_t got, expect; volatile int* pct; volatile bool* cancel; bool too_big; };
++struct Dl { FILE* f; UpdateHasher h; uint64_t got, expect; volatile int* pct; volatile bool* cancel; bool too_big; bool use_sha = false; PkSha256 sha = {}; };
+ size_t dl_write(char* p, size_t sz, size_t n, void* ud) {
+   Dl& d = *static_cast<Dl*>(ud);
+   const size_t len = sz * n;
+   if ((d.cancel && *d.cancel) || d.got + len > d.expect) { d.too_big = d.got + len > d.expect; return 0; }   // (corta)
+   if (std::fwrite(p, 1, len, d.f) != len) return 0;
+-  d.h.add(p, len);
++  if (d.use_sha) d.sha.add(p, len);
++  else d.h.add(p, len);
+   d.got += len;
+   if (d.pct) *d.pct = int(d.got * 100 / (d.expect ? d.expect : 1));
+   return len;
+@@ -610,10 +612,11 @@ size_t dl_write(char* p, size_t sz, size_t n, void* ud) {
+ }  // namespace
+ 
+ bool http_download(const std::string& url, const std::string& path, uint64_t expect, const uint8_t hash[32],
+-                   volatile int* pct, volatile bool* cancel, std::string& err) {
++                   volatile int* pct, volatile bool* cancel, std::string& err, bool sha256) {
+   if (!net_up()) { err = "No hay conexión a internet."; return false; }
+   const std::string tmp = path + ".tmp";
+   Dl d{std::fopen(tmp.c_str(), "wb"), UpdateHasher(), 0, expect, pct, cancel, false};
++  d.use_sha = sha256;
+   if (!d.f) { err = "No se puede escribir en la SD."; return false; }
+   std::setvbuf(d.f, nullptr, _IOFBF, 64 * 1024);
+   CURL* c = curl_easy_init();
+@@ -628,6 +631,9 @@ bool http_download(const std::string& url, const std::string& path, uint64_t exp
+   curl_easy_setopt(c, CURLOPT_LOW_SPEED_TIME, 30L);
+   curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
+   curl_easy_setopt(c, CURLOPT_FAILONERROR, 1L);
++  curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
++  curl_easy_setopt(c, CURLOPT_MAXREDIRS, 5L);
++  curl_easy_setopt(c, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+   CURLcode r = curl_easy_perform(c);
+   curl_slist* res = nullptr;
+   if (d.got == 0 && dnsfb::retry_by_address(c, r, url) && (res = dnsfb::dns_fallback(c, url)))   // (el DNS no lo encuentra o lo bloquea: por su dirección)
+@@ -636,7 +642,8 @@ bool http_download(const std::string& url, const std::string& path, uint64_t exp
+   curl_slist_free_all(res);
+   const bool closed = std::fclose(d.f) == 0;
+   uint8_t got[32];
+-  d.h.done(got);
++  if (d.use_sha) d.sha.done(got);
++  else d.h.done(got);
+   if (r != CURLE_OK || !closed) {
+     std::remove(tmp.c_str());
+     err = (cancel && *cancel) ? "Cancelado." : d.too_big ? "El archivo no es el que debía." : "La descarga se ha cortado.";
+diff --git a/src/platform/3ds/cloud3ds.h b/src/platform/3ds/cloud3ds.h
+index cf626b35..c09ef816 100644
+--- a/src/platform/3ds/cloud3ds.h
++++ b/src/platform/3ds/cloud3ds.h
+@@ -85,7 +85,7 @@ bool server_now_ms(int64_t& out);
+ // `path`.tmp y, si llega entera (tamaño `expect` y huella `hash`), la pasa a
+ // `path`. `pct` (0-100) para enseñar el avance; `cancel` la corta.
+ bool http_download(const std::string& url, const std::string& path, uint64_t expect, const uint8_t hash[32],
+-                   volatile int* pct, volatile bool* cancel, std::string& err);
++                   volatile int* pct, volatile bool* cancel, std::string& err, bool sha256 = false);
+ // Prueba de HTTPS (autotest): una renovación con un token inventado, que la
+ // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
+ // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..b1e7b931 100644
+index dfd8f709..2892475c 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -5487,7 +5680,7 @@ index dfd8f709..b1e7b931 100644
 +  int pk_region_idx = -1;   // Galar 7, Paldea 8, Sky Pillar 9
 +  bool shop100 = false, cover100 = false, aicoop100 = false, story100 = false, memory_demo = false, lab100 = false, lab_demo = false, berry100 = false, berry_demo = false, royale100 = false, r_k1 = false, r_k2 = false;
 +  int r_wait = 0;
-+  bool royale_vis = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false;
++  bool royale_vis = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false;
 +  float arena_rival_hp = 0;
 +  bool pk_badge100_write = false, pk_badge100_read = false;
    bool pk_kalos_qa = false;
@@ -5507,7 +5700,7 @@ index dfd8f709..b1e7b931 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +182,26 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +182,28 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
@@ -5524,6 +5717,8 @@ index dfd8f709..b1e7b931 100644
 +  else if (!std::strcmp(first, "cover100")) { a.cover100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "royale100")) { a.royale100 = true; a.seconds = 30; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "update100")) { a.update100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "dlqa")) { a.dlqa = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "cia100")) { a.cia100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "updatelive")) { a.updatelive = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "eggs100")) { a.eggs100 = true; a.seconds = 32; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "arena100")) { a.arena100 = true; a.seconds = 90; a.dex = 25; a.immortal = true; }
@@ -5534,7 +5729,7 @@ index dfd8f709..b1e7b931 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -312,6 +348,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +350,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -5542,7 +5737,7 @@ index dfd8f709..b1e7b931 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +451,9 @@ int main(int argc, char** argv) {
+@@ -414,6 +453,9 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -5552,7 +5747,7 @@ index dfd8f709..b1e7b931 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +663,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +665,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -5563,7 +5758,7 @@ index dfd8f709..b1e7b931 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +687,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +689,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -5575,7 +5770,7 @@ index dfd8f709..b1e7b931 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +702,42 @@ int main(int argc, char** argv) {
+@@ -663,6 +704,42 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -5618,7 +5813,7 @@ index dfd8f709..b1e7b931 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +929,43 @@ int main(int argc, char** argv) {
+@@ -854,6 +931,45 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -5626,6 +5821,8 @@ index dfd8f709..b1e7b931 100644
 +  if (at.story100) app.story_qa100(at.log);
 +  if (at.update100) app.update_qa_fixture(at.log);
 +  if (at.updatelive) app.update_qa_live(at.log);
++  if (at.cia100) app.update_qa_cia(at.log);
++  if (at.dlqa) app.update_qa_download(at.log);
 +  if (at.lab100) app.lab_qa100(at.log);
 +  if (at.berry100) app.berry_qa100(at.log);
 +  if (at.cover100) app.cover_qa100(at.log);
@@ -5662,7 +5859,7 @@ index dfd8f709..b1e7b931 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1188,63 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1192,63 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -5726,7 +5923,7 @@ index dfd8f709..b1e7b931 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1266,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1270,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -5741,7 +5938,7 @@ index dfd8f709..b1e7b931 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1282,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1286,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -5773,7 +5970,7 @@ index dfd8f709..b1e7b931 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1385,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1389,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
@@ -5781,6 +5978,134 @@ index dfd8f709..b1e7b931 100644
    prog3ds::shutdown();
    cloud3ds::shutdown();
    C2D_Fini();
+diff --git a/src/platform/3ds/prog3ds.cpp b/src/platform/3ds/prog3ds.cpp
+index 8ea250d0..01a0627b 100644
+--- a/src/platform/3ds/prog3ds.cpp
++++ b/src/platform/3ds/prog3ds.cpp
+@@ -333,6 +333,54 @@ bool install_cia(const std::string& file, void (*show)(const char*, int), std::s
+   amExit();
+   return R_SUCCEEDED(r);
+ }
++
++// PKMSVV: this game's own title. A downloaded file for anything else is never installed.
++constexpr u64 kPkTitle = 0x000400000F5B1400ULL;
++
++// Is `file` a CIA of this game, newer than the installed one? (amInit is done by the caller.)
++bool pk_cia_ok(const std::string& file, std::string& err) {
++  AM_TitleEntry nueva{}, puesta{};
++  Handle fh;
++  const std::string sd = file.compare(0, 5, "sdmc:") == 0 ? file.substr(5) : file;
++  if (R_FAILED(FSUSER_OpenFileDirectly(&fh, ARCHIVE_SDMC, fsMakePath(PATH_EMPTY, ""), fsMakePath(PATH_ASCII, sd.c_str()), FS_OPEN_READ, 0))) {
++    err = "không mở được file";
++    return false;
++  }
++  const bool read = R_SUCCEEDED(AM_GetCiaFileInfo(MEDIATYPE_SD, &nueva, fh));
++  FSFILE_Close(fh);
++  if (!read) { err = "không đọc được file .cia"; return false; }
++  if (nueva.titleID != kPkTitle) { err = "file này không phải game này"; return false; }
++  u64 id = kPkTitle;
++  if (R_SUCCEEDED(AM_GetTitleInfo(MEDIATYPE_SD, 1, &id, &puesta)) && nueva.version <= puesta.version) {
++    err = "bản này không mới hơn bản đang cài";
++    return false;
++  }
++  return true;
++}
++
++// Installs over the current title. It never deletes the installed game: if anything fails, AM drops the
++// half-written one and the old version stays.
++bool pk_install(const std::string& file, void (*show)(const char*, int), std::string& err) {
++  FILE* f = std::fopen(file.c_str(), "rb");
++  if (!f) { err = "không tìm thấy file"; return false; }
++  std::fseek(f, 0, SEEK_END);
++  const long total = std::ftell(f);
++  if (R_FAILED(amInit())) { std::fclose(f); err = "máy không cho phép cài"; return false; }
++  bool ok = pk_cia_ok(file, err);
++  if (ok) {
++    const char* step = "";
++    const Result r = install_pass(f, total, show, step);
++    if (R_FAILED(r)) {
++      char b[96];
++      std::snprintf(b, sizeof(b), "máy không nhận file (0x%08lX)", (unsigned long)r);
++      err = b;
++      ok = false;
++    }
++  }
++  std::fclose(f);
++  amExit();
++  return ok;
++}
+ }  // namespace
+ 
+ void init(const char* dir, const char* argv0) {
+@@ -382,6 +430,25 @@ bool start_rollback() {
+   return start(3);
+ }
+ 
++bool pk_check_file(const char* name, std::string& err) {
++  if (!g_cia) return true;   // a .3dsx is only swapped, its size and SHA-256 were already checked
++  if (R_FAILED(amInit())) { err = "máy không cho phép cài"; return false; }
++  const bool ok = pk_cia_ok(path(name), err);
++  amExit();
++  return ok;
++}
++
++std::string pk_path(const char* name) { return path(name); }
++
++bool pk_install_file(const char* name, std::string& err) { return pk_install(path(name), nullptr, err); }
++
++void pk_queue_install(const char* name) {
++  g_pend = Pending();
++  g_pend.on = true;
++  g_pend.file = name;
++  save_state();
++}
++
+ bool pending() { return g_pend.on && !g_busy; }
+ bool pending_at_exit() { return g_pend.on; }
+ 
+@@ -419,21 +486,12 @@ std::string apply(void (*show)(const char*, int)) {
+     }
+   } else {
+     std::string err;
+-    if (install_cia(src, show, err)) {
+-      // La instalada se guarda (para volver atrás sin red); la de antes, como anterior.
+-      const std::string inst = path("instalada.cia"), prev = path("anterior.cia");
+-      if (g_pend.file == "anterior.cia") {   // se intercambian
+-        const std::string swap = path("cambio.cia");
+-        std::rename(inst.c_str(), swap.c_str());
+-        std::rename(prev.c_str(), inst.c_str());
+-        std::rename(swap.c_str(), prev.c_str());
+-      } else {
+-        if (exists(inst)) { std::remove(prev.c_str()); std::rename(inst.c_str(), prev.c_str()); }
+-        std::rename(src.c_str(), inst.c_str());
+-      }
+-      res = g_pend.back ? "vuelta a la anterior instalada" : "versión nueva instalada";
++    if (pk_install(src, show, err)) {
++      std::remove(src.c_str());   // (installed: the download is not needed any more)
++      res = "Đã cài bản mới. Mở lại game.";
+     } else {
+-      res = "no se ha podido instalar: " + err;
++      res = "Không cài được, bản cũ vẫn còn: " + err;
++      g_pend = Pending();
+     }
+   }
+   if (res.find("no se ha podido") != 0) {
+diff --git a/src/platform/3ds/prog3ds.h b/src/platform/3ds/prog3ds.h
+index 02618949..c310c855 100644
+--- a/src/platform/3ds/prog3ds.h
++++ b/src/platform/3ds/prog3ds.h
+@@ -24,6 +24,11 @@ enum State { ST_IDLE, ST_CHECKING, ST_UPTODATE, ST_DOWNLOADING, ST_READY, ST_FAI
+ void init(const char* dir, const char* argv0);
+ bool supported();            // se sabe qué archivo cambiar (.3dsx) o es el .cia
+ bool is_cia();
++// PKMSVV self-update (app_update.cpp). Files live in the game's own folder on the SD card.
++std::string pk_path(const char* name);
++bool pk_check_file(const char* name, std::string& err);     // a CIA must be this game and newer
++void pk_queue_install(const char* name);                    // installed as the game closes
++bool pk_install_file(const char* name, std::string& err);   // QA only: install now
+ void start_check(bool download);   // en segundo plano
+ int state();
+ int pct();                   // avance de la descarga
 diff --git a/src/platform/3ds/render.cpp b/src/platform/3ds/render.cpp
 index 97353e13..ee97ec17 100644
 --- a/src/platform/3ds/render.cpp

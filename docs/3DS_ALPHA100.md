@@ -172,14 +172,22 @@ This says nothing about Old/New 3DS hardware.
   `support-v1.dat`. Not ported: enemies targeting supports, projectiles and hazards hitting them, Ditto copying
   your moves (it uses the Web's own fallback hit), egg art. Off in weekly, group and QA runs unless QA asks.
   Host tests (`PKMSVV100 support eggs`) and emulator `eggs100` cover it; not run on hardware.
-- Update notice, like the PC build (chosen by the owner on 2026-12-08): once per launch, on the main menu, the
-  game reads the repository's public GitHub releases in a background thread. It only tells the player when a
-  release newer than its own serial carries a 3DS file (name containing "3DS", ending .cia or .3dsx), with a QR
-  code to that release page (START on the menu). It never downloads or installs; the upstream self-updater is
-  not used. To ship 3DS next to PC and Android: attach `PKMSVV-3DS-<version>.cia` / `.3dsx` to the same release and
-  build them with `PKMSVV_SERIAL=<serial of that release>` (e.g. 3000023 for pkmsvv-beta-3000023-...). That release
-  step is not set up yet. Host tests and emulator `update100` cover the logic; a manual `updatelive` run on the
-  emulator reached api.github.com over HTTPS (HTTP 200). Not tried on hardware.
+- Self-update (the owner asked for it on 2026-12-08, replacing the notice-only version): once per launch the
+  game reads the repository's public releases in the background. A newer release that carries a 3DS file shows a
+  bar on the menu; START then A downloads it. The file must be from this repository and match the size and the
+  SHA-256 GitHub publishes; a .cia must also have this Title ID and a higher title version. It installs as the
+  game closes. The installed title is never deleted first (the engine's own installer would delete on failure and
+  is not used), so a failed install leaves the old version. A .3dsx is swapped, keeping `anterior.3dsx`. Where
+  self-install is impossible the screen shows a QR code. Trust model: whoever can publish a release in this
+  repository can ship code to players (no separate signing key).
+  To ship 3DS with PC/Android, the release workflow calls this one (see the comment at the top of
+  `.github/workflows/build-3ds-pipeline100.yml`) with the tag; it builds with that serial, tests, and attaches
+  `PKMSVV-3DS-<tag>.cia` / `.3dsx`. That call is NOT yet added to any release workflow, so no release carries a
+  3DS file today.
+  Checked: host tests (SHA-256 vectors, asset picking, title versions); emulator `update100`; manual emulator
+  runs of the real GitHub request, a real redirected download verified by SHA-256 (a wrong hash leaves no file),
+  and CIA install (wrong title refused, right one installed, same version refused). NOT checked: any of it on a
+  real console, and no end-to-end update from a real release.
 - Memories chain: chapter 5 opens by reading chapter 4; chapter 6 needs chapter 5 read and both modes
   finished; chapter 7 also needs 5 Berry types used. Chapters 8-10 still need Arena, Mega and Crown Seals.
   Host tests (`PKMSVV100 Memories chain`, `Sống Còn`) and emulator `royale100` cover it; not run on hardware.
