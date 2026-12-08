@@ -39,10 +39,7 @@ def main():
         if not serial.isdigit():
             raise SystemExit('PKMSVV_SERIAL must be a number')
         head = root/'src/core/pkmsvv_release.h'
-        head.write_text('#pragma once
-#define PKMSVV_RELEASE_SERIAL %sL
-' % int(serial), encoding='utf8', newline='
-')
+        head.write_text('#pragma once\n#define PKMSVV_RELEASE_SERIAL %sL\n' % int(serial), encoding='utf8', newline='\n')
     # Region covers: converted to RomFS textures by the build step (needs tex3ds).
     shutil.copytree(HERE.parents[1]/'assets/3ds-native/region-covers', root/'assets-src/pkmsvv-region-covers', dirs_exist_ok=True)
     shutil.copyfile(HERE/'native100'/'build_region_covers.py', root/'tools/pkmsvv_build_region_covers.py')
