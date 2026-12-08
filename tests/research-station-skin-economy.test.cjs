@@ -133,7 +133,7 @@ test('research machine ranks spend only Co-op Coins and use the actual GlobalPow
  assert.equal(M.status(s,'mega').stats.find(x=>x.id==='power').level,2);
  assert.equal(M.upgrade(s,'berry','power',ok).reason,'stat');
  assert.equal(M.upgrade(s,'mega','power',()=>false).reason,'save');assert.equal(snapshot(s),before);
- const locked=save(1000,false);assert.equal(M.upgrade(locked,'mega','power',ok).ok,true);assert.equal(locked.pkmsvvCoopLab.coopCoins,920);assert.equal(lab.isMachineUnlocked(locked),false);
+ const locked=save(1000,false);assert.equal(M.upgrade(locked,'mega','power',ok).reason,'locked');
  const poor=save(79);assert.equal(M.upgrade(poor,'mega','power',ok).reason,'coins');
  const result=M.upgrade(s,'mega','power',ok);
  assert.equal(result.ok,true);assert.equal(result.price,160);assert.equal(s.pkmsvvCoopLab.coopCoins,840);
@@ -155,9 +155,4 @@ test('research machine ranks spend only Co-op Coins and use the actual GlobalPow
  assert.equal(P.refundable(reload),690);
 });
 
-test('All five stations can spend earned or gift coins before fossil clear, without unlocking restoration or losing first-clear bonus',()=>{
- const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ctx={G:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-global-power.js'),'utf8'),ctx);const M=lab.createMachineUpgradeEconomy(ctx.G.GlobalPower);
- for(const [station,ids] of Object.entries(lab.config.stationUpgrades.stations)){const s=save(370,false),id=ids[0],before=snapshot(s);assert.equal(M.status(s,station).unlocked,true);assert.equal(M.upgrade(s,station,id,()=>false).reason,'save');assert.equal(snapshot(s),before);const r=M.upgrade(s,station,id,ok);assert.equal(r.ok,true);assert.equal(r.remaining,290);assert.equal(s.pkmsvvResearchRanks[id],1);assert.equal(lab.isMachineUnlocked(s),false);assert.equal(s.owned[140],undefined);assert.equal(s.coins,555);}
- const s=save(370,false);assert.equal(M.upgrade(s,'fossil','vital',ok).remaining,290);assert.equal(M.upgrade(s,'fossil','guard',ok).remaining,210);assert.equal(M.upgrade(s,'fossil','vital',ok).remaining,90);assert.equal(M.upgrade(s,'fossil','vital',ok).reason,'coins');assert.equal(lab.isMachineUnlocked(s),false);
- const r=lab.settle(s,{mission:lab.config.rewards.mission,verified:true,cleared:true,seq:1,durationSeconds:480,optionalObjectives:0,partySize:2},ok);assert.equal(r.firstClear,true);assert.equal(r.reward,lab.config.rewards.firstClear);assert.ok(s.owned[140]);assert.equal(s.pkmsvvCoopLab.machineUnlocked,true);
-});
+test('370 shared coins are not a substitute for a verified first Fossil Expedition clear',()=>{const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ctx={G:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-global-power.js'),'utf8'),ctx);const M=lab.createMachineUpgradeEconomy(ctx.G.GlobalPower),s=save(370,false),before=snapshot(s);for(const [station,ids] of Object.entries(lab.config.stationUpgrades.stations)){assert.equal(M.status(s,station).unlocked,false);assert.equal(M.upgrade(s,station,ids[0],ok).reason,'locked');assert.equal(snapshot(s),before);}const clear=lab.settle(s,{mission:lab.config.rewards.mission,verified:true,cleared:true,seq:1,durationSeconds:480,optionalObjectives:0,partySize:2},ok);assert.equal(clear.firstClear,true);assert.ok(s.owned[140]);assert.equal(M.upgrade(s,'fossil','vital',ok).remaining,370+clear.reward-80);});

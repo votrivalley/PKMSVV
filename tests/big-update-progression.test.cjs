@@ -390,4 +390,4 @@ test('mixed Berry and Fossil terminals pay each human once; solo missions keep t
  assert.equal(api.beginCoop(s,p,cfg,uid,true),false);
 });
 
-test('Incubator accepts a shared wallet before the first fossil clear without granting fossil access',()=>{const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvCoopLab={machineUnlocked:false,coopCoins:370};const result=api.upgradeIncubator(1);assert.equal(result.remaining,250);assert.equal(s.pkmsvvCoopLab.machineUnlocked,false);assert.equal(s.owned?.[140],undefined);assert.throws(()=>api.upgradeIncubator(2+1));});
+test('Incubator must still reject a funded wallet until first fossil clear',()=>{const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvCoopLab={machineUnlocked:false,coopCoins:370};const before=JSON.stringify(s);assert.throws(()=>api.upgradeIncubator(1));assert.equal(JSON.stringify(s),before);s.pkmsvvCoopLab.machineUnlocked=true;assert.equal(api.upgradeIncubator(1).remaining,250);});

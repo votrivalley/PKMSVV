@@ -230,18 +230,17 @@ function createMachineUpgradeEconomy(power,registry=config.stationUpgrades){
  function status(save,station){
   if(!Object.hasOwn(groups,station)||!power?.effectiveLevels)return null;
   const s=normal(save),ranks=purchased(save),levels=effective(save);
-  // Research ranks spend the shared wallet from ANY reward source. Keep
-  // fossil restoration access independent (including its first-clear Kabuto).
-  return {station,coins:s.coopCoins,unlocked:!!save&&typeof save==='object'&&!Array.isArray(save),fossilUnlocked:s.machineUnlocked,upgraded:groups[station].some(id=>(ranks[id]||0)>0),
+  return {station,coins:s.coopCoins,unlocked:s.machineUnlocked,upgraded:groups[station].some(id=>(ranks[id]||0)>0),
    stats:groups[station].filter(active).map(id=>{const u=power.BY[id],level=power.rank(levels,id);return {id,level,max:u.max,price:level<u.max?price(id,level):0,vi:u.vi,en:u.en,viUnit:u.viUnit,enUnit:u.enUnit};})};
  }
  function upgrade(save,station,id,commit){
   const view=status(save,station),row=view?.stats.find(x=>x.id===id);
   if(!row)return {ok:false,reason:'stat'};
-  if(!view.unlocked)return {ok:false,reason:'save'};
+  if(!view.unlocked)return {ok:false,reason:'locked'};
   if(row.level>=row.max)return {ok:false,reason:'max'};
   if(!Number.isSafeInteger(row.price)||row.price<=0)return {ok:false,reason:'price'};
   return change(save,s=>{
+   if(!s.machineUnlocked)return {ok:false,reason:'locked'};
    if(s.coopCoins<row.price)return {ok:false,reason:'coins'};
    s.coopCoins-=row.price;
    return {ok:true,id,station,rank:row.level+1,price:row.price,remaining:s.coopCoins};

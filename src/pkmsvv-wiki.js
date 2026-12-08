@@ -5,6 +5,14 @@ G.PKMSVVWiki=(()=>{
  'use strict';
  const $=id=>document.getElementById(id);
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
+ // Display-only labels; preserve existing verified locale assets.
+ const researchLabels={
+  requirement:['Hoàn thành Co-op Khai quật hóa thạch (Giải cứu Rotom) lần đầu để mở khóa nâng cấp các máy.','Complete Fossil Expedition Co-op (Rescue Rotom) for the first time to unlock machine upgrades.','Terminez le mode coopératif Expédition fossile (sauver Rotom) une première fois pour débloquer les améliorations des machines.','Completa per la prima volta la modalità cooperativa Spedizione fossili (salva Rotom) per sbloccare i potenziamenti delle macchine.','Conclua o modo cooperativo Expedição de Fósseis (Resgate Rotom) pela primeira vez para desbloquear as melhorias das máquinas.','首次完成化石挖掘合作模式（救援洛托姆）后解锁机器升级。','首次完成化石挖掘合作模式（救援洛托姆）後解鎖機器升級。'],
+  locked:['🔒 Chưa mở khóa','🔒 Locked','🔒 Verrouillé','🔒 Bloccato','🔒 Bloqueado','🔒 未解锁','🔒 未解鎖'],
+  funds:['Không đủ Xu Đồng Đội.','Not enough Co-op Coins.','Pièces coopératives insuffisantes.','Monete cooperative insufficienti.','Moedas cooperativas insuficientes.','合作币不足。','合作幣不足。'],
+  art:['Chưa tải được hình máy.','Machine artwork unavailable.','Image de la machine indisponible.','Immagine della macchina non disponibile.','Imagem da máquina indisponível.','机器图片暂不可用。','機器圖片暫不可用。']
+ };
+ function researchLabel(id){const list=researchLabels[id];if(!list)return '';const i=['vi','en','fr','it','pt-BR','zh-Hans','zh-Hant'].indexOf(G.I18n?.lang||'vi');return list[i<0?1:i];}
  function close(){G.PKMSVVWinterLab?.closePicker?.(false);const el=$('pkmsvv-wiki-overlay');el?.querySelectorAll('.pkmsvv-research-room,.pkmsvv-build-stage').forEach(stage=>G.PKMSVVWinterLab?.clear(stage));el?.remove?.();}
  function megaMewtwoArt(){
   const f=(G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===150&&
@@ -38,6 +46,8 @@ G.PKMSVVWiki=(()=>{
   .pkmsvv-build-panel .pkmsvv-pc-header{flex-wrap:wrap;gap:6px 12px}
   .pkmsvv-build-wallet{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex-wrap:wrap;padding:6px 10px;border:1px solid #f0d485;border-radius:8px;background:#102f3e;color:#fff0b5;font-size:clamp(11px,1.4vw,15px);font-weight:800}
   .pkmsvv-build-wallet strong{font-size:1.25em;color:#ffe084;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .pkmsvv-build-unlock{margin:0 0 10px;padding:9px 12px;border:1px solid #f0d485;border-radius:8px;color:#ffe084;background:#263f45;font-weight:750;font-size:clamp(12px,1.5vw,15px);line-height:1.4;overflow-wrap:anywhere}
+  .pkmsvv-build-unlock[hidden]{display:none}
   @media(max-width:520px){.pkmsvv-build-panel .pkmsvv-build-wallet{order:3;flex:1 1 100%}}
   .pkmsvv-pc-close{border:2px solid #f0d485;background:#ffe084;color:#163847;font-weight:900;
    padding:8px 13px;border-radius:9px;cursor:pointer}
@@ -931,7 +941,8 @@ G.PKMSVVWiki=(()=>{
       'The original detailed room is restored. Select a furnishing slot; unseparated objects remain previews.'):
    tr('🔒 Xây dựng cần nhiệm vụ Co-op hóa thạch lần đầu. Đây là bối cảnh cũ đẹp đã khôi phục, không phải nền trống phác thảo; hiện chỉ xem được các vị trí.',
       '🔒 Building requires the first fossil Co-op mission. The detailed original room is back, with placement previews only.');
-  box.append(note);
+  const requirement=document.createElement('p');requirement.className='pkmsvv-build-unlock';requirement.dataset.researchUnlockHint='1';requirement.setAttribute('role','status');requirement.setAttribute('translate','no');requirement.textContent='🔒 '+researchLabel('requirement');requirement.hidden=unlocked;
+  box.append(note,requirement);
   const area=document.createElement('div');area.className='pkmsvv-build-layout';
   const stage=document.createElement('div');stage.className='pkmsvv-build-stage';
   stage.dataset.researchArtMode='classic';
@@ -987,6 +998,7 @@ G.PKMSVVWiki=(()=>{
    const save=current();
    const balance=Number.isSafeInteger(save.coopCoins)&&save.coopCoins>=0?save.coopCoins:0;
    walletValue.textContent=balance.toLocaleString(G.I18n?.locale||'vi-VN');walletValue.dataset.coins=String(balance);
+   requirement.hidden=E?.isMachineUnlocked?.(G.DB?.save)===true;
    desc.textContent=tr('Đang trang bị: ','Equipped: ')+
     (tr(names[save.equippedDecorBySlot?.[slot]]?.[0]||'',names[save.equippedDecorBySlot?.[slot]]?.[1]||'')||
     tr('Chưa có vật phẩm','Empty'))+
@@ -1045,10 +1057,11 @@ G.PKMSVVWiki=(()=>{
       const label=document.createElement('span');label.textContent=tr(stat.vi,stat.en)+' · Lv '+stat.level+'/'+stat.max;
       const effect=document.createElement('small');effect.textContent=tr(stat.viUnit,stat.enUnit);
       const b=document.createElement('button');b.type='button';b.className='pkmsvv-pc-close';b.dataset.researchUpgrade=stat.id;
-      const maxed=stat.level>=stat.max,short=mview.coins<stat.price;
-      b.disabled=!mview.unlocked||maxed||short||G.DB?.guest||typeof G.DB?.commit!=='function';
-      b.textContent=maxed?'MAX':tr('Nâng · '+stat.price+' xu','Upgrade · '+stat.price+' coins');
-      if(!maxed&&short){const why=tr('Không đủ Xu Đồng Đội.','Not enough Co-op Coins.');effect.textContent+=' · '+why;b.title=why;}
+      const maxed=stat.level>=stat.max,locked=!mview.unlocked,short=mview.coins<stat.price;
+      b.disabled=locked||maxed||short||G.DB?.guest||typeof G.DB?.commit!=='function';
+      b.textContent=maxed?'MAX':locked?'🔒 '+stat.price+' '+tr('xu','coins'):tr('Nâng · '+stat.price+' xu','Upgrade · '+stat.price+' coins');
+      b.dataset.researchBlocked=maxed?'max':locked?'mission':short?'coins':G.DB?.guest?'guest':'';
+      if(!maxed&&(locked||short)){const why=locked?researchLabel('locked'):researchLabel('funds');effect.textContent+=' · '+why;b.title=locked?researchLabel('requirement'):why;}
       b.onclick=async()=>{
        if(b.disabled)return;b.disabled=true;
        const player=G.DB?.save,file=skinFile(station,station+'_advanced');
@@ -1056,10 +1069,10 @@ G.PKMSVVWiki=(()=>{
        const expected=[source?.naturalWidth,source?.naturalHeight];
        const valid=file&&await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===expected[0]&&img.naturalHeight===expected[1]);img.onerror=()=>resolve(false);img.src='images/coop-lab/research-v3/'+file;});
        if(!stage.isConnected||!b.isConnected||player!==G.DB?.save)return;
-       if(!valid){G.UI?.toast?.(tr('Chưa tải được hình máy.','Machine artwork unavailable.'),2200);inspect(slot);return;}
+       if(!valid){G.UI?.toast?.(researchLabel('art'),2200);inspect(slot);return;}
        const result=machine.upgrade(player,station,stat.id,()=>G.DB.commit(true));
        if(result.ok){delete stage.dataset['skin'+station];renderFurnitureLayers(stage);G.UI?.refreshCoins?.();}
-       else G.UI?.toast?.(result.reason==='coins'?tr('Không đủ Xu Đồng Đội.','Not enough Co-op Coins.'):tr('Chưa nâng được.','Upgrade unavailable.'),2200);
+       else G.UI?.toast?.(result.reason==='coins'?researchLabel('funds'):result.reason==='locked'?researchLabel('requirement'):tr('Chưa nâng được.','Upgrade unavailable.'),2200);
        inspect(slot);
        const next=items.querySelector('[data-research-upgrade="'+stat.id+'"]');if(next&&!next.disabled)next.focus({preventScroll:true});
       };
@@ -1454,5 +1467,5 @@ G.PKMSVVWiki=(()=>{
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pkmsvv-wiki-overlay')){close();e.stopPropagation();}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
- return {open,close,berryGuide,pippiCorner,fossilRestoration,construction,coopShop,installMenu};
+ return {open,close,berryGuide,pippiCorner,fossilRestoration,construction,coopShop,installMenu,researchLabel};
 })();
