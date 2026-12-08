@@ -134,6 +134,7 @@
    finally{
     // The last boss may synchronously end the run in die(). Trust the
     // pre-death snapshot, including a failed first save attempt.
+    if(!wasDead&&this.dead)G.PKMSVVBigUpdateQA?.recordArenaDefeat?.(this);
     if(validExploreKill&&!wasDead&&this.dead&&dex&&profile){
      const record={profile,dex};
      witnessed.set(this,record);
@@ -153,6 +154,7 @@
   if(!progress||typeof progress.kill!=='function'||progress.kill._pkmsvvDexDefeats)return false;
   const previous=progress.kill;
   function kill(e,...args){
+   G.PKMSVVBigUpdateQA?.recordArenaDefeat?.(e);
    const valid=e?.dead===true&&isDefeatable(e);
    const captured=valid?witnessed.get(e):null;
    const native=valid&&nativeExploreDeath()&&typeof e.hp==='number'&&e.hp<=0?
