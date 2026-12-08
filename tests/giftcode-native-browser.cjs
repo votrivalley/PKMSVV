@@ -21,9 +21,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const read=()=>p.evaluate(()=>{const s=G.DB.save;return{coins:s.coins,t10:s.tickets?.t10||0,arena:s.arenaGacha?.points||0,coop:s.pkmsvvCoopLab?.coopCoins||0,unlocked:!!s.pkmsvvCoopLab?.machineUnlocked,owned:Object.keys(s.owned).sort(),claims:s.pkmsvvGiftClaimsV1||{}}});
    const before=await read();
    // Simulate an existing installation opening the new campaign for the first time.
-   await p.evaluate(()=>localStorage.removeItem('pkmsvv.giftNotice.3000018'));
+   await p.evaluate(()=>{const key=JSON.parse(localStorage.getItem('ps.session'));if(!localStorage.getItem('ps.save.'+key))throw Error('Upgrade fixture has no persistent local save');localStorage.removeItem('pkmsvv.giftNotice.3000018');});
    await p.reload({waitUntil:'domcontentloaded'});
-   const pop=p.locator('#pkmsvv-update-gift-overlay');await pop.waitFor({state:'visible',timeout:45000});
+   const pop=p.locator('#pkmsvv-update-gift-overlay');
+   try{await pop.waitFor({state:'visible',timeout:45000});}catch(e){
+    console.error('GIFTCODE_NOTICE_BOOT_STATE='+JSON.stringify(await p.evaluate(()=>({notice:G.PKMSVVGiftcode?.noticeState?.(),stored:localStorage.getItem('pkmsvv.giftNotice.3000018'),existing:!!localStorage.getItem('ps.save.pkmsvv_offline'),session:!!localStorage.getItem('ps.session'),visible:[...document.querySelectorAll('.scr:not(.hidden)')].map(x=>x.id)}))),errors);throw e;
+   }
    assert.equal(await pop.locator('[data-update-gift-code]').textContent(),'CHUYENSINH716250');
    assert.equal(await pop.locator('[data-update-gift-rewards] > div').count(),4);
    assert.equal(await p.evaluate(()=>G.PKMSVVModalNavQA.active()?.id),'pkmsvv-update-gift-overlay');

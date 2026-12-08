@@ -201,6 +201,7 @@ if(typeof G!=='undefined')(function browserRuntime(P){
   if(!noticeRoot)return;
   const previous=noticeRoot._previousFocus;
   noticeRoot.remove();noticeRoot=null;noticeDone=true;
+  if(noticeTimer!==null){clearTimeout(noticeTimer);noticeTimer=null;}
   try{localStorage.setItem(noticeKey,'dismissed');}catch(_){}
   G.PKMSVVModalNavQA?.invalidate?.();
   if(previous?.isConnected)previous.focus({preventScroll:true});
@@ -245,12 +246,29 @@ if(typeof G!=='undefined')(function browserRuntime(P){
   const close=button('updateGiftClose',tr('Đóng (không hiện lại)','Close (do not show again)'),dismissNotice);close.dataset.back='';
   actions.append(enter,close);box.append(heading,intro,row,status,rewards,help,actions);root.append(box);root._previousFocus=previous;noticeRoot=root;document.body.append(root);G.PKMSVVModalNavQA?.invalidate?.();close.focus({preventScroll:true});return true;
  }
+ // A save-panel init can happen before the asynchronous profile/menu boot.
+ // Keep exactly one lightweight pending check until a real idle menu exists.
+ // Never open over gameplay, another modal, or the first-time story.
  function offerUpdate(){
   if(typeof document==='undefined'||noticeDone||!oldInstall||noticeRoot||noticeTimer!==null)return;
-  const tryMenu=()=>{noticeTimer=null;if(noticeDone||noticeRoot||!eligible()||G.DB.save?.[P.KEY]?.[notice.group])return;
-   if(G.PKMSVVModalNavQA?.active?.()){noticeTimer=setTimeout(tryMenu,500);return;}openNotice(false);
+  const tryMenu=()=>{
+   noticeTimer=null;
+   if(noticeDone||noticeRoot)return;
+   try{
+    if(localStorage.getItem(noticeKey)){noticeDone=true;return;}
+   }catch(_){}
+   if(eligible()&&document.getElementById('btn-giftcode')&&!G.PKMSVVModalNavQA?.active?.()){
+    if(G.DB.save?.[P.KEY]?.[notice.group]){
+     noticeDone=true;try{localStorage.setItem(noticeKey,'claimed');}catch(_){}return;
+    }
+    if(openNotice(false))return;
+   }
+   noticeTimer=setTimeout(tryMenu,500);
   };
   noticeTimer=setTimeout(tryMenu,0);
+ }
+ function noticeState(){
+  return {oldInstall,noticeDone,pending:noticeTimer!==null,open:!!noticeRoot,eligible:eligible(),active:G.PKMSVVModalNavQA?.active?.()?.id||null,hasButton:!!document.getElementById('btn-giftcode'),menu:G.UI?.isOpen?.('scr-menu'),state:G.Game?.state,mode:G.DB?.mode,now:Date.now()};
  }
  function mount(box){
   if(!box||box.querySelector('[data-giftcode-panel]'))return;
@@ -279,5 +297,8 @@ if(typeof G!=='undefined')(function browserRuntime(P){
   const updateGift=document.createElement('button');updateGift.type='button';updateGift.className='btn small';updateGift.dataset.viewUpdateGift='';updateGift.textContent=tr('Xem quà cập nhật','View update gift');updateGift.onclick=()=>openNotice(true);
   row.append(field,btn);section.append(title,p,row,status,updateGift,personal,personalOut);box.prepend(section);
  }
- G.PKMSVVGiftcode=Object.freeze({mount,redeem,profile,offerUpdate,openNotice,retains:P.retains});
+ G.PKMSVVGiftcode=Object.freeze({mount,redeem,profile,offerUpdate,openNotice,noticeState,retains:P.retains});
+ // Start independently of the legacy one-shot save panel initializer. The
+ // check above waits for the menu; it does not create or change a save.
+ if(typeof document!=='undefined')offerUpdate();
 })(PKMSVVGiftcodePolicy);
