@@ -15,7 +15,9 @@
  const EGG_PARENT=Object.freeze({176:175,468:176,106:236,107:236,237:236,124:238,125:239,466:125,
   126:240,467:126,183:298,184:183,202:360,315:406,407:315,358:433,185:438,122:439,
   113:440,242:113,143:446,448:447,226:458,849:848});
- const SHINY_RATE=.0045;
+ // Standard Recruitment: 0.8% Legendary, 0.45% Shiny (base, before pity).
+ // Permanent Mystery eggs use twice each base chance, rolled once at award.
+ const LEGEND_RATE=.016,SHINY_RATE=.009;
  // Preserve all pre-existing egg thresholds. Only newly issued Baby eggs
  // carry an explicit target. All selected slots advance in parallel.
  const INCUBATOR_LEVELS=Object.freeze([
@@ -53,9 +55,28 @@
  const n=(v,cap=MAX_POINTS)=>Number.isFinite(Number(v))?Math.max(0,Math.min(cap,Math.floor(Number(v)))):0;
  const dexId=v=>Number.isInteger(Number(v))&&Number(v)>0&&Number(v)<=1025?Number(v):null;
  const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
+ function eggOddsLabel(){
+  const lang=G.I18n?.lang||'vi';
+  const labels={
+   vi:'Trứng bí ẩn: ngẫu nhiên mọi Gen, kể cả Pokémon chưa mở Pokédex. Nở trứng mở Dex. Huyền thoại 1,6% · Shiny 0,9% (nếu có sprite). Trứng thưởng Baby/Munchlax giữ loại riêng.',
+   en:'Mystery eggs: all generations, including undiscovered Pokémon. Hatching unlocks the Pokédex. Legendary 1.6% · Shiny 0.9% (if a sprite is available). Baby/Munchlax bonus eggs retain their specific pool.',
+   fr:'Œufs mystère : toutes les générations, y compris les Pokémon non découverts. L’éclosion débloque le Pokédex. Légendaire 1,6 % · Chromatique 0,9 % (si le sprite existe). Les œufs bonus Bébé/Goinfrex gardent leur catégorie.',
+   it:'Uova misteriose: tutte le generazioni, inclusi i Pokémon non scoperti. La schiusa sblocca il Pokédex. Leggendario 1,6% · Cromatico 0,9% (se esiste lo sprite). Le uova bonus Baby/Munchlax mantengono il proprio gruppo.',
+   'pt-BR':'Ovos misteriosos: todas as gerações, incluindo Pokémon não descobertos. Chocar desbloqueia a Pokédex. Lendário 1,6% · Brilhante 0,9% (se houver sprite). Ovos bônus Baby/Munchlax mantêm seu grupo.',
+   'zh-Hans':'神秘蛋：随机所有世代，包括未解锁图鉴的宝可梦。孵化即解锁图鉴。传说 1.6% · 异色 0.9%（有对应素材时）。宝宝/小卡比兽奖励蛋保留专属奖池。',
+   'zh-Hant':'神秘蛋：隨機所有世代，包括未解鎖圖鑑的寶可夢。孵化即解鎖圖鑑。傳說 1.6% · 異色 0.9%（有對應素材時）。寶寶/小卡比獸獎勵蛋保留專屬獎池。'
+  };
+  return labels[lang]||labels.en;
+ }
  const save=()=>G.DB?.save;
  function eggDiscovered(s,dex){
-  return (isEggOnly(dex)||!!eggEvolutionParent(dex))&&!!(s?.owned?.[dex]||s?.shiny?.[dex]||s?.pkmsvvEggEvolutions?.[dex]===true);
+  const id=dexId(dex);if(!id||!s)return false;
+  if((isEggOnly(id)||!!eggEvolutionParent(id))&&(s.owned?.[id]||s.shiny?.[id]||s.pkmsvvEggEvolutions?.[id]===true))return true;
+  // Hatch receipts are a real independent source of discovery, never forged
+  // enemy deaths. A queued egg alone cannot reveal a species.
+  if(!s.owned?.[id]&&!s.shiny?.[id])return false;
+  if(s.owned?.[id]?.from==='incubator')return true;
+  return Object.values(s.pkmsvvIncubator?.hatched||{}).some(d=>Number(d)===id);
  }
  // null means the normal defeat-based recruitment policy still applies.
  function eggGachaPolicy(s,dex){
@@ -384,10 +405,9 @@
    const next=copy(incubator(s));
    progress=advanceEggs(next,r.egg,r.kills);
    if(r.riftType!==null&&Object.keys(next.eggs).length<capacity(next)){
-    const pool=eligibleDex(s,9,next),matching=pool.filter(id=>G.DEX_BY?.[id]?.types?.includes(r.riftType));
-    const candidates=matching.length?matching:pool;
-    if(candidates.length){
-     const dex=pickReward(s,candidates,.40);
+    const pool=eligibleDex(s,9,next);
+    if(pool.length){
+     const dex=pickReward(s,pool,.40);
      riftReward=createEgg(next,dex,9,isEggOnly(dex)?'rift-baby':'rift');
     }
    }
@@ -444,14 +464,15 @@
    !Object.values(inc.eggs).some(x=>Number(x.dex)===Number(dex));
  }
  function eligibleDex(s,region,inc){
+  // All playable National Dex species across Gen 1–9, not the currently
+  // selected region or the defeated-only Recruitment pool. Fossil species
+  // may hatch; restoring fossils / buying upgrades still uses its own gate.
   const reserved=new Set(Object.values(inc.eggs).map(x=>Number(x.dex)));
-  return (G.PKMSVVQuickRegion?.speciesFor?.(region)||[]).filter(id=>{
-   const d=dexId(id),mon=G.DEX_BY?.[d];
-   if(!d||!spriteReady(d)||G.PKMSVVFossils?.isFossilDex?.(d)||reserved.has(d))return false;
-   if(isEggOnly(d))return babyEligible(s,d,inc);
-   const policy=eggGachaPolicy(s,d);
-   return Number(mon.rarity)>=1&&Number(mon.rarity)<=5&&!s.owned?.[d]&&
-    policy!==false&&G.PKMSVVDexDefeats?.unlocked?.(s,d)===true;
+  const individualBox=G.PKMSVVBox?.validBox?.(s)===true;
+  return Object.keys(G.DEX_BY||{}).map(dexId).filter(d=>{
+   const mon=G.DEX_BY?.[d],rarity=Number(mon?.rarity);
+   return !!d&&spriteReady(d)&&Number.isInteger(rarity)&&rarity>=1&&rarity<=5&&
+    !reserved.has(d)&&(!s.owned?.[d]||individualBox);
   }).sort((a,b)=>a-b);
  }
  function pickBaby(s,pool,random=Math.random){
@@ -463,9 +484,14 @@
   return choices[Math.min(choices.length-1,Math.floor(random()*choices.length))];
  }
  function pickReward(s,pool,chance,random=Math.random){
-  const baby=pool.filter(isEggOnly),ordinary=pool.filter(d=>!isEggOnly(d));
+  const legends=pool.filter(d=>Number(G.DEX_BY?.[d]?.rarity)===5);
+  const normal=pool.filter(d=>Number(G.DEX_BY?.[d]?.rarity)!==5);
+  const choose=list=>list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
+  // Roll Legendary independently of species counts and Baby weighting.
+  if(legends.length&&(!normal.length||random()<LEGEND_RATE))return choose(legends);
+  const baby=normal.filter(isEggOnly),ordinary=normal.filter(d=>!isEggOnly(d));
   if(baby.length&&(!ordinary.length||random()<chance))return pickBaby(s,baby,random);
-  return ordinary.length?ordinary[Math.min(ordinary.length-1,Math.floor(random()*ordinary.length))]:null;
+  return choose(ordinary);
  }
  function advanceEggs(i,selected,kills){
   let progress=0;
@@ -480,8 +506,9 @@
   const id='egg-'+(++i.serial);
   const e={dex,kills:0,region,from:source};
   if(isEggOnly(dex))e.goal=tierFor(dex)?.goal??GOAL;
-  // Shiny is rolled ONCE when a special egg is earned, never on hatch/retry.
-  if(isEggOnly(dex))e.shiny=!!G.Sprites?.hasShiny?.(dex)&&Math.random()<SHINY_RATE;
+  // Every newly awarded permanent egg has an independent Shiny roll,
+  // regardless of rarity or source; immutable across hatch/reload/retry.
+  e.shiny=!!G.Sprites?.hasShiny?.(dex)&&Math.random()<SHINY_RATE;
   i.eggs[id]=e;return id;
  }
  function redeemPrize(s,i,key){
@@ -652,10 +679,9 @@
    // One additional egg per real Rift victory per run, not per summary
    // packet. Preserve the original region-boss egg as first priority.
    if(r.riftType!==null&&Object.keys(next.eggs).length<capacity(next)){
-    const pool=eligibleDex(s,r.region,next),matching=pool.filter(id=>G.DEX_BY?.[id]?.types?.includes(r.riftType));
-    const candidates=matching.length?matching:pool;
-    if(candidates.length){
-     const dex=pickReward(s,candidates,.40);
+    const pool=eligibleDex(s,r.region,next);
+    if(pool.length){
+     const dex=pickReward(s,pool,.40);
      riftReward=createEgg(next,dex,r.region,isEggOnly(dex)?'rift-baby':'rift');
     }
    }
@@ -724,11 +750,11 @@
    const i=copy(incubator(d)),e=i.eggs[id];
    if(!e||e.kills!==goalFor(e))throw Error(L('Trứng chưa sẵn sàng.','Egg is not ready.'));
    const dex=Number(e.dex),special=isEggOnly(dex)&&(['baby-egg','rift-baby','berry-boss','mission-baby','egg-rush-baby','gacha-baby','winter-baby'].includes(e.from));
-   const shiny=e.shiny===true;
-   // Preserve pre-update queued region eggs even if their species is now gated.
-   // New special egg records may legitimately reveal an unseen baby.
-   if(!spriteReady(dex)||(!special&&G.PKMSVVDexDefeats?.unlocked?.(d,dex)!==true)||
-      G.PKMSVVFossils?.isFossilDex?.(dex)||(shiny&&(!special||!G.Sprites?.hasShiny?.(dex))))
+   const shiny=e.shiny===true,mystery=['region-boss','rift'].includes(e.from);
+   // The earned egg receipt, not a pre-existing defeat, authorizes hatching.
+   // Keep named Baby/Munchlax rewards and legacy records compatible.
+   if(!spriteReady(dex)||(!mystery&&!special&&G.PKMSVVDexDefeats?.unlocked?.(d,dex)!==true)||
+      (!mystery&&G.PKMSVVFossils?.isFossilDex?.(dex))||(shiny&&!G.Sprites?.hasShiny?.(dex)))
     throw Error('Hatch species unavailable');
    if(!isObj(d.owned))throw Error('Invalid owned collection');
    if(d.shiny!==undefined&&!isObj(d.shiny))throw Error('Invalid shiny collection');
@@ -870,6 +896,7 @@
   const panel=document.createElement('section');panel.dataset.recruitEggPanel='1';panel.setAttribute('translate','no');panel.lang=G.I18n?.lang==='en'?'en':'vi';panel.style.cssText='display:grid;gap:10px;padding:12px;margin:8px 0;border:1px solid #a89661;border-radius:9px;background:#213949;color:#fff2cf;overflow-wrap:anywhere';
   const hero=document.createElement('div');hero.className='pkmsvv-incubator-hero';panel.append(hero);
   const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá hoặc Sống Sót Co-op để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore or Survival Co-op; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
+  const odds=document.createElement('p');odds.dataset.eggOdds='1';odds.setAttribute('translate','no');odds.style.cssText='margin:0;color:#ffe1a2;font-size:.9em;line-height:1.4';odds.textContent=eggOddsLabel();panel.append(odds);
   const say=msg=>G.UI?.toast?.(msg,3000);
   try{
    const i=incubator(save()),entries=Object.entries(i.eggs),selected=activeIds(i),pending=prizeCount(i);
@@ -942,5 +969,5 @@
    row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,SHINY_RATE,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);

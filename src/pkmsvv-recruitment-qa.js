@@ -1,5 +1,5 @@
 /* QA UI: rename player-facing Gacha to Chiêu mộ / Recruitment.
- * Internal G.Gacha API, tickets, rates, save and reward logic are untouched. */
+ * Internal G.Gacha API, tickets, rates, save and reward logic are untouched by this UI. */
 (function(){
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;

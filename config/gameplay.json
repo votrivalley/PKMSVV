@@ -16,6 +16,7 @@
   },
   "shiny": {
     "wildDenominator": 4096,
-    "gachaPercent": 0.45
+    "gachaPercent": 0.45,
+    "gachaLegendPercent": 0.8
   }
 }

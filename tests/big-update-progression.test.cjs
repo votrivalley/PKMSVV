@@ -1,12 +1,12 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-big-update-qa.js'),'utf8');
-function setup(){
+function setup(random=Math.random){
  const s={owned:{25:{at:1}},shiny:{},stats:{runs:0},coins:100,pkmsvvDefeatedDex:{19:true},pkmsvvIncubator:{serial:1,active:'egg-1',eggs:{'egg-1':{dex:16,kills:499,region:0,from:'region-boss'}},hatched:{}}};
  const p={dex:25,kills:101,bosses:1,mon:{atk:1},shiny:false};
  const G={DB:{save:s,guest:false,commit:()=>true},Game:{player:p,state:'playing'},PKMSVVQuickRegion:{active:true,selectedRegion:0,speciesFor:()=>[16,19,25]},DEX_BY:{16:{rarity:1},19:{rarity:1},25:{rarity:1}},SPRITE_META:{16:{a:{Idle:{},Walk:{}}},19:{a:{Idle:{},Walk:{}}},25:{a:{Idle:{},Walk:{}}}},PKMSVVDexDefeats:{unlocked:(x,d)=>d===16||!!x.pkmsvvDefeatedDex[d]},Coop:{active:false}};
  const stored=new Map(),localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,String(v))};
- vm.runInNewContext(src,{G,console,localStorage});return {G,s,p,stored,api:G.PKMSVVBigUpdateQA};
+ vm.runInNewContext(src,{G,console,localStorage,Math:Object.assign(Object.create(Math),{random})});return {G,s,p,stored,api:G.PKMSVVBigUpdateQA};
 }
 test('native run snapshot credits starter, only once; no stats, coins or fake defeat flags',()=>{
  const {G,s,p,api}=setup();assert.equal(api.begin(s,p,null),true);p.dex=26;G.PKMSVVQuickRegion.active=false;
@@ -47,6 +47,8 @@ test('19 baby species hatch from a region boss without inventing a defeat, and s
  const {G,s,p,api}=setup();assert.equal(api.EGG_ONLY.length,19);
  G.DEX_BY[175]={rarity:1};G.SPRITE_META[175]={a:{Idle:{},Walk:{}}};
  G.PKMSVVQuickRegion.selectedRegion=1;G.PKMSVVQuickRegion.speciesFor=()=>[175];
+ // Restrict only this test's sprite-ready catalog, not production selection.
+ delete G.SPRITE_META[19];
  assert.equal(api.eggGachaPolicy(s,175),false);
  assert.equal(api.begin(s,p,null),true);assert.equal(api.markBadge(p,{dead:true,hp:0,pkmsvvExploreBoss:true},1),true);
  const receipt=api.settle(s,p,901,false);assert.equal(receipt.reward,'egg-2');
@@ -88,6 +90,8 @@ test('Munchlax Berry egg shares authentic save commit; full bag or rollback neve
 test('Rift rewards require the recorded native dead boss and are settled once per run',()=>{
  const {G,s,p,api}=setup();G.DEX_BY[175]={rarity:1,types:['fairy']};G.SPRITE_META[175]={a:{Idle:{},Walk:{}}};
  G.PKMSVVQuickRegion.selectedRegion=1;G.PKMSVVQuickRegion.speciesFor=()=>[175];
+ // Restrict only this test's sprite-ready catalog, not production selection.
+ delete G.SPRITE_META[19];
  assert.equal(api.begin(s,p,null),true);
  const arena={phase:'fight',type:'fairy',bossId:2,dex:151},boss={id:2,dex:151,legend:true,dead:false,hp:100};G.Rift={arena};
  assert.equal(api.registerRift(p,arena,boss),true);
@@ -391,3 +395,31 @@ test('mixed Berry and Fossil terminals pay each human once; solo missions keep t
 });
 
 test('Incubator must still reject a funded wallet until first fossil clear',()=>{const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvCoopLab={machineUnlocked:false,coopCoins:370};const before=JSON.stringify(s);assert.throws(()=>api.upgradeIncubator(1));assert.equal(JSON.stringify(s),before);s.pkmsvvCoopLab.machineUnlocked=true;assert.equal(api.upgradeIncubator(1).remaining,250);});
+
+test('mystery eggs use all-gen real sprite catalog and independent doubled rates; hatch receipt opens unseen Dex without fake defeat',()=>{
+ const {G,s,p,api}=setup(()=>0);
+ const config=require('../config/gameplay.json');
+ assert.equal(api.LEGEND_RATE,2*config.shiny.gachaLegendPercent/100);
+ assert.equal(api.SHINY_RATE,2*config.shiny.gachaPercent/100);
+ G.DEX_BY[150]={rarity:5};G.DEX_BY[249]={rarity:5};G.DEX_BY[140]={rarity:3};G.DEX_BY[906]={rarity:1};G.DEX_BY[1026]={rarity:5};G.DEX_BY[1025]={rarity:5};
+ for(const d of [150,249,140,906,1026])G.SPRITE_META[d]={a:{Idle:{},Walk:{}}};
+ G.PKMSVVFossils={isFossilDex:d=>d===140};G.Sprites={hasShiny:()=>true};
+ const pool=Array.from(api.eligibleDex(s,0,s.pkmsvvIncubator));
+ assert.ok(pool.includes(249)&&pool.includes(906)&&pool.includes(140));assert.ok(!pool.includes(1025)&&!pool.includes(1026));
+ assert.equal(api.pickReward(s,[19,249],0,()=>.015999),249);
+ assert.equal(api.pickReward(s,[19,249],0,()=>.016),19);
+ assert.equal(api.eggDiscovered(s,150),false);
+ assert.equal(api.begin(s,p,null),true);assert.equal(api.markBadge(p,{dead:true,hp:0,pkmsvvExploreBoss:true},0),true);
+ const receipt=api.settle(s,p,901,false),e=s.pkmsvvIncubator.eggs[receipt.reward];assert.equal(e.dex,150);assert.equal(e.shiny,true);assert.equal(api.eggDiscovered(s,150),false);
+ G.Game.state='ui';e.kills=api.goalFor(e);const before=JSON.stringify(s);G.DB.commit=()=>false;
+ assert.throws(()=>api.hatch(receipt.reward));assert.equal(JSON.stringify(s),before);assert.equal(api.eggDiscovered(s,150),false);
+ G.DB.commit=()=>true;const hatched=api.hatch(receipt.reward);assert.equal(hatched.dex,150);assert.equal(hatched.shiny,true);
+ assert.ok(s.owned[150]&&s.shiny[150]);assert.equal(api.eggDiscovered(s,150),true);assert.equal(s.pkmsvvDefeatedDex[150],undefined);assert.throws(()=>api.hatch(receipt.reward));
+});
+test('new non-Baby eggs roll Shiny once at award; exact threshold, old queued eggs remain unchanged',()=>{
+ for(const [roll,expected] of [[.008999,true],[.009,false]]){
+  const {G,s,p,api}=setup(()=>roll);G.Sprites={hasShiny:()=>true};
+  api.begin(s,p,null);api.markBadge(p,{dead:true,hp:0,pkmsvvExploreBoss:true},0);
+  const got=api.settle(s,p,901,false);assert.equal(s.pkmsvvIncubator.eggs[got.reward].shiny,expected);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].shiny,undefined);
+ }
+});
