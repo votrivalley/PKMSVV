@@ -120,6 +120,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Mystery eggs all-gen pool, independent rare rates, actual locked Dex hatch and reload
+        run: timeout 140s node tests/mystery-egg-hatch-browser.cjs
       - name: Giftcode real native menu and persistent redemption on desktop and touch
         run: timeout 150s node tests/giftcode-native-browser.cjs
       - name: Two genuine Co-op profiles settle Survival coins and retain on reload

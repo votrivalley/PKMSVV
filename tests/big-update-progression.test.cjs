@@ -400,7 +400,7 @@ test('mystery eggs use all-gen real sprite catalog and independent doubled rates
  const {G,s,p,api}=setup(()=>0);
  const config=require('../config/gameplay.json');
  assert.equal(api.LEGEND_RATE,2*config.shiny.gachaLegendPercent/100);
- assert.equal(api.SHINY_RATE,2*config.shiny.gachaPercent/100);
+ assert.ok(Math.abs(api.SHINY_RATE-2*config.shiny.gachaPercent/100)<1e-12);
  G.DEX_BY[150]={rarity:5};G.DEX_BY[249]={rarity:5};G.DEX_BY[140]={rarity:3};G.DEX_BY[906]={rarity:1};G.DEX_BY[1026]={rarity:5};G.DEX_BY[1025]={rarity:5};
  for(const d of [150,249,140,906,1026])G.SPRITE_META[d]={a:{Idle:{},Walk:{}}};
  G.PKMSVVFossils={isFossilDex:d=>d===140};G.Sprites={hasShiny:()=>true};
