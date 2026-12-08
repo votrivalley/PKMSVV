@@ -58,13 +58,13 @@
  function eggOddsLabel(){
   const lang=G.I18n?.lang||'vi';
   const labels={
-   vi:'Trứng bí ẩn: ngẫu nhiên mọi Gen, kể cả Pokémon chưa mở Pokédex. Nở trứng mở Dex. Huyền thoại 1,6% · Shiny 0,9% (nếu có sprite). Trứng thưởng Baby/Munchlax giữ loại riêng.',
-   en:'Mystery eggs: all generations, including undiscovered Pokémon. Hatching unlocks the Pokédex. Legendary 1.6% · Shiny 0.9% (if a sprite is available). Baby/Munchlax bonus eggs retain their specific pool.',
-   fr:'Œufs mystère : toutes les générations, y compris les Pokémon non découverts. L’éclosion débloque le Pokédex. Légendaire 1,6 % · Chromatique 0,9 % (si le sprite existe). Les œufs bonus Bébé/Goinfrex gardent leur catégorie.',
-   it:'Uova misteriose: tutte le generazioni, inclusi i Pokémon non scoperti. La schiusa sblocca il Pokédex. Leggendario 1,6% · Cromatico 0,9% (se esiste lo sprite). Le uova bonus Baby/Munchlax mantengono il proprio gruppo.',
-   'pt-BR':'Ovos misteriosos: todas as gerações, incluindo Pokémon não descobertos. Chocar desbloqueia a Pokédex. Lendário 1,6% · Brilhante 0,9% (se houver sprite). Ovos bônus Baby/Munchlax mantêm seu grupo.',
-   'zh-Hans':'神秘蛋：随机所有世代，包括未解锁图鉴的宝可梦。孵化即解锁图鉴。传说 1.6% · 异色 0.9%（有对应素材时）。宝宝/小卡比兽奖励蛋保留专属奖池。',
-   'zh-Hant':'神秘蛋：隨機所有世代，包括未解鎖圖鑑的寶可夢。孵化即解鎖圖鑑。傳說 1.6% · 異色 0.9%（有對應素材時）。寶寶/小卡比獸獎勵蛋保留專屬獎池。'
+   vi:'Trứng bí ẩn: chỉ ngẫu nhiên Pokémon đã mở Pokédex ở mọi Gen. Huyền thoại 1,6% · Shiny 0,9% (nếu có sprite). Trứng thưởng Baby/Munchlax giữ loại riêng.',
+   en:'Mystery eggs: Pokédex-unlocked Pokémon from all generations only. Legendary 1.6% · Shiny 0.9% (if a sprite is available). Baby/Munchlax bonus eggs retain their specific pool.',
+   fr:'Œufs mystère : uniquement les Pokémon déjà débloqués dans le Pokédex, toutes générations. Légendaire 1,6 % · Chromatique 0,9 % (si le sprite existe). Les œufs bonus Bébé/Goinfrex gardent leur catégorie.',
+   it:'Uova misteriose: solo Pokémon già sbloccati nel Pokédex, di tutte le generazioni. Leggendario 1,6% · Cromatico 0,9% (se esiste lo sprite). Le uova bonus Baby/Munchlax mantengono il proprio gruppo.',
+   'pt-BR':'Ovos misteriosos: apenas Pokémon já desbloqueados na Pokédex, de todas as gerações. Lendário 1,6% · Brilhante 0,9% (se houver sprite). Ovos bônus Baby/Munchlax mantêm seu grupo.',
+   'zh-Hans':'神秘蛋：仅从所有世代已解锁图鉴的宝可梦中随机获得。传说 1.6% · 异色 0.9%（有对应素材时）。宝宝/小卡比兽奖励蛋保留专属奖池。',
+   'zh-Hant':'神秘蛋：僅從所有世代已解鎖圖鑑的寶可夢中隨機獲得。傳說 1.6% · 異色 0.9%（有對應素材時）。寶寶/小卡比獸獎勵蛋保留專屬獎池。'
   };
   return labels[lang]||labels.en;
  }
@@ -318,21 +318,25 @@
   const next={...journal,[r.room]:{serial:r.serial,at:Date.now()}};
   s.pkmsvvCoopProgress=Object.fromEntries(Object.entries(next).sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0])).slice(0,MAX_COOP_ROOMS));
  }
+ function creditIncubatorProgress(s,r){
+  try{const next=copy(incubator(s)),progress=advanceEggs(next,r.egg,r.kills);if(progress)s.pkmsvvIncubator=next;return progress;}
+  catch(err){console.warn('[Incubator match progress] preserved',err);return 0;}
+ }
  function settleOther(s,r,journal){
   if(r.mode==='royale'){
    if(!r.royale)return null;
    const amount=r.royale.winner===r.uid?150:r.royale.winner!==null&&r.royale.rank<=3?100:50;
-   const coins=creditCoins(s,amount);if(!coins)return null;markPaid(s,r,journal);return {coopCoins:coins,rank:r.royale.rank};
+   const coins=creditCoins(s,amount);if(!coins)return null;const progress=creditIncubatorProgress(s,r);markPaid(s,r,journal);return {coopCoins:coins,rank:r.royale.rank,progress};
   }
   if(!r.mission)return null;
   const m=r.mission;
   if(m.mode==='fossil_lab'){
    const award=root.PKMSVVCoopLabMissionAward?.(s,m);
-   if(!award?.ok)return null;markPaid(s,r,journal);return {coopCoins:award.reward,firstClear:award.firstClear};
+   if(!award?.ok)return null;const progress=creditIncubatorProgress(s,r);markPaid(s,r,journal);return {coopCoins:award.reward,firstClear:award.firstClear,progress};
   }
   const survivors=m.trees.filter(h=>h>0).length;
   const coins=creditCoins(s,(m.mode==='berryeasy'?40:60)+(m.mode==='berryeasy'?10:20)*survivors);
-  if(!coins)return null;markPaid(s,r,journal);return {coopCoins:coins};
+  if(!coins)return null;const progress=creditIncubatorProgress(s,r);markPaid(s,r,journal);return {coopCoins:coins,progress};
  }
  function finalizeCoopHost(p,data){
   const r=coopRuns.get(p);
@@ -366,6 +370,7 @@
    }
    draft.stats=draft.stats||{};draft.stats.pkmsvvEggsHatched=Math.min(99999,n(draft.stats.pkmsvvEggsHatched)+row.eggs);
   }
+  const progress=creditIncubatorProgress(draft,r);
   let blocked=false,pending=0;
   try{
    if(want){
@@ -384,7 +389,7 @@
   // receipt, bond and eggs. Its run retry writes the SAME state on failure.
   const coopCoins=creditCoins(draft,[120,90,60,40][row.rank-1]);
   Object.assign(s,draft);
-  const receipt={rank:row.rank,friendship:row.eggs,want,awarded:reward.length,pending,blocked,coopCoins};
+  const receipt={rank:row.rank,friendship:row.eggs,want,awarded:reward.length,pending,blocked,coopCoins,progress};
   G.EggRush?.setLocalReward?.(receipt);
   return receipt;
  }
@@ -464,15 +469,15 @@
    !Object.values(inc.eggs).some(x=>Number(x.dex)===Number(dex));
  }
  function eligibleDex(s,region,inc){
-  // All playable National Dex species across Gen 1–9, not the currently
-  // selected region or the defeated-only Recruitment pool. Fossil species
-  // may hatch; restoring fossils / buying upgrades still uses its own gate.
+  // Owner 2026-12-08: every Gen is allowed, but ordinary mystery eggs may
+  // only contain already unlocked Dex entries. Dedicated Baby rewards have
+  // their separate pool because some species can only be discovered by eggs.
   const reserved=new Set(Object.values(inc.eggs).map(x=>Number(x.dex)));
   const individualBox=G.PKMSVVBox?.validBox?.(s)===true;
   return Object.keys(G.DEX_BY||{}).map(dexId).filter(d=>{
    const mon=G.DEX_BY?.[d],rarity=Number(mon?.rarity);
    return !!d&&spriteReady(d)&&Number.isInteger(rarity)&&rarity>=1&&rarity<=5&&
-    !reserved.has(d)&&(!s.owned?.[d]||individualBox);
+    G.PKMSVVDexDefeats?.unlocked?.(s,d)===true&&!reserved.has(d)&&(!s.owned?.[d]||individualBox);
   }).sort((a,b)=>a-b);
  }
  function pickBaby(s,pool,random=Math.random){
@@ -751,9 +756,11 @@
    if(!e||e.kills!==goalFor(e))throw Error(L('Trứng chưa sẵn sàng.','Egg is not ready.'));
    const dex=Number(e.dex),special=isEggOnly(dex)&&(['baby-egg','rift-baby','berry-boss','mission-baby','egg-rush-baby','gacha-baby','winter-baby'].includes(e.from));
    const shiny=e.shiny===true,mystery=['region-boss','rift'].includes(e.from);
-   // The earned egg receipt, not a pre-existing defeat, authorizes hatching.
-   // Keep named Baby/Munchlax rewards and legacy records compatible.
-   if(!spriteReady(dex)||(!mystery&&!special&&G.PKMSVVDexDefeats?.unlocked?.(d,dex)!==true)||
+   // Preserve already queued eggs, progress and immutable shiny rolls. A
+   // legacy locked mystery egg waits for real Dex discovery; never reroll it.
+   if(!special&&G.PKMSVVDexDefeats?.unlocked?.(d,dex)!==true)
+    throw Error(L('Cần mở Pokédex của '+(G.DEX_BY?.[dex]?.name||('#'+dex))+' trước khi nở trứng.','Unlock the Pokédex entry for '+(G.DEX_BY?.[dex]?.name||('#'+dex))+' before hatching.'));
+   if(!spriteReady(dex)||
       (!mystery&&G.PKMSVVFossils?.isFossilDex?.(dex))||(shiny&&!G.Sprites?.hasShiny?.(dex)))
     throw Error('Hatch species unavailable');
    if(!isObj(d.owned))throw Error('Invalid owned collection');
@@ -895,7 +902,7 @@
   if(!fromLab)return;
   const panel=document.createElement('section');panel.dataset.recruitEggPanel='1';panel.setAttribute('translate','no');panel.lang=G.I18n?.lang==='en'?'en':'vi';panel.style.cssText='display:grid;gap:10px;padding:12px;margin:8px 0;border:1px solid #a89661;border-radius:9px;background:#213949;color:#fff2cf;overflow-wrap:anywhere';
   const hero=document.createElement('div');hero.className='pkmsvv-incubator-hero';panel.append(hero);
-  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá hoặc Sống Sót Co-op để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore or Survival Co-op; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
+  const info=document.createElement('p');info.className='pkmsvv-incubator-help';info.textContent=L('Boss vùng, Rift, nhiệm vụ tuần, Giải cứu Berry, Tranh Trứng và mỗi 100 lượt Chiêu mộ cho trứng thu phục. Hạ quái trong Khám phá hoặc các trận Co-op có kết quả hợp lệ để ấp; các ô đang ấp cùng tiến độ. Nâng máy tại Xây dựng.','Earn recruitment eggs from region bosses, Rift, weekly missions, Berry Rescue, Egg Rush and every 100 successful Recruitment pulls. Defeat enemies in Explore or validated Co-op matches; selected slots progress in parallel. Upgrade in Build Mode.');const help=document.createElement('details');help.className='pkmsvv-incubator-help-details';const helpTitle=document.createElement('summary');helpTitle.textContent=L('Cách nhận và ấp trứng','How to earn and hatch eggs');help.append(helpTitle,info);panel.append(help);
   const odds=document.createElement('p');odds.dataset.eggOdds='1';odds.setAttribute('translate','no');odds.style.cssText='margin:0;color:#ffe1a2;font-size:.9em;line-height:1.4';odds.textContent=eggOddsLabel();panel.append(odds);
   const say=msg=>G.UI?.toast?.(msg,3000);
   try{
