@@ -130,6 +130,8 @@ jobs:
         run: |
           node --test tests/fossil-expedition-core.test.cjs tests/fossil-expedition-routing.test.cjs tests/fossil-expedition-guidance.test.cjs tests/berry-rescue.test.cjs
           timeout 170s node tests/fossil-balance-native-browser.cjs
+      - name: Native TM effects in Shop and Bag, VI/EN, real purchase and mobile layouts
+        run: timeout 200s node tests/tm-effect-shop-browser.cjs
       - name: Compact upgrade cards — both actions visible on portrait and landscape
         run: timeout 180s node tests/compact-upgrade-hub-browser.cjs
       - name: Rank 5 Recruitment cash conversion and atomic rollback
@@ -613,10 +615,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48342597151'
-      BACKUP_ID: '16306880376'
-      BACKUP_COMMIT: 2587878e1b01809ea19809548789c8bf2cd0f62e
-      BACKUP_DIGEST: sha256:fd1df2b3710459a3245fad36d3c205ac462302355dc299fdc81b9ac2cdf6c857
+      BACKUP_RUN: '48370882947'
+      BACKUP_ID: '16320260590'
+      BACKUP_COMMIT: 28a28b4d4451ada45ede05476af1f2ce9ae28506
+      BACKUP_DIGEST: sha256:8f6a16b8850ec9cf7593d05ae76e13f365e6f2c420f66137e60a26c70ff22c3f
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

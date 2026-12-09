@@ -136,3 +136,11 @@
  #scr-kecleon .pkmk-tabs{gap:5px;padding:4px}
  #scr-kecleon .pkmk-held-help{font-size:11px!important;padding:6px 9px!important}
 }
+
+/* TM effects replace the repeated generic learning text, in Shop and Bag.
+ * Keep the description readable on mobile and never truncate an effect. */
+#scr-kecleon .pkmk-tag-learn{background:#d4f4ca;color:#234b24}
+#scr-kecleon .pkmk-product-copy .pkmk-tm-effect{
+ color:#edf7ff;white-space:normal;overflow-wrap:anywhere;
+ overflow:visible;text-overflow:clip;line-height:1.4;
+}

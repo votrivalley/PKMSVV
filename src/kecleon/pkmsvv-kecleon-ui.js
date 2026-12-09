@@ -86,9 +86,9 @@ G.KecleonUI=(()=>{
   return '<div class="pkmk-row"><div class="pkmk-icon">'+icon+'</div><div class="pkmk-row-copy"><b>'+name+
    '</b><small>'+desc+'</small></div><div class="pkmk-row-tail">'+tail+'</div></div>';
  }
- function card(icon,name,desc,tail='',tags=''){
+ function card(icon,name,desc,tail='',tags='',descClass=''){
   return '<div class="pkmk-card"><div class="pkmk-product-art">'+icon+'</div>'+
-   '<div class="pkmk-product-copy"><b>'+name+'</b>'+tags+'<small>'+desc+'</small></div>'+
+   '<div class="pkmk-product-copy"><b>'+name+'</b>'+tags+'<small'+(descClass?' class="'+esc(descClass)+'"':'')+'>'+desc+'</small></div>'+
    '<div class="pkmk-product-tail">'+tail+'</div></div>';
  }
  function buttons(){
@@ -220,6 +220,20 @@ G.KecleonUI=(()=>{
   const full=(key.startsWith('tm:')?G.Shop.tmCount(key.slice(3)):G.Shop.count(key))>=999;
   return '<button class="btn small gold" data-pkmk-buy="'+esc(key)+'" '+(full||G.DB.guest||G.DB.save.coins<cost?'disabled':'')+'>'+price(cost)+'</button>';
  }
+ // Read the current engine move definition on every render, so later skill
+ // patches, language changes and mobile/PC/Web use the same actual effect.
+ function tmEffect(m){
+  const source=typeof m?.desc==='string'?m.desc.trim():'';
+  return source?G.T(source):L('Chưa có mô tả chiêu thức.','Move description unavailable.');
+ }
+ function tmTags(m,learnable){
+  const typeColor=G.U?.TYPE_COLOR?.[m.type]||'#88a8da';
+  const typeName=G.T(G.U?.TYPE_NAME?.[m.type]||m.type);
+  const cat=m.cat==='physical'?L('Vật lý','Physical'):m.cat==='special'?L('Đặc biệt','Special'):'';
+  return '<div><span class="pkmk-tag" style="background:'+esc(typeColor)+'">'+esc(typeName)+'</span>'+
+   (cat?'<span class="pkmk-tag pkmk-tag-cat">'+esc(cat)+'</span>':'')+
+   (learnable?'<span class="pkmk-tag pkmk-tag-learn">'+esc(L('Có thể học','Can learn'))+'</span>':'')+'</div>';
+ }
  function shopHtml(){
   let s='<p class="pkmk-lead">'+L(
     'Chào mừng! Bạc hà, Viên nang và TM được chuyển vào Túi đồ sau khi mua. Mỗi ngày có 8 TM mới!',
@@ -238,15 +252,8 @@ G.KecleonUI=(()=>{
   for(const id of G.Shop.dailyTms()){
     const m=G.Moves.BY_ID[id];if(!m)continue;
     const ok=G.Mons.canLearn(selected,id),cost=G.Shop.tmPrice(id);
-    const typeColor=G.U&&G.U.TYPE_COLOR?G.U.TYPE_COLOR[m.type]:'#88a8da';
-    const typeName=G.U&&G.U.TYPE_NAME?G.U.TYPE_NAME[m.type]:m.type;
-    const cat=m.cat==='physical'?L('Vật lý','Physical'):m.cat==='special'?L('Đặc biệt','Special'):'';
-    const tags='<div><span class="pkmk-tag" style="background:'+esc(typeColor)+'">'+esc(typeName||m.type)+'</span>'+
-       (cat?'<span class="pkmk-tag pkmk-tag-cat">'+esc(cat)+'</span>':'')+'</div>';
-    const summary=ok?L('Pokémon đang chọn có thể học chiêu này.','Selected Pokémon can learn this move.'):
-      L('Dạy chiêu cho Pokémon tương thích từ Túi đồ.','Teach compatible Pokémon from your Bag.');
-    s+=card(itemIcon('move:'+id),esc(title(id)),esc(summary),
-      buyBtn('tm:'+id,cost)+'<span class="pkmk-stock">×'+G.Shop.tmCount(id)+'</span>',tags);
+    s+=card(itemIcon('move:'+id),esc(title(id)),esc(tmEffect(m)),
+      buyBtn('tm:'+id,cost)+'<span class="pkmk-stock">×'+G.Shop.tmCount(id)+'</span>',tmTags(m,ok),'pkmk-tm-effect');
   }
   return s+'</div>';
  }
@@ -334,10 +341,13 @@ G.KecleonUI=(()=>{
   s+='</div>';
   const tms=Object.keys(G.DB.save.tms||{}).filter(id=>G.Shop.tmCount(id)&&G.Moves.BY_ID[id]);
   if(tms.length)s+='<h3 class="pkmk-group-title">TM</h3><div class="pkmk-cards">';
-  for(const id of tms)s+=card(itemIcon('move:'+id),esc(title(id)),
-    L('Số lượng trong túi: ','In Bag: ')+G.Shop.tmCount(id),
-   '<button class="btn small gold" data-pkmk-tm="'+esc(id)+'" '+
-    (!canBagTeach(id)?'disabled':'')+'>'+L('Dạy chiêu','Teach')+'</button>'+sellBtn('tm:'+id,G.Shop.tmPrice(id)));
+  for(const id of tms){
+   const m=G.Moves.BY_ID[id],ok=canBagTeach(id);
+   s+=card(itemIcon('move:'+id),esc(title(id)),esc(tmEffect(m)),
+    '<button class="btn small gold" data-pkmk-tm="'+esc(id)+'" '+
+    (!ok?'disabled':'')+'>'+L('Dạy chiêu','Teach')+'</button>'+sellBtn('tm:'+id,G.Shop.tmPrice(id))+
+    '<span class="pkmk-stock">×'+G.Shop.tmCount(id)+'</span>',tmTags(m,ok),'pkmk-tm-effect');
+  }
   if(tms.length)s+='</div>';
   const berry=G.PKMSVVBerry,owned=berry?.TYPES?.filter(t=>berry.count(t.id)>0)||[];
   if(owned.length){
