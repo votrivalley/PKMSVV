@@ -199,3 +199,13 @@ test('Giftcode receipts and personal profile IDs are permanent, spending wallets
 test('Save Guardian notices lost Pokédex discoveries even when owned collection and currency stay identical',()=>{const a=save();a.pkmsvvDefeatedDex={25:true,33:true};const b=structuredClone(a);delete b.pkmsvvDefeatedDex[33];const g=run(a).guardian;assert.equal(g.regress(JSON.stringify(a),JSON.stringify(b)),true);assert.ok(g.compare(JSON.stringify(a),JSON.stringify(b)).permanent.some(r=>r.name==='Pokédex'&&r.change==='loss'&&r.lost.includes('33')));});
 
 test('Save Guardian protects confirmed 30-minute region clears independently of badges',()=>{const a=save();a.pkmsvvExploreSeals={Kanto:true,Alola:true};a.pkmsvvExploreFinals={Kanto:true,Alola:true};const b=structuredClone(a);delete b.pkmsvvExploreFinals.Alola;const g=run(a).guardian;assert.equal(g.regress(JSON.stringify(a),JSON.stringify(b)),true);assert.ok(g.compare(JSON.stringify(a),JSON.stringify(b)).permanent.some(r=>r.name==='Hoàn thành vùng 30 phút'&&r.change==='loss'&&r.lost.includes('Alola')));});
+
+test('Guardian accepts intentional Rank cash sales, blocks receipt regression and sold-copy resurrection',()=>{
+ const old=save();old.pkmsvvBox=[{id:'b2-9',dex:25}];
+ const sold=structuredClone(old);sold.pkmsvvBox=[];sold.coins+=30;sold.pkmsvvRankCashSales={'b2-9':25};
+ const g=run(old).guardian;
+ assert.equal(g.regress(JSON.stringify(old),JSON.stringify(sold)),false);
+ assert.equal(g.regress(JSON.stringify(sold),JSON.stringify({...sold,coins:0})),false);
+ assert.equal(g.regress(JSON.stringify(sold),JSON.stringify(old)),true);
+ assert.equal(g.regress(JSON.stringify(sold),JSON.stringify({...sold,pkmsvvBox:old.pkmsvvBox})),true);
+});

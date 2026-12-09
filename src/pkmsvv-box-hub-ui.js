@@ -683,6 +683,57 @@
   host.querySelector('#pkmbx-rank-direct').dataset.pkmsvvRepeatKey='rank:direct:'+it.id;
   host.querySelector('#pkmbx-rank-direct').onclick=()=>performRank(it,ready);
  }
+ function refreshRankCash(s,ready){
+  const btn=boxPane?.querySelector('#pkmbx-rank-cash');if(!btn)return;
+  const plan=ready&&!G.DB?.guest?G.PKMSVVBox2?.rankCashPlan?.(s):null;
+  btn.hidden=!plan?.count;
+  btn.textContent=plan?.count?L('Quy đổi dư','Sell extras')+' ('+plan.count+')':'';
+  btn.setAttribute('aria-label',L('Quy đổi Pokémon dư','Sell extra Pokémon'));
+  btn.title=L('Chỉ bản sao thường đủ điều kiện sau Rank 5.','Only eligible extra normal copies after Rank 5.');
+ }
+ function openRankCashConfirmation(){
+  const s=currentSave(),api=G.PKMSVVBox2,plan=api?.rankCashPlan?.(s);
+  if(!boxPane?.isConnected||!getStored()||!plan?.count||G.DB?.guest)return;
+  boxPane.querySelector('#pkmbx-rank-cash-confirm')?.remove();
+  const fmt=n=>Number(n).toLocaleString(G.I18n?.lang==='vi'?'vi-VN':'en-US');
+  const modal=doc.createElement('div');modal.id='pkmbx-rank-cash-confirm';
+  modal.className='pkmbx-action-backdrop';modal.setAttribute('translate','no');
+  modal.innerHTML='<section class="pkmbx-action-dialog" role="dialog" aria-modal="true" aria-label="'+L('Quy đổi Pokémon dư','Sell extra Pokémon')+'">'+
+   '<h3>'+L('Quy đổi tất cả Pokémon dư?','Sell all extra Pokémon?')+'</h3>'+
+   '<p>'+L('Tất cả PokéBox, không chỉ bộ lọc hiện tại.','Entire PokéBox, not just the current filter.')+'</p>'+
+   '<p><strong>'+fmt(plan.count)+' Pokémon → '+fmt(plan.coins)+' PokéCoins</strong></p>'+
+   '<div class="pkmbx-cash-tiers">'+Object.entries(plan.tiers).map(([rarity,row])=>
+    '<div><span>'+('★'.repeat(Number(rarity)))+' × '+fmt(row.count)+'</span><strong>+'+fmt(row.coins)+'</strong></div>').join('')+'</div>'+
+   '<p class="pkmbx-confirm-note">'+L('Giữ cá thể chính, Shiny, đội hình, khóa, yêu thích, bản đã tính Rank, cá thể có TM hoặc Đặc tính Ẩn. Không thay đổi Rank hay Pokédex.',
+    'Keeps originals, Shiny, team members, locked/favorite copies, claimed Rank credits, learned TMs and Hidden Abilities. Rank and Pokédex stay unchanged.')+'</p>'+
+   '<div class="pkmbx-confirm-buttons"><button type="button" class="btn small" data-confirm-cancel>'+L('Hủy','Cancel')+'</button>'+
+   '<button type="button" class="btn small gold" data-confirm-apply>'+L('Quy đổi tất cả','Sell all')+'</button></div></section>';
+  boxPane.appendChild(modal);
+  const cancel=modal.querySelector('[data-confirm-cancel]'),apply=modal.querySelector('[data-confirm-apply]');
+  const dismiss=()=>{modal.remove();boxPane?.querySelector('#pkmbx-rank-cash:not([hidden])')?.focus({preventScroll:true});};
+  cancel.onclick=dismiss;
+  modal.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){e.preventDefault();dismiss();}
+   if(e.key==='Tab'&&((e.shiftKey&&doc.activeElement===cancel)||(!e.shiftKey&&doc.activeElement===apply))){
+    e.preventDefault();(e.shiftKey?apply:cancel).focus();
+   }
+  });
+  apply.onclick=()=>{
+   if(apply.disabled||!modal.isConnected||s!==currentSave())return;
+   apply.disabled=true;
+   try{
+    const result=api.cashOutRankMax(plan,s);
+    modal.remove();renderBox();
+    G.UI?.toast?.(L('Đã quy đổi ','Sold ')+fmt(result.count)+' Pokémon · +'+fmt(result.coins)+' PokéCoins',3500);
+    boxPane?.querySelector('#pkmbx-box-filter-toggle')?.focus({preventScroll:true});
+   }catch(err){
+    dismiss();renderBox();
+    G.UI?.toast?.(L('Chưa quy đổi. Hãy kiểm tra lại kho.','No copies sold. Recheck your Box.')+' '+err.message,3500);
+   }
+  };
+  // Safe default: controller A initially selects Cancel, not Sell all.
+  cancel.focus({preventScroll:true});G.PKMSVVModalNavQA?.setFocus?.(cancel);
+ }
  function ensureBox(){
   if(boxPane?.isConnected)return;
   boxPane=doc.createElement('div');boxPane.id='pkmsvv-pokebox-overlay';
@@ -694,7 +745,8 @@
    '<div id="pkmbx-six" class="pkmbx-team-six"></div>'+
    '<div class="pkmbx-actions pkmbx-hub-tools">'+
    '<input type="search" id="pkmbx-query" autocomplete="off" placeholder="'+L('Tìm Pokémon / #Dex','Search Pokémon / #Dex')+'"/>'+ 
-   '<button type="button" class="btn small pkmbx-box-filter-toggle" id="pkmbx-box-filter-toggle" aria-expanded="false" aria-controls="pkmbx-box-filter-fields">'+L('☷ Lọc','☷ Filter')+'</button>'+ 
+   '<button type="button" class="btn small pkmbx-box-filter-toggle" id="pkmbx-box-filter-toggle" aria-expanded="false" aria-controls="pkmbx-box-filter-fields">'+L('☷ Lọc','☷ Filter')+'</button>'+
+   '<button type="button" class="btn small gold" id="pkmbx-rank-cash" hidden></button>'+ 
    '<div class="pkmbx-box-filter-fields" id="pkmbx-box-filter-fields" data-open="false">'+
    '<label><input type="checkbox" id="pkmbx-favorite"/> '+L('★ Yêu thích','★ Favorites')+'</label>'+
    '<label><input type="checkbox" id="pkmbx-shiny"/> Shiny</label>'+
@@ -730,6 +782,7 @@
    boxFilters.dataset.open=String(open);
    boxFilterToggle.setAttribute('aria-expanded',String(open));captureBoxView();
   };
+  boxPane.querySelector('#pkmbx-rank-cash').onclick=openRankCashConfirmation;
   boxPane.querySelector('#pkmbx-query').maxLength=100;
   boxPane.querySelector('#pkmbx-query').oninput=e=>{query=e.target.value;filterChanged();};
   boxPane.querySelector('#pkmbx-favorite').onchange=e=>{onlyFavorites=e.target.checked;filterChanged();};
@@ -746,6 +799,7 @@
   if(!boxPane?.isConnected)return;
   const s=currentSave(),ready=getStored(),items=listPreview();
   boxItemsCache=items;
+  refreshRankCash(s,ready);
   const q=query.trim().toLocaleLowerCase();
   const counts=new Map(),groups=new Map();
   for(const x of items){
@@ -912,6 +966,7 @@
  function showPC(which){
   if(!boxPane?.isConnected)return;
   const target=['box','dex','upgrade'].includes(which)?which:'box';
+  boxPane.querySelector('#pkmbx-rank-cash-confirm')?.remove();
   if(target!=='box'&&currentTab()==='box')captureBoxView();
   if(target==='dex')ensureDex();
   if(target==='upgrade')ensureUpgrades();

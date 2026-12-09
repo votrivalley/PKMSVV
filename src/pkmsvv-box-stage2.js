@@ -18,8 +18,17 @@
  const stage1=()=>typeof G==='undefined'?null:G.PKMSVVBox;
  const save=()=>typeof G==='undefined'?null:G.DB?.save;
  const formatRank=n=>({rank:n,hp:Math.round(n*6),damage:Math.round(n*6),cooldown:n>=4?5:0,trait:n>=3,ascended:n>=5});
+ // Append-only sale receipts prevent a restored/merged old copy from
+ // being paid for again. Each receipt is one genuine b2 instance ID.
+ function cashSales(s){
+  const rows=s?.pkmsvvRankCashSales;
+  if(rows===undefined)return {};
+  if(!obj(rows)||Object.entries(rows).some(([id,dex])=>!/^b2-[1-9][0-9]*$/.test(id)||!Number.isSafeInteger(Number(id.slice(3)))||!Number.isInteger(dex)||!toDex(dex)))return null;
+  if(s.pkmsvvBox?.some(x=>has(rows,x.id)))return null;
+  return rows;
+ }
  function valid(s){
-  if(!stage1()?.validBox?.(s))return false;
+  if(!stage1()?.validBox?.(s)||!cashSales(s))return false;
   if(s.pkmsvvBoxNextId!==undefined&&!number(s.pkmsvvBoxNextId))return false;
   if(s.pkmsvvRankFragments!==undefined&&!obj(s.pkmsvvRankFragments))return false;
   for(const [dex,qty] of Object.entries(s.pkmsvvRankFragments||{}))
@@ -159,7 +168,7 @@
   const dex=toDex(roll?.dex);
   if(!dex)throw Error('Invalid Gacha Pokémon ID');
   let seq=number(s.pkmsvvBoxNextId)?s.pkmsvvBoxNextId:1;
-  const ids=new Set(s.pkmsvvBox.map(x=>x.id));
+  const ids=new Set([...s.pkmsvvBox.map(x=>x.id),...Object.keys(cashSales(s)||{})]);
   while(ids.has('b2-'+seq))seq++;
   const id='b2-'+seq;s.pkmsvvBoxNextId=seq+1;
   const naturals=lookup.natures||((typeof G!=='undefined'&&G.NATURES)||[]);
@@ -267,6 +276,55 @@
   const result=fn(draft);
   commitDraft(s,draft);
   return result;
+ }
+ // Sale eligibility is intentionally distinct from Rank fodder: genuine
+ // surplus Legendary normals can be sold too, but credited or protected
+ // copies never qualify. Read the authoritative native rarity/refund.
+ function rankCashPlan(s=save()){
+  const empty={items:[],count:0,coins:0,tiers:{}};
+  if(!valid(s)||typeof G==='undefined'||G.DB?.guest)return empty;
+  const maxed=new Set(),first=new Map(),protectedIds=new Set([s.pkmsvvSelectedInstanceId,...(s.pkmsvvTeam6||[])]);
+  for(const group of [s.pkmsvvRankClaimedCopies,s.pkmsvvRankShinyCredits])
+   for(const ids of Object.values(group||{}))for(const id of ids)protectedIds.add(id);
+  for(const x of s.pkmsvvBox){
+   if(x.rank>=MAX_RANK)maxed.add(Number(x.dex));
+   if(!x.shiny&&(!first.has(x.dex)||x.id==='b1-'+x.dex+'-n'))first.set(x.dex,x.id);
+  }
+  // A save may still point to the legacy partner without a valid selected ID.
+  if(!s.pkmsvvBox.some(x=>x.id===s.pkmsvvSelectedInstanceId&&x.dex===Number(s.partner)&&!!x.shiny===!!s.partnerShiny))
+   for(const x of s.pkmsvvBox)if(x.dex===Number(s.partner))protectedIds.add(x.id);
+  const items=[],tiers={};let coins=0;
+  for(const x of s.pkmsvvBox){
+   if(!maxed.has(Number(x.dex))||x.shiny||x.rank!==0||x.rankBranch||x.locked||x.favorite||
+      x.upgraded||x.personalUpgrades||x.abilitySlot===2||
+      (Array.isArray(x.taughtMoves)&&x.taughtMoves.length)||protectedIds.has(x.id)||
+      !/^b2-[1-9][0-9]*$/.test(x.id)||!Number.isSafeInteger(Number(x.id.slice(3)))||
+      first.get(x.dex)===x.id||!s.owned?.[x.dex])continue;
+   const rarity=G.DEX_BY?.[x.dex]?.rarity,price=G.Gacha?.REFUND?.[rarity];
+   if(!Number.isInteger(rarity)||rarity<1||rarity>5||!number(price)||price===0)continue;
+   if(!Number.isSafeInteger(coins+price))return empty;
+   items.push({id:x.id,dex:Number(x.dex),rarity,coins:price});coins+=price;
+   const row=tiers[rarity]||(tiers[rarity]={count:0,coins:0});row.count++;row.coins+=price;
+  }
+  return {items,count:items.length,coins,tiers};
+ }
+ function cashOutRankMax(preview,s=save()){
+  if(typeof G==='undefined'||G.DB?.guest||!valid(s)||!preview?.count)throw Error('No eligible Rank 5 copies');
+  return mutate(s,draft=>{
+   const plan=rankCashPlan(draft);
+   if(!plan.count||JSON.stringify(plan.items)!==JSON.stringify(preview.items)||plan.count!==preview.count||plan.coins!==preview.coins)
+    throw Error('Sale preview changed; reopen the confirmation');
+   if(!number(draft.coins)||!number(draft.coins+plan.coins))throw Error('Invalid PokéCoins balance');
+   const sold=new Set(plan.items.map(x=>x.id));
+   draft.pkmsvvRankCashSales={...cashSales(draft)};
+   for(const x of plan.items)draft.pkmsvvRankCashSales[x.id]=x.dex;
+   draft.pkmsvvBox=draft.pkmsvvBox.filter(x=>!sold.has(x.id));
+   // Old pulls already earned their normal duplicate refund. This is an
+   // explicitly approved one-time sale of the retained extra individual.
+   draft.coins+=plan.coins;
+   record(draft,'rank-cash',0,'batch',plan.count);
+   return {count:plan.count,coins:plan.coins};
+  });
  }
  function toFragments(id,s=save()){
   return mutate(s,draft=>{
@@ -416,6 +474,6 @@
   }
  }
  return {MAX_RANK,MAX_SAVE_CHARS,formatRank,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
-  toFragments,rankUp,rankCarrier,rankMaterials,rankUpAuto,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
+  toFragments,rankCashPlan,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
 });
 if(typeof window!=='undefined'&&window.G)window.G.PKMSVVBox2?.init?.();

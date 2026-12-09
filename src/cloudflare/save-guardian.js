@@ -306,6 +306,17 @@
    if(next||keys(currentCoop).length<128||!Object.values(currentCoop).every(v=>Number(v?.at)>=Number(prior?.at)))return true;
   }
   if(!learnedRetained(older,newer))return true;
+  // A successful sale may shrink the Box and coins may subsequently be
+  // spent; receipts must not disappear or coexist with a sold instance.
+  const cashRows=s=>{
+   const rows=s.pkmsvvRankCashSales;
+   if(rows===undefined)return {};
+   if(!record(rows)||Object.entries(rows).some(([id,d])=>!/^b2-[1-9][0-9]*$/.test(id)||!Number.isSafeInteger(Number(id.slice(3)))||!Number.isInteger(d)||d<1||d>1025))return null;
+   if(Array.isArray(s.pkmsvvBox)&&s.pkmsvvBox.some(x=>Object.prototype.hasOwnProperty.call(rows,x.id)))return null;
+   return rows;
+  };
+  const oldCash=cashRows(older),newCash=cashRows(newer);
+  if(!oldCash||!newCash||Object.entries(oldCash).some(([id,d])=>newCash[id]!==d))return true;
   if(regionalDelta(older,newer).loss||winterDelta(older,newer).loss||giftDelta(older,newer).loss)return true;
   // Removing an entire inventory field is a schema/data-loss regression,
   // unlike ordinary consumption that can reduce individual item counts.

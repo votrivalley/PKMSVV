@@ -985,3 +985,18 @@
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-option p{font-size:12px}
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-footnote{margin-top:5px;padding:4px 6px}
 }
+
+/* Legacy excess conversion uses the existing accessible confirmation modal. */
+#pkmsvv-pokebox-overlay #pkmbx-rank-cash[hidden]{display:none!important}
+#pkmsvv-pokebox-overlay #pkmbx-rank-cash{
+ min-height:36px;white-space:normal;line-height:1.2;font-size:12px;
+}
+#pkmsvv-pokebox-overlay #pkmbx-rank-cash-confirm{
+ position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+}
+#pkmsvv-pokebox-overlay #pkmbx-rank-cash-confirm .pkmbx-action-dialog{
+ box-sizing:border-box;max-width:min(460px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;
+}
+#pkmsvv-pokebox-overlay .pkmbx-cash-tiers{display:grid;gap:4px;margin:6px 0}
+#pkmsvv-pokebox-overlay .pkmbx-cash-tiers>div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+#pkmsvv-pokebox-overlay #pkmbx-rank-cash-confirm .pkmbx-confirm-buttons button{min-height:44px}

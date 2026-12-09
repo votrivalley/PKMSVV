@@ -418,3 +418,41 @@ test('Rank max conversion preserves below-max, first normal, Shiny, and uncertai
  assert.ok(stage2.applyRolls(shinyOnly,[{dex:6,rarity:3,shiny:false,isNew:false,refund:60}])[0]);
  assert.ok(shinyOnly.pkmsvvBox.some(x=>x.dex===6&&!x.shiny));
 });
+
+test('old-save bulk cash preview protects originals, Shiny, team, locked, favorite, credited and invested copies',()=>{
+ const h=setup(),s=h.s;G.Gacha={REFUND:{1:15,2:30,3:60,4:120,5:300}};
+ stage2.get(s,'b1-6-n').rank=5;
+ const protectedCopies=[add(s,6),add(s,6),add(s,6),add(s,6),add(s,6),add(s,6),add(s,6),add(s,6)];
+ const [favorite,locked,team,claimed,hidden,taught,invested,ranked]=protectedCopies;
+ for(const x of protectedCopies)x.abilitySlot=0;
+ favorite.favorite=true;locked.locked=true;s.pkmsvvTeam6=[s.pkmsvvSelectedInstanceId,team.id];
+ s.pkmsvvRankClaimedCopies={6:[claimed.id]};hidden.abilitySlot=2;taught.taughtMoves=['flamethrower'];invested.upgraded=true;ranked.rank=1;
+ const ordinary=Array.from({length:100},()=>{const x=add(s,6);x.abilitySlot=0;return x;});
+ const low=add(s,25);low.abilitySlot=0;
+ s.owned[150]={at:1};const legend=add(s,150);legend.rank=5;legend.abilitySlot=0;
+ const surplusLegend=add(s,150);surplusLegend.abilitySlot=0;
+ const before=JSON.stringify(s),plan=stage2.rankCashPlan(s);
+ assert.equal(plan.count,101);assert.equal(plan.coins,6300);
+ assert.deepEqual(plan.items.map(x=>x.id),[...ordinary.map(x=>x.id),surplusLegend.id]);
+ assert.equal(JSON.stringify(s),before,'preview is read-only');
+ // Changing protection after preview must invalidate confirmation.
+ ordinary[0].favorite=true;
+ assert.throws(()=>stage2.cashOutRankMax(plan,s),/preview changed/);assert.equal(h.writes,0);
+ ordinary[0].favorite=false;
+ h.fail=true;assert.throws(()=>stage2.cashOutRankMax(plan,s),/Persistence failed/);
+ assert.equal(JSON.stringify(s),before);assert.equal(h.writes,0);
+ h.fail=false;const savedCoins=s.coins;
+ assert.deepEqual(stage2.cashOutRankMax(plan,s),{count:101,coins:6300});
+ assert.equal(s.coins,savedCoins+6300);assert.equal(h.writes,1);
+ for(const id of ['b1-6-n','b1-6-s','b1-25-n',low.id,legend.id,...protectedCopies.map(x=>x.id)])assert.ok(stage2.get(s,id),id+' must survive');
+ assert.equal(stage2.speciesProgress(s,6).rank,5);assert.equal(stage2.speciesProgress(s,150).rank,5);
+ assert.equal(Object.keys(s.pkmsvvRankCashSales).length,101);
+ assert.equal(stage2.rankCashPlan(s).count,0);assert.equal(stage2.rankCashPlan(JSON.parse(h.persisted)).count,0);
+ assert.throws(()=>stage2.cashOutRankMax(plan,s),/preview changed/);
+ assert.equal(h.writes,1);
+ const resurrected=JSON.parse(h.persisted);resurrected.pkmsvvBox.push(ordinary[0]);
+ assert.equal(stage2.valid(resurrected),false,'sold instance cannot be reintroduced');
+ // A stale next-ID counter must skip previously sold IDs.
+ s.pkmsvvBoxNextId=Number(ordinary[0].id.slice(3));
+ const fresh=add(s,25);assert.ok(!Object.hasOwn(s.pkmsvvRankCashSales,fresh.id));
+});

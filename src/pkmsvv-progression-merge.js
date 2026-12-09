@@ -306,7 +306,18 @@
   const a=coinRows(newer),b=coinRows(older);
   return !!a&&!!b&&Object.entries(b).every(([k,v])=>a[k]===v);
  }
+ function rankCashRows(s){
+  const rows=s?.pkmsvvRankCashSales;
+  if(rows===undefined)return {};
+  if(!obj(rows)||Object.entries(rows).some(([id,d])=>!/^b2-[1-9][0-9]*$/.test(id)||!Number.isSafeInteger(Number(id.slice(3)))||!Number.isInteger(d)||!dex(d)))return null;
+  if(Array.isArray(s.pkmsvvBox)&&s.pkmsvvBox.some(x=>own(rows,x.id)))return null;
+  return rows;
+ }
  function apply(merged,newer,older){
+  const cash=rankCashRows(newer),oldCash=rankCashRows(older);
+  // Do not merge a stale wallet with a reintroduced previously sold copy.
+  if(!cash||!oldCash||Object.entries(oldCash).some(([id,d])=>cash[id]!==d))conflict();
+  if(Array.isArray(merged.pkmsvvBox)&&merged.pkmsvvBox.some(x=>own(cash,x.id)))conflict();
   const raid=raidLedger(newer),priorRaid=raidLedger(older);
   if(!raidRetains(raid,priorRaid)||!coinRetains(newer,older))conflict();
   if(giftDelta(older,newer).loss)conflict();
@@ -338,6 +349,7 @@
   if(winter!==undefined)merged.pkmsvvWinterCalendar2026=winter;
   for(const key of ['pkmsvvGiftClaimsV1','pkmsvvGiftProfileV1'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
   for(const key of ['pkmsvvLegendaryRaidV1','pkmsvvLegendaryRaidExpansionV1','pkmsvvRaidCoinReceipts'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
+  if(newer?.pkmsvvRankCashSales!==undefined)merged.pkmsvvRankCashSales=copy(cash);
   return merged;
  }
  const api={apply,recordTM,eraseTM,tmJournal};if(typeof module!=='undefined'&&module.exports)module.exports=api;
