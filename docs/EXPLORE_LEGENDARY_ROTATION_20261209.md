@@ -9,3 +9,5 @@ Marshadow #802 is grade 5 in pinned upstream 11fe868c640b62ac37beacc222e056bc4d9
 Add actual compiled-browser Alola regression: deterministic real 30% branch, Marshadow kill opens Dex and Recruitment, first Necrozma final receipt survives reload, second Epic checkpoint and missing Solgaleo repeat final, both unlocks survive reload. Only unrelated previously discovered legends are seeded in disposable fixture; targets and clear receipt must be earned by native lethal hits and settlement.
 
 Owner final adjustment: 30% Legendary and 70% Epic at minute 15, superseding initial 50/50. Minute 30 first-clear mascot and repeat regional Legendary rotation unchanged. Verify exact .2999/.30 threshold in native game and unit tests.
+
+CI #82 exposed an incorrect fixture assertion: Hoenn's 15-minute pool legitimately contains both Jirachi and Rayquaza because Sky's mascot is Gen 3. Check same Gen at 15 minutes and exact representative at the first 30-minute final, rather than requiring the obsolete fixed checkpoint. No gameplay changes.

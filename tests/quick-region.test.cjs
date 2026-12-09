@@ -694,7 +694,7 @@ test('Each of nine Gen regions and Sky has its own first-clear mascot Region Bos
   h.G.EnemyMgr.update(.016);
   const bosses=h.alive.filter(e=>e.pkmsvvExploreBoss&&e.pkmsvvExploreRegion===i);
   assert.equal(bosses.length,1,'exactly one unique Region Boss for region '+i);
-  if(i<9)assert.equal(bosses[0].dex,dexes[i],'sparse regional pool retains local legendary');
+  if(i<9)assert.equal(q.nationalGen(bosses[0].dex),i+1,'checkpoint retains same Gen, not necessarily the mascot');
   else assert.ok(dexes.includes(bosses[0].dex),'Sky checkpoint is mixed Gen');
   bosses[0].dead=true;bosses[0].hp=0;q.updateRegionBoss();
   h.G.Game.st.time=1800;q.updateRegionBoss();
