@@ -36,6 +36,19 @@
   }
   return out;
  }
+ function exploreFinals(a,b){
+  if(a===undefined&&b===undefined)return undefined;
+  const names=['Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea','Votri Valley'],out={};
+  for(const row of [a,b]){
+   if(row===undefined)continue;
+   if(!obj(row))conflict();
+   for(const [k,v] of Object.entries(row)){
+    if(!names.includes(k)||typeof v!=='boolean')conflict();
+    if(v===true)out[k]=true;else if(!own(out,k))out[k]=false;
+   }
+  }
+  return out;
+ }
  const caps=[6,8,10,12,15],slots=[1,1,2,2,3];
  const level=i=>i?.level??1;
  const goal=e=>e?.goal??500;
@@ -314,9 +327,11 @@
   const m=mastery(newer?.pkmsvvMastery,older?.pkmsvvMastery),e=evolutions(newer?.pkmsvvEggEvolutions,older?.pkmsvvEggEvolutions);
   const c=coopReceipts(newer?.pkmsvvCoopProgress,older?.pkmsvvCoopProgress);
   const discovered=evolutions(newer?.pkmsvvDefeatedDex,older?.pkmsvvDefeatedDex);
+  const finals=exploreFinals(newer?.pkmsvvExploreFinals,older?.pkmsvvExploreFinals);
   mergeTMs(merged,newer,older);
   if(c!==undefined)merged.pkmsvvCoopProgress=c;
   if(discovered!==undefined)merged.pkmsvvDefeatedDex=discovered;
+  if(finals!==undefined)merged.pkmsvvExploreFinals=finals;
   if(m!==undefined)merged.pkmsvvMastery=m;
   if(e!==undefined)merged.pkmsvvEggEvolutions=e;
   if(eggs!==undefined)merged.pkmsvvIncubator=copy(eggs);

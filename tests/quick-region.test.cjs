@@ -46,7 +46,7 @@ function harness(options={}){
   PKMSVVChampionArena:{active:false,
    regionizeBag(bag,index){return bag.map(def=>({...def,dex:index===0?12:150+index}))}}
  };
- vm.runInNewContext(source,{G,document,console,Math,...(options.deferVictory?{setTimeout:fn=>options.deferVictory.push(fn)}:{})});
+ vm.runInNewContext(source,{G,document,console,Math:options.math||Math,...(options.deferVictory?{setTimeout:fn=>options.deferVictory.push(fn)}:{})});
  return {G,document,save,play,nodes,calls,records,alive,
   completeStart(){deferredStart?.();},
   get started(){return started}};
@@ -681,7 +681,7 @@ test('Berry pre-match delay is excluded from 15-minute Boss appearance and Badge
  boss.dead=true;boss.hp=0;h.G.EnemyMgr.update(.016);
  assert.equal(h.save.pkmsvvExploreSeals.Kanto,true);
 });
-test('Each of nine Gen regions and Sky has its own mascot Region Boss',()=>{
+test('Each of nine Gen regions and Sky has its own first-clear mascot Region Boss',()=>{
  const h=harness(),q=h.G.PKMSVVQuickRegion;
  h.save.arenas.pkmChampion.seals={Kanto:true,Johto:true,Hoenn:true,Sinnoh:true,
   Unova:true,Kalos:true,Alola:true,Galar:true,Paldea:true};
@@ -694,7 +694,11 @@ test('Each of nine Gen regions and Sky has its own mascot Region Boss',()=>{
   h.G.EnemyMgr.update(.016);
   const bosses=h.alive.filter(e=>e.pkmsvvExploreBoss&&e.pkmsvvExploreRegion===i);
   assert.equal(bosses.length,1,'exactly one unique Region Boss for region '+i);
-  assert.equal(bosses[0].dex,dexes[i],'boss species must match corresponding legendary cover');
+  if(i<9)assert.equal(bosses[0].dex,dexes[i],'sparse regional pool retains local legendary');
+  else assert.ok(dexes.includes(bosses[0].dex),'Sky checkpoint is mixed Gen');
+  bosses[0].dead=true;bosses[0].hp=0;q.updateRegionBoss();
+  h.G.Game.st.time=1800;q.updateRegionBoss();
+  assert.equal(q.finalBoss.dex,dexes[i],'first final must match corresponding legendary cover');
   h.G.Game.toUI();
  }
 });
@@ -767,6 +771,7 @@ test('Explore Badge at 15m unlocks Johto, only 30m Legendary kill completes Kant
  assert.equal(h.G.Game.state,'playing','30m boss spawning is not automatic victory');
  final.dead=true;final.hp=0;h.G.EnemyMgr.update(.016);
  assert.equal(h.G.Game.state,'ui','native Quit must finish only after the 30m Legendary dies');
+ assert.equal(h.save.pkmsvvExploreFinals.Kanto,true);
  assert.equal(q.active,false);
 });
 
@@ -973,4 +978,46 @@ test('final victory retries after a same-frame native choice instead of getting 
  assert.equal(pending.length,1);h.G.Game.state='choice';pending.shift()();assert.equal(q.active,true);
  h.G.Game.state='playing';q.updateRegionBoss();assert.equal(pending.length,1);pending.shift()();
  assert.equal(h.G.Game.state,'over');assert.equal(q.active,false);
+});
+
+test('regional timed boss rotation uses 50/50 independent of pool size, prioritizes missing same-Gen legends and preserves first final',()=>{
+ const h=harness(),G=h.G,q=G.PKMSVVQuickRegion;
+ G.DEX_BY=Object.fromEntries([[25,1],[150,5],[778,4],[784,4],[791,5],[792,5],[800,5],[802,5],[803,5],[808,5],[890,5]].map(([dex,rarity])=>[dex,{dex,rarity,leg:rarity===5}]));
+ G.DEX=Object.values(G.DEX_BY).filter(p=>p.dex!==803);
+ G.SPRITE_META=Object.fromEntries(G.DEX.filter(p=>p.dex!==808).map(p=>[p.dex,{a:{Idle:true,Walk:true}}]));
+ G.PKMSVVBigUpdateQA={isEggOnly:id=>id===792};
+ G.PKMSVVDexDefeats={unlocked:(s,id)=>s.pkmsvvDefeatedDex?.[id]===true};
+ h.save.pkmsvvDefeatedDex={791:true,800:true};
+ assert.deepEqual(Array.from(q.timedBossPool(6,5)),[791,800,802]);
+ assert.deepEqual(Array.from(q.timedBossPool(6,4)),[778,784]);
+ assert.equal(q.BADGE_LEGEND_RATE,.5);
+ assert.equal(q.pickTimedBoss(6,false,h.save,()=>.4999),802,'Marshadow is the undiscovered Alola legendary');
+ assert.ok([778,784].includes(q.pickTimedBoss(6,false,h.save,()=>.5)),'exact 50% boundary chooses epic');
+ assert.equal(q.pickTimedBoss(6,true,h.save,()=>0),800,'first 30m boss is Necrozma');
+ h.save.pkmsvvExploreSeals={Alola:true};
+ assert.equal(q.pickTimedBoss(6,true,h.save,()=>0),800,'badge alone is not a first clear');
+ h.save.pkmsvvExploreFinals={Alola:true};
+ assert.equal(q.pickTimedBoss(6,true,h.save,()=>.99),802,'repeat final targets missing legend');
+ h.save.pkmsvvDefeatedDex[802]=true;
+ assert.equal(q.pickTimedBoss(6,true,h.save,()=>0,791),800,'all unlocked: random local, avoid checkpoint repeat');
+ assert.equal(q.pickTimedBoss(6,true,h.save,()=>.99,800),802);
+ assert.ok(q.timedBossPool(9,5).includes(150)&&q.timedBossPool(9,5).includes(890),'Sky preserves mixed-Gen pool');
+});
+test('regional timed boss rotation records only a real final death, retries rejected commits and then rotates on next run',()=>{
+ const math=Object.create(Math);math.random=()=>.2;
+ const options={math},h=harness(options),G=h.G,q=G.PKMSVVQuickRegion;
+ G.DEX_BY={25:{dex:25,rarity:1},130:{dex:130,rarity:4},144:{dex:144,rarity:5,leg:true},150:{dex:150,rarity:5,leg:true}};
+ G.DEX=Object.values(G.DEX_BY);G.SPRITE_META=Object.fromEntries(G.DEX.map(p=>[p.dex,{a:{Idle:true,Walk:true}}]));
+ h.save.arenas.pkmChampion.seals={};h.save.pkmsvvDefeatedDex={150:true};
+ const start=()=>{G.Game.st.time=0;assert.equal(q.choose(0),true);G.Game.st.time=900;q.updateRegionBoss();assert.equal(q.regionalBoss.dex,144);q.regionalBoss.dead=true;q.regionalBoss.hp=0;q.updateRegionBoss();};
+ start();assert.equal(h.save.pkmsvvExploreFinals,undefined);
+ G.Game.st.time=1800;q.updateRegionBoss();assert.equal(q.finalBoss.dex,150);
+ assert.equal(q.finishRegionMatch(),false,'alive final is not a clear');
+ G.Game.quit();assert.equal(h.save.pkmsvvExploreFinals,undefined,'abandon after spawn cannot unlock replay');
+ start();G.Game.st.time=1800;q.updateRegionBoss();assert.equal(q.finalBoss.dex,150);
+ q.finalBoss.dead=true;q.finalBoss.hp=0;options.failCommit=true;q.updateRegionBoss();
+ assert.equal(h.save.pkmsvvExploreFinals,undefined);assert.equal(q.active,true,'save failure must not consume the clear');
+ options.failCommit=false;q.updateRegionBoss();assert.equal(h.save.pkmsvvExploreFinals.Kanto,true);assert.equal(q.active,false);
+ start();G.Game.st.time=1800;q.updateRegionBoss();assert.equal(q.finalBoss.dex,144,'repeat gets the missing same-Gen legendary');
+ assert.equal(q.finalBoss.hp,42000,'existing difficulty unchanged');
 });

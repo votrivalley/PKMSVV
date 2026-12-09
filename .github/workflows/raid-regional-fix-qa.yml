@@ -5,6 +5,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
       - fix/raid-ai-lobby-20261204
       - fix/incubator-dex-and-mode-progress-20261208
       - feature/arena-reward-rebalance-20261209
+      - feature/explore-legendary-boss-rotation-20261209
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -81,7 +82,7 @@ jobs:
       - name: Rift selection and generation regression units
         run: node --test tests/rift-roster.test.cjs tests/encounter-rarity-qa.test.cjs tests/dex-defeats-qa.test.cjs
       - name: Explore corrected actor name regression
-        run: node --test --test-name-pattern='exploration horde identity cache|Explore difficulty eases Kanto|Legendary wild Pokémon cannot bypass' tests/quick-region.test.cjs
+        run: node --test --test-name-pattern='exploration horde identity cache|Explore difficulty eases Kanto|Legendary wild Pokémon cannot bypass|regional timed boss rotation|first-clear mascot Region Boss|only 30m Legendary kill completes Kanto|final victory retries' tests/quick-region.test.cjs
       - name: Exact import plan, fallback and pixel validation units
         run: >-
           node --test tests/web-gmax-native.test.cjs tests/web-gmax-native-pinned.test.cjs

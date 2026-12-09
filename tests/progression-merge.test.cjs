@@ -128,3 +128,5 @@ test('expanded Raid history is an independent protected prefix, not a migration 
 });
 
 test('Confirmed national Pokédex discoveries are monotonic in a conservative save merge',()=>{const a={pkmsvvDefeatedDex:{25:true,33:true}},b={pkmsvvDefeatedDex:{25:true,34:true,33:false}};assert.deepEqual(apply({},b,a).pkmsvvDefeatedDex,{25:true,33:true,34:true});assert.deepEqual(apply({}, {},a).pkmsvvDefeatedDex,a.pkmsvvDefeatedDex);assert.throws(()=>apply({}, {pkmsvvDefeatedDex:{9999:true}},a),/PROGRESSION_CONFLICT/);});
+
+test('Explore final clears are monotonic and distinct from 15-minute badges',()=>{const a={pkmsvvExploreFinals:{Kanto:true,Alola:true}},b={pkmsvvExploreFinals:{Kanto:false,Galar:true}};assert.deepEqual(apply({},b,a).pkmsvvExploreFinals,{Kanto:true,Alola:true,Galar:true});assert.deepEqual(apply({}, {},a).pkmsvvExploreFinals,a.pkmsvvExploreFinals);assert.equal(apply({}, {pkmsvvExploreSeals:{Kanto:true}},{}).pkmsvvExploreFinals,undefined);assert.throws(()=>apply({}, {pkmsvvExploreFinals:{Invalid:true}},a),/PROGRESSION_CONFLICT/);});

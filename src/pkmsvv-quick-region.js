@@ -17,6 +17,7 @@
  const REGION_COUNT=10;
  const SEAL_SECONDS=15*60; // Badge at 15:00; a second legendary victory at 30:00 ends the run.
  const FINAL_BOSS_SECONDS=30*60;
+ const BADGE_LEGEND_RATE=.50;
  // National Dex mascots chosen for the nine exploration Gen covers.
  // Keep the tenth, mixed-generation Sky Pillar, using its existing Rayquaza art.
  const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
@@ -301,22 +302,64 @@
    !G.Game?.player?.dead&&!(Number(G.Game?.player?.hp)<=0);
  }
 
- function localEpic(index){
-  const source=G.DEX||[];
-  const allowed=source.filter(p=>p&&!G.PKMSVVBigUpdateQA?.isEggOnly?.(p.dex)&&Number(p.rarity)===4&&
-   G.SPRITE_META?.[p.dex]&&isAllowed(p.dex,index));
-  return allowed.length?allowed[Math.floor(Math.random()*allowed.length)]:null;
+ // Only species actually present in the playable catalogue and this Gen.
+ // Sky Pillar (index 9) retains its existing mixed-generation catalogue.
+ function timedBossPool(index,rarity){
+  return speciesFor(index).filter(id=>{
+   const mon=G.DEX_BY?.[id];
+   return !!mon&&Number(mon.rarity)===rarity&&!G.PKMSVVBigUpdateQA?.isEggOnly?.(id)&&
+    (rarity===5||(!mon.leg&&!mon.legendary));
+  }).sort((a,b)=>a-b);
+ }
+ function finalCleared(index,save=getSave()){
+  return Number.isInteger(index)&&index>=0&&index<REGION_COUNT&&save?.pkmsvvExploreFinals?.[NAMES[index]]===true;
+ }
+ function pickTimedBoss(index,final=false,save=getSave(),random=Math.random,previousDex=null){
+  if(!Number.isInteger(index)||index<0||index>=REGION_COUNT)return null;
+  const mascot=REGION_MASCOTS[index],legends=timedBossPool(index,5),epics=timedBossPool(index,4);
+  // First actual 30-minute clear keeps the regional representative, even
+  // when the 15-minute badge has already been earned in this or an old run.
+  if(final&&!finalCleared(index,save))return mascot;
+  let pool=final?legends:(random()<BADGE_LEGEND_RATE?legends:epics);
+  if(!final&&!pool.length)pool=pool===legends?epics:legends;
+  if(!pool.length)return mascot; // Existing sparse-catalogue fallback, never import another Gen.
+  if(pool===legends){
+   const missing=pool.filter(id=>!(G.PKMSVVDexDefeats?.unlocked?.(save,id)??(save?.pkmsvvDefeatedDex?.[id]===true)));
+   if(missing.length)pool=missing;
+   // Avoid an unnecessary repeat in the same run without sacrificing discovery priority.
+   if(final&&pool.length>1&&pool.includes(previousDex))pool=pool.filter(id=>id!==previousDex);
+  }
+  return pool[Math.min(pool.length-1,Math.max(0,Math.floor(random()*pool.length)))];
+ }
+ function recordFinalClear(run){
+  const save=getSave(),name=NAMES[run.index];
+  if(!save||G.DB?.guest||!name)return false;
+  if(finalCleared(run.index,save))return true;
+  const original=save.pkmsvvExploreFinals;
+  if(original!==undefined&&(!original||Array.isArray(original)||typeof original!=='object'||
+   Object.entries(original).some(([k,v])=>!NAMES.includes(k)||typeof v!=='boolean')))return false;
+  save.pkmsvvExploreFinals={...(original||{}),[name]:true};
+  try{
+   if(typeof G.DB?.commit!=='function'||G.DB.commit(true)===false)throw Error('Final clear save failed');
+   return true;
+  }catch(err){
+   if(original===undefined)delete save.pkmsvvExploreFinals;
+   else save.pkmsvvExploreFinals=original;
+   console.warn('[Explore] final clear rollback',err);
+   return false;
+  }
  }
  function spawnRegionBoss(run=current,final=false){
   if(!canFightRegionBoss(run))return false;
   const elapsed=actualRunSeconds(run),threshold=final?FINAL_BOSS_SECONDS:SEAL_SECONDS;
   const key=final?'finalBoss':'badgeBoss';
   if(run[key]||elapsed===null||elapsed<threshold)return false;
-  // 15:00: 15% Legendary and 85% Epic (half previous legendary odds).
-  // 30:00: guaranteed Legendary mascot from this Gen, a real killable actor.
-  const mascot=REGION_MASCOTS[run.index];
-  const epic=!final&&Math.random()>=.15?localEpic(run.index):null;
-  const dex=final?mascot:(epic?.dex||mascot);
+  // Roll once per timed boss; failed actor insertion retries the same draw.
+  // 15:00 uses 50% Legendary / 50% Epic when both pools exist.
+  // 30:00 keeps the first-clear mascot, then rotates regional Legendaries.
+  const pickKey=key+'Dex';
+  const dex=run[pickKey]??pickTimedBoss(run.index,final,getSave(),Math.random,run.badgeBoss?.dex);
+  run[pickKey]=dex;
   const hero=G.Game?.player,mon=G.DEX_BY?.[dex];
   if(!hero||!mon||typeof G.Enemy!=='function'||typeof G.EnemyMgr?.add!=='function')return false;
   const source=G.Enemies?.BOSSES?.[0]||{};
@@ -376,7 +419,7 @@
   return true;
  }
  function finishRegionMatch(run=current){
-  if(!run||run.victoryScheduled||!run.finalBoss||
+  if(!run||current!==run||!run.badgeClaimed||run.victoryScheduled||!run.finalBoss||
    !run.finalBoss.dead||Number(run.finalBoss.hp)>0||
    (G.PKMSVVEternamaxQA?.armed?.(run.finalBoss)&&!G.PKMSVVEternamaxQA.completed(run.finalBoss)))return false;
   run.victoryScheduled=true;
@@ -384,7 +427,10 @@
    if(current!==run)return;
    // A native item/level-up choice may appear in the same frame as death.
    // Do not permanently consume the scheduled victory while paused.
-   if(G.Game?.state!=='playing'){run.victoryScheduled=false;return;}
+   if(!canFightRegionBoss(run)||actualRunSeconds(run)<FINAL_BOSS_SECONDS){run.victoryScheduled=false;return;}
+   // Record only a genuine final-boss defeat, before native quit clears the run.
+   // Rejected commits leave the same dead boss eligible for settlement retry.
+   if(!recordFinalClear(run)){run.victoryScheduled=false;return;}
    try{G.Game?.quit?.();}
    catch(error){run.victoryScheduled=false;console.warn('[Explore] Victory transition failed',error);return;}
    G.UI?.toast?.(tr('🏆 HOÀN THÀNH VÙNG '+NAMES[run.index]+'!',
@@ -620,7 +666,7 @@
  let constructed=0;
  function regionEnemyDefinition(def,index,forceBoss=false){
   if(!def||typeof def!=='object'||index<0||index>=REGION_COUNT)return def;
-  // The explicitly summoned 15-minute mascot must never get transformed
+  // The explicitly summoned timed Region Boss must never get transformed
   // into random tier wildlife, even if it has a lower/higher rarity.
   if(def.pkmsvvExploreBoss||isBossGuardian(def)||G.PKMSVVWinterBoss?.allowsDefinition?.(def,index))return def;
   const dex=Number(def.dex);
@@ -790,7 +836,8 @@
  });
  G.PKMSVVQuickRegion={open,close,choose,entries,unlocked,hasSeal,tryEarnSeal,
   spawnRegionBoss,finishRegionMatch,updateRegionBoss,beginRun,endRun,
-  SEAL_SECONDS,FINAL_BOSS_SECONDS,THEMES,targetBiome,distinctMapBiomes,
+  SEAL_SECONDS,FINAL_BOSS_SECONDS,BADGE_LEGEND_RATE,THEMES,targetBiome,distinctMapBiomes,
+  timedBossPool,pickTimedBoss,finalCleared,
   mascots:REGION_MASCOTS,nationalGen,speciesFor,isAllowed,pokemonStrength,encounterTier,eligibleByTime,
   progressivePool,enforceGeneration,regionEnemyDefinition,enforceLiveEnemy,balanceKantoEnemy,balanceExploreEnemy,exploreDifficulty,timedBossDifficulty,
   get active(){return regionIndex()>=0},
