@@ -61,7 +61,7 @@ function begin({members,roomId,hostUid,origin,startSeconds=0,sites,rotomPoint}={
     distance(rp,origin)<850||pts.some(p=>distance(p,rp)<500))
   return {ok:false,reason:'sites-not-spread-out'};
  return {ok:true,mission:'fossil_lab',roomId,hostUid,team,clock:startSeconds,elapsed:0,
-  phase:'excavate',result:null,events:[],collected:0,
+  phase:'excavate',result:null,events:[],collected:0,supplies:[],
   sites:pts.map((p,i)=>({id:i+1,x:p.x,y:p.y,hits:0,done:false})),
   rotom:{x:rp.x,y:rp.y,hp:100,maxHp:100,freed:false,merged:false,alive:true},
   boss:{dex:BOSS_DEX,x:rp.x+52,y:rp.y-18,spawned:false,defeated:false},
@@ -84,6 +84,18 @@ function dig(s,{uid,siteId,actor,seconds,source}={}){
   if(s.collected===3){s.phase='rescue';s.events.push({type:'rescue-start',at:s.elapsed});}
  }
  return {ok:true,hits:site.hits,done:site.done,collected:s.collected,fragments:s.sites.reduce((n,p)=>n+p.hits,0)};
+}
+// A team milestone is available exactly once, only after genuine completed
+// sites; no permanent wallet, item inventory or completion-reward writes.
+function claimSupply(s,stage){
+ if(!active(s)||![1,3].includes(stage)||!Array.isArray(s.supplies)||s.supplies.includes(stage)||s.collected<stage)return false;
+ const mined=s.sites.filter(p=>p.done&&p.hits===ROCK_HITS);
+ const verified=new Set(s.events.filter(e=>e.type==='specimens'&&mined.some(p=>p.id===e.siteId)).map(e=>e.siteId));
+ if(verified.size<stage)return false;
+ s.supplies.push(stage);return true;
+}
+function allowsLocalEvolution(s,uid){
+ return active(s)&&s.hostUid===uid&&s.team.filter(m=>!m.bot).length===1;
 }
 function rescue(s,{uid,actor,seconds,roomId,bossDefeated}={}){
  if(!active(s)||s.phase!=='rescue')return {ok:false,reason:'phase'};
@@ -170,4 +182,4 @@ module.exports={MIN_PARTY,MAX_PARTY,MIN_TIME,MAX_TIME,ROTOM_DEADLINE,DEFEND_END,
  ROCK_HITS,DIG_RADIUS,RESCUE_RADIUS,MERGE_RADIUS,MAX_MACHINE_HP,
  SPEED_STEP_SECONDS,SPEED_GAIN_PER_STEP,MAX_SPEED_STAGES,speedFactor,rockHpRatio,
  XP_MULTIPLIER,SPAWN_MULTIPLIER,MOB_HP_MULTIPLIER,MOB_DAMAGE_MULTIPLIER,DEFENSE_WAVE_SECONDS,xpMultiplier,spawnMultiplier,tuneNormalMob,
- SITE_OFFSETS,ROTOM_OFFSET,BOSS_DEX,roster,begin,dig,rescue,tick,fail,receipt};
+ SITE_OFFSETS,ROTOM_OFFSET,BOSS_DEX,roster,begin,dig,claimSupply,allowsLocalEvolution,rescue,tick,fail,receipt};

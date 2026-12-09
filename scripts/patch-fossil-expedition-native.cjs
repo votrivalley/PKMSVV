@@ -14,8 +14,8 @@ const mode="'fossil_lab'";
 // Reduce normal native spawns and surge/event sizes through the existing
 // team rate, not global difficulty. Boss HP/damage and reward logic stay intact.
 patch('js/net/coop.js',
- 'const scaleRate = n => 1 + 0.75 * Math.max(0, n - 1);',
- 'const scaleRate = n => (1 + 0.75 * Math.max(0, n - 1)) * (G.PKMSVVFossilExpeditionCore?.spawnMultiplier?.(G.Social?.room?.mode, active && G.PKMSVVFossilExpedition?.active === true) || 1);');
+ 'const scaleRate = n => G.Royale.active ? 1 + 0.2 * Math.max(0,n-1) : 1 + 0.75 * Math.max(0, n - 1);',
+ 'const scaleRate = n => G.Royale.active ? 1 + 0.2 * Math.max(0,n-1) : (1 + 0.75 * Math.max(0, n - 1)) * (G.PKMSVVFossilExpeditionCore?.spawnMultiplier?.(G.Social?.room?.mode, active && G.PKMSVVFossilExpedition?.active === true) || 1);');
 // Apply to ordinary spawnOne enemies after normal/elite scaling but before
 // shiny/golden bonuses and host broadcast. Never touch spawnBoss or Golurk.
 patch('js/systems/spawner.js',
@@ -39,6 +39,47 @@ patch('js/net/coop.js',
  "      case 'br': G.PKMSVVBerryRescue?.onEvent?.(ev); break;",
  "      case 'fx': G.PKMSVVFossilExpedition?.onEvent?.(ev); break;\n"+
  "      case 'br': G.PKMSVVBerryRescue?.onEvent?.(ev); break;");
+
+// Keep the existing native item queue, including guest-directed delivery.
+// No new guest reward command, no fake pickups, no wallet or inventory write.
+patch('js/net/coop.js',
+ '    propBroken, collected, shinyCaught, levelStart, localPicked, over, holdStart, holdEnd,',
+ [
+ '    fossilSupply(stage){',
+ '      const f=G.PKMSVVFossilExpedition,s=f?.session;',
+ '      if(!active||!host||!f?.active||!s||s.roomId!==G.Social?.room?.id||G.Social?.room?.mode!=="fossil_lab"||![1,3].includes(stage))return false;',
+ '      const targets=[{pl:local,local:true},...Array.from(mates.values()).filter(m=>m.connected).map(m=>({pl:m.pl,m}))];',
+ '      const grants=targets.filter(t=>t.pl&&(!t.pl.lanBot||!t.pl.item)).map(t=>{',
+ '        const exclude=t.pl.item||t.pl._pkmsvvFossilLastSupply;',
+ '        return {...t,id:G.Items.roll(exclude)};',
+ '      });',
+ '      if(!grants.length||grants.some(t=>!G.Items.BY[t.id])||!G.PKMSVVFossilExpeditionCore.claimSupply(s,stage))return false;',
+ '      for(const t of grants){',
+ '        t.pl._pkmsvvFossilLastSupply=t.id;',
+ '        if(t.local)api.item(t.id);',
+ '        else if(t.pl.lanBot)t.pl.equip(t.id);',
+ '        else t.m.q.push(["item",t.id]);',
+ '      }',
+ '      return true;',
+ '    },',
+ '    propBroken, collected, shinyCaught, levelStart, localPicked, over, holdStart, holdEnd,'
+ ].join('\n'));
+// Evolution is a real native choice on a solo+AI host; do not change remote
+// species without a verified LAN identity protocol. Keep old solo hook.
+patch('js/game.js',
+ '    if (!coop) G.PKMSVVEvo.tick(pl, time);',
+ '    if (!coop || G.PKMSVVFossilExpedition?.allowsEvolution?.()) G.PKMSVVEvo.tick(pl, time);');
+patch('js/game.js',
+ '    if (!coop || G.Coop.isHost) maybeLevelUp();',
+ [
+ '    if (!coop || G.Coop.isHost) maybeLevelUp();',
+ '    if(coop&&state==="playing"&&pendingLevels===0&&!openItem&&!laterItems.length&&!pkmsvvChoiceBusy()){',
+ '      G.PKMSVVFossilExpedition?.flushSupport?.();',
+ '      if(state==="playing"&&!openItem&&!pkmsvvChoiceBusy()&&G.PKMSVVFossilExpedition?.tryEvolution?.(pl,time,()=>{',
+ '        if(state==="choice"){state=holdBy.length?"held":"playing";afterLevelUp();}',
+ '      }))state="choice";',
+ '    }'
+ ].join('\n'));
 
 // Guest requests use existing peer events; use Host's actor, not guest supplied coordinates.
 patch('js/net/coop.js',

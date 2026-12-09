@@ -23,7 +23,7 @@ G.PKMSVVFossilExpedition=(()=>{
   machineTarget=null,speedStage=-1,speedClock=0,distressNode=null,distressUntil=0,distressShown=false,
   worldCollider=null,escortRoute=[],escortRepathAt=0,rewardGate=null,lastReward=null,lastMissionProof=null;
  const botTimes=new Map(),humanTimes=new Map(),remoteSeq=new Map();
- let outgoingSeq=0,lastRequest=-100,escortUid=null;
+ let outgoingSeq=0,lastRequest=-100,escortUid=null,evolutionOffered=false;
  const matchSerial=()=>Number.isSafeInteger(room()?.matchSerial)?room().matchSerial:0;
  const room=()=>G.Social?.room;
  const allBots=()=>G.Coop?.puppets?.().filter(p=>p.lanBot&&!p.dead)||[];
@@ -261,6 +261,34 @@ function updateRotomSOS(){
    console.error('[Fossil] Golurk spawn failed',e);
    // Do not bypass boss kill; mission cannot falsely finish without it.
   }
+ }
+ // The native item queue and the existing directed host item event handle
+ // actual equipment/keep-or-replace UI. Run only between modal choices.
+ function flushSupport(){
+  if(!active||!current||!G.Coop?.isHost||!G.Coop.active||G.Game?.state!=='playing'||
+     room()?.id!==current.roomId||G.Rift?.inArena||G.Judgment?.cinematic)return false;
+  for(const stage of [1,3]){
+   if(current.collected>=stage&&!current.supplies.includes(stage)&&G.Coop.fossilSupply?.(stage)){
+    G.UI?.toast?.(tr('Tiếp tế khai quật · Mỏ '+stage+'/3','Excavation supply · Site '+stage+'/3'),3000);
+    return true;
+   }
+  }
+  return false;
+ }
+ function allowsEvolution(){
+  return !!(active&&G.Coop?.active&&G.Coop.isHost&&room()?.id===current?.roomId&&
+   C.allowsLocalEvolution(current,G.Social?.uid)&&room()?.members?.filter(m=>!m.bot).length===1);
+ }
+ function tryEvolution(pl,time,done){
+  if(!allowsEvolution()||evolutionOffered||current.collected<2||!pl||pl.dead||pl.remote||
+     G.Game?.player!==pl||G.Game.state!=='playing'||G.Rift?.inArena||G.Judgment?.cinematic||
+     (typeof document!=='undefined'&&document.querySelector('.pkmsvv-evo')))return false;
+  const mission=current;
+  const opened=G.PKMSVVEvo?.tryOpen?.(pl,time,()=>{
+   if(active&&current===mission&&G.Coop?.active&&G.Game?.player===pl)done?.();
+  })===true;
+  if(opened)evolutionOffered=true;
+  return opened;
  }
  function botGoal(pl,index=0){
   if(!active||!current)return null;
@@ -741,13 +769,13 @@ function updateRotomSOS(){
  }
  function end(){
   rewardGate?.end();rewardGate=null;
-  active=false;restoreMachineCollider();finished=true;current=null;bossEnemy=null;rotomAnimator=null;
+  active=false;restoreMachineCollider();finished=true;current=null;bossEnemy=null;rotomAnimator=null;evolutionOffered=false;
   escortRoute=[];escortRepathAt=0;
   uiButton?.remove();uiButton=null;distressNode?.remove();distressNode=null;distressShown=false;
   rendered.clear();botTimes.clear();humanTimes.clear();remoteSeq.clear();escortUid=null;machineTarget=null;speedStage=-1;
  }
  return {nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
-  drawables,beginFrame,drawMissing,hud,reward,end,
+  drawables,beginFrame,drawMissing,hud,reward,end,flushSupport,allowsEvolution,tryEvolution,
   get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get lastMissionProof(){return lastMissionProof},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
   get machineCollisionActive(){return !!worldCollider&&G.World?.isFree===worldCollider.wrapper;},
   get objectivePositionDiagnostics(){

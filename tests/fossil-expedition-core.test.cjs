@@ -62,6 +62,19 @@ test('three sites require a genuine multi-screen expedition, exactly nine real s
  assert.deepEqual(s.sites.map(p=>p.hits),[3,3,3]);
  assert.equal(m.dig(s,{uid:'host',siteId:1,actor:s.sites[0],seconds:s.clock,source:'native-strike'}).reason,'phase');
 });
+test('supply follows genuine completed site 1 and 3 only, once per run',()=>{
+ const s=room(),actor=s.sites[0];
+ assert.equal(m.claimSupply(s,1),false);
+ for(let i=0;i<3;i++)assert.equal(m.dig(s,{uid:'host',siteId:actor.id,actor,seconds:s.clock,source:'native-strike'}).ok,true);
+ assert.equal(m.claimSupply(s,1),true);assert.equal(m.claimSupply(s,1),false);
+ assert.equal(m.claimSupply(s,2),false);assert.equal(m.claimSupply(s,3),false);
+ for(const site of s.sites.slice(1))for(let i=0;i<3;i++)assert.equal(m.dig(s,{uid:'host',siteId:site.id,actor:site,seconds:s.clock,source:'native-strike'}).ok,true);
+ assert.equal(m.claimSupply(s,3),true);assert.equal(m.claimSupply(s,3),false);assert.deepEqual(s.supplies,[1,3]);
+ assert.equal(m.claimSupply(room(),1),false);
+ assert.equal(m.allowsLocalEvolution(s,'host'),true);assert.equal(m.allowsLocalEvolution(s,'ai-a'),false);
+ const multi=m.begin({members:[{uid:'host'},{uid:'friend'}],roomId:'R1',hostUid:'host',origin:{x:0,y:0}});
+ assert.equal(m.allowsLocalEvolution(multi,'host'),false);assert.equal(m.allowsLocalEvolution(multi,'friend'),false);
+});
 test('real Golurk must spawn and be defeated; Rotom cannot be rescued from afar',()=>{
  const s=room();fragments(s);
  const trySave=(actor,bossDefeated=true)=>m.rescue(s,{uid:'host',actor,seconds:s.clock,

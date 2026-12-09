@@ -16,8 +16,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVFossilExpedition?.nativeReady&&!!G.LanBus,null,{timeout:40000});
    await page.evaluate(async mode=>{
     const s=G.DB.save;
-    Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
-    s.owned[25]=s.owned[25]||{at:1};G.MenuUI.open();
+    const dex=mode==='fossil_lab'?10:25;
+    Object.assign(s,{starter:25,partner:dex,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+    s.owned[dex]=s.owned[dex]||{at:1};G.MenuUI.open();
     await G.Social.createRoom(mode,'private');await G.LanBus.request('addBot',{dex:25});G.LobbyUI.open();
    },mode);
    await page.locator('#lobby-start').click();
@@ -26,7 +27,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.waitForFunction(()=>!G.PKMSVVBerry?.choosing&&G.Coop.players().length===2&&G.LanAI.activeBots().length===1,null,{timeout:18000});
    const state=await page.evaluate(()=>{
     const pl=G.Game.player,players=G.Coop.players(),n=players.length;
-    const base=(players.reduce((sum,p)=>sum+(p.xpMul||1),0)/n)/(pl.xpMul||1)/(1+.6*(n-1));
+    const base=((pl.xpMul+G.Coop.mates.filter(m=>m.connected).reduce((sum,m)=>sum+(m.xpMul||1),0))/n)/pl.xpMul/(1+.6*(n-1));
     return {mode:G.Social.room.mode,active:G.PKMSVVFossilExpedition.active,base,factor:G.Coop.xpFactor(),spawnFactor:G.Coop.scaleRate(n)/(1+.75*(n-1)),n};
    });
    const expected=mode==='fossil_lab'?1.5:1;
@@ -58,8 +59,49 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const probe=await page.evaluate(()=>window.__fossilXPProbe);
    assert.ok(Math.abs(probe.amount-probe.value*state.factor)<1e-6,'one native pickup award');
    assert.ok(Math.abs(probe.gained-probe.value*state.factor*probe.mul)<1e-6,'actual native received XP');
+   let supply=null;
+   if(mode==='fossil_lab'){
+    // Use a disposable eligible-level fixture only for evolution; XP itself
+    // has already been verified via real native pickup above.
+    await page.evaluate(()=>{
+     const p=G.Game.player;
+     if(p.dex!==10)throw Error('Expected Caterpie fixture, got '+p.dex);
+     p.level=7;p.xp=0;p.xpNext=G.Player.xpFor(7);p.invuln=1000;
+     window.__fossilSupportKeeper=setInterval(()=>{
+      const pl=G.Game?.player;if(pl&&!pl.dead)pl.invuln=1000;
+      if(G.UI?.isOpen?.('scr-levelup'))try{G.RunUI.pick(0);}catch(_){}
+     },120);
+    });
+    const mineUntil=async target=>{
+     for(let i=0;i<35;i++){
+      const n=await page.evaluate(()=>G.PKMSVVFossilExpedition.session.collected);
+      if(n>=target)return;
+      await page.evaluate(()=>{
+       const api=G.PKMSVVFossilExpedition,site=api.session.sites.find(s=>!s.done);
+       if(site&&G.Game.state==='playing'){const p=G.Game.player;p.x=site.x;p.y=site.y;api.perform();}
+      });
+      await page.waitForTimeout(650);
+     }
+     throw Error('Native mining did not reach '+target);
+    };
+    await mineUntil(1);
+    await page.waitForFunction(()=>G.PKMSVVFossilExpedition.session.supplies.includes(1)&&!!G.Game.player.item,null,{timeout:12000});
+    const first=await page.evaluate(()=>G.Game.player.item);
+    assert.equal(await page.evaluate(()=>G.Coop.fossilSupply(1)),false,'no repeated first-site supply');
+    await mineUntil(2);
+    await page.waitForFunction(()=>!!document.querySelector('.pkmsvv-evo:not(.pkmsvv-evo-skill) .pkmsvv-evo-option:not(:disabled)'),null,{timeout:10000});
+    await page.locator('.pkmsvv-evo:not(.pkmsvv-evo-skill) .pkmsvv-evo-option:not(:disabled)').first().click();
+    await page.waitForFunction(()=>G.Game.player.dex===11,null,{timeout:10000});
+    if(await page.locator('.pkmsvv-evo-skill .pkmsvv-evo-skip').count())await page.locator('.pkmsvv-evo-skill .pkmsvv-evo-skip').click();
+    await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:10000});
+    await mineUntil(3);
+    await page.waitForFunction(()=>G.PKMSVVFossilExpedition.session.supplies.includes(3),null,{timeout:12000});
+    supply=await page.evaluate(()=>({first: G.Items.BY[G.Game.player.item]?.id||null,stage:G.PKMSVVFossilExpedition.session.supplies.slice(),dex:G.Game.player.dex,secondChoice:G.UI.isOpen('scr-item'),duplicate:G.Coop.fossilSupply(3)}));
+    assert.deepEqual(supply.stage,[1,3]);assert.equal(supply.dex,11);assert.equal(supply.secondChoice,true);assert.equal(supply.duplicate,false);assert.equal(supply.first,first);
+    await page.evaluate(()=>clearInterval(window.__fossilSupportKeeper));
+   }
    assert.deepEqual(errors,[]);
-   reports.push({...state,multiplier:expected,...probe});
+   reports.push({...state,multiplier:expected,...probe,supply});
    await context.close();
   }
   fs.mkdirSync('dist/fossil-balance-qa',{recursive:true});fs.writeFileSync('dist/fossil-balance-qa/report.json',JSON.stringify(reports,null,2));
