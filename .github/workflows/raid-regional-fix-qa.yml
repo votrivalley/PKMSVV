@@ -6,6 +6,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
       - fix/incubator-dex-and-mode-progress-20261208
       - feature/arena-reward-rebalance-20261209
       - feature/explore-legendary-boss-rotation-20261209
+      - fix/weather-refresh-feedback-20261209
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -141,6 +142,8 @@ jobs:
         run: timeout 180s node tests/rift-roster-browser.cjs
       - name: Native Alola timed legendary rotation, Marshadow unlock and first-clear reload
         run: timeout 180s node tests/explore-legendary-rotation-browser.cjs
+      - name: Real automatic weather casts — quiet refresh, full buff, expiry and transition
+        run: node --test tests/3ds-stage5-combat.test.cjs && timeout 120s node tests/weather-refresh-native-browser.cjs
       - name: Square HUD, no donation result and contextual Co-op actions
         run: timeout 300s node tests/square-hud-coop-browser.cjs
       - name: English language isolation, real reload switching and desktop/touch UI

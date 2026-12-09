@@ -49,4 +49,36 @@ patch('js/entities/player.js',
 patch('js/entities/player.js',
  "wave: 'projectile', tremor: 'nova' };",
  "wave: 'projectile', tremor: 'nova', scissor: 'melee', blitz: 'dash', leap: 'dash', boom: 'nova', weather: 'buff' };");
+
+ // A weather move auto-casts faster than the weather expires. Refresh the
+ // existing weather in-place semantically: keep the current fade intensity,
+ // renew its original duration, but announce and play SFX only on transition.
+ // Native natural weather, force(), and received wx events all use start().
+patch('js/systems/weather.js',
+ '    return Math.min(1, cur.t / 3, (cur.dur - cur.t) / 3);',
+ '    return Math.max(0, Math.min(1, (cur.t + (cur.warmup || 0)) / 3, (cur.dur - cur.t) / 3));');
+patch('js/systems/weather.js',
+ '  function start(kind, dur) {\n    cur = { kind, t: 0, dur };',
+ '  function start(kind, dur) {\n'+
+ '    if (!Object.hasOwn(KINDS, kind) || !Number.isFinite(dur) || dur <= 0) return false;\n'+
+ '    if (cur && cur.kind === kind && cur.t < cur.dur) {\n'+
+ '      const warmup = 3 * level();\n'+
+ '      cur = { kind, t: 0, dur, warmup };\n'+
+ '      return false; // Same weather: refresh only, no popup or sound.\n'+
+ '    }\n'+
+ '    cur = { kind, t: 0, dur };');
+patch('js/systems/weather.js',
+ "    G.Audio.sfx('biome');\n  }",
+ "    G.Audio.sfx('biome');\n    return true;\n  }");
+patch('js/systems/weather.js',
+ '    force(kind, dur) { start(kind, dur); },',
+ '    force(kind, dur) { return start(kind, dur); },\n'+
+ '    isActive(kind) { return !!cur && cur.kind === kind && cur.t < cur.dur; },');
+// The first genuine transition already has its single weather notification
+// sound. Do not add the generic buff cast sound on each automatic refresh.
+// Other move audio, cast animation, cooldown and native combat remain intact.
+patch('js/entities/player.js',
+ "    if (m.kind !== 'trail') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });",
+ "    if (m.kind !== 'trail' && m.kind !== 'weather') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });");
+
 console.log('PKMSVV_3DS_STAGE5_SCISSOR_BLITZ_LEAP_BOOM_WEATHER_SOURCE_PATCH_PASS');

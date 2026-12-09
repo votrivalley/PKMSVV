@@ -83,7 +83,10 @@ G.PKMSVV3DSStage5Combat=(()=>{
   if(m.kind==='weather'){
    const map=['sun','rain','sand'],kind=map[Number(m.wx)];
    if(!kind||!G.Weather?.force)return false;
-   if(!ghost)G.Weather.force(kind,cap(m.dur,1,240));
+   // Same-kind refresh is successful, but must not replay the entry burst.
+   // Ghost casts remain visual-only and never mutate the weather.
+   if(ghost){if(G.Weather.isActive?.(kind))return true;}
+   else if(G.Weather.force(kind,cap(m.dur,1,240))===false)return true;
    const col=G.Weather?.KINDS?.[kind]?.color||clr(m);
    G.FX?.ring?.(p.x,p.y-8,p.r||12,(p.r||12)*4,col,.5,3);
    for(let i=0;i<10;i++)G.FX?.px?.(

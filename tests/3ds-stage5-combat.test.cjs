@@ -199,6 +199,19 @@ test('Sunny Day, Rain Dance and Sandstorm call original real Weather.force, not 
  const ghost=fixture();ghost.cast('sunny-day',true);
  assert.equal(ghost.log.weather.length,0,'ghost VFX cannot force climate');
 });
+test('same weather refresh does not replay the cast burst, including active remote ghost',()=>{
+ const f=fixture(),{G,log}=f;let active=null;
+ G.Weather.isActive=kind=>active===kind;
+ G.Weather.force=(kind,dur)=>{log.weather.push({kind,dur});const changed=active!==kind;active=kind;return changed;};
+ assert.equal(f.cast('sunny-day').ok,true);
+ const first=log.fx.length;assert.equal(log.fx.filter(z=>z.k==='ring').length,1);
+ for(let i=0;i<12;i++)assert.equal(f.cast('sunny-day').ok,true);
+ assert.equal(log.weather.length,13,'refresh still reaches actual Weather.force');
+ assert.equal(log.fx.length,first,'same-kind refresh emits no new burst');
+ assert.equal(f.cast('sunny-day',true).ok,true);assert.equal(log.weather.length,13);assert.equal(log.fx.length,first);
+ assert.equal(f.cast('rain-dance').ok,true);assert.equal(log.fx.filter(z=>z.k==='ring').length,2);
+ assert.equal(f.cast('sunny-day').ok,true);assert.equal(log.fx.filter(z=>z.k==='ring').length,3);
+});
 test('Stage5 field adapter preserves earlier Stage2/Stage3/Stage4 field updates',()=>{
  const f=fixture();
  const older=['fire-punch','double-team','surf','earthquake'];
