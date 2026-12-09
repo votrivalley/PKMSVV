@@ -198,7 +198,7 @@ test('Rayquaza Sky fight unlocks only at ten real Champion seals and finishes on
  G.EnemyMgr.last.dead=true;
  lib.update(.1);
  assert.equal(save.pkmsvvRayquazaDefeated,true,'kill Rayquaza AFTER its Mega phase');
- assert.equal(G.PKMSVVMegaGacha.balance(save),40,'one-time Sky reward');
+ assert.equal(G.PKMSVVMegaGacha.balance(save),100,'one-time Sky reward');
  assert.equal(G.PKMSVVMegaGacha.grantSky(save),0);
  assert.equal(lib.active,false);
  assert.equal(G.World.arena,null,'return to ordinary map');
