@@ -5,7 +5,7 @@
  */
 G.PKMSVVMegaGacha=(()=>{
  const COST=100,LEGEND_RATE=.015,LEGEND_PITY=30;
- const ARENA_REWARDS=Object.freeze({crown:Object.freeze([60,30,15]),replay:Object.freeze([50,25,10]),league:Object.freeze([80,40,20]),seal:140,solo:Object.freeze({win:30,loss:10,draw:0}),arena:Object.freeze({win:25,loss:10,draw:5}),champion:Object.freeze({win:60,loss:20,draw:10}),sky:100});
+ const ARENA_REWARDS=Object.freeze({crown:Object.freeze([60,30,15]),replay:Object.freeze([50,25,10]),league:Object.freeze([80,40,20]),seal:140,solo:Object.freeze({win:30,loss:10,draw:0}),arena:Object.freeze({win:25,loss:10,draw:5}),champion:Object.freeze({win:60,loss:20,draw:10}),sky:40});
  const $=id=>document.getElementById(id);
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function ledger(s=G.DB?.save){if(!s)return null;

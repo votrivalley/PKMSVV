@@ -131,11 +131,13 @@ test('Ten Champions, sixteen entrants, 4m opener and 1m30 later preparation',()=
  assert.equal(draw.filter(p=>p.tier==='elite').length,3,'three elite AI guarantee higher difficulty');
  assert.equal(new Set(draw.map(p=>p.id)).size,16);
 });
-test('PC replaces Wiki with three sprite cards and direct Support, Mega, Berry actions',()=>{
+test('Research Lab replaces old PC cards with five interactive stations and direct actions',()=>{
  const src=read('src/pkmsvv-wiki.js'),build=read('scripts/patch-champion-arena.cjs');
- assert.match(src,/PC · POKÉMON CHUYỂN SINH/);
- for(const dex of ['175','420'])assert.ok(src.includes(dex),'missing Pokémon mascot '+dex);
- assert.match(src,/megaMewtwoArt\(\)/);
+ assert.match(src,/PHÒNG NGHIÊN CỨU/);
+ assert.match(src,/Bản đồ tương tác Phòng nghiên cứu/);
+ for(const station of ['support','mega','berry','companion','fossil'])assert.ok(src.includes("{id:'"+station+"',"),'missing real station '+station);
+ assert.match(src,/case 'companion':pippiCorner\(\)/);
+ assert.match(src,/case 'fossil':fossilRestoration\(\)/);
  assert.match(src,/PKMSVVSupportCatalog\?\.open/);
  assert.match(src,/PKMSVVMegaEntry\?\.open/);
  assert.match(src,/function berryGuide\(/);
@@ -143,13 +145,17 @@ test('PC replaces Wiki with three sprite cards and direct Support, Mega, Berry a
  assert.doesNotMatch(src,/KecleonUI\?\.open/,'PC Berry opens wiki, not the Kecleon shop');
  assert.match(build,/pkmsvv-wiki\.js/,'the PC hub must be bundled into the actual game');
 });
-test('Champion starts with four-minute opener and first Crown Seal unlocks Mega after four real fights',()=>{
+test('Champion starts with five-minute opener and first Crown Seal unlocks Mega after four real fights',()=>{
  const h=setup(),{lib,G,save}=h;
+ vm.runInNewContext(read('src/pkmsvv-mega-gacha.js'),{G,document:h.document});
  assert.equal(lib.start(),true);assert.equal(lib.stage,'prep');
  for(let round=0;round<4;round++){
   assert.equal(lib.round,round);assert.equal(lib.stage,'prep');
   assert.equal(enterDuel(lib),true);
-  assert.equal(lib.stage,'fight');assert.ok(G.EnemyMgr.last.maxHp>=Math.round((340+12*round)*1.03),'real opponents receive scaled HP');
+  assert.equal(lib.stage,'fight');
+  const enemy=G.EnemyMgr.last,[lo,hi]=lib.roundStatRange(round),ratio=enemy.pkmsvvArenaStatRatios.hp;
+  assert.ok(ratio>=lo&&ratio<=hi,'real opponent within current player-relative round range');
+  assert.equal(enemy.maxHp,Math.round(enemy.pkmsvvArenaPlayerBaseline.hp*ratio));
   G.EnemyMgr.last.dead=true;lib.update(.1);
   if(round===3){
    assert.equal(lib.stage,'mega-transition','Kanto must survive at the half-HP boundary');
@@ -166,11 +172,13 @@ test('Champion starts with four-minute opener and first Crown Seal unlocks Mega 
  assert.equal(book.history.length,1);
  assert.equal(book.history[0].wins,4);
  assert.equal(save.tickets.t1,12);
+ assert.equal(save.arenaGacha.points,200,'new title 60 plus first seal 140');
  assert.equal(save.pkmsvvChapter7Seen,true);
  assert.equal(lib.rematch(),false);
 });
 test('Rayquaza Sky fight unlocks only at ten real Champion seals and finishes only after Rayquaza dies',()=>{
- const {lib,save,G}=setup();
+ const {lib,save,G,document}=setup();
+ vm.runInNewContext(read('src/pkmsvv-mega-gacha.js'),{G,document});
  assert.equal(lib.startSky(),false,'nine or fewer seals cannot start the finale');
  const book=lib.ledger(save);
  for(const [region] of lib.REGIONS)book.seals[region]=true;
@@ -186,9 +194,12 @@ test('Rayquaza Sky fight unlocks only at ten real Champion seals and finishes on
  assert.equal(G.EnemyMgr.last._pkmsvvMegaPhase2,true,'Rayquaza enters true Mega phase at 50% HP');
  assert.equal(G.EnemyMgr.last.hp,G.EnemyMgr.last.maxHp,'Mega phase restores doubled full HP');
  assert.equal(save.pkmsvvRayquazaDefeated,undefined,'first phase must NOT pay Chapter 10');
+ assert.equal(G.PKMSVVMegaGacha.balance(save),0,'no points until final phase is defeated');
  G.EnemyMgr.last.dead=true;
  lib.update(.1);
  assert.equal(save.pkmsvvRayquazaDefeated,true,'kill Rayquaza AFTER its Mega phase');
+ assert.equal(G.PKMSVVMegaGacha.balance(save),40,'one-time Sky reward');
+ assert.equal(G.PKMSVVMegaGacha.grantSky(save),0);
  assert.equal(lib.active,false);
  assert.equal(G.World.arena,null,'return to ordinary map');
 });
@@ -226,7 +237,7 @@ test('Narrative chapters are renumbered visibly, with old save keys and reward s
   'CHƯƠNG 3 · TIẾNG VỌNG THỨ TÁM','CHƯƠNG 4 · MẦM SỐNG BỊ LÃNG QUÊN',
   'CHƯƠNG 5 · ĐỒNG HÀNH','CHƯƠNG 7 · ĐẤU TRƯỜNG VƯƠNG MIỆN',
   'CHƯƠNG 6 · BÍ MẬT BERRY','CHƯƠNG 8 · BÍ MẬT CHAMPION',
-  'CHƯƠNG 9 · SỨC MẠNH MEGA','CHƯƠNG 10 · BẦU TRỜI HẮC HÓA'])
+  'CHƯƠNG 9 · SỨC MẠNH MEGA','CHƯƠNG 10 · HỒI KẾT CHUYỂN SINH'])
   assert.ok(s.includes(t),t);
  assert.match(s,/pkmsvvChapter5Seen/);assert.match(s,/pkmsvvChapter6Seen/);
  assert.match(s,/pkmsvvChapterPurpleRewards/);
@@ -425,11 +436,10 @@ test('Champion opens at 5m, then 2m; real evolution bosses at minute 4 and one m
 });
 
 
-test('All ten Crown venues use distinct native region biomes and an elite final Champion with rising HP',()=>{
+test('All ten Crown venues use distinct native biomes, elite final Champions and the agreed player-relative stat limits',()=>{
  const {lib,G,save,get}=setup();
  const book=lib.ledger(save);
  for(const [name] of lib.REGIONS)book.seals[name]=true; // QA route; not a new game save or reward
- let prevFinalHp=0,prevFinalDmg=0;
  for(let region=0;region<10;region++){
   lib.open();
   const buttons=get('pkmsvv-champion-regions').children;
@@ -448,11 +458,12 @@ test('All ten Crown venues use distinct native region biomes and an elite final 
   const enemy=G.EnemyMgr.last;
   assert.equal(lib.opponent.tier,'elite','regional Champion must never randomly be novice');
   assert.equal(enemy._pkmsvvChampionMegaEligible,true,'Kanto through Sky Pillar must all transform');
-  assert.ok(enemy.maxHp>prevFinalHp,
-   'final Champion HP must increase with region difficulty at region '+region);
-  const baseDmg=enemy.dmg/lib.MAP_EFFECTS[lib.REGION_THEMES[region]].atk;
-  assert.ok(baseDmg>prevFinalDmg,'underlying Champion damage must rise regardless of symmetric venue modifiers at region '+region);
-  prevFinalHp=enemy.maxHp;prevFinalDmg=baseDmg;
+  const [lo,hi]=lib.roundStatRange(3),ratios=enemy.pkmsvvArenaStatRatios,baseline=enemy.pkmsvvArenaPlayerBaseline;
+  for(const stat of ['hp','dmg','spd'])assert.ok(ratios[stat]>=lo&&ratios[stat]<=hi,'final ratio out of agreed range '+stat+' region '+region);
+  assert.equal(enemy.maxHp,Math.round(baseline.hp*ratios.hp));
+  const effect=lib.MAP_EFFECTS[lib.REGION_THEMES[region]];
+  assert.ok(Math.abs(enemy.dmg-(Math.round(baseline.dmg*ratios.dmg*100)/100)*effect.atk)<.001,'damage uses real symmetric venue modifier');
+  assert.ok(Math.abs(enemy.spd-Math.round(baseline.spd*ratios.spd)*effect.spd)<.001,'speed uses real venue modifier');
   lib.exit();
  }
  const engine=read('vendor/pokesurvivor/js/world/tiles.js');

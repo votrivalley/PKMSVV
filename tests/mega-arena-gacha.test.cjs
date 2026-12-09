@@ -194,6 +194,6 @@ test('Solo and Sky only award on actual eligible arena stages, rollback failed w
  G.PKMSVVArenaSolo.active=false;assert.equal(gacha.grantSolo(save,true),0);
  G.PKMSVVChampionArena={active:true,stage:'sky'};G.DB.commit=()=>false;
  assert.equal(gacha.grantSky(save),0);assert.equal(save.pkmsvvRayquazaDefeated,undefined);assert.equal(gacha.balance(save),40);
- G.DB.commit=()=>true;assert.equal(gacha.grantSky(save),100);assert.equal(save.pkmsvvRayquazaDefeated,true);assert.equal(gacha.grantSky(save),0);
- assert.equal(gacha.balance(save),140);
+ G.DB.commit=()=>true;assert.equal(gacha.grantSky(save),40);assert.equal(save.pkmsvvRayquazaDefeated,true);assert.equal(gacha.grantSky(save),0);
+ assert.equal(gacha.balance(save),80);
 });

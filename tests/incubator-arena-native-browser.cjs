@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVArenaSolo&&!!G.PKMSVVBigUpdateQA,null,{timeout:45000});
   await page.evaluate(()=>{
    const s=G.DB.save;Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter6Seen:true,pkmsvvChapter7Seen:true,pkmsvvChapter8IntroSeen:true});
-   s.owned={...s.owned,25:{at:1}};s.arenas={...s.arenas,pkmChampion:{seals:{Kanto:true}}};
+   s.owned={...s.owned,25:{at:1}};s.arenas={...s.arenas,pkmChampion:{seals:{Kanto:true}}};s.arenaGacha={points:0,pity:0,pulls:0,championPaid:{Kanto:true},trophyPaid:{}};
    s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,19:true};
    s.pkmsvvIncubator={level:3,serial:2,active:'egg-1',extra:['egg-2'],eggs:{'egg-1':{dex:19,kills:100,region:0,from:'region-boss'},'egg-2':{dex:175,kills:200,goal:1000,region:9,from:'mission-baby'}},hatched:{}};
    if(!G.DB.commit(true))throw Error('Arena fixture save failed');
