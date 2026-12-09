@@ -628,3 +628,5 @@ test('national additions honor space occupied by regional shortcuts without putt
  assert.throws(()=>hub.toggleTeam('b1-25-n',h.s),/full/);assert.equal(JSON.stringify(h.s),before);
  assert.deepEqual(hub.arenaReady(h.s).map(x=>x.id),['b1-6-n']);
 });
+
+test('Compact Pokémon upgrade chooser has no decorative icon row and preserves both real routes',()=>{const src=fs.readFileSync(path.join(root,'src/pkmsvv-box-hub-ui.js'),'utf8'),css=fs.readFileSync(path.join(root,'src/pkmsvv-box-hub.css'),'utf8');assert.doesNotMatch(src,/pkmbx-upgrade-symbol/);assert.doesNotMatch(css,/pkmbx-upgrade-symbol/);assert.match(src,/pkmbx-upgrade-single.*Mở nâng cấp riêng/);assert.match(src,/pkmbx-upgrade-team.*Mở nâng cấp toàn đội/);assert.match(src,/G\.PKMSVVUpgradeChooser\.openIndividual\(/);assert.match(src,/G\.GlobalPowerUI\.open\(\)/);assert.match(css,/max-height:480px\) and \(orientation:landscape\)/);});

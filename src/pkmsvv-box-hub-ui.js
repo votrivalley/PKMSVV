@@ -882,13 +882,12 @@
   upgradePane.setAttribute('translate','no');
   upgradePane.innerHTML='<section class="pkmbx-panel pkmbx-upgrade-panel" role="region" aria-label="'+L('Nâng cấp Pokémon','Pokémon upgrades')+'">'+
    '<header class="pkmbx-head"><h2>◉ Pokémon</h2>'+pcTabs('upgrade')+'<button type="button" class="btn small" id="pkmbx-upgrade-close">'+L('✕ Đóng','✕ Close')+'</button></header>'+
-   '<div class="pkmbx-upgrade-heading"><h3>'+L('Nâng cấp Pokémon','Pokémon upgrades')+'</h3>'+
-   '<p>'+L('Hai nhánh nâng cấp thật của game — không đặt lại chỉ số hay chuyển đổi dữ liệu save.','Both original upgrade paths — no resets or save conversion.')+'</p></div>'+
+   '<div class="pkmbx-upgrade-heading"><h3>'+L('Nâng cấp Pokémon','Pokémon upgrades')+'</h3></div>'+
    '<div class="pkmbx-upgrade-options">'+
-   '<article class="pkmbx-upgrade-option"><span class="pkmbx-upgrade-symbol">✦</span><h4>'+L('Nâng cấp từng Pokémon','Individual Pokémon')+'</h4>'+
+   '<article class="pkmbx-upgrade-option"><h4>'+L('Nâng cấp từng Pokémon','Individual Pokémon')+'</h4>'+
    '<p>'+L('Áp dụng cho Pokémon đang chọn; dùng điểm nâng cấp và PokéCoins như trước.','Applies to your selected Pokémon using the existing PokéCoins economy.')+'</p>'+
    '<p id="pkmbx-upgrade-single-info"></p><button type="button" class="btn gold" id="pkmbx-upgrade-single">'+L('Mở nâng cấp riêng','Open individual upgrades')+'</button></article>'+
-   '<article class="pkmbx-upgrade-option"><span class="pkmbx-upgrade-symbol">✧</span><h4>'+L('Nâng cấp toàn đội','Team upgrades')+'</h4>'+
+   '<article class="pkmbx-upgrade-option"><h4>'+L('Nâng cấp toàn đội','Team upgrades')+'</h4>'+
    '<p>'+L('Thưởng vĩnh viễn cho toàn bộ Pokémon, lưu riêng với nâng cấp từng con.','Permanent bonuses for every Pokémon, stored independently.')+'</p>'+
    '<p id="pkmbx-upgrade-team-info"></p><button type="button" class="btn gold" id="pkmbx-upgrade-team">'+L('Mở nâng cấp toàn đội','Open team upgrades')+'</button></article></div>'+
    '<p class="pkmbx-upgrade-footnote">'+L('Nâng Rank trong PokéBox là hệ thống riêng, không thay thế các nâng cấp hiện có.','PokéBox Rank is separate and does not replace existing upgrades.')+'</p></section>';
@@ -924,7 +923,13 @@
    button.setAttribute('aria-selected',String(on));
   }
   if(target==='dex')renderDex();
-  else if(target==='upgrade')renderUpgrades();
+  else if(target==='upgrade'){
+   renderUpgrades();
+   // Restore the entry view, not a stale position below the action buttons.
+   upgradePane.scrollTop=0;
+   upgradePane.querySelector('.pkmbx-upgrade-panel').scrollTop=0;
+   boxPane.scrollTop=0;
+  }
   else{renderBox();restoreBoxScroll();}
   G.PKMSVVPippiGuide?.openFeature?.(target);
  }

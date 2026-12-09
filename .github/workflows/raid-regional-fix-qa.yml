@@ -7,6 +7,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
       - feature/arena-reward-rebalance-20261209
       - feature/explore-legendary-boss-rotation-20261209
       - fix/weather-refresh-feedback-20261209
+      - fix/compact-pokemon-upgrade-hub-20261209
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -214,6 +215,8 @@ jobs:
         run: node --test tests/fossil-item-art.test.cjs tests/berry-rescue.test.cjs tests/android-signing-identity.test.cjs && timeout 120s node tests/fossil-upgrade-finale-browser.cjs
       - name: PokéBox view preferences and fossil restoration QoL
         run: timeout 150s node tests/collection-fossil-qol-browser.cjs
+      - name: Compact upgrade cards — both actions visible on portrait and landscape
+        run: timeout 180s node tests/compact-upgrade-hub-browser.cjs
       - name: Winter scene desktop and touch
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/december-season-native-browser.cjs
