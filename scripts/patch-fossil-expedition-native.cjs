@@ -43,7 +43,7 @@ patch('js/net/coop.js',
 // Keep the existing native item queue, including guest-directed delivery.
 // No new guest reward command, no fake pickups, no wallet or inventory write.
 patch('js/net/coop.js',
- '    propBroken, collected, shinyCaught, levelStart, localPicked, over, holdStart, holdEnd,',
+ '    propBroken, collected, shinyCaught, orbUsed, levelStart, localPicked, over, holdStart, holdEnd,',
  [
  '    fossilSupply(stage){',
  '      const f=G.PKMSVVFossilExpedition,s=f?.session;',
@@ -62,7 +62,7 @@ patch('js/net/coop.js',
  '      }',
  '      return true;',
  '    },',
- '    propBroken, collected, shinyCaught, levelStart, localPicked, over, holdStart, holdEnd,'
+ '    propBroken, collected, shinyCaught, orbUsed, levelStart, localPicked, over, holdStart, holdEnd,'
  ].join('\n'));
 // Evolution is a real native choice on a solo+AI host; do not change remote
 // species without a verified LAN identity protocol. Keep old solo hook.
