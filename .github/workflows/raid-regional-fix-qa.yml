@@ -125,6 +125,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Compact upgrade cards — both actions visible on portrait and landscape
+        run: timeout 180s node tests/compact-upgrade-hub-browser.cjs
       - name: Mystery eggs unlocked Dex pool, independent rare rates, legacy lock and real hatch reload
         run: timeout 140s node tests/mystery-egg-hatch-browser.cjs
       - name: Incubation actual Arena deaths, authenticated PvP and Raid atomic settlement
@@ -215,8 +217,6 @@ jobs:
         run: node --test tests/fossil-item-art.test.cjs tests/berry-rescue.test.cjs tests/android-signing-identity.test.cjs && timeout 120s node tests/fossil-upgrade-finale-browser.cjs
       - name: PokéBox view preferences and fossil restoration QoL
         run: timeout 150s node tests/collection-fossil-qol-browser.cjs
-      - name: Compact upgrade cards — both actions visible on portrait and landscape
-        run: timeout 180s node tests/compact-upgrade-hub-browser.cjs
       - name: Winter scene desktop and touch
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/december-season-native-browser.cjs

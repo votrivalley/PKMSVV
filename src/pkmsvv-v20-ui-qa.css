@@ -56,7 +56,7 @@
  overflow-y:auto;min-height:0;align-content:start;
 }
 #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel .pkmbx-upgrade-options .pkmbx-upgrade-option{
- align-self:stretch;min-height:180px;
+ align-self:stretch;min-height:0;
 }
 #pkmsvv-pokebox-overlay :is(.pkmbx-hub-panel,.pkmbx-dex-panel,.pkmbx-upgrade-panel,
  .pkmbx-grid,.pkmbx-dex-grid,.pkmbx-profile,.pkmbx-hub-tools){
@@ -176,26 +176,28 @@
   gap:8px!important;margin:8px 0!important;
  }
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-option{
-  min-height:155px!important;padding:10px!important;min-width:0!important;
+  min-height:0!important;padding:8px!important;min-width:0!important;
  }
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-option h4{font-size:16px!important}
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-option .btn{
-  min-height:40px!important;white-space:normal!important;
+  box-sizing:border-box!important;min-height:44px!important;height:auto!important;white-space:normal!important;
  }
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-heading{
-  flex:0 0 auto!important;padding:10px!important;
+  flex:0 0 auto!important;padding:5px 8px!important;
  }
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-heading h3{
-  font-size:18px!important;
+  font-size:17px!important;
  }
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-footnote{
-  flex:0 0 auto!important;padding:8px!important;
+  flex:0 0 auto!important;padding:6px 8px!important;
  }
 }
-@media (max-width:500px) and (orientation:portrait){
+@media (max-width:520px) and (orientation:portrait){
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-options{
   grid-template-columns:1fr!important;
  }
+}
+@media (max-width:500px) and (orientation:portrait){
  #pkmsvv-pokebox-overlay .pkmbx-box-frame>.pkmbx-grid{
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
  }
@@ -281,9 +283,6 @@
  #pkmsvv-pokebox-overlay #pkmbx-dex-overlay.pkmbx-dex-inside-pc,
  #pkmsvv-pokebox-overlay #pkmbx-upgrade-overlay.pkmbx-upgrades-inside-pokemon{
   overflow-y:auto!important;
- }
- #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel .pkmbx-upgrade-options{
-  grid-template-columns:1fr;
  }
 }
 
@@ -847,4 +846,46 @@
 }
 #scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav .menu-list>.pkmsvv-icon-unified::after{
  content:none!important;display:none!important;
+}
+
+/* Compact upgrade chooser: align the final mobile overrides with the new
+ * card layout. Keep the shared PokéBox and Pokédex headers unchanged. */
+@media(max-width:600px) and (orientation:portrait){
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head{
+  grid-template-columns:minmax(0,1fr) max-content!important;
+  gap:4px!important;margin:0 0 3px!important;padding:0 0 3px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head h2{
+  grid-column:1;grid-row:1;font-size:16px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head .pkmbx-pc-tabs{
+  grid-column:1/-1;grid-row:2;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head>button[id$="-close"]{
+  grid-column:2;grid-row:1;
+ }
+}
+@media(max-height:480px) and (orientation:landscape){
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head{
+  grid-template-columns:max-content minmax(0,1fr) max-content!important;
+  margin:0 0 3px!important;padding:0 0 3px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head .pkmbx-pc-tabs{
+  grid-column:auto;grid-row:auto;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel>.pkmbx-head>button[id$="-close"]{
+  grid-column:auto;grid-row:auto;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel .pkmbx-upgrade-heading{
+  padding:3px 6px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel .pkmbx-upgrade-option{
+  padding:7px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel .pkmbx-upgrade-option h4{
+  font-size:14px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-upgrade-panel .pkmbx-upgrade-options{
+  gap:6px!important;margin:5px 0 0!important;
+ }
 }
