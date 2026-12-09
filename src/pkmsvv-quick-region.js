@@ -17,7 +17,7 @@
  const REGION_COUNT=10;
  const SEAL_SECONDS=15*60; // Badge at 15:00; a second legendary victory at 30:00 ends the run.
  const FINAL_BOSS_SECONDS=30*60;
- const BADGE_LEGEND_RATE=.50;
+ const BADGE_LEGEND_RATE=.30;
  // National Dex mascots chosen for the nine exploration Gen covers.
  // Keep the tenth, mixed-generation Sky Pillar, using its existing Rayquaza art.
  const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
@@ -355,7 +355,7 @@
   const key=final?'finalBoss':'badgeBoss';
   if(run[key]||elapsed===null||elapsed<threshold)return false;
   // Roll once per timed boss; failed actor insertion retries the same draw.
-  // 15:00 uses 50% Legendary / 50% Epic when both pools exist.
+  // 15:00 uses 30% Legendary / 70% Epic when both pools exist.
   // 30:00 keeps the first-clear mascot, then rotates regional Legendaries.
   const pickKey=key+'Dex';
   const dex=run[pickKey]??pickTimedBoss(run.index,final,getSave(),Math.random,run.badgeBoss?.dex);

@@ -47,7 +47,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
     const q=G.PKMSVVQuickRegion,s=G.DB.save,p=G.Game.player;
     p.invuln=2000;p.moves=[];p.slots=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();
     G.Game.debugTime(902);
-    const old=Math.random,rolls=[legend?.1:.75,.999999];
+    const old=Math.random,rolls=[legend?.2999:.30,.999999];
     Math.random=()=>rolls.length?rolls.shift():old();
     try{q.updateRegionBoss();}finally{Math.random=old;}
     const b=q.regionalBoss;

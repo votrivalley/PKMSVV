@@ -980,7 +980,7 @@ test('final victory retries after a same-frame native choice instead of getting 
  assert.equal(h.G.Game.state,'over');assert.equal(q.active,false);
 });
 
-test('regional timed boss rotation uses 50/50 independent of pool size, prioritizes missing same-Gen legends and preserves first final',()=>{
+test('regional timed boss rotation uses 30/70 independent of pool size, prioritizes missing same-Gen legends and preserves first final',()=>{
  const h=harness(),G=h.G,q=G.PKMSVVQuickRegion;
  G.DEX_BY=Object.fromEntries([[25,1],[150,5],[778,4],[784,4],[791,5],[792,5],[800,5],[802,5],[803,5],[808,5],[890,5]].map(([dex,rarity])=>[dex,{dex,rarity,leg:rarity===5}]));
  G.DEX=Object.values(G.DEX_BY).filter(p=>p.dex!==803);
@@ -990,9 +990,9 @@ test('regional timed boss rotation uses 50/50 independent of pool size, prioriti
  h.save.pkmsvvDefeatedDex={791:true,800:true};
  assert.deepEqual(Array.from(q.timedBossPool(6,5)),[791,800,802]);
  assert.deepEqual(Array.from(q.timedBossPool(6,4)),[778,784]);
- assert.equal(q.BADGE_LEGEND_RATE,.5);
- assert.equal(q.pickTimedBoss(6,false,h.save,()=>.4999),802,'Marshadow is the undiscovered Alola legendary');
- assert.ok([778,784].includes(q.pickTimedBoss(6,false,h.save,()=>.5)),'exact 50% boundary chooses epic');
+ assert.equal(q.BADGE_LEGEND_RATE,.3);
+ assert.equal(q.pickTimedBoss(6,false,h.save,()=>.2999),802,'Marshadow is the undiscovered Alola legendary');
+ assert.ok([778,784].includes(q.pickTimedBoss(6,false,h.save,()=>.3)),'exact 30% boundary chooses epic');
  assert.equal(q.pickTimedBoss(6,true,h.save,()=>0),800,'first 30m boss is Necrozma');
  h.save.pkmsvvExploreSeals={Alola:true};
  assert.equal(q.pickTimedBoss(6,true,h.save,()=>0),800,'badge alone is not a first clear');
