@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    page.on('pageerror',e=>errors.push(String(e)));
    await page.addInitScript(lang=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',lang);},lang);
    await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBoxHubUI&&!!G.Gacha?.REFUND,null,{timeout:40000});
+   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBoxHubUI&&!!G.Gacha?.REFUND&&!!G.PKMSVVPippi?.installed&&!!G.PKMSVVBox2,null,{timeout:40000});
    const before=await page.evaluate(()=>{
     const s=G.DB.save,api=G.PKMSVVBox2;
     Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
@@ -29,8 +29,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     s.pkmsvvBoxNextId=107;
     if(!G.DB.commit(true))throw Error('Could not persist legacy fixture');
     G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();
-    // Native commit reconciles an asynchronously initialized wallet ledger.
-    // Flush the isolated fixture before taking any preview/cancel baseline.
+    // Complete the real Pippi one-time save migration before taking the
+    // baseline; its 250ms UI tick otherwise initializes the field mid-test.
+    // Never mask Pippi changes in the actual preview/cancel assertions.
+    G.PKMSVVPippi.migrate();
+    if(s.pkmsvvPippi?.refundReviveV1!==true)throw Error('Pippi migration did not settle');
     if(!G.DB.commit(true)||!G.DB.commit(true))throw Error('Could not settle legacy fixture wallet');
     const plan=api.rankCashPlan(s);
     return {count:plan.count,coins:plan.coins,wallet:s.coins,owned:JSON.stringify(s.owned),shiny:JSON.stringify(s.shiny),protected:s.pkmsvvBox.filter(x=>!plan.items.some(v=>v.id===x.id)).map(x=>x.id),price:G.Gacha.REFUND[G.DEX_BY[25].rarity]*100+G.Gacha.REFUND[G.DEX_BY[150].rarity]};
@@ -39,8 +42,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    // Ignore only native autosave timestamp; compare ALL gameplay data,
    // including the full ledger, ownership, rank, receipts and inventory.
    const snapshot=()=>page.evaluate(()=>{const {updated,...state}=G.DB.save;return state;});
+   // Allow normal UI timers to run after initialization; use an event-loop
+   // stability assertion, not a whitelist of mutable gameplay fields.
+   await page.waitForFunction(()=>G.DB.save.pkmsvvPippi?.refundReviveV1===true);
    const baseline=await snapshot();
    assert.equal(baseline.coins,before.wallet);
+   assert.equal(baseline.pkmsvvPippi.refundReviveV1,true);
+   console.log('RANK_CASH_FIXTURE_READY='+JSON.stringify({lang,width,height,count:before.count,coins:before.coins,wallet:before.wallet}));
    const btn=page.locator('#pkmbx-rank-cash');await btn.tap();
    const modal=page.locator('#pkmbx-rank-cash-confirm');await modal.waitFor();
    assert.match(await modal.innerText(),/101 Pokémon/);
@@ -48,6 +56,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.deepEqual(await snapshot(),baseline,'Opening the sale preview must not alter gameplay or ledger');
    await modal.locator('[data-confirm-cancel]').tap();await modal.waitFor({state:'detached'});
    assert.deepEqual(await snapshot(),baseline,'Cancel must preserve the entire save apart from its autosave timestamp');
+   console.log('RANK_CASH_CANCEL_PASS='+lang);
    await btn.tap();await modal.waitFor();
    await page.screenshot({path:path.join(out,lang+'-preview.png')});
    await modal.locator('[data-confirm-apply]').tap();await modal.waitFor({state:'detached'});
@@ -55,8 +64,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const after=await check();
    assert.deepEqual(after,{coins:before.wallet+before.coins,box:before.protected,owned:before.owned,shiny:before.shiny,rank:5,sold:101,available:0});
    assert.equal(await btn.isVisible(),false);
+   console.log('RANK_CASH_CONFIRM_PASS='+JSON.stringify({lang,coins:after.coins,sold:after.sold}));
    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBox2,null,{timeout:40000});
    assert.deepEqual(await check(),after);assert.deepEqual(errors,[]);
+   console.log('RANK_CASH_RELOAD_PASS='+lang);
    reports.push({lang,width,height,sold:101,coins:before.coins,cancelSafe:true,reloadSafe:true});await context.close();
   }
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(reports,null,2));
