@@ -11,6 +11,12 @@ function patch(rel,old,next){
  fs.writeFileSync(file,src.replace(old,next));
 }
 const mode="'fossil_lab'";
+// Native host is the only XP-awarding actor in Co-op; guest levels are
+// synchronized by the existing team frame. Apply once after the existing
+// party split and nature/perk average, also covering level-up chest pricing.
+patch('js/net/coop.js',
+ 'return (s / n) / local.xpMul / (1 + 0.6 * (n - 1));',
+ 'return (s / n) / local.xpMul / (1 + 0.6 * (n - 1)) * (G.PKMSVVFossilExpeditionCore?.xpMultiplier?.(G.Social?.room?.mode, active && G.PKMSVVFossilExpedition?.active === true) || 1);');
 for(const [old,nw] of [
  ["['coop','royale','eggrush','berry','berryeasy'].includes(mode)?mode:'coop'",
   "['coop','royale','eggrush','berry','berryeasy','fossil_lab'].includes(mode)?mode:'coop'"],

@@ -112,7 +112,7 @@ test('machine can only be damaged by real nearby enemy threats after Rotom merge
  rescue(s);escort(s);
  const hp=s.machine.hp;
  t(s,s.clock+2,{threats:6});
- assert.ok(s.machine.hp<hp);
+ assert.ok(Math.abs(s.machine.hp-(hp-2*6*.65))<1e-9,'reduced real threat damage, no free healing');
  for(let i=0;i<100&&!s.result;i++)t(s,s.clock+1,{threats:8});
  assert.equal(s.result?.reason,'machine-destroyed');
  assert.equal(m.receipt(s,1),null);
@@ -144,17 +144,23 @@ test('disconnecting any real player or dropping below two party members fails sa
  assert.equal(s.result.cleared,false);
 });
 
-test('Berry-matched Fossil difficulty speeds enemies up each 2 minutes, capped at 40% without stacking',()=>{
+test('Fossil difficulty speeds enemies up by 10% each 2 minutes, capped at 30% without stacking',()=>{
  assert.equal(m.speedFactor(0),1);
  assert.equal(m.speedFactor(119.999),1);
- assert.ok(Math.abs(m.speedFactor(120)-(1+2/15))<1e-12);
- assert.ok(Math.abs(m.speedFactor(240)-(1+4/15))<1e-12);
- assert.ok(Math.abs(m.speedFactor(360)-1.4)<1e-12);
- assert.ok(Math.abs(m.speedFactor(480)-1.4)<1e-12);
+ assert.ok(Math.abs(m.speedFactor(120)-1.1)<1e-12);
+ assert.ok(Math.abs(m.speedFactor(240)-1.2)<1e-12);
+ assert.ok(Math.abs(m.speedFactor(360)-1.3)<1e-12);
+ assert.ok(Math.abs(m.speedFactor(480)-1.3)<1e-12);
  assert.equal(m.speedFactor(-1),1);
  assert.equal(m.speedFactor(NaN),1);
  assert.equal(m.SPEED_STEP_SECONDS,120);
  assert.equal(m.MAX_SPEED_STAGES,3);
+});
+test('Fossil-only EXP multiplier and easier boss/machine constants; no inactive or other-mode bonus',()=>{
+ assert.equal(m.XP_MULTIPLIER,1.5);assert.equal(m.BOSS_HP,1150);assert.equal(m.MACHINE_DAMAGE_PER_THREAT,.65);
+ assert.equal(m.xpMultiplier('fossil_lab',true),1.5);
+ for(const mode of ['coop','royale','eggrush','berry','berryeasy','raid','arena','champion','explore',undefined])assert.equal(m.xpMultiplier(mode,true),1);
+ for(const active of [false,undefined,null,1])assert.equal(m.xpMultiplier('fossil_lab',active),1);
 });
 test('Egg-like fossil rock HP loses exactly one-third after each valid dig',()=>{
  const s=room();

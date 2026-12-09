@@ -8,6 +8,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
       - feature/explore-legendary-boss-rotation-20261209
       - fix/weather-refresh-feedback-20261209
       - fix/compact-pokemon-upgrade-hub-20261209
+      - fix/fossil-expedition-balance-20261210
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -125,6 +126,10 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Fossil Expedition only — 1.5x received team EXP and gentler objective pressure
+        run: |
+          node --test tests/fossil-expedition-core.test.cjs tests/fossil-expedition-routing.test.cjs tests/fossil-expedition-guidance.test.cjs tests/berry-rescue.test.cjs
+          timeout 170s node tests/fossil-balance-native-browser.cjs
       - name: Compact upgrade cards — both actions visible on portrait and landscape
         run: timeout 180s node tests/compact-upgrade-hub-browser.cjs
       - name: Rank 5 Recruitment cash conversion and atomic rollback

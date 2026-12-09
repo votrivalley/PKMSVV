@@ -1,0 +1,7 @@
+# Fossil Expedition balancing — 2026-12-10
+
+Owner requested easier Fossil Expedition and exactly 1.5x in-match EXP received for this mode only. Candidate based on verified Build 3000027. Apply the multiplier once in the actual Co-op xpFactor, after existing party sharing/nature/perk balance, only when the native Fossil mission and Co-op are active. Host awards EXP from native orbs; guests receive existing synchronized level/XP frames. No change to other modes, orb drop values, persistent mastery, egg kills, coins, tickets, rewards or save schema.
+
+Conservative balancing chosen for initial tuning: Golurk base HP 1350 -> 1150 (−14.8%); machine damage per real nearby threat per second .85 -> .65 (−23.5%); speed increase per two minutes 13⅓% -> 10%, maximum +40% -> +30%. Keep machine HP 360, 80% target selection, party size, 3 sites / 9 hits, Rotom rescue at 4 minutes, actual escort and victory at 8 minutes. All objectives, deadlines, first/repeat rewards and anti-duplicate checks unchanged. Bilingual mode detail discloses +50% EXP.
+
+Mandatory QA: deterministic core exact multiplier and non-Fossil/inactive isolation, damage/failure, speed milestones, reward proof and native browser room + pickup tests comparing Fossil and normal Survival. Release requires existing full native/package/signed update/production Web gates; no live update from draft branch. Automated checks are not a guarantee of subjective player difficulty or physical-device performance.

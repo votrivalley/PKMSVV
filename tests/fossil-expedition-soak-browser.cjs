@@ -70,7 +70,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
     time:G.Game?.st?.time||0,
     state:G.Game?.state,
     enemies:G.EnemyMgr?.all?.().length||0,
-    boostedEnemies:G.EnemyMgr?.all?.().filter(e=>!e.dead&&e._pkmsvvFossilSpeedFactor>1.12).length||0,
+    boostedEnemies:G.EnemyMgr?.all?.().filter(e=>!e.dead&&e._pkmsvvFossilSpeedFactor>=1.1).length||0,
     bots:G.LanAI.activeBots().length,
     positions:G.Coop.puppets().filter(p=>p.lanBot).map(p=>({x:Math.round(p.x),y:Math.round(p.y),dead:p.dead})),
     fossil:G.PKMSVVFossilExpedition?.active,
@@ -87,7 +87,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
    assert.equal(state.bots,3,'all 3 native Co-op AI must remain active');
    if(state.time>=125&&state.enemies>5)
     assert.ok(state.boostedEnemies>0,
-     'after 2:00 the real native enemies must receive Berry-style speed boost');
+     'after 2:00 the real native enemies must receive Fossil-only speed boost');
    assert.equal(state.sprite,true,'artwork should remain loaded under long-run stress');
    assert.equal(state.fossil,true,'fossil mission must remain running during 155s validation');
    assert.ok(stalls<3,'real game clock stuck for 15 seconds: '+JSON.stringify(stages.slice(-4)));

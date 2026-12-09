@@ -8,9 +8,12 @@
 const MIN_PARTY=2,MAX_PARTY=4,MIN_TIME=480,MAX_TIME=480;
 const ROTOM_DEADLINE=240,DEFEND_END=480,ROCK_HITS=3;
 const DIG_RADIUS=85,RESCUE_RADIUS=144,MERGE_RADIUS=110,MAX_MACHINE_HP=360;
-// Match Berry Rescue: +13⅓% enemy movement speed every two minutes,
-// capped at three stages (+40%) for an eight-minute objective.
-const SPEED_STEP_SECONDS=120,SPEED_GAIN_PER_STEP=.20*2/3,MAX_SPEED_STAGES=3;
+// Owner balance: +10% movement speed per two minutes, capped at +30%.
+// The mode-specific experience multiplier is applied once to the native
+// shared Co-op XP factor, never to orb values or persistent progression.
+const SPEED_STEP_SECONDS=120,SPEED_GAIN_PER_STEP=.10,MAX_SPEED_STAGES=3;
+const XP_MULTIPLIER=1.5,BOSS_HP=1150,MACHINE_DAMAGE_PER_THREAT=.65;
+function xpMultiplier(mode,active){return mode==='fossil_lab'&&active===true?XP_MULTIPLIER:1;}
 function speedFactor(seconds){
  if(!Number.isFinite(seconds))return 1;
  return 1+SPEED_GAIN_PER_STEP*Math.max(0,Math.min(MAX_SPEED_STAGES,
@@ -124,7 +127,7 @@ function tick(s,{seconds,threats=0,roomId,liveMembers,rotomPosition,bossDefeated
   }
  }
  if(s.phase==='defend'&&threats>0)
-  s.machine.hp=Math.max(0,s.machine.hp-Math.min(threats,8)*0.85*delta);
+  s.machine.hp=Math.max(0,s.machine.hp-Math.min(threats,8)*MACHINE_DAMAGE_PER_THREAT*delta);
  if(s.machine.hp<=0)return fail(s,'machine-destroyed');
  if(s.elapsed>=DEFEND_END){
   if(!s.machine.online||!s.rotom.merged)return fail(s,'machine-not-restored');
@@ -157,4 +160,5 @@ function receipt(s,seq){
 module.exports={MIN_PARTY,MAX_PARTY,MIN_TIME,MAX_TIME,ROTOM_DEADLINE,DEFEND_END,
  ROCK_HITS,DIG_RADIUS,RESCUE_RADIUS,MERGE_RADIUS,MAX_MACHINE_HP,
  SPEED_STEP_SECONDS,SPEED_GAIN_PER_STEP,MAX_SPEED_STAGES,speedFactor,rockHpRatio,
+ XP_MULTIPLIER,BOSS_HP,MACHINE_DAMAGE_PER_THREAT,xpMultiplier,
  SITE_OFFSETS,ROTOM_OFFSET,BOSS_DEX,roster,begin,dig,rescue,tick,fail,receipt};
