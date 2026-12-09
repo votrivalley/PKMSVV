@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBoxHubUI&&!!G.Gacha?.REFUND,null,{timeout:40000});
    const before=await page.evaluate(()=>{
     const s=G.DB.save,api=G.PKMSVVBox2;
-    Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+    Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
     s.owned={...s.owned,25:{at:1},150:{at:1}};s.shiny={...s.shiny,25:{at:2}};
     if(!G.PKMSVVBox.validBox(s))Object.assign(s,G.PKMSVVBox.migrate(s).save);
     // Isolated known fixture; never a live player profile.
@@ -29,16 +29,25 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     s.pkmsvvBoxNextId=107;
     if(!G.DB.commit(true))throw Error('Could not persist legacy fixture');
     G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();
+    // Native commit reconciles an asynchronously initialized wallet ledger.
+    // Flush the isolated fixture before taking any preview/cancel baseline.
+    if(!G.DB.commit(true)||!G.DB.commit(true))throw Error('Could not settle legacy fixture wallet');
     const plan=api.rankCashPlan(s);
-    return {count:plan.count,coins:plan.coins,wallet:s.coins,owned:JSON.stringify(s.owned),shiny:JSON.stringify(s.shiny),protected:s.pkmsvvBox.filter(x=>!plan.items.some(v=>v.id===x.id)).map(x=>x.id),save:JSON.stringify(s),price:G.Gacha.REFUND[G.DEX_BY[25].rarity]*100+G.Gacha.REFUND[G.DEX_BY[150].rarity]};
+    return {count:plan.count,coins:plan.coins,wallet:s.coins,owned:JSON.stringify(s.owned),shiny:JSON.stringify(s.shiny),protected:s.pkmsvvBox.filter(x=>!plan.items.some(v=>v.id===x.id)).map(x=>x.id),price:G.Gacha.REFUND[G.DEX_BY[25].rarity]*100+G.Gacha.REFUND[G.DEX_BY[150].rarity]};
    });
    assert.equal(before.count,101);assert.equal(before.coins,before.price);
+   // Ignore only native autosave timestamp; compare ALL gameplay data,
+   // including the full ledger, ownership, rank, receipts and inventory.
+   const snapshot=()=>page.evaluate(()=>{const {updated,...state}=G.DB.save;return state;});
+   const baseline=await snapshot();
+   assert.equal(baseline.coins,before.wallet);
    const btn=page.locator('#pkmbx-rank-cash');await btn.tap();
    const modal=page.locator('#pkmbx-rank-cash-confirm');await modal.waitFor();
    assert.match(await modal.innerText(),/101 Pokémon/);
    assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-confirm-cancel')),true);
+   assert.deepEqual(await snapshot(),baseline,'Opening the sale preview must not alter gameplay or ledger');
    await modal.locator('[data-confirm-cancel]').tap();await modal.waitFor({state:'detached'});
-   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),before.save);
+   assert.deepEqual(await snapshot(),baseline,'Cancel must preserve the entire save apart from its autosave timestamp');
    await btn.tap();await modal.waitFor();
    await page.screenshot({path:path.join(out,lang+'-preview.png')});
    await modal.locator('[data-confirm-apply]').tap();await modal.waitFor({state:'detached'});
