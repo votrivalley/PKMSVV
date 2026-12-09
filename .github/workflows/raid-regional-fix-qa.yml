@@ -139,6 +139,8 @@ jobs:
         run: timeout 240s node tests/public-research-release-browser.cjs
       - name: Native Rift roster, real boss identity, victory and Pokédex unlock
         run: timeout 180s node tests/rift-roster-browser.cjs
+      - name: Native Alola timed legendary rotation, Marshadow unlock and first-clear reload
+        run: timeout 180s node tests/explore-legendary-rotation-browser.cjs
       - name: Square HUD, no donation result and contextual Co-op actions
         run: timeout 300s node tests/square-hud-coop-browser.cjs
       - name: English language isolation, real reload switching and desktop/touch UI
