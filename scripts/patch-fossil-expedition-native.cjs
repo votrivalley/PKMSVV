@@ -11,6 +11,16 @@ function patch(rel,old,next){
  fs.writeFileSync(file,src.replace(old,next));
 }
 const mode="'fossil_lab'";
+// Reduce normal native spawns and surge/event sizes through the existing
+// team rate, not global difficulty. Boss HP/damage and reward logic stay intact.
+patch('js/net/coop.js',
+ 'const scaleRate = n => 1 + 0.75 * Math.max(0, n - 1);',
+ 'const scaleRate = n => (1 + 0.75 * Math.max(0, n - 1)) * (G.PKMSVVFossilExpeditionCore?.spawnMultiplier?.(G.Social?.room?.mode, active && G.PKMSVVFossilExpedition?.active === true) || 1);');
+// Apply to ordinary spawnOne enemies after normal/elite scaling but before
+// shiny/golden bonuses and host broadcast. Never touch spawnBoss or Golurk.
+patch('js/systems/spawner.js',
+ '    if (shiny) e.makeShiny();',
+ '    G.PKMSVVFossilExpeditionCore?.tuneNormalMob?.(e, G.Social?.room?.mode, G.Coop?.active === true && G.PKMSVVFossilExpedition?.active === true);\n    if (shiny) e.makeShiny();');
 // Native host is the only XP-awarding actor in Co-op; guest levels are
 // synchronized by the existing team frame. Apply once after the existing
 // party split and nature/perk average, also covering level-up chest pricing.

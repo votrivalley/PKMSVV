@@ -27,11 +27,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const state=await page.evaluate(()=>{
     const pl=G.Game.player,players=G.Coop.players(),n=players.length;
     const base=(players.reduce((sum,p)=>sum+(p.xpMul||1),0)/n)/(pl.xpMul||1)/(1+.6*(n-1));
-    return {mode:G.Social.room.mode,active:G.PKMSVVFossilExpedition.active,base,factor:G.Coop.xpFactor(),n};
+    return {mode:G.Social.room.mode,active:G.PKMSVVFossilExpedition.active,base,factor:G.Coop.xpFactor(),spawnFactor:G.Coop.scaleRate(n)/(1+.75*(n-1)),n};
    });
    const expected=mode==='fossil_lab'?1.5:1;
    assert.equal(state.mode,mode);assert.equal(state.active,mode==='fossil_lab');assert.equal(state.n,2);
    assert.ok(Math.abs(state.factor/state.base-expected)<1e-6,'exact mode-only XP multiplier: '+JSON.stringify(state));
+   assert.ok(Math.abs(state.spawnFactor-(mode==='fossil_lab'?.7:1))<1e-6,'actual native spawn-rate multiplier');
+   await page.waitForFunction(()=>G.EnemyMgr.all().some(e=>!e.dead&&!e.boss&&!e.remote),null,{timeout:20000});
+   const ordinary=await page.evaluate(()=>G.EnemyMgr.all().filter(e=>!e.dead&&!e.boss&&!e.remote).map(e=>!!e._pkmsvvFossilMobTuned));
+   assert.ok(ordinary.length>0);assert.ok(ordinary.every(v=>v===(mode==='fossil_lab')),'native ordinary spawn hooks remain mode-local');
    await page.evaluate(()=>{
     const p=G.Game.player,value=2.125;
     // Record actual native gainXp invocation and result for a distinctive

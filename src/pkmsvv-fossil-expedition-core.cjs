@@ -8,12 +8,21 @@
 const MIN_PARTY=2,MAX_PARTY=4,MIN_TIME=480,MAX_TIME=480;
 const ROTOM_DEADLINE=240,DEFEND_END=480,ROCK_HITS=3;
 const DIG_RADIUS=85,RESCUE_RADIUS=144,MERGE_RADIUS=110,MAX_MACHINE_HP=360;
-// Owner balance: +10% movement speed per two minutes, capped at +30%.
-// The mode-specific experience multiplier is applied once to the native
-// shared Co-op XP factor, never to orb values or persistent progression.
-const SPEED_STEP_SECONDS=120,SPEED_GAIN_PER_STEP=.10,MAX_SPEED_STAGES=3;
-const XP_MULTIPLIER=1.5,BOSS_HP=1150,MACHINE_DAMAGE_PER_THREAT=.65;
-function xpMultiplier(mode,active){return mode==='fossil_lab'&&active===true?XP_MULTIPLIER:1;}
+// Preserve the original speed escalation; the owner identifies mob density
+// and slow early farming, not the Golurk encounter, as the problem.
+const SPEED_STEP_SECONDS=120,SPEED_GAIN_PER_STEP=.20*2/3,MAX_SPEED_STAGES=3;
+const XP_MULTIPLIER=1.5,SPAWN_MULTIPLIER=.7,MOB_HP_MULTIPLIER=.75,MOB_DAMAGE_MULTIPLIER=.85,DEFENSE_WAVE_SECONDS=18;
+const enabled=(mode,active)=>mode==='fossil_lab'&&active===true;
+function xpMultiplier(mode,active){return enabled(mode,active)?XP_MULTIPLIER:1;}
+function spawnMultiplier(mode,active){return enabled(mode,active)?SPAWN_MULTIPLIER:1;}
+// Called once before registration/broadcast of a new ordinary mob.
+function tuneNormalMob(e,mode,active){
+ if(!enabled(mode,active)||!e||e.boss||e.legend||e.judge||e.remote||e._pkmsvvFossilMobTuned)return e;
+ if(!Number.isFinite(e.maxHp)||e.maxHp<=0||!Number.isFinite(e.hp)||!Number.isFinite(e.dmg))return e;
+ const ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
+ e.maxHp=Math.max(1,Math.round(e.maxHp*MOB_HP_MULTIPLIER));e.hp=e.maxHp*ratio;e.dmg*=MOB_DAMAGE_MULTIPLIER;
+ e._pkmsvvFossilMobTuned=true;return e;
+}
 function speedFactor(seconds){
  if(!Number.isFinite(seconds))return 1;
  return 1+SPEED_GAIN_PER_STEP*Math.max(0,Math.min(MAX_SPEED_STAGES,
@@ -127,7 +136,7 @@ function tick(s,{seconds,threats=0,roomId,liveMembers,rotomPosition,bossDefeated
   }
  }
  if(s.phase==='defend'&&threats>0)
-  s.machine.hp=Math.max(0,s.machine.hp-Math.min(threats,8)*MACHINE_DAMAGE_PER_THREAT*delta);
+  s.machine.hp=Math.max(0,s.machine.hp-Math.min(threats,8)*0.85*delta);
  if(s.machine.hp<=0)return fail(s,'machine-destroyed');
  if(s.elapsed>=DEFEND_END){
   if(!s.machine.online||!s.rotom.merged)return fail(s,'machine-not-restored');
@@ -160,5 +169,5 @@ function receipt(s,seq){
 module.exports={MIN_PARTY,MAX_PARTY,MIN_TIME,MAX_TIME,ROTOM_DEADLINE,DEFEND_END,
  ROCK_HITS,DIG_RADIUS,RESCUE_RADIUS,MERGE_RADIUS,MAX_MACHINE_HP,
  SPEED_STEP_SECONDS,SPEED_GAIN_PER_STEP,MAX_SPEED_STAGES,speedFactor,rockHpRatio,
- XP_MULTIPLIER,BOSS_HP,MACHINE_DAMAGE_PER_THREAT,xpMultiplier,
+ XP_MULTIPLIER,SPAWN_MULTIPLIER,MOB_HP_MULTIPLIER,MOB_DAMAGE_MULTIPLIER,DEFENSE_WAVE_SECONDS,xpMultiplier,spawnMultiplier,tuneNormalMob,
  SITE_OFFSETS,ROTOM_OFFSET,BOSS_DEX,roster,begin,dig,rescue,tick,fail,receipt};

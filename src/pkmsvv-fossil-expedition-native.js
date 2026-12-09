@@ -251,7 +251,7 @@ function updateRotomSOS(){
   const b=current.boss;
   try{
    bossEnemy=G.EnemyMgr.add(new G.Enemy(
-    {dex:C.BOSS_DEX,hp:C.BOSS_HP,spd:0,dmg:12,xp:30,behavior:'chase'},
+    {dex:C.BOSS_DEX,hp:1350,spd:0,dmg:12,xp:30,behavior:'chase'},
     b.x,b.y,{hp:1,spd:1,dmg:1},true));
    bossEnemy.pkmsvvFossilRotomBoss=true;
    G.EnemyMgr.rebuildGrid?.();
@@ -452,9 +452,10 @@ function updateRotomSOS(){
    const angle=(waveIndex*2.399+i*Math.PI),radius=240+(i%2)*65;
    const p=safePoint({x:m.x+Math.cos(angle)*radius,y:m.y+Math.sin(angle)*radius});
    try{
-    G.EnemyMgr.add(new G.Enemy(
+    const mob=new G.Enemy(
      {dex:[74,95,92][(waveIndex+i)%3],hp:120+waveIndex*12,spd:54,dmg:8,xp:3,behavior:'chase'},
-     p.x,p.y,{hp:1,spd:1,dmg:1}));
+     p.x,p.y,{hp:1,spd:1,dmg:1});
+    G.EnemyMgr.add(C.tuneNormalMob(mob,KEY,active));
    }catch(e){console.warn('[Fossil] defense wave spawn skipped',e);}
   }
  }
@@ -464,8 +465,8 @@ function updateRotomSOS(){
   if(rotomAnimator)try{rotomAnimator.update?.(dt);}catch(_){}
   if(!G.Coop?.isHost)return;
   if(current.phase==='escort')moveRotom(dt);
-  // Fossil-only cadence at 5Hz: +10% every 2 min, capped +30%.
-  // Existing enemies keep their HP, damage, base XP and original hitboxes.
+  // Original cadence at 5Hz: +13⅓% every 2 min, capped +40%.
+  // Ordinary mobs are tuned once at birth; this loop only changes speed.
   const stage=Math.max(0,Math.min(C.MAX_SPEED_STAGES,
    Math.floor(current.elapsed/C.SPEED_STEP_SECONDS)));
   speedClock+=Math.max(0,Number(dt)||0);
@@ -503,7 +504,7 @@ function updateRotomSOS(){
   }
   if(current.phase==='defend'){
    waveClock+=Math.max(0,dt);
-   if(waveClock>=13){waveClock=0;spawnWave();}
+   if(waveClock>=C.DEFENSE_WAVE_SECONDS){waveClock=0;spawnWave();}
   }
   sendClock+=Math.max(0,Number(dt)||0);
   if(sendClock>=.5){
