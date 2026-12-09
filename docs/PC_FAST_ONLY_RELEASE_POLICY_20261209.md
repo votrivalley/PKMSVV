@@ -1,0 +1,14 @@
+## Owner release policy — Windows Fast Start only (2026-12-09)
+
+Owner requests that future PC releases distribute Fast Start only, not a separate ordinary portable executable. Keep the fresh -Fast-Start.zip with GUI launcher and the signed -Fast-Start-Update.zip for existing Fast Start installations. Keep Web and permanently signed Android APK, auto-update, local save identity and all existing release gates.
+
+Build 3000025 (CI #86) was already triggered before this policy; do not cancel it or change its published immutable assets merely to remove a PC download. Recommend only Fast Start for new PC users.
+
+**Compatibility blocker, not permission to bypass security:** desktop/update-core.cjs and src/native-android/PKMSVVUpdater.java in 3000025 require platforms.windows with valid EXE URL, byte count and SHA256 in the shared schema-1 signed feed, even when the client actually downloads windowsFast or android. scripts/publish-app-update.cjs and Windows/public Web gates also require the portable artifact. Simply deleting the EXE or omitting/faking its manifest entry breaks existing Fast and Android clients. Do not publish a mismatched old EXE as a new version.
+
+Before the first Fast-only release, implement and test a compatible feed transition. Preferred conservative route: a final compatibility bridge on the existing signed feed, with updated Fast/Android verification accepting a separately signed Fast-only feed and compatible save-preserving upgrade path for legacy portable users (or explicitly documented manual Fast Start migration). Preserve the bridge feed for older clients so they can still install the bridge rather than skip straight to a format they cannot parse. New Fast/Android clients may follow the new signed feed after authentic bridge installation. Keep same permanent signing key, Android ID/certificate, save origin/userData, build monotonicity and strict URL/hash verification. Do not claim automatic conversion of old portable installs until verified. No dummy manifest assets, no disabling signature/installation checks, no stale release links.
+
+After transition QA, use electron-builder Windows directory output directly, package Fast Start install and update ZIPs from the exact tested win-unpacked tree, and remove the separate portable packaging/upload requirement only for the Fast-only channel. Adapt package report, publisher, verification and live Web gate together. Require real Windows Fast install and signed update, legacy save migration/bridge tests, Android signed install-over from old release through bridge to Fast-only release, and exact public Web checks. Keep the last successful rollback pin. Document actual completion status in release notes. No 3DS/main/online changes.
+
+This policy is a draft checkpoint, not an implemented updater migration or a live release.
+ 
