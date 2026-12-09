@@ -2,7 +2,7 @@
 /* Arena PvP: actual LAN/Wi-Fi human-v-human duels, not a renamed AI Enemy.
  * The Host is authoritative over health, cast validation, countdown and winner.
  * G.Coop still replicates sprites and actual skill casts to the other machine.
- * No cloud, ranked rewards, guessed remote identity or combat debug shortcuts.
+ * No cloud, ranked matchmaking, guessed remote identity or combat debug shortcuts.
  */
 G.PKMSVVArenaPvp=(()=>{
  const SELECT=10,COUNTDOWN=3,DUEL=180,HP=320,RADIUS=18,FRAME_RATE=.13,RESYNC_COOLDOWN=1.2;
@@ -15,7 +15,7 @@ G.PKMSVVArenaPvp=(()=>{
     members().length===2&&members().every(m=>!m.bot&&typeof m.uid==='string');
  let active=false,host=false,uid='',hostUid='',seed=null,people=[],hp={},stage='idle',matchType='arena',round=1,scores={};
  let elapsed=0,serial=0,received=-1,frameClock=0,winner=null,casts=new Map(),orbClock=0;
- let kos={},terminalKos=null;
+ let kos={},terminalKos=null,damageDealt={},fightSeconds=0,pointProof=null,terminalPointOutcome=null;
  let lastSyncRequest=-Infinity,lastSyncReply=-Infinity,lastSnapshotAt=-Infinity;
  let element=null,result=null;
  // The Host already repeats "apvp" result snapshots each frame. The only
@@ -56,7 +56,7 @@ G.PKMSVVArenaPvp=(()=>{
   createPickPanel();
  }
  function cleanup(){
-  G.PKMSVVBigUpdateQA?.cancelPvpEggProgress?.(local());kos={};terminalKos=null;
+  G.PKMSVVBigUpdateQA?.cancelPvpEggProgress?.(local());kos={};terminalKos=null;damageDealt={};fightSeconds=0;pointProof=null;terminalPointOutcome=null;
   active=false;host=false;stage='idle';winner=null;people=[];hp={};matchType='arena';round=1;scores={};casts.clear();
   frameClock=0;orbClock=0;elapsed=0;received=-1;matchRoom='';startedWhileClosed=false;
   lastSyncRequest=-Infinity;lastSyncReply=-Infinity;lastSnapshotAt=-Infinity;
@@ -112,6 +112,7 @@ G.PKMSVVArenaPvp=(()=>{
   matchType=cfg.mode;round=1;scores=Object.fromEntries(people.map(m=>[m.uid,0]));
   hp=Object.fromEntries(people.map(m=>[m.uid,HP]));
   kos=Object.fromEntries(people.map(m=>[m.uid,0]));
+  damageDealt=Object.fromEntries(people.map(m=>[m.uid,0]));
   G.PKMSVVBigUpdateQA?.beginPvpEggProgress?.(pl,cfg);
   normalize(pl);
   const left=uid===hostUid;
@@ -243,15 +244,22 @@ G.PKMSVVArenaPvp=(()=>{
  }
  // Solo invited PvP is a single duel. Champion invited PvP is a real
  // two-human best-of-three. Never create NPC stand-ins or award story seals.
+ function completePointProof(){
+  pointProof={reason:'completed',winner,round,seconds:Math.floor(fightSeconds),damage:Object.fromEntries(people.map(m=>[m.uid,Math.floor(damageDealt[m.uid]||0)]))};
+ }
+ function pointsOutcome(proof){
+  if(!proof||proof.reason!=='completed'||proof.winner!==winner||proof.round!==round||!Number.isSafeInteger(proof.seconds)||proof.seconds<(matchType==='champion'?60:30)||proof.seconds>DUEL*round||!proof.damage||Object.keys(proof.damage).length!==2||!people.every(m=>Number.isSafeInteger(proof.damage[m.uid])&&proof.damage[m.uid]>=32&&proof.damage[m.uid]<=HP*round))return null;
+  return winner===null?'draw':winner===uid?'win':'loss';
+ }
  function settleRound(won){
   G.Projectiles?.clear?.();G.Combat?.clearFields?.();casts.clear();orbClock=0;
-  if(matchType!=='champion'){winner=won;stage='result';return;}
+  if(matchType!=='champion'){winner=won;stage='result';completePointProof();return;}
   if(won&&Object.prototype.hasOwnProperty.call(scores,won))scores[won]++;
   if(Math.max(...Object.values(scores))>=2||round>=3){
    winner=won&&scores[won]>scores[peerId(won)]?won:
     scores[people[0].uid]>scores[people[1].uid]?people[0].uid:
     scores[people[1].uid]>scores[people[0].uid]?people[1].uid:null;
-   stage='result';return;
+   stage='result';completePointProof();return;
   }
   round++;stage='countdown';elapsed=0;winner=null;
   for(const member of people)hp[member.uid]=HP;
@@ -269,7 +277,8 @@ G.PKMSVVArenaPvp=(()=>{
   const typeEffect=clamp(G.Types?.mult?.(hit.move.type,type)||1,.35,2);
   const pulse=(hit.kind==='orbit'||hit.kind==='aura')?.34:1;
   const damage=clamp(damageBase*.72*typeEffect*pulse,2,46);
-  hp[victim]=Math.max(0,hp[victim]-damage);
+  const before=hp[victim];hp[victim]=Math.max(0,before-damage);
+  damageDealt[from]=(damageDealt[from]||0)+before-hp[victim];
   if(victim===uid&&local())local().hp=Math.max(1,hp[victim]);
   const opponent=G.Coop?.mate?.(victim)?.pl;
   if(opponent?.net)opponent.net.hp=Math.max(1,hp[victim]);
@@ -302,9 +311,9 @@ G.PKMSVVArenaPvp=(()=>{
    if(!terminalKos||people.some(m=>terminalKos[m.uid]!==data.kos[m.uid]))return;
   }else{
    kos=Object.fromEntries(people.map(m=>[m.uid,data.kos[m.uid]]));
-   if(data.stage==='result')terminalKos={...kos};
+   if(data.stage==='result'){terminalKos={...kos};terminalPointOutcome=pointsOutcome(data.pointProof);}
   }
-  if(data.stage==='result'&&terminalKos)G.PKMSVVBigUpdateQA?.finishPvpEggProgress?.(local(),terminalKos[uid]);
+  if(data.stage==='result'&&terminalKos)G.PKMSVVBigUpdateQA?.finishPvpEggProgress?.(local(),terminalKos[uid],terminalPointOutcome);
  }
  function sendState(force=false){
   if(!mode()||!host)return;
@@ -312,9 +321,10 @@ G.PKMSVVArenaPvp=(()=>{
   frameClock=FRAME_RATE;
   if(stage==='result'){
    terminalKos=terminalKos||{...kos};
-   G.PKMSVVBigUpdateQA?.finishPvpEggProgress?.(local(),terminalKos[uid]);
+   terminalPointOutcome=pointsOutcome(pointProof);
+   G.PKMSVVBigUpdateQA?.finishPvpEggProgress?.(local(),terminalKos[uid],terminalPointOutcome);
   }
-  const packet={k:'apvp',seed,seq:++serial,stage,time:elapsed,hp:{...hp},winner,matchType,round,scores:{...scores},kos:{...kos},
+  const packet={k:'apvp',seed,seq:++serial,stage,time:elapsed,hp:{...hp},winner,matchType,round,scores:{...scores},kos:{...kos},pointProof:stage==='result'?pointProof:null,
    dexes:Object.fromEntries(people.map(m=>[m.uid,m.dex])),
    shiny:Object.fromEntries(people.map(m=>[m.uid,!!m.shiny])),ready:[...pickReady]};
   G.Net?.broadcast?.(packet);
@@ -402,6 +412,7 @@ G.PKMSVVArenaPvp=(()=>{
    if(stage==='select'&&(elapsed>=SELECT||pickReady.size===people.length))finishPick();
    if(stage==='countdown'&&elapsed>=COUNTDOWN){stage='fight';elapsed=0;casts.clear();sendState(true);}
    if(stage==='fight'){
+    fightSeconds+=step;
     const a=coords(uid),b=coords(peerId(uid));
     // Orb damage uses the real owned orbit move on the Host; guests are
     // resolved from their authenticated cast packet, never from fake enemies.
@@ -431,7 +442,7 @@ G.PKMSVVArenaPvp=(()=>{
   cleanup();
   G.Coop?.end?.();G.Social?.setPlaying?.(false);
   G.Game?.toUI?.();
-  // Arena duel is not a Survival run: no automatic coin/time/quest rewards.
+  // Arena duel is not a Survival run: no automatic coin/time/quest rewards; eligible Arena Points already settled.
   const finished=isHost?G.Social?.finishMatch?.():null;
   Promise.resolve(finished).catch(()=>{}).then(()=>{
    if(G.Social?.room)G.LobbyUI?.open?.();

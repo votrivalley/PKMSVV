@@ -1,10 +1,11 @@
 'use strict';
 /* Offline Arena Point Mega Stone banner — separate from Pokemon ticket Gacha.
- * Only user-earned tournament or first Champion victories credit this balance.
+ * Only completed eligible Arena battles and genuine first story victories credit this balance.
  * Legendary Stones NEVER bypass story/quest unlocks or grant a Pokemon.
  */
 G.PKMSVVMegaGacha=(()=>{
  const COST=100,LEGEND_RATE=.015,LEGEND_PITY=30;
+ const ARENA_REWARDS=Object.freeze({crown:Object.freeze([60,30,15]),replay:Object.freeze([50,25,10]),league:Object.freeze([80,40,20]),seal:140,solo:Object.freeze({win:30,loss:10,draw:0}),arena:Object.freeze({win:25,loss:10,draw:5}),champion:Object.freeze({win:60,loss:20,draw:10}),sky:100});
  const $=id=>document.getElementById(id);
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function ledger(s=G.DB?.save){if(!s)return null;
@@ -84,21 +85,39 @@ G.PKMSVVMegaGacha=(()=>{
   if(result)try{G.PKMSVVStory?.onMegaUnlocked?.();}catch(err){console.warn('[Mega story notification]',err);}
   return result;
  }
- function grantTournament(save,region,rank,firstTitle){
-  if(!save||!region)return 0;
-  const award=rank===1?(firstTitle?40:20):rank===2?10:rank===3?5:0;
-  if(!award)return 0;
-  const a=ledger(save);
-  if(rank===1&&firstTitle)a.trophyPaid[region]=true;
-  a.points+=award;return award;
+ function addPoints(save,amount){
+  if(!save||!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(balance(save)+amount))return 0;
+  ledger(save).points+=amount;return amount;
+ }
+ function grantTournament(save,region,rank,firstTitle,replay=false){
+  if(!save||!region||!Number.isInteger(rank)||rank<1||rank>3)return 0;
+  const table=region==='League'?ARENA_REWARDS.league:replay?ARENA_REWARDS.replay:ARENA_REWARDS.crown;
+  const amount=region!=='League'&&!replay&&rank===1&&!firstTitle?ARENA_REWARDS.replay[0]:table[rank-1];
+  const award=addPoints(save,amount);
+  if(award&&rank===1&&firstTitle&&region!=='League'&&!replay)ledger(save).trophyPaid[region]=true;
+  return award;
  }
  function grantChampion(save,region){
-  if(!save||!region)return 0;
-  const a=ledger(save);
-  if(a.championPaid[region])return 0;
-  a.championPaid[region]=true;
-  a.points+=100;
-  return 100;
+  if(!save||!region||save.arenaGacha?.championPaid?.[region])return 0;
+  const award=addPoints(save,ARENA_REWARDS.seal);
+  if(award)ledger(save).championPaid[region]=true;
+  return award;
+ }
+ // PvP uses this noncommitting helper only inside its existing atomic room receipt.
+ function creditDuelPoints(save,mode,outcome){
+  if(!['solo','arena','champion'].includes(mode)||!['win','loss','draw'].includes(outcome))return 0;
+  return addPoints(save,ARENA_REWARDS[mode][outcome]);
+ }
+ function grantSolo(save,win){
+  if(!G.PKMSVVArenaSolo?.active||G.PKMSVVArenaSolo.stage!=='fight'||G.Coop?.active||typeof win!=='boolean')return 0;
+  return transact(save,'arena-solo-reward',s=>creditDuelPoints(s,'solo',win?'win':'loss'))||0;
+ }
+ function grantSky(save){
+  if(!G.PKMSVVChampionArena?.active||G.PKMSVVChampionArena.stage!=='sky'||G.Coop?.active||save?.pkmsvvRayquazaDefeated)return 0;
+  return transact(save,'arena-sky-reward',s=>{
+   const points=addPoints(s,ARENA_REWARDS.sky);if(!points)return null;
+   s.pkmsvvRayquazaDefeated=true;return points;
+  })||0;
  }
  // Backfill points for genuine regional achievements from before this currency
  // existed. An idempotent marker prevents any new points on reload/reimport.
@@ -354,5 +373,5 @@ G.PKMSVVMegaGacha=(()=>{
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',createUI,{once:true});
  else createUI();
  return {COST,LEGEND_RATE,LEGEND_PITY,ledger,balance,pool,canPull,pull,
-  grantTournament,grantChampion,syncLegacyArena,preloadStoneSheet,drawStoneSlot,stoneIcon,createUI,openPower};
+  ARENA_REWARDS,creditDuelPoints,grantSolo,grantSky,grantTournament,grantChampion,syncLegacyArena,preloadStoneSheet,drawStoneSlot,stoneIcon,createUI,openPower};
 })();

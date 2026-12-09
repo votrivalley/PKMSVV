@@ -22,23 +22,27 @@ test('Arena Gacha is separate: 100 points, base 1.5% legendary, 30 roll guarante
  assert.ok(read('src/pkmsvv-mega-gacha.js').includes('pkmsvv-gacha-tab-pokemon'));
  assert.ok(read('src/pkmsvv-mega-gacha.js').includes('pkmsvv-gacha-tab-mega'));
 });
-test('Champion grants exactly one Mega spin per new regional Seal, not for repeated claims',()=>{
+test('Champion grants 140 points per new regional Seal, not for repeated claims',()=>{
  const {save,gacha}=setup();
  save.arenaGacha.points=0;
- assert.equal(gacha.grantChampion(save,'Kanto'),100);
+ assert.equal(gacha.grantChampion(save,'Kanto'),140);
  assert.equal(gacha.grantChampion(save,'Kanto'),0);
- assert.equal(gacha.grantChampion(save,'Hoenn'),100);
- assert.equal(gacha.balance(save),200);
+ assert.equal(gacha.grantChampion(save,'Hoenn'),140);
+ assert.equal(gacha.balance(save),280);
  assert.equal(Object.keys(save.arenaGacha.championPaid).length,2);
 });
 test('Real Arena tournament rewards, repeat champions and no participation exploit',()=>{
  const {save,gacha}=setup();save.arenaGacha.points=0;
- assert.equal(gacha.grantTournament(save,'Kanto',1,true),40);
- assert.equal(gacha.grantTournament(save,'Kanto',1,false),20);
- assert.equal(gacha.grantTournament(save,'Kanto',2,false),10);
- assert.equal(gacha.grantTournament(save,'Kanto',3,false),5);
+ assert.equal(gacha.grantTournament(save,'Kanto',1,true),60);
+ assert.equal(gacha.grantTournament(save,'Kanto',1,false),50);
+ assert.equal(gacha.grantTournament(save,'Kanto',2,false),30);
+ assert.equal(gacha.grantTournament(save,'Kanto',3,false),15);
  assert.equal(gacha.grantTournament(save,'Kanto',9,false),0);
- assert.equal(gacha.balance(save),75);
+ assert.equal(gacha.balance(save),155);
+ for(const [rank,replay,league] of [[1,50,80],[2,25,40],[3,10,20],[4,0,0]]){
+  assert.equal(gacha.grantTournament(save,'Kanto',rank,false,true),replay);
+  assert.equal(gacha.grantTournament(save,'League',rank,false),league);
+ }
 });
 test('Pull costs exactly 100, cannot bypass Chapter 7 or grant Pokémon/story',()=>{
  const {G,save,gacha}=setup();
@@ -116,16 +120,16 @@ test('Pre-existing Arena cups and Champion seals receive backfilled points once,
  assert.equal(gacha.syncLegacyArena(save),0,'no repeat awards on reload');
  assert.equal(G.DB.commits,1);
  assert.equal(gacha.grantChampion(save,'Kanto'),0);
- assert.equal(gacha.grantChampion(save,'Johto'),100);
- assert.equal(gacha.balance(save),280);
+ assert.equal(gacha.grantChampion(save,'Johto'),140);
+ assert.equal(gacha.balance(save),320);
 });
 test('Fresh earned cup never triggers duplicate backfill in Mega tab',()=>{
  const {save,gacha}=setup();
  save.arenaGacha.points=0;
- assert.equal(gacha.grantTournament(save,'Kanto',1,true),40);
+ assert.equal(gacha.grantTournament(save,'Kanto',1,true),60);
  save.arenas={pkmChampion:{trophies:{Kanto:true},seals:{},rewards:{}}};
  assert.equal(gacha.syncLegacyArena(save),0);
- assert.equal(gacha.balance(save),40);
+ assert.equal(gacha.balance(save),60);
 });
 
 test('All 92 named Mega Stones have correct sprite offsets in the 16-column Showdown atlas',()=>{
@@ -178,4 +182,18 @@ test('Mega draw excludes missing real sprites while existing stones and pity rem
  assert.equal(gacha.pool(save,false).length,1);assert.equal(gacha.pool(save,true).length,0);
  const r=gacha.pull(save,()=>0);assert.equal(r.stoneKey,'charizarditex');
  assert.equal(save.megaStones.lucarionite,1);assert.equal(save.arenaGacha.pity,29);
+});
+
+test('Solo and Sky only award on actual eligible arena stages, rollback failed writes and never repay old Rayquaza',()=>{
+ const {G,save,gacha}=setup();save.arenaGacha.points=0;
+ G.PKMSVVArenaSolo={active:true,stage:'prep'};
+ assert.equal(gacha.grantSolo(save,false),0);
+ G.PKMSVVArenaSolo.stage='fight';G.DB.commit=()=>false;
+ assert.equal(gacha.grantSolo(save,true),0);assert.equal(gacha.balance(save),0);
+ G.DB.commit=()=>true;assert.equal(gacha.grantSolo(save,true),30);assert.equal(gacha.grantSolo(save,false),10);
+ G.PKMSVVArenaSolo.active=false;assert.equal(gacha.grantSolo(save,true),0);
+ G.PKMSVVChampionArena={active:true,stage:'sky'};G.DB.commit=()=>false;
+ assert.equal(gacha.grantSky(save),0);assert.equal(save.pkmsvvRayquazaDefeated,undefined);assert.equal(gacha.balance(save),40);
+ G.DB.commit=()=>true;assert.equal(gacha.grantSky(save),100);assert.equal(save.pkmsvvRayquazaDefeated,true);assert.equal(gacha.grantSky(save),0);
+ assert.equal(gacha.balance(save),140);
 });

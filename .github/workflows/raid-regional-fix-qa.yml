@@ -4,6 +4,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
     branches:
       - fix/raid-ai-lobby-20261204
       - fix/incubator-dex-and-mode-progress-20261208
+      - feature/arena-reward-rebalance-20261209
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -125,7 +126,7 @@ jobs:
         run: timeout 140s node tests/mystery-egg-hatch-browser.cjs
       - name: Incubation actual Arena deaths, authenticated PvP and Raid atomic settlement
         run: |
-          node --test tests/big-update-progression.test.cjs tests/arena-pvp.test.cjs tests/legendary-raid-rewards-qa.test.cjs
+          node --test tests/big-update-progression.test.cjs tests/arena-pvp.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/arena-solo.test.cjs tests/mega-arena-gacha.test.cjs tests/champion-arena.test.cjs
           timeout 140s node tests/incubator-arena-native-browser.cjs
       - name: Giftcode real native menu and persistent redemption on desktop and touch
         run: timeout 150s node tests/giftcode-native-browser.cjs

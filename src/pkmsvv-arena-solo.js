@@ -72,6 +72,7 @@ G.PKMSVVArenaSolo=(()=>{
   $('pkmsvv-arena-solo-info').textContent=tr(
    G.PKMSVVCombatTacticsQA?.arenaStats?'Random AI cân theo chỉ số và bộ kỹ năng sau farm. Chuẩn bị 5 phút, miniboss ở phút 4, cảnh báo 30 giây, chọn Pokémon 10 giây.':'Chọn Random AI (90–120% chỉ số của bạn) hoặc Mời người chơi qua Wi-Fi. AI: chuẩn bị 5 phút, miniboss ở phút 4, cảnh báo 30 giây, chọn Pokémon 10 giây.',
    G.PKMSVVCombatTacticsQA?.arenaStats?'Random AI matches your trained stats and moves after farming. Prepare 5 min; mini-boss at minute 4; 30s warning, 10s pick.':'Choose Random AI (90–120% of your stats) or Invite a real player via Wi-Fi. AI: 5-minute preparation, mini-boss at minute 4, 30-second warning and 10-second Pokémon pick.');
+  $('pkmsvv-arena-solo-info').textContent+=' '+tr('Điểm Arena: AI thắng 30, thua 10; PvP thắng 25, thua 10, hòa 5 (trận hợp lệ).','Arena Points: AI win 30, loss 10; PvP win 25, loss 10, draw 5 (eligible matches).');
   $('pkmsvv-arena-solo-picks').replaceChildren();
   $('pkmsvv-arena-solo-vs').textContent=tr('Đối thủ AI sẽ được bốc ngẫu nhiên.','AI opponent is chosen at random.');
   return true;
@@ -95,11 +96,12 @@ G.PKMSVVArenaSolo=(()=>{
  function finish(win){
   if(!active)return;
   G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
+  const points=G.PKMSVVMegaGacha?.grantSolo?.(G.DB?.save,win)||0;
   const result=win?tr('🏆 Bạn thắng Solo 1v1!','🏆 You won Solo 1v1!'):
    tr('Trận Solo 1v1 kết thúc.','Solo 1v1 match ended.');
   reset();
   if(G.Game?.state!=='ui')G.Game?.toUI?.();
-  G.Flow?.goMenu?.();G.UI?.toast?.(result,4500);
+  G.Flow?.goMenu?.();G.UI?.toast?.(result+(points?' · +'+points+' '+tr('Điểm Arena','Arena Points'):''),4500);
  }
  function abort(){
   if(!active){frame().hidden=true;return;}

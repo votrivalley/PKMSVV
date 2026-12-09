@@ -482,3 +482,20 @@ test('Arena incubation waits for actual playing actor after deferred Berry selec
  assert.equal(api.finishArenaEggProgress(fighter),1);
  assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,500);
 });
+
+test('PvP Arena Points and incubation share an atomic once-only authenticated room receipt',()=>{
+ const {G,s,p,api}=setup();s.pkmsvvIncubator.eggs['egg-1'].kills=100;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-mega-gacha.js'),'utf8'),{G,document:{readyState:'loading',addEventListener(){}}});
+ const members=[{uid:'host',dex:25},{uid:'guest',dex:19}];
+ G.Social={uid:'guest',room:{id:'pvp-points',host:'host',mode:'champion',open:false,matchSerial:1,members}};
+ G.Net={uid:'guest'};G.Coop.active=true;G.PKMSVVArenaPvp={active:true};
+ const cfg={mode:'champion',seed:123,host:'host',members};
+ assert.equal(api.beginPvpEggProgress(p,cfg),true);const before=JSON.stringify(s);
+ G.DB.commit=()=>false;assert.equal(api.finishPvpEggProgress(p,2,'win'),0);assert.equal(JSON.stringify(s),before);
+ G.DB.commit=()=>true;assert.equal(api.finishPvpEggProgress(p,2,'win'),2);assert.equal(s.arenaGacha.points,60);assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,102);
+ assert.equal(api.finishPvpEggProgress(p,2,'win'),0);assert.equal(s.arenaGacha.points,60);
+ api.cancelPvpEggProgress(p);G.Social.room.matchSerial=2;assert.equal(api.beginPvpEggProgress(p,cfg),true);
+ api.finishPvpEggProgress(p,0,null);assert.equal(s.arenaGacha.points,60);
+ api.cancelPvpEggProgress(p);G.Social.room.matchSerial=3;assert.equal(api.beginPvpEggProgress(p,cfg),true);
+ api.finishPvpEggProgress(p,0,'loss');assert.equal(s.arenaGacha.points,80);
+});

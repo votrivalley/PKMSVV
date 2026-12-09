@@ -45,11 +45,12 @@ const assert=require('node:assert/strict'),path=require('node:path');
    if(!foe)throw Error('Native rival absent');foe.hurt(999999);
    if(!foe.dead)throw Error('Native rival survived');
    solo.update(.01);
-   return {active:solo.active,state:G.Game.state,kills:Object.values(G.DB.save.pkmsvvIncubator.eggs).map(e=>e.kills)};
+   return {active:solo.active,state:G.Game.state,kills:Object.values(G.DB.save.pkmsvvIncubator.eggs).map(e=>e.kills),points:G.PKMSVVMegaGacha.balance(G.DB.save)};
   });
-  assert.equal(result.active,false);assert.deepEqual(result.kills,[102,202]);
+  assert.equal(result.active,false);assert.deepEqual(result.kills,[102,202]);assert.equal(result.points,30);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save,null,{timeout:40000});
   assert.deepEqual(await page.evaluate(()=>Object.values(G.DB.save.pkmsvvIncubator.eggs).map(e=>e.kills)),[102,202]);
+  assert.equal(await page.evaluate(()=>G.PKMSVVMegaGacha.balance(G.DB.save)),30);
   assert.deepEqual(errors,[]);console.log('INCUBATOR_NATIVE_SOLO_PASS='+JSON.stringify(result));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

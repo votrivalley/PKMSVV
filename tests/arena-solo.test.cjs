@@ -17,7 +17,7 @@ function setup(){
  let state='ui';const save={partner:25,owned:{25:1,6:1,149:1},pkmsvvChapter6Seen:true};
  const player={dex:25,mon:{dex:25},maxHp:300,hp:300,baseSpd:100,baseAtk:1,
   x:0,y:0,dead:false};
- const G={DB:{save},Coop:{active:false},
+ const G={DB:{save,commit(){return true}},Coop:{active:false},
   PKMSVVBoxHub:{arenaReady(){return save.qaReady||[25,6,149].map(dex=>({id:'b1-'+dex+'-n',dex,shiny:false}));}},PKMSVVStory:{arenaUnlocked(){return save.pkmsvvChapter6Seen}},
   UI:{toast(s){msgs.push(s)}},I18n:{lang:'vi'},
   DEX_BY:new Proxy({},{get(_t,k){return {dex:Number(k),name:'Pokémon '+k,types:['normal']}}}),
@@ -31,6 +31,7 @@ function setup(){
   Sprites:{playerScale(){return 1},playerRadius(){return 20},bodyHeight(){return 35},
    preload(){},Animator:class{constructor(dex){this.dex=dex}}}
  };
+ vm.runInNewContext(read('src/pkmsvv-mega-gacha.js'),{G,document,Math});
  vm.runInNewContext(read('src/pkmsvv-arena-solo.js'),{G,document,Math});
  return {G,lib:G.PKMSVVArenaSolo,save,player,dom,msgs};
 }
@@ -90,7 +91,8 @@ test('Actual enemy kill decides Solo win; a lobby exit cannot grant rewards',()=
  G.EnemyMgr.last.dead=true;lib.update(.1);
  assert.equal(lib.active,false);assert.equal(G.Flow.returned,1);
  assert.equal(G.World.arena,null);
- assert.equal(h.save.arenas,undefined);
+ assert.equal(h.save.arenas,undefined);assert.equal(h.save.arenaGacha.points,30);
+ lib.finish(true);assert.equal(h.save.arenaGacha.points,30);
 });
 test('LAN Co-op is never treated as PvP and Chapter 6 is a strict Solo gate',()=>{
  const h=setup(),{lib,G,save}=h;
@@ -172,4 +174,13 @@ test('Solo has one minute-four mini-boss and retains evolution of the same train
  player.dex=26;player.mon={dex:26};player.pkmEvoHistory=[{from:25,to:26}];
  lib.update(20);lib.update(10);assert.equal(lib.stage,'intro');assert.equal(player.dex,26);
  lib.update(3);assert.equal(lib.stage,'fight');assert.equal(actors.length,2);
+});
+
+test('Solo earns ten on completed duel loss, never prep death or abandoned battle',()=>{
+ const h=setup(),{lib,G,player,save}=h;
+ lib.start(()=>0);player.dead=true;lib.update(.1);assert.equal(save.arenaGacha,undefined);
+ player.dead=false;lib.start(()=>0);lib.update(270);lib.update(20);lib.update(10);lib.update(3);
+ lib.abort();assert.equal(save.arenaGacha,undefined);
+ player.dead=false;lib.start(()=>0);lib.update(270);lib.update(20);lib.update(10);lib.update(3);
+ player.dead=true;lib.update(.1);assert.equal(save.arenaGacha.points,10);
 });

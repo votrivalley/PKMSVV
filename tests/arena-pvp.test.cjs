@@ -51,7 +51,7 @@ function instance(myUid,opts={}){
   Combat:{tick(){},clearFields(){}},Projectiles:{clear(){}},Pickups:{clear(){}},Hazards:{clear(){}},
   FX:{burst(){damage++}}
  };
- const eggClaims=[];G.PKMSVVBigUpdateQA={beginPvpEggProgress(){return true;},cancelPvpEggProgress(){},finishPvpEggProgress(p,kills){eggClaims.push(kills);}};
+ const eggClaims=[],pointClaims=[];G.PKMSVVBigUpdateQA={beginPvpEggProgress(){return true;},cancelPvpEggProgress(){},finishPvpEggProgress(p,kills,outcome){eggClaims.push(kills);pointClaims.push(outcome);}};
  let now=10000;
  vm.runInNewContext(SOURCE,{G,document,window:{addEventListener(name,fn){windowEvents[name]=fn}},performance:{now(){return now}}});
  const api=G.PKMSVVArenaPvp;
@@ -65,7 +65,7 @@ function instance(myUid,opts={}){
   for(let remain=dt;remain>0;remain-=Math.min(remain,1/30))
    G.EnemyMgr.update(Math.min(remain,1/30),[]);
  }
- return {G,api,me,other,document,docEvents,windowEvents,elements,network,eggClaims,emit,disconnect,notifyRoom,frame,start,cfg,advance(t){now+=t},get damage(){return damage},
+ return {G,api,me,other,document,docEvents,windowEvents,elements,network,eggClaims,pointClaims,emit,disconnect,notifyRoom,frame,start,cfg,advance(t){now+=t},get damage(){return damage},
   get spawns(){return spawns},get gameQuit(){return gameQuit}};
 }
 test('Human Arena PvP chooses only a Ready Team Pokémon, not the unready active partner',()=>{
@@ -376,4 +376,20 @@ test('Human Arena selection remains ten seconds unless both players explicitly r
  assert.equal(lone.api.stage,'select','no automatic early skip while guest is undecided');
  lone.frame(5.1);
  assert.equal(lone.api.stage,'countdown','timeout is authoritative');
+});
+
+test('Arena point proof uses both real damage totals and active fight time, immutable result and no disconnect payout',()=>{
+ const host=instance('host'),guest=instance('guest');host.start();guest.start();host.frame(10.01);host.frame(3.01);
+ // Two valid attacks each, then a normal timed resolution. No fabricated HP.
+ for(let n=0;n<2;n++){host.advance(1000);host.G.Coop.cast(host.me,{id:'ember',lvl:1});host.emit('guest',{k:'f',ev:[['c','ember',1,Math.PI]]});}
+ host.frame(181);
+ const terminal=host.network.filter(p=>p.k==='apvp'&&p.stage==='result').at(-1);
+ assert.equal(terminal.pointProof.reason,'completed');assert.ok(terminal.pointProof.seconds>=30);
+ assert.equal(host.pointClaims.at(-1),'draw');
+ guest.emit('host',terminal);assert.equal(guest.pointClaims.at(-1),'draw');
+ guest.emit('host',{...terminal,seq:terminal.seq+100,pointProof:{...terminal.pointProof,winner:'guest'},winner:'guest'});
+ assert.equal(guest.pointClaims.at(-1),'draw','immutable earned outcome');
+ const disconnected=instance('host');disconnected.start();disconnected.frame(10.01);disconnected.frame(3.01);disconnected.disconnect('guest');
+ assert.equal(disconnected.pointClaims.at(-1),null);
+ const idle=instance('host');idle.start();idle.frame(10.01);idle.frame(3.01);idle.frame(181);assert.equal(idle.pointClaims.at(-1),null,'idle time cannot mint points');
 });

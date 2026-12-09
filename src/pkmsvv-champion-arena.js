@@ -333,6 +333,7 @@ G.PKMSVVChampionArena=(()=>{
    'Crown Journey: 5-minute opener, then 2-minute preparations. Mini-boss at minute 4 and one minute before the final. All 10 Champions switch to a Mega phase at 50% HP: full doubled HP and double damage. Missing Mega art uses a Phase-2 aura.'):
    tr('Giải Champion hậu truyện: 15 AI tinh nhuệ. Vòng đầu 5 phút, các vòng sau 2 phút; miniboss phút 4 và trước Chung kết 1 phút. Tranh Top 1!',
    'Post-game Champion League: 15 elite rivals. 5-minute opener, then 2-minute preparations; mini-boss at minute 4 and one minute before the final. Compete for Top 1!');
+  $('pkmsvv-champion-info').textContent+=' '+(mode==='story'?tr('Điểm Arena: hạng 1/2/3 = 60/30/15; Ấn Chứng mới +140; đánh lại vùng đã hoàn thành 50/25/10.','Arena Points: ranks 1/2/3 = 60/30/15; new seal +140; cleared region replay 50/25/10.'):tr('Điểm Arena: hạng 1/2/3 = 80/40/20.','Arena Points: ranks 1/2/3 = 80/40/20.'));
   const leagueTab=$('pkmsvv-arena-mode-league');leagueTab.disabled=!storyCompleted();
   leagueTab.classList?.toggle?.('gold',mode==='league');
   $('pkmsvv-arena-mode-champion').classList?.toggle?.('gold',mode==='story');
@@ -833,9 +834,14 @@ G.PKMSVVChampionArena=(()=>{
   if(!active||stage!=='sky')return;
   G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
   const save=G.DB?.save;
-  if(victory&&save){save.pkmsvvRayquazaDefeated=true;G.DB.commit(true);}
+  let points=0;
+  if(victory&&save&&!save.pkmsvvRayquazaDefeated){
+   if(G.PKMSVVMegaGacha?.grantSky)points=G.PKMSVVMegaGacha.grantSky(save);
+   else{save.pkmsvvRayquazaDefeated=true;G.DB.commit(true);}
+  }
   returnToMenu();updatePanel();
-  if(victory&&save){
+  if(points)G.UI?.toast?.('✦ +'+points+' '+tr('Điểm Arena','Arena Points'));
+  if(victory&&save?.pkmsvvRayquazaDefeated){
    panel().hidden=true;G.PKMSVVStory?.chapter10?.(()=>G.Flow?.goMenu?.());
   }else G.UI?.toast?.(tr('Rayquaza vẫn chờ ngươi thách đấu lại.',
    'Rayquaza awaits your rematch.'),3200);
@@ -983,7 +989,10 @@ G.PKMSVVChampionArena=(()=>{
    if(points)G.UI?.toast?.('✦ +'+points+' Điểm Arena · Giải Champion');
    G.DB.commit(true);return;
   }
-  if(book.seals[name]===true)return; // No PokéCoins, tickets or Arena Points on story replay.
+  if(book.seals[name]===true){ // Replay earns only Arena Points; no duplicate story rewards or seals.
+   const points=G.PKMSVVMegaGacha?.grantTournament?.(save,name,rank,false,true)||0;
+   if(points){G.DB.commit(true);G.UI?.toast?.('✦ +'+points+' '+tr('Điểm Arena','Arena Points'));}return;
+  }
   // One actual tournament finish, no grant for lobby/start/abandon.
   const arenaEarned=G.PKMSVVMegaGacha?.grantTournament?.(
    save,name,rank,!book.trophies[name])||0;
@@ -1009,7 +1018,7 @@ G.PKMSVVChampionArena=(()=>{
   const first=Object.values(book.seals).every(v=>v!==true);
   book.seals[name]=true;
   const arenaEarned=G.PKMSVVMegaGacha?.grantChampion?.(save,name)||0;
-  if(arenaEarned)G.UI?.toast?.('👑 +100 Điểm Arena · Champion '+name);
+  if(arenaEarned)G.UI?.toast?.('👑 +'+arenaEarned+' '+tr('Điểm Arena','Arena Points')+' · Champion '+name);
   G.DB.commit(true);
   G.PKMSVVStory?.onChampionSeal?.();
   if(G.PKMSVVStory?.tenChampionCompleted?.(save))

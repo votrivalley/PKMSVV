@@ -374,20 +374,26 @@
    return true;
   }catch(_){return false;}
  }
- function finishPvpEggProgress(p,kills){
+ function finishPvpEggProgress(p,kills,outcome=null){
   const s=save(),r=p&&pvpEggRuns.get(p);
   if(!r||r.settled||!G.Coop?.active||!G.PKMSVVArenaPvp?.active||p!==G.Game?.player||
      !roomMatches(r)||typeof G.DB?.commit!=='function'||!Number.isSafeInteger(kills)||kills<0||kills>(r.mode==='arena'?1:3))return 0;
   const hadEgg=own(s,'pkmsvvIncubator'),oldEgg=s.pkmsvvIncubator,hadReceipt=own(s,'pkmsvvCoopProgress'),oldReceipt=s.pkmsvvCoopProgress;
+  const hadArena=own(s,'arenaGacha'),oldArena=hadArena?copy(s.arenaGacha):null;
   try{
    const journal=receipts(s);if((journal[r.room]?.serial||0)>=r.serial){r.settled=true;return 0;}
-   const progress=creditMatchEggProgress(s,r.egg,kills);markPaid(s,r,journal);
-   if(G.DB.commit(true)===false)throw Error('PvP incubator commit failed');
-   r.settled=true;return progress;
+   const progress=creditMatchEggProgress(s,r.egg,kills);
+   const points=G.PKMSVVMegaGacha?.creditDuelPoints?.(s,r.mode,outcome)||0;
+   markPaid(s,r,journal);
+   if(G.DB.commit(true)===false)throw Error('PvP settlement commit failed');
+   r.settled=true;
+   if(points)try{G.UI?.toast?.('✦ +'+points+' '+L('Điểm Arena','Arena Points'),4000);}catch(_){}
+   return progress;
   }catch(err){
    if(hadEgg)s.pkmsvvIncubator=oldEgg;else delete s.pkmsvvIncubator;
    if(hadReceipt)s.pkmsvvCoopProgress=oldReceipt;else delete s.pkmsvvCoopProgress;
-   console.warn('[PvP incubator] preserved',err);return 0;
+   if(hadArena)s.arenaGacha=oldArena;else delete s.arenaGacha;
+   console.warn('[PvP settlement] preserved',err);return 0;
   }
  }
  function cancelPvpEggProgress(p){if(p)pvpEggRuns.delete(p);}
