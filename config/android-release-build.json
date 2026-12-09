@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "versionName": "3.0.0",
-  "versionCode": 3000027,
-  "previousVersionCode": 3000026,
+  "versionCode": 3000028,
+  "previousVersionCode": 3000027,
   "note": "Monotonic Android package revision; shared game version remains 3.0.0. Preserve permanent app ID and signer."
 }
