@@ -176,9 +176,29 @@
  }
  function applyRolls(s,results,lookup){
   if(!Array.isArray(results))throw Error('Gacha did not yield an array');
-  const instances=results.map(r=>makeOne(s,r,lookup));
-  results.forEach((r,i)=>r.instanceId=instances[i].id);
-  return instances;
+  // The native Gacha transaction already credits result.refund to coins.
+  // Once a species has max Rank, an extra ordinary paid duplicate is cash
+  // only: no new clone, and NEVER credit the same refund a second time.
+  // Keep first Normal, new Shiny, non-max Rank and uncertain legacy results.
+  // Existing Box entries, their Rank/branch, and protection remain untouched.
+  const maxed=new Set(),normal=new Set();
+  for(const x of s.pkmsvvBox||[]){
+   if(x.rank>=MAX_RANK)maxed.add(Number(x.dex));
+   if(!x.shiny)normal.add(Number(x.dex));
+  }
+  return results.map(r=>{
+   const dex=toDex(r?.dex);
+   if(dex&&maxed.has(dex)&&normal.has(dex)&&r.shiny===false&&
+      r.isNew===false&&number(r.refund)&&r.refund>0){
+    r.instanceId=null;
+    r.rankMaxConverted=true;
+    return null;
+   }
+   const item=makeOne(s,r,lookup);
+   if(!item.shiny)normal.add(item.dex);
+   r.instanceId=item.id;
+   return item;
+  });
  }
  // The old owned[] collection has no clone ledger. Until the player
  // manually migrated, Gacha.pull used the old path and every new duplicate

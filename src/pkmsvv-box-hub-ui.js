@@ -267,8 +267,10 @@
    '<button type="button" class="btn pkmbx-rank-shortcut'+(canRank?' gold':' rank-disabled')+'" id="pkmbx-rank-shortcut" '+
       (!canRank||G.DB?.guest?'disabled':'')+'>'+
       L('⬆ Nâng Rank','⬆ Rank Up')+'</button>'+
-   '<p class="pkmbx-rank-auto-note">'+L('Pokémon quay trùng tự động được tính làm nguyên liệu. Không cần đổi thành Mảnh Rank.',
-      'Duplicate Recruitment pulls count as materials automatically. No shard conversion needed.')+'</p>'+
+   '<p class="pkmbx-rank-auto-note">'+(rank>=max?
+    L('Pokémon thường chiêu mộ trùng sau Rank 5 chỉ nhận PokéCoins; không tạo thêm cá thể.','After Rank 5, duplicate normal Recruitment pulls return PokéCoins without adding a copy.'):
+    L('Pokémon quay trùng tự động được tính làm nguyên liệu. Không cần đổi thành Mảnh Rank.',
+      'Duplicate Recruitment pulls count as materials automatically. No shard conversion needed.'))+'</p>'+
    '<p class="pkmbx-rank-next"><b>'+L('Hạng kế tiếp','Next Rank')+':</b> '+
       (rank>=max?L('Tối đa','Max'):L('Máu ','HP ')+'+'+next.hp+
       '% · '+L('Sát thương ','Damage ')+'+'+next.damage+'%'+

@@ -127,6 +127,8 @@ jobs:
         run: npm run prepare:lan
       - name: Compact upgrade cards — both actions visible on portrait and landscape
         run: timeout 180s node tests/compact-upgrade-hub-browser.cjs
+      - name: Rank 5 Recruitment cash conversion and atomic rollback
+        run: node --test tests/pokebox-stage2.test.cjs
       - name: Mystery eggs unlocked Dex pool, independent rare rates, legacy lock and real hatch reload
         run: timeout 140s node tests/mystery-egg-hatch-browser.cjs
       - name: Incubation actual Arena deaths, authenticated PvP and Raid atomic settlement

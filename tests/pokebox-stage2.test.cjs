@@ -373,3 +373,48 @@ test('successful native Gacha draft includes the milestone; failed persistence r
  assert.equal(s.pkmsvvBox.length,4);assert.equal(G.Gacha.pull(s,1000,1,'t1'),null);
  G.DB.guest=true;assert.equal(G.Gacha.pull(s,1,1,'t1'),null);assert.equal(s.pkmsvvIncubator.gacha.pulls,100);
 });
+
+test('Rank 5 ordinary Recruitment duplicates keep exactly the native coin refund without creating clones',()=>{
+ const h=setup(),s=h.s;const lead=stage2.get(s,'b1-6-n');lead.rank=5;
+ const protectedCopy=add(s,6);protectedCopy.favorite=true;
+ const before=JSON.stringify(s.pkmsvvBox),coins=s.coins,next=s.pkmsvvBoxNextId;
+ G.Gacha={REFUND:{1:15,2:30,3:60,4:120,5:300},pull(d,n){
+  if(d.tickets.t1<n)return null;
+  d.tickets.t1-=n;d.stats.pulls=(d.stats.pulls||0)+n;
+  const res=Array.from({length:n},(_,i)=>({dex:6,rarity:i%5+1,shiny:false,isNew:false,refund:this.REFUND[i%5+1]}));
+  d.coins+=res.reduce((sum,r)=>sum+r.refund,0);return res;
+ }};
+ stage2.wrappedPull(G.Gacha,G.DB);
+ const result=G.Gacha.pull(s,100,1,'t1');
+ assert.equal(result.length,100);
+ assert.ok(result.every(r=>r.instanceId===null&&r.rankMaxConverted===true));
+ assert.equal(s.coins,coins+20*(15+30+60+120+300));
+ assert.equal(JSON.stringify(s.pkmsvvBox),before);
+ assert.equal(s.pkmsvvBoxNextId,next);
+ assert.equal(s.tickets.t1,5);assert.equal(s.stats.pulls,100);
+ assert.equal(h.writes,1);
+ assert.deepEqual(JSON.parse(h.persisted),s);
+ const stable=JSON.stringify(s);h.fail=true;
+ assert.throws(()=>G.Gacha.pull(s,1,1,'t1'),/Persistence failed/);
+ assert.equal(JSON.stringify(s),stable);assert.equal(h.writes,1);
+});
+test('Rank max conversion preserves below-max, first normal, Shiny, and uncertain refund results',()=>{
+ const h=setup(),s=h.s;stage2.get(s,'b1-6-n').rank=5;
+ const results=[
+  {dex:6,rarity:3,shiny:false,isNew:false,refund:60},
+  {dex:25,rarity:2,shiny:false,isNew:false,refund:30},
+  {dex:6,rarity:3,shiny:true,isNew:true,refund:0},
+  {dex:6,rarity:3,shiny:false,isNew:false,refund:0}
+ ];
+ const coins=s.coins,old=s.pkmsvvBox.length;
+ const made=stage2.applyRolls(s,results);
+ assert.equal(made[0],null);assert.ok(made.slice(1).every(Boolean));
+ assert.equal(s.pkmsvvBox.length,old+3);assert.equal(s.coins,coins);
+ assert.equal(stage2.speciesProgress(s,6).rank,5);
+ const shinyOnly=setup().s;
+ shinyOnly.pkmsvvBox=shinyOnly.pkmsvvBox.filter(x=>x.id!=='b1-6-n');
+ shinyOnly.pkmsvvSelectedInstanceId='b1-6-s';shinyOnly.partnerShiny=true;
+ stage2.get(shinyOnly,'b1-6-s').rank=5;
+ assert.ok(stage2.applyRolls(shinyOnly,[{dex:6,rarity:3,shiny:false,isNew:false,refund:60}])[0]);
+ assert.ok(shinyOnly.pkmsvvBox.some(x=>x.dex===6&&!x.shiny));
+});

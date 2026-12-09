@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.addInitScript(lang=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',lang);},lang);
    await p.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBoxHubUI&&!!G.GlobalPowerUI,null,{timeout:45000});
-   await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned[25]=s.owned[25]||{at:1};G.MenuUI.open();});
+   await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{partner:25,starter:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned[25]=s.owned[25]||{at:1};s.pupg[25]=s.pupg[25]||{};G.MenuUI.open();});
    assert.equal(await p.evaluate(()=>G.I18n.lang),lang);
    for(const [width,height]of [[320,568],[390,844],[640,360],[844,390],[932,430],[1280,800]]){
     await p.setViewportSize({width,height});

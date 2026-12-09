@@ -66,7 +66,7 @@
       'Duplicate Gacha pulls count as materials automatically; no shard conversion is needed.')+'</p>'+
     '<button class="btn gold" id="pkmbx-rank-up" '+(available<cost?'disabled':'')+'>'+
      txt('⬆ Nâng Rank','⬆ Rank Up')+'</button>';
-  }else html+='<p>'+txt('Đã đạt Rank 5!','Rank 5 reached!')+'</p>';
+  }else html+='<p>'+txt('Đã đạt Rank 5! Chiêu mộ trùng Pokémon thường chỉ nhận PokéCoins.','Rank 5 reached! Duplicate normal Recruitment pulls return PokéCoins only.')+'</p>';
   const effectName=t=>{
    const names={
     burn:txt('Thiêu Đốt','Burn'),poison:txt('Nhiễm Độc','Poison'),
