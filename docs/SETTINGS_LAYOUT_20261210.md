@@ -14,3 +14,7 @@ Alola test passed, but Settings regression failed with the updater button geomet
 ## Release #113 follow-up
 
 Giftcode and Alola passed. Settings failed for a correctly sized graphics tab in the 1280px desktop profile: its label rect is fully contained, but the combined assertion reported it as unreachable. The exact interceptor was not recorded. Establish a local stacking context for Settings with non-scrolling tab controls above the scroll body; retain the native updater footer fix. Separate geometry from hit-testing, wait boundedly for all chrome to be reachable together (persistent interception remains a failure), test real Playwright pointer clicks for each tab, and record profile, active modal, hit stack and failure screenshot. No release gates removed. Keep candidate 3000032, since previous runs did not publish.
+
+## Release #114 follow-up
+
+All 21 touch/native viewport-language combinations completed before the desktop Vietnamese 1280x800 sound tab failed the fixed-chrome assertion when scrolling. Giftcode and Alola passed; no packages published. Give Settings a stable viewport-bounded desktop height instead of relying on intrinsic content height, reserve scrollbar space in the scroll body, preserve the existing short-screen override, and keep every geometry/hit/pointer assertion. Record both before/after rects and scroll values if chrome moves again. This targets the observed instability; the precise prior displacement was not logged. Candidate remains 3000032.

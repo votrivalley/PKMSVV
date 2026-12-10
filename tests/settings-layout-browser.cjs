@@ -62,7 +62,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       if(footer){fail(contain(pr,fr)&&br.bottom<=fr.top+1,'Updater footer overlaps scroll body',{br,fr,pr});fail(hit(footer),'Updater footer not clickable',{key,fr,targets:hitDetails(footer)});}
       const max=body.scrollHeight-body.clientHeight;body.scrollTop=body.scrollHeight;await frame();
       fail(Math.abs(body.scrollTop-max)<=2&&panel.scrollTop===0,'Cannot reach bottom of Settings',{max,scroll:body.scrollTop,outer:panel.scrollTop});
-      fail(Math.abs(rect(tabs).top-tr.top)<=1&&Math.abs(rect(tabs).bottom-tr.bottom)<=1&&(!footer||Math.abs(rect(footer).top-fr.top)<=1),'Chrome moves on scroll',key);
+      const postTabs=rect(tabs),postPanel=rect(panel),postBody=rect(body),postFooter=footer?rect(footer):null;
+      fail(Math.abs(postTabs.top-tr.top)<=1&&Math.abs(postTabs.bottom-tr.bottom)<=1&&(!footer||Math.abs(postFooter.top-fr.top)<=1),'Chrome moves on scroll',{key,before:{panel:pr,tabs:tr,body:br,footer:fr},after:{panel:postPanel,tabs:postTabs,body:postBody,footer:postFooter},scroll:body.scrollTop,max,outer:panel.scrollTop,panelHeight:getComputedStyle(panel).height});
       fail(await awaitHits(chrome),'Chrome becomes unreachable on scroll',{key,blocked:chrome.filter(b=>!hit(b)).map(b=>({id:b.id,tab:b.dataset.t,targets:hitDetails(b)}))});
       if(key==='ctl'&&innerHeight<=520)fail(max>0,'Controls fixture must exercise scrolling',max);
       cases.push({key,tabHeight:Math.round(tr.height),bodyHeight:Math.round(br.height),scrollRange:max,footer:!!footer,allTabsVisible:true});
