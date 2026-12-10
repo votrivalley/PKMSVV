@@ -66,21 +66,28 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    await p.locator('#pkmsvv-gacha-tab-pokemon').click();
   }
   await p.setViewportSize({width:480,height:480});
-  assert.equal(await p.evaluate(()=>G.DB.save.tickets.t1),21,'fixture starts with exactly 21 normal tickets');
+  // Story reconciliation can grant a purple ticket on menu entry.
+  // Capture the actual wallet after those grants; normal-ticket pulls
+  // must never consume or mint any purple tickets.
+  const initialWallet=await p.evaluate(()=>({...G.DB.save.tickets}));
+  assert.equal(initialWallet.t1,21,'fixture starts with exactly 21 normal tickets');
+  assert.ok(Number.isSafeInteger(initialWallet.t10)&&initialWallet.t10>=0);
+  console.log('CONTROLLER_PURCHASE_INITIAL_WALLET='+JSON.stringify(initialWallet));
   await focus('#pull-10');
   for(let n=1;n<=2;n++){
    await press();await p.locator('#pull-close').waitFor({state:'visible',timeout:30000});
    await waitFocus('#pull-close');await p.screenshot({path:path.join(out,'result-'+n+'.png')});
    await press();await p.locator('#pull-fx').waitFor({state:'hidden'});
-   const purchase=await p.evaluate(()=>({tickets:G.DB.save.tickets.t1,receipts:window.__qaPullReceipts}));
-   assert.equal(purchase.tickets,21-10*n,'wallet debit excludes already-received achievement rewards');
+   const purchase=await p.evaluate(()=>({tickets:{...G.DB.save.tickets},receipts:window.__qaPullReceipts}));
+   assert.equal(purchase.tickets.t1,21-10*n,'wallet debit excludes already-received achievement rewards');
+   assert.equal(purchase.tickets.t10,initialWallet.t10,'preserve reconciled purple tickets');
    assert.equal(purchase.receipts.length,n,'exactly one transaction per explicit confirm');
-   assert.deepEqual(purchase.receipts[n-1],{n:10,use:'t1',before:{t1:21-10*(n-1),t10:0},after:{t1:21-10*n,t10:0},count:10});
+   assert.deepEqual(purchase.receipts[n-1],{n:10,use:'t1',before:{t1:21-10*(n-1),t10:initialWallet.t10},after:{t1:21-10*n,t10:initialWallet.t10},count:10});
    if(n===1)await waitFocus('#pull-10');
   }
   assert.equal(await p.locator('#pull-10').isDisabled(),true);
   await p.waitForFunction(()=>document.activeElement?.matches('#pkmsvv-gacha-tab-pokemon,#scr-gacha [data-back]'));
-  assert.equal(await p.evaluate(()=>G.DB.save.tickets.t1),1,'no implicit pull on depleted ×10');
+  assert.deepEqual(await p.evaluate(()=>({...G.DB.save.tickets})),{t1:1,t10:initialWallet.t10},'no implicit pull on depleted ×10 or change to purple tickets');
   assert.equal(await p.evaluate(()=>window.__qaPullReceipts.length),2,'no implicit third transaction');
   await p.evaluate(()=>{
    G.Flow.goMenu();G.PKMSVVBox.persistMigration();const s=G.DB.save;
@@ -119,7 +126,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await focus(buy);await press();await waitFocus(buy);await press();
   await p.waitForFunction(x=>(G.DB.upgradesOf(x.dex)[x.id]||0)===x.level+2,upgrade);
   assert.deepEqual(errors,[]);
-  const report={layouts,realGachaTwoPurchases:true,exactNativePullCalls:2,achievementRewardsAlreadyClaimedInFixture:true,remainingTickets:1,normalRankTwoPurchases:true,regionalRankTwoPurchases:true,individualTwoPurchases:true,noImplicitPurchase:true,physicalController:false};
+  const report={layouts,realGachaTwoPurchases:true,exactNativePullCalls:2,achievementRewardsAlreadyClaimedInFixture:true,remainingTickets:1,purpleTicketsPreserved:initialWallet.t10,normalRankTwoPurchases:true,regionalRankTwoPurchases:true,individualTwoPurchases:true,noImplicitPurchase:true,physicalController:false};
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log('CONTROLLER_REPEAT_PURCHASE_PASS='+JSON.stringify(report));
  }finally{await browser.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
