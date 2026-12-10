@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
 const {createManager,shaFile}=require('./update-core.cjs');
 const {resolveFastInstallation,makeFastPlan,installLegacyLauncher}=require('./fast-update.cjs');
+const {startDesktopAutoUpdate}=require('./update-auto.cjs');
 function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  const fast=app.isPackaged&&process.platform==='win32'&&!process.env.PORTABLE_EXECUTABLE_FILE?resolveFastInstallation(process.execPath):null;
  // A build 3000008 directory keeps its old update format; create the new
@@ -23,10 +24,19 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
   const script=path.join(dir,'apply-update.ps1'),config=path.join(dir,'apply-update.json');await fs.promises.writeFile(script,await fs.promises.readFile(path.join(__dirname,'portable-update.ps1')));await fs.promises.writeFile(config,JSON.stringify({target,candidate:ready.file,sha256:ready.sha256,oldSha256:await shaFile(target),pid:process.pid,build:ready.manifest.build,launch:restartAfterApply}));
   if(!armed){const child=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script,'-Config',config],{detached:true,windowsHide:true,stdio:'ignore'});await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});armed=true;child.unref();}
  }});
+ const mode=fast?'fast-start':supported?'portable':'unsupported';
+ const logError=error=>{try{fs.mkdirSync(dir,{recursive:true});fs.appendFileSync(path.join(dir,'updater.log'),new Date().toISOString()+' '+String(error?.message||error).slice(0,600)+'\n');}catch(_){}};
+ const decorate=async state=>{
+  let installError='';
+  try{const result=JSON.parse((await fs.promises.readFile(path.join(dir,fast?'apply-fast-update.json.result':'apply-update.json.result'),'utf8')).replace(/^\uFEFF/,''));if(result.ok===false)installError=String(result.error||'Previous installation failed').slice(0,400);}catch(_){}
+  return {...state,autoManaged:!disabled,supported:disabled?true:supported,mode,installError,...(!supported&&!disabled?{phase:'error',ready:false,error:'Open Pokemon Chuyen Sinh.exe beside GameData in the fully extracted Fast Start folder.'}:{})};
+ };
+ const auto=!disabled&&supported?startDesktopAutoUpdate(manager,{onError:logError}):null;
+ if(auto)app.on('will-quit',()=>auto.stop());
  const permitted=e=>!win.isDestroyed()&&e.sender===win.webContents&&e.senderFrame===win.webContents.mainFrame&&new URL(e.senderFrame.url).origin===ownOrigin;
- for(const action of ['status','check','download','setAuto','install'])ipcMain.handle('pkmsvv:update:'+action,async(e,value)=>{if(!permitted(e))throw Error('Update request rejected');if(disabled&&['check','download'].includes(action))return {...await manager.status(),auto:false,phase:'current'};if(!supported&&['check','download','install'].includes(action))throw Error('Launch from the supported Fast Start ZIP or Portable EXE');if(action==='install'){const safe=await win.webContents.mainFrame.executeJavaScript("!!window.G?.UI?.isOpen('scr-menu') && !['play','run'].includes(window.G?.Game?.state)");if(!safe)throw Error('Return to the main menu before updating');restartAfterApply=true;try{await manager.install();}catch(error){restartAfterApply=false;throw error;}app.quit();return manager.status();}return manager[action](value);});
+ for(const action of ['status','check','download','setAuto','install'])ipcMain.handle('pkmsvv:update:'+action,async(e,value)=>{if(!permitted(e))throw Error('Update request rejected');if(disabled&&['check','download'].includes(action))return {...await manager.status(),auto:false,phase:'current'};if(!supported&&['check','download','install'].includes(action))return decorate(await manager.status());if(action==='install'){const safe=await win.webContents.mainFrame.executeJavaScript("!!window.G?.UI?.isOpen('scr-menu') && window.G?.Game?.state==='ui'");if(!safe)throw Error('Return to the main menu before updating');restartAfterApply=true;try{await manager.install();}catch(error){restartAfterApply=false;logError(error);throw error;}app.quit();return decorate(await manager.status());}try{const state=await manager[action](value);if(state.error&&['check','download'].includes(action))logError(state.error);if(action==='setAuto'&&value===true)auto?.kick();return decorate(state);}catch(error){logError(error);throw error;}});
  let quitting=false;
- app.on('before-quit',event=>{if(armed||disabled||!supported||quitting)return;event.preventDefault();quitting=true;(async()=>{const state=await manager.status();if(state.auto&&state.ready)await manager.install();})().catch(error=>{try{fs.appendFileSync(path.join(dir,'apply-error.log'),new Date().toISOString()+' '+error.message+'\n');}catch(_){}}).finally(()=>app.quit());});
+ app.on('before-quit',event=>{if(armed||disabled||!supported||quitting)return;event.preventDefault();quitting=true;(async()=>{auto?.stop();const state=await manager.status();if(state.auto&&state.ready)await manager.install();})().catch(error=>{try{fs.appendFileSync(path.join(dir,'apply-error.log'),new Date().toISOString()+' '+error.message+'\n');}catch(_){}}).finally(()=>app.quit());});
  return manager;
 }
 module.exports={installDesktopUpdater};

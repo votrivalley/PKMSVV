@@ -84,3 +84,27 @@ test('native release gates remain strict even when Web deploy fails or is runnin
  assert.match(workflow,/stage_app_update:\s*\n\s*needs: \[native, packages\]/);
  assert.match(workflow,/publish_public_web:\s*\n\s*needs: \[native, packages, publish_web_test, activate_app_update\]/);
 });
+
+test('Desktop automatic scheduler checks again after an offline launch and respects opt-out',async t=>{
+ const {runAutoCycle,startDesktopAutoUpdate}=require('../desktop/update-auto.cjs');
+ let offline=true,requests=0;
+ const f=await fixture(t,{fetchImpl:async u=>{requests++;if(offline)throw Error('offline launch');return new Response(String(u).split('?')[0]===config.feedUrl?JSON.stringify(sign(payload())):data);}});
+ assert.equal((await runAutoCycle(f.manager)).phase,'error');
+ offline=false;
+ assert.equal((await runAutoCycle(f.manager)).phase,'ready');
+ assert.equal((await f.manager.status()).latestBuild,2);
+ await f.manager.setAuto(false);const before=requests;await runAutoCycle(f.manager);assert.equal(requests,before);
+ let scheduled=null,delay=0,checks=0,errors=[];
+ const fake={status:async()=>({auto:true,phase:'idle'}),check:async()=>({auto:true,phase:++checks===1?'error':'current',error:checks===1?'offline':''})};
+ const a=startDesktopAutoUpdate(fake,{initialMs:3,retryMs:60,intervalMs:600,onError:e=>errors.push(e),setTimer:(fn,ms)=>{scheduled=fn;delay=ms;return 1;},clearTimer:()=>{scheduled=null;}});
+ const flush=()=>new Promise(r=>setImmediate(r));
+ assert.equal(delay,3);scheduled();await flush();assert.equal(delay,60);assert.deepEqual(errors,['offline']);
+ scheduled();await flush();assert.equal(delay,600);assert.equal(checks,2);a.stop();assert.equal(scheduled,null);
+});
+test('Desktop status and download share one initialization and verified restored candidate',async t=>{
+ const f=await fixture(t);const initial=await Promise.all(Array.from({length:12},()=>f.manager.status()));assert.ok(initial.every(x=>x.build===1));
+ await f.manager.check();await f.manager.download();
+ const restored=createManager({directory:f.directory,config});
+ const states=await Promise.all(Array.from({length:12},()=>restored.status()));
+ assert.ok(states.every(s=>s.ready&&s.latestBuild===2));assert.equal((await restored.status()).phase,'ready');
+});
