@@ -12,11 +12,11 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  assert.ok(root&&path.isAbsolute(root));
  const data=path.join(root,'GameData'),pointer=path.join(data,'current.txt'),readPointer=()=>fs.readFileSync(pointer,'utf8').trim();
  const old=readPointer(),exe=path.join(data,old,'PKMSVV.exe');
- assert.equal(old,'app-3000032');assert.ok(fs.existsSync(exe));
+ assert.equal(old,'app-3000017');assert.ok(fs.existsSync(exe));assert.equal(JSON.parse(fs.readFileSync(path.join(data,old,'PKMSVV-FAST-APP.json'),'utf8')).commit,'c46d53f21566e23c1d24f5c37170d7daa0b0c023');
  const response=await fetch(cfg.feedUrl+'?diagnostic='+Date.now(),{signal:AbortSignal.timeout(30000)});
  assert.ok(response.ok);const manifest=verifyEnvelope(await response.json(),cfg);
  assert.ok(manifest.build>=3000034);
- const result={historicalBuild:3000032,initialLiveBuild:manifest.build,actualHistoricalExecutable:true,autoObservations:[]};
+ const result={historicalBuild:3000017,initialLiveBuild:manifest.build,actualHistoricalExecutable:true,autoObservations:[]};
  const out='dist/windows-live-update-diagnostic.json';
  const saveReport=()=>{fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(result,null,2));};
  let app;
@@ -30,7 +30,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    s.owned=s.owned||{};s.owned[25]=s.owned[25]||{at:1};G.Flow.goMenu();await G.DB.commit(true);
   });
   const get=()=>page.evaluate(()=>window.PKMSVVUpdater.status());
-  let state=await get();assert.equal(state.build,3000032);assert.equal(state.auto,true);
+  let state=await get();assert.equal(state.build,3000017);assert.equal(state.auto,true);
   const start=Date.now();let prev='';
   while(Date.now()-start<240000){
    state=await get();if(state.phase!==prev){result.autoObservations.push({phase:state.phase,error:state.error||'',latestBuild:state.latestBuild||null});prev=state.phase;saveReport();}
