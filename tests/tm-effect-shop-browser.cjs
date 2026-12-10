@@ -26,11 +26,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(fixture.daily.length,8);assert.ok(fixture.ids.length>=30);
    async function cards(which,ids){
     const observed=await page.evaluate(({which,ids})=>{
+     // Independently verify the established PokéBox terminology rather
+     // than relying on the old native type dictionary (Psychic -> English).
+     const expectedVi={normal:'Thường',fire:'Lửa',water:'Nước',electric:'Điện',grass:'Cỏ',ice:'Băng',fighting:'Giác đấu',poison:'Độc',ground:'Đất',flying:'Bay',psychic:'Siêu linh',bug:'Bọ',rock:'Đá',ghost:'Ma',dragon:'Rồng',dark:'Bóng tối',steel:'Thép',fairy:'Tiên'};
      return ids.map(id=>{
       const m=G.Moves.BY_ID[id],button=[...document.querySelectorAll(which==='shop'?'[data-pkmk-buy]':'[data-pkmk-tm]')].find(b=>(which==='shop'?b.dataset.pkmkBuy==='tm:'+id:b.dataset.pkmkTm===id));
       const card=button?.closest('.pkmk-card'),effect=card?.querySelector('.pkmk-tm-effect'),tag=card?.querySelector('.pkmk-tag');
       const style=effect&&getComputedStyle(effect);
-      return {id,expected:G.T(m.desc.trim()),source:m.desc.trim(),actual:effect?.textContent,expectedType:G.T(G.U.TYPE_NAME[m.type]||m.type),type:tag?.textContent,
+      return {id,expected:G.T(m.desc.trim()),source:m.desc.trim(),actual:effect?.textContent,expectedType:G.I18n.lang==='vi'?(expectedVi[m.type]||G.T(G.U.TYPE_NAME[m.type]||m.type)):(expectedVi[m.type]?m.type.charAt(0).toUpperCase()+m.type.slice(1):G.T(G.U.TYPE_NAME[m.type]||m.type)),type:tag?.textContent,
        price:G.Shop.tmPrice(id),stock:G.Shop.tmCount(id),stockText:card?.querySelector('.pkmk-stock')?.textContent,canTeach:button?.disabled===false,
        width:effect?.clientWidth,scrollWidth:effect?.scrollWidth,wrap:style?.whiteSpace,
        name:card?.querySelector('.pkmk-product-copy>b')?.textContent,expectedName:G.T(m.name,'move'),

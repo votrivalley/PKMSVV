@@ -226,9 +226,15 @@ G.KecleonUI=(()=>{
   const source=typeof m?.desc==='string'?m.desc.trim():'';
   return source?G.T(source):L('Chưa có mô tả chiêu thức.','Move description unavailable.');
  }
+ // Match the established PokéBox type terminology; native TYPE_NAME can
+ // contain Spanish source strings or already translated English labels.
+ const tmTypeVi={fire:'Lửa',water:'Nước',grass:'Cỏ',electric:'Điện',flying:'Bay',
+  bug:'Bọ',steel:'Thép',poison:'Độc',psychic:'Siêu linh',fighting:'Giác đấu',
+  dark:'Bóng tối',ghost:'Ma',rock:'Đá',ground:'Đất',dragon:'Rồng',ice:'Băng',
+  fairy:'Tiên',normal:'Thường'};
  function tmTags(m,learnable){
   const typeColor=G.U?.TYPE_COLOR?.[m.type]||'#88a8da';
-  const typeName=G.T(G.U?.TYPE_NAME?.[m.type]||m.type);
+  const typeName=tmTypeVi[m.type]?L(tmTypeVi[m.type],m.type.charAt(0).toUpperCase()+m.type.slice(1)):G.T(G.U?.TYPE_NAME?.[m.type]||m.type);
   const cat=m.cat==='physical'?L('Vật lý','Physical'):m.cat==='special'?L('Đặc biệt','Special'):'';
   return '<div><span class="pkmk-tag" style="background:'+esc(typeColor)+'">'+esc(typeName)+'</span>'+
    (cat?'<span class="pkmk-tag pkmk-tag-cat">'+esc(cat)+'</span>':'')+
