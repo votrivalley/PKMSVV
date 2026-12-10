@@ -87,7 +87,8 @@
   }
   const monName=typeof mon.name==='string'?mon.name:Array.isArray(mon.name)?mon.name[isEn()?1:0]:'Pokémon #'+s.partner;
   // Always update: previous species' text can remain after returning from battle.
-  if(name)name.textContent=form?(G.PKMSVVRegionalActorsQA?.name?.(form)||monName):(['vi','en'].includes(G.I18n?.lang)?monName:(G.T?.(monName)||monName));
+  const displayName=form?(G.PKMSVVRegionalActorsQA?.name?.(form)||monName):(['vi','en'].includes(G.I18n?.lang)?monName:(G.T?.(monName)||monName));
+  if(name&&name.textContent!==displayName)name.textContent=displayName;
   const portrait=menu.querySelector('#menu-partner');
   const portraitKey=String(displayDex)+':'+String(displayShiny);
   if(portrait&&portrait.dataset.pkmsvvPortraitKey!==portraitKey&&G.UI?.sprite){
@@ -96,9 +97,10 @@
    }catch(err){console.warn('[Pokemon home portrait]',err);}
   }
   const types=Array.isArray(mon.types)?mon.types:[];
-  meta.querySelector('#pkmsvv-home-types')?.remove();
-  if(types.length&&name){
-   const row=d.createElement('div');row.id='pkmsvv-home-types';row.setAttribute('translate','no');row.className='pkmsvv-home-type-row';
+  const oldTypes=meta.querySelector('#pkmsvv-home-types'),typesKey=G.I18n.lang+':'+types.join(',');
+  if(oldTypes&&oldTypes.dataset.pkmsvvTypesKey!==typesKey)oldTypes.remove();
+  if(types.length&&name&&!meta.querySelector('#pkmsvv-home-types')){
+   const row=d.createElement('div');row.id='pkmsvv-home-types';row.setAttribute('translate','no');row.className='pkmsvv-home-type-row';row.dataset.pkmsvvTypesKey=typesKey;
    for(const t of types){
     const code=String(t).toLowerCase(),chip=d.createElement('span');chip.className='pkmsvv-home-type-chip';
     chip.style.backgroundColor=typeColors[code]||'#628fa4';
@@ -113,14 +115,14 @@
    if(runs!==null)lines.push(L('Lượt chơi ','Runs ')+runs.toLocaleString(G.I18n?.locale||(isEn()?'en-US':'vi-VN')));
    if(best!==null)lines.push(L('Kỷ lục sống sót ','Best survival ')+format(best));
    if(form)lines.unshift(L('Hình thái vùng · Khám phá Solo','Regional form · Solo Explore'));
-   info.textContent=lines.join(' · ');
+   const text=lines.join(' · ');if(info.textContent!==text)info.textContent=text;
   }
   if(stats){
    const level=number(st,['bestLevel','maxLevel','bestLv','highestLevel','maxLv','levelBest']);
    const kills=number(st,['kills','totalKills','enemiesKilled','defeated']),lines=[];
    if(level!==null)lines.push(L('Cấp cao nhất ','Highest level ')+level);
    if(kills!==null)lines.push(L('Đã hạ ','Defeated ')+kills.toLocaleString(G.I18n?.locale||(isEn()?'en-US':'vi-VN')));
-   stats.textContent=lines.join(' · ');
+   const text=lines.join(' · ');if(stats.textContent!==text)stats.textContent=text;
   }
   // PokéBox selections can refresh the portrait without reopening the menu.
   // Use the same existing details renderer so Nature/Ability/TMs follow it too.
@@ -149,9 +151,11 @@
   const order=[play,pokemon,pc,coop,arena].filter((el,i,all)=>el&&all.indexOf(el)===i);
   if(!order.length)return false;
   // Move exact native button nodes, in reverse, preserving click actions and controller focus.
-  for(let i=order.length-1;i>=0;i--){
-   const item=order[i];
-   if(item!==list.firstElementChild)list.insertBefore(item,list.firstElementChild);
+  // The reverse prepend loop used to move every launcher even when already
+  // sorted, which reset scroll anchoring after every Normal/Shiny refresh.
+  for(let i=0;i<order.length;i++){
+   const item=order[i],at=list.children[i];
+   if(item!==at)list.insertBefore(item,at||null);
   }
   return true;
  }
@@ -178,6 +182,24 @@
   const recruitment=menu.querySelector('[data-go="gacha"]');
   if(recruitment)relabel(recruitment,
    ['Gacha','Chiêu mộ','Recruitment'],L('Chiêu mộ','Recruitment'));
+  relabel(menu.querySelector('[data-go="shop"]'),[],L('Cửa hàng Kecleon','Kecleon Shop'));
+  const goals=menu.querySelector('#menu-goals-sub');
+  if(goals&&G.Progress?.pending){
+   const pending=G.Progress.pending();
+   const label=pending?G.I18n.f(pending===1?'{x} premio por recoger':'{x} premios por recoger',pending):G.T('Misiones, logros y perfil');
+   goals.setAttribute('translate','no');
+   if(goals.textContent!==label)goals.textContent=label;
+  }
+  const seg=menu.querySelector('#menu-shiny');
+  if(seg){
+   const labels=[L('Bình thường','Normal'),['vi','en'].includes(G.I18n.lang)?'Shiny':G.T('Shiny')];
+   for(const b of seg.querySelectorAll('button[data-v]')){
+    const i=b.dataset.v==='1'?1:0,label=labels[i];
+    b.setAttribute('translate','no');b.setAttribute('aria-label',label);
+    const html=(i?(G.Icons?.html?.('shiny',12)||'')+' ':'')+label;
+    if(b.innerHTML!==html)b.innerHTML=html;
+   }
+  }
   const pokemon=menu.querySelector('[data-go="dex"]');
   if(!pokemon)return;
   // Undo the accidental extra synthetic line added by the previous QA patch.
@@ -308,6 +330,18 @@
   }
   if(button){button.hidden=!!season;button.disabled=true;}
  }
+ function syncHomeHeader(){
+  const home=$('#scr-menu'),bar=$('#topbar');
+  if(!home||!bar||!home.getClientRects().length||!bar.getClientRects().length)return;
+  const rect=home.getBoundingClientRect(),header=bar.getBoundingClientRect();
+  if(rect.height<1||header.height<1)return;
+  // CSS zoom and device-pixel ratio must not turn a toolbar measured in
+  // visual coordinates into an oversized/undersized CSS padding.
+  const scale=rect.height/Math.max(1,home.offsetHeight);
+  const value=Math.max(0,Math.ceil((header.bottom-rect.top+6)/scale))+'px';
+  if(home.style.getPropertyValue('--pkmsvv-home-header-space')!==value)
+   home.style.setProperty('--pkmsvv-home-header-space',value);
+ }
  function syncHome(){
   const menu=$('#scr-menu');if(!menu)return;
   if(menu.querySelector('#pkmsvv-menu-wiki')){
@@ -331,12 +365,12 @@
    if(!banner){banner=d.createElement('p');if(bottom?.parentElement===left)bottom.before(banner);else left.append(banner);}
    for(const extra of left.querySelectorAll('.pkmsvv-season-banner'))if(extra!==banner)extra.remove();
    banner.className='pkmsvv-save-banner notranslate';banner.setAttribute('role','note');
-   banner.setAttribute('translate','no');banner.lang=isEn()?'en':'vi';
+   banner.setAttribute('translate','no');banner.lang=G.I18n?.lang||'vi';
    const backupLabel=L('💾 Nhớ sao lưu thường xuyên để tránh mất dữ liệu!','💾 Back up regularly to avoid losing your save!');if(banner.textContent!==backupLabel)banner.textContent=backupLabel;
    left.querySelector('.pkmsvv-offline-save-note')?.remove();
    syncEvent(menu);
   }
-  restorePartner();
+  restorePartner();syncHomeHeader();
  }
  function install(){
   if(!G.MenuUI||G.MenuUI._pkmsvvPcUnified)return;
@@ -374,9 +408,22 @@
   const home=$('#scr-menu');
   if(home){
    observer.observe(home,{childList:true,subtree:true});
-   // Native Normal/Shiny calls its private open(), bypassing MenuUI.open wrappers.
-   // Reapply display-only formatting after that SAME native click and save commit.
-   home.addEventListener('click',event=>{if(event.target?.closest?.('#menu-shiny button'))syncHome();});
+   // Keep the two independent scroll rails anchored when native Normal/Shiny
+   // calls the public, fully localized MenuUI.open path. No synthetic purchase
+   // or variant selection, no save changes here.
+   let scrollFrame=0;
+   home.addEventListener('click',event=>{
+    if(!event.target?.closest?.('#menu-shiny button'))return;
+    const rails=[...home.querySelectorAll('.menu-left,.menu-right')],tops=rails.map(el=>el.scrollTop);
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame=requestAnimationFrame(()=>{syncHomeHeader();rails.forEach((el,i)=>{if(el.isConnected)el.scrollTop=tops[i];});});
+   },true);
+   if(typeof ResizeObserver==='function'){
+    const ro=new ResizeObserver(syncHomeHeader);
+    ro.observe(home);const bar=$('#topbar');if(bar)ro.observe(bar);
+   }
+   window.addEventListener('resize',syncHomeHeader,{passive:true});
+   window.visualViewport?.addEventListener('resize',syncHomeHeader,{passive:true});
   }
   else console.warn('[PC menu] not mounted yet; MenuUI.open will synchronize');
   // Old Android/Web menu scripts can add icon children AFTER MenuUI.open().

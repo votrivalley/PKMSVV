@@ -71,6 +71,7 @@ G.KecleonUI=(()=>{
   sceneActive=false;
   G.UI.show('scr-kecleon',true);
   render();
+  if($('pkmk-scroll'))$('pkmk-scroll').scrollTop=0;
  }
  function itemIcon(key,size=34){
   if(key==='blankTm')return G.Icons?.html?.('book',size)||'TM';
@@ -87,9 +88,11 @@ G.KecleonUI=(()=>{
    '</b><small>'+desc+'</small></div><div class="pkmk-row-tail">'+tail+'</div></div>';
  }
  function card(icon,name,desc,tail='',tags='',descClass=''){
-  return '<div class="pkmk-card"><div class="pkmk-product-art">'+icon+'</div>'+
-   '<div class="pkmk-product-copy"><b>'+name+'</b>'+tags+'<small'+(descClass?' class="'+esc(descClass)+'"':'')+'>'+desc+'</small></div>'+
-   '<div class="pkmk-product-tail">'+tail+'</div></div>';
+  const isTM=descClass==='pkmk-tm-effect';
+  const effect='<small'+(descClass?' class="'+esc(descClass)+'"':'')+'>'+desc+'</small>';
+  return '<div class="pkmk-card'+(isTM?' pkmk-tm-card':'')+'"><div class="pkmk-product-art">'+icon+'</div>'+
+   '<div class="pkmk-product-copy"><b>'+name+'</b>'+tags+(isTM?'':effect)+'</div>'+
+   '<div class="pkmk-product-tail">'+tail+'</div>'+(isTM?effect:'')+'</div>';
  }
  function buttons(){
   const p=G.DEX_BY[selected],n=G.Mons.natureOf(selected),a=G.Mons.abilityOf(selected);
@@ -108,6 +111,7 @@ G.KecleonUI=(()=>{
  }
  function render(){
   if(!valid())return;
+  const scroll=$('pkmk-scroll'),scrollTop=scroll?.scrollTop||0;
   $('pkmk-heading').textContent=L('Cửa hàng Kecleon','Kecleon Shop');
   // Keep Berry as the middle tab: Shop | Berry | Bag, on every platform.
   const berryTab=$('pkmk-tab-berry'),bagTab=$('pkmk-tab-bag');
@@ -130,16 +134,18 @@ G.KecleonUI=(()=>{
   }
   $('pkmk-sign').textContent=L('Cửa hàng Kecleon','Kecleon Shop');
   syncScene();
-  $('pkmk-tab-shop').onclick=()=>{tab='shop';render();};
-  $('pkmk-tab-bag').onclick=()=>{tab='bag';render();};
-  $('pkmk-tab-berry').onclick=()=>{tab='berry';render();};
+  if(scroll)scroll.scrollTop=scrollTop;
+  function switchTab(next){if(tab!==next&&scroll)scroll.scrollTop=0;tab=next;render();}
+  $('pkmk-tab-shop').onclick=()=>switchTab('shop');
+  $('pkmk-tab-bag').onclick=()=>switchTab('bag');
+  $('pkmk-tab-berry').onclick=()=>switchTab('berry');
   $('pkmk-list').querySelectorAll('[data-berry-buy]').forEach(b=>b.onclick=()=>{if(G.PKMSVVBerry?.buy?.(b.dataset.berryBuy))render();});
   $('pkmk-list').querySelectorAll('[data-berry-rescue]').forEach(b=>b.onclick=()=>G.PKMSVVBerry?.rescue?.());
   $('pkmk-back').onclick=close;
   const pokemonPicker=$('pkmk-mon');
   if(pokemonPicker)pokemonPicker.onchange=e=>{selected=Number(e.target.value);render();}; // Tab Cửa hàng không có ô chọn Pokémon.
   const backToShop=$('pkmk-list').querySelector('[data-pkmk-goshop]');
-  if(backToShop)backToShop.onclick=()=>{tab='shop';render();};
+  if(backToShop)backToShop.onclick=()=>switchTab('shop');
   $('pkmk-list').querySelectorAll('[data-pkmk-buy]').forEach(btn=>btn.onclick=()=>{
     // Synchronous purchase + a disabled button prevent double taps from
     // spending twice before a mobile WebView rerender finishes.
@@ -254,7 +260,7 @@ G.KecleonUI=(()=>{
   }
   s+='</div><h3 class="pkmk-group-title">'+L('TM hôm nay','Today’s TMs')+'</h3>';
   s+='<p class="sub">'+L('Mỗi ngày có 8 TM luân phiên. Chiêu đã học được giữ cho đến khi dùng TM Trống.',
-     'Eight TMs rotate daily. Learned moves remain until erased with a Blank TM.')+'</p><div class="pkmk-cards">';
+     'Eight TMs rotate daily. Learned moves remain until erased with a Blank TM.')+'</p><div class="pkmk-cards pkmk-tm-cards">';
   for(const id of G.Shop.dailyTms()){
     const m=G.Moves.BY_ID[id];if(!m)continue;
     const ok=G.Mons.canLearn(selected,id),cost=G.Shop.tmPrice(id);
@@ -346,7 +352,7 @@ G.KecleonUI=(()=>{
   }
   s+='</div>';
   const tms=Object.keys(G.DB.save.tms||{}).filter(id=>G.Shop.tmCount(id)&&G.Moves.BY_ID[id]);
-  if(tms.length)s+='<h3 class="pkmk-group-title">TM</h3><div class="pkmk-cards">';
+  if(tms.length)s+='<h3 class="pkmk-group-title">TM</h3><div class="pkmk-cards pkmk-tm-cards">';
   for(const id of tms){
    const m=G.Moves.BY_ID[id],ok=canBagTeach(id);
    s+=card(itemIcon('move:'+id),esc(title(id)),esc(tmEffect(m)),

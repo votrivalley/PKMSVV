@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  let browser;const reports=[];
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
-  for(const lang of ['vi','en']){
+  for(const lang of ['vi','en','fr','it','pt-BR','zh-Hans','zh-Hant']){
    const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true,serviceWorkers:'block'});
    await ctx.addInitScript(l=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',l);localStorage.setItem('ps.accounts',JSON.stringify({pkmsvv_offline:{name:'QA Trainer',created:1,localOnly:true}}));},lang);
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
@@ -32,10 +32,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      return ids.map(id=>{
       const m=G.Moves.BY_ID[id],button=[...document.querySelectorAll(which==='shop'?'[data-pkmk-buy]':'[data-pkmk-tm]')].find(b=>(which==='shop'?b.dataset.pkmkBuy==='tm:'+id:b.dataset.pkmkTm===id));
       const card=button?.closest('.pkmk-card'),effect=card?.querySelector('.pkmk-tm-effect'),tag=card?.querySelector('.pkmk-tag');
-      const style=effect&&getComputedStyle(effect);
-      return {id,expected:G.T(m.desc.trim()),source:m.desc.trim(),actual:effect?.textContent,expectedType:G.I18n.lang==='vi'?(expectedVi[m.type]||G.T(G.U.TYPE_NAME[m.type]||m.type)):(expectedVi[m.type]?m.type.charAt(0).toUpperCase()+m.type.slice(1):G.T(G.U.TYPE_NAME[m.type]||m.type)),type:tag?.textContent,
+      const style=effect&&getComputedStyle(effect),rect=card?.getBoundingClientRect(),er=effect?.getBoundingClientRect();
+      const lang=G.I18n.lang,rawType=m.type.charAt(0).toUpperCase()+m.type.slice(1);
+      return {id,expected:G.T(m.desc.trim()),source:m.desc.trim(),actual:effect?.textContent,expectedType:expectedVi[m.type]?(lang==='vi'?expectedVi[m.type]:lang==='en'?rawType:G.T(rawType)):G.T(G.U.TYPE_NAME[m.type]||m.type),type:tag?.textContent,
        price:G.Shop.tmPrice(id),stock:G.Shop.tmCount(id),stockText:card?.querySelector('.pkmk-stock')?.textContent,canTeach:button?.disabled===false,
-       width:effect?.clientWidth,scrollWidth:effect?.scrollWidth,wrap:style?.whiteSpace,
+       width:effect?.clientWidth,scrollWidth:effect?.scrollWidth,wrap:style?.whiteSpace,cardWidth:rect?.width,effectWidth:er?.width,hasExactLocale:G.I18n.has(m.desc.trim()),
        name:card?.querySelector('.pkmk-product-copy>b')?.textContent,expectedName:G.T(m.name,'move'),
        learnTag:!!card?.querySelector('.pkmk-tag-learn')};
      });
@@ -49,6 +50,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      assert.doesNotMatch(x.actual,/Dạy chiêu cho Pokémon tương thích|Pokémon đang chọn có thể học|Teach compatible Pokémon from your Bag|Selected Pokémon can learn this move|Số lượng trong túi|In Bag:/);
      if(which==='bag')assert.equal(x.learnTag,x.canTeach,'badge agrees with actual teach button');
      assert.equal(x.wrap,'normal');assert.ok(x.width>0&&x.scrollWidth<=x.width+2,'effect missing or clipped '+JSON.stringify(x));
+     assert.ok(x.effectWidth>=x.cardWidth*.78,'TM effect must span the card instead of a narrow column '+JSON.stringify(x));
+     if(!['vi','en'].includes(lang)){
+      assert.equal(x.hasExactLocale,true,'Missing native move description locale '+lang+': '+x.id);
+      assert.doesNotMatch(x.actual,/[đĐăĂơƠưƯ\u1ea0-\u1ef9]/u,'Vietnamese description leaked '+lang+': '+x.id);
+      if(lang.startsWith('zh-'))assert.match(x.actual,/\p{Script=Han}/u,'Chinese description fell back '+x.id);
+     }
     }
     return observed;
    }
@@ -56,6 +63,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const before=await page.evaluate(id=>({coins:G.DB.save.coins,stock:G.Shop.tmCount(id),price:G.Shop.tmPrice(id)}),buy);
    await page.locator('[data-pkmk-buy="tm:'+buy+'"]').click();
    assert.deepEqual(await page.evaluate(id=>({coins:G.DB.save.coins,stock:G.Shop.tmCount(id)}),buy),{coins:before.coins-before.price,stock:before.stock+1});
+   const shopLayout=await page.evaluate(()=>{
+    const tabs=document.querySelector('.pkmk-tabs'),scroll=document.querySelector('#pkmk-scroll');
+    const a=tabs.getBoundingClientRect(),b=scroll.getBoundingClientRect();
+    scroll.scrollTop=scroll.scrollHeight;
+    return {tabsBottom:a.bottom,scrollTop:b.top,scrollHeight:scroll.scrollHeight,client:scroll.clientHeight,scrolled:scroll.scrollTop,tabFixed:Math.abs(tabs.getBoundingClientRect().bottom-a.bottom)<1,columns:getComputedStyle(document.querySelector('.pkmk-tm-cards')).gridTemplateColumns.split(' ').length};
+   });
+   assert.ok(shopLayout.tabsBottom<=shopLayout.scrollTop+1&&shopLayout.tabFixed&&shopLayout.scrolled>0,'shop tab overlaps scrollport '+JSON.stringify(shopLayout));
+   assert.ok(shopLayout.columns<=2,'TM cards too many columns');
    await page.locator('#pkmk-tab-bag').click();
    const bag=await cards('bag',fixture.ids);
    if(lang==='vi'){

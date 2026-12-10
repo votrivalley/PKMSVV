@@ -36,6 +36,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      const play=document.querySelector('#scr-menu [data-go="play"]');const playTitle=play?.querySelector('.pkmsvv-menu-label,.menu-label,.mi-text,.mi-name,strong')?.textContent?.trim()||[...play.childNodes].find(n=>n.nodeType===3&&n.nodeValue?.trim())?.nodeValue?.trim();
      const expectedPlay={vi:'Khám phá',en:'Explore',fr:'Explorer',it:'Esplora','pt-BR':'Explorar','zh-Hans':'探索','zh-Hant':'探索'}[lang];ensure(playTitle===expectedPlay,'mixed primary menu label: '+playTitle);
      ensure(G.I18n.lang===lang&&localStorage.getItem('ps.lang')===lang,'toggle switched language');ensure(String(+!!G.DB.save.partnerShiny)===value,'native toggle did not change variant');
+     const shop=document.querySelector('#scr-menu [data-go="shop"]');
+     const shopTitle=shop?.querySelector('.pkmsvv-menu-label,.menu-label,.mi-text,.mi-name,strong')?.textContent?.trim()||[...shop.childNodes].find(n=>n.nodeType===3&&n.nodeValue?.trim())?.nodeValue?.trim();
+     const expectedShop=G.PKMSVVLocale.text('Cửa hàng Kecleon','Kecleon Shop');
+     ensure(shopTitle===expectedShop,'shop label changed language after variant: '+shopTitle);
+     const pending=G.Progress.pending(),goal=document.querySelector('#menu-goals-sub')?.textContent;
+     const expectedGoal=pending?G.I18n.f(pending===1?'{x} premio por recoger':'{x} premios por recoger',pending):G.T('Misiones, logros y perfil');
+     ensure(goal===expectedGoal,'dynamic mission label leaked: '+goal);
+     const normal=document.querySelector('#menu-shiny [data-v="0"]'),shiny=document.querySelector('#menu-shiny [data-v="1"]');
+     ensure(normal.getAttribute('aria-label')===G.PKMSVVLocale.text('Bình thường','Normal'),'normal label leaked');
+     ensure(shiny.getAttribute('aria-label')===(['vi','en'].includes(lang)?'Shiny':G.T('Shiny')),'shiny label leaked');
      const info=document.querySelector('#menu-partner-info').innerText,stats=document.querySelector('#menu-stats').innerText,details=document.querySelector('.pkmsvv-v15-details').innerText;
      ensure(!/Fuego|Mejor tiempo|Mejor nivel|Naturaleza/.test(info+' '+stats+' '+details),'Spanish leaked after toggle: '+info+' '+stats);
      ensure(info.includes('26')&&info.includes('30:00')&&stats.includes('317'),'run statistics lost');ensure(details.includes(expected),'wrong Nature '+n.id+': '+details);

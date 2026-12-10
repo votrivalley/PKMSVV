@@ -1240,6 +1240,11 @@ patch('js/ui/settings-ui.js',
 // Do not wait for every unrelated browser test to time out on a boot failure.
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA==='1')
  execFileSync(process.execPath,[path.join(project,'scripts','audit-signature-registry.cjs'),game],{cwd:project,stdio:'inherit'});
+// Normal/Shiny must run ALL existing display/localization wrappers, not
+// the private native open() which writes raw-language strings again.
+patch('js/ui/menu.js',
+ "        G.Audio.sfx('confirm');\n        open();\n      };\n    });\n\n    const owned =",
+ "        G.Audio.sfx('confirm');\n        G.MenuUI.open();\n      };\n    });\n\n    const owned =");
 require('./install-project-locales.cjs').install(game);
 execFileSync(process.execPath, [path.join(game, 'tools', 'build.js'), '--sin-seo', '--expose'], { cwd: game, stdio: 'inherit' });
 

@@ -51,7 +51,7 @@
  // Scope by the existing local profile; guests/unknown profiles use only
  // an in-memory snapshot of their actual save object.
  const BOX_SORTS=['dex','name','rank','copies','rarity','new','favorite'];
- const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
+ const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-hub-left','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
  let boxViewKey=null,boxViewSave=null,boxViewMemory=null,boxScroll={},boxFilterOpen=false;
  function viewStorageKey(){
   if(G.DB?.guest)return null;

@@ -52,11 +52,6 @@ const section=String.raw`
 <!-- ====== Votri Valley: Kecleon shop + Bag (offline, bilingual) ====== -->
 <section id="scr-kecleon" class="scr dim hidden" translate="no">
  <div class="box wide pkmk-box">
-  <div class="pkmk-stall" id="pkmk-stall" hidden>
-   <canvas class="pkmk-scene" id="pkmk-scene"></canvas>
-   <div class="pkmk-sign" id="pkmk-sign"></div>
-   <div class="pkmk-bubble hide" id="pkmk-bubble"></div>
-  </div>
   <div class="pkmk-inner">
   <div class="row between"><h2 id="pkmk-heading">Cửa hàng Kecleon</h2>
    <button class="btn small ghost" id="pkmk-back">Trở về</button></div>
@@ -66,7 +61,14 @@ const section=String.raw`
    <button class="btn small" id="pkmk-tab-berry">🍓 Berry</button>
    <b id="pkmk-balance"></b>
   </div>
-  <div id="pkmk-owner"></div><div id="pkmk-list"></div>
+  <div class="pkmk-scroll" id="pkmk-scroll">
+   <div class="pkmk-stall" id="pkmk-stall" hidden>
+    <canvas class="pkmk-scene" id="pkmk-scene"></canvas>
+    <div class="pkmk-sign" id="pkmk-sign"></div>
+    <div class="pkmk-bubble hide" id="pkmk-bubble"></div>
+   </div>
+   <div id="pkmk-owner"></div><div id="pkmk-list"></div>
+  </div>
   </div>
  </div>
 </section>

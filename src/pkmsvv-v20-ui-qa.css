@@ -889,3 +889,145 @@
   gap:6px!important;margin:5px 0 0!important;
  }
 }
+
+/* PKMSVV_LAYOUT_3000030: actual low-height handset and zoom-safe geometry.
+ * Scope to home, Kecleon and PokéBox only. No global battle HUD/font changes. */
+#scr-menu.pkmsvv-v15-menu{
+ box-sizing:border-box!important;
+ padding-top:var(--pkmsvv-home-header-space,64px)!important;
+ overflow:hidden!important;align-items:stretch!important;
+}
+#scr-menu.pkmsvv-v15-menu .menu-left,
+#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav{
+ box-sizing:border-box!important;padding-top:8px!important;
+ min-height:0!important;height:auto!important;max-height:100%!important;
+ align-self:stretch!important;justify-content:flex-start!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior:contain!important;scrollbar-gutter:stable;
+}
+#scr-menu.pkmsvv-v15-menu .menu-left>.logo{
+ flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
+ width:100%!important;margin:0 auto 8px!important;padding:0!important;
+}
+#scr-menu.pkmsvv-v15-menu .menu-left .logo>.pkmsvv-credit{
+ position:static!important;inset:auto!important;z-index:auto!important;
+ width:100%!important;max-width:100%!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ margin:0 auto 3px!important;text-align:center!important;
+}
+#scr-menu.pkmsvv-v15-menu .menu-left .logo .t1.pkmsvv-logo.pkmsvv-one-line{
+ width:100%!important;max-width:100%!important;white-space:normal!important;
+ font-size:clamp(17px,3.05vw,39px)!important;line-height:1.16!important;
+ overflow-wrap:normal!important;text-align:center!important;
+}
+#scr-menu.pkmsvv-v15-menu .pkmsvv-v15-partner,
+#scr-menu.pkmsvv-v15-menu .pkmsvv-v15-bottom,
+#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav>:first-child{
+ flex:0 0 auto!important;
+}
+#scr-menu.pkmsvv-v15-menu .menu-left .logo .t1.pkmsvv-logo.pkmsvv-one-line>span:not(.splash){
+ white-space:normal!important;
+}
+@media(max-height:480px) and (orientation:landscape){
+ #scr-menu.pkmsvv-v15-menu .menu-left,
+ #scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav{padding-top:5px!important}
+ #scr-menu.pkmsvv-v15-menu .menu-left .logo .t1.pkmsvv-logo.pkmsvv-one-line{font-size:clamp(16px,2.9vw,27px)!important}
+}
+/* The tabs and title are outside the scrollport. No transparent sticky
+ * layer can cover a TM's name, and long descriptions use the whole card. */
+#scr-kecleon .pkmk-box{
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+ height:min(96dvh,800px)!important;max-height:calc(100dvh - 12px)!important;
+ min-height:0!important;overflow:hidden!important;padding:10px 12px!important;
+}
+#scr-kecleon .pkmk-inner{
+ display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+ min-height:0!important;min-width:0!important;overflow:hidden!important;
+}
+#scr-kecleon .pkmk-inner>.row,
+#scr-kecleon .pkmk-inner>.pkmk-tabs{
+ flex:0 0 auto!important;min-width:0!important;
+}
+#scr-kecleon .pkmk-tabs{
+ position:static!important;inset:auto!important;
+ background:#102d3d!important;gap:5px!important;margin:5px 0!important;
+ padding:5px!important;box-sizing:border-box!important;
+}
+#scr-kecleon .pkmk-scroll{
+ flex:1 1 auto!important;min-height:0!important;min-width:0!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior:contain!important;scrollbar-gutter:stable;
+ touch-action:pan-y!important;-webkit-overflow-scrolling:touch;
+ padding:2px 4px 6px!important;scroll-padding:4px;
+}
+#scr-kecleon .pkmk-scroll>.pkmk-stall{margin:0 0 8px!important;width:100%!important}
+#scr-kecleon .pkmk-tm-cards{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,max(300px,46%)),1fr))!important;
+ gap:8px!important;
+}
+#scr-kecleon .pkmk-cards .pkmk-tm-card{
+ display:grid!important;grid-template-columns:34px minmax(0,1fr) minmax(66px,auto)!important;
+ grid-template-areas:"art copy tail" "effect effect effect"!important;
+ align-items:center!important;gap:6px 8px!important;
+ min-width:0!important;min-height:0!important;padding:9px!important;
+}
+#scr-kecleon .pkmk-tm-card>.pkmk-product-art{grid-area:art;width:34px!important;height:34px!important;min-width:0}
+#scr-kecleon .pkmk-tm-card>.pkmk-product-copy{grid-area:copy;min-width:0!important}
+#scr-kecleon .pkmk-tm-card>.pkmk-product-copy>b{
+ font-size:clamp(13px,1.4vw,17px)!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#scr-kecleon .pkmk-tm-card>.pkmk-product-tail{
+ grid-area:tail;min-width:66px!important;max-width:110px!important;gap:4px!important;
+}
+#scr-kecleon .pkmk-tm-card>.pkmk-product-tail .btn{
+ min-width:66px!important;min-height:36px!important;padding:4px 6px!important;
+}
+#scr-kecleon .pkmk-tm-card>.pkmk-tm-effect{
+ grid-area:effect;display:block!important;width:100%!important;min-width:0!important;
+ color:#edf7ff!important;font-size:clamp(12px,1.25vw,15px)!important;line-height:1.35!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ overflow:visible!important;text-overflow:clip!important;
+}
+/* Compact screens: use a full-width team title plus the SAME six slots.
+ * Filters expand in flow, rather than obscuring the list/empty message.
+ * The left rail can scroll when an expanded filter or legacy warning
+ * uses its space; the selected Pokémon profile remains independent. */
+@media (max-height:720px) and (orientation:landscape), (max-width:870px){
+ #pkmsvv-pokebox-overlay .pkmbx-hub-left{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto 46px auto auto 34px minmax(80px,1fr)!important;
+  align-content:start!important;overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;touch-action:pan-y!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-hub-team-title{
+  grid-area:1/1!important;flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;gap:5px!important;
+  min-height:17px!important;height:auto!important;overflow:visible!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-hub-team-title h3{
+  min-width:0!important;white-space:normal!important;line-height:1.25!important;
+  overflow-wrap:anywhere!important;font-size:12px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-hub-team-title b{flex:none!important;white-space:nowrap!important}
+ #pkmsvv-pokebox-overlay .pkmbx-team-six{grid-area:2/1!important;min-width:0!important}
+ #pkmsvv-pokebox-overlay .pkmbx-hub-tools{
+  grid-area:3/1!important;height:auto!important;min-height:36px!important;
+  grid-template-rows:auto!important;align-content:start!important;z-index:auto!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-box-filter-fields{
+  position:static!important;inset:auto!important;grid-column:1/-1!important;
+  grid-row:auto!important;width:100%!important;box-sizing:border-box!important;
+  max-height:min(110px,27dvh)!important;box-shadow:none!important;
+  z-index:auto!important;margin:0!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-box-filter-fields[data-open="true"]{display:flex!important}
+ #pkmsvv-pokebox-overlay .pkmbx-legacy-migration:not([hidden]){grid-area:4/1!important}
+ #pkmsvv-pokebox-overlay .pkmbx-box-carousel{grid-area:5/1!important}
+ #pkmsvv-pokebox-overlay .pkmbx-box-frame{
+  grid-area:6/1!important;height:100%!important;min-height:80px!important;
+ }
+ #pkmsvv-pokebox-overlay .pkmbx-box-empty{
+  grid-column:1/-1!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  margin:4px!important;align-self:start!important;
+ }
+}
