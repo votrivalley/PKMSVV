@@ -1,0 +1,36 @@
+name: Actual published Windows client live-update diagnostic
+'on':
+  push:
+    branches: [qa/windows-live-update-20261211]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  actual-old-client:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Download exact historical public Build 32 Fast Start installer
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'pkmsvv-build32.zip'
+          $dest = Join-Path $env:RUNNER_TEMP 'PKMSVV historical build 32'
+          curl.exe -fL --retry 2 --max-time 600 'https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-3000032-035c2a15674d/PKMSVV-LAN-3.0.0-Windows-x64-Fast-Start.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Historical public download failed' }
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'c501ba48eb7f468f4651338dd63aedc8bf81d478d54410b9ec8afd6334d04ace') { throw 'Historical package SHA256 mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dest
+          "PKMSVV_HISTORICAL_ROOT=$dest" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Actual old Electron IPC, signed live GitHub feed, download and normal-quit installation
+        run: node tests/windows-live-update-diagnostic.cjs
+      - name: Retain diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WINDOWS-ACTUAL-HISTORICAL-UPDATE-DIAGNOSTIC
+          path: dist/windows-live-update-diagnostic.json
+          if-no-files-found: warn
