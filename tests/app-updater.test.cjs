@@ -64,3 +64,23 @@ test('Fresh GUI ZIP metadata is signed but never selected instead of the legacy-
   const x=structuredClone(p);mutate(x);assert.throws(()=>verifyEnvelope(sign(x),config));
  }
 });
+
+test('native release gates remain strict even when Web deploy fails or is running',()=>{
+ const {assertNativeReleaseJobs}=require('../scripts/publish-app-update.cjs');
+ const nativeNames=['native','packages (windows-latest)','packages (ubuntu-latest)'];
+ const jobs=nativeNames.map(name=>({name,conclusion:'success'}));
+ for(const conclusion of ['failure','cancelled','skipped',null,'success']){
+  const current=[...jobs,{name:'publish_web_test',conclusion}];
+  assert.doesNotThrow(()=>assertNativeReleaseJobs(current,'stage'));
+  assert.throws(()=>assertNativeReleaseJobs(current,'activate'),/Android install-over QA/);
+  assert.doesNotThrow(()=>assertNativeReleaseJobs([...current,{name:'android_update_install_qa',conclusion:'success'}],'activate'));
+  for(const gate of nativeNames){
+   const broken=current.map(j=>j.name===gate?{...j,conclusion:'failure'}:j);
+   assert.throws(()=>assertNativeReleaseJobs(broken,'stage'),/Release gate must pass/);
+   assert.throws(()=>assertNativeReleaseJobs([...broken,{name:'android_update_install_qa',conclusion:'success'}],'activate'),/Release gate must pass/);
+  }
+ }
+ const workflow=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/raid-regional-fix-qa.yml'),'utf8');
+ assert.match(workflow,/stage_app_update:\s*\n\s*needs: \[native, packages\]/);
+ assert.match(workflow,/publish_public_web:\s*\n\s*needs: \[native, packages, publish_web_test, activate_app_update\]/);
+});

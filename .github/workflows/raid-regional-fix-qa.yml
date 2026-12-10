@@ -645,6 +645,22 @@ jobs:
         run: >
           set -euo pipefail
 
+          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==false and .previewBranch=="beta") | .qaCommit');
+
+          if [ "$live_commit" = '58c971190b2989f1b0a580753d820089e3d26af1' ]; then
+            BACKUP_RUN=48463712574;
+            BACKUP_ID=16362792766;
+            BACKUP_COMMIT=58c971190b2989f1b0a580753d820089e3d26af1;
+            BACKUP_DIGEST=sha256:808b7aa4a572290ebd92cb090e61be4f46ed28e35794af8f55b173b65082f672;
+          elif [ "$live_commit" != "$BACKUP_COMMIT" ]; then
+            echo "::error::Unrecognized live Beta commit $live_commit; do not overwrite";
+            exit 1;
+          fi;
+
+          export BACKUP_RUN BACKUP_ID BACKUP_COMMIT BACKUP_DIGEST;
+
+          echo "VERIFIED_BETA_BASELINE_SELECTED=$BACKUP_COMMIT";
+
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN" | jq -e --arg sha "$BACKUP_COMMIT"
           '.status=="completed" and .head_sha==$sha'
 
@@ -842,8 +858,10 @@ jobs:
           rm -rf dist/old dist/lan dist/promotion dist/previous-verified "$RUNNER_TEMP/beta-before.zip"
           "$RUNNER_TEMP/beta-live"
 
+  # Native release gates are independent of a static-site deployment.
+  # Public Web still requires its own verified Beta and signed native feed.
   stage_app_update:
-    needs: [native, packages, publish_web_test]
+    needs: [native, packages]
     if: ${{ success() && contains(github.event.head_commit.message || '', '[app-update]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
