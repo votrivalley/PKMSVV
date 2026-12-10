@@ -60,11 +60,29 @@ const assert=require('node:assert/strict'),path=require('node:path');
    },legend);
   }
   async function final(expected){
-   await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:15000});
+   // A native item/level/bond choice can open between a waitForFunction
+   // resolving and the next evaluate, so drive the clock and inspect
+   // spawn readiness in the same callback. Never invent an actor or
+   // bypass the region's pause, badge, Rift or Judgment guards.
+   await page.waitForFunction(()=>{
+    const q=G.PKMSVVQuickRegion,p=G.Game.player;
+    if(!q.active||q.selectedRegion!==6||!q.regionalBoss?.dead||!p||p.dead||p.hp<=0)return false;
+    if(G.Game.state!=='playing'||G.Rift?.inArena||G.Judgment?.active)return false;
+    if(q.finalBoss)return true;
+    q.updateRegionBoss();
+    if(G.Game.state!=='playing'||G.Rift?.inArena||G.Judgment?.active)return false;
+    G.Game.debugTime(Math.max(1803,Number(G.Game.st?.time??G.Game.time)||0));
+    q.updateRegionBoss();
+    return !!q.finalBoss;
+   },null,{timeout:15000,polling:100}).catch(async error=>{
+    console.error('NATIVE_EXPLORE_FINAL_WAIT_FAILED='+JSON.stringify(await page.evaluate(()=>{
+     const q=G.PKMSVVQuickRegion,p=G.Game.player;
+     return {state:G.Game.state,time:G.Game.st?.time??G.Game.time,region:q.selectedRegion,starting:q.starting,checkpoint:q.regionalBoss?.dex,checkpointDead:q.regionalBoss?.dead,badge:G.DB.save.pkmsvvExploreSeals?.Alola,final:q.finalBoss?.dex,rift:!!G.Rift?.inArena,judgment:!!G.Judgment?.active,playerHP:p?.hp,visible:[...document.querySelectorAll('.scr:not(.hidden)')].map(e=>e.id)};
+    })));
+    throw error;
+   });
    const result=await page.evaluate(expected=>{
     const q=G.PKMSVVQuickRegion,s=G.DB.save,p=G.Game.player;
-    q.updateRegionBoss();
-    G.Game.debugTime(1803);q.updateRegionBoss();
     const b=q.finalBoss;
     if(!b||b.dex!==expected||b.anim?.dex!==expected||b.dead||!b.pkmsvvExploreFinal)throw Error('Unexpected final '+JSON.stringify({expected,dex:b?.dex,sprite:b?.anim?.dex}));
     const before=q.finalCleared(6);
