@@ -48,7 +48,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      assert.equal(x.stockText,'×'+x.stock,'preserve stock: '+x.id);
      assert.doesNotMatch(x.actual,/Dạy chiêu cho Pokémon tương thích|Pokémon đang chọn có thể học|Teach compatible Pokémon from your Bag|Selected Pokémon can learn this move|Số lượng trong túi|In Bag:/);
      if(which==='bag')assert.equal(x.learnTag,x.canTeach,'badge agrees with actual teach button');
-     assert.equal(x.wrap,'normal');assert.ok(x.scrollWidth<=x.width+2,'effect clipped '+JSON.stringify(x));
+     assert.equal(x.wrap,'normal');assert.ok(x.width>0&&x.scrollWidth<=x.width+2,'effect missing or clipped '+JSON.stringify(x));
     }
     return observed;
    }
@@ -67,10 +67,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.equal(bag.find(x=>x.id==='psycho-cut').type,'Siêu linh');
    }
    await page.setViewportSize({width:390,height:844});
+   // Same policy as support-dex-mobile-browser.cjs: the shipping mobile
+   // game deliberately requests landscape. Assert that policy first, then
+   // inspect the actual underlying portrait layout using a temporary QA-only
+   // stylesheet. Never change the shipping orientation policy.
+   await page.locator('#rotate').waitFor({state:'visible',timeout:10000});
+   const layoutOnly=await page.addStyleTag({content:'#rotate{display:none!important}'});
    await cards('bag',fixture.ids);
    await page.locator('#pkmk-tab-shop').click();await cards('shop',fixture.daily);
+   await page.setViewportSize({width:844,height:390});
+   await layoutOnly.evaluate(el=>el.remove());
+   await page.locator('#rotate').waitFor({state:'hidden',timeout:10000});
+   // Native controls must still work on landscape after restoring the gate.
+   await page.locator('#pkmk-tab-bag').click();await cards('bag',fixture.ids);
    assert.deepEqual(errors,[]);
-   reports.push({lang,shopCount:shop.length,bagCount:bag.length,actualNativePurchase:true,portraitLandscape:true,samples:bag.filter(m=>['spikes','psycho-cut','substitute','mud-shot','disarming-voice'].includes(m.id)).map(m=>({id:m.id,effect:m.actual,type:m.type}))});
+   reports.push({lang,shopCount:shop.length,bagCount:bag.length,actualNativePurchase:true,landscapeInteraction:true,portraitLayoutOnly:true,shippingRotateGateVerified:true,samples:bag.filter(m=>['spikes','psycho-cut','substitute','mud-shot','disarming-voice'].includes(m.id)).map(m=>({id:m.id,effect:m.actual,type:m.type}))});
    await ctx.close();
   }
   fs.mkdirSync('dist/tm-effect-qa',{recursive:true});fs.writeFileSync('dist/tm-effect-qa/report.json',JSON.stringify(reports,null,2));
