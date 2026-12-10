@@ -30,6 +30,15 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    s.owned=s.owned||{};s.owned[25]=s.owned[25]||{at:1};G.Flow.goMenu();await G.DB.commit(true);
   });
   const get=()=>page.evaluate(()=>window.PKMSVVUpdater.status());
+  const diagnosis=await app.evaluate(({app})=>{
+   const req=process.mainModule.require.bind(process.mainModule),fs=req('node:fs'),physical=req('original-fs'),path=req('node:path');
+   const exe=process.execPath,dir=path.dirname(exe),root=path.dirname(dir),archive=path.join(dir,'resources','app.asar');
+   const stat=(impl,file)=>{try{const s=impl.lstatSync(file);return {file:s.isFile(),directory:s.isDirectory(),link:s.isSymbolicLink()};}catch(e){return {error:String(e.message)};}};
+   const read=file=>{try{return physical.readFileSync(file,'utf8').trim();}catch(e){return {error:String(e.message)};}};
+   const fast=req(path.join(app.getAppPath(),'desktop','fast-update.cjs'));
+   return {isPackaged:app.isPackaged,exe,basename:path.basename(exe),portable:!!process.env.PORTABLE_EXECUTABLE_FILE,appDir:path.basename(dir),rootMarker:read(path.join(root,'PKMSVV-FAST.txt')),pointer:read(path.join(root,'current.txt')),meta:read(path.join(dir,'PKMSVV-FAST-APP.json')),asarVirtual:stat(fs,archive),asarPhysical:stat(physical,archive),exePhysical:stat(physical,exe),detected:!!fast.resolveFastInstallation(exe,3000017)};
+  });
+  result.diagnosis=diagnosis;saveReport();console.log('ACTUAL_FAST_START_DETECTION='+JSON.stringify(diagnosis));
   let state=await get();assert.equal(state.build,3000017);assert.equal(state.auto,true);
   const start=Date.now();let prev='';
   while(Date.now()-start<240000){
