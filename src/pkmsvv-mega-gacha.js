@@ -44,7 +44,9 @@ G.PKMSVVMegaGacha=(()=>{
  const stoneOwned=(save,key)=>{const v=save?.megaStones?.[key];
   return v===true||v===1||!!(v&&typeof v==='object'&&v.unlocked===true);};
  const formCatalog=()=>Array.isArray(G.PKMSVV_MEGA_CATALOG)?G.PKMSVV_MEGA_CATALOG:[];
- const drawableForms=()=>formCatalog().filter(f=>!G.PKMSVVMegaEntry?.hasSprite||G.PKMSVVMegaEntry.hasSprite(f,'normal'));
+ // A preview is not a prize: use the same public readiness gate as combat.
+ const drawableForms=()=>formCatalog().filter(f=>G.PKMSVVMegaPhase3?.publicCombatSupported?.(f)===true&&
+  (!G.PKMSVVMegaEntry?.hasSprite||G.PKMSVVMegaEntry.hasSprite(f,'normal')));
  let openPowerTab=null;
  function openPower(id='mega'){createUI();return openPowerTab?.(id)||false;}
  function pool(save,legendary){
@@ -260,7 +262,7 @@ G.PKMSVVMegaGacha=(()=>{
    if(isMega){
     delete btn.dataset.powerBuy;
     pity.textContent=tr('Bảo hiểm Mega huyền thoại: ','Legendary Mega pity: ')+(Number(a.pity)||0)+'/'+LEGEND_PITY;
-    odds.textContent=pool(save,true).length&&pool(save,false).length?tr('Mega thường 98,5% · Mega huyền thoại 1,5% · Bảo hiểm lượt thứ 30.','Normal Mega 98.5% · Legendary Mega 1.5% · Guaranteed by pull 30.'):!pool(save,true).length?tr('Chỉ quay Mega có sprite. Bảo hiểm huyền thoại được giữ khi chưa có dạng khả dụng.','Only Megas with sprites are drawn. Legendary pity is retained until a form is available.'):tr('Chỉ có Mega huyền thoại khả dụng.','Only legendary Megas are available.');
+    odds.textContent=pool(save,true).length&&pool(save,false).length?tr('Mega thường 98,5% · Mega huyền thoại 1,5% · Bảo hiểm lượt thứ 30.','Normal Mega 98.5% · Legendary Mega 1.5% · Guaranteed by pull 30.'):!pool(save,true).length?tr('Chỉ quay Mega đã hỗ trợ chiến đấu. Bảo hiểm huyền thoại được giữ khi chưa có dạng khả dụng.','Only battle-supported Megas can be drawn. Legendary pity is retained until a form is available.'):tr('Chỉ có Mega huyền thoại khả dụng.','Only legendary Megas are available.');
     btn.textContent=tr('🎰 Quay Mega · 100 Điểm Arena','🎰 Mega Spin · 100 Arena Points');
     btn.disabled=busy||!canPull(save)||!!power?.busy?.();
    }else{

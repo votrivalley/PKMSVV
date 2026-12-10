@@ -74,7 +74,7 @@ function phase3Fixture(shiny=true,hasShiny=true){
   DB:{save:{owned:{6:true},shiny:{6:shiny},pkmsvvChapter7Seen:true,
    megaStoryCleared:{charizardmegax:true,charizardmegay:true}}},
   PKMSVV_MEGA_CATALOG:[f],
-  SPRITE_META:{10006:{a:{Idle:{r:8}}},10007:{a:{Idle:{r:8}}}},
+  SPRITE_META:Object.fromEntries([10006,10007].map(id=>[id,{a:Object.fromEntries(['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].map(k=>[k,{r:8,n:1}])),sa:Object.fromEntries(['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].map(k=>[k,{r:8,n:1}])),sh:true}])),
   Sprites:{
    hasShiny:()=>hasShiny,
    preload:(ids,ms,s)=>{calls.push([[...ids],ms,s]);return new Promise(resolve=>{finish=resolve;});},

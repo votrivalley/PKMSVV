@@ -81,12 +81,22 @@ G.PKMSVVMegaPhase3=(()=>{
   const a=G.SPRITE_META?.[10248]?.a;
   return !!pack&&['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].every(k=>a?.[k]?.r>=8&&a[k].n>0);
  }
- function isBattleReady(f){
-  if(recoveryBattle(f)||weatherPilotBattle(f))return isUnlocked(f);
-  // Mega Lucario is already bundled on all three platforms, but was
-  // accidentally excluded from Co-op because it is not in CHAMPIONS.
-  return !!(f&&(f.storyLocked||f.key==='lucariomega'||CHAMPIONS.some(c=>c.key===f.key))&&f.artReady&&
-   G.SPRITE_META?.[f.spriteId]?.a?.Idle&&isUnlocked(f));
+ const PUBLIC_EXTRA=new Set(['steelixmega','houndoommega','sableyemega','medichammega','lopunnymega','dragalgemega']);
+ const COMBAT_ACTIONS=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
+ function completeArt(f,shiny=false){
+  const m=f&&G.SPRITE_META?.[f.spriteId],a=shiny?m?.sa:m?.a;
+  return !!(f?.artReady===true&&m&&(!shiny||(m.sh===true&&G.Sprites?.hasShiny?.(f.spriteId)===true))&&
+   COMBAT_ACTIONS.every(k=>a?.[k]?.r>=8&&a[k].n>0));
+ }
+ // Content readiness is independent of a player's own stones or story.
+ // Private QA previews and art-only catalog candidates are not prizes.
+ function publicCombatSupported(f,shiny=false){
+  return !!(f&&!f.qa4dir&&f.stats&&['atk','def','spa','spd','spe'].every(k=>Number.isFinite(f.stats[k])&&f.stats[k]>0)&&
+   (f.storyLocked||f.key==='lucariomega'||PUBLIC_EXTRA.has(f.key)||CHAMPIONS.some(c=>c.key===f.key))&&completeArt(f,shiny));
+ }
+ function isBattleReady(f,shiny=false){
+  if(privateQaPreview(f)||recoveryBattle(f)||weatherPilotBattle(f))return isUnlocked(f)&&(!shiny||G.Sprites?.hasShiny?.(f.spriteId)===true);
+  return publicCombatSupported(f,shiny)&&isUnlocked(f);
  }
  function rewardStone(save,results,random=Math.random){
   if(!save||!Array.isArray(results))return [];
@@ -125,7 +135,14 @@ G.PKMSVVMegaPhase3=(()=>{
   scraftymega:{atk:90,def:115,spa:45,spd:115,spe:58},
   hawluchamega:{atk:92,def:75,spa:74,spd:63,spe:118},
   greninjamega:{atk:95,def:67,spa:103,spd:71,spe:122},
-  baxcaliburmega:{atk:145,def:92,spa:75,spd:86,spe:87}
+  baxcaliburmega:{atk:145,def:92,spa:75,spd:86,spe:87},
+  // Original species stats: apply ratios to native scaled stats.
+  steelixmega:{atk:85,def:200,spa:55,spd:65,spe:30},
+  houndoommega:{atk:90,def:50,spa:110,spd:80,spe:95},
+  sableyemega:{atk:75,def:75,spa:65,spd:65,spe:50},
+  medichammega:{atk:60,def:75,spa:60,spd:75,spe:80},
+  lopunnymega:{atk:76,def:84,spa:54,spd:96,spe:105},
+  dragalgemega:{atk:75,def:90,spa:97,spd:123,spe:44}
  });
  const player=()=>G.Game?.player;
  const HOVER_MEGA=new Set(['charizardmegax','charizardmegay','dragonitemega','scizormega','pidgeotmega','salamencemega','latiasmega','latiosmega','rayquazamega']);
@@ -134,25 +151,27 @@ G.PKMSVVMegaPhase3=(()=>{
  // Private recovered-art and four-direction previews stay Solo-only.
  function raidBattleForm(dex,shiny,key){
   const f=getForm(key);
-  if(!f||f.dex!==dex||!f.stats||!BASE[f.key]||!f.artReady||f.qa4dir||
-   !(f.storyLocked||f.key==='lucariomega'||CHAMPIONS.some(c=>c.key===f.key)))return null;
-  const m=G.SPRITE_META?.[f.spriteId],actions=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
-  if(!actions.every(k=>m?.a?.[k]?.r>=8)||shiny&&(!G.Sprites.hasShiny?.(f.spriteId)||!actions.every(k=>(m?.sa?.[k]||m?.a?.[k])?.r>=8)))return null;
+  if(!f||f.dex!==dex||!BASE[f.key]||!publicCombatSupported(f,shiny))return null;
   return f;
  }
  function raidOwnedForm(dex,shiny){
   return (G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===dex&&raidBattleForm(dex,shiny,f.key)&&isUnlocked(f)&&!privateQaPreview(f))||null;
  }
  const raidAuthority=p=>G.PKMSVVRaidPartyQA?.powerLoadout?.(p)==='mega';
- const formFor=p=>p?(G.PKMSVVRaidPartyQA?.groupActive?.()?raidBattleForm(p.dex,!!p.shiny,G.PKMSVVRaidPartyQA.selectedForm(p)):
-  (G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===p.dex&&f.stats&&(f.artReady||recoveryBattle(f,p))&&G.SPRITE_META?.[f.spriteId]?.a?.Idle&&
-  (!p.shiny||G.Sprites.hasShiny?.(f.spriteId)===true))):null;
+ function formFor(p){
+  if(!p)return null;
+  if(G.PKMSVVRaidPartyQA?.groupActive?.())return raidBattleForm(p.dex,!!p.shiny,G.PKMSVVRaidPartyQA.selectedForm(p));
+  const forms=(G.PKMSVV_MEGA_CATALOG||[]).filter(f=>f.dex===p.dex&&f.stats&&(f.artReady||recoveryBattle(f,p))&&G.SPRITE_META?.[f.spriteId]?.a?.Idle&&
+   (!p.shiny||G.Sprites.hasShiny?.(f.spriteId)===true));
+  return forms.find(f=>isBattleReady(f,!!p.shiny))||
+   forms.find(f=>publicCombatSupported(f,!!p.shiny))||forms[0];
+ }
  function canActivate(p,ai=false){
   const f=formFor(p);
   return !!(p&&f&&!p.dead&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game?.state==='playing'&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&
    !(p._megaCooldownRemaining>0)&&energy(p)>=ENERGY_MAX&&
    (G.PKMSVVRaidPartyQA?.groupActive?.()?raidAuthority(p)&&G.Sprites.sheet?.(f.spriteId,'Idle',!!p.shiny)?.ready===true:
-    ai?G.Coop?.isHost&&p.lanBot:(isUnlocked(f)&&(!G.PKMSVVEngineP0||isBattleReady(f)))));
+    ai?G.Coop?.isHost&&p.lanBot&&publicCombatSupported(f,!!p.shiny):isBattleReady(f,!!p.shiny)));
  }
  function netMega(p,sprite){
   if(!G.Coop?.active||!p?.uid)return;
@@ -311,7 +330,7 @@ G.PKMSVVMegaPhase3=(()=>{
    form.dex===p.dex&&form.artReady&&G.SPRITE_META?.[form.spriteId]?.a?.Idle):null;
   const missingShinyArt=!!(p?.shiny&&normalArt&&
    G.Sprites?.hasShiny?.(normalArt.spriteId)!==true);
-  const available=!!(f&&isBattleReady(f));
+  const available=!!(f&&isBattleReady(f,!!p.shiny));
   document.body?.classList?.toggle?.('pkmsvv-mega-gamepad',!!G.Pad?.name);
   // Network peers also emit a subtle Mega aura; never mutate their stats.
   if(G.Game?.state==='playing'&&G.Coop?.active)for(const other of G.Coop.players?.()||[]){
@@ -330,7 +349,7 @@ G.PKMSVVMegaPhase3=(()=>{
   button.className='pkmsvv-mega-btn'+(!available?' is-locked':p._megaActive?' is-active':cooldown>0?' is-cooling':charge<ENERGY_MAX?' is-charging':' is-ready');
   const label=button.querySelector?.('.pkmsvv-mega-btn__label');
   if(label)label.textContent=!f?(missingShinyArt?'SHINY':'SPRITE'):!isUnlocked(f)?'🔒':
-   !available?'CHỜ MỞ':p._megaActive?Math.max(0,Math.ceil(p._megaRemaining))+'s':
+   !available?'CHƯA HỖ TRỢ':p._megaActive?Math.max(0,Math.ceil(p._megaRemaining))+'s':
    cooldown>0?cooldown+'s':charge<ENERGY_MAX?charge+'%':'MEGA';
   button.title=!f?(missingShinyArt?'Chưa có sprite Mega Shiny 8 hướng chính xác cho Pokémon này':
    'Mega chưa có sprite chiến đấu hợp lệ cho Pokémon này'):
@@ -375,6 +394,6 @@ G.PKMSVVMegaPhase3=(()=>{
  else mount();
  setInterval(sync,250);
  return {CHAMPIONS,STONE_CHANCE,DURATION,REUSE_COOLDOWN,CD_FACTOR,ENERGY_MAX,
-  HIT_ENERGY,KILL_ENERGY,BOSS_ENERGY,rewardStone,isUnlocked,isBattleReady,
+  HIT_ENERGY,KILL_ENERGY,BOSS_ENERGY,rewardStone,isUnlocked,isBattleReady,publicCombatSupported,
   stoneOwned,privateQaPreview,recoveryCandidate,recoveryBattle,weatherPilotBattle,progress,formFor,raidBattleForm,raidOwnedForm,energy,addEnergy,onEnemyHurt,eligible,canActivate,activate,tryActivate,stop,tick,sync,remoteMega};
 })();

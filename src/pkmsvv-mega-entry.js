@@ -205,7 +205,7 @@ G.PKMSVVMegaEntry=(()=>{
    tag.textContent=name;value.textContent=String(f.stats[key]);c.append(tag,value);stats.append(c);
   }
   const note=el('p',null,'pkmsvv-mega-runtime-note');
-  note.textContent=G.PKMSVVMegaPhase3?.isBattleReady?.(f)?tr(
+  note.textContent=G.PKMSVVMegaPhase3?.isBattleReady?.(f,variant==='shiny')?tr(
    'Đã sẵn sàng trong solo: 30 giây · Hồi chiêu -30%.',
    'Ready in solo: 30 seconds · Cooldown -30%.'):
    tr('Đã mở khóa trong save. Chỉ dùng trong trận khi sprite chiến đấu và tính năng đã sẵn sàng.',

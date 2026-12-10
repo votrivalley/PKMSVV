@@ -2,6 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const fullActions=()=>Object.fromEntries(['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].map(k=>[k,{r:8,n:1}]));
 function setup(){
  let active='playing',coop=false,pl=null,sent=[],mountedMegaButton=null;
  const s={partner:6,owned:{6:{at:1}},megaStones:{charizarditex:1},
@@ -34,7 +35,7 @@ function setup(){
    toUI(){active='ui'},quit(){active='ui'}},
   Player,Sprites:{Animator,playerScale(){return 1},playerRadius(){return 18},bodyHeight(){return 36},
    preload:async()=>{},sheet(){return {ready:true}}},
-  SPRITE_META:{10006:{a:{Idle:{}}},10530:{a:{Idle:{}}},10448:{a:{Idle:{}}}},
+  SPRITE_META:Object.fromEntries([10006,10530,10448].map(id=>[id,{a:fullActions(),sa:fullActions(),sh:true}])),
   Coop:{get active(){return coop},isHost:false,toHost(ev){sent.push(ev)}},UI:{toast(){}},FX:{ring(){}},Audio:{sfx(){}},
   DEX_BY:{6:{name:'Charizard'},530:{name:'Excadrill'},448:{name:'Lucario'}}
  };
@@ -354,4 +355,28 @@ test('Engine P0 weather lifecycle uses real Mega controller and isolated Tyranit
  pl._megaEnergy=100;assert.equal(lib.activate(pl),false);assert.equal(calls.length,1);
  lib.tick(pl,200);pl._megaEnergy=100;assert.equal(lib.activate(pl),true);
  assert.deepEqual(calls,[['sand',30],['sand',30]]);
+});
+
+test('Reported six Mega Stones support Normal and real Shiny battle; incomplete art stays excluded',()=>{
+ const {G,s,pl,lib,forms}=setup();
+ const catalog=JSON.parse(read('data/mega-source-catalog.json')).forms;
+ const ratios={steelixmega:[85,200,55,65,30],houndoommega:[90,50,110,80,95],sableyemega:[75,75,65,65,50],medichammega:[60,75,60,75,80],lopunnymega:[76,84,54,96,105],dragalgemega:[75,90,97,123,44]};
+ for(const [key,base] of Object.entries(ratios)){
+  const d=catalog.find(x=>x.showdownKey===key),f={key,dex:d.dex,stoneKey:d.megaStone.toLowerCase(),spriteId:10000+d.dex,artReady:true,stats:d.megaStats,storyLocked:false,sharedStone:false};
+  forms.push(f);G.SPRITE_META[f.spriteId]={a:fullActions(),sa:fullActions(),sh:key!=='medichammega'};G.Sprites.hasShiny=id=>G.SPRITE_META[id]?.sh===true;
+  assert.equal(lib.publicCombatSupported(f),true);assert.equal(lib.isUnlocked(f),false);
+  s.owned[f.dex]={at:1};s.megaStones[f.stoneKey]=1;
+  for(const shiny of [false,true]){
+   const old={dex:f.dex,pa:2,df:3,sa:4,sd:5,spd:6,atk:4,types:['steel']};
+   Object.assign(pl,{dex:f.dex,shiny,mon:old,baseAtk:old.atk,baseSpd:old.spd,cdMul:1,_megaEnergy:100,_megaCooldownRemaining:0});
+   const before=JSON.stringify(s);
+   if(shiny&&key==='medichammega'){assert.equal(lib.eligible(),false);assert.equal(lib.activate(pl),false);continue;}
+   assert.equal(lib.isBattleReady(f,shiny),true);assert.equal(lib.activate(pl),true);
+   assert.equal(pl.anim.dex,f.spriteId);assert.equal(pl.anim.shiny,shiny);assert.equal(pl.dex,f.dex);
+   for(const [k,stat,i] of [['pa','atk',0],['df','def',1],['sa','spa',2],['sd','spd',3],['spd','spe',4]])assert.ok(Math.abs(pl.mon[k]-old[k]*f.stats[stat]/base[i])<1e-9);
+   assert.equal(pl._megaEnergy,0);lib.tick(pl,30);assert.equal(pl._megaCooldownRemaining,200);assert.strictEqual(pl.mon,old);assert.equal(pl.anim.dex,f.dex);assert.equal(JSON.stringify(s),before);
+  }
+  delete G.SPRITE_META[f.spriteId].a.Faint;assert.equal(lib.publicCombatSupported(f),false);
+  G.SPRITE_META[f.spriteId].a=fullActions();f.qa4dir=true;assert.equal(lib.publicCombatSupported(f),false);f.qa4dir=false;
+ }
 });

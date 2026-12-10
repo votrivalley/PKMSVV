@@ -10,6 +10,7 @@ function setup(){
  {name:'Rayquaza-Mega',key:'rayquazamega',stone:null,stoneKey:null,storyLocked:true}];
  const save={pkmsvvChapter7Seen:true,megaStones:{},arenaGacha:{points:500,pity:0,pulls:0,championPaid:{}}};
  const G={DB:{save,commit(){this.commits=(this.commits||0)+1}},PKMSVV_MEGA_CATALOG:forms,
+  PKMSVVMegaPhase3:{publicCombatSupported:()=>true},
   I18n:{lang:'vi'},UI:{toast(){}},Audio:{sfx(){}}};
  const document={readyState:'loading',addEventListener(){}};
  vm.runInNewContext(read('src/pkmsvv-mega-gacha.js'),{G,document});
@@ -196,4 +197,18 @@ test('Solo and Sky only award on actual eligible arena stages, rollback failed w
  assert.equal(gacha.grantSky(save),0);assert.equal(save.pkmsvvRayquazaDefeated,undefined);assert.equal(gacha.balance(save),40);
  G.DB.commit=()=>true;assert.equal(gacha.grantSky(save),100);assert.equal(save.pkmsvvRayquazaDefeated,true);assert.equal(gacha.grantSky(save),0);
  assert.equal(gacha.balance(save),140);
+});
+
+test('Gacha rejects art-only candidates and fails closed without combat readiness',()=>{
+ const {G,save,gacha}=setup();
+ G.PKMSVVMegaEntry={hasSprite:()=>true};
+ G.PKMSVVMegaPhase3={publicCombatSupported:f=>f.key==='charizardmegax'};
+ save.megaStones.lucarionite=1;save.arenaGacha.pity=29;
+ assert.deepEqual(Array.from(gacha.pool(save,false),f=>f.key),['charizardmegax']);
+ assert.equal(gacha.pool(save,true).length,0);
+ assert.equal(gacha.pull(save,()=>0).stoneKey,'charizarditex');
+ assert.equal(save.megaStones.lucarionite,1);assert.equal(save.arenaGacha.pity,29);
+ delete G.PKMSVVMegaPhase3;
+ const before=JSON.stringify(save);assert.equal(gacha.canPull(save),false);
+ assert.equal(gacha.pull(save,()=>0),null);assert.equal(JSON.stringify(save),before);
 });

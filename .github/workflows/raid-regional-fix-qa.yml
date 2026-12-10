@@ -201,8 +201,10 @@ jobs:
       - name: Global upgrades, terrain and opening moves against prepared native source
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: node --test tests/global-upgrades.test.cjs
-      - name: Mega machine tests against the prepared offline bundle
-        run: node --test tests/mega-arena-gacha.test.cjs
+      - name: Mega combat and draw readiness - real Normal and Shiny activation
+        run: |
+          node --test tests/mega-arena-gacha.test.cjs tests/mega-phase3.test.cjs
+          timeout 240s node tests/mega-ready-gacha-native-browser.cjs
       - name: Native Research Lab and localized five-power dialog, Max Soup rollback and preview
         run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
@@ -619,10 +621,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48480988518'
-      BACKUP_ID: '16370908618'
-      BACKUP_COMMIT: 3516604f4590d0c838eea93627ca27ed84abc218
-      BACKUP_DIGEST: sha256:d92562e1e98c5874610ab9f216ff4f741f9cf99b1eb224f6a6835d70eca9af84
+      BACKUP_RUN: '48510732374'
+      BACKUP_ID: '16387072902'
+      BACKUP_COMMIT: 035c2a15674d8ceae80451606dac21779538d9d5
+      BACKUP_DIGEST: sha256:1926135d106bf72b7d326532536b43d91255c0b884c9ff56c873793f1ff7852c
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
