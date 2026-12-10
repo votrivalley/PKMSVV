@@ -179,6 +179,8 @@ jobs:
           node tests/project-locales-browser.cjs
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
+      - name: Settings fixed tabs and independent scrolling on short touch and native updater layouts
+        run: timeout 180s node tests/settings-layout-browser.cjs
       - name: Signed app-update protocol, save safety and keyboard/controller UI
         run: node --test tests/app-updater.test.cjs tests/android-update-fixture.test.cjs && timeout 120s node tests/app-updater-browser.cjs
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
@@ -617,10 +619,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48457483095'
-      BACKUP_ID: '16359873350'
-      BACKUP_COMMIT: 008e1f420d24ebe14b3ff337c9dba7a44cb68a88
-      BACKUP_DIGEST: sha256:2586e0363ef240538b04bd0de89fbb10cbfe14150d125d97aed329d5da1943d9
+      BACKUP_RUN: '48480988518'
+      BACKUP_ID: '16370908618'
+      BACKUP_COMMIT: 3516604f4590d0c838eea93627ca27ed84abc218
+      BACKUP_DIGEST: sha256:d92562e1e98c5874610ab9f216ff4f741f9cf99b1eb224f6a6835d70eca9af84
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

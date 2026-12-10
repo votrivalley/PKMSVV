@@ -21,7 +21,22 @@ async function publish({directory=process.env.PKMSVV_UPDATE_ARTIFACTS||'dist/app
  const bytes=Buffer.from(JSON.stringify(payload)),envelope={payload:bytes.toString('base64'),signature:crypto.sign('sha256',bytes,privateKey).toString('base64')};verifyEnvelope(envelope,cfg);
  // Highest sequence is checked BEFORE publishing anything; never overwrite an old release.
  let old=null,branchExists=false;try{await api('/git/ref/heads/updates');branchExists=true;const file=await api('/contents/beta.json?ref=updates');old={file,payload:verifyEnvelope(JSON.parse(Buffer.from(file.content.replace(/\s/g,''),'base64').toString('utf8')),cfg)};}catch(e){if(!/HTTP 404/.test(e.message))throw e;}
- if(old){assert.ok(payload.build>=old.payload.build,'Update sequence cannot decrease');if(payload.build===old.payload.build){assert.equal(payload.commit,old.payload.commit,'Reuse of published build ID');assert.deepEqual(payload.platforms,old.payload.platforms,'Published artifacts are immutable');console.log('APP_UPDATE_ALREADY_PUBLISHED='+payload.build);return;}}
+ async function verifyLiveFeed(){
+  let last='not yet visible';
+  for(let n=0;n<36;n++){
+   try{
+    const r=await fetch(cfg.feedUrl+'?verify='+commit+'-'+Date.now()+'-'+n,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
+    if(r.ok){const actual=verifyEnvelope(await r.json(),cfg);last='build '+actual.build;
+     assert.ok(actual.build<=payload.build,'Newer feed already published');
+     if(actual.build===payload.build){assert.equal(actual.commit,commit);assert.deepEqual(actual.platforms,payload.platforms);console.log('APP_UPDATE_LIVE_VERIFIED='+actual.build);return;}
+    }else last='HTTP '+r.status;
+   }catch(e){if(e.code==='ERR_ASSERTION')throw e;last=e.message;}
+   if(n===0||n%6===5)console.log('APP_UPDATE_LIVE_PENDING='+last);
+   await new Promise(resolve=>setTimeout(resolve,5000));
+  }
+  throw Error('Public signed update feed must match this release: '+last);
+ }
+ if(old){assert.ok(payload.build>=old.payload.build,'Update sequence cannot decrease');if(payload.build===old.payload.build){assert.equal(payload.commit,old.payload.commit,'Reuse of published build ID');assert.deepEqual(payload.platforms,old.payload.platforms,'Published artifacts are immutable');await verifyLiveFeed();console.log('APP_UPDATE_ALREADY_PUBLISHED='+payload.build);return;}}
  let release;try{release=await api('/releases/tags/'+tag);}catch(e){if(!/HTTP 404/.test(e.message))throw e;release=await api('/releases','POST',{tag_name:tag,target_commitish:commit,name:'Pokémon Chuyển Sinh Beta · '+cfg.build,body:'Windows: download the normal -Fast-Start.zip (recommended). Extract once and double-click Pokemon Chuyen Sinh.exe with the game icon, next to GameData. The -Fast-Start-Update.zip is ONLY for automatic updates of existing clients; do not download it for a fresh install. Portable EXE remains available for legacy clients. Android: signed FULL LAN APK. Same code commit: '+commit+'\nQA: https://github.com/votrivalley/PKMSVV/actions/runs/'+runId+'\nGame saves and permanent Android signing identity are preserved.',draft:true,prerelease:true,make_latest:'false'});}
  assert.equal(release.target_commitish,commit);let assets=await api('/releases/'+release.id+'/assets?per_page=100');
  for(const file of [fresh,zip,exe,apk]){const fileInfo=info(file),name=path.basename(file),existing=assets.find(x=>x.name===name);if(existing){assert.equal(existing.digest,'sha256:'+fileInfo.sha256,'Immutable release asset hash');continue;}const response=await fetch('https://uploads.github.com/repos/votrivalley/PKMSVV/releases/'+release.id+'/assets?name='+encodeURIComponent(name),{method:'POST',headers:{...headers,'Content-Type':'application/octet-stream'},body:fs.readFileSync(file)});if(!response.ok)throw Error('Release asset upload HTTP '+response.status);const uploaded=await response.json();assert.equal(uploaded.size,fileInfo.bytes);assert.equal(uploaded.digest,'sha256:'+fileInfo.sha256);}
@@ -30,7 +45,7 @@ async function publish({directory=process.env.PKMSVV_UPDATE_ARTIFACTS||'dist/app
  // Publish the signed pointer last. Interrupted uploads leave the old feed intact.
  if(!branchExists)await api('/git/refs','POST',{ref:'refs/heads/updates',sha:commit});
  await api('/contents/beta.json','PUT',{message:'publish verified beta update '+cfg.build+' [skip ci]',branch:'updates',content:Buffer.from(JSON.stringify(envelope)+'\n').toString('base64'),...(old?{sha:old.file.sha}:{})});
- let live=false;for(let n=0;n<12;n++){const response=await fetch(cfg.feedUrl+'?verify='+commit+'-'+n,{headers:{'Cache-Control':'no-cache'}});if(response.ok){const actual=verifyEnvelope(await response.json(),cfg);if(actual.build===cfg.build&&actual.commit===commit){live=true;break;}}await new Promise(resolve=>setTimeout(resolve,2500));}assert.ok(live,'Public signed update feed must match this release');
+ await verifyLiveFeed();
  console.log('APP_UPDATE_PUBLISHED='+JSON.stringify({build:payload.build,commit,feed:cfg.feedUrl,release:release.html_url,platforms:payload.platforms}));
 }
 if(require.main===module)publish().catch(e=>{console.error(e.message);process.exitCode=1;});module.exports={publish,assertNativeReleaseJobs};
