@@ -89,10 +89,10 @@ G.KecleonUI=(()=>{
  }
  function card(icon,name,desc,tail='',tags='',descClass=''){
   const isTM=descClass==='pkmk-tm-effect';
-  const effect='<small'+(descClass?' class="'+esc(descClass)+'"':'')+'>'+desc+'</small>';
+  const effect='<small class="pkmk-product-desc'+(descClass?' '+esc(descClass):'')+'">'+desc+'</small>';
   return '<div class="pkmk-card'+(isTM?' pkmk-tm-card':'')+'"><div class="pkmk-product-art">'+icon+'</div>'+
-   '<div class="pkmk-product-copy"><b>'+name+'</b>'+tags+(isTM?'':effect)+'</div>'+
-   '<div class="pkmk-product-tail">'+tail+'</div>'+(isTM?effect:'')+'</div>';
+   '<div class="pkmk-product-copy"><b>'+name+'</b>'+tags+'</div>'+effect+
+   '<div class="pkmk-product-tail">'+tail+'</div></div>';
  }
  function buttons(){
   const p=G.DEX_BY[selected],n=G.Mons.natureOf(selected),a=G.Mons.abilityOf(selected);

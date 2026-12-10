@@ -20,10 +20,55 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const daily=G.Shop.dailyTms().filter(id=>G.Moves.BY_ID[id]),ids=Object.keys(G.TM_MOVES).filter(id=>G.Moves.BY_ID[id]);
     // Test every available catalog TM in the Bag, not only today's rotation.
     for(const id of ids)s.tms[id]=1;
+    for(const key of G.Shop.ORDER)s.bag[key]=1;
     G.DB.commit(true);G.Flow.goMenu();G.KecleonUI.open('shop');
     return {daily,ids,coins:s.coins};
    });
    assert.equal(fixture.daily.length,8);assert.ok(fixture.ids.length>=30);
+   async function verifyProductLayout(tab){
+    const items=await page.evaluate(()=>{
+     const R=e=>e.getBoundingClientRect();
+     return [...document.querySelectorAll('#pkmk-list .pkmk-card')].map(card=>{
+      const head=card.querySelector('.pkmk-product-copy'),desc=card.querySelector('.pkmk-product-desc'),tail=card.querySelector('.pkmk-product-tail'),art=card.querySelector('.pkmk-product-art');
+      if(!head||!desc||!tail||!art)return {missing:true,text:card.innerText};
+      const a=R(card),b=R(head),d=R(desc),t=R(tail),i=R(art);
+      return {title:head.textContent,description:desc.textContent,cardWidth:a.width,descWidth:d.width,tailWidth:t.width,headBottom:Math.max(b.bottom,i.bottom),descTop:d.top,descBottom:d.bottom,tailTop:t.top,tailBottom:t.bottom,cardBottom:a.bottom,cardScroll:card.scrollWidth,cardClient:card.clientWidth,tailScroll:tail.scrollWidth,tailClient:tail.clientWidth};
+     });
+    });
+    assert.ok(items.length,'no '+tab+' cards');
+    for(const x of items){
+     assert.ok(!x.missing,tab+' missing shared product structure '+JSON.stringify(x));
+     assert.ok(x.descWidth>=x.cardWidth*.78&&x.tailWidth>=x.cardWidth*.78,tab+' narrow content '+JSON.stringify(x));
+     assert.ok(x.descTop>=x.headBottom-1&&x.tailTop>=x.descBottom-1&&x.tailBottom<=x.cardBottom+1,tab+' action overlaps description '+JSON.stringify(x));
+     assert.ok(x.cardScroll<=x.cardClient+2&&x.tailScroll<=x.tailClient+2,tab+' horizontal overflow '+JSON.stringify(x));
+     if(lang!=='vi')assert.doesNotMatch(x.description,/[đĐăĂơƠưƯ\u1ea0-\u1ef9]/u,tab+' Vietnamese description leaked');
+    }
+    return items.length;
+   }
+   async function verifyBanner(){
+    await page.waitForFunction(()=>document.getElementById('pkmk-scene')?.height>=294&&document.getElementById('pkmk-stall')?.clientHeight>0);
+    const result=await page.evaluate(async()=>{
+     const scroll=document.getElementById('pkmk-scroll');
+     scroll.scrollTop=0;
+     G.PKMSVVKecleonScene.skip();
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     const stage=document.getElementById('pkmk-stall'),cv=document.getElementById('pkmk-scene'),sign=document.getElementById('pkmk-sign');
+     const a=stage.getBoundingClientRect(),b=cv.getBoundingClientRect(),s=scroll.getBoundingClientRect(),t=sign.getBoundingClientRect();
+     const P=3,LH=cv.height/P,roofY=LH>=90?16:4,counterTop=LH-9-17;
+     return {virtualWidth:cv.width,virtualHeight:cv.height,stageWidth:a.width,stageHeight:a.height,fullStage:a.top>=s.top-2&&a.bottom<=s.bottom+2,fullCanvas:Math.abs(a.width-b.width)<2&&Math.abs(a.height-b.height)<2,aspectDelta:Math.abs(cv.width/cv.height-b.width/b.height)/(b.width/b.height),openingRows:counterTop-(roofY+15+3),spriteTop:(counterTop+1)*P-168+12,signInside:t.top>=a.top-1&&t.bottom<=a.bottom+1&&t.left>=a.left-1&&t.right<=a.right+1};
+    });
+    assert.ok(result.virtualHeight>=294&&result.openingRows>=30&&result.spriteTop>=0&&result.aspectDelta<.025&&result.fullCanvas&&result.signInside,'scene clipped '+JSON.stringify(result));
+    assert.ok(result.fullStage,'banner not initially visible '+JSON.stringify(result));
+    return result;
+   }
+   const banner=await verifyBanner();
+   const itemCards=await verifyProductLayout('shop');
+   const mint=await page.evaluate(()=>({coins:G.DB.save.coins,count:G.Shop.count('mint'),price:G.Shop.ITEMS.mint.price}));
+   await page.locator('[data-pkmk-buy="mint"]').click();
+   assert.deepEqual(await page.evaluate(()=>({coins:G.DB.save.coins,count:G.Shop.count('mint')})),{coins:mint.coins-mint.price,count:mint.count+1});
+   await page.locator('#pkmk-tab-berry').click();
+   const berryCards=await verifyProductLayout('berry');await verifyBanner();
+   await page.locator('#pkmk-tab-shop').click();
    async function cards(which,ids){
     const observed=await page.evaluate(({which,ids})=>{
      // Independently verify the established PokéBox terminology rather
@@ -73,6 +118,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.ok(shopLayout.columns<=2,'TM cards too many columns');
    await page.locator('#pkmk-tab-bag').click();
    const bag=await cards('bag',fixture.ids);
+   const bagCards=await verifyProductLayout('bag');
    if(lang==='vi'){
     for(const [id,expected] of Object.entries({'spikes':'Rải gai phát nổ khi kẻ địch giẫm phải.','psycho-cut':'Những lưỡi dao tâm linh bay đi rồi trở lại.','substitute':'Tạo hình nhân thế thân ở lại tự động bắn địch.','mud-shot':'Bắn tung bùn đất, khiến kẻ địch chậm lại.'})){
      const x=bag.find(m=>m.id===id);assert.ok(x,'expected sample TM '+id);
@@ -88,15 +134,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    // stylesheet. Never change the shipping orientation policy.
    await page.locator('#rotate').waitFor({state:'visible',timeout:10000});
    const layoutOnly=await page.addStyleTag({content:'#rotate{display:none!important}'});
-   await cards('bag',fixture.ids);
-   await page.locator('#pkmk-tab-shop').click();await cards('shop',fixture.daily);
+   await cards('bag',fixture.ids);await verifyProductLayout('bag portrait');
+   await page.locator('#pkmk-tab-shop').click();await cards('shop',fixture.daily);await verifyProductLayout('shop portrait');await verifyBanner();
    await page.setViewportSize({width:844,height:390});
    await layoutOnly.evaluate(el=>el.remove());
    await page.locator('#rotate').waitFor({state:'hidden',timeout:10000});
    // Native controls must still work on landscape after restoring the gate.
    await page.locator('#pkmk-tab-bag').click();await cards('bag',fixture.ids);
    assert.deepEqual(errors,[]);
-   reports.push({lang,shopCount:shop.length,bagCount:bag.length,actualNativePurchase:true,landscapeInteraction:true,portraitLayoutOnly:true,shippingRotateGateVerified:true,samples:bag.filter(m=>['spikes','psycho-cut','substitute','mud-shot','disarming-voice'].includes(m.id)).map(m=>({id:m.id,effect:m.actual,type:m.type}))});
+   reports.push({lang,shopCount:shop.length,bagCount:bag.length,itemCards,berryCards,bagCards,banner,actualNativePurchase:true,landscapeInteraction:true,portraitLayoutOnly:true,shippingRotateGateVerified:true,samples:bag.filter(m=>['spikes','psycho-cut','substitute','mud-shot','disarming-voice'].includes(m.id)).map(m=>({id:m.id,effect:m.actual,type:m.type}))});
    await ctx.close();
   }
   fs.mkdirSync('dist/tm-effect-qa',{recursive:true});fs.writeFileSync('dist/tm-effect-qa/report.json',JSON.stringify(reports,null,2));

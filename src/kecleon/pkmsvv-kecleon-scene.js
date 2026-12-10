@@ -81,16 +81,26 @@ const Scene = (() => {
     }
 
     function resize() {
-      const r = cv.getBoundingClientRect();
-      if (!r.width) return false;
-      const w = Math.round(r.width), h = Math.round(r.height);
-      if (w === W && h === H) return true;
-      const oldLW = LW;
-      W = w; H = h; cv.width = W; cv.height = H;
-      LW = Math.ceil(W / P); LH = Math.ceil(H / P);
+      const w = cv.clientWidth, h = cv.clientHeight;
+      if (w < 1 || h < 1) return false;
+      // A short CSS banner is NOT a short world. Keep the original 98
+      // logical rows (294px at P=3), including the roof, shelves, both
+      // sprites, counter and ground. Scale the complete scene to fit the
+      // displayed aspect ratio instead of clipping fixed-size Kecleon art.
+      const scale = Math.max(1, 294 / h, 540 / w);
+      const nextW = Math.ceil(w * scale / P) * P;
+      const nextH = Math.ceil(h * scale / P) * P;
+      if (nextW === W && nextH === H) return true;
+      const oldL = L;
+      W = nextW; H = nextH; cv.width = W; cv.height = H;
+      LW = W / P; LH = H / P;
       for (const c of [back, front]) { c.width = LW; c.height = LH; }
       layout();
-      if (oldLW) for (const k of ks) k.x = k.x / oldLW * LW;
+      if (oldL.SW > 0) for (const k of ks) {
+        const [lo, hi] = zone(k);
+        const map = x => G.U.clamp(L.x0 + (x-oldL.x0)/oldL.SW*L.SW,lo,hi);
+        k.x = map(k.x); if (k.tx != null) k.tx = map(k.tx);
+      }
       return true;
     }
 
@@ -212,7 +222,9 @@ const Scene = (() => {
     /** Alguien señala lo que miras (x en px de la pantalla). */
     function point(screenX) {
       if (!cv || intro) return;
-      const r = cv.getBoundingClientRect(), x = (screenX - r.left) / P;
+      const r = cv.getBoundingClientRect();
+      if (!r.width) return;
+      const x = (screenX - r.left) / r.width * LW;
       const k = x > LW / 2 ? ks[1] : ks[0];
       k.think = 3.5; k.camTo = 1;
       walkTo(k, x, () => { face(k); k.a.play('Attack'); });
@@ -231,7 +243,7 @@ const Scene = (() => {
       at(1400, () => { s.gone = 0; s.pop = T; sparkle(s.x + 6, s.y + 10, 3); });
       confetti(s.x + 6, s.y + 4, 24);
       const r = cv.getBoundingClientRect();
-      return { x: r.left + (s.x + 6) * P, y: r.top + (s.y + 6) * P };
+      return { x: r.left + (s.x + 6) * P * r.width / W, y: r.top + (s.y + 6) * P * r.height / H };
     }
 
     // ---------------- bucle ----------------
@@ -449,12 +461,14 @@ const Scene = (() => {
     }
 
     function placeBubble() {
-      $('pkmk-sign').style.top = (L.counterTop + 4) * P + 'px';
+      // HTML sign/bubble live in CSS pixels, not the virtual canvas pixels.
+      const w=cv.clientWidth,h=cv.clientHeight,sx=w/W,sy=h/H,sign=$('pkmk-sign');
+      if(sign)sign.style.top=Math.max(3,Math.min(h-sign.offsetHeight-4,(L.counterTop+4)*P*sy))+'px';
       const b = $('pkmk-bubble'), pk = ks[1];
       if (!b || !pk) return;
-      const bw = b.offsetWidth, left = Math.max(6, Math.min(W - bw - 6, pk.x * P - bw - 30));
-      b.style.left = left + 'px';
-      b.style.top = Math.max(4, (L.feet - 32 - pk.hop) * P) + 'px';
+      const bw=b.offsetWidth,left=Math.max(4,Math.min(w-bw-4,pk.x*P*sx-bw-14));
+      b.style.left=left+'px';
+      b.style.top=Math.max(4,Math.min(h-b.offsetHeight-4,(L.feet-32-pk.hop)*P*sy))+'px';
     }
 
     return { start, stop, skip: finish, point, cheer, get intro() { return intro; } };

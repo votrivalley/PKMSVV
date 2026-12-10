@@ -33,12 +33,13 @@ G.PKMSVVBerry=(()=>{
   starf:{trigger:['Ngẫu nhiên khi vào trận','Random at start'],duration:['1 buff ngẫu nhiên +25% trong 60 giây','Random +25% boost for 60s'],limit:['1 lần/trận','Once per run']},
   enigma:{trigger:['Khi tử vong','On fatal damage'],duration:['Bất tử 7s PvE / 3s PvP nếu thành công','Invulnerable 7s PvE / 3s PvP on success'],limit:['8% cơ hội · 1 lần/trận','8% chance · Once per run']}
  });
- function berryDetails(id){const d=DETAILS[id];if(!d)return null;const i=vi()?0:1;
+ function berryDetails(id){const d=DETAILS[id];if(!d)return null;
+ const label=pair=>tr(pair[0],pair[1]);
  const rarity=byId[id]?.tier===3?tr('Cực hiếm','Ultra-rare'):
   byId[id]?.tier===2?tr('Hiếm','Rare'):tr('Thường','Common');
  return {
-  trigger:d.trigger[i],duration:d.duration[i],limit:d.limit[i],rarity,
-  text:[rarity,d.trigger[i],d.duration[i],d.limit[i]].join(' · ')
+  trigger:label(d.trigger),duration:label(d.duration),limit:label(d.limit),rarity,
+  text:[rarity,label(d.trigger),label(d.duration),label(d.limit)].join(' · ')
  };}
  function detailsHtml(id){const d=berryDetails(id);return d?
   '<span class="pkmsvv-berry-details"><b>'+esc(d.rarity)+'</b> · '+esc(d.trigger)+'<span> · '+esc(d.duration)+'</span><span> · '+esc(d.limit)+'</span></span>':'';}
@@ -183,7 +184,7 @@ G.PKMSVVBerry=(()=>{
    const stock=count(t.id),canBuy=t.price>0&&(G.DB.save.coins||0)>=t.price;
    const buy=t.price?'<button class="btn small gold" data-berry-buy="'+t.id+'" '+(!canBuy?'disabled':'')+'>🪙 '+t.price+'</button>':
     '<small>'+tr('Giải Cứu Berry','Rescue Berry')+'</small>';
-   out+='<div class="pkmk-card pkmsvv-berry-store-card"><div class="pkmk-product-art">'+imageHtml(t.id)+'</div><div class="pkmk-product-copy"><b>'+t.name+' Berry</b><small>'+esc(t.desc[vi()?0:1])+'</small>'+detailsHtml(t.id)+'</div><div class="pkmk-product-tail">'+buy+'<span class="pkmk-stock">×'+stock+'</span></div></div>';
+   out+='<div class="pkmk-card pkmsvv-berry-store-card"><div class="pkmk-product-art">'+imageHtml(t.id)+'</div><div class="pkmk-product-copy"><b>'+t.name+' Berry</b></div><div class="pkmk-product-desc"><small>'+esc(tr(t.desc[0],t.desc[1]))+'</small>'+detailsHtml(t.id)+'</div><div class="pkmk-product-tail">'+buy+'<span class="pkmk-stock">×'+stock+'</span></div></div>';
   }
   return out+'</div>'; // Berry Rescue launched from the co-op mode selector, not the shop.
  }

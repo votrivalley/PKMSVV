@@ -130,8 +130,8 @@ jobs:
         run: |
           node --test tests/fossil-expedition-core.test.cjs tests/fossil-expedition-routing.test.cjs tests/fossil-expedition-guidance.test.cjs tests/berry-rescue.test.cjs
           timeout 170s node tests/fossil-balance-native-browser.cjs
-      - name: Native TM effects in Shop and Bag, all 7 languages, real purchase and mobile layouts
-        run: timeout 300s node tests/tm-effect-shop-browser.cjs
+      - name: Native complete Kecleon scene and compact Shop, Berry, Bag and TM cards across 7 languages
+        run: timeout 420s node tests/tm-effect-shop-browser.cjs
       - name: Native low-height home header, PokéBox filter and team geometry
         run: timeout 150s node tests/home-box-layout-3000030-browser.cjs
       - name: Compact upgrade cards — both actions visible on portrait and landscape
