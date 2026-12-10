@@ -4,7 +4,10 @@ const cfg=require('../config/update-channel.json'),{verifyEnvelope}=require('../
 // Owner policy: a failed Web deployment must not block a native release.
 function assertNativeReleaseJobs(jobs,mode){
  for(const name of ['native','packages (windows-latest)','packages (ubuntu-latest)'])assert.equal(jobs.find(j=>j.name===name)?.conclusion,'success','Release gate must pass: '+name);
- if(mode==='activate')assert.equal(jobs.find(j=>j.name==='android_update_install_qa')?.conclusion,'success','Actual Android install-over QA must pass before updating the feed');
+ if(mode==='activate'){
+  assert.equal(jobs.find(j=>j.name==='android_update_install_qa')?.conclusion,'success','Actual Android install-over QA must pass before updating the feed');
+  assert.equal(jobs.find(j=>j.name==='windows_community_update_qa')?.conclusion,'success','Actual community Build 17 Windows install-over QA must pass before updating the feed');
+ }
 }
 async function publish({directory=process.env.PKMSVV_UPDATE_ARTIFACTS||'dist/app-update',token=process.env.GH_TOKEN,key=process.env.PKMSVV_UPDATE_SIGNING_KEY,commit=process.env.GITHUB_SHA,runId=process.env.GITHUB_RUN_ID,mode=process.argv[2]||'stage'}={}){
  if(!['stage','activate'].includes(mode))throw Error('Use stage or activate');

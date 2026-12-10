@@ -73,7 +73,10 @@ test('native release gates remain strict even when Web deploy fails or is runnin
   const current=[...jobs,{name:'publish_web_test',conclusion}];
   assert.doesNotThrow(()=>assertNativeReleaseJobs(current,'stage'));
   assert.throws(()=>assertNativeReleaseJobs(current,'activate'),/Android install-over QA/);
-  assert.doesNotThrow(()=>assertNativeReleaseJobs([...current,{name:'android_update_install_qa',conclusion:'success'}],'activate'));
+  const android={name:'android_update_install_qa',conclusion:'success'},windows={name:'windows_community_update_qa',conclusion:'success'};
+  assert.throws(()=>assertNativeReleaseJobs([...current,android],'activate'),/community Build 17 Windows install-over QA/);
+  assert.doesNotThrow(()=>assertNativeReleaseJobs([...current,android,windows],'activate'));
+  for(const bad of ['failure','cancelled','skipped',null])assert.throws(()=>assertNativeReleaseJobs([...current,android,{...windows,conclusion:bad}],'activate'),/community Build 17 Windows install-over QA/);
   for(const gate of nativeNames){
    const broken=current.map(j=>j.name===gate?{...j,conclusion:'failure'}:j);
    assert.throws(()=>assertNativeReleaseJobs(broken,'stage'),/Release gate must pass/);
@@ -82,6 +85,8 @@ test('native release gates remain strict even when Web deploy fails or is runnin
  }
  const workflow=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/raid-regional-fix-qa.yml'),'utf8');
  assert.match(workflow,/stage_app_update:\s*\n\s*needs: \[native, packages\]/);
+ assert.match(workflow,/activate_app_update:\s*\n\s*needs: \[stage_app_update, android_update_install_qa, windows_community_update_qa\]/);
+ assert.ok(require('../lan-win.json').files.includes('desktop/update-auto.cjs'),'Automatic scheduler must actually be packaged in Windows ASAR');
  assert.match(workflow,/publish_public_web:\s*\n\s*needs: \[native, packages, publish_web_test, activate_app_update\]/);
 });
 

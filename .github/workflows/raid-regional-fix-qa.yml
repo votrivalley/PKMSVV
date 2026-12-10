@@ -945,8 +945,52 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  windows_community_update_qa:
+    needs: stage_app_update
+    runs-on: windows-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install established packaging QA dependencies
+        shell: bash
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-SIGNED-UPDATE-CANDIDATE
+          path: dist/update-publish-candidate
+      - name: Download and verify exact immutable community Build 17
+        shell: pwsh
+        run: |
+          $baseline = Get-Content -LiteralPath config/windows-community-update-baseline.json -Raw | ConvertFrom-Json
+          $zip = Join-Path $env:RUNNER_TEMP 'community-build17.zip'
+          $dest = Join-Path $env:RUNNER_TEMP 'PKMSVV Community Build 17'
+          curl.exe -fL --retry 2 --max-time 600 $baseline.url -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Historical ZIP download failed' }
+          if ((Get-Item -LiteralPath $zip).Length -ne $baseline.bytes) { throw 'Historical ZIP size mismatch' }
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $baseline.sha256) { throw 'Historical ZIP SHA256 mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dest
+          "PKMSVV_COMMUNITY_ROOT=$dest" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Actual old updater verifies signed candidate, applies on normal quit, boots new client and retains save
+        run: node tests/windows-community-update-gate.cjs
+      - name: Retain immutable community install-over evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-WINDOWS-COMMUNITY-BUILD17-UPDATE-QA
+          path: dist/windows-community-update-qa.json
+          retention-days: 14
+          if-no-files-found: error
+
   activate_app_update:
-    needs: [stage_app_update, android_update_install_qa]
+    needs: [stage_app_update, android_update_install_qa, windows_community_update_qa]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

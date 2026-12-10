@@ -1153,3 +1153,6 @@ Independent local public-delivery check used the production Windows update manag
 with a lower build: signed live feed -> complete 181530852-byte release download ->
 exact SHA verification -> ready. No installer was executed or player save touched.
 Proof: docs/reports/app-updater-bootstrap-20261205.json.
+
+## 2026-12-11 — community PC baseline
+Build 3000017 (c46d53f21566e23c1d24f5c37170d7daa0b0c023) is the community installer, not Build 32. See AGENTS.md community Windows gate and docs/APP_UPDATES.md. Build 36 candidate corrects Build 35's missing scheduler package entry, requires original Build 17 install-over before live feed activation, and retains all native QA. Actual Windows community device logs are not available; diagnostic results must be checked before reporting automatic update fixed.

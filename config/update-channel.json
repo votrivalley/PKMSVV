@@ -2,7 +2,7 @@
   "schema": 1,
   "product": "PKMSVV-FULL-LAN",
   "channel": "beta",
-  "build": 3000035,
+  "build": 3000036,
   "feedUrl": "https://raw.githubusercontent.com/votrivalley/PKMSVV/updates/beta.json",
   "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECBAYnjmrNF2oh+2pblI+DKPc3z189aEHLPuJzoAGULj/5x6E7dHoSg3Ak51Rahm23sXMr8lpta07pVw+z6Czdg==",
   "maxBytes": 536870912,

@@ -19,6 +19,7 @@
     "lan-server/discovery.cjs",
     "desktop/update-core.cjs",
     "desktop/native-updater.cjs",
+    "desktop/update-auto.cjs",
     "desktop/portable-update.ps1",
     "config/update-channel.json",
     "desktop/fast-update.cjs",
