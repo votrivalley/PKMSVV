@@ -212,3 +212,35 @@ test('Gacha rejects art-only candidates and fails closed without combat readines
  const before=JSON.stringify(save);assert.equal(gacha.canPull(save),false);
  assert.equal(gacha.pull(save,()=>0),null);assert.equal(JSON.stringify(save),before);
 });
+
+function compensationFixture(){
+ const h=setup(),{G,save}=h;
+ const source=JSON.parse(read('data/mega-source-catalog.json')).forms;
+ G.PKMSVV_MEGA_CATALOG=source.map(f=>({key:f.showdownKey,stoneKey:f.megaStone?.toLowerCase().replace(/[^a-z0-9]/g,''),storyLocked:false,name:f.name,stone:f.megaStone}));
+ G.PKMSVVMegaPhase3={publicCombatSupported:f=>['steelixmega','lucariomega','houndoommega'].includes(f.key)};
+ return h;
+}
+test('Legacy unavailable stones receive 200 each exactly once, including repaired forms; all stones retained',()=>{
+ const {G,save,gacha}=compensationFixture();
+ save.megaStones={steelixite:1,houndoominite:true,venusaurite:{unlocked:true},lucarionite:1,unknownstone:1,absolite:0};
+ const before=JSON.stringify(save.megaStones);save.arenaGacha.pity=29;save.arenaGacha.pulls=18;
+ const r=gacha.syncMegaCompensation(save);
+ assert.equal(r.amount,600);assert.equal(gacha.balance(save),1100);
+ assert.deepEqual(JSON.parse(JSON.stringify(save.pkmsvvMegaCompensationV1)),{schema:1,paid:{houndoominite:200,steelixite:200,venusaurite:200}});
+ assert.equal(JSON.stringify(save.megaStones),before);assert.equal(save.arenaGacha.pity,29);assert.equal(save.arenaGacha.pulls,18);
+ const reloaded=JSON.parse(JSON.stringify(save));G.DB.save=reloaded;reloaded.arenaGacha.points=0;
+ assert.equal(gacha.syncMegaCompensation(reloaded),null);assert.equal(reloaded.arenaGacha.points,0);assert.equal(G.DB.commits,1);
+});
+test('Compensation rollback and guest guard: no money or receipt before successful commit',()=>{
+ const {G,save,gacha}=compensationFixture();save.megaStones={steelixite:1,venusaurite:1};
+ const before=JSON.stringify(save);G.DB.guest=true;assert.equal(gacha.syncMegaCompensation(save),null);
+ G.DB.guest=false;G.DB.commit=()=>false;assert.equal(gacha.syncMegaCompensation(save),null);assert.equal(JSON.stringify(save),before);
+ G.DB.commit=()=>true;assert.equal(gacha.syncMegaCompensation(save).amount,400);assert.equal(gacha.balance(save),900);
+});
+test('First legitimate post-update spin seals empty receipt before awarding repaired Mega',()=>{
+ const {G,save,gacha}=compensationFixture();G.PKMSVVMegaPhase3.publicCombatSupported=f=>f.key==='steelixmega';
+ assert.equal(gacha.syncMegaCompensation(save),null);assert.equal(save.pkmsvvMegaCompensationV1,undefined);
+ assert.equal(gacha.pull(save,()=>0).stoneKey,'steelixite');assert.equal(gacha.balance(save),400);
+ assert.deepEqual(JSON.parse(JSON.stringify(save.pkmsvvMegaCompensationV1)),{schema:1,paid:{}});
+ assert.equal(gacha.syncMegaCompensation(save),null);assert.equal(gacha.balance(save),400);
+});

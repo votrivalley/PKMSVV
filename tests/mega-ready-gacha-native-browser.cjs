@@ -18,6 +18,20 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(cat.some(f=>!api.publicCombatSupported(f)&&pool.some(x=>x.key===f.key)))throw Error('Preview-only prize');
    return keys.map(key=>{const f=cat.find(x=>x.key===key);if(!f||!pool.some(x=>x.key===key))throw Error('Repaired form absent '+key);return {key,dex:f.dex,stone:f.stoneKey,sprite:f.spriteId,shiny:api.publicCombatSupported(f,true)};});
   },keys);
+  // Actual native DB persistence, migration without repeat purchase,
+  // automatic menu receipt and reload. Use disposable old inventory only.
+  const compensation=await index.evaluate(()=>{
+   const s=G.DB.save;s.megaStones={steelixite:1,venusaurite:1,lucarionite:1};
+   s.arenaGacha={points:100,pity:17,pulls:3,championPaid:{},trophyPaid:{}};
+   delete s.pkmsvvMegaCompensationV1;
+   const before=JSON.stringify(s.megaStones),r=G.PKMSVVMegaGacha.syncMegaCompensation(s);
+   return {amount:r?.amount,points:s.arenaGacha.points,pity:s.arenaGacha.pity,pulls:s.arenaGacha.pulls,stones:JSON.stringify(s.megaStones)===before,receipt:s.pkmsvvMegaCompensationV1,again:G.PKMSVVMegaGacha.syncMegaCompensation(s)};
+  });
+  assert.deepEqual(compensation,{amount:400,points:500,pity:17,pulls:3,stones:true,receipt:{schema:1,paid:{steelixite:200,venusaurite:200}},again:null});
+  await index.reload({waitUntil:'domcontentloaded'});
+  await index.waitForFunction(()=>G.DB?.save?.pkmsvvMegaCompensationV1?.paid?.steelixite===200,null,{timeout:45000});
+  const persisted=await index.evaluate(()=>({points:G.DB.save.arenaGacha.points,again:G.PKMSVVMegaGacha.syncMegaCompensation()}));
+  assert.deepEqual(persisted,{points:500,again:null});
   await index.close();
   assert.equal(inventory.length,6);assert.equal(inventory.find(x=>x.key==='medichammega').shiny,false);
   for(const f of inventory)for(const shiny of [false,...(f.shiny?[true]:[])]){

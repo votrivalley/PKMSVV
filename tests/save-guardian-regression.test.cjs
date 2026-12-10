@@ -209,3 +209,11 @@ test('Guardian accepts intentional Rank cash sales, blocks receipt regression an
  assert.equal(g.regress(JSON.stringify(sold),JSON.stringify(old)),true);
  assert.equal(g.regress(JSON.stringify(sold),JSON.stringify({...sold,pkmsvvBox:old.pkmsvvBox})),true);
 });
+
+test('Mega compensation is immutable; spending Arena points remains valid',()=>{
+ const old=save(),paid=structuredClone(old);paid.megaStones.steelixite=1;paid.arenaGacha.points+=200;paid.pkmsvvMegaCompensationV1={schema:1,paid:{steelixite:200}};
+ const g=run(old).guardian;assert.equal(g.regress(JSON.stringify(old),JSON.stringify(paid)),false);
+ const spent=structuredClone(paid);spent.arenaGacha.points=0;assert.equal(g.regress(JSON.stringify(paid),JSON.stringify(spent)),false);
+ delete spent.pkmsvvMegaCompensationV1;assert.equal(g.regress(JSON.stringify(paid),JSON.stringify(spent)),true);
+ assert.ok(g.compare(JSON.stringify(paid),JSON.stringify(spent)).permanent.some(x=>x.name==='Bồi thường Mega'&&x.change==='loss'));
+});

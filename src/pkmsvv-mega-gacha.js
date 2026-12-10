@@ -5,6 +5,12 @@
  */
 G.PKMSVVMegaGacha=(()=>{
  const COST=100,LEGEND_RATE=.015,LEGEND_PITY=30;
+ const COMPENSATION_KEY='pkmsvvMegaCompensationV1',COMPENSATION_POINTS=200;
+ // Fixed Build 32 audit, not the changing runtime pool. Includes the six
+ // repaired forms so a player who could not use a purchased stone is made whole.
+ // A later legitimate spin must never become eligible for this one-time grant.
+ const LEGACY_UNREADY=Object.freeze(["abomasite","absolite","absolitez","aerodactylite","aggronite","alakazite","altarianite","ampharosite","audinite","banettite","barbaracite","baxcalibrite","beedrillite","blastoisinite","blazikenite","cameruptite","chandelurite","charizarditey","chesnaughtite","chimechite","clefablite","crabominite","delphoxite","dragalgite","dragoninite","drampanite","eelektrossite","emboarite","falinksite","feraligite","floettite","froslassite","galladite","garchompite","garchompitez","gardevoirite","gengarite","glalitite","glimmoranite","golisopite","golurkite","greninjite","gyaradosite","hawluchanite","heatranite","heracronite","houndoominite","kangaskhanite","lopunnite","lucarionitez","magearnite","malamarite","manectite","mawilite","medichamite","meganiumite","meowsticite","metagrossite","mewtwonitex","pidgeotite","pinsirite","pyroarite","raichunitex","raichunitey","sablenite","salamencite","sceptilite","scizorite","scolipite","scovillainite","scraftinite","sharpedonite","skarmorite","slowbronite","staraptite","starminite","steelixite","swampertite","tatsugirinite","tyranitarite","venusaurite","victreebelite"]);
+
  const ARENA_REWARDS=Object.freeze({crown:Object.freeze([60,30,15]),replay:Object.freeze([50,25,10]),league:Object.freeze([80,40,20]),seal:140,solo:Object.freeze({win:30,loss:10,draw:0}),arena:Object.freeze({win:25,loss:10,draw:5}),champion:Object.freeze({win:60,loss:20,draw:10}),sky:100});
  const $=id=>document.getElementById(id);
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
@@ -47,6 +53,37 @@ G.PKMSVVMegaGacha=(()=>{
  // A preview is not a prize: use the same public readiness gate as combat.
  const drawableForms=()=>formCatalog().filter(f=>G.PKMSVVMegaPhase3?.publicCombatSupported?.(f)===true&&
   (!G.PKMSVVMegaEntry?.hasSprite||G.PKMSVVMegaEntry.hasSprite(f,'normal')));
+ // The old save records stone ownership, not each duplicate spin. Grant once
+ // per distinct legacy stone, keep the stone and store one immutable receipt.
+ function compensationCatalogReady(){
+  const keys=new Set(formCatalog().map(f=>f?.stoneKey));
+  return formCatalog().length>=96&&LEGACY_UNREADY.every(k=>keys.has(k));
+ }
+ function compensationPlan(s){
+  if(!s||s[COMPENSATION_KEY]!==undefined||!compensationCatalogReady())return null;
+  const stones=s.megaStones;
+  if(stones!==undefined&&(!stones||typeof stones!=='object'||Array.isArray(stones)))return null;
+  return LEGACY_UNREADY.filter(k=>stoneOwned(s,k));
+ }
+ function applyCompensation(draft){
+  const keys=compensationPlan(draft);if(!keys)return null;
+  const a=ledger(draft),amount=keys.length*COMPENSATION_POINTS;
+  if(!Number.isSafeInteger(a.points+amount))return null;
+  const paid=Object.fromEntries(keys.map(k=>[k,COMPENSATION_POINTS]));
+  a.points+=amount;draft[COMPENSATION_KEY]={schema:1,paid};
+  return {amount,keys};
+ }
+ function notifyCompensation(r){
+  if(r?.amount)try{G.UI?.toast?.(tr('Bồi thường Mega chưa khả dụng: +','Unavailable Mega compensation: +')+r.amount+tr(' điểm Arena · ',' Arena Points · ')+r.keys.length+tr(' loại đá (vẫn giữ đá).',' stone types (stones retained).'),6500);}catch(_){}
+ }
+ function syncMegaCompensation(save=G.DB?.save){
+  if(!save||G.DB?.guest||transacting||G.PKMSVVSpecialPowerQA?.busy?.()||!compensationPlan(save))return null;
+  // Do not write a receipt for a completely new empty profile merely by
+  // visiting the menu. Its first spin creates the receipt atomically.
+  if(!Object.keys(save.megaStones||{}).some(k=>stoneOwned(save,k)))return null;
+  const r=transact(save,'mega-compensation-v1',applyCompensation);
+  notifyCompensation(r);return r;
+ }
  let openPowerTab=null;
  function openPower(id='mega'){createUI();return openPowerTab?.(id)||false;}
  function pool(save,legendary){
@@ -63,9 +100,15 @@ G.PKMSVVMegaGacha=(()=>{
  // Non-legendary Mega stones are common, legendary stones use separate 1.5%
  // base chance with a more attainable 30-roll pity due to expensive Arena Points.
  function pull(save=G.DB?.save,random=Math.random){
-  if(G.PKMSVVSpecialPowerQA?.busy?.()||!canPull(save))return null;
+  if(G.PKMSVVSpecialPowerQA?.busy?.())return null;
+  // Existing legacy inventory may need compensation before affordability check.
+  if(save===G.DB?.save&&!G.DB?.guest)syncMegaCompensation(save);
+  if(!canPull(save))return null;
   const ordinary=pool(save,false),rare=pool(save,true);
   const result=transact(save,'mega-spin',draft=>{
+   // Seal the migration BEFORE awarding a newly drawn stone, even for a
+   // fresh profile. A failed transaction rolls back both wallet and receipt.
+   if(compensationCatalogReady()&&draft[COMPENSATION_KEY]===undefined&&!applyCompensation(draft))return null;
    const a=ledger(draft),guaranteed=a.pity>=LEGEND_PITY-1;
    const rand=()=>{const value=Number(random());if(!Number.isFinite(value)||value<0||value>=1)throw Error('Invalid roll');return value;};
    const special=rare.length>0&&(guaranteed||!ordinary.length||rand()<LEGEND_RATE);
@@ -237,7 +280,7 @@ G.PKMSVVMegaGacha=(()=>{
   openPowerTab=kind=>show('mega',kind);
   function refresh(){
    const save=G.DB?.save||{};
-   syncLegacyArena(save);G.PKMSVVStory?.onMegaUnlocked?.();
+   syncMegaCompensation(save);syncLegacyArena(save);G.PKMSVVStory?.onMegaUnlocked?.();
    const a=save.arenaGacha||{},power=api(),def=defs().find(d=>d.id===activeKind)||defs()[0],isMega=activeKind==='mega';
    ensureTabs();panel.dataset.powerMachine=def.id;
    for(const [id,tab] of buttons){tab.classList.toggle('on',id===activeKind);tab.disabled=busy;tab.setAttribute('aria-pressed',String(id===activeKind));}
@@ -372,8 +415,13 @@ G.PKMSVVMegaGacha=(()=>{
   };
   show('pokemon');
  }
+ // Boot and later imports: wait for the real menu/loaded save, never mutate
+ // a placeholder save during initialization or a live match.
+ if(typeof setInterval==='function')setInterval(()=>{
+  if(G.UI?.isOpen?.('scr-menu')&&G.Game?.state==='ui')syncMegaCompensation();
+ },1500);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',createUI,{once:true});
  else createUI();
  return {COST,LEGEND_RATE,LEGEND_PITY,ledger,balance,pool,canPull,pull,
-  ARENA_REWARDS,creditDuelPoints,grantSolo,grantSky,grantTournament,grantChampion,syncLegacyArena,preloadStoneSheet,drawStoneSlot,stoneIcon,createUI,openPower};
+  ARENA_REWARDS,creditDuelPoints,grantSolo,grantSky,grantTournament,grantChampion,syncLegacyArena,syncMegaCompensation,COMPENSATION_POINTS,preloadStoneSheet,drawStoneSlot,stoneIcon,createUI,openPower};
 })();

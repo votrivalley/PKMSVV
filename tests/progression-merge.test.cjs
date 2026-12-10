@@ -141,3 +141,12 @@ test('Rank cash sale receipts travel with newer wallet; stale and divergent hist
  assert.throws(()=>apply({...reintroduced},sold,old),/PROGRESSION_CONFLICT/);
  assert.throws(()=>apply({}, {...sold,pkmsvvRankCashSales:{'b2-9':6}},sold),/PROGRESSION_CONFLICT/);
 });
+
+test('Mega compensation receipt stays with the newer Arena wallet and rejects stale or divergent saves',()=>{
+ const old={arenaGacha:{points:100},megaStones:{steelixite:1}},paid={...old,arenaGacha:{points:300},pkmsvvMegaCompensationV1:{schema:1,paid:{steelixite:200}}};
+ assert.deepEqual(apply({...paid},paid,old).pkmsvvMegaCompensationV1,paid.pkmsvvMegaCompensationV1);
+ assert.throws(()=>apply({...old},old,paid),/PROGRESSION_CONFLICT/);
+ const spent={...paid,arenaGacha:{points:0}};assert.deepEqual(apply({...spent},spent,paid).pkmsvvMegaCompensationV1,paid.pkmsvvMegaCompensationV1);
+ assert.throws(()=>apply({}, {...paid,pkmsvvMegaCompensationV1:{schema:1,paid:{}}},paid),/PROGRESSION_CONFLICT/);
+ assert.throws(()=>apply({}, {...paid,pkmsvvMegaCompensationV1:{schema:1,paid:{steelixite:999}}},old),/PROGRESSION_CONFLICT/);
+});

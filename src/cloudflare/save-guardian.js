@@ -191,6 +191,21 @@
   }
   return raw;
  }
+ function megaCompensationRows(s){
+  const r=s?.pkmsvvMegaCompensationV1;
+  if(r===undefined)return undefined;
+  if(!r||typeof r!=='object'||Array.isArray(r)||r.schema!==1||!r.paid||typeof r.paid!=='object'||Array.isArray(r.paid)||Object.keys(r.paid).length>92||
+   Object.entries(r.paid).some(([k,v])=>!/^[a-z0-9]{1,48}$/.test(k)||v!==200))return null;
+  return r.paid;
+ }
+ // The migration is a fixed once-only receipt. Do not merge it with a
+ // pre-compensation wallet or a divergent receipt from a stale branch.
+ function megaCompensationRetains(newer,older){
+  const a=megaCompensationRows(newer),b=megaCompensationRows(older);
+  if(a===null||b===null)return false;
+  if(b===undefined)return true;
+  return a!==undefined&&Object.keys(a).length===Object.keys(b).length&&Object.entries(b).every(([k,v])=>a[k]===v);
+ }
  function giftDelta(a,b){
   const old=giftReceipts(a?.pkmsvvGiftClaimsV1),next=giftReceipts(b?.pkmsvvGiftClaimsV1);
   const profile=s=>s?.pkmsvvGiftProfileV1===undefined||typeof s.pkmsvvGiftProfileV1==='string'&&/^[a-f0-9]{32}$/.test(s.pkmsvvGiftProfileV1);
@@ -317,7 +332,7 @@
   };
   const oldCash=cashRows(older),newCash=cashRows(newer);
   if(!oldCash||!newCash||Object.entries(oldCash).some(([id,d])=>newCash[id]!==d))return true;
-  if(regionalDelta(older,newer).loss||winterDelta(older,newer).loss||giftDelta(older,newer).loss)return true;
+  if(regionalDelta(older,newer).loss||winterDelta(older,newer).loss||giftDelta(older,newer).loss||!megaCompensationRetains(newer,older))return true;
   // Removing an entire inventory field is a schema/data-loss regression,
   // unlike ordinary consumption that can reduce individual item counts.
   for(const name of ['bag','tms'])
@@ -392,6 +407,8 @@
    if(regional.lost.length||regional.gained.length)permanent.push({name:'Lịch sử thu phục hình thái vùng',before:regional.before,after:regional.after,change:regional.lost.length?'loss':'gain',lost:regional.lost.slice(0,12),gained:regional.gained.slice(0,12)});
    for(const id of new Set([...keys(regional.m0),...keys(regional.m1)]))note('Tinh thông hình thái #'+id,qty(regional.m0[id]),qty(regional.m1[id]));
   }
+  const oldMega=megaCompensationRows(a),newMega=megaCompensationRows(b),megaLoss=!megaCompensationRetains(b,a);
+  if(megaLoss||oldMega===undefined&&newMega!==undefined)permanent.push({name:'Bồi thường Mega',before:Object.keys(oldMega||{}).length,after:Object.keys(newMega||{}).length,change:megaLoss?'loss':'gain'});
   const gift=giftDelta(a,b);
   if(gift.loss||gift.gained.length)permanent.push({name:'Giftcode',before:gift.before,after:gift.after,change:gift.loss?'loss':'gain',lost:gift.lost,gained:gift.gained});
   const winter=winterDelta(a,b);
@@ -459,7 +476,7 @@
   if(!key)return {ok:false,reason:'invalid snapshot slot'};
   const next=safeRead(key),current=safeRead(SAVE);
   if(!good(next))return {ok:false,reason:'snapshot missing or invalid'};
-  if(good(current)&&(giftDelta(JSON.parse(current),JSON.parse(next)).loss||!coinRetains(JSON.parse(next),JSON.parse(current))))return {ok:false,reason:'Giftcode receipt or profile loss'};
+  if(good(current)&&(giftDelta(JSON.parse(current),JSON.parse(next)).loss||!coinRetains(JSON.parse(next),JSON.parse(current))||!megaCompensationRetains(JSON.parse(next),JSON.parse(current))))return {ok:false,reason:'Giftcode, Mega compensation or profile receipt loss'};
   // Do not overwrite the only good save if backup of current cannot persist.
   const safety='pkmsvv.safe.v2.'+PROFILE+'.prerestore';
   if(good(current)&&!safeWrite(safety,current))return {ok:false,reason:'unable to preserve current save'};

@@ -306,6 +306,21 @@
   const a=coinRows(newer),b=coinRows(older);
   return !!a&&!!b&&Object.entries(b).every(([k,v])=>a[k]===v);
  }
+ function megaCompensationRows(s){
+  const r=s?.pkmsvvMegaCompensationV1;
+  if(r===undefined)return undefined;
+  if(!r||typeof r!=='object'||Array.isArray(r)||r.schema!==1||!r.paid||typeof r.paid!=='object'||Array.isArray(r.paid)||Object.keys(r.paid).length>92||
+   Object.entries(r.paid).some(([k,v])=>!/^[a-z0-9]{1,48}$/.test(k)||v!==200))return null;
+  return r.paid;
+ }
+ // The migration is a fixed once-only receipt. Do not merge it with a
+ // pre-compensation wallet or a divergent receipt from a stale branch.
+ function megaCompensationRetains(newer,older){
+  const a=megaCompensationRows(newer),b=megaCompensationRows(older);
+  if(a===null||b===null)return false;
+  if(b===undefined)return true;
+  return a!==undefined&&Object.keys(a).length===Object.keys(b).length&&Object.entries(b).every(([k,v])=>a[k]===v);
+ }
  function rankCashRows(s){
   const rows=s?.pkmsvvRankCashSales;
   if(rows===undefined)return {};
@@ -320,7 +335,7 @@
   if(Array.isArray(merged.pkmsvvBox)&&merged.pkmsvvBox.some(x=>own(cash,x.id)))conflict();
   const raid=raidLedger(newer),priorRaid=raidLedger(older);
   if(!raidRetains(raid,priorRaid)||!coinRetains(newer,older))conflict();
-  if(giftDelta(older,newer).loss)conflict();
+  if(giftDelta(older,newer).loss||!megaCompensationRetains(newer,older))conflict();
   const winter=checkWinter(newer,older);
   checkPowerUnlocks(newer,older);
   const a=newer?.pkmsvvIncubator,b=older?.pkmsvvIncubator;
@@ -350,6 +365,7 @@
   for(const key of ['pkmsvvGiftClaimsV1','pkmsvvGiftProfileV1'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
   for(const key of ['pkmsvvLegendaryRaidV1','pkmsvvLegendaryRaidExpansionV1','pkmsvvRaidCoinReceipts'])if(newer?.[key]!==undefined)merged[key]=copy(newer[key]);
   if(newer?.pkmsvvRankCashSales!==undefined)merged.pkmsvvRankCashSales=copy(cash);
+  if(newer?.pkmsvvMegaCompensationV1!==undefined)merged.pkmsvvMegaCompensationV1=copy(newer.pkmsvvMegaCompensationV1);
   return merged;
  }
  const api={apply,recordTM,eraseTM,tmJournal};if(typeof module!=='undefined'&&module.exports)module.exports=api;
