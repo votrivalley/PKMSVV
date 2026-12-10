@@ -21,7 +21,22 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,coins:1000000});
    s.owned={...s.owned,25:{at:1},37:{at:2}};
    s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,25:true,19:true,37:true};s.tickets={t1:21,t10:0};
+   // This isolated input/focus fixture has already received its achievement
+   // rewards. Native random pulls can otherwise award 3 extra normal
+   // tickets for shiny1, or 2 for own10, obscuring the exact debit test.
+   // Do not change the game's RNG, reward definitions or transaction path.
+   s.ach={...s.ach,...Object.fromEntries(G.AchDefs.LIST.map(a=>[a.id,1]))};
    G.DB.commit(true);G.Flow.goMenu();G.GachaUI.open();G.PKMSVVRecruitmentQA.sync();
+   // Observe the actual wrapped native transaction, including failed or
+   // unexpected extra calls. Preserve receiver, arguments and result.
+   window.__qaPullReceipts=[];
+   const originalPull=G.Gacha.pull;
+   G.Gacha.pull=function(save,n,gen,use){
+    const before={...save.tickets};
+    const result=originalPull.apply(this,arguments);
+    window.__qaPullReceipts.push({n,use,before,after:{...save.tickets},count:Array.isArray(result)?result.length:0});
+    return result;
+   };
    G.Slots.play=async()=>{};
   });
   const focus=async selector=>{await p.locator(selector).scrollIntoViewIfNeeded();assert.equal(await p.evaluate(sel=>G.PKMSVVModalNavQA.setFocus(document.querySelector(sel),true),selector),true);};
@@ -51,17 +66,22 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    await p.locator('#pkmsvv-gacha-tab-pokemon').click();
   }
   await p.setViewportSize({width:480,height:480});
+  assert.equal(await p.evaluate(()=>G.DB.save.tickets.t1),21,'fixture starts with exactly 21 normal tickets');
   await focus('#pull-10');
   for(let n=1;n<=2;n++){
    await press();await p.locator('#pull-close').waitFor({state:'visible',timeout:30000});
    await waitFocus('#pull-close');await p.screenshot({path:path.join(out,'result-'+n+'.png')});
    await press();await p.locator('#pull-fx').waitFor({state:'hidden'});
-   assert.equal(await p.evaluate(()=>G.DB.save.tickets.t1),21-10*n);
+   const purchase=await p.evaluate(()=>({tickets:G.DB.save.tickets.t1,receipts:window.__qaPullReceipts}));
+   assert.equal(purchase.tickets,21-10*n,'wallet debit excludes already-received achievement rewards');
+   assert.equal(purchase.receipts.length,n,'exactly one transaction per explicit confirm');
+   assert.deepEqual(purchase.receipts[n-1],{n:10,use:'t1',before:{t1:21-10*(n-1),t10:0},after:{t1:21-10*n,t10:0},count:10});
    if(n===1)await waitFocus('#pull-10');
   }
   assert.equal(await p.locator('#pull-10').isDisabled(),true);
   await p.waitForFunction(()=>document.activeElement?.matches('#pkmsvv-gacha-tab-pokemon,#scr-gacha [data-back]'));
   assert.equal(await p.evaluate(()=>G.DB.save.tickets.t1),1,'no implicit pull on depleted ×10');
+  assert.equal(await p.evaluate(()=>window.__qaPullReceipts.length),2,'no implicit third transaction');
   await p.evaluate(()=>{
    G.Flow.goMenu();G.PKMSVVBox.persistMigration();const s=G.DB.save;
    for(let i=0;i<3;i++)G.PKMSVVBox2.makeOne(s,{dex:25,shiny:false});
@@ -99,7 +119,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await focus(buy);await press();await waitFocus(buy);await press();
   await p.waitForFunction(x=>(G.DB.upgradesOf(x.dex)[x.id]||0)===x.level+2,upgrade);
   assert.deepEqual(errors,[]);
-  const report={layouts,realGachaTwoPurchases:true,remainingTickets:1,normalRankTwoPurchases:true,regionalRankTwoPurchases:true,individualTwoPurchases:true,noImplicitPurchase:true,physicalController:false};
+  const report={layouts,realGachaTwoPurchases:true,exactNativePullCalls:2,achievementRewardsAlreadyClaimedInFixture:true,remainingTickets:1,normalRankTwoPurchases:true,regionalRankTwoPurchases:true,individualTwoPurchases:true,noImplicitPurchase:true,physicalController:false};
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log('CONTROLLER_REPEAT_PURCHASE_PASS='+JSON.stringify(report));
  }finally{await browser.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
