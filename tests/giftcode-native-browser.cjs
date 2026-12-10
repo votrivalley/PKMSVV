@@ -49,7 +49,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.locator('[data-view-update-gift]').click();await pop.waitFor({state:'visible'});
    await pop.locator('[data-update-gift-enter]').click();await pop.waitFor({state:'detached'});
    assert.equal(await p.locator('[data-giftcode-input]').inputValue(),'CHUYENSINH716250');
-   await p.locator('[data-giftcode-input]').press('Enter');await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===2);
+   // Let the actual navigation RAF settle; the explicit field focus must
+   // survive the notice-to-save-modal transition without test refocusing.
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const diagnostic=()=>p.evaluate(()=>({active:G.PKMSVVModalNavQA?.active?.()?.id,focused:document.activeElement?.outerHTML?.slice(0,220),status:document.querySelector('[data-giftcode-panel] [role="status"]')?.textContent,claimCount:Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length,notice:G.PKMSVVGiftcode?.noticeState?.()}));
+   try{
+    assert.equal(await p.locator('[data-giftcode-input]').evaluate(el=>el===document.activeElement),true,'Update gift input lost focus after modal transition');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===2,null,{timeout:10000});
+   }catch(error){console.error('GIFTCODE_PREFILLED_REDEEM_FAILED='+JSON.stringify(await diagnostic()),errors);throw error;}
    const final=await read();assert.deepEqual([final.coins-after.coins,final.t10-after.t10,final.arena-after.arena,final.coop-after.coop],[15000,3,300,300]);assert.deepEqual(errors,[]);
    reports.push({route:v.route,width:v.width,height:v.height,lang:v.lang,delta:[50000,10,1000,500],retained:true});await context.close();
   }

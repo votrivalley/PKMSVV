@@ -446,6 +446,12 @@
   if(root.id==='pkmsvv-special-power-overlay'){lastRoot=root;return;}
   if(restoreRepeat(root)){lastRoot=root;return;}
   const current=document.activeElement;
+  // Opening Giftcode from the update notice explicitly focuses its prefilled
+  // field. A queued modal-transition RAF must not replace that valid focus
+  // with the first control (often Close) before the player presses Enter.
+  if(root.id==='scr-pkmsvv-save-quick'&&root.contains(current)&&current?.matches?.('[data-giftcode-input]')&&visible(current)){
+   lastRoot=root;return;
+  }
   if(root!==lastRoot||!root.contains(current)||!visible(current))first(root);
   lastRoot=root;
  }
