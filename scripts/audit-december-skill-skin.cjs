@@ -39,7 +39,9 @@ function moveRow(o,idHint){
  // Do not infer a universal move from an unknown/nonliteral owner expression.
  const owns=Object.hasOwn(o,'only'),ownerIds=owns&&Array.isArray(o.only)&&o.only.every(x=>Number.isSafeInteger(x)&&x>0&&x<10000000)?o.only:null;
  const unknownFields=Object.entries(o).filter(([,v])=>v===undefined).map(([k])=>k).sort();
- return {id,type:o.type,kind:o.kind,category:typeof o.cat==='string'?o.cat:null,cd:o.cd,damage:Number.isFinite(o.dmg)?o.dmg:null,ownerField:owns,ownerIds,ownerUnresolved:owns&&!ownerIds,name:typeof o.name==='string'&&o.name.length<=100?o.name:null,fieldKeys:Object.keys(o).sort(),unresolvedFields:unknownFields};
+ // Preserve numeric facts for review, not executable expressions or descriptions.
+ const numericStats=Object.fromEntries(Object.entries(o).filter(([k,v])=>/^[a-z][a-zA-Z0-9]{0,40}$/.test(k)&&typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=10000000));
+ return {id,type:o.type,kind:o.kind,category:typeof o.cat==='string'?o.cat:null,cd:o.cd,damage:Number.isFinite(o.dmg)?o.dmg:null,ownerField:owns,ownerIds,ownerUnresolved:owns&&!ownerIds,name:typeof o.name==='string'&&o.name.length<=100?o.name:null,fieldKeys:Object.keys(o).sort(),unresolvedFields:unknownFields,numericStats};
 }
 function catalog(ast,known){
  const candidates=new Map(),skinRefs=new Map();
@@ -91,7 +93,7 @@ function compare(rows,known){
 // Inspect explicit public literals and structure only; no decoding or
 // execution of scripts, generated functions, or arbitrary expressions.
 function diagnose(ast,known){
- const wanted=new Set(known),seen=new Set(),shapes=[],split=new Map(),conflicts=new Set(),grouped=new Map();
+ const wanted=new Set(known),seen=new Set(),shapes=[],split=new Map(),conflicts=new Set(),grouped=new Map(),declared442=[];
  const shape=(node,rows)=>{
   if(rows.length<20)return;
   const ids=rows.map(r=>r.id).filter(x=>typeof x==='string'&&slug.test(x));
@@ -100,6 +102,7 @@ function diagnose(ast,known){
   const fields={};for(const r of rows)for(const k of r.keys||[])fields[k]=(fields[k]||0)+1;
   const record={node:node.type,entries:rows.length,ids:ids.length,overlap,fields:Object.entries(fields).sort((a,b)=>b[1]-a[1]).slice(0,24),sampleIds:ids.slice(0,8)};
   shapes.push(record);shapes.sort((a,b)=>b.overlap-a.overlap||b.entries-a.entries);if(shapes.length>12)shapes.pop();
+  if(rows.length===442&&overlap>=150&&declared442.length<4)declared442.push({node:node.type,count:rows.length,knownOverlap:overlap,ids:[...new Set(ids)].sort(),unresolved:rows.length-ids.length});
  };
  function summary(n,hint=null){
   if(n?.type==='Literal'&&typeof n.value==='string')return {id:n.value,keys:[]};
@@ -130,7 +133,7 @@ function diagnose(ast,known){
   }
  });
  const rows=[...split.values()].filter(r=>!conflicts.has(r.id)).sort((a,b)=>a.id.localeCompare(b.id));
- return {knownLiteralCount:seen.size,missingLiteralIds:known.filter(id=>!seen.has(id)),shapes,knownRowShapes:[...grouped.values()].map(g=>({keys:g.keys,count:g.ids.size,examples:[...g.ids].slice(0,5)})).sort((a,b)=>b.count-a.count).slice(0,12),split:{count:rows.length,retained:rows.filter(r=>wanted.has(r.id)).length,conflictIds:[...conflicts].sort(),rows}};
+ return {knownLiteralCount:seen.size,missingLiteralIds:known.filter(id=>!seen.has(id)),shapes,declared442,knownRowShapes:[...grouped.values()].map(g=>({keys:g.keys,count:g.ids.size,examples:[...g.ids].slice(0,5)})).sort((a,b)=>b.count-a.count).slice(0,12),split:{count:rows.length,retained:rows.filter(r=>wanted.has(r.id)).length,conflictIds:[...conflicts].sort(),rows}};
 }
 function pageEvidence(html,url){
  const base=new URL(url),links=new Map(),skins=new Map();
@@ -150,12 +153,61 @@ function pageEvidence(html,url){
  }
  return {url,title:(html.match(/<title[^>]*>([^<]{0,200})<\/title>/i)||[])[1]||null,links:[...links.values()].slice(0,60),skinReferences:[...skins.values()],announced442:/\b442\b/.test(html),announced68:/\b68\b/.test(html)};
 }
+// The English public Moves page is explicitly linked from official News and
+// Pokédex. Use its visible markup to corroborate identities. A title alone,
+// display-name slug, or a 442-element JS table is not a verified registry.
+function movePageFacts(html,known){
+ const $=require('cheerio').load(html),wanted=new Set(known),candidates=new Map(),patterns=[];
+ $('script,style,template,noscript').remove();
+ const clean=v=>String(v??'').trim().replace(/\s+/g,' ');
+ const attrs=e=>Object.entries(e.attribs||{}).filter(([k,v])=>/^data-[a-z0-9-]+$/.test(k)&&clean(v).length<=100);
+ const row=e=>{
+  const el=$(e),data=Object.fromEntries(attrs(e)),direct=['data-move-id','data-id','data-move','data-slug'].map(k=>data[k]).find(x=>typeof x==='string'&&slug.test(x));
+  const key=direct||((e.attribs?.id||'').replace(/^move-/,''));
+  const explicit=typeof key==='string'&&slug.test(key)?key:null;
+  const heading=clean(el.find('h2,h3,h4,h5,[data-name],.move-name,.name,th,strong,b').first().text());
+  const title=clean(data['data-name']||data['data-move-name']||heading||el.find('td').first().text());
+  const nameSlug=title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const id=explicit||(slug.test(nameSlug)?nameSlug:null);
+  if(!id)return null;
+  const cells=el.children('td,th').map((i,x)=>clean($(x).text()).slice(0,140)).get();
+  // Short numeric labels only. Never copy full prose descriptions.
+  const details=Object.fromEntries(Object.entries(data).filter(([k,v])=>/^(data-(type|kind|category|cd|damage|dmg|cooldown|power|level|owner|dex|tm|id|move|move-id|slug|name|move-name))$/.test(k)));
+  const facts=clean(el.text()).match(/(?:\b(?:cooldown|damage|radius|duration|range|power|dps)\s*[:=]?\s*\d+(?:[.,]\d+)?\s*(?:s\b|sec\b|%|px\b)?)/gi)||[];
+  return {id,explicitId:!!explicit,title:title.slice(0,100),attributes:details,cells:cells.slice(0,10),numericLabels:[...new Set(facts)].slice(0,12)};
+ };
+ const add=(selector,els)=>{
+  if(els.length<20||els.length>2000)return;
+  const rows=els.map(row).filter(Boolean);
+  const ids=[...new Set(rows.map(x=>x.id))],overlap=ids.filter(x=>wanted.has(x)).length;
+  if(overlap<12)return;
+  const p={selector,count:els.length,identified:rows.length,unique:ids.length,overlap,explicit:rows.filter(x=>x.explicitId).length,examples:rows.slice(0,3)};
+  patterns.push(p);
+  if(rows.length>=150&&rows.length===ids.length&&overlap>=140){
+   const h=hash(JSON.stringify(ids.sort()));if(!candidates.has(h))candidates.set(h,{...p,rows});
+  }
+ };
+ for(const sel of ['[data-move-id]','[data-move]','[data-id]','[data-slug]','table tbody tr','table tr','article','li','[id^="move-"]','.move-card','.move-row','.move-item','.move'])add(sel,$(sel).toArray());
+ // Also inspect repeated classes actually present on the public page, not
+ // guessed routes or hidden endpoints.
+ const cls=new Map();
+ $('article,div,li,section,tr').each((i,e)=>{
+  for(const k of (e.attribs?.class||'').split(/\s+/)){
+   if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,60}$/.test(k))continue;
+   if(!cls.has(k))cls.set(k,[]);const a=cls.get(k);if(a.length<=2000)a.push(e);
+  }
+ });
+ const repeated=[...cls].filter(([k,a])=>a.length>=150&&a.length<=1000).sort((a,b)=>Math.abs(a[1].length-442)-Math.abs(b[1].length-442)).slice(0,30);
+ for(const [k,a] of repeated)add('.'+k,a);
+ const all=[...candidates.values()].sort((a,b)=>Math.abs(a.unique-442)-Math.abs(b.unique-442)||b.overlap-a.overlap||b.explicit-a.explicit);
+ return {patterns:patterns.sort((a,b)=>b.overlap-a.overlap).slice(0,12),candidates:all.map(({rows,...p})=>p),rows:all.length===1?all[0].rows:[],ambiguous:all.length>1,title:clean($('title').text()).slice(0,160),tableHeaders:$('th').map((i,e)=>clean($(e).text())).get().slice(0,16),repeatedClasses:repeated.map(([k,a])=>({k,count:a.length}))};
+}
 async function publicPages(rootHtml){
  const start=[ORIGIN+'/',ORIGIN+'/en/news/',ORIGIN+'/en/pokedex/'],pages=[pageEvidence(rootHtml,start[0])],visited=new Set([start[0]]);
  async function inspect(url){
   if(visited.has(url))return;
   visited.add(url);
-  try{const q=await read(url,4*1024*1024);pages.push({...pageEvidence(q.bytes.toString('utf8'),url),sha256:q.sha256});}
+  try{const q=await read(url,4*1024*1024),html=q.bytes.toString('utf8');const p={...pageEvidence(html,url),sha256:q.sha256};if(new URL(url).pathname==='/en/moves/')p.moveFacts=movePageFacts(html,baseline.ids);pages.push(p);}
   catch(e){pages.push({url,error:String(e.message||e).slice(0,160)});}
  }
  await Promise.all(start.slice(1).map(inspect));
@@ -193,6 +245,21 @@ async function main(){
   report.publicPages=await publicPages(page.bytes.toString('utf8'));
   console.log('DECEMBER_CATALOG_STRUCTURE='+JSON.stringify({knownLiterals:report.diagnostics.knownLiteralCount,shapes:report.diagnostics.shapes,knownRowShapes:report.diagnostics.knownRowShapes,split:{count:report.diagnostics.split.count,retained:report.diagnostics.split.retained,conflicts:report.diagnostics.split.conflictIds}}));
   console.log('DECEMBER_PUBLIC_PAGES='+JSON.stringify(report.publicPages.map(p=>({url:p.url,title:p.title,links:p.links?.slice(0,15),skinCount:p.skinReferences?.length,error:p.error,announced442:p.announced442,announced68:p.announced68}))));
+  const movePage=report.publicPages.find(p=>p.moveFacts)?.moveFacts,old=new Set(baseline.ids);
+  const leads=report.diagnostics.split.rows.filter(r=>!old.has(r.id));
+  const declared=report.diagnostics.declared442;
+  console.log('DECEMBER_DECLARED_442='+JSON.stringify(declared.map(({ids,...q})=>({...q,uniqueIds:ids.length,newLiteralIds:ids.filter(x=>!old.has(x)).length}))));
+  console.log('DECEMBER_MOVE_PAGE_SHAPE='+JSON.stringify(movePage?{title:movePage.title,patterns:movePage.patterns,candidates:movePage.candidates,repeatedClasses:movePage.repeatedClasses,headers:movePage.tableHeaders,ambiguous:movePage.ambiguous}:{unavailable:true}));
+  // Compact, reviewable factual candidate manifest. Preserve unknown ownership
+  // and do not turn any inferred IDs into runtime move definitions.
+  const pageIds=new Set(movePage?.rows.map(r=>r.id)||[]);
+  const declaredIds=new Set(declared.length===1?declared[0].ids:[]);
+  const corroborated=leads.filter(r=>pageIds.has(r.id)||declaredIds.has(r.id));
+  report.review={literalNew:leads.length,corroborated:corroborated.length,pageCount:movePage?.rows.length||0,ids:movePage?.rows.map(r=>r.id)||[],candidateRows:leads,corroboratedIds:corroborated.map(r=>r.id),publishAllowed:false};
+  console.log('DECEMBER_REVIEW_COUNTS='+JSON.stringify({literalNew:leads.length,corroborated:corroborated.length,pageCount:report.review.pageCount,byKind:Object.fromEntries([...new Set(leads.map(r=>r.kind))].sort().map(k=>[k,leads.filter(r=>r.kind===k).length]))}));
+  // Emit facts, not prose, in bounded chunks for the next review.
+  for(let i=0;i<leads.length;i+=24)console.log('DECEMBER_MOVE_CANDIDATES_'+(i/24+1)+'='+JSON.stringify(leads.slice(i,i+24).map(r=>({id:r.id,type:r.type,kind:r.kind,cat:r.category,only:r.ownerIds,ownerUnresolved:r.ownerUnresolved,stats:r.numericStats,unresolved:r.unresolvedFields,fields:r.fieldKeys,publicPage:pageIds.has(r.id),declared442:declaredIds.has(r.id)}))));
+  for(let i=0;i<(movePage?.rows.length||0);i+=80)console.log('DECEMBER_PAGE_IDS_'+(i/80+1)+'='+JSON.stringify(movePage.rows.slice(i,i+80).map(r=>[r.id,r.explicitId,r.title])));
   report.skinReferences=found.skins;report.skinReferenceCount=found.skins.length;
   if(found.candidates.length===1){report.comparison=compare(found.candidates[0].rows,baseline.ids);report.catalogComplete=report.comparison.count===442&&report.comparison.retained===176;report.ownerUnresolved=report.comparison.additions.filter(r=>r.ownerUnresolved||r.unresolvedFields.length>0).map(r=>r.id);}
   else report.blocker=found.candidates.length?'Multiple possible catalogs; manual review required':'No sufficiently complete literal catalog; source format needs review';
@@ -202,5 +269,5 @@ async function main(){
  fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n');
  console.log('DECEMBER_CATALOG_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,candidates:report.candidates,complete:report.catalogComplete===true,counts:report.comparison&&{moves:report.comparison.count,retained:report.comparison.retained,new:report.comparison.additions.length,byKind:report.comparison.byKind},skins:report.skinReferenceCount,blocker:report.blocker,error:report.error,stableVersion:report.stableVersion,publishAllowed:false}));
 }
-module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence};
+module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence,movePageFacts};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install pinned static parser only
-        run: npm install --prefix "$RUNNER_TEMP/catalog-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+        run: npm install --prefix "$RUNNER_TEMP/catalog-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0 cheerio@1.1.2
       - name: Test literal catalog extraction
         run: NODE_PATH="$RUNNER_TEMP/catalog-parser/node_modules" node --test tests/december-catalog-audit.test.cjs
       - name: Compare public catalog without executing upstream code

@@ -32,3 +32,10 @@ test('public page evidence only accepts explicit same-origin nonquery links and 
  assert.deepEqual(p.links,[{url:'https://pokesurvivor.com/en/moves/',label:'Moves'}]);
  assert.deepEqual(p.skinReferences,[{dex:25,id:'santa',normal:['Idle'],shiny:['Walk']}]);
 });
+
+test('public HTML catalog extracts verified explicit IDs and numeric evidence without scripts',()=>{
+ const {movePageFacts}=require('../scripts/audit-december-skill-skin.cjs');
+ const html='<title>Moves</title><script>throw Error("not executed")</script>'+rows.map(r=>'<article data-move-id="'+r.id+'" data-type="'+r.type+'" data-dmg="'+r.dmg+'"><h3>'+r.id+'</h3><p>Cooldown: 2s</p></article>').join('');
+ const out=movePageFacts(html,known);assert.equal(out.ambiguous,false);assert.equal(out.rows.length,442);assert.equal(out.rows.filter(r=>r.explicitId).length,442);assert.equal(out.rows[0].attributes['data-dmg'],'12');
+ assert.equal(moveRow({id:'example',kind:'beam',type:'fire',cd:2,dmg:15,radius:80}).numericStats.radius,80);
+});
