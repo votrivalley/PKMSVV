@@ -162,7 +162,8 @@ function movePageFacts(html,known){
  const clean=v=>String(v??'').trim().replace(/\s+/g,' ');
  const attrs=e=>Object.entries(e.attribs||{}).filter(([k,v])=>/^data-[a-z0-9-]+$/.test(k)&&clean(v).length<=100);
  const row=e=>{
-  const el=$(e),data=Object.fromEntries(attrs(e)),direct=['data-move-id','data-id','data-move','data-slug'].map(k=>data[k]).find(x=>typeof x==='string'&&slug.test(x));
+  const el=$(e);if(e.tagName==='tr'&&!el.children('td').length)return null;
+  const data=Object.fromEntries(attrs(e)),direct=['data-move-id','data-id','data-move','data-slug'].map(k=>data[k]).find(x=>typeof x==='string'&&slug.test(x));
   const key=direct||((e.attribs?.id||'').replace(/^move-/,''));
   const explicit=typeof key==='string'&&slug.test(key)?key:null;
   const heading=clean(el.find('h2,h3,h4,h5,[data-name],.move-name,.name,th,strong,b').first().text());
@@ -256,6 +257,12 @@ async function main(){
   const declaredIds=new Set(declared.length===1?declared[0].ids:[]);
   const corroborated=leads.filter(r=>pageIds.has(r.id)||declaredIds.has(r.id));
   report.review={literalNew:leads.length,corroborated:corroborated.length,pageCount:movePage?.rows.length||0,ids:movePage?.rows.map(r=>r.id)||[],candidateRows:leads,corroboratedIds:corroborated.map(r=>r.id),publishAllowed:false};
+  if(movePage?.rows.length===442){
+   const wave=require('../data/qa/december-moves-wave1.json');
+   const byId=new Map(movePage.rows.map(r=>[r.id,r]));
+   report.wave1=wave.profiles.map(p=>{const r=leads.find(q=>q.id===p.id),v=byId.get(p.id);const cat=v?.cells?.[3]?.toLowerCase()||'';return {id:p.id,listed:!!v,name:v?.cells?.[0],type:v?.cells?.[1],kind:v?.cells?.[2],category:cat,profileMatches:!!r&&r.type===p.type&&r.kind===p.kind&&JSON.stringify(r.numericStats)===JSON.stringify(p.stats)&&JSON.stringify(r.ownerIds)===JSON.stringify(p.only),categoryMatches:cat.endsWith(p.cat)};});
+   console.log('DECEMBER_WAVE1_SOURCE_COMPARE='+JSON.stringify(report.wave1));
+  }
   console.log('DECEMBER_REVIEW_COUNTS='+JSON.stringify({literalNew:leads.length,corroborated:corroborated.length,pageCount:report.review.pageCount,byKind:Object.fromEntries([...new Set(leads.map(r=>r.kind))].sort().map(k=>[k,leads.filter(r=>r.kind===k).length]))}));
   // Emit facts, not prose, in bounded chunks for the next review.
   for(let i=0;i<leads.length;i+=24)console.log('DECEMBER_MOVE_CANDIDATES_'+(i/24+1)+'='+JSON.stringify(leads.slice(i,i+24).map(r=>({id:r.id,type:r.type,kind:r.kind,cat:r.category,only:r.ownerIds,ownerUnresolved:r.ownerUnresolved,stats:r.numericStats,unresolved:r.unresolvedFields,fields:r.fieldKeys,publicPage:pageIds.has(r.id),declared442:declaredIds.has(r.id)}))));

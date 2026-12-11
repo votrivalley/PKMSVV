@@ -1270,6 +1270,11 @@ if(process.env.PKMSVV_BIG_UPDATE_QA==='1'&&process.env.PKMSVV_BETA_176_SKILLS_QA
 patch('js/ui/menu.js',
  "        G.Audio.sfx('confirm');\n        open();\n      };\n    });\n\n    const owned =",
  "        G.Audio.sfx('confirm');\n        G.MenuUI.open();\n      };\n    });\n\n    const owned =");
+// Explicit isolated December skill expansion; public build flags never enable it yet.
+if(process.env.PKMSVV_DECEMBER_MOVES_QA==='1'){
+ if(process.env.PKMSVV_BETA_176_SKILLS_QA!=='1')throw Error('December moves require full native 176 baseline');
+ require('./install-december-moves-qa.cjs').install(game);
+}
 require('./install-project-locales.cjs').install(game);
 execFileSync(process.execPath, [path.join(game, 'tools', 'build.js'), '--sin-seo', '--expose'], { cwd: game, stdio: 'inherit' });
 

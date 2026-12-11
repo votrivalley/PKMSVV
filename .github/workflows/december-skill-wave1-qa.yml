@@ -1,0 +1,50 @@
+name: December wave 1 native skill registration QA
+'on':
+  push:
+    branches:
+      - fix/raid-ai-lobby-20261204
+    paths:
+      - src/pkmsvv-december-moves-qa.js
+      - data/qa/december-moves-wave1.json
+      - scripts/install-december-moves-qa.cjs
+      - tests/december-moves-wave1.test.cjs
+      - tests/december-moves-wave1-browser.cjs
+      - .github/workflows/december-skill-wave1-qa.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pkmsvv-december-wave1-qa
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test exact 15 new source profiles and protected 176 move registry
+        run: node --test tests/december-moves-wave1.test.cjs
+      - name: Recover exact verified Build53 test site (no deployment)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48839511586/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="native" and .conclusion=="success")' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48853403151" | jq -e '.conclusion=="success" and .head_sha=="a5bd4eb478b90df5b6e9219eb626595aa272d144"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16553908881" | jq -e '.expired==false and .digest=="sha256:205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60" and .workflow_run.head_sha=="3ff922793e90e49349166215630ce3a7b52b954b"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16553908881/zip" > "$RUNNER_TEMP/b53.zip"
+          echo "205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60  $RUNNER_TEMP/b53.zip" | sha256sum --check
+          mkdir -p dist/verified
+          unzip -q "$RUNNER_TEMP/b53.zip" -d dist/verified
+          mv dist/verified/lan dist/lan
+      - name: Install browser test dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Real compiled client registration, rank ladders and native owner pool
+        run: timeout 180s node tests/december-moves-wave1-browser.cjs
