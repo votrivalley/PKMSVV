@@ -72,7 +72,7 @@ test('corrupt primary can recover from v1 snapshot, never from unverified larger
 });
 test('Save UI requires visible comparison and cannot silently overwrite imported save if preimport backup fails',()=>{
  const src=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-save-ui.js'),'utf8');
- assert.match(src,/await reviewRestore\(G.DB.save,save,\{replaceProfile\}\)/);
+ assert.match(src,/await reviewRestore\(current,save,\{replaceProfile,revised\}\)/);
  assert.match(src,/Tiến trình & cờ chương/);
  assert.match(src,/Vật phẩm và số dư \(chỉ cảnh báo\)/);
  assert.match(src,/pkmsvv.preimport.previous/);
@@ -189,7 +189,8 @@ test('save and giftcode screens are independent; explicit import adaptation is s
  assert.doesNotMatch(ui,/PKMSVVGiftcode\?\.mount\(wrap\)/);
  assert.match(ui,/modal\.id='scr-pkmsvv-giftcode'/);
  assert.match(ui,/gift\.onclick=openGift/);
- assert.match(ui,/prepareImportedSave\(validate\(await f\.text\(\)\),G\.DB\.save\)/);
+ assert.match(ui,/const incoming=validate\(await f\.text\(\)\)/);
+ assert.match(ui,/prepareImportedSave\(incoming,current\)/);
  assert.match(gift,/#scr-pkmsvv-giftcode \[data-giftcode-input\]/);
 });
 
@@ -222,4 +223,13 @@ test('independent import storage failure leaves original active save and snapsho
  vm.runInNewContext(src,{window,document:{hidden:false,addEventListener(){}},localStorage:storage,Date,Math,JSON,console,setInterval(){}});
  assert.equal(window.PKMSVVSaveGuardian.replaceImportedProfile(next,old,true).reason,'storage');
  assert.equal(data.get(SAVE),old);assert.equal(data.get(HEAD+'latest'),old);
+});
+
+test('import preview ignores only save bookkeeping timestamp, not progress or receipt changes',()=>{
+ const a={...save(),created:100,updated:200},h=setup(a),g=h.guardian,raw=JSON.stringify(a);
+ assert.equal(g.sameImportState(raw,JSON.stringify({...a,updated:300})),true);
+ assert.equal(g.sameImportState(raw,JSON.stringify({...a,updated:300,coins:a.coins+1})),false);
+ assert.equal(g.sameImportState(raw,JSON.stringify({...a,updated:300,pkmsvvMegaCompensationV1:{schema:1,paid:{}}})),false);
+ assert.equal(g.sameImportState(raw,JSON.stringify({...a,updated:300,pkmsvvGiftProfileV1:'a'.repeat(32)})),false);
+ assert.equal(g.sameImportState(raw,'invalid'),false);
 });

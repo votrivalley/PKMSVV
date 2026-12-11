@@ -476,6 +476,12 @@
  const giftID=s=>typeof s?.pkmsvvGiftProfileV1==='string'&&/^[a-f0-9]{32}$/.test(s.pkmsvvGiftProfileV1)?s.pkmsvvGiftProfileV1:null;
  function sameLineage(a,b){return !!((creation(a)!==null&&creation(a)===creation(b))||(giftID(a)!==null&&giftID(a)===giftID(b)));}
  function independentProfile(a,b){return creation(a)!==null&&creation(b)!==null&&creation(a)!==creation(b)&&!sameLineage(a,b);}
+ function sameImportState(a,b){
+  if(a===b)return good(a);
+  if(!good(a)||!good(b))return false;
+  const x=JSON.parse(a),y=JSON.parse(b);delete x.updated;delete y.updated;
+  return JSON.stringify(x)===JSON.stringify(y);
+ }
  function validImportReceipts(s){return record(s)&&!giftDelta(s,s).loss&&!!raidLedger(s)&&!!coinRows(s)&&megaCompensationRows(s)!==null&&!!winterReceipts(s.pkmsvvWinterCalendar2026);}
  function importReceiptsRetain(next,old){return validImportReceipts(next)&&!giftDelta(old,next).loss&&!raidDelta(old,next).loss&&megaCompensationRetains(next,old)&&!winterDelta(old,next).loss;}
  function replaceImportedProfile(next,expected,confirmed=false){
@@ -607,7 +613,7 @@
  setInterval(snapshot,15000);
  window.PKMSVVSaveGuardian={snapshot,good,score,regress,compare,
   journal:readJournal,beginTransaction,endTransaction,previewRecovery:previews,restoreSnapshot,
-  independentProfile,validImportReceipts,importReceiptsRetain,replaceImportedProfile,
+  independentProfile,sameImportState,validImportReceipts,importReceiptsRetain,replaceImportedProfile,
   keys:[SAVE,PRIMARY,PREVIOUS,JOURNAL],currentProfile:PROFILE,
   exportSnapshot:()=>backupEnvelope(safeRead(SAVE))};
 })();

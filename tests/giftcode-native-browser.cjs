@@ -17,7 +17,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
     s.owned={...s.owned,25:{at:1}};if(G.DB.commit(true)!==true)throw Error('Fixture not committed');G.Flow.goMenu();
    });
-   await p.waitForFunction(()=>G.UI.isOpen('scr-menu'));
+   await p.waitForFunction(()=>G.UI.isOpen('scr-menu')&&G.DB.save.pkmsvvPippi?.refundReviveV1===true,null,{timeout:15000});
+   await p.evaluate(()=>{G.PKMSVVStory.syncChapterPurpleRewards();if(G.DB.commit(true)!==true)throw Error('Initial fixture failed to settle');});
    const read=()=>p.evaluate(()=>{const s=G.DB.save;return{coins:s.coins,t10:s.tickets?.t10||0,arena:s.arenaGacha?.points||0,coop:s.pkmsvvCoopLab?.coopCoins||0,unlocked:!!s.pkmsvvCoopLab?.machineUnlocked,owned:Object.keys(s.owned).sort(),claims:s.pkmsvvGiftClaimsV1||{}}});
    const before=await read();
    // Export before the player ever generated a gift ID, then restore the
@@ -31,8 +32,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await saveModal.locator('[data-giftcode-panel]').count(),0,'backup dialog must not contain Giftcode');
    await saveModal.locator('input[type=file]').setInputFiles({name:'legacy-save.json',mimeType:'application/json',buffer:Buffer.from(legacy)});
    const preview=p.locator('#pkmsvv-save-restore-preview');
+   const approveRestore=async label=>{
+    try{await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:30000}),preview.locator('button.btn.gold').click()]);}
+    catch(e){console.error('SAVE_RESTORE_FAILED '+label+' '+JSON.stringify(await p.evaluate(()=>({message:document.querySelector('#pkmsvv-quick-msg')?.textContent,preview:!!document.querySelector('#pkmsvv-save-restore-preview'),sameLineageAPI:typeof window.PKMSVVSaveGuardian?.independentProfile,profile:window.PKMSVVSaveGuardian?.currentProfile,guardWarning:!!window.PKMSVV_SAVE_GUARD_WARNING}))),errors);throw e;}
+   };
    await preview.waitFor({state:'visible'});
-   await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),preview.locator('button.btn.gold').click()]);
+   // A native save timestamp refresh after preview is legitimate, and
+   // must not prevent the same-profile import.
+   await p.evaluate(()=>{if(!G.DB.commit(true))throw Error('Preview timestamp refresh failed');});
+   await approveRestore('legacy-same-profile');
    await p.waitForFunction(()=>G.DB?.save&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
    assert.equal(await p.evaluate(()=>G.DB.save.pkmsvvGiftProfileV1),id,'legacy restore must retain destination ID');
    assert.deepEqual(await read(),before,'restore must not award gift balances or remove owned Pokemon');
@@ -84,17 +92,21 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const s=G.DB.save;s.pkmsvvRaidCoinReceipts={['3'.repeat(32)]:200};s.pkmsvvMegaCompensationV1={schema:1,paid:{}};
     if(!G.DB.commit(true))throw Error('Established fixture not saved');G.PKMSVVSaveUI.closeGift();
    });
-   const archive=await p.evaluate(()=>localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session'))));
+   const persisted=()=>p.evaluate(()=>localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session'))));
+   const beforeReplace=JSON.parse(await persisted());
    await p.locator('#btn-backup').click();
    const file={name:'other-profile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(other))};
    await saveModal.locator('input[type=file]').setInputFiles(file);
    await preview.waitFor({state:'visible'});
    assert.match(await preview.locator('button.btn.gold').textContent(),/Thay thế toàn bộ save|Replace entire save/);
+   const cancelBaseline=await persisted();
+   assert.equal(await p.evaluate(old=>window.PKMSVVSaveGuardian.sameImportState(old,localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session')))),JSON.stringify(beforeReplace)),true,'preparation changes no progress');
    await preview.locator('[data-back]').click();await preview.waitFor({state:'detached'});
-   assert.equal(await p.evaluate(()=>localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session')))),archive);
+   assert.equal(await persisted(),cancelBaseline,'cancel leaves the persisted save intact');
    await saveModal.locator('input[type=file]').setInputFiles(file);
    await preview.waitFor({state:'visible'});
-   await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),preview.locator('button.btn.gold').click()]);
+   const archive=await persisted();
+   await approveRestore('independent-profile');
    await p.waitForFunction(()=>G.DB?.save&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
    const replaced=await p.evaluate(()=>{const s=G.DB.save;return {created:s.created,coins:s.coins,tickets:s.tickets,owned:s.owned,giftId:s.pkmsvvGiftProfileV1||null,claims:s.pkmsvvGiftClaimsV1||{},raid:s.pkmsvvRaidCoinReceipts||{},archive:localStorage.getItem('pkmsvv.preimport.pkmsvv_offline'),latest:JSON.parse(localStorage.getItem('pkmsvv.safe.v1.pkmsvv_offline.latest')||'null')?.created};});
    assert.equal(replaced.created,other.save.created);

@@ -73,7 +73,7 @@ G.PKMSVVSaveUI=(()=>{
   return {compatible:true,permanent,chapters,balances,
    risk:permanent.some(x=>x.change==='loss'),warnings:[]};
  }
- function reviewRestore(current,incoming,{replaceProfile=false}={}){
+ function reviewRestore(current,incoming,{replaceProfile=false,revised=false}={}){
   const summary=reviewSummary(current,incoming);
   return new Promise(resolve=>{
    const modal=document.createElement('section');
@@ -95,6 +95,7 @@ G.PKMSVVSaveUI=(()=>{
    caption.textContent=L('Trái: đang chơi · Phải: file nhập. Số lượng vật phẩm không quyết định save nào mới hơn.',
     'Left: current · Right: imported. Item quantities do not indicate which save is newer.');
    card.append(caption);
+   if(revised){const note=document.createElement('p');note.style.color='#ffe0aa';note.textContent=L('Save hiện tại vừa thay đổi. Hãy xem lại bảng so sánh mới rồi xác nhận.','Your current save changed. Review the updated comparison before confirming.');card.append(note);}
    const giftNote=document.createElement('p');giftNote.className='note';
    giftNote.textContent=replaceProfile?L('Hai hồ sơ khác nhau. File nhập sẽ THAY THẾ toàn bộ save đang chơi, không trộn Pokémon, tiền hay lịch sử quà. Save đang chơi được giữ riêng ở “Tải save trước khi nhập”.','Different profiles. Import REPLACES the current save in full, without merging Pokemon, currency or reward receipts. The current save is archived under “Download pre-import save”.'):L('Khi nhập save cũ cùng hồ sơ, lịch sử nhận thưởng được bảo lưu. Không cộng lại phần thưởng.','Compatible same-profile restores retain existing reward history without re-awarding rewards.');
    if(replaceProfile)giftNote.style.color='#ffe0aa';card.append(giftNote);
@@ -288,11 +289,27 @@ G.PKMSVVSaveUI=(()=>{
        if(!file.files||!file.files[0])return;
        const f=file.files[0];
        if(f.size>MAX_BYTES)throw Error('File quá lớn (tối đa 10 MB).');
-       const save=prepareImportedSave(validate(await f.text()),G.DB.save);
-       const expected=localStorage.getItem('ps.save.'+getKey());
-       const replaceProfile=window.PKMSVVSaveGuardian?.independentProfile?.(save,G.DB.save)===true;
-       if(!await reviewRestore(G.DB.save,save,{replaceProfile}))return;
-       restore(save,{expected,replaceProfile});
+       const incoming=validate(await f.text()),key=getKey();
+       if(!key||!G.DB.save||G.DB.guest)throw Error(L('Hãy mở hồ sơ chơi offline trước khi nhập save.','Open your offline profile before importing.'));
+       // Persist legitimate pending menu migrations before taking the preview.
+       // Native DB's stale-tab guard must still reject another window's write.
+       if(await G.DB.commit(true)!==true)throw Error(L('Không lưu được save hiện tại. Hãy xuất bản sao và tải lại game trước khi nhập.','Cannot save the current profile. Export a backup and reload before importing.'));
+       const guardian=window.PKMSVVSaveGuardian;
+       let revised=false;
+       for(;;){
+        if(getKey()!==key)throw Error(L('Hồ sơ đang chơi đã đổi.','Active profile changed.'));
+        const expected=localStorage.getItem('ps.save.'+key);
+        if(!expected)throw Error(L('Không tìm thấy save hiện tại.','Current save missing.'));
+        const current=JSON.parse(expected),save=prepareImportedSave(incoming,current);
+        const replaceProfile=guardian?.independentProfile?.(save,current)===true;
+        if(!await reviewRestore(current,save,{replaceProfile,revised}))return;
+        if(getKey()!==key)throw Error(L('Hồ sơ đang chơi đã đổi.','Active profile changed.'));
+        const actual=localStorage.getItem('ps.save.'+key);
+        if(actual!==expected&&guardian?.sameImportState?.(actual,expected)!==true){revised=true;continue;}
+        // A timestamp-only change is not a progress change. Use the exact
+        // latest stored bytes for the guarded write, not the stale preview.
+        restore(save,{expected:actual,replaceProfile});break;
+       }
      }catch(e){msg.textContent=L('Không thể khôi phục: ','Restore failed: ')+errorText(e);}
      finally{file.value='';}
    };
