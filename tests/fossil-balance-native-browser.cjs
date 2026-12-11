@@ -28,12 +28,25 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const state=await page.evaluate(()=>{
     const pl=G.Game.player,players=G.Coop.players(),n=players.length;
     const base=((pl.xpMul+G.Coop.mates.filter(m=>m.connected).reduce((sum,m)=>sum+(m.xpMul||1),0))/n)/pl.xpMul/(1+.6*(n-1));
-    return {mode:G.Social.room.mode,active:G.PKMSVVFossilExpedition.active,base,factor:G.Coop.xpFactor(),spawnFactor:G.Coop.scaleRate(n)/(1+.75*(n-1)),n};
+    return {mode:G.Social.room.mode,active:G.PKMSVVFossilExpedition.active,base,factor:G.Coop.xpFactor(),spawnFactor:G.Coop.scaleRate(n)/(1+.75*(n-1)),level:G.PKMSVVFossilExpedition.balanceLevel(),n};
    });
    const expected=mode==='fossil_lab'?1.5:1;
    assert.equal(state.mode,mode);assert.equal(state.active,mode==='fossil_lab');assert.equal(state.n,2);
    assert.ok(Math.abs(state.factor/state.base-expected)<1e-6,'exact mode-only XP multiplier: '+JSON.stringify(state));
-   assert.ok(Math.abs(state.spawnFactor-(mode==='fossil_lab'?.7:1))<1e-6,'actual native spawn-rate multiplier');
+   const C=require('../src/pkmsvv-fossil-expedition-core.cjs');
+   assert.ok(Math.abs(state.spawnFactor-(mode==='fossil_lab'?C.difficulty(state.level).spawn:1))<1e-6,'actual native spawn-rate multiplier');
+   if(mode==='fossil_lab'){
+    assert.ok(state.level<=10,'fresh party starts at early in-run level');
+    const curve=await page.evaluate(()=>{
+     const api=G.PKMSVVFossilExpedition,players=[G.Game.player,...G.Coop.puppets()].filter(p=>p&&!p.dead),levels=players.map(p=>p.level);
+     const rates=[];
+     try{for(const level of [5,17,25]){players.forEach(p=>p.level=level);rates.push({level:api.balanceLevel(),rate:G.Coop.scaleRate(2)/1.75});}}
+     finally{players.forEach((p,i)=>p.level=levels[i]);}
+     return rates;
+    });
+    for(const row of curve)assert.ok(Math.abs(row.rate-C.difficulty(row.level).spawn)<1e-6);
+    assert.ok(curve[0].rate<curve[1].rate&&curve[1].rate<curve[2].rate,'real engine spawn pressure rises smoothly to existing ceiling');
+   }
    await page.waitForFunction(()=>G.EnemyMgr.all().some(e=>!e.dead&&!e.boss&&!e.remote),null,{timeout:20000});
    const ordinary=await page.evaluate(()=>G.EnemyMgr.all().filter(e=>!e.dead&&!e.boss&&!e.remote).map(e=>!!e._pkmsvvFossilMobTuned));
    assert.ok(ordinary.length>0);assert.ok(ordinary.every(v=>v===(mode==='fossil_lab')),'native ordinary spawn hooks remain mode-local');

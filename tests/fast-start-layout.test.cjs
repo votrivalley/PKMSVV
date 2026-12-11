@@ -33,3 +33,9 @@ test('Legacy launcher migration never overwrites an existing player file and ign
  fs.unlinkSync(target);assert.equal(installLegacyLauncher(i),true);assert.equal(fs.readFileSync(target,'utf8'),'launcher fixture');
  assert.equal(installLegacyLauncher(i),false);
 });
+
+test('Windows installation identity uses physical filesystem rather than Electron virtual ASAR directory',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../desktop/fast-update.cjs'),'utf8');
+ assert.match(source,/process\.versions\.electron\?require\('original-fs'\):fs/);
+ assert.match(source,/const st=disk\.lstatSync\(file\)/);
+});

@@ -235,3 +235,22 @@ test('local host+AI gate: objective sequence funds research, replay and rollback
  m.fail(failed,'party-left');assert.equal(gate.finish(failed,save,host,()=>true).reason,'objectives');
  assert.equal(save.pkmsvvCoopLab.coopCoins,320);
 });
+
+test('Fossil supports low in-run party levels, smoothly fades assistance and never exceeds old balance',()=>{
+ const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
+ assert.equal(m.teamLevel([{level:4},{level:10}]),7);
+ assert.equal(m.teamLevel([{level:NaN},{level:0}]),25);
+ assert.deepEqual(m.difficulty(1),{spawn:.56,hp:.60,damage:.72});
+ assert.deepEqual(m.difficulty(10),m.difficulty(1));
+ for(const [k,v] of Object.entries({spawn:.7,hp:.75,damage:.85})){approx(m.difficulty(25)[k],v);approx(m.difficulty(80)[k],v);}
+ for(let level=1;level<40;level++)for(const k of ['spawn','hp','damage'])assert.ok(m.difficulty(level)[k]<=m.difficulty(level+1)[k]+1e-10);
+ for(const level of [1,10,17.5,25,99]){
+  const e={maxHp:200,hp:100,dmg:20,xp:12};
+  m.tuneNormalMob(e,'fossil_lab',true,level);
+  assert.equal(e.maxHp,Math.round(200*m.difficulty(level).hp));assert.equal(e.hp,e.maxHp/2);approx(e.dmg,20*m.difficulty(level).damage);assert.equal(e.xp,12);
+  const once={...e};m.tuneNormalMob(e,'fossil_lab',true,99);assert.deepEqual(e,once);
+  approx(m.spawnMultiplier('fossil_lab',true,level),m.difficulty(level).spawn);
+  assert.equal(m.spawnMultiplier('coop',true,level),1);
+  const boss={boss:true,maxHp:1350,hp:1350,dmg:12};m.tuneNormalMob(boss,'fossil_lab',true,level);assert.equal(boss.maxHp,1350);assert.equal(boss.dmg,12);
+ }
+});

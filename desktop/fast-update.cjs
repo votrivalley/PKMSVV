@@ -1,9 +1,12 @@
 'use strict';
 const fs=require('node:fs'),fsp=fs.promises,path=require('node:path');
 const defaults=require('../config/update-channel.json');
+// Electron's fs virtualizes app.asar as a directory. Inspect actual files
+// on disk for the installation identity, without changing global ASAR behavior.
+const disk=process.versions.electron?require('original-fs'):fs;
 const ROOT_MARKER='PKMSVV-FAST-1',APP_MARKER='PKMSVV-FAST-APP.json',EXE='PKMSVV.exe';
 const folderBuild=name=>{const match=/^app-([1-9][0-9]*)(?:-[a-f0-9]{32})?$/.exec(name);return match&&Number.isSafeInteger(Number(match[1]))?Number(match[1]):0;};
-function regular(file,dir=false){const st=fs.lstatSync(file);return !st.isSymbolicLink()&&(dir?st.isDirectory():st.isFile());}
+function regular(file,dir=false){const st=disk.lstatSync(file);return !st.isSymbolicLink()&&(dir?st.isDirectory():st.isFile());}
 function resolveFastInstallation(exe,build=defaults.build){
  try{
   if(!path.isAbsolute(exe)||path.basename(exe)!==EXE||!regular(exe))return null;

@@ -14,13 +14,26 @@ const SPEED_STEP_SECONDS=120,SPEED_GAIN_PER_STEP=.20*2/3,MAX_SPEED_STAGES=3;
 const XP_MULTIPLIER=1.5,SPAWN_MULTIPLIER=.7,MOB_HP_MULTIPLIER=.75,MOB_DAMAGE_MULTIPLIER=.85,DEFENSE_WAVE_SECONDS=18;
 const enabled=(mode,active)=>mode==='fossil_lab'&&active===true;
 function xpMultiplier(mode,active){return enabled(mode,active)?XP_MULTIPLIER:1;}
-function spawnMultiplier(mode,active){return enabled(mode,active)?SPAWN_MULTIPLIER:1;}
+// Native in-match level, not collection count or a guessed account level.
+ // Extra support fades smoothly after level 10 and never raises difficulty
+ // above the previous released Fossil balance. Keep the existing boss curve.
+ function teamLevel(players){
+  const levels=(Array.isArray(players)?players:[]).map(p=>p?.level).filter(l=>Number.isFinite(l)&&l>=1);
+  return levels.length?levels.reduce((a,b)=>a+b,0)/levels.length:25;
+ }
+ function difficulty(level=25){
+  const l=Number.isFinite(level)?Math.max(1,level):25,t=Math.max(0,Math.min(1,(l-10)/15));
+  const lerp=(low,high)=>low+(high-low)*t;
+  return {spawn:lerp(.56,SPAWN_MULTIPLIER),hp:lerp(.60,MOB_HP_MULTIPLIER),damage:lerp(.72,MOB_DAMAGE_MULTIPLIER)};
+ }
+ function spawnMultiplier(mode,active,level=25){return enabled(mode,active)?difficulty(level).spawn:1;}
 // Called once before registration/broadcast of a new ordinary mob.
-function tuneNormalMob(e,mode,active){
+function tuneNormalMob(e,mode,active,level=25){
  if(!enabled(mode,active)||!e||e.boss||e.legend||e.judge||e.remote||e._pkmsvvFossilMobTuned)return e;
  if(!Number.isFinite(e.maxHp)||e.maxHp<=0||!Number.isFinite(e.hp)||!Number.isFinite(e.dmg))return e;
  const ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
- e.maxHp=Math.max(1,Math.round(e.maxHp*MOB_HP_MULTIPLIER));e.hp=e.maxHp*ratio;e.dmg*=MOB_DAMAGE_MULTIPLIER;
+ const factors=difficulty(level);
+ e.maxHp=Math.max(1,Math.round(e.maxHp*factors.hp));e.hp=e.maxHp*ratio;e.dmg*=factors.damage;
  e._pkmsvvFossilMobTuned=true;return e;
 }
 function speedFactor(seconds){
@@ -181,5 +194,5 @@ function receipt(s,seq){
 module.exports={MIN_PARTY,MAX_PARTY,MIN_TIME,MAX_TIME,ROTOM_DEADLINE,DEFEND_END,
  ROCK_HITS,DIG_RADIUS,RESCUE_RADIUS,MERGE_RADIUS,MAX_MACHINE_HP,
  SPEED_STEP_SECONDS,SPEED_GAIN_PER_STEP,MAX_SPEED_STAGES,speedFactor,rockHpRatio,
- XP_MULTIPLIER,SPAWN_MULTIPLIER,MOB_HP_MULTIPLIER,MOB_DAMAGE_MULTIPLIER,DEFENSE_WAVE_SECONDS,xpMultiplier,spawnMultiplier,tuneNormalMob,
+ XP_MULTIPLIER,SPAWN_MULTIPLIER,MOB_HP_MULTIPLIER,MOB_DAMAGE_MULTIPLIER,DEFENSE_WAVE_SECONDS,xpMultiplier,spawnMultiplier,tuneNormalMob,teamLevel,difficulty,
  SITE_OFFSETS,ROTOM_OFFSET,BOSS_DEX,roster,begin,dig,claimSupply,allowsLocalEvolution,rescue,tick,fail,receipt};

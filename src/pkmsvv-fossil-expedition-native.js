@@ -28,6 +28,7 @@ G.PKMSVVFossilExpedition=(()=>{
  const room=()=>G.Social?.room;
  const allBots=()=>G.Coop?.puppets?.().filter(p=>p.lanBot&&!p.dead)||[];
  const ally=()=>[G.Game?.player,...(G.Coop?.puppets?.()||[])].filter(p=>p&&!p.dead&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+ const balanceLevel=()=>C.teamLevel(ally());
  const at=(p,q,r)=>!!p&&!!q&&Math.hypot(p.x-q.x,p.y-q.y)<=r;
  const phaseName=()=>current?.phase||'';
  const fragments=()=>current?.sites.reduce((n,s)=>n+s.hits,0)||0;
@@ -483,7 +484,7 @@ function updateRotomSOS(){
     const mob=new G.Enemy(
      {dex:[74,95,92][(waveIndex+i)%3],hp:120+waveIndex*12,spd:54,dmg:8,xp:3,behavior:'chase'},
      p.x,p.y,{hp:1,spd:1,dmg:1});
-    G.EnemyMgr.add(C.tuneNormalMob(mob,KEY,active));
+    G.EnemyMgr.add(C.tuneNormalMob(mob,KEY,active,balanceLevel()));
    }catch(e){console.warn('[Fossil] defense wave spawn skipped',e);}
   }
  }
@@ -776,7 +777,7 @@ function updateRotomSOS(){
  }
  return {nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
   drawables,beginFrame,drawMissing,hud,reward,end,flushSupport,allowsEvolution,tryEvolution,
-  get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get lastMissionProof(){return lastMissionProof},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
+  balanceLevel,get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get lastMissionProof(){return lastMissionProof},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
   get machineCollisionActive(){return !!worldCollider&&G.World?.isFree===worldCollider.wrapper;},
   get objectivePositionDiagnostics(){
    if(!current)return [];
