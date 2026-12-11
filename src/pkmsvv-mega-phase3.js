@@ -248,6 +248,8 @@ G.PKMSVVMegaPhase3=(()=>{
   G.FX?.ring?.(p.x,p.y,15,100,'#b49aff',.9,8);
   G.Audio?.sfx?.('shinyGet');
   G.UI?.toast?.('MEGA '+(G.DEX_BY?.[p.dex]?.name||'POKÉMON').toUpperCase()+'! 30 giây · Hồi chiêu -30%'+(f.qa4dir?' · QA sprite 4 hướng':''));
+  // Chapter 9 counts the successful player's native activation, not a stone purchase or an AI.
+  try{G.PKMSVVStory?.onSpecialPowerUsed?.(p,'mega',f);}catch(e){console.warn('[Chapter 9]',e);}
   sync();return true;
  }
  async function tryActivate(){

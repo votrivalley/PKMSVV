@@ -230,3 +230,21 @@ test('Raid actor crystal comes from frozen roster, owner-based Tera and typed Z 
  api.tick(peer,30);assert.equal(api.state(peer).cooldown,75);assert.equal(api.damageMultiplier(p,'fire',peer),1);
  assert.equal(JSON.stringify(s),original);
 });
+
+test('Actual activation of each alternative special power completes Chapter 9 exactly once',async()=>{
+ for(const id of ['dynamax','gigantamax','zmove','terastal']){
+  const {G,p,s,api}=fixture();
+  s.pkmsvvChapter6Seen=true;s.tickets={t1:0,t10:0};s.pkmsvvChapterPurpleRewards={0:true,1:true,2:true,3:true,4:true,5:true,7:true,8:true,9:true};
+  s.pkmsvvPowerItems['gigantamax:25']=true;
+  G.PKMSVV_GMAX_ART={25:{dex:25,spriteId:5025,verified:true}};
+  G.SPRITE_META={5025:{a:{Idle:1,Walk:1,Attack:1,Hurt:1}}};
+  G.Sprites={Animator:class{constructor(dex,scale){this.dex=dex;this.scale=scale;}},bodyHeight:()=>36};
+  Object.assign(p,{anim:{dex:25,scale:1,dir:0},bodyH:36,x:0,y:0,r:18,atk:2,level:10,mon:{types:['electric']}});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-story.js'),'utf8'),{G,console});
+  const story=G.PKMSVVStory;
+  assert.equal(await api.equip(id,25),true,id);assert.equal(story.chapter9Completed(),false,'equipping is not use');
+  G.Game.state='playing';p._megaEnergy=99;assert.equal(api.activate(p),false);assert.equal(story.chapter9Completed(),false);
+  p._megaEnergy=100;assert.equal(api.activate(p),true,id);assert.equal(story.chapter9Completed(),true,id);
+  assert.equal(s.tickets.t10,1);assert.equal(api.activate(p),false);assert.equal(s.tickets.t10,1);assert.equal(story.syncChapterPurpleRewards(),0);
+ }
+});

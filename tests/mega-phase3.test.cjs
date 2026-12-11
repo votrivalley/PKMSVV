@@ -380,3 +380,14 @@ test('Reported six Mega Stones support Normal and real Shiny battle; incomplete 
   G.SPRITE_META[f.spriteId].a=fullActions();f.qa4dir=true;assert.equal(lib.publicCombatSupported(f),false);f.qa4dir=false;
  }
 });
+
+test('Successful genuine local Mega activation completes Chapter 9 once without another stone purchase',()=>{
+ const {G,s,pl,lib}=setup();
+ s.pkmsvvChapter6Seen=true;s.tickets={t1:0,t10:0};s.pkmsvvChapterPurpleRewards={0:true,1:true,2:true,3:true,4:true,5:true,7:true,8:true,9:true};
+ vm.runInNewContext(read('src/pkmsvv-story.js'),{G,console});
+ const story=G.PKMSVVStory;
+ assert.equal(story.chapter9Completed(),false);assert.equal(story.onMegaUnlocked(),false);
+ pl._megaEnergy=99;assert.equal(lib.activate(pl),false);assert.equal(story.chapter9Completed(),false);
+ pl._megaEnergy=100;assert.equal(lib.activate(pl),true);assert.equal(story.chapter9Completed(),true);assert.equal(s.tickets.t10,1);
+ assert.equal(lib.activate(pl),false);assert.equal(s.tickets.t10,1);
+});

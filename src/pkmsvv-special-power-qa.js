@@ -150,6 +150,9 @@ G.PKMSVVSpecialPowerQA=(()=>{
    r.remaining<=0&&r.cooldown<=0&&(r.id!=='gigantamax'||(r.baseDex===Number(p.dex)&&!!gmaxArt(r.baseDex,!!p.shiny)&&p.anim&&Number.isFinite(p.anim.scale)&&p.anim.scale>0))&&Number(G.PKMSVVMegaPhase3?.energy?.(p))>=100&&
    Number.isFinite(p.maxHp)&&p.maxHp>0&&Number.isFinite(p.hp)&&p.hp>0&&Number.isFinite(p.atkMul)&&p.atkMul>0);
  }
+ function storyPowerUsed(p,id){
+  try{G.PKMSVVStory?.onSpecialPowerUsed?.(p,id);}catch(e){console.warn('[Chapter 9]',e);}
+ }
  function activate(p=player()){
   if(!canActivate(p))return false;
   if(G.PKMSVVRaidPartyQA?.mirrorPower(p))return G.PKMSVVRaidLanQA?.queuePower()===true;
@@ -161,14 +164,14 @@ G.PKMSVVSpecialPowerQA=(()=>{
    p._pkmsvvSpecialPowerActive='zmove';p._megaEnergy=0;
    zWave(p,220,1,type);
    G.UI?.toast?.('Z-POWER · '+Z_NAMES[type]+'!');
-   return true;
+   storyPowerUsed(p,'zmove');return true;
   }
   if(r.id==='terastal'){
    r.remaining=30;r.aura=0;r.teraTypes=r.powerType?[r.powerType]:[];
    p._pkmsvvSpecialPowerActive='terastal';p._megaEnergy=0;
    G.FX?.ring?.(p.x,p.y,8,100,'#7fe8ff',.6,6);
    G.UI?.toast?.(tr('TERASTAL · kỹ năng cùng hệ +80%','TERASTAL · matching moves +80%'));
-   return true;
+   storyPowerUsed(p,'terastal');return true;
   }
   const form=r.id==='gigantamax'?gmaxArt(r.baseDex,!!p.shiny):null;
   let nextAnim=null;
@@ -193,7 +196,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   r.webGmax=!!(form?.qaOnly&&G.PKMSVVWebGmaxWavesQA?.begin(p,r.baseDex));
   G.FX?.ring?.(p.x,p.y,15,110,'#e883f8',.8,7);
   G.UI?.toast?.(form?'GIGANTAMAX · '+form.def.name:tr('DYNAMAX · 12 giây · HP x2, công +40%','DYNAMAX · 12s · double HP, +40% attack'));
-  return true;
+  storyPowerUsed(p,r.id);return true;
  }
  function stop(p=player(),completed=false){
   const r=p&&runs.get(p);

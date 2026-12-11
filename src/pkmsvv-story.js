@@ -116,22 +116,22 @@ G.PKMSVVStory=(()=>{
    {art:12,speaker:['Tôi','Me'],text:['Những người giữ vương miện... hóa ra đó là các Champion!','So the holders of these crowns are Champions!']},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Mười vùng đất, mười Champion. Mỗi người giữ một Ấn Chứng dẫn đến Tháp Thiên Không. Hãy thách đấu họ để mở con đường ấy.","Ten regions, ten Champions. Each holds a seal leading to Sky Pillar. Challenge them to open the path."]},
    {art:13,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Hãy đánh bại Champion đầu tiên để mở Máy quay Sức mạnh Đặc biệt. Đổi Điểm Arena lấy vật phẩm mở khóa năm loại sức mạnh.','Defeat your first Champion to unlock Special Power Gacha. Spend Arena Points on items for all five powers.']},
-   {art:13,speaker:['Tôi','Me'],text:['Mình sẽ thử các sức mạnh trong PokéBox, rồi tìm Mega đầu tiên để tiếp tục hành trình!','I’ll explore the powers in PokéBox and unlock my first Mega to continue the journey!']},
+   {art:13,speaker:['Tôi','Me'],text:['Mình sẽ chọn một sức mạnh phù hợp trong PokéBox và dùng nó trong trận để tiếp tục hành trình!','I’ll equip a compatible special power in PokéBox and activate it in battle to continue the journey!']},
    {art:13,pippi:true,speaker:["Pippi","Pippi"],text:["Mười Champion thì mình đi từng bước. Hổng cần chứng minh với tui ní mạnh cỡ nào đâu; cứ thắng bằng sức mình!","Ten Champions, one step at a time. You don't have to prove anything to me; earn those wins your own way!"]}
   ],
   chapter7:[
-   {art:14,speaker:['Tôi','Me'],text:['Mega đầu tiên... cuối cùng mình đã có thể sử dụng sức mạnh này!','My first Mega... I can finally use this power!']},
-   {art:14,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngươi đã mở khóa một dạng Mega. Chương 9: Sức Mạnh Mega đã hoàn thành.','You have unlocked your first Mega form. Chapter 9: Mega Awakening is complete.']},
-   {art:14,speaker:['Tôi','Me'],text:['Mega... là dạng tiến hóa mới sao?','Mega... is that a new kind of evolution?']},
+   {art:14,speaker:['Tôi','Me'],text:['Cuối cùng mình đã chạm đến sức mạnh đặc biệt của Pokémon!','At last, I have discovered the special power of Pokémon!']},
+   {art:14,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Ngươi đã khám phá sức mạnh đặc biệt. Một sức mạnh phù hợp là đủ để bước tiếp trên hành trình này.','You have discovered a special power. One compatible power is enough to continue your journey.']},
+   {art:14,speaker:['Tôi','Me'],text:['Sức mạnh đặc biệt... có phải lúc nào cũng là tiến hóa mới sao?','Are special powers always a new kind of evolution?']},
    {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Đó là sức mạnh bùng lên trong một trận chiến, không phải một dạng tiến hóa vĩnh viễn.','It is a burst of power during battle, not a permanent evolution.']},
-   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Muốn biến hình, ngươi còn cần Pokémon phù hợp, Mega Stone tương ứng hoặc điều kiện đặc biệt của dạng đó.','To transform, you still need the right Pokémon and Mega Stone, or that form’s special requirement.']},
+   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi sức mạnh cần Pokémon tương thích, vật phẩm tương ứng và đôi khi cả điều kiện riêng của dạng đó.','Each power requires a compatible Pokémon, its corresponding item and sometimes form-specific conditions.']},
    {art:15,speaker:['Tôi','Me'],text:['Mình có thể dùng sức mạnh ấy mãi sao?','Can I use that power forever?']},
-   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Trong các trận solo, Mega kéo dài ba mươi giây, tăng chỉ số và giảm thời gian hồi chiêu ba mươi phần trăm.','In solo battles, Mega lasts thirty seconds, boosts stats and cuts skill cooldowns by thirty percent.']},
-   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mở cửa Mega không có nghĩa mọi dạng đều được tặng. Những bóng đen ??? sẽ hiện nguyên hình khi ngươi thật sự sở hữu chúng.','Opening the Mega gate does not grant every form. The dark ??? silhouettes reveal themselves only when you truly unlock them.']},
-   {art:15,pippi:true,speaker:['Pippi','Pippi'],text:['Ngoài Mega còn có Dynamax, Gigantamax, Z-Power và Terastal. Tra cứu ở Phòng nghiên cứu, còn chọn một sức mạnh cho từng Pokémon thì vô PokéBox nghen!','There’s also Dynamax, Gigantamax, Z-Power and Terastal. Browse the Research Lab, then equip one power per Pokémon in PokéBox!']},
-   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Bốn sức mạnh ấy dùng trong Khám phá Solo và các Raid Huyền thoại tương thích sau hồi kết. Gigantamax cần Dynamax Band và Max Soup đúng loài; Z-Power và Terastal cần Crystal phù hợp.","These four powers work in Solo Explore and compatible Legendary Raids after the finale. Gigantamax needs a Dynamax Band and species-specific Max Soup; Z-Power and Terastal require matching Crystals."]},
+   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mỗi sức mạnh có thời gian tác dụng và hồi chiêu riêng. Hãy tích đủ năng lượng rồi kích hoạt đúng lúc trong trận.','Each power has its own duration and cooldown. Build up energy and activate it at the right moment in battle.']},
+   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:['Mở máy quay không có nghĩa mọi sức mạnh đều được tặng. Những vật phẩm và hình thái còn khóa sẽ hiện khi ngươi thật sự sở hữu chúng.','Opening the machine does not grant every power. Locked items and forms are revealed when you truly own them.']},
+   {art:15,pippi:true,speaker:['Pippi','Pippi'],text:['Có năm sức mạnh: Mega, Dynamax, Gigantamax, Z-Power và Terastal. Tra cứu ở Phòng nghiên cứu, còn chọn một sức mạnh cho từng Pokémon thì vô PokéBox nghen!','There are five powers: Mega, Dynamax, Gigantamax, Z-Power and Terastal. Browse the Research Lab, then equip one power per Pokémon in PokéBox!']},
+   {art:15,speaker:['Giọng nói bí ẩn','Mysterious voice'],text:["Khám phá Solo là nơi thử các sức mạnh đã mở; các Raid Huyền thoại tương thích cũng hỗ trợ chúng sau hồi kết. Gigantamax cần Dynamax Band và Max Soup đúng loài; Z-Power và Terastal cần Crystal phù hợp.","Solo Explore lets you try unlocked powers; compatible Legendary Raids also support them after the finale. Gigantamax needs a Dynamax Band and species-specific Max Soup; Z-Power and Terastal require matching Crystals."]},
    {art:15,speaker:['Tôi','Me'],text:["Sức mạnh này sẽ giúp mình chinh phục những Ấn Chứng còn lại. Mình muốn đến Tháp Thiên Không và biết điều gì đã xảy ra với ký ức của mình.","This power will help me earn the remaining seals. I want to reach Sky Pillar and learn what happened to my memories."]},
-   {art:15,pippi:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, ní tiến xa dữ thần! Dù có biến hình cỡ nào thì tui vẫn nhận ra bạn tui. Lần này khỏi nhầm nữa!","Look how far you've come! No matter what form you take, I'll recognize my friend. No more mix-ups!"]}
+   {art:15,pippi:true,speaker:["Pippi","Pippi"],text:["Mèn ơi, ní tiến xa dữ thần! Dù dùng sức mạnh nào thì tui vẫn nhận ra bạn tui. Lần này khỏi nhầm nữa!","Look how far you've come! No matter which power you use, I'll recognize my friend. No more mix-ups!"]}
   ],
   chapter10:[
    {art:20,speaker:['Tôi','Me'],text:["Mười Ấn Chứng Vương Miện đã hội tụ. Rayquaza đã ngừng tấn công... Những dòng ký ức quanh Tháp Thiên Không vẫn cuộn xoáy. Hóa ra nó đã phải chống chọi với chúng bấy lâu.","All ten Crown Seals converge. Rayquaza has stopped attacking... The currents of memory still swirl around Sky Pillar. It has been struggling against them all this time."]},
@@ -432,7 +432,7 @@ G.PKMSVVStory=(()=>{
    !!(s.pkmsvvStorySeen&&(s.starter||s.partner)),
    !!s.pkmsvvChapter1Seen,!!s.pkmsvvChapter2Seen,!!s.pkmsvvChapter3Seen,
    !!(s.pkmsvvChapter5Seen&&allMultiplayerCompleted(s)),!!s.pkmsvvChapter6Seen,
-   !!s.pkmsvvChapter9MegaDone || (!!flags[6]&&!!s.pkmsvvChapter7Seen),
+   chapter9Completed(s),
    !!s.pkmsvvBerryChapterDone,
    !!s.pkmsvvChapter8IntroSeen,
    !!s.pkmsvvChapter10Done
@@ -598,18 +598,52 @@ G.PKMSVVStory=(()=>{
    phase?.isUnlocked?.(f)
   ));
  }
- function onMegaUnlocked(){
-  const save=G.DB?.save;
-  if(!save||!firstMegaUnlocked(save)||save.pkmsvvChapter9MegaDone)return false;
-  save.pkmsvvChapter9MegaDone=true;save.pkmsvvChapter9Pending=true;
-  G.DB.commit(true);syncChapterPurpleRewards();
-  G.UI?.toast?.(tr('✧ Mở khóa Mega đầu tiên! Hoàn thành Chương 9 · Xem truyện trong Ký Ức.',
-   '✧ First Mega unlocked! Chapter 9 complete · View story in Memories.'),4000);
+ // Keep the existing save fields and reward slot 6 forever. Older
+ // completed Mega chapters are grandfathered even if the form is no longer
+ // supported or the player no longer equips it.
+ function chapter9Completed(s=G.DB?.save){
+  return !!(s&&(s.pkmsvvChapter9MegaDone===true||s.pkmsvvChapter9MegaSeen===true||
+   (s.pkmsvvChapter7Seen===true&&s.pkmsvvChapterPurpleRewards?.[6]===true)));
+ }
+ // Legacy purchase/unlock notifications cannot complete the new use milestone.
+ function onMegaUnlocked(){return false;}
+ function onSpecialPowerUsed(p,id,form=null){
+  const s=G.DB?.save;
+  if(!s||G.DB?.guest||!s.pkmsvvChapter6Seen||!s.pkmsvvChapter7Seen||
+     chapter9Completed(s)||!p||p!==G.Game?.player||G.Game?.state!=='playing'||
+     p.dead||p.lanBot||p.remote||p.regionalIdentity)return false;
+  const dex=Number(p.dex),owned=!!(s.owned?.[dex]||s.shiny?.[dex]||Number(s.partner)===dex);
+  if(!Number.isInteger(dex)||dex<1||dex>1025||!owned)return false;
+  if(id==='mega'){
+   const api=G.PKMSVVMegaPhase3;
+   if(!form||form.dex!==dex||p._megaActive!==true||p._megaFormSprite!==form.spriteId||
+      api?.publicCombatSupported?.(form,!!p.shiny)!==true||api.isUnlocked?.(form)!==true)return false;
+  }else{
+   const api=G.PKMSVVSpecialPowerQA,r=api?.state?.(p);
+   if(!['dynamax','gigantamax','zmove','terastal'].includes(id)||
+      p._pkmsvvSpecialPowerActive!==id||r?.id!==id||!(r.remaining>0)||api?.unlocked?.(s,id,dex)!==true)return false;
+   if(id==='gigantamax'&&(!api.gmaxArt?.(dex,!!p.shiny)||r.baseDex!==dex))return false;
+   if(['zmove','terastal'].includes(id)&&!api.availableTypes?.(s,id,dex)?.includes(r.powerType))return false;
+  }
+  // Keep the receipt and the old reward idempotence; a failed first save
+  // must not permanently mark this chapter completed.
+  const oldDone=s.pkmsvvChapter9MegaDone,oldPending=s.pkmsvvChapter9Pending;
+  s.pkmsvvChapter9MegaDone=true;s.pkmsvvChapter9Pending=true;
+  try{
+   if(G.DB.commit(true)===false)throw Error('Chapter 9 save failed');
+  }catch(_){
+   if(oldDone===undefined)delete s.pkmsvvChapter9MegaDone;else s.pkmsvvChapter9MegaDone=oldDone;
+   if(oldPending===undefined)delete s.pkmsvvChapter9Pending;else s.pkmsvvChapter9Pending=oldPending;
+   return false;
+  }
+  syncChapterPurpleRewards();
+  G.UI?.toast?.(tr('✧ Sức mạnh đặc biệt đã được sử dụng! Hoàn thành Chương 9 · Xem truyện trong Ký Ức.',
+   '✧ Special power activated! Chapter 9 complete · View story in Memories.'),4000);
   return true;
  }
  function chapter7(done){
   const save=G.DB?.save;
-  if(!save?.pkmsvvChapter6Seen||!firstMegaUnlocked(save)){done?.(false);return false;}
+  if(!chapter9Completed(save)){done?.(false);return false;}
   play('chapter7',()=>{
    save.pkmsvvChapter9MegaDone=true;save.pkmsvvChapter9MegaSeen=true;save.pkmsvvChapter9Pending=false;
    G.DB.commit(true);syncChapterPurpleRewards();done?.(true);
@@ -664,8 +698,8 @@ G.PKMSVVStory=(()=>{
     tr(' · Sống Còn ',' · Royale ')+marker(royale)+' · '+p.count+'/2',
    chapter6:tr('Chương 6 · Dùng 5 loại Berry khác nhau: ','Chapter 6 · Use five different Berries: ')+berryUsed+'/5',
    championTen:tr('Mở Arena bằng cách hoàn thành Chương 7','Open Arena by completing Chapter 7'),
-   chapter7:tr('Hạ Champion đầu tiên và mở một Mega dùng được trong trận',
-    'Defeat your first Champion and unlock one battle-ready Mega'),
+   chapter7:tr('Hạ Champion đầu tiên, mở khóa và kích hoạt một sức mạnh đặc biệt trên Pokémon phù hợp trong trận',
+    'Defeat your first Champion, unlock and activate any compatible special power in battle'),
    chapter10:tr('Thu thập 10 Ấn Chứng Vương Miện: ','Collect ten Crown Seals: ')+seals+
     '/10'+tr(' · đánh bại Rayquaza',' · defeat Rayquaza')
   };
@@ -683,7 +717,7 @@ G.PKMSVVStory=(()=>{
   if(s.pkmsvvChapter5Seen&&(allMultiplayerCompleted(s)||s.pkmsvvBerryIntroSeen||s.pkmsvvChapter6Seen))available.push('berry');
   if((s.pkmsvvChapter5Seen&&allMultiplayerCompleted(s)&&s.pkmsvvBerryChapterDone)||s.pkmsvvChapter6Seen)available.push('chapter6');
   if(arenaUnlocked(s))available.push('championTen');
-  if(firstMegaUnlocked(s)||s.pkmsvvChapter9MegaDone)available.push('chapter7');
+  if(chapter9Completed(s))available.push('chapter7');
   if(endgameUnlocked(s)||(s.pkmsvvRayquazaDefeated&&tenChampionCompleted(s)))available.push('chapter10');
   // Show all ten story chapters and their gates, including a brand-new save.
   // A quick Back/Next or an Android back event must not stack two selectors.
@@ -699,7 +733,7 @@ G.PKMSVVStory=(()=>{
    berry:tr('Chương 6 · Bí Mật Berry','Chapter 6 · Berry Secrets'),
    chapter6:tr('Chương 7 · Đấu Trường Vương Miện','Chapter 7 · Crown Arena'),
    championTen:tr('Chương 8 · Bí Mật Champion','Chapter 8 · The Champions'),
-   chapter7:tr('Chương 9 · Sức Mạnh Mega','Chapter 9 · Mega Awakening'),
+   chapter7:tr('Chương 9 · Sức Mạnh Đặc Biệt','Chapter 9 · Special Power Awakening'),
    chapter10:tr('Chương 10 · Hồi Kết Chuyển Sinh','Chapter 10 · Rebirth Finale')};
   // Android landscape can be shorter than the list of ten chapters.
   // Keep Exit visible and scroll ONLY the chapter grid, not the game behind it.
@@ -785,5 +819,5 @@ G.PKMSVVStory=(()=>{
    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();skipStory();}
   },true);
  }
- return {init,canonicalStarterPatch,migrateStarter,prologue,reveal,replay,memories,chapterUnlockHints,syncChapterPurpleRewards,chapter1,chapter2,chapter3,chapter5,berryChapter,chapter6,chapter7,chapter8,chapter10,onChampionSeal,onMegaUnlocked,firstMegaUnlocked,championSealCount,tenChampionCompleted,endgameUnlocked,legendaryRaidProgress,multiplayerProgress,allMultiplayerCompleted,recordMultiplayerCompletion,arenaUnlocked,earnedChampion,megaUnlocked,markChapter1,markChapter2,markChapter3,chapter1Pending,chapter2Pending,chapter3Pending};
+ return {init,canonicalStarterPatch,migrateStarter,prologue,reveal,replay,memories,chapterUnlockHints,syncChapterPurpleRewards,chapter1,chapter2,chapter3,chapter5,berryChapter,chapter6,chapter7,chapter8,chapter10,onChampionSeal,onMegaUnlocked,onSpecialPowerUsed,chapter9Completed,firstMegaUnlocked,championSealCount,tenChampionCompleted,endgameUnlocked,legendaryRaidProgress,multiplayerProgress,allMultiplayerCompleted,recordMultiplayerCompletion,arenaUnlocked,earnedChampion,megaUnlocked,markChapter1,markChapter2,markChapter3,chapter1Pending,chapter2Pending,chapter3Pending};
 })();

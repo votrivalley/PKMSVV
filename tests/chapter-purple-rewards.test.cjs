@@ -125,3 +125,8 @@ test('Chapter 7 pays one purple x10 ticket once and preserves old six slots',()=
  assert.equal(save.pkmsvvChapterPurpleRewards[6],true);
  assert.equal(save.tickets.t1,3);
 });
+
+test('Old completed Mega chapter and new special power completion share exactly the same purple reward slot',()=>{
+ const save={partner:25,pkmsvvChapter7Seen:true,pkmsvvChapter9MegaDone:true,pkmsvvChapterPurpleRewards:{6:true},tickets:{t1:0,t10:8}};
+ const h=setup(save);assert.equal(h.claim(),0);assert.equal(save.tickets.t10,8);
+});

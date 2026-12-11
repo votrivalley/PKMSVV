@@ -76,7 +76,7 @@ test('Chapter 7 requires the first earned Champion Crown Seal, not a cup',()=>{
  save.pkmsvvChapter7Seen=true;
  assert.equal(api.megaUnlocked(),true);
 });
-test('Chapter 8 introduces Champion, one seal unlocks Mega, first actual Mega completes Chapter 9, ten seals gate Chapter 10',()=>{
+test('Chapter 8 introduces Champion, one seal unlocks powers, actual activation completes Chapter 9, ten seals gate Chapter 10',()=>{
  const {save,api,G}=setup({pkmsvvChapter6Seen:true,pkmsvvChapter8IntroSeen:true});
  save.arenas.pkmChampion={seals:{Kanto:true},trophies:{Kanto:true}};
  assert.equal(api.megaUnlocked(),false);
@@ -89,9 +89,15 @@ test('Chapter 8 introduces Champion, one seal unlocks Mega, first actual Mega co
  G.PKMSVVMegaPhase3={isUnlocked:()=>true,isBattleReady:()=>false};
  assert.equal(api.onMegaUnlocked(),false,'owning a stone without battle-ready sprite is not a completed Mega');
  G.PKMSVVMegaPhase3.isBattleReady=f=>f.key==='charizardmegax';
- assert.equal(api.onMegaUnlocked(),true);
+ assert.equal(api.onMegaUnlocked(),false,'battle-ready stone still needs actual activation');
+ assert.equal(api.chapter9Completed(),false);
+ const f=G.PKMSVV_MEGA_CATALOG[0];f.spriteId=10006;
+ G.PKMSVVMegaPhase3.publicCombatSupported=()=>true;
+ const actor={dex:6,_megaActive:true,_megaFormSprite:10006};
+ save.owned={6:{at:1}};G.Game={state:'playing',player:actor};
+ assert.equal(api.onSpecialPowerUsed(actor,'mega',f),true);
  assert.equal(save.pkmsvvChapter9MegaDone,true);
- assert.equal(api.onMegaUnlocked(),false,'first Mega milestone pays only once');
+ assert.equal(api.onSpecialPowerUsed(actor,'mega',f),false,'first power milestone pays only once');
  assert.equal(save.pkmsvvChapter10Pending,undefined);
  for(const region of ['Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea','Votri Valley'])
   save.arenas.pkmChampion.seals[region]=true;
@@ -277,4 +283,23 @@ test('Story unlock hints use the actual eight learned skills and six used Orb ru
  assert.match(orbs,/function notifyUnlock\(p\)/);
  assert.match(orbs,/!hasEightSkills\(p\)/);
  assert.match(orbs,/function useNext\(pl\)/);
+});
+
+test('Chapter 9 rejects purchase-only, remote/AI/guest, wrong item/type and failed save; legacy completion stays complete',()=>{
+ const {G,save,api}=setup({pkmsvvChapter6Seen:true,pkmsvvChapter7Seen:true,owned:{25:{at:1}},pkmsvvChapterPurpleRewards:{0:true,1:true,2:true,3:true,4:true,5:true,7:true,8:true,9:true}});
+ const p={dex:25},r={id:'zmove',remaining:15,powerType:'electric'};
+ G.Game={state:'playing',player:p};
+ G.PKMSVVSpecialPowerQA={state:()=>r,unlocked:()=>true,availableTypes:()=>['electric']};
+ assert.equal(api.onSpecialPowerUsed(p,'zmove'),false,'no activation');
+ p._pkmsvvSpecialPowerActive='zmove';
+ for(const k of ['lanBot','remote','dead','regionalIdentity']){p[k]=true;assert.equal(api.onSpecialPowerUsed(p,'zmove'),false,k);delete p[k];}
+ assert.equal(api.onSpecialPowerUsed({...p},'zmove'),false);
+ G.DB.guest=true;assert.equal(api.onSpecialPowerUsed(p,'zmove'),false);G.DB.guest=false;
+ G.PKMSVVSpecialPowerQA.unlocked=()=>false;assert.equal(api.onSpecialPowerUsed(p,'zmove'),false);
+ G.PKMSVVSpecialPowerQA.unlocked=()=>true;r.powerType='fire';assert.equal(api.onSpecialPowerUsed(p,'zmove'),false);r.powerType='electric';
+ G.DB.commit=()=>false;assert.equal(api.onSpecialPowerUsed(p,'zmove'),false);assert.equal(api.chapter9Completed(),false);assert.equal(save.tickets.t10,0);
+ G.DB.commit=()=>true;assert.equal(api.onSpecialPowerUsed(p,'zmove'),true);assert.equal(save.tickets.t10,1);
+ assert.equal(api.onSpecialPowerUsed(p,'zmove'),false);assert.equal(save.tickets.t10,1);
+ const old=setup({pkmsvvChapter9MegaDone:true});assert.equal(old.api.chapter9Completed(),true);
+ const older=setup({pkmsvvChapter7Seen:true,pkmsvvChapterPurpleRewards:{6:true}});assert.equal(older.api.chapter9Completed(),true);
 });

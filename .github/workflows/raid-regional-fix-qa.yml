@@ -74,7 +74,7 @@ jobs:
         run: node --test tests/winter-costume-policy.test.cjs tests/winter-costume-native.test.cjs
       - name: Release-blocking units — frozen imports, save, powers, story, progression and actual LAN sockets
         run: >-
-          node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs
+          node --test tests/story-progression.test.cjs tests/chapter10-arena-layout.test.cjs tests/chapter-purple-rewards.test.cjs
           tests/winter-calendar.test.cjs tests/winter-boss-encounter.test.cjs tests/winter-lab.test.cjs
           tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/pokebox-stage2.test.cjs
           tests/pokebox-stage4.test.cjs tests/regional-forms-qa.test.cjs tests/legendary-raid-qa.test.cjs

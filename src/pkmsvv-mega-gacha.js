@@ -127,7 +127,7 @@ G.PKMSVVMegaGacha=(()=>{
   });
   // UI/story notification must never make a successful persisted spin look
   // unsuccessful and tempt the player to spend another 100 points.
-  if(result)try{G.PKMSVVStory?.onMegaUnlocked?.();}catch(err){console.warn('[Mega story notification]',err);}
+  // Unlocking/purchasing a stone alone no longer completes Chapter 9.
   return result;
  }
  function addPoints(save,amount){
@@ -280,7 +280,7 @@ G.PKMSVVMegaGacha=(()=>{
   openPowerTab=kind=>show('mega',kind);
   function refresh(){
    const save=G.DB?.save||{};
-   syncMegaCompensation(save);syncLegacyArena(save);G.PKMSVVStory?.onMegaUnlocked?.();
+   syncMegaCompensation(save);syncLegacyArena(save);
    const a=save.arenaGacha||{},power=api(),def=defs().find(d=>d.id===activeKind)||defs()[0],isMega=activeKind==='mega';
    ensureTabs();panel.dataset.powerMachine=def.id;
    for(const [id,tab] of buttons){tab.classList.toggle('on',id===activeKind);tab.disabled=busy;tab.setAttribute('aria-pressed',String(id===activeKind));}
