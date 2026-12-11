@@ -247,6 +247,7 @@
   if(root.id==='scr-pause'){
    const resume=root.querySelector('#btn-resume:not([disabled])');
    if(resume&&visible(resume)){resume.click();return true;}
+   return false; // never use a generic data-back/quit button for Pause
   }
   if(root.id==='scr-item')return itemSkip();
   if(root.id==='pull-fx'){const button=root.querySelector('#pull-close');if(!button?.disabled&&visible(button))button.click();return true;}
@@ -363,6 +364,11 @@
    if(capture){if(e.key==='Escape'&&capture.pkmsvvCancelKeyCapture?.()){e.preventDefault();e.stopImmediatePropagation?.();}return;}
   }
   const key=String(e.key||'').toLowerCase(),code=e.code||'';
+  if(root.id==='scr-pause'&&['escape','backspace'].includes(key)){
+   e.preventDefault();e.stopImmediatePropagation?.();
+   if(!e.repeat)close(root);
+   return;
+  }
   if(root.id==='pkmsvv-egg-hatch-reveal'&&['escape','backspace','enter',' '].includes(key)){
    e.preventDefault();e.stopImmediatePropagation?.();
    if(!e.repeat)root.querySelector('[data-back]:not([disabled])')?.click();

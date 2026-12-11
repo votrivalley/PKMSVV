@@ -100,9 +100,20 @@ const assert=require('node:assert/strict'),path=require('node:path');
   assert.equal(await page.evaluate(()=>G.Game.state),'playing');
   await page.evaluate(()=>G.Game.togglePause());
   await page.locator('#scr-pause').waitFor({state:'visible',timeout:5000});
-  await page.keyboard.press('Escape');
+  await page.locator('#btn-quit').focus();
+  const pre=await page.evaluate(()=>{
+   const quit=document.getElementById('btn-quit'),resume=document.getElementById('btn-resume');
+   window.__qaPauseClicks={quit:0,resume:0};
+   quit.addEventListener('click',()=>window.__qaPauseClicks.quit++);
+   resume.addEventListener('click',()=>window.__qaPauseClicks.resume++);
+   return {root:G.PKMSVVModalNavQA.active()?.id,state:G.Game.state,focus:document.activeElement.id};
+  });
+  assert.deepEqual(pre,{root:'scr-pause',state:'paused',focus:'btn-quit'});
+  await page.keyboard.down('Escape');
   await page.locator('#scr-pause').waitFor({state:'hidden',timeout:5000});
-  assert.equal(await page.evaluate(()=>G.Game.state),'playing');
+  await page.keyboard.down('Escape');await page.waitForTimeout(150);await page.keyboard.up('Escape');
+  const after=await page.evaluate(()=>({state:G.Game.state,clicks:window.__qaPauseClicks}));
+  assert.deepEqual(after,{state:'playing',clicks:{quit:0,resume:1}},'Escape must resume once, even when Quit is focused or the key repeats');
   assert.deepEqual(errors,[]);
   console.log('FORGET_PUBLIC_MOUSE_KEY_PAD_PAUSE_PASS');
  }finally{await page.evaluate(()=>clearInterval(window.__qaKeep)).catch(()=>{});await browser.close();await server?.close();}

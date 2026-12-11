@@ -125,3 +125,9 @@ test('Battle gamepad polling does not query/layout-scan DOM each frame; modal op
  assert.equal(scans,3,'hiding modal returns to gameplay without stale focus');
  assert.equal(native,1002);
 });
+
+test('native Pause Escape guard is inserted before base key handler and uses explicit Resume only',()=>{
+ const source=read('scripts/prepare-game.cjs');
+ assert.match(source,/pkmsvvPauseBackHeld/);assert.match(source,/stopImmediatePropagation/);assert.match(source,/down\.delete\('escape'\)/);assert.match(source,/if \(!e\.repeat\) resume\.click\(\)/);
+ const nav=read('src/pkmsvv-modal-navigation-qa.js');assert.match(nav,/never use a generic data-back\/quit button for Pause/);
+});
