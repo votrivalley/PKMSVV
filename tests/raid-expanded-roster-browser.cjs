@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      for(const a of [p,...G.PKMSVVRaidPartyQA.actors()]){a.maxHp=100000;a.hp=a.maxHp;a.invuln=2000;a.moves=[];a.slots=[];}
      return {dex:e.dex,shiny:e.shiny,animShiny:e.anim.shiny,type:e.atkType,hp:e.maxHp,party:st.partySize,stats:c.bossProfile(dex,variant)};
     },{dex,variant});
-    assert.equal(start.dex,dex);assert.equal(start.shiny,variant==='shiny');assert.equal(start.animShiny,variant==='shiny');assert.equal(start.party,4);assert.equal(start.type,start.stats.type);
+    assert.equal(start.dex,dex);assert.equal(start.shiny,variant==='shiny');assert.equal(start.animShiny,variant==='shiny');assert.equal(start.party,4);assert.equal(start.type,start.stats.type);assert.equal(start.hp,Math.round(start.stats.hp*1.6));
     for(const phase of [2,3]){
      const hit=await page.evaluate(()=>{const c=G.PKMSVVLegendaryRaidCombatQA,e=G.EnemyMgr.get(c.status().bossId);e.hurt(999999);return {phase:c.status().phase,hp:e.hp};});
      assert.equal(hit.phase,phase);assert.equal(hit.hp,Math.round(start.hp*(phase===2?.65:.30)));

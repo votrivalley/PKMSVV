@@ -644,10 +644,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48793658349'
-      BACKUP_ID: '16527667689'
-      BACKUP_COMMIT: 417c16e8cf8958f860bdc6cd4b4bf6b1ecdf107c
-      BACKUP_DIGEST: sha256:f21776299b1b4f84ec24d4677399de47ca5b8a4eb83bf2da909460dae9e3667c
+      BACKUP_RUN: '48839511586'
+      BACKUP_ID: '16553908881'
+      BACKUP_COMMIT: 3ff922793e90e49349166215630ce3a7b52b954b
+      BACKUP_DIGEST: sha256:205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60
+      BACKUP_PROMOTION_RUN: '48853403151'
+      BACKUP_PROMOTION_SHA: a5bd4eb478b90df5b6e9219eb626595aa272d144
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -674,12 +676,7 @@ jobs:
 
           live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==false and .previewBranch=="beta") | .qaCommit');
 
-          if [ "$live_commit" = '58c971190b2989f1b0a580753d820089e3d26af1' ]; then
-            BACKUP_RUN=48463712574;
-            BACKUP_ID=16362792766;
-            BACKUP_COMMIT=58c971190b2989f1b0a580753d820089e3d26af1;
-            BACKUP_DIGEST=sha256:808b7aa4a572290ebd92cb090e61be4f46ed28e35794af8f55b173b65082f672;
-          elif [ "$live_commit" != "$BACKUP_COMMIT" ]; then
+          if [ "$live_commit" != "$BACKUP_COMMIT" ]; then
             echo "::error::Unrecognized live Beta commit $live_commit; do not overwrite";
             exit 1;
           fi;
@@ -692,8 +689,14 @@ jobs:
           '.status=="completed" and .head_sha==$sha'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN/jobs?per_page=100" | jq -e
-          '[.jobs[] | select(.name=="native" or .name=="packages (windows-latest)" or .name=="packages (ubuntu-latest)" or .name=="publish_web_test")] |
+          '[.jobs[] | select(.name=="native" or .name=="packages (windows-latest)" or .name=="packages (ubuntu-latest)" or .name=="activate_app_update")] |
           length==4 and all(.[]; .conclusion=="success")'
+
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_PROMOTION_RUN" | jq -e --arg sha "$BACKUP_PROMOTION_SHA"
+          '.status=="completed" and .conclusion=="success" and .head_sha==$sha'
+
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_PROMOTION_RUN/jobs?per_page=100" | jq -e
+          '[.jobs[] | select(.name=="publish_web_test" or .name=="publish_public_web")] | length==2 and all(.[]; .conclusion=="success")'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest
           "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and

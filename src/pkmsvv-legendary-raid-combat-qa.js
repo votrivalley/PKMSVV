@@ -3,23 +3,23 @@
  * Source-level endRun guard is installed only in QA build. */
 (function(){
  'use strict';
- const LIMIT=480,LOCK=1.25,FLOORS=Object.freeze([.65,.30,0]);
+ const LIMIT=480,LOCK=1.25,FLOORS=Object.freeze([.65,.30,0]),HP_MULTIPLIER=2;
  const PROFILES=Object.freeze({
-  normal:Object.freeze({hp:4800,dmg:26,spd:92}),
-  shiny:Object.freeze({hp:7200,dmg:34,spd:101})
+  normal:Object.freeze({hp:4800*HP_MULTIPLIER,dmg:26,spd:92}),
+  shiny:Object.freeze({hp:7200*HP_MULTIPLIER,dmg:34,spd:101})
  });
  // Distinct species profiles, immutable across the encounter. All values
  // are PKMSVV Raid balance candidates, not canonical main-series stats.
  function profile(dex,name,type,behavior,hp,dmg,spd,phase1,signatures,color){
-  const normal=Object.freeze({hp,dmg,spd}),shiny=Object.freeze({hp:Math.round(hp*1.5),dmg:Math.round(dmg*1.3),spd:Math.round(spd*1.1)});
+  const normal=Object.freeze({hp:hp*HP_MULTIPLIER,dmg,spd}),shiny=Object.freeze({hp:Math.round(hp*1.5)*HP_MULTIPLIER,dmg:Math.round(dmg*1.3),spd:Math.round(spd*1.1)});
   return Object.freeze({dex,name,type,behavior,profiles:Object.freeze({normal,shiny}),phase1:Object.freeze(phase1),signatures:Object.freeze(signatures),color});
  }
  // Native phase floors and eight-minute cap remain identical for every boss.
  const BOSSES=Object.freeze({
   150:Object.freeze({dex:150,name:'Mewtwo',type:'psychic',behavior:'ranged',profiles:PROFILES}),
   384:Object.freeze({dex:384,name:'Rayquaza',type:'dragon',behavior:'charger',profiles:Object.freeze({
-   normal:Object.freeze({hp:6000,dmg:30,spd:104}),
-   shiny:Object.freeze({hp:9000,dmg:39,spd:115})
+   normal:Object.freeze({hp:6000*HP_MULTIPLIER,dmg:30,spd:104}),
+   shiny:Object.freeze({hp:9000*HP_MULTIPLIER,dmg:39,spd:115})
   })}),
   144:profile(144,'Articuno','ice','ranged',5000,26,96,['beam','volley'],['Blizzard','Sheer Cold'],'#a6e8ff'),
   145:profile(145,'Zapdos','electric','charger',4900,28,112,['dash','volley'],['Thunder','Discharge'],'#f6d94f'),
@@ -225,7 +225,7 @@
   }
   return {record,snapshot};
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,PROFILES,BOSSES,bossProfile,dragonPattern,signaturePattern,phaseHp,boundedDamage,createDamageBook};
+ if(typeof module!=='undefined'&&module.exports)module.exports={LIMIT,LOCK,FLOORS,HP_MULTIPLIER,PROFILES,BOSSES,bossProfile,dragonPattern,signaturePattern,phaseHp,boundedDamage,createDamageBook};
  if(typeof G==='undefined'||typeof document==='undefined'||!G.PKMSVVLegendaryRaidQA)return;
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  let run=null,last=null,pending=null,awaitingAward=false,lastLanSnapshot=null;
@@ -654,5 +654,5 @@
  wrap(G.Game,'startRun',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
  wrap(G.Game,'toUI',function(old,args){if(run)cleanup(run);return old.apply(this,args);});
  wrap(G.Flow,'goMenu',function(old,args){if(run&&!run.starting)cleanup(run);return old.apply(this,args);});
- G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,PROFILES,BOSSES,hudMates,bossProfile,signaturePattern,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,lanActive:()=>!!run?.lan,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
+ G.PKMSVVLegendaryRaidCombatQA=Object.freeze({LIMIT,HP_MULTIPLIER,PROFILES,BOSSES,hudMates,bossProfile,signaturePattern,canStart,start,interceptEnd,status,recordSkillHit,liveSkillStats,lanSnapshot,startLanView,applyLanView,regionalLoadout,lobbyLoadout,lanActive:()=>!!run?.lan,result:()=>last,retryAward,discardAward,get pendingAward(){return !!pending;},get active(){return !!run;}});
 })();

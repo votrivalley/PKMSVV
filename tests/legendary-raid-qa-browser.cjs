@@ -65,7 +65,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const orbBefore=JSON.stringify(G.DB.save);const orbReady=G.Orbs.ready(p),orbEligible=G.Orbs.eligible(p),orbGot=G.Orbs.got(p,'focus');G.Orbs.update(.1,p);
     return {state:s,dex:e.dex,type:e.atkType,biome:G.World.biome,expectedBiome:G.Tiles.arenaBiome(e.atkType),hp:e.hp,shiny:e.shiny,animShiny:e.anim.shiny,region:G.PKMSVVQuickRegion.active,orbs:{ready:orbReady,eligible:orbEligible,got:orbGot,queued:(p.orbs||[]).length,unchanged:orbBefore===JSON.stringify(G.DB.save)}};
    });
-   const expectedHp=dex===150?(variant==='normal'?4800:7200):(variant==='normal'?6000:9000);
+   const expectedHp=dex===150?(variant==='normal'?9600:14400):(variant==='normal'?12000:18000);
    assert.equal(initial.dex,dex);assert.equal(initial.type,dex===150?'psychic':'dragon');assert.equal(initial.biome,initial.expectedBiome);
    assert.equal(initial.hp,expectedHp);assert.equal(initial.shiny,variant==='shiny');assert.equal(initial.animShiny,variant==='shiny');assert.equal(initial.region,false);assert.deepEqual(initial.orbs,{ready:false,eligible:false,got:false,queued:0,unchanged:true});
    const hit=async()=>page.evaluate(()=>{const a=G.PKMSVVLegendaryRaidCombatQA,s=a.status(),e=G.EnemyMgr.get(s.bossId);e.hurt(999999);return {phase:a.status().phase,hp:e.hp,dead:e.dead};});

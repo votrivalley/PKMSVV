@@ -113,7 +113,7 @@ test('opt-in real LAN sockets lock 2–4 humans, relay scoped host HP, recover c
   assert.equal((await guest.req('update',{dex:6})).ok,false);
   assert.equal((await host.req('open',{open:true})).ok,false);
   const scope={serial:locked.matchSerial,seed:locked.raidMatch.seed};
-  const frame={k:kind,room:room.id,host:host.uid,...scope,dex:150,variant:'normal',seq:1,bossId:11,hp:7680,maxHp:7680,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};
+  const frame={k:kind,room:room.id,host:host.uid,...scope,dex:150,variant:'normal',seq:1,bossId:11,hp:15360,maxHp:15360,phase:1,x:195,y:0,lock:0,elapsed:0,terminal:null};
   assert.equal((await outsider.req('raidSync',scope)).ok,false);
   assert.equal((await guest.req('raidState',{state:frame})).ok,false);
   assert.equal((await guest.req('raidSync',scope)).result,null);
@@ -125,11 +125,11 @@ test('opt-in real LAN sockets lock 2–4 humans, relay scoped host HP, recover c
   for(const patch of [{room:'wrong'},{host:guest.uid},{serial:2},{seed:scope.seed+1},{bossId:12},{maxHp:9000},{dex:384},{variant:'shiny'},{hp:99999},{phase:3},{elapsed:-1},{x:99999},{terminal:'win'}]){
    assert.equal((await host.req('raidState',{state:{...frame,seq:2,...patch}})).ok,false,JSON.stringify(patch));
   }
-  const phase2={...frame,seq:2,hp:4992,phase:2,lock:1.25,elapsed:25};
+  const phase2={...frame,seq:2,hp:9984,phase:2,lock:1.25,elapsed:25};
   assert.equal((await host.req('raidState',{state:phase2})).ok,true);
-  const phase3={...phase2,seq:3,hp:2304,phase:3,elapsed:50};
+  const phase3={...phase2,seq:3,hp:4608,phase:3,elapsed:50};
   assert.equal((await host.req('raidState',{state:phase3})).ok,true);
-  assert.equal((await host.req('raidState',{state:{...phase3,seq:4,hp:2400}})).ok,false);
+  assert.equal((await host.req('raidState',{state:{...phase3,seq:4,hp:4800}})).ok,false);
   assert.equal((await guest.req('raidSync',{...scope,serial:2})).ok,false);
   assert.deepEqual((await g3.req('raidSync',scope)).result,phase3);
   const win={...phase3,seq:4,hp:0,lock:0,elapsed:100,terminal:'win'};

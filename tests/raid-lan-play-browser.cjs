@@ -59,7 +59,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     move:peer.moves[0]?.id,nature:peer.mon.nature,ability:peer.abilId,
     saMultiplier:peer.mon.sa/(peer.regionalIdentity?G.PKMSVVRegionalActorsQA.resolve(peer.regionalIdentity).mon.sa:G.DEX_BY[9].sa)};
   });
-  assert.equal(initial.native,true);assert.equal(initial.maxHp,5760);assert.equal(initial.move,'ice-beam');
+  assert.equal(initial.native,true);assert.equal(initial.maxHp,11520);assert.equal(initial.move,'ice-beam');
   if(regional){
    assert.deepEqual(initial.regional,{baseDex:37,formId:500037,shiny:false});
    assert.deepEqual(initial.hero,{baseDex:26,formId:500026,shiny:true});

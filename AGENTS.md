@@ -758,3 +758,7 @@ Build53 run 48839511586 passed native 90/90, both packages, Android install-over
 
 
 Web-only Build53 retry: run 48849548394 verified both immutable archives and the signed active feed but stopped before upload because a block-local `rel` shadowed the recursive traversal parameter. Rename the inner variable. Verified the corrected exact art-policy branch using synthetic file/hash fixtures for the old-to-new Miraidon upgrade, unrelated art mutation rejection, and already-upgraded baseline; actual artifact hash checks remain in CI. Keep Build53 unchanged. Require the exact two-commit ancestry and unchanged four-file promotion scope.
+
+
+## Build 54 — owner-approved Raid HP x2
+Baseline Build53: native source run 48839511586, exact artifact 16553908881, verified Beta and public Web promotion run 48853403151. Double only base HP for all 27 Normal/Shiny Legendary Raid bosses, preserve damage, speed, 8-minute timer, 65/30% phase floors, party scaling, rewards, sprite data and saves. Native and LAN tests assert doubled HP; standalone baseline comparison verifies all 54 variants and party scaling. Use exact published Build53 archive as the rollback baseline, verify its original native/package/activation job success AND separate Web-only promotion success, compare live bytes before overwriting; never fall back to an unrecognized live version. Android version code 3000054, prior 3000053; keep signed update workflow and independent native activation. Do not add Christmas features or host migration without separate approval.

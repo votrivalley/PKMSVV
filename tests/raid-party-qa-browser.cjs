@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const pre=await page.evaluate(()=>JSON.stringify(G.DB.save));
   const initial=await open();
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save)),pre,'Raid entry must not change the initialized profile');
-  assert.equal(initial.bossHp,7680);assert.equal(initial.coop,false);assert.equal(initial.everyone,4);assert.equal(initial.native,true);
+  assert.equal(initial.bossHp,15360);assert.equal(initial.coop,false);assert.equal(initial.everyone,4);assert.equal(initial.native,true);
   assert.deepEqual(initial.roster.map(x=>x.dex),[3,6,9]);assert.ok(initial.roster.every(x=>x.move&&!x.dead));
   // Legacy dmgDealt increments even for invulnerability/shield-blocked hits.
   // Wait for effective native skill damage AND HP loss AND real movement,
