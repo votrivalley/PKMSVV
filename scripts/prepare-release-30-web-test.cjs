@@ -103,8 +103,8 @@ if(mode==='prepare'){
   assert.ok(e.isFile());const before=path.join(root,p),after=path.join(arg,p);
   if(sha(before)===sha(after)){retained++;continue;}
   // Exact owner-approved replacement only; no blanket bypass of asset checks.
-  const rel=p.startsWith(prefix)?p.slice(prefix.length):null;
-  if(rel&&Object.hasOwn(legacy,rel)&&modern.has(rel)){miraidonReplaced++;continue;}
+  const relativeSprite=p.startsWith(prefix)?p.slice(prefix.length):null;
+  if(relativeSprite&&Object.hasOwn(legacy,relativeSprite)&&modern.has(relativeSprite)){miraidonReplaced++;continue;}
   assert.equal(p,APPROVED_STORY,'old art changed '+p);
   assert.equal(gitBlob(before),OLD_STORY_BLOB,'unexpected previous story art');
   assert.equal(sha(after),NEW_STORY_SHA,'unexpected replacement story art');
