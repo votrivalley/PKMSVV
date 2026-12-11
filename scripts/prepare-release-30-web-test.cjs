@@ -71,11 +71,40 @@ if(mode==='prepare'){
 }else if(mode==='art'){
  let retained=0;
  let approved=0;
+ let miraidonReplaced=0;
+ // The owner approved replacing the old five-action Miraidon sheets with
+ // the pinned SpriteCollab Low Power Normal/Shiny set (Build50).
+ // Only exact old and new immutable blob identities may differ.
+ const legacy=require('../data/qa/roster-59-3ds-manifest.json').packs.find(p=>p.mon.dex===1008).assets;
+ const gen9=require('../data/qa/raid-gen9-sprite-manifest.json');
+ const prefix='game/assets/pokemon/1008/';
+ const modern=new Map();
+ for(const [variant,pack] of [['',gen9.normal],['s/',gen9.shiny]]){
+  for(const action of require('../src/pkmsvv-legendary-raid-qa.js').ACTIONS){
+   const rec=pack.files[action+'-Anim.png'],rel=variant+action+'.png';
+   assert.ok(rec);
+   const f=path.join(arg,prefix+rel);
+   assert.equal(fs.statSync(f).size,rec.size,'new Miraidon size '+rel);
+   assert.equal(gitBlob(f),rec.sha,'new Miraidon pinned bytes '+rel);
+   modern.set(rel,rec);
+  }
+ }
+ assert.equal(modern.size,14);
+ const matches=(f,r)=>fs.existsSync(f)&&fs.statSync(f).isFile()&&fs.statSync(f).size===r.size&&gitBlob(f)===r.sha;
+ const oldIsModern=[...modern].every(([rel,rec])=>matches(path.join(root,prefix+rel),rec));
+ if(!oldIsModern){
+  for(const [rel,rec] of Object.entries(legacy))
+   assert.ok(matches(path.join(root,prefix+rel),rec),'old Miraidon pinned bytes '+rel);
+  for(const rel of modern.keys())if(!Object.hasOwn(legacy,rel))
+   assert.ok(!fs.existsSync(path.join(root,prefix+rel)),'unexpected old Miraidon extra action '+rel);
+ }
  function walk(rel){for(const e of fs.readdirSync(path.join(root,rel),{withFileTypes:true})){
   const p=path.posix.join(rel,e.name);if(e.isDirectory()){walk(p);continue;}
   assert.ok(e.isFile());const before=path.join(root,p),after=path.join(arg,p);
   if(sha(before)===sha(after)){retained++;continue;}
   // Exact owner-approved replacement only; no blanket bypass of asset checks.
+  const rel=p.startsWith(prefix)?p.slice(prefix.length):null;
+  if(rel&&Object.hasOwn(legacy,rel)&&modern.has(rel)){miraidonReplaced++;continue;}
   assert.equal(p,APPROVED_STORY,'old art changed '+p);
   assert.equal(gitBlob(before),OLD_STORY_BLOB,'unexpected previous story art');
   assert.equal(sha(after),NEW_STORY_SHA,'unexpected replacement story art');
@@ -84,5 +113,7 @@ if(mode==='prepare'){
 
  for(const g of lock.artwork){assert.ok(fs.readdirSync(path.join(root,g.scope)).length);walk(g.scope);}
  assert.ok(approved<=1);assert.equal(sha(path.join(arg,APPROVED_STORY)),NEW_STORY_SHA);
+ assert.equal(miraidonReplaced,oldIsModern?0:Object.keys(legacy).length,'expected exact approved Miraidon replacements');
  console.log('WEB_30_BETA_ART_RETAINED='+retained);console.log('WEB_30_APPROVED_ART_REPLACEMENTS='+approved);
+ console.log('WEB_30_APPROVED_MIRAIDON_REPLACEMENTS='+miraidonReplaced+'; new pinned sheets='+modern.size);
 }else throw Error('Expected prepare, verify or art');
