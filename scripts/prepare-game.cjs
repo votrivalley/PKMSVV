@@ -39,6 +39,23 @@ function patch(rel, before, after) {
   if (parts.length !== 2) throw new Error('Không tìm thấy chính xác một vị trí cần chỉnh trong ' + rel + ': ' + before);
   fs.writeFileSync(file, parts.join(after), 'utf8');
 }
+// Owner-approved local/AI battle speed uses the real simulation clock,
+// never debugSpeed. All existing debug/tamper detection remains active.
+patch('js/game.js','  let frameDt = 0, speedK = 1;',
+ '  let frameDt = 0, speedK = 1, battleSpeedK = 1, authorizedExtraTime = 0;');
+patch('js/game.js','    runReal = performance.now(); tampered = false;',
+ '    runReal = performance.now(); tampered = false; battleSpeedK = 1; authorizedExtraTime = 0;');
+patch('js/game.js','    if (time > (performance.now() - runReal) / 1000 + 10) return false;',
+ '    if (time > (performance.now() - runReal) / 1000 + authorizedExtraTime + 10) return false;');
+patch('js/game.js','    const dt = Math.min(1 / 30, real) * speedK;',
+ '    if (battleSpeedK !== 1 && G.PKMSVVRuntimeControlsQA?.canSpeed?.() !== true && G.PKMSVVRuntimeControlsQA?.speedOwnerSafe?.() !== true) battleSpeedK = 1;\n'+
+ '    const baseDt = Math.min(1 / 30, real);\n'+
+ '    const dt = baseDt * speedK * battleSpeedK;\n'+
+ '    if (state === "playing" && battleSpeedK > 1) authorizedExtraTime += baseDt * (battleSpeedK - 1);');
+patch('js/game.js','    debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },',
+ '    debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },\n'+
+ '    battleSpeed(k) { if (k !== 1 && (k !== 1.5 || (G.PKMSVVRuntimeControlsQA?.canSpeed?.() !== true && G.PKMSVVRuntimeControlsQA?.speedOwnerSafe?.() !== true))) return false; battleSpeedK = k; return true; },\n'+
+ '    get battleSpeedMultiplier() { return battleSpeedK; },');
 patch('js/entities/player.js', 'this.atkMul = perks.atkMul || 1;', 'this.atkMul = (perks.atkMul || 1) * ' + atk + ';');
 patch('js/entities/player.js', 'this.spdMul = perks.spdMul || 1;', 'this.spdMul = (perks.spdMul || 1) * ' + speed + ';');
 patch('js/entities/player.js', 'this.maxHp = mon.hp + (perks.hp || 0);', 'this.maxHp = Math.round((mon.hp + (perks.hp || 0)) * ' + hp + ');');

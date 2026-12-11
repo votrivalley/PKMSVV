@@ -21,7 +21,7 @@
   !['ui','over','ended','idle'].includes(String(G.Game?.state||'ui'));
  const byId=id=>document.getElementById(id);
  let fast=false,autoDash=false,held=false,heldTimer=null,choiceToken=null,choicePending=false;
- let speedOwner=null,lastSpeedRepairTs=0;
+ let speedOwner=null,speedOwnerScope=null,lastSpeedRepairTs=0;
  let lastCast=0,lastUI=0,lastChoiceShow=false,lastSpeedState=null,lastRiftState=false,riftPassage=false;
  // The HUD's native touch dash is a canvas button, not a DOM <button>.
  // Track only G.Touch.addButton's pad=4 active-skill hitbox. Its callback is
@@ -30,35 +30,36 @@
  let padDashHeldSince=null,padDashToggled=false,autoSkillHighlight=null;
  let touchBoundCanvas=null,suppressNativeDashUntil=0;
  function toast(vi,en){G.UI?.toast?.(L(vi,en),2000);}
- // Speed is a solo/AI training aid, never a competitive advantage.
- // Explore must be single-player. Survival/Rescue Berry can accelerate only
- // for the local AI-room host when EVERY other participant is a verified bot.
- // Unknown participant metadata fails closed to avoid multiplayer desync.
+ // Owner-approved speed for every local AI mode; never alter human PvP/LAN.
  function arenaMatch(){
   return !!(G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||
    G.PKMSVVArenaPvp?.active||G.ArenaPvp?.active);
  }
- function isBot(member){return !!(member?.bot||member?.lanBot||member?.isAI||member?.ai);}
- function canSpeed(){
-  if(!runContext()||arenaMatch()||G.Royale?.active||G.EggRush?.active)return false;
+ const humanPvp=()=>!!(G.PKMSVVArenaPvp?.active||G.ArenaPvp?.active);
+ const networkRaid=()=>!!(G.PKMSVVLegendaryRaidCombatQA?.lanActive?.()||G.PKMSVVRaidPartyQA?.groupActive?.());
+ function isBot(member){return !!(member&&(member.bot===true||member.lanBot===true||member.isAI===true||member.ai===true));}
+ function speedScope(){
+  if(!runContext()||humanPvp()||networkRaid())return null;
   const room=G.Social?.room,mode=String(room?.mode||'').toLowerCase();
-  // Competitive rooms remain blocked even if their match-mode flag has not
-  // initialized yet, including the AI-only Battle Royale / Egg Rush variants.
-  if(['royale','eggrush','arena','champion','pvp','solo'].includes(mode))return false;
-  if(!G.Coop?.active){
-   // Plain campaign, unselected home/menu and legacy modes are NOT Explore.
-   return G.PKMSVVQuickRegion?.active===true;
+  if(G.Coop?.active){
+   if(!['coop','survival','berry','berryeasy','fossil_lab','royale','eggrush'].includes(mode)||
+      room?.isHost!==true||G.Coop.isHost===false)return null;
+   const members=room.members,uid=G.Social?.uid||G.Game?.player?.uid;
+   if(!uid||!Array.isArray(members)||members.length<2||
+      members.some(m=>!m||typeof m.uid!=='string'||!m.uid)||
+      new Set(members.map(m=>m.uid)).size!==members.length)return null;
+   const humans=members.filter(m=>!isBot(m));
+   if(humans.length!==1||humans[0].uid!==uid||members.length-humans.length<1)return null;
+   return 'room:'+String(room.id||'')+':'+mode;
   }
-  if(!['coop','berry','berryeasy'].includes(mode)||!room?.isHost)return false;
-  const members=room.members;
-  if(!Array.isArray(members)||members.length<2||
-    members.some(m=>!m||!m.uid))return false;
-  const humans=members.filter(m=>!isBot(m));
-  if(humans.length!==1||members.length-humans.length<1)return false;
-  const uid=G.Social?.uid||G.Game?.player?.uid;
-  if(uid&&humans[0].uid!==uid)return false;
-  return true;
+  if(G.PKMSVVArenaSolo?.active)return 'arena-solo';
+  if(G.PKMSVVChampionArena?.active)return 'champion';
+  if(G.PKMSVVLegendaryRaidCombatQA?.active)
+   return G.PKMSVVLegendaryRaidCombatQA.lanActive?.()===false?'raid-local':null;
+  if(G.Royale?.active||G.EggRush?.active||['royale','eggrush','arena','champion','pvp','solo','raid'].includes(mode))return null;
+  return G.PKMSVVQuickRegion?.active===true?'explore':null;
  }
+ function canSpeed(){return speedScope()!==null;}
  // Rift entry/exit briefly changes native Game.state. Preserve the selected
  // multiplier only for this same solo Explore run, never for competitive modes.
  function riftActive(){return G.Rift?.inArena===true;}
@@ -69,19 +70,29 @@
  // transient Explore/Rift UI flag. Rift transitions can temporarily clear
  // QuickRegion.active and sometimes reset native Game.debugSpeed silently.
  function speedOwnerSafe(){
-  const pl=G.Game?.player,mode=String(G.Social?.room?.mode||'').toLowerCase();
-  return !!fast&&!!pl&&pl===speedOwner&&!pl.dead&&
+  const pl=G.Game?.player;
+  if(!fast||!pl||pl!==speedOwner||pl.dead||humanPvp()||networkRaid())return false;
+  if(speedScope()===speedOwnerScope&&speedOwnerScope!==null)return true;
+  // Preserve the original solo Explore actor during explicit Rift transfers.
+  // Never carry this fallback into a different game mode or a LAN room.
+  const mode=String(G.Social?.room?.mode||'').toLowerCase();
+  return speedOwnerScope==='explore'&&
    !['over','ended','idle'].includes(String(G.Game?.state||'ui'))&&
-   !arenaMatch()&&!G.Royale?.active&&!G.EggRush?.active&&!G.Coop?.active&&
-   !['royale','eggrush','arena','champion','pvp','solo'].includes(mode);
+   !arenaMatch()&&!G.PKMSVVLegendaryRaidCombatQA?.active&&!G.Royale?.active&&!G.EggRush?.active&&!G.Coop?.active&&
+   !['royale','eggrush','arena','champion','pvp','solo','raid'].includes(mode);
+ }
+ // Production uses the authorized native setter, not debugSpeed (which
+ // deliberately marks a run tampered). Fallback supports old isolated fixtures.
+ function applySpeed(k){
+  const fn=G.Game?.battleSpeed||G.Game?.debugSpeed;
+  return typeof fn==='function'&&fn.call(G.Game,k)!==false;
  }
  function setSpeed(on){
-  if(typeof G.Game?.debugSpeed!=='function')return false;
   if(on&&!canSpeed())return false;
-  fast=!!on;
-  speedOwner=fast?G.Game?.player:null;
+  if(!applySpeed(on?1.5:1))return false;
+  fast=!!on;speedOwner=fast?G.Game?.player:null;
+  speedOwnerScope=fast?speedScope():null;
   lastSpeedRepairTs=0;
-  G.Game.debugSpeed(fast?1.5:1);
   refreshLabels();return true;
  }
  function autoButtonLabel(){return L('⚡ Tự chọn khi 8 kỹ năng MAX: ','⚡ Auto-pick when all 8 moves MAX: ')+
@@ -188,8 +199,8 @@
    indicator.className='pkmsvv-active-auto';document.body.append(indicator);}
   const available=canSpeed(),preserved=speedOwnerSafe();
   // A Rift UI transfer must not clear ×1.5 merely because Explore.active
-  // becomes false for one tick. A different player, Arena or Co-op does clear it.
-  if(fast&&!available&&!preserved)setSpeed(false);
+  // becomes false for one tick. A different player, match scope or human opponent does clear it.
+  if(fast&&!preserved)setSpeed(false);
   button.hidden=!(available||(preserved&&playing()));indicator.hidden=!playing()||!autoDash;
   refreshLabels();
  }
@@ -503,9 +514,9 @@
   function wrapped(...args){
    const riftTransfer=speedOwnerSafe()&&(riftActive()||riftPassage);
    const autoRiftTransfer=autoDash&&riftSpeedContext()&&(riftActive()||riftPassage);
-   fast=false;speedOwner=null;lastSpeedRepairTs=0;
+   fast=false;speedOwner=null;speedOwnerScope=null;lastSpeedRepairTs=0;
    autoDash=false;rankingOpen=false;cancelHold();clearTouchHold();nativeDashBox=null;padDashHeldSince=null;padDashToggled=false;refreshAutoSkillHighlight();choiceToken=null;choicePending=false;lastSpeedState=null;lastRiftState=false;riftPassage=false;
-   G.Game?.debugSpeed?.(1);
+   applySpeed(1);
    const result=oldStart.apply(this,args);
    if(autoRiftTransfer&&G.Game?.player&&!arenaMatch()&&!G.Coop?.active){
     autoDash=true;refreshLabels();refreshAutoSkillHighlight();
@@ -515,7 +526,7 @@
     // Some Rift implementations reuse startRun() to return to the map.
     // Preserve the choice only for an explicit Rift transfer, never a
     // normal newly started match.
-    fast=true;speedOwner=G.Game.player;G.Game?.debugSpeed?.(1.5);
+    fast=true;speedOwner=G.Game.player;speedOwnerScope='explore';applySpeed(1.5);
    }
    return result;
   }
@@ -565,8 +576,8 @@
         ts-lastSpeedRepairTs>=750)){
      // Native Rift transitions may reset speed without changing Game.state.
      // Reassert at most once per 750 ms while the ORIGINAL safe solo battle
-     // is still alive. Never do this in competitive or multiplayer matches.
-     G.Game?.debugSpeed?.(1.5);
+     // is still alive. Never do this in matches with another human.
+     applySpeed(1.5);
      lastSpeedRepairTs=ts;
     }
     if(state==='playing'&&!riftNow&&G.PKMSVVQuickRegion?.active)riftPassage=false;
@@ -583,5 +594,5 @@
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(frame);
  }
  if(typeof requestAnimationFrame==='function')requestAnimationFrame(frame);
- G.PKMSVVRuntimeControlsQA={full,maxLevel,enabled,setEnabled,canSpeed,riftActive,riftSpeedContext,arenaMatch,setSpeed,toggleDash,target,castTowardsNearest,ensureLevelup,installAutoPick,ensureArenaShinyGuard,canRanking,rankingRows,toggleRanking,ensureRanking,pollPadShortcuts,actionKey,ensureSettings,ensureSpeed,installTouchAuto,nativeDashHit,refreshAutoSkillHighlight,installHoverWater};
+ G.PKMSVVRuntimeControlsQA={full,maxLevel,enabled,setEnabled,canSpeed,speedOwnerSafe,speedScope,riftActive,riftSpeedContext,arenaMatch,setSpeed,toggleDash,target,castTowardsNearest,ensureLevelup,installAutoPick,ensureArenaShinyGuard,canRanking,rankingRows,toggleRanking,ensureRanking,pollPadShortcuts,actionKey,ensureSettings,ensureSpeed,installTouchAuto,nativeDashHit,refreshAutoSkillHighlight,installHoverWater};
 })();

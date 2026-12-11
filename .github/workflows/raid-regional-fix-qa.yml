@@ -79,7 +79,7 @@ jobs:
           tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/pokebox-stage2.test.cjs
           tests/pokebox-stage4.test.cjs tests/regional-forms-qa.test.cjs tests/legendary-raid-qa.test.cjs
           tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs
-          tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs
+          tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs tests/runtime-controls-qa.test.cjs
       - name: Giftcode and all-mode Co-op currency regression units
         run: node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/coop-lab-core.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/progression-merge.test.cjs tests/save-guardian-regression.test.cjs tests/research-station-skin-economy.test.cjs
       - name: Rift selection and generation regression units
@@ -126,6 +126,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Actual AI-only battle speed in compiled native rooms and solo Arena
+        run: timeout 240s node tests/ai-speed-native-browser.cjs
       - name: Fossil Expedition only — 1.5x received team EXP and gentler objective pressure
         run: |
           node --test tests/fossil-expedition-core.test.cjs tests/fossil-expedition-routing.test.cjs tests/fossil-expedition-guidance.test.cjs tests/berry-rescue.test.cjs
@@ -621,10 +623,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48535952569'
-      BACKUP_ID: '16403236997'
-      BACKUP_COMMIT: 77bbaeb7324b1fbcc8e383255bccc5529b7a71f4
-      BACKUP_DIGEST: sha256:c2e9bbd50303ccf50c00bb725398997be511daa66eb35c917176a817f370b811
+      BACKUP_RUN: '48606699978'
+      BACKUP_ID: '16434238797'
+      BACKUP_COMMIT: bfa1f579c6f2c8c7f94c2bab0a4d3677af550f87
+      BACKUP_DIGEST: sha256:ff28eaa94e1ec116924a53503cfe6ddde329fda1579912a2202e8915ca49574c
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

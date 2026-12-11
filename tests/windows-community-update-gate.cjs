@@ -82,7 +82,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await pipeline(Readable.fromWeb(response.body),fs.createWriteStream(freshZip,{flags:'wx'}));
   assert.equal(fs.statSync(freshZip).size,fresh.bytes);assert.equal(await shaFile(freshZip),fresh.sha256);
   const freshRoot=path.join(process.env.RUNNER_TEMP,'PKMSVV community repaired '+manifest.build);
-  execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','Expand-Archive -LiteralPath $env:COMMUNITY_ZIP -DestinationPath $env:COMMUNITY_DEST'],{env:{...process.env,COMMUNITY_ZIP:freshZip,COMMUNITY_DEST:freshRoot},stdio:'inherit',timeout:300000});
+  execFileSync('pwsh.exe',['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath $env:COMMUNITY_ZIP -DestinationPath $env:COMMUNITY_DEST"],{env:{...process.env,COMMUNITY_ZIP:freshZip,COMMUNITY_DEST:freshRoot},stdio:'inherit',timeout:300000});
   assert.ok(fs.existsSync(path.join(freshRoot,'Pokemon Chuyen Sinh.exe')));
   const nextData=path.join(freshRoot,'GameData'),current=fs.readFileSync(path.join(nextData,'current.txt'),'utf8').trim(),newDir=path.join(nextData,current);
   const nextMeta=JSON.parse(fs.readFileSync(path.join(newDir,'PKMSVV-FAST-APP.json'),'utf8'));

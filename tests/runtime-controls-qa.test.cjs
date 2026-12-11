@@ -266,7 +266,7 @@ test('Rift entry and exit retain 1.5× without accidentally enabling competitive
  assert.equal(f.speeds.length,entering+1,'speed re-applies after leaving Rift');
  assert.equal(f.speeds.at(-1),1.5);
  f.G.PKMSVVArenaSolo={active:true};f.frame(2500);
- assert.equal(f.speeds.at(-1),1,'Arena remains at native speed');
+ assert.equal(f.speeds.at(-1),1,'new Arena match does not inherit Explore speed');
 });
 test('2s configured gamepad active-skill hold toggles AUTO once per hold',()=>{
  const f=fixture();
@@ -331,53 +331,48 @@ test('Every isolated QA builder copies the same runtime controls and CSS',()=>{
  assert.ok(nav.includes('#pkmsvv-forget-skill'),'Forget Skill needs controller access');
 });
 
-test('speed toggle is absent in every Arena mode including AI tournaments',()=>{
- const f=fixture();
- for(const key of ['PKMSVVArenaSolo','PKMSVVChampionArena','PKMSVVArenaPvp','ArenaPvp']){
-  f.G[key]={active:true};
-  assert.equal(f.api.canSpeed(),false,key);
-  assert.equal(f.api.setSpeed(true),false,key+' must never accelerate');
-  f.api.ensureSpeed();
-  assert.equal(f.elements['pkmsvv-speed-button'].hidden,true,key+' hides button');
-  delete f.G[key];
+test('Both local AI Arena variants allow the speed toggle, human PvP never does',()=>{
+ for(const key of ['PKMSVVArenaSolo','PKMSVVChampionArena']){
+  const f=fixture();f.G.PKMSVVQuickRegion.active=false;f.G[key]={active:true};
+  assert.equal(f.api.canSpeed(),true,key);
+  assert.equal(f.api.setSpeed(true),true);assert.equal(f.speeds.at(-1),1.5);
+  f.api.ensureSpeed();assert.equal(f.elements['pkmsvv-speed-button'].hidden,false);
+  f.G.PKMSVVArenaPvp={active:true};f.api.ensureSpeed();
+  assert.equal(f.speeds.at(-1),1);assert.equal(f.elements['pkmsvv-speed-button'].hidden,true);
+ }
+ for(const key of ['PKMSVVArenaPvp','ArenaPvp']){
+  const f=fixture();f.G[key]={active:true};
+  assert.equal(f.api.canSpeed(),false,key);assert.equal(f.api.setSpeed(true),false);
  }
 });
-test('AI-only Sống Sót and both Giải cứu Berry difficulties may accelerate',()=>{
- for(const mode of ['coop','berry','berryeasy']){
-  const f=fixture();
-  f.G.Coop={active:true};
-  f.G.PKMSVVQuickRegion.active=false;
-  f.G.Social={uid:'host',room:{isHost:true,mode,members:[
+test('Every supported AI-only host mode may accelerate; joining another human immediately restores 1x',()=>{
+ for(const mode of ['coop','survival','berry','berryeasy','fossil_lab','royale','eggrush']){
+  const f=fixture();f.G.Coop={active:true,isHost:true};f.G.PKMSVVQuickRegion.active=false;
+  f.G.Social={uid:'host',room:{id:'r1',isHost:true,mode,members:[
    {uid:'host',bot:false},{uid:'ai1',bot:true},{uid:'ai2',lanBot:true}]}};
-  assert.equal(f.api.canSpeed(),true,mode+' must allow AI-only local host');
-  assert.equal(f.api.setSpeed(true),true,mode+' may toggle 1.5x');
-  assert.equal(f.speeds.at(-1),1.5,mode);
-  f.api.ensureSpeed();
-  assert.equal(f.elements['pkmsvv-speed-button'].hidden,false,mode+' shows speed button');
+  if(mode==='royale')f.G.Royale={active:true};if(mode==='eggrush')f.G.EggRush={active:true};
+  assert.equal(f.api.canSpeed(),true,mode);assert.equal(f.api.setSpeed(true),true,mode);
+  f.api.ensureSpeed();assert.equal(f.elements['pkmsvv-speed-button'].hidden,false,mode);
+  f.G.Game.state='levelup';f.api.ensureSpeed();assert.equal(f.speeds.at(-1),1.5,'same match retains speed');
+  f.G.Game.state='playing';
   f.G.Social.room.members.push({uid:'guest',bot:false});
-  assert.equal(f.api.canSpeed(),false,mode+' cannot speed with a second human');
-  f.api.ensureSpeed();
-  assert.equal(f.speeds.at(-1),1,mode+' immediately resets to 1x');
-  assert.equal(f.elements['pkmsvv-speed-button'].hidden,true,mode+' hides button');
-  assert.equal(f.api.setSpeed(true),false,mode+' must reject bypass attempts');
+  assert.equal(f.api.canSpeed(),false,mode);f.api.ensureSpeed();
+  assert.equal(f.speeds.at(-1),1,mode);assert.equal(f.elements['pkmsvv-speed-button'].hidden,true,mode);
+  assert.equal(f.api.setSpeed(true),false,mode);
  }
 });
-test('Sống Còn and Tranh Trứng always disable speed, even with bots only',()=>{
- for(const [mode,flag] of [['royale','Royale'],['eggrush','EggRush']]){
-  const f=fixture();
-  f.G.Coop={active:true};f.G[flag]={active:true};
-  f.G.Social={uid:'host',room:{isHost:true,mode,members:[
-   {uid:'host',bot:false},{uid:'bot1',bot:true},{uid:'bot2',bot:true}]}};
-  assert.equal(f.api.canSpeed(),false,mode+' is a competitive mode');
-  assert.equal(f.api.setSpeed(true),false,mode+' speed API must refuse');
-  f.api.ensureSpeed();
-  assert.equal(f.elements['pkmsvv-speed-button'].hidden,true,mode+' speed button stays hidden');
-  // Initial room mode is already enough to block acceleration, even when
-  // competitive runtime flags are not initialized yet.
-  f.G[flag].active=false;
-  assert.equal(f.api.canSpeed(),false,mode+' is blocked before round starts');
-  assert.equal(f.api.setSpeed(true),false,mode+' cannot bypass early in countdown');
- }
+test('Local Legendary Raid supports speed, peer raid and ambiguous scope fail closed',()=>{
+ const f=fixture();f.G.PKMSVVQuickRegion.active=false;
+ let network=false;f.G.PKMSVVLegendaryRaidCombatQA={active:true,lanActive:()=>network};
+ assert.equal(f.api.canSpeed(),true);assert.equal(f.api.setSpeed(true),true);
+ network=true;f.api.ensureSpeed();assert.equal(f.speeds.at(-1),1);assert.equal(f.api.canSpeed(),false);
+ network=false;f.G.PKMSVVRaidPartyQA={groupActive:()=>true};assert.equal(f.api.canSpeed(),false);
+});
+test('Production uses authorized setter, not the debug/anti-cheat interface',()=>{
+ const f=fixture(),calls=[];
+ f.G.Game.battleSpeed=k=>{calls.push(k);return true;};
+ assert.equal(f.api.setSpeed(true),true);assert.deepEqual(calls,[1.5]);assert.equal(f.speeds.length,0);
+ f.G.Game.startRun();assert.equal(calls.at(-1),1);
 });
 test('solo Explore has bottom-left speed; ordinary non-Explore solo has none',()=>{
  const f=fixture();
