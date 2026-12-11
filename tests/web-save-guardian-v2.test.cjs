@@ -182,3 +182,13 @@ test('Guardian protects legacy plus expanded Raid receipts and refuses cross-fie
  h.data.set(SAVE,JSON.stringify(b));g.snapshot('raid-expanded-fixture');assert.deepEqual(JSON.parse(h.data.get(HEAD+'latest')),b);
  h.data.set(SAVE,JSON.stringify(missing));assert.equal(g.snapshot('raid-expanded-loss'),false);assert.deepEqual(JSON.parse(h.data.get(HEAD+'latest')),b);
 });
+
+test('save and giftcode screens are independent; explicit import adaptation is scoped to file restore',()=>{
+ const ui=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-save-ui.js'),'utf8');
+ const gift=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-giftcode.js'),'utf8');
+ assert.doesNotMatch(ui,/PKMSVVGiftcode\?\.mount\(wrap\)/);
+ assert.match(ui,/modal\.id='scr-pkmsvv-giftcode'/);
+ assert.match(ui,/gift\.onclick=openGift/);
+ assert.match(ui,/prepareImportedSave\(validate\(await f\.text\(\)\),G\.DB\.save\)/);
+ assert.match(gift,/#scr-pkmsvv-giftcode \[data-giftcode-input\]/);
+});

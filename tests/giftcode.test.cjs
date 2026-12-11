@@ -64,3 +64,28 @@ test('numbered thank-you code and legacy alias share a single reward in either o
 });
 
 test('public update announcement code matches exactly its original reward group',()=>{const h=crypto.createHash('sha256').update('CHUYENSINH716250').digest('hex'),s=save();const r=api.award(s,api.bundled,h,now,id(1));assert.equal(r.ok,true);assert.deepEqual(r.rewards,{coins:15000,t10:3,arena:300,coop:300});assert.ok(s[api.KEY]['community-2026-08']);assert.equal(api.award(s,api.bundled,h,now,id(2)).reason,'claimed');});
+
+test('explicit legacy restore retains real destination ID without mutating wallets or original export',()=>{
+ const prior={created:123,coins:100,pkmsvvGiftProfileV1:'a'.repeat(32)};
+ const legacy={created:456,coins:263923,tickets:{t1:7,t10:3},owned:{25:{at:1}}};
+ assert.equal(api.retains(legacy,prior),false,'old guard rejected this legitimate legacy import');
+ const recovered=api.prepareRestore(legacy,prior);
+ assert.deepEqual(recovered,{...legacy,pkmsvvGiftProfileV1:prior.pkmsvvGiftProfileV1});
+ assert.equal(legacy.pkmsvvGiftProfileV1,undefined);
+ assert.equal(api.retains(recovered,prior),true);
+ const invalid={...legacy,pkmsvvGiftProfileV1:'invalid'};
+ assert.equal(api.prepareRestore(invalid,prior),null);
+ assert.equal(api.prepareRestore({...legacy,pkmsvvGiftProfileV1:'b'.repeat(32)},prior),null);
+});
+test('same-lineage explicit restore preserves non-repeatable gift receipts without re-award, never mixes conflicting profiles',()=>{
+ const claim='1'.repeat(64)+':'+ '2'.repeat(32);
+ const old={created:123,coins:50000,pkmsvvGiftProfileV1:'a'.repeat(32),pkmsvvGiftClaimsV1:{'community-test':claim}};
+ const legacy={created:123,coins:300,tickets:{t10:1},arenaGacha:{points:4}};
+ const repaired=api.prepareRestore(legacy,old);
+ assert.equal(repaired.coins,300);assert.deepEqual(repaired.tickets,legacy.tickets);assert.deepEqual(repaired.arenaGacha,legacy.arenaGacha);
+ assert.deepEqual(repaired.pkmsvvGiftClaimsV1,old.pkmsvvGiftClaimsV1);
+ assert.equal(api.retains(repaired,old),true);
+ assert.equal(api.prepareRestore({...legacy,created:124},old),null);
+ assert.equal(api.prepareRestore({...legacy,pkmsvvGiftClaimsV1:{'community-test':'3'.repeat(64)+':'+ '4'.repeat(32)}},old),null);
+ assert.equal(api.prepareRestore({...legacy,pkmsvvGiftClaimsV1:{'another-test':claim}},old),null);
+});

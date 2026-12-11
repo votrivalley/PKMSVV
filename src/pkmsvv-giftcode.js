@@ -47,6 +47,27 @@ const PKMSVVGiftcodePolicy=(function giftPolicy(){
    (old?.[PROFILE]===undefined||hex32(old[PROFILE])&&next?.[PROFILE]===old[PROFILE]);
  }
  function same(next,old){return retains(next,old)&&retains(old,next);}
+ // Explicit file restoration only. The normal merge/transaction/claim
+ // rules remain strict. A legacy export may predate the creation of the
+ // profile ID (or later claims). Preserve the actual existing receipts,
+ // never regrant money/tickets and never fabricate a new identity.
+ function prepareRestore(next,old){
+  if(!obj(next)||!obj(old))return null;
+  if(retains(next,old))return next;
+  const a=receipts(next[KEY]),b=receipts(old[KEY]);
+  if(!a||!b||(next[PROFILE]!==undefined&&!hex32(next[PROFILE]))||
+     (old[PROFILE]!==undefined&&!hex32(old[PROFILE])))return null;
+  if(next[PROFILE]!==undefined&&old[PROFILE]!==undefined&&next[PROFILE]!==old[PROFILE])return null;
+  const sameLineage=Number.isSafeInteger(next.created)&&next.created>0&&next.created===old.created;
+  // Do not mix claimed gifts from different saves. A destination with
+  // only a generated ID, but no claims, can accept a legacy backup.
+  if(!sameLineage&&Object.keys(b).length)return null;
+  if(Object.entries(b).some(([k,v])=>own(a,k)&&a[k]!==v))return null;
+  const draft={...next};
+  if(old[PROFILE]!==undefined&&draft[PROFILE]===undefined)draft[PROFILE]=old[PROFILE];
+  if(Object.keys(b).length)draft[KEY]={...a,...b};
+  return retains(draft,old)?draft:null;
+ }
  function catalog(raw){
   if(!obj(raw)||raw.schema!==1||!int(raw.revision)||!(raw.expiresAt===null||int(raw.expiresAt))||
    (raw.revision>0&&raw.expiresAt===null)||!Array.isArray(raw.entries)||raw.entries.length>512)return null;
@@ -93,7 +114,7 @@ const PKMSVVGiftcodePolicy=(function giftPolicy(){
   s[KEY]={...old,[e.group]:digest+':'+nonce};
   return {ok:true,rewards:{...r}};
  }
- return {KEY,PROFILE,normalize,receipts,retains,same,catalog,award,bundled,hex32};
+ return {KEY,PROFILE,normalize,receipts,retains,same,prepareRestore,catalog,award,bundled,hex32};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=PKMSVVGiftcodePolicy;
 if(typeof G!=='undefined')(function browserRuntime(P){
@@ -242,7 +263,7 @@ if(typeof G!=='undefined')(function browserRuntime(P){
   }
   const help=document.createElement('p');help.style.cssText='font-size:13px;margin:0';help.textContent=tr('Menu chính → Giftcode → nhập mã → Nhận quà.','Main menu → Giftcode → enter the code → Redeem.');
   const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:6px';
-  const enter=button('updateGiftEnter',tr('Mở Giftcode','Open Giftcode'),()=>{dismissNotice();document.getElementById('btn-giftcode')?.click();const input=document.querySelector('#scr-pkmsvv-save-quick [data-giftcode-input]');if(input){input.value=notice.code;input.focus({preventScroll:true});}});enter.classList.add('gold');
+  const enter=button('updateGiftEnter',tr('Mở Giftcode','Open Giftcode'),()=>{dismissNotice();document.getElementById('btn-giftcode')?.click();const input=document.querySelector('#scr-pkmsvv-giftcode [data-giftcode-input]');if(input){input.value=notice.code;input.focus({preventScroll:true});}});enter.classList.add('gold');
   const close=button('updateGiftClose',tr('Đóng (không hiện lại)','Close (do not show again)'),dismissNotice);close.dataset.back='';
   actions.append(enter,close);box.append(heading,intro,row,status,rewards,help,actions);root.append(box);root._previousFocus=previous;noticeRoot=root;document.body.append(root);G.PKMSVVModalNavQA?.invalidate?.();close.focus({preventScroll:true});return true;
  }
@@ -297,7 +318,7 @@ if(typeof G!=='undefined')(function browserRuntime(P){
   const updateGift=document.createElement('button');updateGift.type='button';updateGift.className='btn small';updateGift.dataset.viewUpdateGift='';updateGift.textContent=tr('Xem quà cập nhật','View update gift');updateGift.onclick=()=>openNotice(true);
   row.append(field,btn);section.append(title,p,row,status,updateGift,personal,personalOut);box.prepend(section);
  }
- G.PKMSVVGiftcode=Object.freeze({mount,redeem,profile,offerUpdate,openNotice,noticeState,retains:P.retains});
+ G.PKMSVVGiftcode=Object.freeze({mount,redeem,profile,offerUpdate,openNotice,noticeState,retains:P.retains,prepareRestore:P.prepareRestore});
  // Start independently of the legacy one-shot save panel initializer. The
  // check above waits for the menu; it does not create or change a save.
  if(typeof document!=='undefined')offerUpdate();

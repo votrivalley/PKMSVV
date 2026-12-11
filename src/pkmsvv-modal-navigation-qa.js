@@ -13,7 +13,7 @@
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
   '#pkmsvv-native-choice','#scr-item','#scr-levelup','#scr-bond','.pkmsvv-evo','#pkmsvv-berry-team-result',
   '#pkmsvv-pippi-guide','#scr-pkmsvv-story','#pkmsvv-unified-coop','.pkmsvv-wifi-overlay',
-  '#scr-pkmsvv-save-quick','#pkmsvv-save-restore-preview','#pkmsvv-mega-spin-fx',
+  '#scr-pkmsvv-save-quick','#scr-pkmsvv-giftcode','#pkmsvv-save-restore-preview','#pkmsvv-mega-spin-fx',
   '.pkmbx-action-backdrop','#pkmsvv-pad-keyboard','#pkmsvv-winter-calendar','#pkmsvv-lab-background-picker','#pkmsvv-legendary-raid-hub'
  ];
  const NAV='button:not([disabled]),[role="button"]:not([aria-disabled="true"]),a[href],select:not([disabled]),input:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
@@ -449,7 +449,7 @@
   // Opening Giftcode from the update notice explicitly focuses its prefilled
   // field. A queued modal-transition RAF must not replace that valid focus
   // with the first control (often Close) before the player presses Enter.
-  if(root.id==='scr-pkmsvv-save-quick'&&root.contains(current)&&current?.matches?.('[data-giftcode-input]')&&visible(current)){
+  if(root.id==='scr-pkmsvv-giftcode'&&root.contains(current)&&current?.matches?.('[data-giftcode-input]')&&visible(current)){
    lastRoot=root;return;
   }
   if(root!==lastRoot||!root.contains(current)||!visible(current))first(root);

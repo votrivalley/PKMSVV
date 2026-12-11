@@ -20,6 +20,22 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.waitForFunction(()=>G.UI.isOpen('scr-menu'));
    const read=()=>p.evaluate(()=>{const s=G.DB.save;return{coins:s.coins,t10:s.tickets?.t10||0,arena:s.arenaGacha?.points||0,coop:s.pkmsvvCoopLab?.coopCoins||0,unlocked:!!s.pkmsvvCoopLab?.machineUnlocked,owned:Object.keys(s.owned).sort(),claims:s.pkmsvvGiftClaimsV1||{}}});
    const before=await read();
+   // Export before the player ever generated a gift ID, then restore the
+   // real legacy export through the actual JSON file picker. This mimics
+   // the user-reported missing-profile-field failure, with synthetic data.
+   const legacy=await p.evaluate(()=>G.PKMSVVSaveUI.backup());
+   const id=await p.evaluate(()=>G.PKMSVVGiftcode.profile());assert.match(id,/^[a-f0-9]{32}$/);
+   await p.locator('#btn-backup').click();
+   const saveModal=p.locator('#scr-pkmsvv-save-quick');
+   await saveModal.waitFor({state:'visible'});
+   assert.equal(await saveModal.locator('[data-giftcode-panel]').count(),0,'backup dialog must not contain Giftcode');
+   await saveModal.locator('input[type=file]').setInputFiles({name:'legacy-save.json',mimeType:'application/json',buffer:Buffer.from(legacy)});
+   const preview=p.locator('#pkmsvv-save-restore-preview');
+   await preview.waitFor({state:'visible'});
+   await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),preview.locator('button.btn.gold').click()]);
+   await p.waitForFunction(()=>G.DB?.save&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
+   assert.equal(await p.evaluate(()=>G.DB.save.pkmsvvGiftProfileV1),id,'legacy restore must retain destination ID');
+   assert.deepEqual(await read(),before,'restore must not award gift balances or remove owned Pokemon');
    // Simulate an existing installation opening the new campaign for the first time.
    await p.evaluate(()=>{const key=JSON.parse(localStorage.getItem('ps.session'));if(!localStorage.getItem('ps.save.'+key))throw Error('Upgrade fixture has no persistent local save');localStorage.removeItem('pkmsvv.giftNotice.3000018');});
    await p.reload({waitUntil:'domcontentloaded'});
@@ -38,7 +54,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await pop.locator('[data-update-gift-close]').click();await pop.waitFor({state:'detached'});
    await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVGiftcode&&G.UI.isOpen('scr-menu'),null,{timeout:45000});
    assert.equal(await pop.count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem('pkmsvv.giftNotice.3000018')),'dismissed');assert.deepEqual(await read(),before);
-   await p.locator('#btn-giftcode').click();const input=p.locator('[data-giftcode-input]');await input.fill('QUADONATE071226');await input.press('Enter');
+   await p.locator('#btn-giftcode').click();assert.equal(await p.locator('#scr-pkmsvv-save-quick').count(),0,'Giftcode must open its own modal');const input=p.locator('#scr-pkmsvv-giftcode [data-giftcode-input]');await input.fill('QUADONATE071226');await input.press('Enter');
    await p.waitForFunction(()=>Object.keys(G.DB.save.pkmsvvGiftClaimsV1||{}).length===1,null,{timeout:10000});
    const after=await read();assert.equal(after.coins-before.coins,50000);assert.equal(after.t10-before.t10,10);assert.equal(after.arena-before.arena,1000);assert.equal(after.coop-before.coop,500);assert.equal(after.unlocked,before.unlocked);assert.deepEqual(after.owned,before.owned);
    await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVGiftcode&&G.UI.isOpen('scr-menu'),null,{timeout:45000});

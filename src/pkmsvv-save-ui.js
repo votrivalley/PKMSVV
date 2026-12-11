@@ -32,7 +32,7 @@ G.PKMSVVSaveUI=(()=>{
  }
  function validate(text){
    if(typeof text!=='string'||text.length>MAX_BYTES)throw Error('File save quá lớn hoặc không hợp lệ (tối đa 10 MB).');
-   const b=JSON.parse(text),s=b&&b.save;
+   const b=JSON.parse(text.replace(/^\uFEFF/,'')),s=b&&b.save;
    if(!b||b.format!=='PKMSVV_SAVE'||b.version!==1||!s||typeof s!=='object'||Array.isArray(s))throw Error('Đây không phải file sao lưu Pokemon Chuyển sinh.');
    if(!s.owned||typeof s.owned!=='object'||!s.stats||typeof s.stats!=='object'||!s.pupg||typeof s.pupg!=='object'||!Number.isFinite(+s.coins))throw Error('File save thiếu dữ liệu hoặc bị hỏng.');
    // Keep only JSON data. No eval, HTML injection, external URL, or code import.
@@ -95,6 +95,7 @@ G.PKMSVVSaveUI=(()=>{
    caption.textContent=L('Trái: đang chơi · Phải: file nhập. Số lượng vật phẩm không quyết định save nào mới hơn.',
     'Left: current · Right: imported. Item quantities do not indicate which save is newer.');
    card.append(caption);
+   const giftNote=document.createElement('p');giftNote.className='note';giftNote.textContent=L('Khi nhập save cũ tương thích, mã hồ sơ và lịch sử Giftcode đã nhận được bảo lưu. Không cộng lại phần thưởng.','Compatible legacy restores preserve existing profile ID and gift receipts without re-awarding gifts.');card.append(giftNote);
    const section=(name,data)=>{
     const h=document.createElement('h3');h.textContent=name;card.append(h);
     if(!data.length){const empty=document.createElement('p');empty.textContent=L('Không thay đổi','No changes');card.append(empty);}
@@ -126,12 +127,26 @@ G.PKMSVVSaveUI=(()=>{
    document.body.append(modal);cancel.focus?.();
   });
  }
+ function prepareImportedSave(s,current){
+   const policy=G.PKMSVVGiftcode;
+   if(!policy)return s;
+   const prepared=policy.prepareRestore?.(s,current)??(policy.retains(s,current)?s:null);
+   if(!prepared)throw Error(L('Lịch sử Giftcode hoặc mã hồ sơ xung đột. Hãy dùng đúng hồ sơ hoặc một hồ sơ chơi mới riêng biệt; không xóa save hiện tại.','Gift receipts or profile ID conflict. Use the matching profile or a separate fresh profile; do not delete your current save.'));
+   return prepared;
+ }
  function restore(s){
    const key=getKey();
    if(!key||!G.DB.save||G.DB.guest)throw Error('Hãy mở hồ sơ chơi offline trước khi nhập save.');
    const path='ps.save.'+key,old=localStorage.getItem(path);
    if(G.PKMSVVLegendaryRaidRewardsQA?.coinRetains&&!G.PKMSVVLegendaryRaidRewardsQA.coinRetains(s,G.DB.save))throw Error(L('Save nhập thiếu lịch sử thưởng Raid.','Imported save lacks Raid reward receipts.'));
-   if(G.PKMSVVGiftcode&&!G.PKMSVVGiftcode.retains(s,G.DB.save))throw Error(L('Save nhập thiếu lịch sử Giftcode hoặc mã hồ sơ. Không thể ghi đè.','Imported save lacks gift receipts or profile ID. Restore refused.'));
+   s=prepareImportedSave(s,G.DB.save);
+   // Recheck the actual stored receipts as well as in-memory state; a
+   // second window must not erase a claim made after the preview opened.
+   if(old){
+    const persisted=JSON.parse(old);
+    if(G.PKMSVVGiftcode&&!G.PKMSVVGiftcode.retains(s,persisted))throw Error(L('Save trên máy đã thay đổi. Hãy tải lại game và thử nhập lại.','Local save has changed. Reload and retry the import.'));
+    if(G.PKMSVVLegendaryRaidRewardsQA?.coinRetains&&!G.PKMSVVLegendaryRaidRewardsQA.coinRetains(s,persisted))throw Error(L('Save nhập thiếu lịch sử thưởng Raid.','Imported save lacks Raid reward receipts.'));
+   }
    const accounts=localStorage.getItem('ps.accounts');
    if(!accounts)throw Error('Không tìm thấy hồ sơ lưu trên máy này.');
    const guardian=window.PKMSVVSaveGuardian;
@@ -226,7 +241,6 @@ G.PKMSVVSaveUI=(()=>{
    box.appendChild(wrap);
    const msg=wrap.querySelector('#'+prefix+'-msg'),file=wrap.querySelector('#'+prefix+'-file');
    mountGuardianDetails(wrap,msg);
-   G.PKMSVVGiftcode?.mount(wrap);
    wrap.querySelector('#'+prefix+'-export').onclick=async()=>{
      try{
        const data=backup(),filename='PokemonChuyenSinh-Save-'+new Date().toISOString().slice(0,10)+'.json';
@@ -243,18 +257,33 @@ G.PKMSVVSaveUI=(()=>{
        if(!file.files||!file.files[0])return;
        const f=file.files[0];
        if(f.size>MAX_BYTES)throw Error('File quá lớn (tối đa 10 MB).');
-       const save=validate(await f.text());
+       const save=prepareImportedSave(validate(await f.text()),G.DB.save);
        if(!await reviewRestore(G.DB.save,save))return;
        restore(save);
      }catch(e){msg.textContent=L('Không thể khôi phục: ','Restore failed: ')+errorText(e);}
      finally{file.value='';}
    };
  }
- let quick=null;
+ let quick=null,giftQuick=null;
+ function closeGift(){if(!giftQuick)return;giftQuick.remove();giftQuick=null;G.PKMSVVModalNavQA?.invalidate?.();}
+ function openGift(){
+   if(giftQuick?.isConnected){giftQuick.querySelector('[data-giftcode-input]')?.focus?.({preventScroll:true});return;}
+   if(!G.DB.save||G.DB.guest)return;
+   closeQuick();
+   const modal=document.createElement('section');modal.id='scr-pkmsvv-giftcode';modal.className='scr dim pkmsvv-quick';modal.setAttribute('translate','no');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Giftcode');
+   modal.innerHTML='<div class="box pkmsvv-quick-box"><div class="row between"><h2>🎁 Giftcode</h2><button class="btn small ghost" id="pkmsvv-giftcode-close" type="button" data-back>'+L('✕ Đóng','✕ Close')+'</button></div><div class="pkmsvv-quick-content"></div></div>';
+   document.body.appendChild(modal);giftQuick=modal;
+   modal.querySelector('#pkmsvv-giftcode-close').onclick=closeGift;
+   modal.onclick=e=>{if(e.target===modal)closeGift();};
+   G.PKMSVVGiftcode?.mount(modal.querySelector('.pkmsvv-quick-content'));
+   G.PKMSVVModalNavQA?.invalidate?.();
+   modal.querySelector('[data-giftcode-input]')?.focus?.({preventScroll:true});
+ }
  function isOpen(){return !!quick && quick.isConnected;}
  function closeQuick(){ if(!quick)return;quick.remove();quick=null; }
  function openQuick(){
    if(isOpen()){closeQuick();return;}
+   closeGift();
    if(!G.DB.save||G.DB.guest){G.UI.toast(L('Hãy mở hồ sơ chơi đã lưu trước khi sao lưu.','Open your saved profile before backing up.'));return;}
    const modal=document.createElement('section');
    modal.id='scr-pkmsvv-save-quick';
@@ -279,10 +308,10 @@ G.PKMSVVSaveUI=(()=>{
    const menu=document.querySelector('#scr-menu .menu-left');
    if(menu&&!document.getElementById('btn-giftcode')){
     const gift=document.createElement('button');gift.type='button';gift.id='btn-giftcode';gift.className='btn small';gift.textContent='Giftcode';gift.setAttribute('translate','no');
-    gift.onclick=()=>{if(!isOpen())openQuick();quick?.querySelector('[data-giftcode-input]')?.focus?.({preventScroll:true});};menu.append(gift);
+    gift.onclick=openGift;menu.append(gift);
     G.PKMSVVModalNavQA?.invalidate?.();
    }
    G.PKMSVVGiftcode?.offerUpdate?.();
  }
- return {mount,backup,validate,restore,reviewSummary,reviewRestore,initQuick,openQuick,closeQuick,isOpen};
+ return {mount,backup,validate,prepareImportedSave,restore,reviewSummary,reviewRestore,initQuick,openQuick,closeQuick,isOpen,openGift,closeGift};
 })();
