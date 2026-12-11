@@ -41,7 +41,17 @@ function verifyBytes(row,bytes){
  ok(bytes.length===row.bytes&&sha(bytes)===row.sha256&&p?.width===row.width&&p?.height===row.height,'pinned image changed '+row.path);
  return true;
 }
+const reviewedCache=path.join(ROOT,'vendor/winter-reviewed-cache');
+function cachedBytes(row,dir=reviewedCache){
+ const file=path.join(dir,row.path.replace(/^\/assets\/pokemon\//,''));
+ if(!fs.existsSync(file))return null;
+ ok(fs.lstatSync(file).isFile()&&!fs.lstatSync(file).isSymbolicLink(),'invalid cache file '+row.path);
+ const b=fs.readFileSync(file);verifyBytes(row,b);return b;
+}
 async function fetchOne(row){
+ // Prior Beta bytes are accepted only against the original immutable pin.
+ // A corrupt cache is an error, not an excuse to accept changed upstream art.
+ const cached=cachedBytes(row);if(cached)return cached;
  const url=new URL(row.path,ORIGIN);ok(url.origin===ORIGIN,'off origin');
  const res=await fetchReviewedResponse(url),chunks=[];let size=0;
  for await(const c of res.body){size+=c.length;ok(size<=row.bytes,'response grew '+row.path);chunks.push(Buffer.from(c));}
@@ -98,4 +108,4 @@ async function install(game){
  }finally{fs.rmSync(stage,{recursive:true,force:true});}
 }
 if(require.main===module)install(path.join(ROOT,'vendor/pokesurvivor')).catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={plan,verifyBytes,browserPolicy,install};
+module.exports={plan,verifyBytes,cachedBytes,browserPolicy,install};

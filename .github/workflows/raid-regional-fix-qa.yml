@@ -21,6 +21,9 @@ jobs:
       app_sha: ${{ steps.final_identity.outputs.app_sha }}
     if: ${{ !contains(github.event.head_commit.message || '', '[rollback-30-qa]') && !contains(github.event.head_commit.message || '', '[promote-3000014-web-only]') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 70
     env:
       PKMSVV_FOSSIL_NATIVE_QA: '1'
@@ -123,6 +126,22 @@ jobs:
           test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
       - name: Fetch existing required Pippi resources
         run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Recover exact reviewed winter art from last verified Beta archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINTER_SOURCE_RUN: '48793658349'
+          WINTER_SOURCE_SHA: 417c16e8cf8958f860bdc6cd4b4bf6b1ecdf107c
+          WINTER_SOURCE_ID: '16527667689'
+          WINTER_SOURCE_DIGEST: f21776299b1b4f84ec24d4677399de47ca5b8a4eb83bf2da909460dae9e3667c
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WINTER_SOURCE_RUN/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="native" and .conclusion=="success")' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WINTER_SOURCE_ID" | jq -e --arg sha "$WINTER_SOURCE_SHA" --arg digest "sha256:$WINTER_SOURCE_DIGEST" --arg run "$WINTER_SOURCE_RUN" '.expired==false and .name=="PKMSVV-3.0-Web-Test-Verified-Beta" and .digest==$digest and .workflow_run.head_sha==$sha and (.workflow_run.id|tostring)==$run' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WINTER_SOURCE_ID/zip" > "$RUNNER_TEMP/winter-reviewed.zip"
+          echo "$WINTER_SOURCE_DIGEST  $RUNNER_TEMP/winter-reviewed.zip" | sha256sum --check
+          node scripts/recover-reviewed-winter-art.cjs "$RUNNER_TEMP/winter-reviewed.zip"
+          rm -f "$RUNNER_TEMP/winter-reviewed.zip"
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
@@ -416,7 +435,7 @@ jobs:
       - name: Remove ephemeral source art, cache and all compiled game routes
         if: always()
         run: >-
-          rm -rf vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game
+          rm -rf vendor/winter-reviewed-cache vendor/gmax-web-qa-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game
           dist/ios dist/cloudflare
   packages:
     needs: native

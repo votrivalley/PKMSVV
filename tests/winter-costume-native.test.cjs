@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {plan,verifyBytes,browserPolicy}=require('../scripts/import-winter-costumes-qa.cjs');
+const {plan,verifyBytes,cachedBytes,browserPolicy}=require('../scripts/import-winter-costumes-qa.cjs');
 const lock=require('../data/qa/winter-costumes-pinned-685936d8b4.json'),policy=require('../src/pkmsvv-winter-costume-policy.cjs');
 const {create}=require('../src/pkmsvv-winter-costume-runtime.cjs'),vm=require('node:vm');
 test('pin: 7 normal, 3 real shiny, 69 usable source actions; no fabricated Faint',()=>{
@@ -31,4 +31,15 @@ test('draw uses separate visual animator, preserves native timing/identity and s
 });
 test('Stantler uses unchanged original Faint, Shiny cannot borrow Normal',()=>{
  const {api,s,G,p}=setup(234);assert.equal(api.wear(s,234,true,true),false);assert.ok(api.wear(s,234,false,true));assert.ok(api.begin(s,p,null));G.Game.state='playing';p.anim.cur='Faint';assert.equal(api.draw(p,{},0,0,{}),false);
+});
+
+test('reviewed cache rejects altered bytes, missing entries are not implicitly trusted',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'winter-pinned-'));
+ try{
+  const row=plan()[0].records[0];
+  assert.equal(cachedBytes(row,dir),null);
+  const file=path.join(dir,row.path.replace(/^\/assets\/pokemon\//,''));fs.mkdirSync(path.dirname(file),{recursive:true});
+  fs.writeFileSync(file,Buffer.alloc(row.bytes));assert.throws(()=>cachedBytes(row,dir),/pinned image changed/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
