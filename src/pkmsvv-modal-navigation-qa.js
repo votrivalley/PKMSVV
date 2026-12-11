@@ -13,7 +13,7 @@
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
   '#pkmsvv-native-choice','#scr-item','#scr-levelup','#scr-bond','.pkmsvv-evo','#pkmsvv-berry-team-result',
   '#pkmsvv-pippi-guide','#scr-pkmsvv-story','#pkmsvv-unified-coop','.pkmsvv-wifi-overlay',
-  '#scr-pkmsvv-save-quick','#scr-pkmsvv-giftcode','#pkmsvv-save-restore-preview','#pkmsvv-mega-spin-fx',
+  '#scr-pkmsvv-save-quick','#scr-pkmsvv-giftcode','#pkmsvv-save-restore-preview','#pkmsvv-egg-hatch-reveal','#pkmsvv-mega-spin-fx',
   '.pkmbx-action-backdrop','#pkmsvv-pad-keyboard','#pkmsvv-winter-calendar','#pkmsvv-lab-background-picker','#pkmsvv-legendary-raid-hub'
  ];
  const NAV='button:not([disabled]),[role="button"]:not([aria-disabled="true"]),a[href],select:not([disabled]),input:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
@@ -357,6 +357,11 @@
    if(capture){if(e.key==='Escape'&&capture.pkmsvvCancelKeyCapture?.()){e.preventDefault();e.stopImmediatePropagation?.();}return;}
   }
   const key=String(e.key||'').toLowerCase(),code=e.code||'';
+  if(root.id==='pkmsvv-egg-hatch-reveal'&&['escape','backspace','enter',' '].includes(key)){
+   e.preventDefault();e.stopImmediatePropagation?.();
+   if(!e.repeat)root.querySelector('[data-back]:not([disabled])')?.click();
+   return;
+  }
   // Keep movement keys free while skill choices are open.
   if((root.id==='scr-levelup'||root.id==='pkmsvv-forget-skill')&&
    ['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(key))return;

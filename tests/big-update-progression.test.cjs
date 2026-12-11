@@ -499,3 +499,21 @@ test('PvP Arena Points and incubation share an atomic once-only authenticated ro
  api.cancelPvpEggProgress(p);G.Social.room.matchSerial=3;assert.equal(api.beginPvpEggProgress(p,cfg),true);
  api.finishPvpEggProgress(p,0,'loss');assert.equal(s.arenaGacha.points,80);
 });
+
+test('batch hatch commits ready eligible eggs once, preserving locked and unready entries',()=>{
+ const {G,s,api}=setup();G.Game.state='ui';const i=s.pkmsvvIncubator;i.serial=4;i.eggs['egg-1'].kills=500;
+ i.eggs['egg-2']={dex:19,kills:500,region:0,from:'rift',shiny:false};
+ i.eggs['egg-3']={dex:25,kills:500,region:0,from:'region-boss'};
+ i.eggs['egg-4']={dex:19,kills:10,region:0,from:'rift'};
+ let commits=0;G.DB.commit=()=>{commits++;return true;};
+ const old=JSON.stringify(i.eggs['egg-3']),wait=JSON.stringify(i.eggs['egg-4']);
+ const r=api.hatchAll();assert.deepEqual(Array.from(r.results,x=>x.dex),[16,19]);assert.deepEqual(Array.from(r.skipped,x=>x.id),['egg-3']);
+ assert.equal(commits,1);assert.equal(JSON.stringify(s.pkmsvvIncubator.eggs['egg-3']),old);assert.equal(JSON.stringify(s.pkmsvvIncubator.eggs['egg-4']),wait);
+ assert.deepEqual(JSON.parse(JSON.stringify(s.pkmsvvIncubator.hatched)),{'egg-1':16,'egg-2':19});
+ assert.throws(()=>api.hatchAll());assert.equal(commits,1);
+});
+test('batch hatch persistence failure rolls back all rewards and eggs',()=>{
+ const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvIncubator.serial=2;s.pkmsvvIncubator.eggs['egg-1'].kills=500;
+ s.pkmsvvIncubator.eggs['egg-2']={dex:19,kills:500,region:0,from:'rift'};
+ const before=JSON.stringify(s);G.DB.commit=()=>false;assert.throws(()=>api.hatchAll(),/Save failed/);assert.equal(JSON.stringify(s),before);
+});

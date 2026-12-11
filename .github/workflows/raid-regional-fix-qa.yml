@@ -144,6 +144,8 @@ jobs:
         run: timeout 150s node tests/rank-cash-sale-browser.cjs
       - name: Mystery eggs unlocked Dex pool, independent rare rates, legacy lock and real hatch reload
         run: timeout 140s node tests/mystery-egg-hatch-browser.cjs
+      - name: Single and batch egg hatch reveal, keyboard controller touch skip and persisted rewards
+        run: timeout 200s node tests/incubator-hatch-reveal-browser.cjs
       - name: Incubation actual Arena deaths, authenticated PvP and Raid atomic settlement
         run: |
           node --test tests/big-update-progression.test.cjs tests/arena-pvp.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/arena-solo.test.cjs tests/mega-arena-gacha.test.cjs tests/champion-arena.test.cjs
@@ -623,10 +625,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48736449659'
-      BACKUP_ID: '16497154599'
-      BACKUP_COMMIT: 64e8b859094a69d0c204c0179f1dcbbda7690ddb
-      BACKUP_DIGEST: sha256:8a0b8d8bb424f2f406291168e4c402e2852c02f814f23375ed99358bb69f3330
+      BACKUP_RUN: '48747189537'
+      BACKUP_ID: '16503131202'
+      BACKUP_COMMIT: 00afdc67e8c3519314fd1a0dcd0d6803c6876822
+      BACKUP_DIGEST: sha256:270d97b79f29d4e67b4eae9912ffc449d7c7b95eb03b9046b3cff9536c0e2564
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4

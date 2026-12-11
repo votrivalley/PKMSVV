@@ -61,6 +61,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await panel.locator('[data-incubator-slot]').count(),1);
   assert.equal(await claim.isDisabled(),true);await panel.locator('[data-recruit-egg="egg-1"]').click();
   await page.waitForFunction(()=>G.DB.save.pkmsvvIncubator.hatched['egg-1']===19);
+  const hatchModal=page.locator('#pkmsvv-egg-hatch-reveal');
+  await hatchModal.locator('[data-hatch-skip]').click();await hatchModal.locator('[data-hatch-done]').click();
   await claim.click();await page.waitForFunction(()=>G.PKMSVVBigUpdateQA.gachaStatus().pending===0);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.gachaStatus,null,{timeout:40000});
   const persisted=await page.evaluate(()=>({tickets:G.DB.save.tickets,status:G.PKMSVVBigUpdateQA.gachaStatus(),milestones:Object.values(G.DB.save.pkmsvvIncubator.eggs).filter(e=>e.from==='gacha-baby').map(e=>e.gachaMilestone),boxes:G.DB.save.pkmsvvBox.length}));

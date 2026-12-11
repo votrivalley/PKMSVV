@@ -825,8 +825,7 @@
    setActive(i,selected);d.pkmsvvIncubator=i;return id;
   });
  }
- function hatch(id,s=save()){
-  return atomic(s,d=>{
+ function hatchDraft(d,id){
    const i=copy(incubator(d)),e=i.eggs[id];
    if(!e||e.kills!==goalFor(e))throw Error(L('Trứng chưa sẵn sàng.','Egg is not ready.'));
    const dex=Number(e.dex),special=isEggOnly(dex)&&(['baby-egg','rift-baby','berry-boss','mission-baby','egg-rush-baby','gacha-baby','winter-baby'].includes(e.from));
@@ -849,6 +848,20 @@
    if(shiny){d.shiny=d.shiny||{};d.shiny[dex]=d.shiny[dex]||{at:Date.now(),from:'incubator'};}
    delete i.eggs[id];i.hatched[id]=dex;setActive(i,activeIds(i).filter(x=>x!==id));d.pkmsvvIncubator=i;
    return {id,dex,shiny};
+ }
+ function hatch(id,s=save()){return atomic(s,d=>hatchDraft(d,id));}
+ function hatchAll(s=save()){
+  return atomic(s,d=>{
+   const i=incubator(d),ids=Object.entries(i.eggs).filter(([,e])=>e.kills===goalFor(e)).map(([id])=>id);
+   if(!ids.length)throw Error(L('Chưa có trứng sẵn sàng nở.','No eggs are ready.'));
+   const results=[],skipped=[];
+   for(const id of ids){
+    const next=copy(d);
+    try{const r=hatchDraft(next,id);Object.assign(d,next);results.push(r);}
+    catch(err){skipped.push({id,reason:String(err.message||err)});}
+   }
+   if(!results.length)throw Error(skipped[0]?.reason||L('Chưa nở được trứng.','No eggs could hatch.'));
+   return {results,skipped};
   });
  }
  // Cosmetic preferences stay on this device, not in the progression save.
@@ -971,6 +984,94 @@
   img.style.cssText=compact?'width:92px;height:auto;max-width:100%;image-rendering:pixelated;object-fit:contain;':'width:clamp(116px,25vw,224px);height:auto;max-width:100%;image-rendering:pixelated;object-fit:contain;';
   return img;
  }
+ // Presentation only; the reward has already been committed by hatch/hatchAll.
+ let hatchReveal=null;
+ function hatchPortrait(r,size=96){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  canvas.style.cssText='width:'+size+'px;height:'+size+'px;max-width:100%;image-rendering:pixelated';
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label',G.DEX_BY?.[r.dex]?.name||('#'+r.dex));canvas.dataset.hatchPortrait=String(r.dex);
+  try{
+   const sh=G.Sprites?.sheet?.(r.dex,'Idle',r.shiny),m=G.Sprites?.animMeta?.(r.dex,'Idle',r.shiny);
+   const draw=()=>{
+    if(!sh?.img?.naturalWidth||!m?.w||!m?.h)return;
+    const ctx=canvas.getContext('2d'),k=Math.min((size-8)/m.w,(size-8)/m.h),w=Math.max(1,Math.floor(m.w*k)),h=Math.max(1,Math.floor(m.h*k));
+    ctx.clearRect(0,0,size,size);ctx.imageSmoothingEnabled=false;ctx.drawImage(sh.img,0,0,m.w,m.h,Math.floor((size-w)/2),Math.floor((size-h)/2),w,h);canvas.dataset.hatchSpriteReady='true';
+   };
+   if(sh?.img?.complete)draw();else sh?.img?.addEventListener('load',draw,{once:true});
+  }catch(_){}
+  return canvas;
+ }
+ const hatchName=r=>(r.shiny?'✨ Shiny ':'')+(G.DEX_BY?.[r.dex]?.name||('#'+r.dex));
+ function hatchRarity(r){
+  const labels=[['Thường','Common'],['Không phổ biến','Uncommon'],['Hiếm','Rare'],['Siêu hiếm','Super rare'],['Huyền thoại','Legendary']];
+  return L(...labels[Math.max(0,Math.min(4,(Number(G.DEX_BY?.[r.dex]?.rarity)||1)-1))]);
+ }
+ function showHatchReveal(results,skipped=[],returnFocus=null){
+  if(!Array.isArray(results)||!results.length||hatchReveal?.isConnected)return;
+  const dialog=document.createElement('section');dialog.id='pkmsvv-egg-hatch-reveal';dialog.dataset.stage='egg';
+  dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label',L('Kết quả nở trứng','Egg hatch results'));dialog.setAttribute('translate','no');
+  dialog.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,13,25,.91);color:#fff3d4';
+  const css=document.createElement('style');css.textContent=`
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-card{width:min(520px,100%);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:clamp(12px,3vw,24px);border:2px solid #d9c17b;border-radius:20px;background:radial-gradient(ellipse at 50% 36%,#365570,#142739 70%);text-align:center;box-shadow:0 16px 60px #0009;display:grid;gap:10px}
+   #pkmsvv-egg-hatch-reveal h2{margin:0;font-size:clamp(19px,4vw,27px);color:#ffe5aa}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-stage{min-height:clamp(115px,30vh,210px);display:grid;place-items:center;align-content:center;gap:5px;position:relative}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-egg{width:clamp(75px,22vw,136px);height:clamp(85px,24vw,148px);object-fit:contain;image-rendering:pixelated;animation:pkmsvvEggRock .72s ease-in-out infinite}
+   #pkmsvv-egg-hatch-reveal[data-stage=crack] .pkmsvv-hatch-egg{animation:pkmsvvEggGlow .65s ease-in-out 1 both;filter:drop-shadow(0 0 18px #f9e3a5)}
+   #pkmsvv-egg-hatch-reveal[data-stage=reveal] .pkmsvv-hatch-stage{animation:pkmsvvEggAppear .35s ease-out both}
+   #pkmsvv-egg-hatch-reveal[data-rare=true] .pkmsvv-hatch-stage{background:radial-gradient(ellipse,#c6a75044,transparent 70%);border-radius:16px}
+   #pkmsvv-egg-hatch-reveal[data-shiny=true] .pkmsvv-hatch-stage{background:radial-gradient(ellipse,#aa9fff66,#f2cf5944,transparent 72%)}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;max-height:min(44dvh,350px);overflow:auto;padding:3px}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-result{display:grid;place-items:center;align-content:start;gap:4px;padding:8px 4px;border:1px solid #91a7bb;border-radius:10px;background:#091d30aa;overflow-wrap:anywhere}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-result[data-rare=true]{border-color:#e6c779}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-result[data-shiny=true]{border-color:#dbadff;background:#33264c}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-result small{color:#eed6a2}
+   #pkmsvv-egg-hatch-reveal .pkmsvv-hatch-action{min-height:44px;justify-self:center;min-width:min(210px,100%)}
+   @keyframes pkmsvvEggRock{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+   @keyframes pkmsvvEggGlow{0%{opacity:1;transform:scale(1)}45%{opacity:.75;transform:scale(1.08);filter:brightness(1.7) drop-shadow(0 0 20px #ffe8b8)}100%{opacity:1;transform:scale(1)}}
+   @keyframes pkmsvvEggAppear{from{transform:scale(.88);opacity:.4}to{transform:scale(1);opacity:1}}
+   @media(prefers-reduced-motion:reduce){#pkmsvv-egg-hatch-reveal *{animation:none!important}}
+  `;
+  const card=document.createElement('div');card.className='pkmsvv-hatch-card';
+  const title=document.createElement('h2'),counter=document.createElement('p');counter.style.cssText='margin:0;color:#e5dbc9;font-size:14px';
+  const stage=document.createElement('div');stage.className='pkmsvv-hatch-stage';stage.setAttribute('aria-live','polite');
+  const action=document.createElement('button');action.type='button';action.className='btn gold pkmsvv-hatch-action';action.dataset.back='';action.dataset.hatchSkip='1';
+  const hint=document.createElement('small');hint.style.color='#d7d9db';hint.textContent=L('Enter / Space · Esc · Tay cầm A / B','Enter / Space · Esc · Controller A / B');
+  card.append(title,counter,stage,action,hint);dialog.append(css,card);document.body.append(dialog);hatchReveal=dialog;
+  let timer=null,index=0,finished=false;
+  const clear=()=>{if(timer!==null){clearTimeout(timer);timer=null;}};
+  const later=(fn,ms)=>{clear();timer=setTimeout(()=>{timer=null;if(dialog.isConnected&&!finished)fn();},ms);};
+  const focus=()=>{G.PKMSVVModalNavQA?.invalidate?.();action.focus({preventScroll:true});};
+  const close=()=>{clear();dialog.remove();hatchReveal=null;G.PKMSVVModalNavQA?.invalidate?.();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});};
+  function summary(){
+   if(finished)return;
+   finished=true;clear();dialog.dataset.stage='summary';delete dialog.dataset.shiny;delete dialog.dataset.rare;
+   title.textContent=L('Nở trứng thành công!','Eggs hatched!');
+   counter.textContent=L('Đã nhận ','Received ')+results.length+' Pokémon'+(skipped.length?' · '+L('Chưa nở: ','Not hatched: ')+skipped.length:'');
+   stage.className='pkmsvv-hatch-results';stage.replaceChildren();
+   for(const r of results){
+    const tile=document.createElement('div');tile.className='pkmsvv-hatch-result';tile.dataset.hatchResult=r.id;tile.dataset.shiny=String(r.shiny);tile.dataset.rare=String(Number(G.DEX_BY?.[r.dex]?.rarity)===5);
+    const name=document.createElement('strong');name.textContent=hatchName(r);const rarity=document.createElement('small');rarity.textContent=hatchRarity(r);
+    tile.append(hatchPortrait(r,68),name,rarity);stage.append(tile);
+   }
+   if(skipped.length){const note=document.createElement('p');note.style.cssText='grid-column:1/-1;margin:0;color:#ffe0aa;font-size:12px;text-align:left';note.textContent=L('Trứng chưa nở vẫn giữ nguyên: ','Unhatched eggs remain in storage: ')+skipped.map(x=>x.reason).join(' · ');stage.append(note);}
+   delete action.dataset.hatchSkip;action.dataset.hatchDone='1';action.textContent=L('Xong','Done');action.onclick=close;focus();
+  }
+  function play(){
+   if(index>=results.length){summary();return;}
+   const r=results[index];dialog.dataset.stage='egg';delete dialog.dataset.shiny;delete dialog.dataset.rare;
+   title.textContent=L('Trứng đang nở…','Hatching…');counter.textContent=(index+1)+' / '+results.length;
+   stage.className='pkmsvv-hatch-stage';stage.replaceChildren();
+   const egg=document.createElement('img');egg.className='pkmsvv-hatch-egg';egg.src='assets/eggs/egg_follow.svg';egg.alt=L('Trứng Pokémon','Pokémon egg');stage.append(egg);
+   const portrait=hatchPortrait(r,132);
+   later(()=>{dialog.dataset.stage='crack';egg.src='assets/eggs/egg_crack.svg';later(()=>{
+    dialog.dataset.stage='reveal';dialog.dataset.shiny=String(r.shiny);dialog.dataset.rare=String(Number(G.DEX_BY?.[r.dex]?.rarity)===5);
+    title.textContent=hatchName(r);const rarity=document.createElement('strong');rarity.textContent=hatchRarity(r);
+    stage.replaceChildren(portrait,rarity);later(()=>{index++;play();},r.shiny||dialog.dataset.rare==='true'?1350:900);
+   },620);},560);
+  }
+  action.textContent=L('Bỏ qua hiệu ứng','Skip animation');action.onclick=summary;focus();
+  if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)summary();else play();
+ }
  function renderIncubator(frame,fromLab){
   if(!frame)return;
   frame.querySelector('[data-recruit-egg-panel]')?.remove();
@@ -1010,6 +1111,15 @@
     reward.onclick=()=>{if(!reward.isConnected)return;try{const r=claimPrizes();say(L('Đã nhận ','Received ')+r.awarded+' '+L('trứng','eggs'));renderIncubator(frame,true);}catch(err){say(String(err.message||err));}};
     panel.append(reward);
    }
+   const readyCount=entries.filter(([,e])=>e.kills===goalFor(e)).length;
+   if(readyCount>1){
+    const all=document.createElement('button');all.type='button';all.className='btn gold';all.dataset.hatchAll='1';all.textContent=L('Nở tất cả (','Hatch all (')+readyCount+')';
+    all.disabled=!!G.DB?.guest||!menuOnly();
+    all.onclick=()=>{if(!all.isConnected||all.disabled||hatchReveal?.isConnected)return;all.disabled=true;try{
+     const batch=hatchAll();renderIncubator(frame,true);showHatchReveal(batch.results,batch.skipped,frame.querySelector('[data-hatch-all], [data-recruit-egg]'));
+    }catch(err){say(String(err.message||err));all.disabled=false;}};
+    panel.append(all);
+   }
    if(!entries.length){const p=document.createElement('p');p.className='pkmsvv-incubator-empty';p.textContent=L('Chưa có trứng thu phục.','No recruitment eggs yet.');panel.append(p);}
    for(const [id,e] of entries){
     const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #647c8b;padding:8px 0';
@@ -1024,7 +1134,10 @@
     const btn=document.createElement('button');btn.className='btn small';btn.type='button';btn.dataset.recruitEgg=id;
     btn.textContent=ready?L('Nở trứng','Hatch'):active?L('Tạm dừng','Pause'):L('Chọn ấp','Incubate');
     btn.disabled=!!G.DB?.guest||!menuOnly();
-    btn.onclick=()=>{if(!btn.isConnected)return;try{if(ready){const r=hatch(id);say(L('Đã nhận ','Received ')+(r.shiny?'✨ Shiny ':'')+(G.DEX_BY?.[r.dex]?.name||r.dex));}else activateEgg(id);renderIncubator(frame,true);}catch(err){say(String(err.message||err));}};
+    btn.onclick=()=>{if(!btn.isConnected||btn.disabled||hatchReveal?.isConnected)return;btn.disabled=true;try{
+     if(ready){const r=hatch(id);renderIncubator(frame,true);showHatchReveal([r],[],frame.querySelector('[data-hatch-all], [data-recruit-egg]'));}
+     else{activateEgg(id);renderIncubator(frame,true);}
+    }catch(err){say(String(err.message||err));btn.disabled=false;}};
     row.append(btn);panel.append(row);
    }
    const count=document.createElement('small');count.className='pkmsvv-incubator-footer';count.textContent=L('Đã nở: ','Hatched: ')+Object.keys(i.hatched).length;panel.append(count);
@@ -1051,5 +1164,5 @@
    row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,snapshotEggSlots,creditMatchEggProgress,beginPvpEggProgress,finishPvpEggProgress,cancelPvpEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,snapshotEggSlots,creditMatchEggProgress,beginPvpEggProgress,finishPvpEggProgress,cancelPvpEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,hatchAll,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);

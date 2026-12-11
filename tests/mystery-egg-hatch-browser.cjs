@@ -42,6 +42,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(d=>{const s=G.DB.save;s.pkmsvvDefeatedDex[d]=true;if(!G.PKMSVVBigUpdateQA.eligibleDex(s,0,{serial:0,active:null,eggs:{},hatched:{}}).includes(d))throw Error('Unlocked cross-gen Legendary not eligible');if(!G.DB.commit(true))throw Error('Fixture discovery save failed');},fixture.dex);
   await panel.locator('[data-recruit-egg="egg-1"]').click();
   await page.waitForFunction(d=>G.DB.save.pkmsvvIncubator.hatched['egg-1']===d,fixture.dex,{timeout:10000});
+  const reveal=page.locator('#pkmsvv-egg-hatch-reveal');await reveal.waitFor({state:'visible'});
+  await page.keyboard.press('Escape');await reveal.locator('[data-hatch-done]').waitFor();
+  assert.equal(await reveal.locator('[data-hatch-result="egg-1"]').getAttribute('data-shiny'),'true');
+  await page.keyboard.press('Enter');await reveal.waitFor({state:'detached'});
   const read=()=>page.evaluate(({dex,gen})=>{const s=G.DB.save;return {owned:!!s.owned[dex],shiny:!!s.shiny?.[dex],dex:G.PKMSVVDexDefeats.unlocked(s,dex),recruit:G.PKMSVVDexDefeats.canRecruit(s,dex),inPool:G.Gacha.pool(5,gen).some(m=>m.dex===dex),receipt:s.pkmsvvIncubator.hatched['egg-1'],discoveryPreserved:s.pkmsvvDefeatedDex?.[dex]===true,queueRemoved:!s.pkmsvvIncubator.eggs['egg-1']};},fixture);
   const expected={owned:true,shiny:true,dex:true,recruit:true,inPool:true,receipt:fixture.dex,discoveryPreserved:true,queueRemoved:true};
   assert.deepEqual(await read(),expected);
