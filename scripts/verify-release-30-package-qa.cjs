@@ -21,9 +21,8 @@ function sameTree(from,to){
  }return entries.length;
 }
 const files=['game/index.html','game/js/app.min.js','ai/game/index.html','game/js/ui/pkmsvv-raid-local-capability.js','game/js/ui/pkmsvv-legendary-raid-qa.js','game/js/ui/pkmsvv-raid-lan-qa.js','game/js/ui/pkmsvv-raid-party-qa.js','game/assets/pokemon/150025/Idle.png','game/assets/pokemon/500037/Idle.png'];
-const {PILOT,ACTIONS}=require('../src/pkmsvv-legendary-raid-qa.js');
-const raidSheets=PILOT.flatMap(dex=>[false,true].flatMap(shiny=>ACTIONS.map(action=>'game/assets/pokemon/'+dex+'/'+(shiny?'s/':'')+action+'.png')));
-assert.equal(raidSheets.length,168);
+const {raidInventory}=require('./raid-release-inventory.cjs');
+const {bosses,variants,sheets:raidSheets}=raidInventory();
 const hashes=Object.fromEntries([...files,...raidSheets].map(rel=>[rel,digest(file(site,rel))]));
 const marker='window.PKMSVVRaidHostCapability=null;\n';
 assert.equal(fs.readFileSync(path.join(site,files[3]),'utf8'),marker);
@@ -33,7 +32,7 @@ const passedSha=process.env.PKMSVV_FINAL_NATIVE_SHA;
 assert.equal(process.env.PKMSVV_MEGA_SPRITE_PACK,'1','Full reviewed Mega pack is mandatory for final packaging');
 assert.match(passedSha||'',/^[a-f0-9]{64}$/,'Expected digest from green same-run native QA is required');
 assert.equal(appSha,passedSha,'Package differs from the same-run green integrated build');
-const report={commit:process.env.GITHUB_SHA,baseline:process.env.GITHUB_SHA,integratedRun:Number(process.env.GITHUB_RUN_ID),sameRunIntegratedMatch:true,fullMegaPackRequired:true,mode,qaOnly:true,publicDeploy:false,hashes};
+const report={commit:process.env.GITHUB_SHA,baseline:process.env.GITHUB_SHA,integratedRun:Number(process.env.GITHUB_RUN_ID),sameRunIntegratedMatch:true,fullMegaPackRequired:true,mode,qaOnly:true,publicDeploy:false,raidBosses:bosses,raidVariants:variants,raidSheets:raidSheets.length,hashes};
 if(mode==='web'){
  const all=walk(site),total=all.reduce((s,e)=>s+e.size,0),max=all.reduce((a,b)=>a.size>b.size?a:b);
  assert.ok(all.length<=20000,'Pages file limit: '+all.length);

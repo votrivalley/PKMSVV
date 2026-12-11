@@ -29,7 +29,7 @@
   return Object.freeze({dex:c.dex,variant:shiny?'shiny':'normal'});
  }
  // Decode through a shared bounded queue. Electron can reject image
- // decoding under the burst of 168 boss sheets plus AI/menu requests.
+ // decoding under the burst of all boss sheets plus AI/menu requests.
  // A transient failure must not invalidate a whole species; a permanent
  // failure must NEVER enable a missing variant or bypass metadata checks.
  function createSpriteVerifier(decode,report=()=>{},limit=4,attempts=3){
@@ -306,7 +306,7 @@
    const entry=button(tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA'),()=>{lobbyView=true;lobbyError='';render();});
    entry.dataset.raidLobbyEntry='1';entry.disabled=loading;panel.append(entry);
   }
-  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · 12 boss, 3 phase, 8 phút. Thưởng lưu trong hồ sơ QA.','QA · 12 bosses, three phases, 8 minutes. Rewards persist in the QA profile.');panel.append(preview);
+  const preview=document.createElement('p');preview.className='pkmsvv-raid-qa-note';preview.textContent=tr('BẢN QA · '+PILOT.length+' boss, 3 phase, 8 phút. Thưởng lưu trong hồ sơ QA.','QA · '+PILOT.length+' bosses, three phases, 8 minutes. Rewards persist in the QA profile.');panel.append(preview);
   }
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;

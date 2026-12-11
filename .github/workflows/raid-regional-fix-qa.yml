@@ -81,7 +81,7 @@ jobs:
           tests/winter-calendar.test.cjs tests/winter-boss-encounter.test.cjs tests/winter-lab.test.cjs
           tests/save-guardian-regression.test.cjs tests/web-save-guardian-v2.test.cjs tests/pokebox-stage2.test.cjs
           tests/pokebox-stage4.test.cjs tests/regional-forms-qa.test.cjs tests/legendary-raid-qa.test.cjs
-          tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs tests/raid-gen9-sprites.test.cjs
+          tests/legendary-raid-combat-qa.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/raid-party-qa.test.cjs tests/raid-gen9-sprites.test.cjs tests/raid-release-inventory.test.cjs
           tests/raid-lan-transport-qa.test.cjs tests/raid-local-capability.test.cjs tests/coop-rift-resync.test.cjs tests/runtime-controls-qa.test.cjs
       - name: Giftcode and all-mode Co-op currency regression units
         run: node --test tests/giftcode.test.cjs tests/big-update-progression.test.cjs tests/coop-lab-core.test.cjs tests/legendary-raid-rewards-qa.test.cjs tests/progression-merge.test.cjs tests/save-guardian-regression.test.cjs tests/research-station-skin-economy.test.cjs
