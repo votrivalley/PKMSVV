@@ -79,8 +79,8 @@ test('expanded species receipts are independent and preserve old history without
   const q=R.planClear(s,{...req,variant:'shiny',receipt:id(n++)});assert.equal(q.grant.shiny,true);apply(s,q);
   assert.equal(R.planClear(s,req),null);
  }
- assert.equal(R.retains(R.validateProfile(s),old),true);assert.equal(Object.keys(R.validateProfile(s)).length,12);
- assert.deepEqual(Object.keys(s[R.KEY]).sort(),['150','384']);assert.equal(Object.keys(s[R.EXPANSION_KEY]).length,10);
+ assert.equal(R.retains(R.validateProfile(s),old),true);assert.equal(Object.keys(R.validateProfile(s)).length,25);
+ assert.deepEqual(Object.keys(s[R.KEY]).sort(),['150','384']);assert.equal(Object.keys(s[R.EXPANSION_KEY]).length,23);
  assert.equal(R.progress(s,150).clears,0);
 });
 

@@ -22,7 +22,7 @@ function verify(buffer){
 function download(url,redirects=0){
  return new Promise((resolve,reject)=>{
   if(redirects>2)return reject(Error('Too many Mega sprite redirects'));
-  const req=https.get(url,{headers:{'User-Agent':'PKMSVV-noncommercial-build/1.0'},timeout:10000},res=>{
+  const req=https.get(url,{headers:{'User-Agent':'PKMSVV-noncommercial-build/1.0'},timeout:25000},res=>{
    if(res.statusCode>=300&&res.statusCode<400&&res.headers.location){
     res.resume();return resolve(download(new URL(res.headers.location,url).href,redirects+1));
    }
@@ -42,14 +42,14 @@ async function run(){
   catch{fs.rmSync(target,{force:true});}
  }
  let last;
- for(const url of mirrors){
+ for(let attempt=0;attempt<3;attempt++)for(const url of mirrors){
   try{
    const img=await download(url);
    fs.mkdirSync(path.dirname(target),{recursive:true});
    fs.writeFileSync(target,img);
    console.log('Mega Stone atlas:',Object.keys(meta.icons).length,'pixel icons; local offline asset',img.length,'bytes');
    return;
-  }catch(e){last=e;console.warn('Mega Stone sprite source unavailable:',url,String(e.message||e));}
+  }catch(e){last=e;console.warn('Mega Stone sprite source unavailable:',url,'attempt '+(attempt+1),String(e.message||e));}
  }
  throw Error('Could not package real Mega Stone sprites: '+String(last?.message||last));
 }

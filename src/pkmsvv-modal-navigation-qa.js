@@ -7,7 +7,7 @@
  'use strict';
  if(typeof document==='undefined'||typeof G==='undefined')return;
  const SELECTORS=[
-  '#pkmsvv-update-overlay','#pkmsvv-update-gift-overlay','#scr-gacha','#pull-fx','#scr-global-powerups','#scr-upgrades','#scr-upgrade-select','#scr-settings','#scr-lobby','#scr-multiplayer','#scr-nick',
+  '#pkmsvv-update-overlay','#pkmsvv-update-gift-overlay','#scr-gacha','#pull-fx','#scr-global-powerups','#scr-upgrades','#scr-upgrade-select','#scr-settings','#scr-pause','#scr-lobby','#scr-multiplayer','#scr-nick',
   '#pkmsvv-forget-skill','#pkmsvv-fusion-guide','#pkmsvv-quick-region','#pkmsvv-pokebox-overlay','#pkmsvv-wiki-overlay','#pkmbx-rank-overlay',
   '#pkmsvv-champion-screen','#pkmsvv-arena-solo-screen','#pkmsvv-champion-entry-pick','#pkmsvv-arena-pvp-pick','#pkmsvv-support-catalog',
   '#pkmsvv-mega-phase1','#pkmsvv-special-power-overlay','.pkmsvv-memory-chooser','.pkmsvv-berry-overlay',
@@ -83,6 +83,8 @@
    // The deepest active dialog owns input even if its local z-index is auto.
    if(a.contains(b))return -1;
    if(b.contains(a))return 1;
+   if(a.id==='scr-pause'&&b.id!=='scr-pause')return -1;
+   if(b.id==='scr-pause'&&a.id!=='scr-pause')return 1;
    if(az!==bz)return az-bz;
    return a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1;
   }).at(-1)||null;
@@ -242,6 +244,10 @@
   if(root?.id==='scr-settings'){G.SettingsUI?.close?.();return true;}
   if(root?.id==='scr-lobby'){document.getElementById('lobby-menu')?.click();return true;}
   if(!root)return false;
+  if(root.id==='scr-pause'){
+   const resume=root.querySelector('#btn-resume:not([disabled])');
+   if(resume&&visible(resume)){resume.click();return true;}
+  }
   if(root.id==='scr-item')return itemSkip();
   if(root.id==='pull-fx'){const button=root.querySelector('#pull-close');if(!button?.disabled&&visible(button))button.click();return true;}
   if(root.id==='scr-nick'){document.getElementById('nick-later')?.click();return true;}

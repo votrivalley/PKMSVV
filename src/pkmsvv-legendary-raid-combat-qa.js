@@ -30,7 +30,20 @@
   383:profile(383,'Groudon','ground','charger',7000,32,80,['slam','dash'],['Precipice Blades','Earthquake'],'#db9863'),
   483:profile(483,'Dialga','steel','ranged',6900,32,86,['volley','slam'],['Roar of Time','Flash Cannon'],'#95bbff'),
   484:profile(484,'Palkia','water','charger',6400,33,100,['dash','beam'],['Spacial Rend','Hydro Pump'],'#e4acf5'),
-  487:profile(487,'Giratina','ghost','charger',7200,30,93,['leap','nova'],['Shadow Force','Dragon Pulse'],'#c3a0f6')
+  487:profile(487,'Giratina','ghost','charger',7200,30,93,['leap','nova'],['Shadow Force','Dragon Pulse'],'#c3a0f6'),
+  643:profile(643,'Reshiram','fire','ranged',6800,31,94,['beam','rain'],['Blue Flare','Fusion Flare'],'#71cfff'),
+  644:profile(644,'Zekrom','electric','charger',6900,32,108,['dash','volley'],['Bolt Strike','Fusion Bolt'],'#6bb8ff'),
+  646:profile(646,'Kyurem','ice','ranged',7200,32,88,['beam','nova'],['Glaciate','Ice Beam'],'#b9eaff'),
+  716:profile(716,'Xerneas','fairy','ranged',6500,29,100,['nova','beam'],['Geomancy','Moonblast'],'#f5b6ff'),
+  717:profile(717,'Yveltal','dark','ranged',6800,31,103,['beam','leap'],['Oblivion Wing','Dark Pulse'],'#e36b83'),
+  718:profile(718,'Zygarde','ground','charger',7400,31,88,['slam','dash'],['Thousand Arrows','Lands Wrath'],'#75ed83'),
+  791:profile(791,'Solgaleo','steel','charger',7100,32,105,['dash','nova'],['Sunsteel Strike','Psychic Fangs'],'#ffcd6e'),
+  792:profile(792,'Lunala','ghost','ranged',6800,31,94,['beam','volley'],['Moongeist Beam','Moonblast'],'#b1a2ff'),
+  800:profile(800,'Necrozma','psychic','ranged',7100,33,91,['volley','beam'],['Prismatic Laser','Photon Geyser'],'#f5ceff'),
+  888:profile(888,'Zacian','fairy','charger',6800,32,117,['dash','leap'],['Behemoth Blade','Sacred Sword'],'#86dfff'),
+  889:profile(889,'Zamazenta','fighting','charger',7300,30,104,['slam','dash'],['Behemoth Bash','Close Combat'],'#f99791'),
+  890:profile(890,'Eternatus','poison','ranged',7400,33,88,['beam','rain'],['Dynamax Cannon','Eternabeam'],'#c077f5'),
+  1024:profile(1024,'Terapagos','normal','ranged',6700,31,92,['volley','nova'],['Tera Starstorm','Ancient Power'],'#92f2e5')
  });
  function bossProfile(dex,variant){
   if(!Number.isSafeInteger(dex)||!Object.hasOwn(BOSSES,dex)||!Object.hasOwn(PROFILES,variant))return null;
@@ -63,7 +76,12 @@
   const angle=Math.atan2(target.y-boss.y,target.x-boss.x),cx=Math.cos(angle),cy=Math.sin(angle);
   const x=target.x,y=target.y,n=shiny?5:3,rows=[];
   const signature=b.signatures[phase-2].toLowerCase().replaceAll(' ','-');
-  const type=dex===483&&phase===2||dex===484&&phase===2||dex===487&&phase===3?'dragon':b.type;
+  const signatureTypes={
+   483:['dragon','steel'],484:['dragon','water'],487:['ghost','dragon'],
+   717:['flying','dark'],791:['steel','psychic'],792:['ghost','fairy'],
+   888:['steel','fighting'],889:['steel','fighting'],890:['dragon','dragon'],1024:['normal','rock']
+  };
+  const type=signatureTypes[dex]?.[phase-2]||b.type;
   const common={type,color:b.color,pkmsvvRaidSignature:signature};
   const pos=(ox,oy)=>({x:x+cx*ox-cy*oy,y:y+cy*ox+cx*oy});
   const zone=(px,py,r,delay,m=1)=>rows.push({...common,kind:'zone',x:px,y:py,r,delay,dmg:damage*m,vis:'pillar'});
@@ -112,6 +130,59 @@
    case 487:
     if(phase===2){ring(x,y,n,105,39,1.2,.2,.4);zone(x,y,58,2.35,1.22);}
     else{for(let i=0;i<n+2;i++)beam(boss.x,boss.y,angle+(i-(n+1)/2)*.39,470,27,1.3+i*.17,1.15);zone(x,y,36,2.6,1.15);}
+    break;
+   case 643:
+    // Blue fire sweeps across fixed targets; a second wave expands outward.
+    if(phase===2){for(let i=0;i<n+2;i++){const p=pos(-105+i*52,i%2?52:-52);zone(p.x,p.y,39,1.24+i*.15,1.12);}}
+    else{ring(x,y,n+2,106,39,1.36,.11,.22);ring(x,y,n+4,208,43,2.12,.05,.48);}
+    break;
+   case 644:
+    if(phase===2){beam(boss.x,boss.y,angle,490,39,1.4,1.2);for(let i=0;i<n;i++){const p=pos(-85+i*78,i%2?66:-66);zone(p.x,p.y,33,1.62+i*.11,1.09);}}
+    else{for(let i=0;i<n+2;i++)lane(-200,(i-(n+1)/2)*72,410,24,1.26+i*.16,1.13);}
+    break;
+   case 646:
+    if(phase===2){for(let j=0;j<2;j++)ring(x,y,n+2,90+j*100,34+j*5,1.28+j*.8,.08,j*.5);}
+    else{for(let i=0;i<n;i++)beam(boss.x,boss.y,angle+(i-(n-1)/2)*.31,540,35,1.55+i*.15,1.14);}
+    break;
+   case 716:
+    if(phase===2){ring(boss.x,boss.y,n+3,145,34,1.32,.13,.12);ring(x,y,n,79,26,2.32,.09,.8);}
+    else{zone(x,y,52,1.86,1.19);ring(x,y,n+2,148,29,1.25,.08,.32);}
+    break;
+   case 717:
+    if(phase===2){for(let i=0;i<n;i++)lane(-190,(i-(n-1)/2)*112,460,31,1.3+Math.abs(i-(n-1)/2)*.21,1.16,angle-.3);}
+    else{ring(boss.x,boss.y,n+1,155,41,1.21,.14,.7);ring(x,y,n+1,72,29,2.25,.06,.11);}
+    break;
+   case 718:
+    if(phase===2){for(let i=0;i<n+2;i++){const p=pos((i-(n+1)/2)*54,(i%3-1)*95);zone(p.x,p.y,32,1.22+i*.13,1.14);}}
+    else{for(let i=0;i<n;i++)lane(-180,(i-(n-1)/2)*105,380,28,1.48+i*.12,1.16,angle+Math.PI/2);}
+    break;
+   case 791:
+    if(phase===2){beam(boss.x,boss.y,angle,510,38,1.36,1.17);ring(x,y,n+2,118,37,1.84,.09,.63);}
+    else{for(let i=0;i<n+1;i++){const p=pos(100*Math.cos(i*Math.PI/3),100*Math.sin(i*Math.PI/3));beam(p.x,p.y,angle+Math.PI+i*.62,225,27,1.29+i*.15,1.12);}}
+    break;
+   case 792:
+    if(phase===2){for(let i=0;i<n+2;i++)beam(boss.x,boss.y,angle+(i-(n+1)/2)*.29,565,22,1.37+Math.abs(i-(n+1)/2)*.16,1.16);}
+    else{ring(x,y,n+3,103,28,1.31,.12,.9);zone(x,y,50,2.55,1.2);}
+    break;
+   case 800:
+    if(phase===2){for(let i=0;i<n+4;i++)beam(boss.x,boss.y,angle+i*2*Math.PI/(n+4),510,23,1.35+(i%3)*.32,1.16);}
+    else{for(let i=0;i<n;i++){const p=pos((i-(n-1)/2)*92,0);zone(p.x,p.y,46,1.5+Math.abs(i-(n-1)/2)*.22,1.15);}ring(x,y,n+1,185,33,2.28,.07);}
+    break;
+   case 888:
+    if(phase===2){for(let i=0;i<n;i++)lane(-220,(i-(n-1)/2)*89,480,30,1.22+i*.18,1.18,angle+.18);}
+    else{for(let i=0;i<n+2;i++)beam(boss.x,boss.y,angle+(i-(n+1)/2)*.52,315,37,1.32+i*.15,1.16);}
+    break;
+   case 889:
+    if(phase===2){zone(boss.x,boss.y,65,1.5,1.18);ring(boss.x,boss.y,n+4,194,38,2.02,.07,.2);}
+    else{for(let i=0;i<n+2;i++){const p=pos(-95+i*46,(i%2?1:-1)*48);zone(p.x,p.y,40,1.18+i*.24,1.13);}}
+    break;
+   case 890:
+    if(phase===2){beam(boss.x,boss.y,angle,680,56,1.85,1.23);for(let i=0;i<n;i++)lane(-180,(i-(n-1)/2)*130+65,470,24,2.3+(i%2)*.25,1.06);}
+    else{ring(x,y,n+2,126,42,1.4,.09,.45);for(let i=0;i<n;i++)beam(boss.x,boss.y,angle+(i-(n-1)/2)*.43,610,31,2.12+i*.12,1.18);}
+    break;
+   case 1024:
+    if(phase===2){ring(x,y,n+3,119,34,1.3,.17,.35);ring(boss.x,boss.y,n+1,195,31,2.35,.08,.65);}
+    else{for(let i=0;i<n+2;i++){const p=pos((i%3-1)*105,(Math.floor(i/3)-.5)*116);zone(p.x,p.y,36,1.42+i*.17,1.15);}}
     break;
   }
   // Network validation caps 32 hazards, beam length <=1200 and radius <=500.

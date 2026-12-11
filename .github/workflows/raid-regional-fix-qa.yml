@@ -303,9 +303,9 @@ jobs:
       - name: Random Raid through shared Co-op and native LAN rewards
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 180s node tests/raid-random-browser.cjs
-      - name: Ten new bosses, both actual variants and native AI rewards
+      - name: All expanded bosses, both actual variants and native AI rewards
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
-        run: timeout 300s node tests/raid-expanded-roster-browser.cjs
+        run: timeout 620s node tests/raid-expanded-roster-browser.cjs
       - name: Existing WebRTC survival host/join regression
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs

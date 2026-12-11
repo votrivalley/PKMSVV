@@ -76,6 +76,23 @@ const assert=require('node:assert/strict'),path=require('node:path');
   assert.ok(!(await page.evaluate(()=>G.Game.player.moves.map(m=>m.id))).includes(forgotten));
   await page.waitForFunction(t=>G.Game.st.time>t,setup.time,{timeout:5000});
   assert.equal(await page.evaluate(()=>G.Game.player.moves.length),7);
+  // Native pause root must use the same navigation and actual Resume handler.
+  await page.keyboard.press('Escape');
+  await page.locator('#scr-pause').waitFor({state:'visible',timeout:5000});
+  await page.locator('#btn-resume').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'btn-pause-settings');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'btn-resume');
+  await page.keyboard.press('Enter');
+  await page.locator('#scr-pause').waitFor({state:'hidden',timeout:5000});
+  await page.keyboard.press('Escape');
+  await page.locator('#scr-pause').waitFor({state:'visible',timeout:5000});
+  await page.waitForTimeout(150);
+  await page.locator('#btn-resume').focus();await pad(15,true);
+  await page.waitForFunction(()=>document.activeElement.id==='btn-pause-settings',null,{timeout:5000});
+  await pad(15,false);await page.waitForTimeout(150);await pad(1,true);
+  await page.locator('#scr-pause').waitFor({state:'hidden',timeout:5000});await pad(1,false);
   assert.deepEqual(errors,[]);
   console.log('FORGET_PUBLIC_MOUSE_KEY_PAD_PAUSE_PASS');
  }finally{await page.evaluate(()=>clearInterval(window.__qaKeep)).catch(()=>{});await browser.close();await server?.close();}

@@ -4,7 +4,7 @@
  * No repeat normal/Shiny awards, no arbitrary unbounded run log. */
 (function(){
  'use strict';
- const DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1',EXPANSION_KEY='pkmsvvLegendaryRaidExpansionV1';
+ const DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024]),RATE=.05,GUARANTEE=15,KEY='pkmsvvLegendaryRaidV1',EXPANSION_KEY='pkmsvvLegendaryRaidExpansionV1';
  const LEGACY_DEXES=Object.freeze([150,384]);
  const object=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);

@@ -35,8 +35,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   assert.equal(repaired.count,1);assert.equal(repaired.again?.restored,0);assert.equal(repaired.discovered,true);assert.equal(repaired.recruit,true);assert.equal(repaired.fakeKill,false);
   const initial=await page.evaluate(async()=>{const h=G.PKMSVVLegendaryRaidQA;return {ready:await h.prepareRandom(true),catalog:h.catalog()};});
-  assert.equal(initial.ready,true);assert.equal(initial.catalog.length,12);assert.ok(initial.catalog.every(c=>c.normal&&c.shiny));
-  for(const dex of [150,384,144,145,146,249,250,382,383,483,484,487].filter(d=>d!==150&&d!==384)){
+  assert.equal(initial.ready,true);assert.equal(initial.catalog.length,25);assert.ok(initial.catalog.every(c=>c.normal&&c.shiny));
+  for(const dex of [150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024].filter(d=>d!==150&&d!==384)){
    for(const variant of ['normal','shiny']){
     const start=await page.evaluate(({dex,variant})=>{
      const c=G.PKMSVVLegendaryRaidCombatQA;
@@ -83,7 +83,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
   }
   const ledger=await page.evaluate(()=>{const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;return {keys:Object.keys(R.validateProfile(s)).map(Number),legacy:Object.keys(s[R.KEY]||{}),expanded:Object.keys(s[R.EXPANSION_KEY]||{}),won:R.DEXES.filter(d=>s.shiny[d])};});
-  assert.equal(ledger.keys.length,11);assert.equal(ledger.legacy.length,1);assert.equal(ledger.expanded.length,10);assert.equal(ledger.won.length,10);assert.equal(rows.length,20);assert.deepEqual(errors,[]);
+  assert.equal(ledger.keys.length,24);assert.equal(ledger.legacy.length,1);assert.equal(ledger.expanded.length,23);assert.equal(ledger.won.length,23);assert.equal(rows.length,46);assert.deepEqual(errors,[]);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save?.pkmsvvBox&&G.PKMSVVDexDefeats&&G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
   const persisted=await page.evaluate(()=>{const s=G.DB.save;return {lugia:s.pkmsvvBox.filter(x=>x.dex===249).map(x=>x.shiny).sort(),recruit:G.Gacha.pool(5,2).some(x=>x.dex===249),discovered:G.PKMSVVDexDefeats.unlocked(s,249),mewtwo:s.pkmsvvBox.filter(x=>x.dex===150).length};});
