@@ -11,7 +11,7 @@ function setup(initial=save(),extra={}){
  const data=new Map(Object.entries(extra));if(initial)data.set(SAVE,JSON.stringify(initial));
  const events={},writes=[];
  const storage={getItem:k=>data.has(k)?data.get(k):null,
-  setItem(k,v){data.set(k,String(v));writes.push(k)}};
+  setItem(k,v){data.set(k,String(v));writes.push(k)},removeItem(k){data.delete(k)}};
  const window={addEventListener(n,fn){events[n]=fn}};
  const document={hidden:false,addEventListener(n,fn){events[n]=fn}};
  vm.runInNewContext(src,{window,document,localStorage:storage,
@@ -72,7 +72,7 @@ test('corrupt primary can recover from v1 snapshot, never from unverified larger
 });
 test('Save UI requires visible comparison and cannot silently overwrite imported save if preimport backup fails',()=>{
  const src=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-save-ui.js'),'utf8');
- assert.match(src,/await reviewRestore\(G.DB.save,save\)/);
+ assert.match(src,/await reviewRestore\(G.DB.save,save,\{replaceProfile\}\)/);
  assert.match(src,/Tiến trình & cờ chương/);
  assert.match(src,/Vật phẩm và số dư \(chỉ cảnh báo\)/);
  assert.match(src,/pkmsvv.preimport.previous/);
@@ -191,4 +191,35 @@ test('save and giftcode screens are independent; explicit import adaptation is s
  assert.match(ui,/gift\.onclick=openGift/);
  assert.match(ui,/prepareImportedSave\(validate\(await f\.text\(\)\),G\.DB\.save\)/);
  assert.match(gift,/#scr-pkmsvv-giftcode \[data-giftcode-input\]/);
+});
+
+test('explicit independent save replacement retains old archive and never mixes reward receipts',()=>{
+ const a={...save(),created:100,coins:50000,pkmsvvGiftProfileV1:'a'.repeat(32),pkmsvvGiftClaimsV1:{'community-test':'1'.repeat(64)+':'+ '2'.repeat(32)},pkmsvvRaidCoinReceipts:{['3'.repeat(32)]:200},pkmsvvMegaCompensationV1:{schema:1,paid:{steelixite:200}}};
+ const b={...save(),created:200,coins:263923,pkmsvvGiftProfileV1:'b'.repeat(32)};
+ const h=setup(a),g=h.guardian,old=JSON.stringify(a),next=JSON.stringify(b);
+ assert.equal(g.independentProfile(a,b),true);
+ assert.equal(g.independentProfile(a,{...b,created:100}),false);
+ assert.equal(g.independentProfile(a,{...b,pkmsvvGiftProfileV1:a.pkmsvvGiftProfileV1}),false);
+ assert.equal(g.replaceImportedProfile(next,old,false).ok,false);
+ assert.equal(g.replaceImportedProfile(next,'stale',true).reason,'changed');
+ assert.equal(g.replaceImportedProfile(next,old,true).ok,true);
+ assert.equal(h.data.get(SAVE),next);assert.equal(h.data.get(HEAD+'latest'),next);
+ assert.equal(h.data.has(HEAD+'previous'),false);
+ assert.equal(h.data.get('pkmsvv.preimport.pkmsvv_offline'),old);
+ assert.equal(g.journal().at(-1).type,'manual-profile-replacement');
+ const stale={...a};delete stale.pkmsvvGiftClaimsV1;
+ assert.equal(g.replaceImportedProfile(JSON.stringify(stale),next,true).reason,'stale-profile');
+ assert.equal(h.data.get(SAVE),next);
+ assert.equal(g.replaceImportedProfile(old,next,true).ok,true);
+ assert.equal(h.data.get(SAVE),old);
+ assert.equal(h.data.get('pkmsvv.preimport.pkmsvv_offline'),next);
+ assert.equal(h.data.get('pkmsvv.preimport.previous.pkmsvv_offline'),old);
+});
+test('independent import storage failure leaves original active save and snapshot intact',()=>{
+ const a={...save(),created:100},b={...save(),created:200},old=JSON.stringify(a),next=JSON.stringify(b);
+ const h=setup(a),data=new Map(h.data),storage={getItem:k=>data.has(k)?data.get(k):null,removeItem:k=>data.delete(k),setItem(k,v){if(k===HEAD+'latest'&&v===next)throw Error('quota');data.set(k,String(v));}};
+ const window={addEventListener(){}};
+ vm.runInNewContext(src,{window,document:{hidden:false,addEventListener(){}},localStorage:storage,Date,Math,JSON,console,setInterval(){}});
+ assert.equal(window.PKMSVVSaveGuardian.replaceImportedProfile(next,old,true).reason,'storage');
+ assert.equal(data.get(SAVE),old);assert.equal(data.get(HEAD+'latest'),old);
 });

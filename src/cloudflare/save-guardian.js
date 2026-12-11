@@ -14,6 +14,7 @@
  // v2 adds only bounded, metadata-only transaction history.
  const JOURNAL='pkmsvv.safe.v2.'+PROFILE+'.journal';
  const MAX_JOURNAL=40;
+ const ARCHIVE='pkmsvv.preimport.'+PROFILE,OLDER_ARCHIVE='pkmsvv.preimport.previous.'+PROFILE;
  const now=()=>Date.now();
  const safeRead=k=>{try{return localStorage.getItem(k);}catch(_){return null;}};
  const safeWrite=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
@@ -470,6 +471,52 @@
     fingerprint:good(value)?fingerprint(value):null};
   });
  }
+ // A device-local storage key is not a portable save identity.
+ const creation=s=>Number.isSafeInteger(s?.created)&&s.created>0?s.created:null;
+ const giftID=s=>typeof s?.pkmsvvGiftProfileV1==='string'&&/^[a-f0-9]{32}$/.test(s.pkmsvvGiftProfileV1)?s.pkmsvvGiftProfileV1:null;
+ function sameLineage(a,b){return !!((creation(a)!==null&&creation(a)===creation(b))||(giftID(a)!==null&&giftID(a)===giftID(b)));}
+ function independentProfile(a,b){return creation(a)!==null&&creation(b)!==null&&creation(a)!==creation(b)&&!sameLineage(a,b);}
+ function validImportReceipts(s){return record(s)&&!giftDelta(s,s).loss&&!!raidLedger(s)&&!!coinRows(s)&&megaCompensationRows(s)!==null&&!!winterReceipts(s.pkmsvvWinterCalendar2026);}
+ function importReceiptsRetain(next,old){return validImportReceipts(next)&&!giftDelta(old,next).loss&&!raidDelta(old,next).loss&&megaCompensationRetains(next,old)&&!winterDelta(old,next).loss;}
+ function replaceImportedProfile(next,expected,confirmed=false){
+  if(!confirmed||pending)return {ok:false,reason:'confirmation'};
+  const current=safeRead(SAVE);
+  if(current!==expected)return {ok:false,reason:'changed'};
+  if(safeRead('ps.session')!==JSON.stringify(PROFILE)||!good(current)||!good(next))return {ok:false,reason:'invalid'};
+  const a=JSON.parse(current),b=JSON.parse(next);
+  if(!independentProfile(a,b)||!validImportReceipts(b))return {ok:false,reason:'invalid'};
+  // Protect receipts from a more recent archived copy of the incoming save.
+  for(const key of [PRIMARY,PREVIOUS,ARCHIVE,OLDER_ARCHIVE]){
+   const raw=safeRead(key);if(!good(raw))continue;
+   const prior=JSON.parse(raw);
+   if(sameLineage(prior,b)&&!importReceiptsRetain(b,prior))return {ok:false,reason:'stale-profile'};
+  }
+  const before=new Map([ARCHIVE,OLDER_ARCHIVE,PRIMARY,PREVIOUS,SAVE].map(k=>[k,safeRead(k)])),changed=[];
+  const put=(k,v)=>{
+   changed.push(k);
+   if(v===null){localStorage.removeItem(k);if(safeRead(k)!==null)throw Error('remove failed');}
+   else if(!safeWrite(k,v)||safeRead(k)!==v)throw Error('write failed');
+  };
+  try{
+   if(before.get(ARCHIVE)!==null)put(OLDER_ARCHIVE,before.get(ARCHIVE));
+   put(ARCHIVE,current);
+   // Reset automatic recovery lineage. Preserve the outgoing active
+   // profile in its explicit downloadable archive, not an auto fallback.
+   put(PREVIOUS,null);
+   put(PRIMARY,next);
+   if(safeRead(SAVE)!==expected)throw Error('active save changed');
+   put(SAVE,next);
+  }catch(_){
+   let ok=true;
+   for(const k of changed.reverse()){
+    try{const v=before.get(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);if(safeRead(k)!==v)ok=false;}catch(_){ok=false;}
+   }
+   return {ok:false,reason:ok?'storage':'rollback'};
+  }
+  last=next;lastSaved=now();window.PKMSVV_SAVE_GUARD_WARNING=false;
+  try{addJournal('manual-profile-replacement',current,next);}catch(_){}
+  return {ok:true};
+ }
  function restoreSnapshot(slot,confirmed=false){
   if(!confirmed||pending)return {ok:false,reason:'explicit confirmation required'};
   const key=slot==='latest'?PRIMARY:slot==='previous'?PREVIOUS:null;
@@ -560,6 +607,7 @@
  setInterval(snapshot,15000);
  window.PKMSVVSaveGuardian={snapshot,good,score,regress,compare,
   journal:readJournal,beginTransaction,endTransaction,previewRecovery:previews,restoreSnapshot,
+  independentProfile,validImportReceipts,importReceiptsRetain,replaceImportedProfile,
   keys:[SAVE,PRIMARY,PREVIOUS,JOURNAL],currentProfile:PROFILE,
   exportSnapshot:()=>backupEnvelope(safeRead(SAVE))};
 })();

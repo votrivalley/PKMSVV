@@ -73,7 +73,7 @@ G.PKMSVVSaveUI=(()=>{
   return {compatible:true,permanent,chapters,balances,
    risk:permanent.some(x=>x.change==='loss'),warnings:[]};
  }
- function reviewRestore(current,incoming){
+ function reviewRestore(current,incoming,{replaceProfile=false}={}){
   const summary=reviewSummary(current,incoming);
   return new Promise(resolve=>{
    const modal=document.createElement('section');
@@ -95,7 +95,9 @@ G.PKMSVVSaveUI=(()=>{
    caption.textContent=L('Trái: đang chơi · Phải: file nhập. Số lượng vật phẩm không quyết định save nào mới hơn.',
     'Left: current · Right: imported. Item quantities do not indicate which save is newer.');
    card.append(caption);
-   const giftNote=document.createElement('p');giftNote.className='note';giftNote.textContent=L('Khi nhập save cũ tương thích, mã hồ sơ và lịch sử Giftcode đã nhận được bảo lưu. Không cộng lại phần thưởng.','Compatible legacy restores preserve existing profile ID and gift receipts without re-awarding gifts.');card.append(giftNote);
+   const giftNote=document.createElement('p');giftNote.className='note';
+   giftNote.textContent=replaceProfile?L('Hai hồ sơ khác nhau. File nhập sẽ THAY THẾ toàn bộ save đang chơi, không trộn Pokémon, tiền hay lịch sử quà. Save đang chơi được giữ riêng ở “Tải save trước khi nhập”.','Different profiles. Import REPLACES the current save in full, without merging Pokemon, currency or reward receipts. The current save is archived under “Download pre-import save”.'):L('Khi nhập save cũ cùng hồ sơ, lịch sử nhận thưởng được bảo lưu. Không cộng lại phần thưởng.','Compatible same-profile restores retain existing reward history without re-awarding rewards.');
+   if(replaceProfile)giftNote.style.color='#ffe0aa';card.append(giftNote);
    const section=(name,data)=>{
     const h=document.createElement('h3');h.textContent=name;card.append(h);
     if(!data.length){const empty=document.createElement('p');empty.textContent=L('Không thay đổi','No changes');card.append(empty);}
@@ -120,7 +122,7 @@ G.PKMSVVSaveUI=(()=>{
    const cancel=document.createElement('button');cancel.className='btn';
    cancel.textContent=L('Hủy','Cancel');cancel.setAttribute('data-back','');
    const approve=document.createElement('button');approve.className='btn gold';
-   approve.textContent=L('Khôi phục file đã chọn','Restore selected file');
+   approve.textContent=replaceProfile?L('Thay thế toàn bộ save','Replace entire save'):L('Khôi phục file đã chọn','Restore selected file');
    const finish=approved=>{modal.remove();resolve(approved);};
    cancel.onclick=()=>finish(false);approve.onclick=()=>finish(true);
    buttons.append(cancel,approve);card.append(buttons);modal.append(card);
@@ -128,18 +130,36 @@ G.PKMSVVSaveUI=(()=>{
   });
  }
  function prepareImportedSave(s,current){
+   const guardian=window.PKMSVVSaveGuardian;
+   if(guardian?.validImportReceipts&&!guardian.validImportReceipts(s))throw Error(L('File nhập có biên nhận thưởng không hợp lệ.','The imported save has invalid reward receipts.'));
+   if(guardian?.independentProfile?.(s,current))return s;
    const policy=G.PKMSVVGiftcode;
    if(!policy)return s;
    const prepared=policy.prepareRestore?.(s,current)??(policy.retains(s,current)?s:null);
    if(!prepared)throw Error(L('Lịch sử Giftcode hoặc mã hồ sơ xung đột. Hãy dùng đúng hồ sơ hoặc một hồ sơ chơi mới riêng biệt; không xóa save hiện tại.','Gift receipts or profile ID conflict. Use the matching profile or a separate fresh profile; do not delete your current save.'));
    return prepared;
  }
- function restore(s){
+ function restore(s,{expected,replaceProfile=false}={}){
    const key=getKey();
    if(!key||!G.DB.save||G.DB.guest)throw Error('Hãy mở hồ sơ chơi offline trước khi nhập save.');
    const path='ps.save.'+key,old=localStorage.getItem(path);
+   const guardian=window.PKMSVVSaveGuardian;
+   if(expected!==undefined&&old!==expected)throw Error(L('Save vừa thay đổi. Hãy chọn lại file và xác nhận lại.','The current save changed. Select the file and confirm again.'));
+   if(guardian?.independentProfile?.(s,G.DB.save)){
+    if(!replaceProfile||expected===undefined||key!==guardian.currentProfile)throw Error(L('Cần xác nhận thay thế toàn bộ hồ sơ.','Confirm full profile replacement.'));
+    const done=guardian.replaceImportedProfile(JSON.stringify(s),expected,true);
+    if(!done?.ok){
+     const messages={changed:['Save vừa thay đổi. Hãy thử nhập lại.','Current save changed. Retry import.'],
+      'stale-profile':['Máy này có biên nhận mới hơn của chính hồ sơ nhập. Hãy dùng bản sao lưu mới nhất của hồ sơ đó.','This device has newer receipts for the imported profile. Use its latest backup.'],
+      storage:['Không đủ bộ nhớ để giữ bản sao an toàn. Hãy xuất save ra ngoài game trước và giải phóng bộ nhớ không liên quan đến game.','Cannot preserve safe backup. Export your save and free unrelated storage.'],
+      rollback:['Lỗi ghi bộ nhớ. Đừng thoát game; hãy xuất save đang chơi trước khi thử lại.','Storage write failed. Keep the game open and export your current save.']};
+     throw Error(L(...(messages[done?.reason]||['Không thể thay thế hồ sơ an toàn.','Unable to replace profile safely.'])));
+    }
+    location.reload();return;
+   }
    if(G.PKMSVVLegendaryRaidRewardsQA?.coinRetains&&!G.PKMSVVLegendaryRaidRewardsQA.coinRetains(s,G.DB.save))throw Error(L('Save nhập thiếu lịch sử thưởng Raid.','Imported save lacks Raid reward receipts.'));
    s=prepareImportedSave(s,G.DB.save);
+   if(guardian?.importReceiptsRetain&&!guardian.importReceiptsRetain(s,G.DB.save))throw Error(L('Bản sao cùng hồ sơ thiếu biên nhận thưởng đã có. Hãy dùng bản sao mới hơn.','Same-profile backup omits existing reward receipts. Use a newer backup.'));
    // Recheck the actual stored receipts as well as in-memory state; a
    // second window must not erase a claim made after the preview opened.
    if(old){
@@ -149,7 +169,6 @@ G.PKMSVVSaveUI=(()=>{
    }
    const accounts=localStorage.getItem('ps.accounts');
    if(!accounts)throw Error('Không tìm thấy hồ sơ lưu trên máy này.');
-   const guardian=window.PKMSVVSaveGuardian;
    const token=guardian?.beginTransaction?.('import')||null;
    if(guardian?.beginTransaction&&!token)throw Error('Một giao dịch lưu khác đang thực hiện.');
    try{
@@ -222,6 +241,18 @@ G.PKMSVVSaveUI=(()=>{
    recovery.append(button);
   }
   wrap.append(recovery);
+  for(const [suffix,label] of [['',L('Tải save trước khi nhập','Download pre-import save')],['previous.',L('Tải save trước khi nhập (bản cũ hơn)','Download older pre-import save')]]){
+   const raw=localStorage.getItem('pkmsvv.preimport.'+suffix+getKey());
+   if(!raw||!guardian.good(raw))continue;
+   const button=document.createElement('button');button.type='button';button.className='btn small';button.textContent=label;button.style.margin='6px 7px 4px 0';
+   button.onclick=async()=>{try{
+    const envelope=JSON.stringify({format:'PKMSVV_SAVE',version:1,createdAt:new Date().toISOString(),source:'Votri Valley',save:JSON.parse(raw)},null,2);
+    const filename='PokemonChuyenSinh-Save-TruocKhiNhap-'+(suffix?'cu-hon-':'')+new Date().toISOString().slice(0,10)+'.json';
+    if(window.Capacitor?.isNativePlatform?.()&&await shareAndroid(envelope,filename))return;
+    download(envelope,filename);
+   }catch(e){msg.textContent=L('Không thể xuất bản dự phòng: ','Archive export failed: ')+errorText(e);}};
+   wrap.append(button);
+  }
  }
  function mount(box,prefix='pkmsvv-save'){
    if(!box||box.querySelector('.pkm-backup'))return;
@@ -258,8 +289,10 @@ G.PKMSVVSaveUI=(()=>{
        const f=file.files[0];
        if(f.size>MAX_BYTES)throw Error('File quá lớn (tối đa 10 MB).');
        const save=prepareImportedSave(validate(await f.text()),G.DB.save);
-       if(!await reviewRestore(G.DB.save,save))return;
-       restore(save);
+       const expected=localStorage.getItem('ps.save.'+getKey());
+       const replaceProfile=window.PKMSVVSaveGuardian?.independentProfile?.(save,G.DB.save)===true;
+       if(!await reviewRestore(G.DB.save,save,{replaceProfile}))return;
+       restore(save,{expected,replaceProfile});
      }catch(e){msg.textContent=L('Không thể khôi phục: ','Restore failed: ')+errorText(e);}
      finally{file.value='';}
    };
