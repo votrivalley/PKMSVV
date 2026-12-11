@@ -27,6 +27,29 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    assert.deepEqual(ready,{selected:q.id,sprite:q.sprite},'Actual owned compiled transformation missing');
    await p.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:10000});
   }
+  // Both real independent profiles must finish their one-time menu migration
+  // BEFORE the strict no-save-change battle baseline. The host owns an
+  // already-supported legacy Mega Stone, so a zero-point receipt is valid.
+  // Build 40 captured the host before the 1500ms migration timer fired.
+  // Preserve the exact full-save assertion after the battle; do not filter
+  // timestamps, receipts, inventory or wallet fields out of the comparison.
+  for(let i=0;i<pages.length;i++){
+   const q=profiles[i],p=pages[i];
+   const migrated=await p.evaluate(()=>{
+    const s=G.DB.save,points=Number(s.arenaGacha?.points)||0;
+    G.PKMSVVMegaGacha.syncMegaCompensation(s);
+    const settled=JSON.stringify(s);
+    const again=G.PKMSVVMegaGacha.syncMegaCompensation(s);
+    const key=JSON.parse(localStorage.getItem('ps.session'));
+    return {receipt:s.pkmsvvMegaCompensationV1||null,delta:(Number(s.arenaGacha?.points)||0)-points,
+     again:again??null,unchanged:JSON.stringify(s)===settled,persisted:localStorage.getItem('ps.save.'+key)===settled};
+   });
+   assert.equal(migrated.delta,0,'already-supported stone must not be compensated');
+   assert.deepEqual(migrated.receipt,q.stone?{schema:1,paid:{}}:null,'expected migration receipt for legacy fixture');
+   assert.equal(migrated.again,null,'migration is idempotent');
+   assert.equal(migrated.unchanged,true);
+   assert.equal(migrated.persisted,true,'capture only a persisted baseline');
+  }
   const [host,guest]=pages,pre=await Promise.all(pages.map(p=>p.evaluate(()=>JSON.stringify(G.DB.save))));
   const room=await host.evaluate(()=>G.PKMSVVRaidLanQA.create(150,'normal',true,false));
   assert.equal(await guest.evaluate(id=>G.PKMSVVRaidLanQA.join(id,false),room),true);
