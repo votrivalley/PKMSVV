@@ -28,7 +28,38 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const cache='/data/user/0/'+id+'/cache/pkmsvv-updates';adb('shell','cp',cache+'/update.apk',cache+'/verified-copy.apk');adb('shell','sh','-c',"'printf X | dd of="+cache+"/update.apk bs=1 count=1 conv=notrunc 2>/dev/null'");
  const rejected=await evaluate(async()=>{try{await Capacitor.Plugins.PKMSVVUpdater.install();return false;}catch(e){return /integrity/.test(e.message);}});assert.equal(rejected,true,'Tampered staged APK must be refused');adb('shell','cp',cache+'/verified-copy.apk',cache+'/update.apk');
  adb('shell','appops','set',id,'REQUEST_INSTALL_PACKAGES','deny');const permission=await evaluate(()=>Capacitor.Plugins.PKMSVVUpdater.install());assert.equal(permission.needsPermission,true);adb('shell','input','keyevent','4');adb('shell','appops','set',id,'REQUEST_INSTALL_PACKAGES','allow');await sleep(1200);
- adb('logcat','-c');await evaluate(()=>Capacitor.Plugins.PKMSVVUpdater.install());let tapped=false;for(let n=0;n<40;n++){adb('shell','uiautomator','dump','/sdcard/pkmsvv-install.xml');const xml=adb('shell','cat','/sdcard/pkmsvv-install.xml');if(xml.includes('There was a problem parsing the package.'))throw Error('Native installer could not parse staged content URI');const nodes=xml.match(/<node\b[^>]*>/g)||[];const tutorial=nodes.find(x=>/resource-id="android:id\/ok"/.test(x)&&/text="Got it"/.test(x)&&/package="android"/.test(x));const node=tutorial||nodes.find(x=>/text="(?:Update|Install)"/i.test(x)&&/package="com\.(?:google\.android\.packageinstaller|android\.packageinstaller)"/.test(x)&&/clickable="true"/.test(x)&&/enabled="true"/.test(x));if(node){const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);adb('shell','input','tap',String(Math.round((+b[1]+ +b[3])/2)),String(Math.round((+b[2]+ +b[4])/2)));if(tutorial){console.log('ANDROID_IMMERSIVE_TUTORIAL_DISMISSED');await sleep(1000);continue;}tapped=true;break;}await sleep(1000);}assert.equal(tapped,true,'System update confirmation must be visible');
+ adb('logcat','-c');await evaluate(()=>Capacitor.Plugins.PKMSVVUpdater.install());
+ let tapped=false,lastDumpError='';
+ const dumpPath='/sdcard/pkmsvv-install.xml',deadline=Date.now()+180000;
+ // Android's uiautomator may transiently report "could not get idle
+ // state" while the real PackageInstaller is creating its confirmation.
+ // Require a fresh successful XML dump; never tap stale or guessed coords.
+ for(let n=0;n<40&&Date.now()<deadline;n++){
+  let xml;
+  try{
+   adb('shell','rm','-f',dumpPath);
+   const dump=adb('shell','uiautomator','dump',dumpPath);
+   if(/could not get idle state|ERROR:/i.test(dump))throw Error(dump.trim());
+   xml=adb('shell','cat',dumpPath);
+   if(!/<hierarchy\b/.test(xml))throw Error('Installer hierarchy unavailable');
+  }catch(e){
+   lastDumpError=String(e.message||e).slice(0,300);
+   console.log('ANDROID_INSTALL_UI_RETRY='+JSON.stringify({attempt:n+1,reason:lastDumpError}));
+   await sleep(1000);continue;
+  }
+  if(xml.includes('There was a problem parsing the package.'))throw Error('Native installer could not parse staged content URI');
+  const nodes=xml.match(/<node\b[^>]*>/g)||[];
+  const tutorial=nodes.find(x=>/resource-id="android:id\/ok"/.test(x)&&/text="Got it"/.test(x)&&/package="android"/.test(x));
+  const node=tutorial||nodes.find(x=>/text="(?:Update|Install)"/i.test(x)&&/package="com\.(?:google\.android\.packageinstaller|android\.packageinstaller)"/.test(x)&&/clickable="true"/.test(x)&&/enabled="true"/.test(x));
+  if(node){
+   const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);
+   adb('shell','input','tap',String(Math.round((+b[1]+ +b[3])/2)),String(Math.round((+b[2]+ +b[4])/2)));
+   if(tutorial){console.log('ANDROID_IMMERSIVE_TUTORIAL_DISMISSED');await sleep(1000);continue;}
+   tapped=true;break;
+  }
+  await sleep(1000);
+ }
+ assert.equal(tapped,true,'System update confirmation must be visible; last transient UI error: '+lastDumpError);
  let info='';for(let n=0;n<90;n++){info=adb('shell','dumpsys','package',id);if(info.includes('versionCode='+cfg.build))break;await sleep(1000);}assert.ok(info.includes('versionCode='+cfg.build),'Signed APK must install over the old client');
  const directory='/data/user/0/'+id+'/app_webview/Default/Local Storage/leveldb';const files=adb('shell','ls','-1',"'"+directory+"'").trim().split(/\r?\n/).filter(x=>/^[A-Za-z0-9_.-]+\.(?:log|ldb|sst)$/.test(x));assert.ok(files.length);const data=Buffer.concat(files.map(name=>cp.execFileSync('adb',['-s',serial,'exec-out','sh','-c',"cat '"+directory+'/'+name+"'"],{maxBuffer:32*1024*1024})));assert.ok(data.includes(Buffer.from(sentinel))||data.includes(Buffer.from(sentinel,'utf16le')),'Same-origin local save sentinel must survive native installation');
  fs.mkdirSync('dist/app-updater-qa',{recursive:true});const report={oldBuild:before.state.build,newBuild:cfg.build,forgedFeedRejected:true,tamperedApkRejected:true,permissionRequest:true,actualSystemInstall:true,sameOriginSaveRetained:true,nativeFullscreenPolicy:true,physicalDevice:false};fs.writeFileSync('dist/app-updater-qa/android-install.json',JSON.stringify(report,null,2));console.log('ANDROID_NATIVE_UPDATE_INSTALL_PASS='+JSON.stringify(report));

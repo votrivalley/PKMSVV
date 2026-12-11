@@ -51,12 +51,32 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   assert.equal(path.basename(profile),'PKMSVV-LAN-Beta');
   assert.equal(await p.evaluate(async()=>{
    window.__pkmsvvPippiGuideQABypass=true;
-   const s=G.DB.save;Object.assign(s,{name:'Community update QA',partner:25,starter:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true,coins:123456});
+   const s=G.DB.save;Object.assign(s,{name:'Community update QA',partner:25,starter:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
    s.owned=s.owned||{};s.owned[25]=s.owned[25]||{at:1};
-   G.Flow.goMenu();return await G.DB.commit(true)!==false;
+   G.Flow.goMenu();
+   // Settle real achievements on the shipped old client, before seeding
+   // the exact test wallet. own1 pays 100 coins; a later menu render must
+   // not create a false save-preservation failure.
+   G.Progress.checkAch();
+   if(!s.ach?.own1)throw Error('First companion achievement was not settled');
+   s.coins=123456;return await G.DB.commit(true)!==false;
   }),true);
+  const proof=await p.evaluate(()=>{
+   const s=G.DB.save,k=JSON.parse(localStorage.getItem('ps.session'));
+   const persisted=JSON.parse(localStorage.getItem('ps.save.'+k));
+   return {partner:s.partner,coins:s.coins,name:s.name,owned:s.owned,achievement:s.ach?.own1,
+    persistedCoins:persisted.coins,persistedAchievement:persisted.ach?.own1};
+  });
+  assert.equal(proof.coins,123456);assert.equal(proof.persistedCoins,123456);assert.ok(proof.achievement);
+  assert.equal(proof.persistedAchievement,proof.achievement);
   await stop();assert.equal(readPointer(),old);
-  report.oldExecutableBooted=true;report.seededRealSave=true;record();
+  // Reopen the unmodified shipped executable first. This verifies that
+  // the old profile itself is stable before the signed recovery test.
+  p=await boot(oldExe);
+  const baselineSave=await p.evaluate(()=>{G.Progress.checkAch();const s=G.DB.save;return {partner:s.partner,coins:s.coins,name:s.name,owned:s.owned,achievement:s.ach?.own1};});
+  assert.deepEqual(baselineSave,{partner:proof.partner,coins:proof.coins,name:proof.name,owned:proof.owned,achievement:proof.achievement});
+  await stop();assert.equal(readPointer(),old);
+  report.oldExecutableBooted=true;report.seededRealSave=true;report.oldRebootSaveStable=true;report.oldSaveProof={coins:proof.coins,achievementSettled:true};record();
   // The ONLY substitution is where the old manager obtains the not-yet-live
   // signed feed bytes. Signature, URL, SHA256 and actual asset download remain
   // the historical updater's production implementation and permanent key.
@@ -93,8 +113,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   assert.ok(asar.listPackage(nextAsar).some(f=>f.replace(/\\/g,'/').endsWith('/desktop/update-auto.cjs')),'Scheduler missing in real candidate ASAR');
   p=await boot(path.join(newDir,'PKMSVV.exe'));
   const next=await status(p);assert.equal(next.build,manifest.build);assert.equal(next.autoManaged,true);assert.equal(next.supported,true);
-  const saved=await p.evaluate(()=>({partner:G.DB.save.partner,coins:G.DB.save.coins,name:G.DB.save.name}));
-  assert.equal(saved.partner,25);assert.equal(saved.coins,123456);assert.equal(saved.name,'Community update QA');
+  const saved=await p.evaluate(()=>{G.Progress.checkAch();const s=G.DB.save;return {partner:s.partner,coins:s.coins,name:s.name,owned:s.owned,achievement:s.ach?.own1};});
+  assert.deepEqual(saved,baselineSave,'Repaired native client must retain the old stable save and first-companion receipt');
   const detectedNew=await app.evaluate(({app})=>{const req=process.mainModule.require.bind(process.mainModule),path=req('node:path');return !!req(path.join(app.getAppPath(),'desktop','fast-update.cjs')).resolveFastInstallation(process.execPath);});
   assert.equal(detectedNew,true,'Actual packaged Electron must recognize the real Fast Start install');
   report.newExecutableBooted=true;report.newSchedulerPackaged=true;report.newNativeDetectionPassed=true;report.savePreserved=true;record();

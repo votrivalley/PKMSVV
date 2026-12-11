@@ -623,10 +623,10 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48606699978'
-      BACKUP_ID: '16434238797'
-      BACKUP_COMMIT: bfa1f579c6f2c8c7f94c2bab0a4d3677af550f87
-      BACKUP_DIGEST: sha256:ff28eaa94e1ec116924a53503cfe6ddde329fda1579912a2202e8915ca49574c
+      BACKUP_RUN: '48736449659'
+      BACKUP_ID: '16497154599'
+      BACKUP_COMMIT: 64e8b859094a69d0c204c0179f1dcbbda7690ddb
+      BACKUP_DIGEST: sha256:8a0b8d8bb424f2f406291168e4c402e2852c02f814f23375ed99358bb69f3330
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -980,7 +980,7 @@ jobs:
           if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $baseline.sha256) { throw 'Historical ZIP SHA256 mismatch' }
           Expand-Archive -LiteralPath $zip -DestinationPath $dest
           "PKMSVV_COMMUNITY_ROOT=$dest" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Actual old updater verifies signed candidate, applies on normal quit, boots new client and retains save
+      - name: Actual Build 17 updater verifies signed candidate and recovery ZIP; repaired native client retains stable old save
         run: node tests/windows-community-update-gate.cjs
       - name: Retain immutable community install-over evidence
         if: always()
