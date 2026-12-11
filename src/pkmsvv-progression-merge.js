@@ -267,7 +267,7 @@
   const validObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
   if(!validObject(legacy)||!validObject(expansion))return null;
   if(Object.keys(legacy).some(d=>!['150','384'].includes(d))||
-     Object.keys(expansion).some(d=>!['144','145','146','249','250','382','383','483','484','487','643','644','646','716','717','718','791','792','800','888','889','890','1024'].includes(d)))return null;
+     Object.keys(expansion).some(d=>!['144','145','146','249','250','382','383','483','484','487','643','644','646','716','717','718','791','792','800','888','889','890','1024','1007','1008'].includes(d)))return null;
   const raw={...legacy,...expansion};
   if(Object.keys(raw).length&&s.pkmsvvChapter10Done!==true)return null;
   const ids=new Set(),valid=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);

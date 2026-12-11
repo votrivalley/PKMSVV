@@ -897,6 +897,10 @@ if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'&&(process.env.PKMSVV_BIG_UPDATE_QA
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1'){
  if(process.env.PKMSVV_ROSTER_59_QA==='1')
   execFileSync(process.execPath,[path.join(project,'scripts','import-roster-59-qa.cjs')],{cwd:project,stdio:'inherit'});
+ if(process.env.PKMSVV_LEGENDARY_RAID_QA==='1'){
+  if(process.env.PKMSVV_ROSTER_59_QA!=='1')throw Error('Gen 9 Raid art requires national roster');
+  execFileSync(process.execPath,[path.join(project,'scripts','install-raid-gen9-sprites.cjs')],{cwd:project,stdio:'inherit'});
+ }
  if(process.env.PKMSVV_REGIONAL_FORMS_QA==='1'){
   execFileSync(process.execPath,[path.join(project,'scripts','import-regional-forms-qa.cjs')],{cwd:project,stdio:'inherit'});
   // Native QA-specific construction: regional identity is resolved before

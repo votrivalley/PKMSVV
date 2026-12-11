@@ -26,7 +26,14 @@ const OUT=path.resolve('dist/roster59-qa');fs.mkdirSync(OUT,{recursive:true});
     const d=pack.mon.dex,mon=G.DEX_BY[d],m=G.SPRITE_META[d],a=G.Sprites;
     if(!mon||G.getPokemon(d)!==mon||G.DEX.filter(p=>p.dex===d).length!==1)throw Error('Incorrect national identity '+d);
     for(const [key,value] of Object.entries(pack.mon))if(JSON.stringify(mon[key])!==JSON.stringify(value))throw Error('Imported stat changed '+d+'/'+key);
-    if(JSON.stringify(m)!==JSON.stringify(pack.sprite))throw Error('Imported metadata changed '+d);
+    const upgrade=d===1008&&G.PKMSVVRaidGen9Art;
+    const expectedMeta=upgrade?upgrade.metadata[d]:pack.sprite;
+    if(upgrade&&(upgrade.miraidon!=='Low Power'||upgrade.pin!=='aea4a61e9e0ab43127f6fe158c55b04903efc2ec'))throw Error('Wrong Gen9 art pin');
+    if(JSON.stringify(m)!==JSON.stringify(expectedMeta))throw Error('Imported metadata changed '+d);
+    if(upgrade){
+     const dims={Idle:[72,64,14],Walk:[72,56,4],Attack:[80,80,11],Charge:[64,56,10],Shoot:[72,64,13],Hurt:[56,64,2],Faint:[72,48,4]};
+     for(const [action,[w,h,n]] of Object.entries(dims))if(m.a[action]?.w!==w||m.a[action]?.h!==h||m.a[action]?.n!==n||m.a[action]?.r!==8)throw Error('Wrong Low Power geometry '+action);
+    }
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
     const ctx=canvas.getContext('2d'),draw=ctx.drawImage.bind(ctx);let paints=0;
     ctx.imageSmoothingEnabled=false;
@@ -41,9 +48,9 @@ const OUT=path.resolve('dist/roster59-qa');fs.mkdirSync(OUT,{recursive:true});
      const actor=new G.Player(mon,{},shiny);
      if(actor.dex!==d||actor.mon!==mon||actor.shiny!==shiny||!Number.isFinite(actor.maxHp)||actor.maxHp<=0||!Number.isFinite(actor.r))throw Error('Cannot construct native player '+d);
      actors++;
-     for(const action of ['Idle','Walk','Attack','Hurt','Faint']){
+     for(const action of upgrade?['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']:['Idle','Walk','Attack','Hurt','Faint']){
       const g=a.animMeta(d,action,shiny),s=a.sheet(d,action,shiny);
-      const expected=(shiny?pack.sprite.sa?.[action]:null)||pack.sprite.a[action];
+      const expected=(shiny?expectedMeta.sa?.[action]:null)||expectedMeta.a[action];
       if(!s.ready||s.failed||s.img.naturalWidth!==g.w*g.n||s.img.naturalHeight!==g.h*g.r||JSON.stringify(g)!==JSON.stringify(expected))throw Error('Native sprite unavailable '+d+'/'+shiny+'/'+action);
       if(!s.src.endsWith('/'+d+'/'+(shiny?'s/':'')+action+'.png'))throw Error('Wrong sprite URL '+s.src);
       activeSheet=s;geometry=g;sheets++;
@@ -52,11 +59,11 @@ const OUT=path.resolve('dist/roster59-qa');fs.mkdirSync(OUT,{recursive:true});
       actor.anim.cur=action;actor.anim.frame=0;
       for(let i=0;i<8;i++){direction=i;actor.anim.dir=i;ctx.clearRect(0,0,512,512);actor.anim.draw(ctx,256,300);}
      }
-     if(a.sheet(d,'Shoot',shiny)!==a.sheet(d,'Idle',shiny)||a.sheet(d,'Charge',shiny)!==a.sheet(d,'Idle',shiny))throw Error('Optional native fallback changed '+d);
+     if(!upgrade&&(a.sheet(d,'Shoot',shiny)!==a.sheet(d,'Idle',shiny)||a.sheet(d,'Charge',shiny)!==a.sheet(d,'Idle',shiny)))throw Error('Optional native fallback changed '+d);
     }
     return {dex:d,name:mon.name,actors,sheets,paints};
    },pack);
-   assert.equal(row.actors,2);assert.equal(row.sheets,10);assert.equal(row.paints,80);
+   assert.equal(row.actors,2);const count=pack.mon.dex===1008&&await page.evaluate(()=>!!G.PKMSVVRaidGen9Art)?14:10;assert.equal(row.sheets,count);assert.equal(row.paints,count*8);
    report.push(row);
   }
   assert.deepEqual(errors,[]);

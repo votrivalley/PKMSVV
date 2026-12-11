@@ -435,7 +435,7 @@ test('random Raid chooses once when all ready; no client-selected boss, no mixed
  assert.deepEqual(pick([0,.05]),{dex:150,variant:'normal'});
  assert.deepEqual(pick([.06,.049]),{dex:384,variant:'shiny'});
  assert.deepEqual(pick([.06,.99],[384]),{dex:384,variant:'shiny'});
- const dexes=[150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024];for(const [i,dex] of dexes.entries())assert.deepEqual(pick([(i+.5)/dexes.length,.99]),{dex,variant:'normal'});
+ const dexes=[150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024,1007,1008];for(const [i,dex] of dexes.entries())assert.deepEqual(pick([(i+.5)/dexes.length,.99]),{dex,variant:'normal'});
  assert.deepEqual(pick([0,.99],[384]),{dex:150,variant:'normal'});
  await fixture(true,async connect=>{
   const host=await connect(),guest=await connect();

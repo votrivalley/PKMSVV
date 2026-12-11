@@ -1,8 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),{PILOT,ACTIONS,sheets,plan,pickEncounter,ENCOUNTER_SHINY_RATE}=require('../src/pkmsvv-legendary-raid-qa.js');
 const meta={a:Object.fromEntries(ACTIONS.map(a=>[a,{}])),sh:true,sm:[]};
-test('roster is restricted to the twenty-five verified candidates; Shiny requires independent complete metadata and files',()=>{
- assert.deepEqual(PILOT,[150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024]);assert.equal(sheets(meta),true);assert.equal(sheets(meta,true),true);
+test('roster is restricted to the twenty-seven verified candidates; Shiny requires independent complete metadata and files',()=>{
+ assert.deepEqual(PILOT,[150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024,1007,1008]);assert.equal(sheets(meta),true);assert.equal(sheets(meta,true),true);
  assert.equal(sheets({...meta,sh:1},true),true,'pinned upstream encodes sh as numeric 1');
  assert.equal(sheets({...meta,sh:0},true),false);assert.equal(sheets({...meta,sh:'1'},true),false);
  assert.equal(sheets({...meta,sh:false},true),false);
@@ -41,7 +41,7 @@ test('pity is species-specific and does not force an unavailable shiny',()=>{
  assert.throws(()=>pick([0,.9],[150,150]),/pity/);
 });
 
-test('all twenty-five species are reachable with equal intervals; reward and combat rosters match',()=>{
+test('all twenty-seven species are reachable with equal intervals; reward and combat rosters match',()=>{
  const R=require('../src/pkmsvv-legendary-raid-rewards-qa.js'),C=require('../src/pkmsvv-legendary-raid-combat-qa.js');
  const sorted=a=>[...a].sort((a,b)=>a-b);
  assert.deepEqual(sorted(PILOT),sorted(R.DEXES));assert.deepEqual(sorted(PILOT),sorted(Object.keys(C.BOSSES).map(Number)));

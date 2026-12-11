@@ -116,7 +116,7 @@ function readRaidForm(m,play){
   return m.raidPower;
  }
  function raidScope(r){return r.raidMatch&&{serial:r.matchSerial,seed:r.raidMatch.seed,roster:[...r.raidMatch.roster]};}
-const RANDOM_RAID_DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024]),RANDOM_RAID_SHINY_RATE=.05;
+const RANDOM_RAID_DEXES=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024,1007,1008]),RANDOM_RAID_SHINY_RATE=.05;
 function raidPity(raw){
  if(!Array.isArray(raw)||raw.length>RANDOM_RAID_DEXES.length||new Set(raw).size!==raw.length||raw.some(d=>!RANDOM_RAID_DEXES.includes(d)))return null;
  return [...raw].sort((a,b)=>a-b);

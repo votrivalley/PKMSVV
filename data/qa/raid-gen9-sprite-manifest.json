@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "source": "PMDCollab/SpriteCollab",
+  "pin": "aea4a61e9e0ab43127f6fe158c55b04903efc2ec",
+  "normal": {
+    "path": "sprite/1008/0001",
+    "files": {
+      "AnimData.xml": {
+        "sha": "f0785a2512791bc4bfd89b333aebcb7aa21934f6",
+        "size": 14380
+      },
+      "credits.txt": {
+        "sha": "4a093652f8e800587e748e032db8a093b3aeba97",
+        "size": 400
+      },
+      "Idle-Anim.png": {
+        "sha": "f7c9178b5435f1576a8986eafdf8ea2df7266d57",
+        "size": 20349
+      },
+      "Idle-Shadow.png": {
+        "sha": "62e73a784ca9289bab732c95c3dec77979a9a46c",
+        "size": 3619
+      },
+      "Walk-Anim.png": {
+        "sha": "1294506c98f435ede4b9f0a68d13bc62a896fdfc",
+        "size": 16549
+      },
+      "Walk-Shadow.png": {
+        "sha": "60783c587ba44653c889265fe54f8f88c99ba440",
+        "size": 1328
+      },
+      "Attack-Anim.png": {
+        "sha": "f75f3b35f9a8374c38f195cb1f332881cc5a8812",
+        "size": 39993
+      },
+      "Attack-Shadow.png": {
+        "sha": "6606dd5670b3c754cfc6658f7fc7ed95a843789f",
+        "size": 5828
+      },
+      "Charge-Anim.png": {
+        "sha": "ef3f93ac9c097980dd9b26e4ae564c513f22448a",
+        "size": 14299
+      },
+      "Charge-Shadow.png": {
+        "sha": "e9d5692ded58de4616b288f2c5a2159c36b7c27b",
+        "size": 2903
+      },
+      "Shoot-Anim.png": {
+        "sha": "92e0de1bf07a9c058e14c199d68d93bf63f10626",
+        "size": 38496
+      },
+      "Shoot-Shadow.png": {
+        "sha": "ed6f0a1ff7f2e53867632c4174ec241a719a9084",
+        "size": 5406
+      },
+      "Hurt-Anim.png": {
+        "sha": "7a07c91dfb4cab554bc15b1cae5e483662e9525c",
+        "size": 9251
+      },
+      "Hurt-Shadow.png": {
+        "sha": "e5f0c81172e22a06df494d03d66962fd40a484ab",
+        "size": 885
+      },
+      "Faint-Anim.png": {
+        "sha": "7819a788bacc8db057eda5204660e93e1c2e0700",
+        "size": 21252
+      },
+      "Faint-Shadow.png": {
+        "sha": "3fea552072adffc8728ec513505215bb64ecbb7c",
+        "size": 1247
+      }
+    }
+  },
+  "shiny": {
+    "path": "sprite/1008/0001/0001",
+    "files": {
+      "AnimData.xml": {
+        "sha": "f0785a2512791bc4bfd89b333aebcb7aa21934f6",
+        "size": 14380
+      },
+      "credits.txt": {
+        "sha": "b535a7626d8d622c67659627fd382cddf558ad6f",
+        "size": 305
+      },
+      "Idle-Anim.png": {
+        "sha": "39de9d18f03acd12a7336b0b914877fdd62a25b5",
+        "size": 23359
+      },
+      "Idle-Shadow.png": {
+        "sha": "62e73a784ca9289bab732c95c3dec77979a9a46c",
+        "size": 3619
+      },
+      "Walk-Anim.png": {
+        "sha": "1943c256e0b545ece2fa4f28e22fae765dbc4e22",
+        "size": 17601
+      },
+      "Walk-Shadow.png": {
+        "sha": "60783c587ba44653c889265fe54f8f88c99ba440",
+        "size": 1328
+      },
+      "Attack-Anim.png": {
+        "sha": "f6b7a857c94a2ab7e1546e7f244cbe73e39ee157",
+        "size": 40949
+      },
+      "Attack-Shadow.png": {
+        "sha": "6606dd5670b3c754cfc6658f7fc7ed95a843789f",
+        "size": 5828
+      },
+      "Charge-Anim.png": {
+        "sha": "fa81dfdba2eeeb91a99b5fe805c6f1797d761078",
+        "size": 16531
+      },
+      "Charge-Shadow.png": {
+        "sha": "e9d5692ded58de4616b288f2c5a2159c36b7c27b",
+        "size": 2903
+      },
+      "Shoot-Anim.png": {
+        "sha": "193c0df8fdf5f417a918ff924a28e72ae3befe4e",
+        "size": 36663
+      },
+      "Shoot-Shadow.png": {
+        "sha": "ed6f0a1ff7f2e53867632c4174ec241a719a9084",
+        "size": 5406
+      },
+      "Hurt-Anim.png": {
+        "sha": "12d9368f4c192f9a956fab74f6bf56457064651a",
+        "size": 9861
+      },
+      "Hurt-Shadow.png": {
+        "sha": "e5f0c81172e22a06df494d03d66962fd40a484ab",
+        "size": 885
+      },
+      "Faint-Anim.png": {
+        "sha": "95df437be24c9207bd1f677d41421096e492947d",
+        "size": 19311
+      },
+      "Faint-Shadow.png": {
+        "sha": "3fea552072adffc8728ec513505215bb64ecbb7c",
+        "size": 1247
+      }
+    }
+  },
+  "koraidon": {
+    "source": "Tpg590/Pokemon",
+    "pin": "11fe868c640b62ac37beacc222e056bc4d9ec892",
+    "credit": "PMDCollab/SpriteCollab artist <@!544245909639397378>; CC BY-NC 4.0; Votri Valley custom palette adaptation",
+    "palette": {
+      "f74b35": "656874",
+      "c43032": "3c404b",
+      "8c1414": "222631",
+      "983df8": "cc8e26",
+      "ff71df": "ffe052",
+      "203ed7": "922e49",
+      "1e78ff": "ee5962"
+    },
+    "blobs": {
+      "Idle": "46342c473740887ac4d6a506ce8d979e19d412e4",
+      "Walk": "8d30ea9aee9f17542d26d90fae9c1886c8a65edf",
+      "Attack": "f13b7bb6db49e0ca1823940ee1696d4fe0e9bb57",
+      "Charge": "10882e94c4cc2925353e8d9be5f9a94cd098c358",
+      "Shoot": "c705d1ca1d8db08de8ee7e264cd44630b2f5d04a",
+      "Hurt": "362ed675649ba95003a8d73c0278a20f27b71630",
+      "Faint": "362ed675649ba95003a8d73c0278a20f27b71630"
+    }
+  }
+}

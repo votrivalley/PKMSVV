@@ -43,7 +43,9 @@
   888:profile(888,'Zacian','fairy','charger',6800,32,117,['dash','leap'],['Behemoth Blade','Sacred Sword'],'#86dfff'),
   889:profile(889,'Zamazenta','fighting','charger',7300,30,104,['slam','dash'],['Behemoth Bash','Close Combat'],'#f99791'),
   890:profile(890,'Eternatus','poison','ranged',7400,33,88,['beam','rain'],['Dynamax Cannon','Eternabeam'],'#c077f5'),
-  1024:profile(1024,'Terapagos','normal','ranged',6700,31,92,['volley','nova'],['Tera Starstorm','Ancient Power'],'#92f2e5')
+  1024:profile(1024,'Terapagos','normal','ranged',6700,31,92,['volley','nova'],['Tera Starstorm','Ancient Power'],'#92f2e5'),
+  1007:profile(1007,'Koraidon','fighting','charger',7200,32,110,['dash','slam'],['Collision Course','Dragon Claw'],'#f28c6b'),
+  1008:profile(1008,'Miraidon','electric','charger',7000,33,110,['dash','beam'],['Electro Drift','Dragon Pulse'],'#8fb9ff')
  });
  function bossProfile(dex,variant){
   if(!Number.isSafeInteger(dex)||!Object.hasOwn(BOSSES,dex)||!Object.hasOwn(PROFILES,variant))return null;
@@ -79,7 +81,7 @@
   const signatureTypes={
    483:['dragon','steel'],484:['dragon','water'],487:['ghost','dragon'],
    717:['flying','dark'],791:['steel','psychic'],792:['ghost','fairy'],
-   888:['steel','fighting'],889:['steel','fighting'],890:['dragon','dragon'],1024:['normal','rock']
+   888:['steel','fighting'],889:['steel','fighting'],890:['dragon','dragon'],1024:['normal','rock'],1007:['fighting','dragon'],1008:['electric','dragon']
   };
   const type=signatureTypes[dex]?.[phase-2]||b.type;
   const common={type,color:b.color,pkmsvvRaidSignature:signature};
@@ -183,6 +185,16 @@
    case 1024:
     if(phase===2){ring(x,y,n+3,119,34,1.3,.17,.35);ring(boss.x,boss.y,n+1,195,31,2.35,.08,.65);}
     else{for(let i=0;i<n+2;i++){const p=pos((i%3-1)*105,(Math.floor(i/3)-.5)*116);zone(p.x,p.y,36,1.42+i*.17,1.15);}}
+    break;
+   case 1007:
+    // Collision Course: fixed charge lane followed by staggered impacts.
+    if(phase===2){beam(boss.x,boss.y,angle,545,43,1.38,1.19);for(let i=0;i<n;i++){const p=pos(-132+i*65,(i%2?1:-1)*69);zone(p.x,p.y,44,1.55+i*.19,1.12);}}
+    else{for(let i=0;i<n+2;i++)beam(boss.x,boss.y,angle+(i-(n+1)/2)*.42,365,33,1.26+i*.18,1.18);ring(x,y,n,134,31,2.45,.06,.31);}
+    break;
+   case 1008:
+    // Electro Drift: angled lanes and delayed electric impact points.
+    if(phase===2){for(let i=0;i<n;i++)lane(-220,(i-(n-1)/2)*108,550,29,1.31+i*.16,1.16,angle+(i%2?.32:-.32));ring(x,y,n+1,116,30,2.18,.07,.42);}
+    else{for(let i=0;i<n+2;i++)beam(boss.x,boss.y,angle+(i-(n+1)/2)*.34,590,27,1.54+(i%3)*.25,1.17);zone(x,y,44,2.65,1.14);}
     break;
   }
   // Network validation caps 32 hazards, beam length <=1200 and radius <=500.

@@ -2,7 +2,7 @@
  * Mewtwo/Rayquaza solo have practice and isolated rewarded QA routes. */
 (function(){
  'use strict';
- const PILOT=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024]),ACTIONS=Object.freeze(['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']);
+ const PILOT=Object.freeze([150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024,1007,1008]),ACTIONS=Object.freeze(['Idle','Walk','Attack','Charge','Shoot','Hurt','Faint']);
  function sheets(meta,shiny=false){
   return !!meta&&(!shiny||meta.sh===1||meta.sh===true)&&ACTIONS.every(a=>!!meta.a?.[a]&&(!shiny||!meta.sm?.includes(a)));
  }

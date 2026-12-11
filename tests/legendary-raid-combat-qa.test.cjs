@@ -43,11 +43,11 @@ test('Raid damage ledger uses actual HP loss, isolates actors and returns detach
  assert.equal(createDamageBook([hero]).snapshot()[0].total,0);
 });
 
-test('twenty-three expanded bosses have distinct telegraphs, valid network geometry and harder Shiny',()=>{
+test('twenty-five expanded bosses have distinct telegraphs, valid network geometry and harder Shiny',()=>{
  const {BOSSES,bossProfile,signaturePattern}=require('../src/pkmsvv-legendary-raid-combat-qa.js');
  const e={x:-30,y:0},p={x:110,y:50},patterns=new Set();
- assert.equal(Object.keys(BOSSES).length,25);
- for(const dex of [150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024].filter(d=>d!==150&&d!==384)){
+ assert.equal(Object.keys(BOSSES).length,27);
+ for(const dex of [150,384,144,145,146,249,250,382,383,483,484,487,643,644,646,716,717,718,791,792,800,888,889,890,1024,1007,1008].filter(d=>d!==150&&d!==384)){
   const a=bossProfile(dex,'normal'),s=bossProfile(dex,'shiny');
   assert.ok(s.hp>a.hp&&s.dmg>a.dmg&&s.spd>a.spd);
   assert.equal(a.signatures.length,2);assert.equal(a.phase1.length,2);
@@ -65,5 +65,5 @@ test('twenty-three expanded bosses have distinct telegraphs, valid network geome
    assert.ok(!patterns.has(key),'reused pattern '+dex+'/'+phase);patterns.add(key);
   }
  }
- assert.equal(patterns.size,46);assert.deepEqual(signaturePattern(25,2,false,e,p,10),[]);
+ assert.equal(patterns.size,50);assert.deepEqual(signaturePattern(25,2,false,e,p,10),[]);
 });
