@@ -124,6 +124,9 @@ const OUT=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(OUT,{recur
   assert.equal(await eggs.isVisible(),true);
   await eggs.locator('[data-recruit-egg="egg-1"]').click();
   await page.waitForFunction(()=>!!G.DB.save.owned[19]&&G.DB.save.pkmsvvIncubator.hatched['egg-1']===19,null,{timeout:6000});
+  const hatch=page.locator('#pkmsvv-egg-hatch-reveal');await hatch.waitFor({state:'visible'});
+  await page.keyboard.press('Escape');await hatch.locator('[data-hatch-done]').click();
+  await hatch.waitFor({state:'detached'});
   const after=await page.evaluate(()=>({mastery:G.DB.save.pkmsvvMastery[25],hatch:G.DB.save.owned[19],eggs:G.DB.save.pkmsvvIncubator}));
   assert.equal(after.hatch.from,'incubator');assert.equal(after.eggs.active,null);assert.equal(after.eggs.eggs['egg-1'],undefined);assert.deepEqual(errors,[]);
   await page.screenshot({path:path.join(OUT,'incubator-after.png')});

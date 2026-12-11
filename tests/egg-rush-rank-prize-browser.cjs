@@ -53,6 +53,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await claim.isDisabled(),true);
   await panel.locator('[data-recruit-egg="egg-1"]').click();
   await page.waitForFunction(()=>G.DB.save.pkmsvvIncubator.hatched['egg-1']===19,null,{timeout:7000});
+  // The new hatch modal deliberately owns input until the result is acknowledged.
+  // Follow the real player path, not a forced click through the overlay.
+  const hatch=page.locator('#pkmsvv-egg-hatch-reveal');
+  await hatch.waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await hatch.locator('[data-hatch-done]').waitFor({state:'visible'});
+  assert.equal(await hatch.locator('[data-hatch-result="egg-1"]').count(),1);
+  await hatch.locator('[data-hatch-done]').click();
+  await hatch.waitFor({state:'detached'});
   assert.equal(await claim.isEnabled(),true);await claim.click();
   await page.waitForFunction(()=>G.PKMSVVBigUpdateQA.prizeCount(G.DB.save.pkmsvvIncubator)===0,null,{timeout:7000});
   assert.equal(await panel.locator('[data-recruit-prizes]').count(),0);
