@@ -1011,6 +1011,7 @@
  }
  function openPC(target='dex',nextView='info'){
   if(!currentSave())return;
+  G.PKMSVVLegendaryRaidRewardsQA?.repairLocalBox?.();
   closeBox();
   view=(['rank','info'].includes(nextView)||nextView==='mastery'&&G.PKMSVVBigUpdateQA)?nextView:'info';
   const prefs=readBoxView();

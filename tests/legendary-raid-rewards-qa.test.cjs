@@ -126,3 +126,29 @@ test('Raid incubation is atomic with the rewarded clear receipt; retry once and 
   assert.equal(s.pkmsvvIncubator.eggs['egg-1'].kills,11);
  }finally{if(previous===undefined)delete global.G;else global.G=previous;}
 });
+
+test('only valid awarded normal or Shiny Raid receipts unlock discovery for every boss; never mutate defeat history',()=>{
+ const s=profile();s.pkmsvvDefeatedDex={25:true};let n=4000;
+ for(const d of R.DEXES){
+  assert.equal(R.discovered(s,d),false);
+  const p=clear(s,d,'normal',n++);apply(s,p);
+  assert.equal(R.discovered(s,d),true);
+ }
+ assert.deepEqual(s.pkmsvvDefeatedDex,{25:true});
+ assert.equal(R.discovered({...s,pkmsvvChapter10Done:false},249),false);
+ const malformed=JSON.parse(JSON.stringify(s));malformed[R.EXPANSION_KEY][249].normal='bad';assert.equal(R.discovered(malformed,249),false);
+ const onlyHunt=profile();onlyHunt.owned[249]={at:1};apply(onlyHunt,clear(onlyHunt,249,'shiny',n++,.99));assert.equal(R.discovered(onlyHunt,249),false);
+ apply(onlyHunt,clear(onlyHunt,249,'shiny',n++,0));assert.equal(R.discovered(onlyHunt,249),true);
+});
+test('legacy Raid Box repair is idempotent and atomic; existing copies and balances remain unchanged',()=>{
+ const s=profile();apply(s,clear(s,249,'normal',5001));apply(s,clear(s,249,'shiny',5002,0));
+ apply(s,clear(s,150,'normal',5003));s.pkmsvvBoxSchema=1;s.pkmsvvBox=[{id:'existing',dex:150,shiny:false,rank:4}];s.pkmsvvCoopLab={coopCoins:200};s.coins=12345;
+ const boxApi={validBox:x=>Array.isArray(x.pkmsvvBox),listLegacy:x=>Object.keys(x.owned).flatMap(d=>[false,true].filter(sh=>!sh||x.shiny[d]).map(sh=>({id:'b1-'+d+'-'+(sh?'s':'n'),dex:Number(d),shiny:sh,rank:0,natureId:'hardy',abilitySlot:0})))};
+ const box2={valid:boxApi.validBox,MAX_SAVE_CHARS:1400000},db={save:s,mode:'local'};let fail=true,commits=0;
+ const shop={transaction(kind,fn,draft){assert.equal(kind,'legendary-raid-box-repair');const old=JSON.parse(JSON.stringify(draft));try{const res=fn(draft);if(fail||!res)throw Error('storage');commits++;return res;}catch(_){for(const k of Object.keys(draft))delete draft[k];Object.assign(draft,old);return null;}}};
+ const old=JSON.stringify(s);assert.equal(R.repairBox(s,db,shop,boxApi,box2),null);assert.equal(JSON.stringify(s),old);
+ fail=false;assert.deepEqual(R.repairBox(s,db,shop,boxApi,box2),{ok:true,restored:2});
+ assert.equal(s.pkmsvvBox.length,3);assert.equal(s.pkmsvvBox[0].rank,4);assert.deepEqual(s.pkmsvvBox.slice(1).map(x=>[x.dex,x.shiny]),[[249,false],[249,true]]);
+ const after=JSON.stringify(s);assert.deepEqual(R.repairBox(s,db,shop,boxApi,box2),{ok:true,restored:0});assert.equal(JSON.stringify(s),after);assert.equal(commits,1);
+ assert.equal(s.coins,12345);assert.equal(s.pkmsvvCoopLab.coopCoins,200);assert.deepEqual(s[R.EXPANSION_KEY],JSON.parse(old)[R.EXPANSION_KEY]);
+});

@@ -236,3 +236,15 @@ test('Native counted lethal fallback excludes alive, escaped, guard, remote and 
  const f=fixture();for(const props of [{dead:false,hp:0},{dead:true,hp:10},{dead:true,hp:0,remote:true},{dead:true,hp:0,pkmsvvBossGuard:true}]){const e=Object.assign(new f.Enemy(33),props);f.G.Progress.kill(e);assert.equal(f.api.unlocked(f.s,33),false);}
  f.G.Coop.active=true;f.G.Progress.kill(Object.assign(new f.Enemy(33),{dead:true,hp:0}));assert.equal(f.api.unlocked(f.s,33),false);f.G.Coop.active=false;f.G.Progress.kill(Object.assign(new f.Enemy(33),{dead:true,hp:0}));assert.equal(f.api.canRecruit(f.s,33),true);assert.equal(f.commits,1);
 });
+
+test('validated Raid award unlocks real Pokédex and rarity-five Recruitment, without adding fake defeats',()=>{
+ const f=fixture(),R=require('../src/pkmsvv-legendary-raid-rewards-qa.js');
+ f.G.PKMSVVLegendaryRaidRewardsQA=R;const mon={dex:249,rarity:5,gen:2};f.G.DEX.push(mon);f.G.DEX_BY[249]=mon;
+ f.s.pkmsvvDefeatedDex={25:true};f.s.pkmsvvChapter10Done=true;
+ f.s.owned[249]={at:1,from:'legendary-raid'};
+ assert.equal(f.api.unlocked(f.s,249),false);assert.equal(f.G.Gacha.pool(5,2).length,0);
+ R.writeLedger(f.s,{249:{normal:'e'.repeat(32),hunts:[]}});
+ const before=JSON.stringify(f.s);
+ assert.equal(f.api.unlocked(f.s,249),true);assert.equal(f.api.canRecruit(f.s,249),true);assert.deepEqual(f.G.Gacha.pool(5,2).map(x=>x.dex),[249]);
+ assert.equal(JSON.stringify(f.s),before);assert.equal(f.s.pkmsvvDefeatedDex[249],undefined);
+});

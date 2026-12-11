@@ -1,5 +1,6 @@
 /* Explore-only Pokédex defeat and Recruitment gate — isolated QA only.
- * Encounters and victories outside Explore never reveal new species.
+ * Ordinary encounters outside Explore never reveal new species. Actual
+ * awarded eggs and validated Raid awards are independent discovery sources.
  * Current profile is never overwritten on failed Gacha or defeat save.
  * Old owned collections are grandfathered because historical defeated IDs
  * were not recorded; we never invent a fake enemy-kill history.
@@ -16,7 +17,7 @@
  }
  function unlocked(s,dex){
   const id=dexId(dex);if(!id||!s)return false;
-  if(G.PKMSVVBigUpdateQA?.eggDiscovered?.(s,id))return true;
+  if(G.PKMSVVBigUpdateQA?.eggDiscovered?.(s,id)||G.PKMSVVLegendaryRaidRewardsQA?.discovered?.(s,id))return true;
   // Old sighting flags remain in saves for backup compatibility, but NO LONGER unlock new entries.
   if(own(s,'pkmsvvDefeatedDex'))return !!s.pkmsvvDefeatedDex?.[id];
   // Legacy migration: don't erase previously earned collection progress.

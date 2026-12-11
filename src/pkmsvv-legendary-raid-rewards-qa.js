@@ -58,6 +58,60 @@
   const row=validateProfile(save)[dex];
   return row||{normal:null,hunts:[]};
  }
+ // Raid discovery comes only from a validated, already owned award.
+ // Never turn a practice, loss, coin-only or failed Shiny hunt into a
+ // fabricated Explore defeat. Existing receipts work without migration.
+ function discovered(save,dex){
+  dex=Number(dex);
+  if(!DEXES.includes(dex)||!save?.owned?.[dex])return false;
+  try{const row=validateProfile(save)[dex];return !!(row&&(row.normal||row.hunts.some(h=>h.won)));}
+  catch(_){return false;}
+ }
+ function missingBoxAwards(save,log=validateProfile(save)){
+  if(save.pkmsvvBoxSchema===undefined)return [];
+  if(!Array.isArray(save.pkmsvvBox))bad();
+  const result=[];
+  for(const [key,row] of Object.entries(log)){
+   const dex=Number(key);
+   // Rank/cash rules protect the last normal and every Shiny. Repair
+   // only the actual awarded forms, not every historical owned flag.
+   for(const shiny of [false,true]){
+    if(shiny?!row.hunts.some(h=>h.won):!row.normal)continue;
+    if(!save.pkmsvvBox.some(x=>Number(x.dex)===dex&&x.shiny===shiny))result.push({dex,shiny});
+   }
+  }
+  return result;
+ }
+ function materializeBoxAwards(save,boxApi,box2,log=validateProfile(save)){
+  const missing=missingBoxAwards(save,log);
+  if(!missing.length)return 0;
+  if(!boxApi?.validBox?.(save)||!box2?.valid?.(save)||typeof boxApi.listLegacy!=='function')bad();
+  // Use the existing legacy collection conversion: stable b1 identity,
+  // persisted Nature/Ability and favorite. No reroll on every menu open.
+  const canonical=boxApi.listLegacy(save),ids=new Set(save.pkmsvvBox.map(x=>x.id));
+  for(const award of missing){
+   const item=canonical.find(x=>x.dex===award.dex&&x.shiny===award.shiny);
+   if(!item||ids.has(item.id))bad();
+   ids.add(item.id);save.pkmsvvBox.push(item);
+  }
+  if(!box2.valid(save)||JSON.stringify(save).length>(box2.MAX_SAVE_CHARS||1400000))bad();
+  return missing.length;
+ }
+ function repairBox(save,db,shop,boxApi,box2){
+  if(!db||db.save!==save||db.guest||db.mode!=='local'||typeof shop?.transaction!=='function')return null;
+  try{
+   if(!missingBoxAwards(save).length)return {ok:true,restored:0};
+   return shop.transaction('legendary-raid-box-repair',draft=>{
+    if(draft!==save||db.save!==save)return null;
+    const restored=materializeBoxAwards(draft,boxApi,box2);
+    return restored?{ok:true,restored}:null;
+   },save);
+  }catch(_){return null;}
+ }
+ function repairLocalBox(){
+  if(typeof G==='undefined'||G.Game?.state!=='ui'||G.Coop?.active||G.PKMSVVLegendaryRaidCombatQA?.status?.()||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active)return null;
+  return repairBox(G.DB?.save,G.DB,G.Shop,G.PKMSVVBox,G.PKMSVVBox2);
+ }
  function progress(save,dex){
   if(!DEXES.includes(dex))return null;
   const row=history(save,dex),collected=!!save?.shiny?.[dex]||row.hunts.some(h=>h.won);
@@ -162,6 +216,12 @@
      if(!draft.owned?.[dex]||(shiny&&!draft.shiny?.[dex]))return null;
     }
     if(current)writeLedger(draft,current.ledger);
+    // Materialize missing protected Raid forms in the SAME transaction
+    // as ownership, ledger and currency. A failure rolls back all of it.
+    if(current?.grant&&draft.pkmsvvBoxSchema!==undefined){
+     const boxApi=typeof G!=='undefined'?G.PKMSVVBox:null,box2=typeof G!=='undefined'?G.PKMSVVBox2:null;
+     materializeBoxAwards(draft,boxApi,box2);
+    }
     if(amount){draft.pkmsvvRaidCoinReceipts={...coinRows(draft),[request.receipt]:amount};draft.pkmsvvCoopLab={...(draft.pkmsvvCoopLab||{}),coopCoins:(draft.pkmsvvCoopLab?.coopCoins??0)+amount};}
     // One actual rewarded boss KO, in the same receipt transaction.
     const eggProgress=amount&&typeof G!=='undefined'&&Array.isArray(request.eggSlots)?(G.PKMSVVBigUpdateQA?.creditMatchEggProgress?.(draft,request.eggSlots,1)||0):0;
@@ -173,7 +233,7 @@
   validateProfile(save);
   return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed).sort((a,b)=>a-b);
  }
- const api=Object.freeze({DEXES,LEGACY_DEXES,RATE,GUARANTEE,KEY,EXPANSION_KEY,validate,validateProfile,writeLedger,progress,pityDexes,planClear,retains,coinRetains,settle});
+ const api=Object.freeze({DEXES,LEGACY_DEXES,RATE,GUARANTEE,KEY,EXPANSION_KEY,validate,validateProfile,writeLedger,discovered,missingBoxAwards,materializeBoxAwards,repairBox,repairLocalBox,progress,pityDexes,planClear,retains,coinRetains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined')G.PKMSVVLegendaryRaidRewardsQA=api;
 })();

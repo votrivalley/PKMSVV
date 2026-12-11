@@ -17,9 +17,23 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;
    Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,pkmsvvChapter10Seen:true,pkmsvvRayquazaDefeated:true});
    s.owned={...s.owned,25:{at:1}};s.shiny={...s.shiny};delete s[R.KEY];delete s[R.EXPANSION_KEY];for(const d of R.DEXES){delete s.owned[d];delete s.shiny[d];}
-   G.DB.commit(true);G.Flow.goMenu();
+   s.pkmsvvDefeatedDex={25:true};
+   // Real migrated PokéBox, plus a historical award from Build 46 whose
+   // individual was missing. No forged defeat history.
+   Object.assign(s,G.PKMSVVBox.migrate(s).save);
+   G.DB.grant(150,'legendary-raid');
+   R.writeLedger(s,{150:{normal:'a'.repeat(32),hunts:[]}});
+   if(!G.DB.commit(true))throw Error('Legacy Raid repair fixture could not persist');
+   G.Flow.goMenu();
   });
   await page.waitForFunction(()=>G.Game.state==='ui'&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true);
+  const repaired=await page.evaluate(()=>{
+   const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;
+   const count=s.pkmsvvBox.filter(x=>x.dex===150&&!x.shiny).length;
+   const again=R.repairLocalBox();
+   return {count,again,discovered:G.PKMSVVDexDefeats.unlocked(s,150),recruit:G.Gacha.pool(5,1).some(x=>x.dex===150),fakeKill:!!s.pkmsvvDefeatedDex[150]};
+  });
+  assert.equal(repaired.count,1);assert.equal(repaired.again?.restored,0);assert.equal(repaired.discovered,true);assert.equal(repaired.recruit,true);assert.equal(repaired.fakeKill,false);
   const initial=await page.evaluate(async()=>{const h=G.PKMSVVLegendaryRaidQA;return {ready:await h.prepareRandom(true),catalog:h.catalog()};});
   assert.equal(initial.ready,true);assert.equal(initial.catalog.length,12);assert.ok(initial.catalog.every(c=>c.normal&&c.shiny));
   for(const dex of [150,384,144,145,146,249,250,382,383,483,484,487].filter(d=>d!==150&&d!==384)){
@@ -52,6 +66,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await page.waitForFunction(()=>{const r=G.PKMSVVLegendaryRaidCombatQA.result();return r?.reason==='win'&&r.reward?.ok&&!r.rewardPending;},null,{timeout:15000});
     const award=await page.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.result().reward.award);
     assert.equal(award.dex,dex);assert.equal(award.shiny,variant==='shiny');
+    const collection=await page.evaluate(({dex,variant})=>{
+     const s=G.DB.save,mon=G.DEX_BY[dex],raw=JSON.parse(localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session'))));
+     return {count:s.pkmsvvBox.filter(x=>x.dex===dex&&x.shiny===(variant==='shiny')).length,
+      persisted:raw.pkmsvvBox.filter(x=>x.dex===dex&&x.shiny===(variant==='shiny')).length,
+      discovered:G.PKMSVVDexDefeats.unlocked(s,dex),recruit:G.Gacha.pool(5,mon.gen).some(x=>x.dex===dex),fakeKill:!!s.pkmsvvDefeatedDex[dex]};
+    },{dex,variant});
+    assert.deepEqual(collection,{count:1,persisted:1,discovered:true,recruit:true,fakeKill:false});
+    assert.equal(await page.locator('[data-raid-award-location]').count(),1);
     assert.equal(await page.locator('[data-raid-dex],[data-raid-variant],.pkmsvv-raid-qa-note').count(),0);
     rows.push({dex,variant,party:start.party,signatures:start.stats.signatures,award});
     await page.locator('#pkmsvv-legendary-raid-hub [data-back]').click();
@@ -59,7 +81,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
   }
   const ledger=await page.evaluate(()=>{const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;return {keys:Object.keys(R.validateProfile(s)).map(Number),legacy:Object.keys(s[R.KEY]||{}),expanded:Object.keys(s[R.EXPANSION_KEY]||{}),won:R.DEXES.filter(d=>s.shiny[d])};});
-  assert.equal(ledger.keys.length,10);assert.equal(ledger.legacy.length,0);assert.equal(ledger.expanded.length,10);assert.equal(ledger.won.length,10);assert.equal(rows.length,20);assert.deepEqual(errors,[]);
-  console.log('EXPANDED_RAID_ROSTER_NATIVE_PASS='+JSON.stringify({rows,ledger}));
+  assert.equal(ledger.keys.length,11);assert.equal(ledger.legacy.length,1);assert.equal(ledger.expanded.length,10);assert.equal(ledger.won.length,10);assert.equal(rows.length,20);assert.deepEqual(errors,[]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save?.pkmsvvBox&&G.PKMSVVDexDefeats&&G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
+  const persisted=await page.evaluate(()=>{const s=G.DB.save;return {lugia:s.pkmsvvBox.filter(x=>x.dex===249).map(x=>x.shiny).sort(),recruit:G.Gacha.pool(5,2).some(x=>x.dex===249),discovered:G.PKMSVVDexDefeats.unlocked(s,249),mewtwo:s.pkmsvvBox.filter(x=>x.dex===150).length};});
+  assert.deepEqual(persisted,{lugia:[false,true],recruit:true,discovered:true,mewtwo:1});
+  console.log('EXPANDED_RAID_ROSTER_NATIVE_PASS='+JSON.stringify({rows,ledger,repaired,persisted}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
