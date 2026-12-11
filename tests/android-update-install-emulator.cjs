@@ -20,7 +20,23 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   }finally{clearTimeout(timer);}
  };
  const nativeScreen=await evaluate(async()=>{const screen=Capacitor.Plugins.PKMSVVScreen;const result=await screen.toggle({enabled:false});return {enabled:result.enabled,state:(await screen.state()).enabled};});assert.deepEqual(nativeScreen,{enabled:true,state:true},'Native game must keep fullscreen mode when a legacy caller requests windowed mode');
- const before=await evaluate(async({sentinel})=>{window.__pkmsvvPippiGuideQABypass=true;const up=Capacitor.Plugins.PKMSVVUpdater;await up.setAuto({auto:false});Object.assign(G.DB.save,{partner:25,starter:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});G.DB.save.owned[25]=G.DB.save.owned[25]||{at:1};G.Flow.goMenu();G.DB.save.coins=97531;const committed=await G.DB.commit();if(committed===false)throw Error('Fixture save could not commit');localStorage.setItem('pkmsvv.update.save-proof',sentinel);return{state:await up.status(),coins:G.DB.save.coins};},{sentinel});assert.equal(before.state.build,release.previousVersionCode);assert.equal(before.coins,97531);
+ // Settle the real menu migration before seeding the disposable profile.
+ // If the local baseline is stale, reload normally rather than bypassing it.
+ const prepareProfile=async()=>{
+  await evaluate(async()=>{window.__pkmsvvPippiGuideQABypass=true;await Capacitor.Plugins.PKMSVVUpdater.setAuto({auto:false});Object.assign(G.DB.save,{partner:25,starter:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});G.DB.save.owned[25]=G.DB.save.owned[25]||{at:1};G.Flow.goMenu();});
+  await p.waitForFunction(()=>G.Game?.state==='ui'&&G.DB?.mode==='local'&&!G.DB.guest&&G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:45000});
+  return evaluate(async({sentinel})=>{
+   G.Progress?.checkAch?.();G.DB.save.coins=97531;
+   if(await G.DB.commit(true)!==true)return {ok:false,mode:G.DB.mode,guest:G.DB.guest};
+   const key=JSON.parse(localStorage.getItem('ps.session')),saved=JSON.parse(localStorage.getItem('ps.save.'+key));
+   if(saved?.coins!==97531)throw Error('Fixture coins not actually persisted');
+   localStorage.setItem('pkmsvv.update.save-proof',sentinel);
+   return {ok:true,state:await Capacitor.Plugins.PKMSVVUpdater.status(),coins:saved.coins};
+  },{sentinel});
+ };
+ let before=await prepareProfile();
+ if(!before.ok){console.log('ANDROID_FIXTURE_PROFILE_RELOAD='+JSON.stringify(before));await p.reload({waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>G.DB?.save&&window.Capacitor?.Plugins?.PKMSVVUpdater,null,{timeout:90000});before=await prepareProfile();}
+ assert.equal(before.ok,true,'Fixture save must persist normally');assert.equal(before.state.build,release.previousVersionCode);assert.equal(before.coins,97531);
  for(let n=0;n<30;n++){const s=await evaluate(()=>Capacitor.Plugins.PKMSVVUpdater.status());if(s.phase!=='checking'&&s.phase!=='downloading')break;await sleep(500);}
  const forged={...envelope,payload:Buffer.from('tampered').toString('base64')};const denied=await evaluate(e=>Capacitor.Plugins.PKMSVVUpdater.check({envelope:JSON.stringify(e)}),forged);assert.equal(denied.phase,'error');assert.equal(denied.ready,false);
  const valid=await evaluate(e=>Capacitor.Plugins.PKMSVVUpdater.check({envelope:JSON.stringify(e)}),envelope);assert.equal(valid.phase,'available');assert.equal(valid.latestBuild,cfg.build);const downloaded=await evaluate(()=>Capacitor.Plugins.PKMSVVUpdater.download());assert.equal(downloaded.ready,true);

@@ -507,7 +507,7 @@ G.PKMSVVStory=(()=>{
   if(!endgameUnlocked(save))return 'locked-story';
   if(!Number.isSafeInteger(dex)||dex<1||dex>1025||G.DEX_BY?.[dex]?.leg!==true||
    G.PKMSVVBigUpdateQA?.isEggOnly?.(dex))return 'unavailable';
-  if(!save?.owned?.[dex])return 'normal';
+  if(!save?.owned?.[dex]&&!G.PKMSVVLegendaryRaidRewardsQA?.discovered?.(save,dex))return 'normal';
   return save?.shiny?.[dex]?'collected':'hunt';
  }
  function earnedChampion(save=G.DB?.save){

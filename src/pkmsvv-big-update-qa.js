@@ -212,9 +212,13 @@
   if(!roomMatches(r)){r.invalid=true;return false;}
   if(!Number.isFinite(t)||t<0||t>86400||!Number.isSafeInteger(kills)||kills<0||kills>1000000||
      !Number.isSafeInteger(bosses)||bosses<0||bosses>10000||!validType(rift))return false;
-  // A late/duplicate frame does not invalidate the current run. Reject
-  // counter rollback and clocks faster than real elapsed time (grace 8s).
-  if(t+0.2<r.t||kills<r.kills||bosses<r.bosses||t>(wall()-r.started)/1000+8)return false;
+  // Only the local host of a locked AI-only room can use the measured
+  // authorized simulation-time allowance. Never accept extra time from peers.
+  const elapsed=Math.max(0,(wall()-r.started)/1000);
+  const extra=G.Game?.battleSpeedExtraTime;
+  const soloHost=r.isHost&&G.Coop?.isHost===true&&JSON.parse(r.roster).every(([uid,bot])=>uid===r.uid||bot===true);
+  const allowance=soloHost&&Number.isFinite(extra)&&extra>=0?Math.min(extra,elapsed*.5+1):0;
+  if(t+0.2<r.t||kills<r.kills||bosses<r.bosses||t>elapsed+allowance+8)return false;
   if(r.riftType!==null&&rift!==r.riftType)return false;
   r.t=Math.max(r.t,t);r.kills=kills;r.bosses=bosses;r.riftType=rift;r.frames++;return true;
  }
@@ -464,7 +468,7 @@
   // receipt, bond and eggs. Its run retry writes the SAME state on failure.
   const coopCoins=creditCoins(draft,[120,90,60,40][row.rank-1]);
   Object.assign(s,draft);
-  const receipt={rank:row.rank,friendship:row.eggs,want,awarded:reward.length,pending,blocked,coopCoins,progress};
+  const receipt={rank:row.rank,friendship:row.eggs,want,awarded:reward.length,pending,blocked,coopCoins,progress,defeats:r.kills};
   G.EggRush?.setLocalReward?.(receipt);
   return receipt;
  }

@@ -584,6 +584,7 @@ G.EggRush=(()=>{
     const reward=document.createElement('p');reward.className='pkmsvv-egg-rank-reward';
     reward.textContent=tr('Phần thưởng: ','Rewards: ')+'+'+localReward.awarded+' '+tr('trứng thu phục','recruitment eggs')+' · +'+localReward.friendship+' '+tr('thân thiết Support','Support friendship');
     if(localReward.coopCoins)reward.textContent+=' · +'+localReward.coopCoins+' '+tr('Xu Đồng Đội','Co-op Coins');
+    if(Number.isSafeInteger(localReward.progress)&&Number.isSafeInteger(localReward.defeats))reward.textContent+=' · '+tr('Đã diệt: ','Defeated: ')+localReward.defeats+' · +'+localReward.progress+' '+tr('tiến độ ấp trứng (tổng)','incubation progress (total)');
     if(localReward.pending)reward.textContent+=' · '+localReward.pending+' '+tr('trứng chờ nhận tại Phòng nghiên cứu','prize eggs waiting in the Research Lab');
     if(localReward.blocked)reward.textContent+=' · '+tr('Dữ liệu máy ấp cần kiểm tra.','Incubator data needs checking.');
     root.append(reward);

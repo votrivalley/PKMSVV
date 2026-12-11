@@ -49,11 +49,14 @@ test('Only a visible indexed slot can remove one skill and closes picker exactly
  assert.equal(f.toast,1);
  assert.equal(f.lib.selectSlot(0),false,'cannot remove twice after picker closes');
 });
-test('Controller mappings are identical to live level-up and never use D-pad for forgetting',()=>{
+test('Forget supports direction navigation and confirm/back while preserving R shortcuts',()=>{
  const source=read('src/pkmsvv-modal-navigation-qa.js');
  assert.match(source,/level\?\.id==='pkmsvv-forget-skill'/);
  assert.match(source,/pressed\(2\),pressed\(3\),pressed\(1\),pressed\(0\)/);
  assert.match(source,/if\(edges\[3\]\)G\.PKMSVVForgetSkill\?\.nextPage\?\.\(\)/);
+ assert.match(source,/if\(dir&&\(dir!==lastDirection\|\|now-lastMove>=210\)\)\{move\(dir,true\)/);
+ assert.match(source,/if\(a&&!prevConfirm\)activate\(level,true\)/);
+ assert.match(source,/if\(b&&!prevBack\)close\(level\)/);
  assert.match(source,/G\.PKMSVVForgetSkill\?\.selectSlot\?\.\(index\)/);
  assert.match(source,/root\.id==='pkmsvv-forget-skill'&&root\.classList\?\.contains\('pkmsvv-forget-competitive'\)/);
  assert.match(read('src/pkmsvv-modal-navigation-qa.css'),/pkmsvv-forget-choice\[hidden\]\{display:none!important\}/);

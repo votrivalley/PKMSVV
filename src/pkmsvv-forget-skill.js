@@ -21,7 +21,7 @@ G.PKMSVVForgetSkill=(()=>{
   p.shade.setAttribute('data-pkmsvv-forget-page',String(p.page+1));
   p.pageLabel.textContent=(p.page+1)+' / '+Math.ceil(p.buttons.length/3);
   // A keyboard/controller page change must not leave focus on a hidden card.
-  if(p.buttons.includes(focused)&&focused.hidden&&!competitive())p.buttons[offset]?.focus?.({preventScroll:true});
+  if(p.buttons.includes(focused)&&focused.hidden)p.buttons[offset]?.focus?.({preventScroll:true});
   G.PKMSVVModalNavQA?.invalidate?.();
   return true;
  }
@@ -72,7 +72,7 @@ G.PKMSVVForgetSkill=(()=>{
   const title=document.createElement('h2');title.textContent=L('🧠 QUÊN KỸ NĂNG','🧠 FORGET A MOVE');
   const hint=document.createElement('p');hint.textContent=L('Chọn 1 trong 8 kỹ năng để quên. Chỉ xuất hiện một lần sau khi đủ 8 kỹ năng.','Choose one of your 8 moves to forget. This choice appears once per run after you have learned 8 moves.');
   const grid=document.createElement('div');grid.className='pkmsvv-forget-grid';
-  hint.textContent+=competitive()?L(' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: giữ R + X/Y/B để chọn, A sang trang.',' Keys 1/2/3: choose; 4: next page. Controller: hold R + X/Y/B to choose; A for next page.'):L(' Phím 1/2/3 để chọn, 4 sang trang. Tay cầm: X/Y/B để chọn, A sang trang.',' Keys 1/2/3: choose; 4: next page. Controller: X/Y/B to choose; A for next page.');
+  hint.textContent+=L(' Mũi tên/D-pad: di chuyển · Enter/A: chọn · Esc/B: đóng. Phím 1/2/3 hoặc R+X/Y/B: chọn nhanh; 4 hoặc R+A: sang trang.',' Arrows/D-pad: navigate · Enter/A: confirm · Esc/B: close. 1/2/3 or R+X/Y/B: quick select; 4 or R+A: next page.');
   const pageLabel=document.createElement('p');
   pageLabel.className='pkmsvv-forget-page';
   pageLabel.setAttribute('aria-live','polite');

@@ -249,7 +249,7 @@
    return;
   }
   if(viewKind==='qa'){
-  const intro=document.createElement('p');intro.textContent=tr('Endgame sau Chương 10 · Thắng Raid thường, rồi săn Shiny của đúng Pokémon đã sở hữu.','Postgame after Chapter 10 · Clear Normal Raid, then hunt the Shiny of that species.');panel.append(intro);
+  const intro=document.createElement('p');intro.textContent=tr('Endgame sau Chương 10 · Thắng Boss thường để mở Chiêu mộ; săn Boss Shiny để nhận trực tiếp Pokémon Shiny.','Postgame after Chapter 10 · Normal victories unlock Recruitment; Shiny victories award the Shiny Pokémon.');panel.append(intro);
   const cards=document.createElement('div');cards.className='pkmsvv-raid-roster';panel.append(cards);
   for(const c of choices){
    const b=button('',()=>{selected=c.dex;variant='normal';render();},'pkmsvv-raid-species');
@@ -257,7 +257,7 @@
    const cv=document.createElement('canvas');cv.width=128;cv.height=104;
    if(c.normal)G.UI.sprite(cv,c.dex,{scale:2,lively:true,shiny:false});
    const name=document.createElement('strong');name.textContent=G.DEX_BY[c.dex].name;
-   const status=document.createElement('small');status.textContent=c.progress==='normal'?tr('Chưa sở hữu','Not owned'):c.progress==='collected'?tr('Đã có Shiny','Shiny collected'):tr('Đã có bản thường','Normal owned');
+   const status=document.createElement('small');status.textContent=c.progress==='normal'?tr('Chưa sở hữu','Not owned'):c.progress==='collected'?tr('Đã có Shiny','Shiny collected'):tr('Đã mở săn Shiny','Shiny hunt unlocked');
    b.append(cv,name,status);cards.append(b);
   }
   if(chosen){
@@ -271,7 +271,7 @@
    const shiny=button(tr('Săn Shiny','Shiny Hunter'),()=>{if(chosen.hunt){variant='shiny';render();revealPreview();}});
    shiny.dataset.raidVariant='shiny';shiny.setAttribute('aria-pressed',String(variant==='shiny'));shiny.disabled=!chosen.hunt;
    tabs.append(normal,shiny);const note=document.createElement('p');
-   note.textContent=loading?tr('Đang xác minh tài nguyên...','Verifying sprites...'):!chosen.normal?tr('Thiếu tài nguyên chiến đấu.','Combat assets unavailable.'):chosen.progress==='normal'?tr('Cần sở hữu bản thường để mở Săn Shiny.','Own the Normal Pokémon to unlock Shiny Hunter.'):!chosen.shiny?tr('Chưa đủ sprite Shiny.','Shiny assets incomplete.'):chosen.collected?tr('Đã hoàn tất bộ sưu tập loài này.','This species collection is complete.'):tr('Đủ điều kiện săn Shiny.','Eligible for Shiny Hunter.');
+   note.textContent=loading?tr('Đang xác minh tài nguyên...','Verifying sprites...'):!chosen.normal?tr('Thiếu tài nguyên chiến đấu.','Combat assets unavailable.'):chosen.progress==='normal'?tr('Thắng Raid thường để mở Pokédex và Chiêu mộ.','Win a Normal Raid to unlock the Pokédex and Recruitment.'):!chosen.shiny?tr('Chưa đủ sprite Shiny.','Shiny assets incomplete.'):chosen.collected?tr('Đã hoàn tất bộ sưu tập loài này.','This species collection is complete.'):tr('Đủ điều kiện săn Shiny.','Eligible for Shiny Hunter.');
    desc.append(label,tabs,note);
    let policy=null;
    try{policy=G.PKMSVVLegendaryRaidRewardsQA?.progress(G.DB.save,selected);}catch(_){
@@ -311,11 +311,11 @@
   const result=G.PKMSVVLegendaryRaidCombatQA?.result?.();
   if(result){const p=document.createElement('p');p.dataset.raidResult=result.reason;
    const reward=result.reward;
-   const label=result.awaitingAward?tr('Đang xác nhận thưởng LAN…','Confirming LAN reward…'):result.rewardPending?tr('Lưu thưởng thất bại. Thử lưu lại, không quay lại tỷ lệ.','Reward save failed. Retry the same roll.'):result.rewardDiscarded?tr('Đã bỏ thưởng chưa lưu','Unsaved reward discarded'):reward?.award?tr('Đã nhận ','Received ')+G.DEX_BY[reward.award.dex].name+(reward.award.shiny?' Shiny':''):reward&&!reward.unchanged?tr('Tiến độ Shiny: ','Shiny progress: ')+reward.clears+'/15':tr('Không nhận thưởng','No reward');
+   const label=result.awaitingAward?tr('Đang xác nhận thưởng LAN…','Confirming LAN reward…'):result.rewardPending?tr('Lưu thưởng thất bại. Thử lưu lại, không quay lại tỷ lệ.','Reward save failed. Retry the same roll.'):result.rewardDiscarded?tr('Đã bỏ thưởng chưa lưu','Unsaved reward discarded'):reward?.award?tr('Đã nhận ','Received ')+G.DEX_BY[reward.award.dex].name+(reward.award.shiny?' Shiny':''):reward?.unlocked?tr('Đã mở khóa Chiêu mộ ','Recruitment unlocked: ')+G.DEX_BY[result.dex].name:reward&&!reward.unchanged?tr('Tiến độ Shiny: ','Shiny progress: ')+reward.clears+'/15':tr('Không nhận thưởng','No reward');
    p.textContent=(G.DEX_BY[result.dex]?.name||'Raid')+(result.variant==='shiny'?' Shiny':'')+' · '+(result.reason==='win'?tr('Chiến thắng','Victory'):result.reason==='timeout'?tr('Hết thời gian','Time expired'):result.reason==='lost'?tr('Thất bại','Defeat'):tr('Đã rời trận','Abandoned'))+' · '+Math.floor(result.seconds)+'s · '+label+(reward?.coopCoins?' · +'+reward.coopCoins+' '+tr('Xu Đồng Đội','Co-op Coins'):'');panel.append(p);
-   if(reward?.award){
+   if(reward?.award||reward?.unlocked){
     const note=document.createElement('p');note.className='note';note.dataset.raidAwardLocation='1';
-    note.textContent=tr('Pokémon đã được trao trực tiếp vào PokéBox; không cần quay Chiêu mộ để nhận. Pokédex và Chiêu mộ cũng đã mở khóa loài này.','Pokémon was awarded directly to your PokéBox; no Recruitment pull is needed. Its Pokédex entry and Recruitment are also unlocked.');
+    note.textContent=reward.award?tr('Pokémon Shiny đã được trao trực tiếp vào PokéBox. Pokédex và Chiêu mộ cũng đã mở khóa loài này.','The Shiny Pokémon was awarded directly to PokéBox. Its Pokédex entry and Recruitment are unlocked.'):tr('Đã mở Pokédex và Chiêu mộ loài này; không nhận trực tiếp Pokémon thường.','Pokédex and Recruitment unlocked; no Normal Pokémon awarded.');
     panel.append(note);
    }
    if(Array.isArray(result.skillStats)&&result.skillStats.length){

@@ -132,7 +132,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await openRewarded('normal');await win();
   const normal=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[150],shiny:G.DB.save.shiny[150]||null,ledger:G.DB.save.pkmsvvLegendaryRaidV1}));
   assert.equal(normal.result.reward.eggProgress,1);assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills),101);
-  assert.equal(normal.owned.from,'legendary-raid');assert.equal(normal.shiny,null);assert.equal(normal.result.reward.award.shiny,false);assert.match(normal.ledger[150].normal,/^[a-f0-9]{32}$/);
+  assert.equal(normal.owned,undefined);assert.equal(normal.shiny,null);assert.equal(normal.result.reward.award,null);assert.equal(normal.result.reward.unlocked,true);assert.equal(await page.evaluate(()=>G.PKMSVVDexDefeats.unlocked(G.DB.save,150)),true);assert.match(normal.ledger[150].normal,/^[a-f0-9]{32}$/);
   await page.locator('[data-raid-variant="normal"]').click();assert.equal(await page.locator('[data-raid-rewarded]').isDisabled(),true);
   await page.keyboard.press('Escape');
   // Controlled QA fixture of 14 legitimate-shaped unsuccessful receipts,
@@ -161,7 +161,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{delete G.DB.save.owned[384];delete G.DB.save.shiny[384];G.DB.commit(true);G.Flow.goMenu();});
   await openRewarded('normal',384);await win();
   const ray=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[384],ledger:G.DB.save.pkmsvvLegendaryRaidV1,progress:G.PKMSVVLegendaryRaidRewardsQA.progress(G.DB.save,384)}));
-  assert.equal(ray.owned.from,'legendary-raid');assert.equal(ray.result.reward.award.dex,384);assert.equal(ray.result.reward.award.shiny,false);assert.equal(ray.progress.clears,0);
+  assert.equal(ray.owned,undefined);assert.equal(ray.result.reward.award,null);assert.equal(ray.result.reward.unlocked,true);assert.equal(ray.progress.clears,0);
   assert.deepEqual(ray.ledger[150],shiny.ledger[150]);assert.match(ray.ledger[384].normal,/^[a-f0-9]{32}$/);
   // A finished battle can render its QA result before the bounded
   // asynchronous sprite verification finishes. Keep the real gate and
@@ -181,7 +181,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.screenshot({path:path.join(out,'raid-rayquaza-shiny-quit.png')});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
   const rayReload=await page.evaluate(()=>({ledger:G.DB.save.pkmsvvLegendaryRaidV1,owned:G.DB.save.owned[384],shiny:G.DB.save.shiny[384]||null}));
-  assert.equal(rayReload.owned.from,'legendary-raid');assert.equal(rayReload.shiny,null);assert.deepEqual(rayReload.ledger,ray.ledger);
+  assert.equal(rayReload.owned,undefined);assert.equal(rayReload.shiny,null);assert.deepEqual(rayReload.ledger,ray.ledger);
   assert.deepEqual(errors,[]);const report={gate,results,normal,failed,shiny,reload,ray,rayReload};fs.writeFileSync(path.join(out,'legendary-raid-catalog.json'),JSON.stringify(report,null,2));console.log('LEGENDARY_RAID_HUB_AND_PRACTICE_PASS='+JSON.stringify(report));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

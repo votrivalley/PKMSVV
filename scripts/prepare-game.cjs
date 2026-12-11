@@ -55,7 +55,8 @@ patch('js/game.js','    const dt = Math.min(1 / 30, real) * speedK;',
 patch('js/game.js','    debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },',
  '    debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },\n'+
  '    battleSpeed(k) { if (k !== 1 && (k !== 1.5 || (G.PKMSVVRuntimeControlsQA?.canSpeed?.() !== true && G.PKMSVVRuntimeControlsQA?.speedOwnerSafe?.() !== true))) return false; battleSpeedK = k; return true; },\n'+
- '    get battleSpeedMultiplier() { return battleSpeedK; },');
+ '    get battleSpeedMultiplier() { return battleSpeedK; },\n'+
+ '    get battleSpeedExtraTime() { return authorizedExtraTime; },');
 patch('js/entities/player.js', 'this.atkMul = perks.atkMul || 1;', 'this.atkMul = (perks.atkMul || 1) * ' + atk + ';');
 patch('js/entities/player.js', 'this.spdMul = perks.spdMul || 1;', 'this.spdMul = (perks.spdMul || 1) * ' + speed + ';');
 patch('js/entities/player.js', 'this.maxHp = mon.hp + (perks.hp || 0);', 'this.maxHp = Math.round((mon.hp + (perks.hp || 0)) * ' + hp + ');');

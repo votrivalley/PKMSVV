@@ -272,14 +272,15 @@
   if(Object.keys(raw).length&&s.pkmsvvChapter10Done!==true)return null;
   const ids=new Set(),valid=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
   for(const [d,row] of Object.entries(raw)){
-   if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==2||
+   if(!row||typeof row!=='object'||Array.isArray(row)||(Object.keys(row).length!==2&&!(Object.keys(row).length===3&&row.unlockOnly===true&&valid(row.normal)))||
+      (Object.hasOwn(row,'unlockOnly')&&(row.unlockOnly!==true||!valid(row.normal)))||
       !(row.normal===null||valid(row.normal))||!Array.isArray(row.hunts)||row.hunts.length>15||
-      (row.normal&&ids.has(row.normal))||((row.normal||row.hunts.length)&&!s.owned?.[d]))return null;
+      (row.normal&&ids.has(row.normal))||((row.normal&&!row.unlockOnly||row.hunts.length&&!row.normal)&&!s.owned?.[d]))return null;
    if(row.normal)ids.add(row.normal);
    for(let i=0;i<row.hunts.length;i++){
     const h=row.hunts[i];
     if(!h||typeof h!=='object'||Array.isArray(h)||Object.keys(h).length!==2||!valid(h.id)||ids.has(h.id)||
-       typeof h.won!=='boolean'||(h.won&&(i!==row.hunts.length-1||!s.shiny?.[d]))||(i===14&&!h.won))return null;
+       typeof h.won!=='boolean'||(h.won&&(i!==row.hunts.length-1||!s.owned?.[d]||!s.shiny?.[d]))||(i===14&&!h.won))return null;
     ids.add(h.id);
    }
   }
@@ -289,7 +290,7 @@
   if(!a||!b)return false;
   for(const [d,old] of Object.entries(b)){
    const row=a[d];
-   if(!row||(old.normal!==null&&row.normal!==old.normal)||row.hunts.length<old.hunts.length||
+   if(!row||(old.normal!==null&&(row.normal!==old.normal||!!row.unlockOnly!==!!old.unlockOnly))||row.hunts.length<old.hunts.length||
       old.hunts.some((h,i)=>row.hunts[i].id!==h.id||row.hunts[i].won!==h.won))return false;
   }
   return true;

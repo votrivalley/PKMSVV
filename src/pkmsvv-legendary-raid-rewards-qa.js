@@ -18,7 +18,8 @@
   if(!object(raw))bad();
   const seen=new Set();
   for(const [dex,row] of Object.entries(raw)){
-   if(!DEXES.map(String).includes(dex)||!object(row)||Object.keys(row).length!==2||
+   if(!DEXES.map(String).includes(dex)||!object(row)||(Object.keys(row).length!==2&&!(Object.keys(row).length===3&&row.unlockOnly===true&&validId(row.normal)))||
+      (own(row,'unlockOnly')&&(row.unlockOnly!==true||!validId(row.normal)))||
       !(row.normal===null||validId(row.normal))||!Array.isArray(row.hunts)||row.hunts.length>GUARANTEE||
       (row.normal&&seen.has(row.normal)))bad();
    if(row.normal)seen.add(row.normal);
@@ -39,8 +40,8 @@
   const log=validate({...legacy,...expanded});
   if(Object.keys(log).length&&save?.pkmsvvChapter10Done!==true)bad();
   for(const [d,row] of Object.entries(log)){
-   if((row.normal||row.hunts.length)&&!save?.owned?.[d])bad();
-   if(row.hunts.some(h=>h.won)&&!save?.shiny?.[d])bad();
+   if((row.normal&&!row.unlockOnly||row.hunts.length&&!row.normal)&&!save?.owned?.[d])bad();
+   if(row.hunts.some(h=>h.won)&&(!save?.owned?.[d]||!save?.shiny?.[d]))bad();
   }
   return log;
  }
@@ -58,12 +59,12 @@
   const row=validateProfile(save)[dex];
   return row||{normal:null,hunts:[]};
  }
- // Raid discovery comes only from a validated, already owned award.
- // Never turn a practice, loss, coin-only or failed Shiny hunt into a
- // fabricated Explore defeat. Existing receipts work without migration.
+ // A genuine normal clear unlocks discovery without ownership.
+ // Historical normal grants still use the original two-field row.
+ // Only successful Shiny awards unlock via hunts; no fabricated defeats.
  function discovered(save,dex){
   dex=Number(dex);
-  if(!DEXES.includes(dex)||!save?.owned?.[dex])return false;
+  if(!DEXES.includes(dex))return false;
   try{const row=validateProfile(save)[dex];return !!(row&&(row.normal||row.hunts.some(h=>h.won)));}
   catch(_){return false;}
  }
@@ -76,7 +77,7 @@
    // Rank/cash rules protect the last normal and every Shiny. Repair
    // only the actual awarded forms, not every historical owned flag.
    for(const shiny of [false,true]){
-    if(shiny?!row.hunts.some(h=>h.won):!row.normal)continue;
+    if(shiny?!row.hunts.some(h=>h.won):!row.normal||row.unlockOnly===true)continue;
     if(!save.pkmsvvBox.some(x=>Number(x.dex)===dex&&x.shiny===shiny))result.push({dex,shiny});
    }
   }
@@ -128,15 +129,15 @@
   const log=validateProfile(save);
   if(contains(log,receipt))return null;
   const prev=history(save,dex);
-  if(prev.normal&&!save.owned?.[dex]||prev.hunts.some(h=>h.won)&&!save.shiny?.[dex])bad();
-  if(encounter===true){
-   // Actual encounter rewards: no second Shiny draw. Preserve every
-   // existing receipt and cap unsuccessful hunts at fourteen.
-   if(save.shiny?.[dex]||prev.hunts.some(h=>h.won))return null;
-   const next=copy(log),row=next[dex]||(next[dex]={normal:null,hunts:[]});
-   let grant=null,guaranteed=false;
-   if(!save.owned?.[dex]){row.normal=receipt;grant={dex,shiny:false,from:'legendary-raid'};}
-   else if(variant==='shiny'){
+  if(encounter!==true&&encounter!==false)return null;
+  if(save.shiny?.[dex]||prev.hunts.some(h=>h.won))return null;
+  const next=copy(log),row=next[dex]||(next[dex]={normal:null,hunts:[]});
+  let grant=null,guaranteed=false,unlocked=false;
+  if(variant==='normal'&&!row.normal&&row.hunts.length===0){
+   // Normal victories reveal the species, NEVER create an individual.
+   row.normal=receipt;row.unlockOnly=true;unlocked=true;
+  }else if(encounter===true){
+   if(variant==='shiny'){
     if(row.hunts.length>=GUARANTEE)return null;
     guaranteed=row.hunts.length===GUARANTEE-1;
     row.hunts.push({id:receipt,won:true});grant={dex,shiny:true,from:'legendary-raid'};
@@ -144,29 +145,22 @@
     if(row.hunts.length>=GUARANTEE-1)return null;
     row.hunts.push({id:receipt,won:false});
    }
-   validate(next);return {ledger:next,grant,clears:row.hunts.length,guaranteed};
-  }
-  if(encounter!==false)return null;
-  if(variant==='normal'&&(save.owned?.[dex]||prev.normal))return null;
-  if(variant==='shiny'&&(!save.owned?.[dex]||save.shiny?.[dex]||prev.hunts.some(h=>h.won)||prev.hunts.length>=GUARANTEE||
-     !Number.isFinite(roll)||roll<0||roll>=1))return null;
-  const next=copy(log),row=next[dex]||(next[dex]={normal:null,hunts:[]});
-  let grant=null;
-  if(variant==='normal'){row.normal=receipt;grant={dex,shiny:false,from:'legendary-raid'};}
-  else{
+  }else{
+   if(variant!=='shiny'||(!save.owned?.[dex]&&!prev.normal)||
+      prev.hunts.length>=GUARANTEE||!Number.isFinite(roll)||roll<0||roll>=1)return null;
    const won=row.hunts.length+1>=GUARANTEE||roll<RATE;
    row.hunts.push({id:receipt,won});
    if(won)grant={dex,shiny:true,from:'legendary-raid'};
+   guaranteed=won&&row.hunts.length===GUARANTEE;
   }
-  validate(next);
-  return {ledger:next,grant,clears:row.hunts.length,guaranteed:variant==='shiny'&&row.hunts.length===GUARANTEE};
+  validate(next);return {ledger:next,grant,unlocked,clears:row.hunts.length,guaranteed};
  }
  // Histories must be compatible prefixes. Never add two device counters
  // or select the more favorable random result from divergent receipts.
  function retains(newer,older){
   const a=validate(newer),b=validate(older);
   for(const [d,old] of Object.entries(b)){
-   const row=a[d];if(!row||old.normal!==null&&row.normal!==old.normal||row.hunts.length<old.hunts.length)return false;
+   const row=a[d];if(!row||old.normal!==null&&(row.normal!==old.normal||!!row.unlockOnly!==!!old.unlockOnly)||row.hunts.length<old.hunts.length)return false;
    if(old.hunts.some((h,i)=>row.hunts[i].id!==h.id||row.hunts[i].won!==h.won))return false;
   }
   return true;
@@ -192,7 +186,7 @@
      !['normal','shiny'].includes(q.variant)||!validId(q.receipt))return 0;
   const ledger=coinRows(s);if(!ledger)bad();
   if(own(ledger,q.receipt)||contains(validateProfile(s),q.receipt))return 0;
-  if(!plan&&(q.encounter!==true||!s.owned?.[q.dex]))return 0;
+  if(!plan&&(q.encounter!==true||(!s.owned?.[q.dex]&&!discovered(s,q.dex))))return 0;
   const amount=q.variant==='shiny'?300:200,w=s.pkmsvvCoopLab;
   if(Object.keys(ledger).length>=4096||w!==undefined&&!object(w))bad();
   const balance=w?.coopCoins??0;
@@ -211,8 +205,32 @@
     if(!current&&!amount||request.coinReward===true&&own(coinRows(draft),request.receipt))return null;
     if(current?.grant){
      const {dex,shiny,from}=current.grant;
-     if(shiny){if(db.grantShiny(dex,from)!==true)return null;}
-     else{if(draft.owned?.[dex])return null;db.grant(dex,from);}
+     if(shiny){
+      // First-ever Shiny must not fabricate a Normal individual. The
+      // existing collection model needs a species ownership flag; migrate
+      // the legacy box BEFORE setting that flag (same safe draft pattern
+      // as the native Recruitment path), and materialize only the Shiny.
+      if(!draft.owned?.[dex]){
+       if(draft.pkmsvvBoxSchema===undefined&&typeof document!=='undefined'){
+        const box=G.PKMSVVBox,backup=G.PKMSVVSaveUI?.backup;
+        if(typeof box?.migrate!=='function'||typeof backup!=='function')return null;
+        const session=JSON.parse(localStorage.getItem('ps.session')||'null');
+        if(typeof session!=='string'||!/^[a-z0-9_ñáéíóú-]{2,48}$/i.test(session))return null;
+        const key='pkmsvv.prepokebox.'+session;
+        if(!localStorage.getItem(key)){
+         const snapshot=backup();
+         if(typeof snapshot!=='string'||snapshot.length<30)return null;
+         localStorage.setItem(key,snapshot);
+         if(localStorage.getItem(key)!==snapshot)return null;
+        }
+        const migrated=box.migrate(draft).save;
+        if(!box.validBox(migrated))return null;
+        Object.assign(draft,migrated);
+       }
+       db.grant(dex,from);
+      }
+      if(db.grantShiny(dex,from)!==true)return null;
+     }else return null;
      if(!draft.owned?.[dex]||(shiny&&!draft.shiny?.[dex]))return null;
     }
     if(current)writeLedger(draft,current.ledger);
@@ -225,13 +243,13 @@
     if(amount){draft.pkmsvvRaidCoinReceipts={...coinRows(draft),[request.receipt]:amount};draft.pkmsvvCoopLab={...(draft.pkmsvvCoopLab||{}),coopCoins:(draft.pkmsvvCoopLab?.coopCoins??0)+amount};}
     // One actual rewarded boss KO, in the same receipt transaction.
     const eggProgress=amount&&typeof G!=='undefined'&&Array.isArray(request.eggSlots)?(G.PKMSVVBigUpdateQA?.creditMatchEggProgress?.(draft,request.eggSlots,1)||0):0;
-    return {ok:true,award:current?.grant??null,clears:current?.clears??progress(draft,request.dex)?.clears??0,guaranteed:current?.guaranteed??false,unchanged:!current,...(amount?{coopCoins:amount}:{}),...(eggProgress?{eggProgress}:{})};
+    return {ok:true,award:current?.grant??null,unlocked:current?.unlocked===true,clears:current?.clears??progress(draft,request.dex)?.clears??0,guaranteed:current?.guaranteed??false,unchanged:!current,...(amount?{coopCoins:amount}:{}),...(eggProgress?{eggProgress}:{})};
    },save);
   }catch(_){return null;}
  }
  function pityDexes(save){
   validateProfile(save);
-  return DEXES.filter(d=>!!save?.owned?.[d]&&progress(save,d).nextGuaranteed).sort((a,b)=>a-b);
+  return DEXES.filter(d=>(!!save?.owned?.[d]||discovered(save,d))&&progress(save,d).nextGuaranteed).sort((a,b)=>a-b);
  }
  const api=Object.freeze({DEXES,LEGACY_DEXES,RATE,GUARANTEE,KEY,EXPANSION_KEY,validate,validateProfile,writeLedger,discovered,missingBoxAwards,materializeBoxAwards,repairBox,repairLocalBox,progress,pityDexes,planClear,retains,coinRetains,settle});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;

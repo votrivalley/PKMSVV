@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.goto('http://127.0.0.1:'+site.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.EggRush?.setLocalReward,null,{timeout:40000});
   const room=await page.evaluate(async()=>{
-   const s=G.DB.save;Object.assign(s,{partner:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,pkmsvvIncubator:{serial:5,active:null,eggs:{'egg-1':{dex:19,kills:500,region:0,from:'region-boss'},'egg-2':{dex:172,kills:0,region:9,from:'baby-egg'},'egg-3':{dex:173,kills:0,region:9,from:'baby-egg'},'egg-4':{dex:174,kills:0,region:9,from:'baby-egg'},'egg-5':{dex:298,kills:0,region:9,from:'baby-egg'}},hatched:{}},pkmsvvSupportBond:{},pkmsvvCoopProgress:{}});
+   const s=G.DB.save;Object.assign(s,{partner:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,pkmsvvIncubator:{serial:5,active:'egg-2',eggs:{'egg-1':{dex:19,kills:500,region:0,from:'region-boss'},'egg-2':{dex:172,kills:0,region:9,from:'baby-egg'},'egg-3':{dex:173,kills:0,region:9,from:'baby-egg'},'egg-4':{dex:174,kills:0,region:9,from:'baby-egg'},'egg-5':{dex:298,kills:0,region:9,from:'baby-egg'}},hatched:{}},pkmsvvSupportBond:{},pkmsvvCoopProgress:{}});
    s.owned={...s.owned,25:{at:1}};delete s.owned[19];s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,19:true};
    s.pkmsvvCoopLab={...s.pkmsvvCoopLab,machineUnlocked:true,coopCoins:1200};
    if(!G.DB.commit(true))throw Error('fixture save');
@@ -19,7 +19,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    return G.Social.room.id;
   });
   await page.click('#lobby-start');await page.waitForFunction(()=>G.Game.state==='playing'&&G.EggRush.active,null,{timeout:30000});
+  await page.waitForFunction(()=>G.PKMSVVRuntimeControlsQA?.canSpeed?.()&&!G.PKMSVVBerry?.choosing,null,{timeout:30000});
+  assert.equal(await page.evaluate(()=>G.PKMSVVRuntimeControlsQA.setSpeed(true)),true);
   await page.waitForFunction(()=>G.Game.st.time>=61,null,{timeout:100000});
+  await page.evaluate(()=>{
+   const p=G.Game.player,e=new G.Enemy({dex:19,hp:1,spd:0,dmg:1,xp:1,behavior:'chase'},p.x+30,p.y,{hp:1,spd:1,dmg:1});
+   G.EnemyMgr.add(e);G.EnemyMgr.rebuildGrid();e.hurt(10,'#fff');if(!e.dead)throw Error('native enemy did not die');
+  });
+  await page.waitForFunction(()=>G.Game.player.kills>=1&&G.Game.battleSpeedExtraTime>0,null,{timeout:10000});
   // Accelerate only objective placement. Do not forge points, rankings,
   // receipt or result. Real claim logic uses the actual owner and native loop.
   await page.evaluate(()=>{
@@ -36,9 +43,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
   });
   await page.waitForFunction(()=>G.Game.state==='over'&&!!G.EggRush.localReward,null,{timeout:20000});
-  const result=await page.evaluate(room=>({rank:G.EggRush.localReward.rank,reward:G.EggRush.localReward.awarded,pending:G.EggRush.localReward.pending,bond:G.EggRush.localReward.friendship,coopCoins:G.EggRush.localReward.coopCoins,wallet:G.DB.save.pkmsvvCoopLab.coopCoins,eggs:Object.values(G.DB.save.pkmsvvIncubator.eggs),receipt:G.DB.save.pkmsvvCoopProgress[room],outcome:G.EggRush.outcome}),room);
+  const result=await page.evaluate(room=>({rank:G.EggRush.localReward.rank,reward:G.EggRush.localReward.awarded,pending:G.EggRush.localReward.pending,bond:G.EggRush.localReward.friendship,coopCoins:G.EggRush.localReward.coopCoins,wallet:G.DB.save.pkmsvvCoopLab.coopCoins,progress:G.EggRush.localReward.progress,defeats:G.EggRush.localReward.defeats,eggProgress:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,eggs:Object.values(G.DB.save.pkmsvvIncubator.eggs),receipt:G.DB.save.pkmsvvCoopProgress[room],outcome:G.EggRush.outcome}),room);
   assert.equal(result.rank,1);assert.equal(result.coopCoins,120);assert.equal(result.wallet,1320);assert.equal(result.reward,1);assert.equal(result.pending,1);assert.equal(result.eggs.length,6);assert.equal(result.eggs.filter(e=>e.from==='egg-rush-baby').length,1);assert.equal(result.receipt.serial,1);
+  assert.ok(result.defeats>=1);assert.equal(result.progress,Math.min(500,result.defeats));assert.equal(result.eggProgress,result.progress);
   await page.waitForSelector('.pkmsvv-egg-scoring-done',{timeout:12000});
+  assert.match(await page.locator('.pkmsvv-egg-rank-reward').innerText(),/tiến độ ấp trứng|incubation progress/i);
   const labels=await page.locator('.pkmsvv-egg-hatched-label').allTextContents();
   assert.ok(labels.length>0&&labels.every(t=>/^(✨ )?\+(5|10|20|40) (điểm|pts)$/.test(t)),JSON.stringify(labels));
   const out=path.resolve('dist/big-update-progression-qa');fs.mkdirSync(out,{recursive:true});await page.screenshot({path:path.join(out,'egg-rush-prizes.png')});
@@ -81,7 +90,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#pkmsvv-wiki-overlay .pkmsvv-pc-header button[data-back]').click();
   await page.locator('[data-research-hotspot="support"]').click();
   await page.locator('[data-support-station-tab="incubator"]').click();
-  await panel.locator('[data-recruit-egg="egg-2"]').click();await panel.locator('[data-recruit-egg="egg-3"]').click();
+  if(!(await page.evaluate(()=>G.PKMSVVBigUpdateQA.activeIds(G.DB.save.pkmsvvIncubator))).includes('egg-2'))await panel.locator('[data-recruit-egg="egg-2"]').click();
+  await panel.locator('[data-recruit-egg="egg-3"]').click();
   const selected=await page.evaluate(()=>G.PKMSVVBigUpdateQA.activeIds(G.DB.save.pkmsvvIncubator));
   assert.deepEqual(selected,['egg-2','egg-3']);
   await page.setViewportSize({width:844,height:390});await page.screenshot({path:path.join(out,'incubator-upgraded-landscape.png')});
@@ -89,6 +99,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(room=>G.DB.save.pkmsvvCoopProgress[room].serial,room),1);
   const persisted=await page.evaluate(()=>({level:G.DB.save.pkmsvvIncubator.level,coins:G.DB.save.pkmsvvCoopLab.coopCoins,pending:G.PKMSVVBigUpdateQA.prizeCount(G.DB.save.pkmsvvIncubator),eggs:Object.keys(G.DB.save.pkmsvvIncubator.eggs).length,active:G.PKMSVVBigUpdateQA.activeIds(G.DB.save.pkmsvvIncubator)}));
   assert.deepEqual(persisted,{level:3,coins:960,pending:0,eggs:6,active:['egg-2','egg-3']});
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills),result.eggProgress);
   fs.writeFileSync(path.join(out,'egg-rush-rank-prizes.json'),JSON.stringify({result,labels,persisted},null,2));console.log('NATIVE_EGG_RUSH_PRIZES_PASS='+JSON.stringify({rank:result.rank,reward:result.reward,pending:result.pending,bond:result.bond,labels,persisted}));
  }finally{await browser.close();await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

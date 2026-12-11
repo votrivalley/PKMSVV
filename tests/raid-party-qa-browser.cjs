@@ -123,7 +123,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   }
   await hub.locator('[data-raid-result="win"]').waitFor({timeout:10000});
   const result=await page.evaluate(()=>({result:G.PKMSVVLegendaryRaidCombatQA.result(),owned:G.DB.save.owned[150],ledger:G.DB.save.pkmsvvLegendaryRaidV1,actors:G.PKMSVVRaidPartyQA.actors().length}));
-  assert.equal(result.result.party,true);assert.equal(result.result.reward.award.dex,150);assert.equal(result.owned.from,'legendary-raid');assert.equal(result.actors,0);assert.equal(result.result.allies.length,3);
+  assert.equal(result.result.party,true);assert.equal(result.result.reward.award,null);assert.equal(result.result.reward.unlocked,true);assert.equal(result.owned,undefined);assert.equal(result.actors,0);assert.equal(result.result.allies.length,3);
   assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'raid-party-report.json'),JSON.stringify({initialized,initial,after,impact,skillStats,result},null,2));console.log('RAID_PARTY_NATIVE_PASS='+JSON.stringify({initialized,initial,after,impact,skillStats,result}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -65,14 +65,16 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await page.evaluate(()=>{const c=G.PKMSVVLegendaryRaidCombatQA;G.EnemyMgr.get(c.status().bossId).hurt(999999);});
     await page.waitForFunction(()=>{const r=G.PKMSVVLegendaryRaidCombatQA.result();return r?.reason==='win'&&r.reward?.ok&&!r.rewardPending;},null,{timeout:15000});
     const award=await page.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.result().reward.award);
-    assert.equal(award.dex,dex);assert.equal(award.shiny,variant==='shiny');
+    if(variant==='normal'){assert.equal(award,null);assert.equal(await page.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.result().reward.unlocked),true);}else{assert.equal(award.dex,dex);assert.equal(award.shiny,true);}
     const collection=await page.evaluate(({dex,variant})=>{
      const s=G.DB.save,mon=G.DEX_BY[dex],raw=JSON.parse(localStorage.getItem('ps.save.'+JSON.parse(localStorage.getItem('ps.session'))));
      return {count:s.pkmsvvBox.filter(x=>x.dex===dex&&x.shiny===(variant==='shiny')).length,
       persisted:raw.pkmsvvBox.filter(x=>x.dex===dex&&x.shiny===(variant==='shiny')).length,
       discovered:G.PKMSVVDexDefeats.unlocked(s,dex),recruit:G.Gacha.pool(5,mon.gen).some(x=>x.dex===dex),fakeKill:!!s.pkmsvvDefeatedDex[dex]};
     },{dex,variant});
-    assert.deepEqual(collection,{count:1,persisted:1,discovered:true,recruit:true,fakeKill:false});
+    const count=variant==='normal'?0:1;
+     assert.deepEqual(collection,{count,persisted:count,discovered:true,recruit:true,fakeKill:false});
+     assert.equal(await page.evaluate(d=>G.DB.save.pkmsvvBox.filter(x=>x.dex===d&&!x.shiny).length,dex),0);
     assert.equal(await page.locator('[data-raid-award-location]').count(),1);
     assert.equal(await page.locator('[data-raid-dex],[data-raid-variant],.pkmsvv-raid-qa-note').count(),0);
     rows.push({dex,variant,party:start.party,signatures:start.stats.signatures,award});
@@ -85,7 +87,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save?.pkmsvvBox&&G.PKMSVVDexDefeats&&G.PKMSVVLegendaryRaidRewardsQA,null,{timeout:40000});
   const persisted=await page.evaluate(()=>{const s=G.DB.save;return {lugia:s.pkmsvvBox.filter(x=>x.dex===249).map(x=>x.shiny).sort(),recruit:G.Gacha.pool(5,2).some(x=>x.dex===249),discovered:G.PKMSVVDexDefeats.unlocked(s,249),mewtwo:s.pkmsvvBox.filter(x=>x.dex===150).length};});
-  assert.deepEqual(persisted,{lugia:[false,true],recruit:true,discovered:true,mewtwo:1});
+  assert.deepEqual(persisted,{lugia:[true],recruit:true,discovered:true,mewtwo:1});
   console.log('EXPANDED_RAID_ROSTER_NATIVE_PASS='+JSON.stringify({rows,ledger,repaired,persisted}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

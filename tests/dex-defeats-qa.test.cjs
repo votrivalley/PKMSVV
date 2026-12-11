@@ -248,3 +248,11 @@ test('validated Raid award unlocks real Pokédex and rarity-five Recruitment, wi
  assert.equal(f.api.unlocked(f.s,249),true);assert.equal(f.api.canRecruit(f.s,249),true);assert.deepEqual(f.G.Gacha.pool(5,2).map(x=>x.dex),[249]);
  assert.equal(JSON.stringify(f.s),before);assert.equal(f.s.pkmsvvDefeatedDex[249],undefined);
 });
+
+test('a genuine Normal Raid unlocks Recruitment without creating ownership',()=>{
+ const f=fixture(),R=require('../src/pkmsvv-legendary-raid-rewards-qa.js');
+ f.G.PKMSVVLegendaryRaidRewardsQA=R;const mon={dex:249,rarity:5,gen:2};f.G.DEX.push(mon);f.G.DEX_BY[249]=mon;
+ f.s.pkmsvvDefeatedDex={25:true};f.s.pkmsvvChapter10Done=true;delete f.s.owned[249];
+ const p=R.planClear(f.s,{dex:249,variant:'normal',reason:'win',receipt:'d'.repeat(32),encounter:true});assert.equal(p.grant,null);R.writeLedger(f.s,p.ledger);
+ assert.equal(f.api.unlocked(f.s,249),true);assert.deepEqual(f.G.Gacha.pool(5,2).map(x=>x.dex),[249]);assert.equal(f.s.owned[249],undefined);
+});

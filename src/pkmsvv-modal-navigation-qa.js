@@ -21,7 +21,7 @@
  const OVERLAYS=SELECTORS.join(',');
  let cachedRoot=null,dirty=true,scanCount=0,cacheEnabled=true;
  let levelCursor=-1,levelSession=null;
- let previousLevelButtons=[false,false,false,false],padSelect=null;
+ let previousLevelButtons=[false,false,false,false],padSelect=null,forgetPadRoot=null;
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  function installLevelPages(){
   const ui=G.RunUI;
@@ -362,9 +362,20 @@
    if(!e.repeat)root.querySelector('[data-back]:not([disabled])')?.click();
    return;
   }
-  // Keep movement keys free while skill choices are open.
-  if((root.id==='scr-levelup'||root.id==='pkmsvv-forget-skill')&&
+  // Native level-up keeps combat movement. Forget owns directional menu input.
+  if(root.id==='scr-levelup'&&
    ['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(key))return;
+  if(root.id==='pkmsvv-forget-skill'){
+   if(!G.PKMSVVForgetSkill?.blocksSolo?.()&&['w','a','s','d'].includes(key))return;
+   const dirs={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down'};
+   if(dirs[key]){e.preventDefault();e.stopImmediatePropagation?.();move(dirs[key]);return;}
+   if(['enter',' ','escape','backspace'].includes(key)){
+    e.preventDefault();e.stopImmediatePropagation?.();
+    if(!e.repeat){if(key==='escape'||key==='backspace')close(root);else activate(root);}
+    return;
+   }
+   if(e.repeat&&['1','2','3','4','pageup','pagedown'].includes(key)){e.preventDefault();e.stopImmediatePropagation?.();return;}
+  }
   if(root.id==='pkmsvv-forget-skill'&&['1','2','3'].includes(key)){
    if(G.PKMSVVForgetSkill?.selectSlot?.(Number(key)-1)){
     e.preventDefault();e.stopImmediatePropagation?.();
@@ -499,19 +510,31 @@
   }
   const level=G.PKMSVVForgetSkill?.current?.()?.shade||active(true);
   if(level?.id==='pkmsvv-forget-skill'){
-   // The same live combat shortcut as level-up: R+X/Y/B, A next page.
-   // Neither D-pad nor analog directions navigate or select this overlay.
+   // D-pad navigates; live combat keeps left stick movement.
+   // R shortcuts remain separate from mapped confirm/back.
    const buttons=[pressed(2),pressed(3),pressed(1),pressed(0)];
-   const edges=buttons.map((on,i)=>on&&!previousLevelButtons[i]);
-   previousLevelButtons=buttons;
-   if(edges[3])G.PKMSVVForgetSkill?.nextPage?.();
-   if(shoulderR||G.PKMSVVForgetSkill?.blocksSolo?.()){
-    const index=edges.findIndex((on,i)=>i<3&&on);
-    if(index>=0)G.PKMSVVForgetSkill?.selectSlot?.(index);
+   const confirm=Number.isInteger(map.confirm)?map.confirm:0,back=Number.isInteger(map.back)?map.back:1;
+   const a=pressed(confirm),b=pressed(back),solo=G.PKMSVVForgetSkill?.blocksSolo?.()===true;
+   if(forgetPadRoot!==level){
+    forgetPadRoot=level;previousLevelButtons=buttons;prevConfirm=a;prevBack=b;lastDirection=null;
+    return true;
    }
-   prevConfirm=buttons[3];prevBack=buttons[2];
+   const edges=buttons.map((on,i)=>on&&!previousLevelButtons[i]);previousLevelButtons=buttons;
+   const left=pressed(14)||(solo&&Number(pad.axes?.[0])<-.55),right=pressed(15)||(solo&&Number(pad.axes?.[0])>.55);
+   const up=pressed(12)||(solo&&Number(pad.axes?.[1])<-.55),down=pressed(13)||(solo&&Number(pad.axes?.[1])>.55);
+   const dir=left?'left':right?'right':up?'up':down?'down':null;
+   const now=typeof performance!=='undefined'?performance.now():Date.now();
+   if(dir&&(dir!==lastDirection||now-lastMove>=210)){move(dir,true);lastMove=now;}
+   lastDirection=dir;
+   if(shoulderR){
+    if(edges[3])G.PKMSVVForgetSkill?.nextPage?.();
+    else{const index=edges.findIndex((on,i)=>i<3&&on);if(index>=0)G.PKMSVVForgetSkill?.selectSlot?.(index);}
+   }else if(a&&!prevConfirm)activate(level,true);
+   else if(b&&!prevBack)close(level);
+   prevConfirm=a;prevBack=b;
    return true;
   }
+  forgetPadRoot=null;
   if(level?.id==='scr-levelup'){
    // Standard Gamepad API: R=5, X=2, Y=3, B=1, A=0.
    // R+X/Y/B select three visible cards; A pages; no stick/D-pad capture.

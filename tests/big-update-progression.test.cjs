@@ -204,10 +204,11 @@ test('native packet without bot flags uses locked authoritative lobby roster, no
  assert.equal(api.beginCoop(s,p,cfg,uid,true),true);
 });
 
-function eggRushFixture(host=true,rank=1){
+function eggRushFixture(host=true,rank=1,fast=false){
  const f=coopFixture(host),{G,s,p,api,cfg,uid}=f;
  cfg.mode='eggrush';G.Social.room.mode='eggrush';
  cfg.members.push({uid:'ai-one',bot:true,dex:7},{uid:'ai-two',bot:true,dex:1});
+ if(fast){assert.equal(host,true);cfg.members[1].bot=true;G.Game.battleSpeedExtraTime=0;}
  const common=rank===1?uid:host?'guest':'host',second=common===uid?(host?'guest':'host'):uid;
  for(const dex of [175,447,172]){G.DEX_BY[dex]={rarity:1};G.SPRITE_META[dex]={a:{Idle:{},Walk:{}}};}
  G.PKMSVVEggs={SPECIES:[{dex:175},{dex:151},{dex:172}],supportReady:()=>true};
@@ -219,7 +220,7 @@ function eggRushFixture(host=true,rank=1){
  G.EggRush={active:true,outcome,pets:[{id:1,uid:common,hatch:false},{id:2,uid:second,hatch:false}],setLocalReward(r){this.localReward=r;}};
  assert.equal(api.beginCoop(s,p,cfg,uid,host),true);
  const tag={room:'room-A',serial:1,seed:123,host:'host',rift:null,mode:'eggrush'};
- const observe=t=>{f.clock(t);if(host)assert.equal(api.observeCoopHost(p,{time:t,kills:0,bosses:0}),true);else assert.equal(api.observeCoopFrame(p,{t,ki:0,bo:0,pkmsvvProgressRun:tag},'host'),true);};
+ const observe=t=>{f.clock(fast?t/1.5:t);if(fast)G.Game.battleSpeedExtraTime=t-t/1.5;if(host)assert.equal(api.observeCoopHost(p,{time:t,kills:0,bosses:0}),true);else assert.equal(api.observeCoopFrame(p,{t,ki:0,bo:0,pkmsvvProgressRun:tag},'host'),true);};
  observe(1);observe(720);
  return {...f,outcome,tag,data:{t:720,ki:0,bo:0,eggrush:outcome}};
 }
@@ -516,4 +517,20 @@ test('batch hatch persistence failure rolls back all rewards and eggs',()=>{
  const {G,s,api}=setup();G.Game.state='ui';s.pkmsvvIncubator.serial=2;s.pkmsvvIncubator.eggs['egg-1'].kills=500;
  s.pkmsvvIncubator.eggs['egg-2']={dex:19,kills:500,region:0,from:'rift'};
  const before=JSON.stringify(s);G.DB.commit=()=>false;assert.throws(()=>api.hatchAll(),/Save failed/);assert.equal(JSON.stringify(s),before);
+});
+
+test('Egg Rush authorized AI speed credits exact kills; human rooms cannot use the extra clock',()=>{
+ const f=eggRushFixture(true,1,true);
+ f.s.pkmsvvIncubator.eggs['egg-1'].kills=100;f.data.ki=14;
+ assert.ok(f.api.finalizeCoopHost(f.p,f.data).pkmsvvProgressRun);
+ const receipt=f.api.settle(f.s,f.p,720,true);
+ assert.equal(receipt.progress,14);assert.equal(receipt.defeats,14);assert.equal(f.s.pkmsvvIncubator.eggs['egg-1'].kills,114);
+ assert.equal(f.api.settle(f.s,f.p,720,true),null);
+ for(const host of [true,false]){
+  const mixed=eggRushFixture(host,host?1:2);
+  mixed.clock(480);mixed.G.Game.battleSpeedExtraTime=240;
+  if(host)assert.equal(mixed.api.finalizeCoopHost(mixed.p,mixed.data).pkmsvvProgressRun,undefined);
+  else assert.equal(mixed.api.acceptCoopTerminal(mixed.p,{...mixed.data,pkmsvvProgressRun:mixed.tag},'host'),false);
+  assert.equal(mixed.api.settle(mixed.s,mixed.p,720,true),null);
+ }
 });
