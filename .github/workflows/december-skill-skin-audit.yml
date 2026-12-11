@@ -1,0 +1,39 @@
+name: December skill and costume public catalog audit
+'on':
+  push:
+    branches:
+      - fix/raid-ai-lobby-20261204
+    paths:
+      - scripts/audit-december-skill-skin.cjs
+      - tests/december-catalog-audit.test.cjs
+      - data/qa/december-skill-baseline.json
+      - .github/workflows/december-skill-skin-audit.yml
+permissions:
+  contents: read
+concurrency:
+  group: pkmsvv-december-readonly-catalog
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned static parser only
+        run: npm install --prefix "$RUNNER_TEMP/catalog-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Test literal catalog extraction
+        run: NODE_PATH="$RUNNER_TEMP/catalog-parser/node_modules" node --test tests/december-catalog-audit.test.cjs
+      - name: Compare public catalog without executing upstream code
+        run: NODE_PATH="$RUNNER_TEMP/catalog-parser/node_modules" node scripts/audit-december-skill-skin.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PKMSVV-december-source-catalog-audit
+          path: dist/december-catalog-audit/report.json
+          if-no-files-found: warn
+          retention-days: 14
