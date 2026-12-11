@@ -19,3 +19,16 @@ test('unresolved owner is not declared universal',()=>{
  assert.equal(moveRow({id:'sample',type:'normal',kind:'melee',cd:2,only:[150]}).ownerUnresolved,false);
  assert.equal(moveRow({id:'sample',type:'bad',kind:'melee',cd:2}),null);
 });
+
+const {diagnose,pageEvidence}=require('../scripts/audit-december-skill-skin.cjs');
+test('structure diagnostics report split literal rows, conflicts, and unsupported row shape without importing',()=>{
+ const altered=rows.map(r=>({...r,cd:undefined,seconds:2}));
+ const d=diagnose(parse('const a='+JSON.stringify(rows.slice(0,100))+';const b='+JSON.stringify(rows.slice(100))+';const bad='+JSON.stringify(altered)+';const clash='+JSON.stringify([{...rows[0],dmg:13}])+';'),known);
+ assert.equal(d.knownLiteralCount,176);assert.equal(d.split.count,441);
+ assert.equal(d.split.retained,175);assert.deepEqual(d.split.conflictIds,[rows[0].id]);assert.ok(d.shapes.some(x=>x.fields.some(([k])=>k==='seconds')));
+});
+test('public page evidence only accepts explicit same-origin nonquery links and costume paths',()=>{
+ const p=pageEvidence('<title>Catalogue</title><a href="/en/moves/">Moves</a><a href="https://elsewhere.invalid/moves/">External</a><a href="/en/moves/?token=hidden">Hidden</a><img src="/assets/pokemon/25/k-santa/Idle.png"><img src="/assets/pokemon/25/k-santa/s/Walk.png">','https://pokesurvivor.com/');
+ assert.deepEqual(p.links,[{url:'https://pokesurvivor.com/en/moves/',label:'Moves'}]);
+ assert.deepEqual(p.skinReferences,[{dex:25,id:'santa',normal:['Idle'],shiny:['Walk']}]);
+});

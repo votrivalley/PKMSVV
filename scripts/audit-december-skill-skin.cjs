@@ -87,6 +87,85 @@ function compare(rows,known){
  const knownKinds=new Set(rows.filter(r=>old.has(r.id)).map(r=>r.kind));
  return {count:rows.length,retained:known.length-missingBaseline.length,missingBaseline,additions,byKind:Object.fromEntries([...new Set(additions.map(r=>r.kind))].sort().map(k=>[k,additions.filter(r=>r.kind===k).length])),unseenUpstreamKinds:[...new Set(additions.map(r=>r.kind).filter(k=>!knownKinds.has(k)))].sort()};
 }
+// Diagnostic evidence, never a replacement for the strict import catalog.
+// Inspect explicit public literals and structure only; no decoding or
+// execution of scripts, generated functions, or arbitrary expressions.
+function diagnose(ast,known){
+ const wanted=new Set(known),seen=new Set(),shapes=[],split=new Map(),conflicts=new Set(),grouped=new Map();
+ const shape=(node,rows)=>{
+  if(rows.length<20)return;
+  const ids=rows.map(r=>r.id).filter(x=>typeof x==='string'&&slug.test(x));
+  const overlap=[...new Set(ids.filter(x=>wanted.has(x)))].length;
+  if(overlap<Math.min(12,wanted.size))return;
+  const fields={};for(const r of rows)for(const k of r.keys||[])fields[k]=(fields[k]||0)+1;
+  const record={node:node.type,entries:rows.length,ids:ids.length,overlap,fields:Object.entries(fields).sort((a,b)=>b[1]-a[1]).slice(0,24),sampleIds:ids.slice(0,8)};
+  shapes.push(record);shapes.sort((a,b)=>b.overlap-a.overlap||b.entries-a.entries);if(shapes.length>12)shapes.pop();
+ };
+ function summary(n,hint=null){
+  if(n?.type==='Literal'&&typeof n.value==='string')return {id:n.value,keys:[]};
+  if(n?.type==='ArrayExpression'){const id=n.elements.find(x=>x?.type==='Literal'&&typeof x.value==='string'&&wanted.has(x.value));return {id:id?.value??hint,keys:['tuple:'+n.elements.length]};}
+  if(n?.type!=='ObjectExpression')return {id:hint,keys:[]};
+  const keys=n.properties.filter(p=>p.type==='Property'&&!p.computed).map(p=>idOf(p.key)).filter(Boolean);
+  const p=n.properties.find(p=>p.type==='Property'&&!p.computed&&idOf(p.key)==='id');
+  const fallback=n.properties.find(p=>p.type==='Property'&&p.value?.type==='Literal'&&typeof p.value.value==='string'&&wanted.has(p.value.value));
+  const id=p?.value?.type==='Literal'?p.value.value:hint??fallback?.value?.value;
+  return {id,keys};
+ }
+ walk(ast,n=>{
+  if(n.type==='Literal'&&typeof n.value==='string'&&wanted.has(n.value))seen.add(n.value);
+  if(n.type==='ArrayExpression'&&n.elements.length>=20&&n.elements.length<=5000)shape(n,n.elements.map(v=>summary(v)));
+  if(n.type==='ObjectExpression'){
+   if(n.properties.length>=20&&n.properties.length<=5000)shape(n,n.properties.filter(p=>p.type==='Property'&&!p.computed).map(p=>summary(p.value,idOf(p.key))));
+   if(n.properties.length<3||n.properties.length>80)return;
+   const q=summary(n);if(!q.id||!slug.test(q.id)||!q.keys.includes('id'))return;
+   if(wanted.has(q.id)){
+    const k=q.keys.sort().join('|');const g=grouped.get(k)||{keys:q.keys,ids:new Set()};g.ids.add(q.id);grouped.set(k,g);
+   }
+   // Standalone complete declared rows may live in several arrays. Treat
+   // these as leads, never merge conflicts or infer learnability.
+   if(!q.keys.includes('type')||!q.keys.includes('kind')||!q.keys.includes('cd'))return;
+   const r=moveRow(literal(n));if(!r)return;
+   if(split.has(r.id)&&JSON.stringify(split.get(r.id))!==JSON.stringify(r))conflicts.add(r.id);
+   else split.set(r.id,r);
+  }
+ });
+ const rows=[...split.values()].filter(r=>!conflicts.has(r.id)).sort((a,b)=>a.id.localeCompare(b.id));
+ return {knownLiteralCount:seen.size,missingLiteralIds:known.filter(id=>!seen.has(id)),shapes,knownRowShapes:[...grouped.values()].map(g=>({keys:g.keys,count:g.ids.size,examples:[...g.ids].slice(0,5)})).sort((a,b)=>b.count-a.count).slice(0,12),split:{count:rows.length,retained:rows.filter(r=>wanted.has(r.id)).length,conflictIds:[...conflicts].sort(),rows}};
+}
+function pageEvidence(html,url){
+ const base=new URL(url),links=new Map(),skins=new Map();
+ for(const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi)){
+  try{
+   const u=new URL((m[1]||m[2]||m[3]).replace(/&amp;/g,'&'),base);
+   if(u.origin!==ORIGIN||u.username||u.password||u.search||!/^[a-zA-Z0-9_/-]{1,180}$/.test(u.pathname))continue;
+   const label=m[4].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,100);
+   if(/(?:move|skill|attack|movimiento|ataque|habilidad|costume|skin|christmas|navidad|pokedex|news|noticia|wiki)/i.test(u.pathname+' '+label)){
+    u.hash='';links.set(u.href,{url:u.href,label});
+   }
+  }catch(_){}
+ }
+ for(const m of html.matchAll(/(?:\/|["'])assets\/pokemon\/([1-9]\d{0,3})\/k-([a-z0-9][a-z0-9-]{0,80})\/(?:(s)\/)?(Idle|Walk|Attack|Charge|Shoot|Hurt|Faint)\.png/gi)){
+  const dex=Number(m[1]);if(dex>1025)continue;
+  const id=m[2].toLowerCase(),k=dex+'/'+id,r=skins.get(k)||{dex,id,normal:[],shiny:[]};const a=m[3]?r.shiny:r.normal;if(!a.includes(m[4]))a.push(m[4]);skins.set(k,r);
+ }
+ return {url,title:(html.match(/<title[^>]*>([^<]{0,200})<\/title>/i)||[])[1]||null,links:[...links.values()].slice(0,60),skinReferences:[...skins.values()],announced442:/\b442\b/.test(html),announced68:/\b68\b/.test(html)};
+}
+async function publicPages(rootHtml){
+ const start=[ORIGIN+'/',ORIGIN+'/en/news/',ORIGIN+'/en/pokedex/'],pages=[pageEvidence(rootHtml,start[0])],visited=new Set([start[0]]);
+ async function inspect(url){
+  if(visited.has(url))return;
+  visited.add(url);
+  try{const q=await read(url,4*1024*1024);pages.push({...pageEvidence(q.bytes.toString('utf8'),url),sha256:q.sha256});}
+  catch(e){pages.push({url,error:String(e.message||e).slice(0,160)});}
+ }
+ await Promise.all(start.slice(1).map(inspect));
+ // Follow at most four explicitly linked, same-origin catalog pages. Do
+ // not enumerate species, guess internal API endpoints or follow accounts.
+ const refs=pages.flatMap(p=>p.links||[]).filter(x=>/(move|skill|movimiento|ataque|costume|skin|christmas|navidad)/i.test(new URL(x.url).pathname)&&!/login|account|api|auth|admin|logout/i.test(new URL(x.url).pathname));
+ const next=[...new Set(refs.map(x=>x.url))].filter(u=>!visited.has(u)).slice(0,4);
+ await Promise.all(next.map(inspect));
+ return pages;
+}
 async function read(url,max=MAX){
  const u=new URL(url);assert.equal(u.origin,ORIGIN);assert.equal(u.protocol,'https:');
  let last;
@@ -110,6 +189,10 @@ async function main(){
   const app=await read(urls[0]);report.bundle={url:app.url,sha256:app.sha256,bytes:app.bytes.length};
   const ast=require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
   const found=catalog(ast,baseline.ids);report.candidates=found.candidates.map(r=>({count:r.count,overlap:r.overlap}));
+  report.diagnostics=diagnose(ast,baseline.ids);
+  report.publicPages=await publicPages(page.bytes.toString('utf8'));
+  console.log('DECEMBER_CATALOG_STRUCTURE='+JSON.stringify({knownLiterals:report.diagnostics.knownLiteralCount,shapes:report.diagnostics.shapes,knownRowShapes:report.diagnostics.knownRowShapes,split:{count:report.diagnostics.split.count,retained:report.diagnostics.split.retained,conflicts:report.diagnostics.split.conflictIds}}));
+  console.log('DECEMBER_PUBLIC_PAGES='+JSON.stringify(report.publicPages.map(p=>({url:p.url,title:p.title,links:p.links?.slice(0,15),skinCount:p.skinReferences?.length,error:p.error,announced442:p.announced442,announced68:p.announced68}))));
   report.skinReferences=found.skins;report.skinReferenceCount=found.skins.length;
   if(found.candidates.length===1){report.comparison=compare(found.candidates[0].rows,baseline.ids);report.catalogComplete=report.comparison.count===442&&report.comparison.retained===176;report.ownerUnresolved=report.comparison.additions.filter(r=>r.ownerUnresolved||r.unresolvedFields.length>0).map(r=>r.id);}
   else report.blocker=found.candidates.length?'Multiple possible catalogs; manual review required':'No sufficiently complete literal catalog; source format needs review';
@@ -119,5 +202,5 @@ async function main(){
  fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n');
  console.log('DECEMBER_CATALOG_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,candidates:report.candidates,complete:report.catalogComplete===true,counts:report.comparison&&{moves:report.comparison.count,retained:report.comparison.retained,new:report.comparison.additions.length,byKind:report.comparison.byKind},skins:report.skinReferenceCount,blocker:report.blocker,error:report.error,stableVersion:report.stableVersion,publishAllowed:false}));
 }
-module.exports={catalog,compare,moveRow,literal};
+module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
