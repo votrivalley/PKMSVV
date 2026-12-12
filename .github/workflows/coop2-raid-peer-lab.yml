@@ -1,0 +1,23 @@
+name: Raid P2P — isolated host adapter and real RTC
+'on':
+  push:
+    branches: [feature/coop2-raid-p2p-lab-20261213]
+permissions:
+  contents: read
+jobs:
+  raid-peer-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+          node --check lan-server/raid-peer-lab.cjs
+          node --test tests/coop2-raid-authority-lab.test.cjs tests/coop2-raid-peer-lab.test.cjs
+          node tests/coop2-raid-peer-browser.cjs
