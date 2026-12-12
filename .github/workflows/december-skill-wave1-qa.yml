@@ -5,6 +5,7 @@ name: December waves 1–4 native skill and damage QA
       - fix/raid-ai-lobby-20261204
     paths:
       - src/pkmsvv-december-moves-qa.js
+      - src/pkmsvv-3ds-charge-stage8.js
       - src/pkmsvv-3ds-projectile-stage6-fx.js
       - tests/december-projectile-status.test.cjs
       - data/qa/december-moves-wave1.json

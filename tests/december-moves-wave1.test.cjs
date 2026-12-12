@@ -71,7 +71,7 @@ test('eight dynamic moves preserve native ATK, snapshot HP, cap independent cast
  const p=new G.Player();G.Game.player=p;Object.assign(p,{hp:100,maxHp:100,dead:false,dex:979});
  const m=id=>({id,def:M.BY_ID[id],cd:M.BY_ID[id].cd});
  const equal=(v,e)=>assert.ok(Math.abs(v-e)<1e-9,JSON.stringify({v,e}));
- for(const [id,vals] of [['eruption',[15,12.5,10.5]],['reversal',[10,17.5,23.5]]]){
+ for(const [id,vals] of [['eruption',[10,7.5,5.5]],['reversal',[10,17.5,23.5]]]){
   const a=m(id);equal(p.atkFor(a),10);
   for(let i=0;i<3;i++){p.hp=[100,50,10][i];p.cast(a);equal(p.atkFor(a),vals[i]);p.hp=100;equal(p.atkFor(a),vals[i]);}
  }
@@ -89,4 +89,21 @@ test('eight dynamic moves preserve native ATK, snapshot HP, cap independent cast
  const rage=m('rage-fist');p.dex=25;p.cast(rage);p.cast(rage);equal(p.atkFor(rage),10);
  const clone={...aqua,def:{id:'aqua-jet'}};p.cast(clone);equal(p.atkFor(clone),10);
  assert.equal(JSON.stringify(M.BY_ID['aqua-jet'].dmg),JSON.stringify(15));
+});
+
+test('December finishing helpers: strict half HP, bounded wake, additive crit, recovery lifetime',()=>{
+ const {G,M,context}=fixture();vm.runInContext(render(),context);
+ const p=new G.Player(),api=G.PKMSVVDecemberMovesQA;G.Game.player=p;
+ Object.assign(p,{hp:100,maxHp:100,dead:false,dex:1001,x:0,y:0,aim:0,critChance:.2});
+ const m=id=>({...M.BY_ID[id],id,def:M.BY_ID[id]});
+ const r=m('ruination'),shot={src:r,owner:p,friendly:true};
+ for(const [hp,expected] of [[51,1],[50,1],[49,2]])assert.equal(api.finisher(p,shot,{hp,maxHp:100}),expected);
+ assert.equal(api.finisher(p,{...shot,ghost:true},{hp:1,maxHp:100}),1);
+ G.Projectiles={spawn:q=>q};const claw=m('shadow-claw');p.dex=25;
+ const w=api.spawnWake(p,claw);assert.equal(w.pkmsvvDecemberWake,true);assert.equal(w.src,claw);assert.ok(Math.abs(w.dmg-claw.dmg*10*.7)<1e-9);assert.equal(w.life,.5);assert.equal(w.vx,320);
+ assert.equal(api.bonusCrit(p,claw,()=>.3124),true);assert.equal(api.bonusCrit(p,claw,()=>.3125),false);assert.equal(api.bonusCrit(p,m('tackle'),()=>0),false);
+ assert.equal(p.critChance,.2);assert.equal(api.spawnWake(p,m('kowtow-cleave')),null);
+ const hydro=m('hydro-cannon');G.Game.st.time=10;assert.equal(api.afterCharge(p,hydro),true);assert.ok(Math.abs(api.recoveryRemaining(p)-1.2)<1e-9);
+ G.Game.st.time=10.6;assert.ok(Math.abs(api.recoveryRemaining(p)-.6)<1e-9);G.Game.st.time=11.2;assert.equal(api.recoveryRemaining(p),0);
+ G.Coop.active=true;assert.equal(api.afterCharge(p,hydro),false);assert.equal(api.spawnWake(p,claw),null);
 });

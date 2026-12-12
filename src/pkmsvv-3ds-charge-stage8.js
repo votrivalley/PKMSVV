@@ -32,6 +32,8 @@ G.PKMSVV3DSStage8Charge=(()=>{
   if(!f.ghost){
    if(typeof hooks.beam!=='function')throw Error('Stage8 delayed Charge needs original beam hook');
    hooks.beam(p,f.m);
+   // Optional December QA recovery starts after the actual beam, not charge start.
+   G.PKMSVVDecemberMovesQA?.afterCharge?.(p,f.m);
   }
   return true;
  }

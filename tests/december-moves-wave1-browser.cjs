@@ -113,7 +113,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
       // Change HP after the cast, before delayed meteor impact; snapshot must survive.
       p.hp=p.maxHp;
       for(let j=0;j<60;j++){G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,G.Game.st.time+j*dt);G.Combat.updateFields(dt);G.FX.update(dt);}
-      const expected=v.fullHp?1+v.fullHp*frac:v.lowHp?1+(v.lowHp-1)*(1-frac):reset?1:v.ramp?1+v.ramp*Math.min(i,v.rampMax):(i+1)%v.combo===0?v.comboK:1;
+      const expected=v.fullHp?1-v.fullHp*(1-frac):v.lowHp?1+(v.lowHp-1)*(1-frac):reset?1:v.ramp?1+v.ramp*Math.min(i,v.rampMax):(i+1)%v.combo===0?v.comboK:1;
       rows.push({factor,expected,damage:start-target.hp,frac,reset});
      }
      effects.push({id:q.id,rows});

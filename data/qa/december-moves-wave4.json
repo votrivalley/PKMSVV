@@ -58,8 +58,8 @@
         "life": 0.55,
         "size": 12
       },
-      "vi": "Quật đuôi nước và đẩy lùi đối thủ.",
-      "en": "Sweep enemies with a watery tail strike.",
+      "vi": "Quật đuôi nước, đẩy lùi và phóng thêm lưỡi nước tiến về trước (60% sát thương).",
+      "en": "Sweep with a watery tail, knocking back targets and sending a forward crescent (60% damage).",
       "pendingEffectFields": [
         "wake",
         "speed",
@@ -194,8 +194,8 @@
         "burn": 1,
         "fullHp": 0.5
       },
-      "vi": "Gọi mưa thiên thạch lửa xuống quanh mục tiêu. HP càng cao càng mạnh: tối đa +50% sát thương khi đầy HP.",
-      "en": "Summon a shower of fiery meteors. Damage rises with HP, up to +50% at full HP.",
+      "vi": "Gọi mưa thiên thạch lửa. Mạnh nhất khi đầy HP; giảm dần đến một nửa sát thương khi gần cạn HP.",
+      "en": "Summon burning meteors. Full damage at full HP, dropping towards half damage at low HP.",
       "pendingEffectFields": [
         "burn",
         "fullHp"
@@ -291,8 +291,8 @@
         "width": 56,
         "tired": 1.2
       },
-      "vi": "Tụ lực rồi bắn đại pháo nước.",
-      "en": "Charge and release a massive water beam.",
+      "vi": "Tụ lực rồi bắn đại pháo nước. Sau khi bắn cần hồi sức 1,2 giây, không thi triển đòn mới trong thời gian này.",
+      "en": "Charge and release a massive water beam. After firing, recover for 1.2s without starting new attacks.",
       "pendingEffectFields": [
         "tired"
       ]
@@ -361,8 +361,8 @@
         "life": 0.5,
         "size": 12
       },
-      "vi": "Vung nhát chém bóng tối theo hình cung.",
-      "en": "Sweep a broad slash of darkness.",
+      "vi": "Chém một cung rộng và phóng thêm lưỡi bóng tối tiến về trước (60% sát thương).",
+      "en": "Sweep a broad arc and send a forward dark blade (60% damage).",
       "pendingEffectFields": [
         "wake",
         "speed",
@@ -439,8 +439,8 @@
         "homing": 4,
         "finish": 2
       },
-      "vi": "Phóng ba luồng năng lượng bám theo địch.",
-      "en": "Send three homing dark projectiles.",
+      "vi": "Phóng ba luồng năng lượng tự bám địch. Gây gấp đôi sát thương khi mục tiêu còn dưới 50% HP.",
+      "en": "Send three homing dark projectiles. Deals double damage to targets below 50% HP.",
       "pendingEffectFields": [
         "finish"
       ]
@@ -492,8 +492,8 @@
         "life": 0.5,
         "size": 11
       },
-      "vi": "Vung móng vuốt bóng tối theo hình cung.",
-      "en": "Sweep a shadowy claw across nearby enemies.",
+      "vi": "Vung móng vuốt bóng tối, phóng lưỡi chém (70% sát thương) và tăng 25 điểm phần trăm chí mạng riêng cho Skill.",
+      "en": "Sweep a shadowy claw, send a forward blade (70% damage), and gain 25 percentage points of move-local critical chance.",
       "pendingEffectFields": [
         "critUp",
         "wake",

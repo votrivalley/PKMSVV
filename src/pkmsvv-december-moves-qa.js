@@ -101,7 +101,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
   const prev=states.get(m);
   const consecutive=prev&&time!==null&&prev.time!==null&&time>=prev.time&&time-prev.time<=chainWindow(pl,m)+1e-9;
   let streak=consecutive?prev.streak+1:1,factor=1;
-  if(v.fullHp>0)factor=1+v.fullHp*hp;
+  if(v.fullHp>0)factor=1-v.fullHp*(1-hp);
   else if(v.lowHp>1)factor=1+(v.lowHp-1)*(1-hp);
   else if(v.ramp>0&&Number.isInteger(v.rampMax)&&v.rampMax>0){
    streak=Math.min(streak,v.rampMax+1);
@@ -128,5 +128,46 @@ G.PKMSVVDecemberMovesQA=(()=>{
  }
  cast._pkmsvvDecemberRecoil=true;
  proto.cast=cast;
- return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier,allowsEffect});
+ // Public December move guide confirms the moving slash, execution threshold
+ // and post-cannon recovery. Reuse the native collision and damage pipeline.
+ const wakeIds=new Set(['aqua-tail','kowtow-cleave','shadow-claw']),recovery=new WeakMap();
+ function bonusCrit(pl,m,roll=Math.random){
+  if(!allowsEffect(pl,m)||m.id!=='shadow-claw')return false;
+  // Called only after the native base crit roll missed. Conditional bonus
+  // preserves additive +25 percentage points, without modifying player stats.
+  const base=clamp(Number(pl.critChance)||0,0,1),extra=clamp(Number(m.def.critUp)||0,0,1);
+  return base<1&&extra>0&&roll()<Math.min(1,extra/(1-base));
+ }
+ function spawnWake(pl,m){
+  if(!allowsEffect(pl,m)||!wakeIds.has(m.id)||m.kind!=='melee'||!G.Projectiles?.spawn)return null;
+  const d=m.def,aim=Number(pl.aim)||0,dx=Math.cos(aim),dy=Math.sin(aim),offset=Math.max(4,Math.min(20,m.radius*.3));
+  if(!(d.wake>0&&d.speed>0&&d.life>0&&d.size>0))return null;
+  // One forward slash per real cast. The guide establishes direction and
+  // continuation, not a pierce count; cap at three targets for SVV QA.
+  const vis=G.VFX?.forType?.(m.type)??G.VFX?.forMove?.(m);
+  return G.Projectiles.spawn({x:pl.x+dx*offset,y:pl.y+dy*offset,vx:dx*d.speed,vy:dy*d.speed,
+   dmg:m.dmg*pl.atkFor(m)*d.wake,r:d.size,life:d.life,pierce:2,color:G.U?.TYPE_COLOR?.[m.type]||'#fff',
+   hits:new Set(),vis,ghost:false,owner:pl,friendly:true,mtype:m.type,mcat:m.cat,src:m,
+   pkmsvvDecemberWake:true,pkmsvvPowerLaunchFactor:G.PKMSVVSpecialPowerQA?.projectileLaunchFactor?.(pl,false)});
+ }
+ function finisher(pl,shot,e){
+  if(!shot||shot.ghost||shot.friendly!==true||shot.owner!==pl||shot.src?.id!=='ruination'||!allowsEffect(pl,shot.src)||!e||e.dead||!Number.isFinite(e.hp)||!Number.isFinite(e.maxHp)||e.maxHp<=0)return 1;
+  return e.hp<e.maxHp*.5?shot.src.def.finish:1;
+ }
+ function afterCharge(pl,m){
+  if(!allowsEffect(pl,m)||m.id!=='hydro-cannon')return false;
+  const t=now(),seconds=Number(m.def.tired);
+  if(t===null||!(seconds>0&&seconds<=5))return false;
+  recovery.set(pl,{start:t,end:t+seconds});
+  G.FX?.dmgText?.(pl.x,pl.y-(pl.bodyH||20)-8,tr('Hồi sức','Recovering')+' '+seconds+'s','#8dd8ff',false);
+  return true;
+ }
+ function recoveryRemaining(pl){
+  if(!pl||pl!==G.Game?.player||pl.dead||pl.remote||restricted())return 0;
+  const r=recovery.get(pl),t=now();
+  if(!r||t===null)return 0;
+  if(t<r.start||t>=r.end-1e-9){recovery.delete(pl);return 0;}
+  return Math.max(0,r.end-t);
+ }
+ return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier,allowsEffect,bonusCrit,spawnWake,finisher,afterCharge,recoveryRemaining});
 })();
