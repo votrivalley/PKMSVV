@@ -53,3 +53,18 @@ test('missing-profile trace detects literal IDs in object, keyed and factory sha
  assert.equal(sameNumericStats({cd:2,dmg:9},{dmg:9,cd:3}),false);
  assert.equal(sameNumericStats({cd:2},{cd:2,dmg:9}),false);
 });
+
+test('secondary corroboration requires unique literal ID, exact numbers/owners and independently mapped public type/kind',()=>{
+ const {corroboratePartial}=require('../scripts/audit-december-skill-skin.cjs');
+ const p={id:'new-move',type:'fire',kind:'cone',cat:'special',only:[25],stats:{cd:2,dmg:7}};
+ const literal=[{id:'known',type:'fire',kind:'cone'}];
+ const page=[{id:'known',cells:['Known','Fire','Spray','special']},{id:p.id,cells:['New','Fire','Spray','special']}];
+ const code='const x={id:"new-move",type:opaque(1),kind:opaque(2),cd:2,dmg:7,only:[25],desc:opaque(4)};';
+ const result=code=>corroboratePartial(parse(code),[p],literal,page)[0];
+ assert.equal(result(code).crossSourceMatch,true);
+ assert.equal(result(code.replace('only:[25]','only:opaque(3)')).crossSourceMatch,false);
+ assert.equal(result(code.replace('dmg:7','dmg:8')).crossSourceMatch,false);
+ assert.equal(result(code.replace('cd:2','cd:2,...other')).crossSourceMatch,false);
+ assert.equal(result(code+'const y='+code.slice('const x='.length)).crossSourceMatch,false);
+ assert.equal(corroboratePartial(parse(code),[p],[],page)[0].crossSourceMatch,false);
+});

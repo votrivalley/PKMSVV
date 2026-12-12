@@ -172,6 +172,42 @@ function sameNumericStats(a,b){
  return JSON.stringify(keys)===JSON.stringify(other)&&keys.every(k=>a[k]===b[k]);
 }
 
+// Cross-source evidence for an opaque type/kind but a literal move ID.
+ // Never resolve encoded strings, infer an ID from array order, or approve
+ // release based on this secondary corroboration. Keep strict audit distinct.
+function corroboratePartial(ast,profiles,literalRows,pageRows){
+ const target=new Map(profiles.map(p=>[p.id,p])),byId=new Map(pageRows.map(p=>[p.id,p])),kindMap=new Map(),candidates=new Map();
+ const label=s=>typeof s==='string'?s.trim().toLowerCase():'';
+ for(const row of literalRows){
+  const page=byId.get(row.id);
+  if(!page||label(page.cells?.[1])!==row.type||!label(page.cells?.[2]))continue;
+  const k=label(page.cells[2]);if(!kindMap.has(k))kindMap.set(k,new Set());kindMap.get(k).add(row.kind);
+ }
+ walk(ast,n=>{
+  if(n.type!=='ObjectExpression')return;
+  const keys=n.properties.filter(p=>p.type==='Property'&&!p.computed).map(p=>idOf(p.key));
+  if(!['id','type','kind','cd'].every(k=>keys.includes(k)))return;
+  const ident=n.properties.find(p=>p.type==='Property'&&!p.computed&&idOf(p.key)==='id')?.value;
+  if(ident?.type!=='Literal'||!target.has(ident.value))return;
+  const id=ident.value,records=candidates.get(id)||[];candidates.set(id,records);
+  // Spread, duplicate or computed properties can conceal a conflicting owner
+  // or stat. A candidate with any of them is not corroboratable.
+  const plain=keys.length===n.properties.length&&new Set(keys).size===keys.length&&n.properties.every(p=>p.kind==='init'&&!p.method);
+  const o=literal(n),unknown=Object.entries(o).filter(([,v])=>v===undefined).map(([k])=>k).sort();
+  const stats=Object.fromEntries(Object.entries(o).filter(([k,v])=>/^[a-z][a-zA-Z0-9]{0,40}$/.test(k)&&typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=10000000));
+  const owns=Object.hasOwn(o,'only'),owners=owns&&Array.isArray(o.only)&&o.only.every(x=>Number.isSafeInteger(x)&&x>0&&x<10000000)?o.only:null;
+  const p=target.get(id),page=byId.get(id),k=kindMap.get(label(page?.cells?.[2]));
+  const typeMatches=label(page?.cells?.[1])===p.type&&(o.type===undefined||o.type===p.type);
+  const kindMatches=k?.size===1&&k.has(p.kind)&&(o.kind===undefined||o.kind===p.kind);
+  const categoryMatches=label(page?.cells?.[3]).endsWith(p.cat);
+  const ownersMatch=(!owns||owners!==null)&&JSON.stringify(owners)===JSON.stringify(p.only);
+  const statsMatch=sameNumericStats(stats,p.stats),safeUnknown=unknown.every(k=>['type','kind','name','desc'].includes(k));
+  const additionalBehaviorFields=Object.keys(o).filter(k=>!['id','name','type','kind','cat','desc','only'].includes(k)&&!Object.hasOwn(stats,k)).sort();
+  records.push({plain,unknown,statsMatch,ownersMatch,typeMatches,kindMatches:!!kindMatches,categoryMatches,additionalBehaviorFields,eligible:plain&&safeUnknown&&statsMatch&&ownersMatch&&typeMatches&&kindMatches&&categoryMatches});
+ });
+ return profiles.map(p=>{const rows=candidates.get(p.id)||[];return {id:p.id,uniqueLiteralId:rows.length===1,crossSourceMatch:rows.length===1&&rows[0].eligible===true,rows};});
+}
+
 function pageEvidence(html,url){
  const base=new URL(url),links=new Map(),skins=new Map();
  for(const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi)){
@@ -307,6 +343,10 @@ async function main(){
     report.missingProfileTrace=traceMissing(ast,mismatches.filter(p=>!p.sourceRow).map(p=>p.id));
     for(const q of report.missingProfileTrace.profiles)console.log('DECEMBER_MISSING_PROFILE_TRACE='+JSON.stringify(q));
     console.log('DECEMBER_DYNAMIC_ARRAY_SHAPES='+JSON.stringify(report.missingProfileTrace.arrays));
+    const missingIds=new Set(mismatches.filter(p=>!p.sourceRow).map(p=>p.id));
+    report.crossSource=corroboratePartial(ast,wave.profiles.filter(p=>missingIds.has(p.id)),report.diagnostics.split.rows,movePage.rows);
+    console.log('DECEMBER_CROSS_SOURCE_DETAIL='+JSON.stringify(report.crossSource));
+    console.log('DECEMBER_CROSS_SOURCE_SUMMARY='+JSON.stringify({strict:report.wave1.length-mismatches.length,crossSource:report.crossSource.filter(p=>p.crossSourceMatch).length,stillMissing:mismatches.length-report.crossSource.filter(p=>p.crossSourceMatch).length,publishAllowed:false}));
     process.exitCode=1;
    }
   }else{report.profileAuditBlocker='Public Moves page did not expose a unique 442-row catalogue';process.exitCode=1;}
@@ -323,5 +363,5 @@ async function main(){
  fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n');
  console.log('DECEMBER_CATALOG_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,candidates:report.candidates,complete:report.catalogComplete===true,counts:report.comparison&&{moves:report.comparison.count,retained:report.comparison.retained,new:report.comparison.additions.length,byKind:report.comparison.byKind},skins:report.skinReferenceCount,blocker:report.blocker,error:report.error,stableVersion:report.stableVersion,publishAllowed:false}));
 }
-module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence,movePageFacts,traceMissing,sameNumericStats};
+module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence,movePageFacts,traceMissing,sameNumericStats,corroboratePartial};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
