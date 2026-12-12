@@ -1,0 +1,51 @@
+name: Co-op 2 compiled cross-origin — pinned artifact diagnostic
+'on':
+  push:
+    branches: [feature/coop2-simple-20261212]
+    paths:
+      - tests/coop2-cross-origin-game-browser.cjs
+      - .github/workflows/coop2-cross-origin-replay.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_STANDALONE_AI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48996329150
+          name: PKMSVV-3.0-Web-Test-Verified-Beta
+          path: dist/promotion
+      - name: Replay the exact previous native-green engine without rebuilding
+        run: |
+          set -euo pipefail
+          mv dist/promotion/lan dist/lan
+          node -e "const a=require('./dist/promotion/release-30-web-test-evidence.json');const assert=require('node:assert/strict');assert.equal(a.commit,'bc0799c8f3730fae0e74a35bfa73ddefa94107b9');assert.equal(a.run,48996329150);assert.equal(a.production,false);const crypto=require('node:crypto');const fs=require('node:fs');assert.equal(crypto.createHash('sha256').update(fs.readFileSync('dist/lan/game/js/app.min.js')).digest('hex'),a.appSha256);"
+          export PKMSVV_ANDROID_REUSE_QA_SHA256="$(node -p "require('./dist/promotion/release-30-web-test-evidence.json').appSha256")"
+          mkdir -p vendor/pokesurvivor
+          cp -a dist/lan/game/. vendor/pokesurvivor/
+          npm run prepare:android
+          npm run prepare:android:full-lan
+          timeout 240s node tests/coop2-cross-origin-game-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Coop2-cross-origin-diagnostic-only
+          path: dist/coop2-cross-origin-qa/
+          retention-days: 7
+          if-no-files-found: warn
