@@ -42,7 +42,7 @@ const autoDiscoverJava=String.raw`
     android.content.Intent intent=new android.content.Intent(activity,LANRoomActivity.class);
     intent.putExtra(\"host_ip\",ip);intent.putExtra(\"host_port\",port);
     String mode=call.getString(\"mode\",\"coop\");
-    if(!java.util.Arrays.asList(\"coop\",\"royale\",\"eggrush\").contains(mode))mode=\"coop\";
+    if(!java.util.Arrays.asList(\"coop\",\"royale\",\"eggrush\",\"berry\",\"berryeasy\",\"fossil_lab\",\"arena\",\"champion\").contains(mode)){call.reject(\"Invalid mode\");return;}
     intent.putExtra(\"room_role\",role);intent.putExtra(\"room_mode\",mode);
     activity.startActivity(intent);call.resolve();
   }
@@ -149,7 +149,7 @@ newActivity=newActivity.replace('host=getIntent().getStringExtra("host_ip");',
  'host=getIntent().getStringExtra("host_ip");\n    port=getIntent().getIntExtra("host_port",37816);\n    roomRole=getIntent().getStringExtra("room_role");\n    roomMode=getIntent().getStringExtra("room_mode");');
 newActivity=newActivity.replace('":"+PORT+"/"', '":"+port+"/"');
 newActivity=newActivity.replace('web.loadUrl("http://"+host+":"+port+"/");',
- 'web.loadUrl("http://"+host+":"+port+"/game/?pkmsvvRole="+roomRole+"&pkmsvvMode="+roomMode);');
+ 'web.loadUrl("http://"+host+":"+port+"/game/?pkmsvvRole="+roomRole+"&pkmsvvMode="+roomMode+"&pkmsvvWifi=1&pkmsvvPair=2");');
 fs.writeFileSync(path.join(path.dirname(main),'LANRoomActivity.java'),
  newActivity.replaceAll('__PACKAGE__',pkg).replace('__INJECTED__',JSON.stringify(injected)),'utf8');
 console.log('PKMSVV FULL Android: private IPv4 LAN plugin, external Host WebView, SAF JSON save import/export installed.');

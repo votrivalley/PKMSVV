@@ -71,6 +71,14 @@ if(!lock){
    win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
    const origins=new Set(['http://127.0.0.1:'+server.port]);
    require('./native-updater.cjs').installDesktopUpdater({app,ipcMain,win,ownOrigin:'http://127.0.0.1:'+server.port,disabled:smokeTest});
+   let scan;
+   ipcMain.handle('pkmsvv:lan-nearby',event=>{
+    if(!win||win.isDestroyed()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+       new URL(event.senderFrame.url).origin!=='http://127.0.0.1:'+server.port)return [];
+    if(!scan)scan=require('../lan-server/discovery.cjs').nearby().then(found=>found.filter(x=>
+     !server.addresses.some(ip=>ip+':'+server.port===x.address))).finally(()=>{scan=null;});
+    return scan;
+   });
    let joining=false;
    ipcMain.handle('pkmsvv:lan-connect',async(event,options={})=>{
     if(!win||win.isDestroyed()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
@@ -81,7 +89,8 @@ if(!lock){
     let target;
     try{
      target=hostURL(options.address,options);
-     await probeHost(target);
+     const health=await probeHost(target);
+     if(target.searchParams.has('pkmsvvPair')&&health.pair!==2)throw Error('Hãy cập nhật game trên cả hai máy.');
      origins.add(target.origin);
      // Require actual game readiness, while bounding slow/failed documents.
      await loadGameWindow(win,target.href,{allowed:url=>allowedNavigation(url,origins),timeout:12000});

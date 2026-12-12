@@ -95,6 +95,11 @@ const OUT=path.resolve('dist/big-update-progression-qa',SIMPLE?'wifi-simple-prog
   // marker. Exercise two actual direct WebRTC links for a new locked lobby:
   // late finish from the old serial, unauthorized guest, ordinary reopen.
   await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Social.room?.open===true&&G.Social.room.finishedSerial===1,null,{timeout:15000})));
+  if(SIMPLE){
+   await assert.rejects(host.evaluate(()=>G.LanBus.request('open',{open:false})),/sẵn sàng/);
+   await guest.evaluate(()=>G.LanBus.request('ready',{ready:true}));
+   await host.waitForFunction(()=>G.Social.room.members.some(m=>m.uid!==G.Social.room.host&&m.ready));
+  }
   const beforeEpoch=await Promise.all(pages.map(p=>p.evaluate(()=>({serial:G.Social.room.matchSerial,finished:G.Social.room.finishedSerial}))));
   await host.evaluate(()=>G.LanBus.request('open',{open:false}));
   await guest.waitForFunction(()=>G.Social.room?.matchSerial===2&&G.Social.room.open===false,null,{timeout:10000});

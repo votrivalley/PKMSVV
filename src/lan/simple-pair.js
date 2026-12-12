@@ -141,7 +141,20 @@
   row.append(label);
   if(room.isHost&&code){
    add('copy-code',L('Sao chép mã','Copy code'),()=>copy(code));
-   if(shareOrigin)add('copy-link',L('Mời bạn','Invite'),()=>copy(share(room.mode)));
+   if(shareOrigin){
+    add('copy-link',L('Mời bạn','Invite'),()=>copy(share(room.mode)));
+    if(window.PKMSVVQR?.create)add('invite-qr','QR',()=>{
+     if(row.querySelector('canvas')){row.querySelector('canvas').remove();return;}
+     const qr=window.PKMSVVQR.create(share(room.mode),{errorCorrectionLevel:'M'});
+     const canvas=document.createElement('canvas'),n=qr.modules.size;
+     canvas.width=canvas.height=(n+8)*4;canvas.style.maxWidth='100%';
+     canvas.setAttribute('aria-label',L('Mã QR mời bạn','Invitation QR'));
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.fillStyle='#000';
+     for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.modules.get(y,x))ctx.fillRect((x+4)*4,(y+4)*4,4,4);
+     row.append(canvas);
+    });
+   }
   }else if(enabled&&room.isHost&&!host)add('retry-host',L('Thử lại','Retry'),()=>{advertise(room);render();});
   const pick=document.createElement('select');pick.id='coop2-pick';pick.className='field';pick.setAttribute('aria-label','Pokémon');
   for(const mon of G.DEX)if(G.DB.owns(mon.dex))pick.add(new Option(mon.name,mon.dex));

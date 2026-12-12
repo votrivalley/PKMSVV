@@ -16,6 +16,14 @@ test('PC accepts a literal LAN IP or invite link and preserves all three modes',
   'https://192.168.1.2','example.com','http://192.168.1.2@evil.test','0x7f000001','127.1'])
   assert.throws(()=>hostURL(bad),undefined,bad);
 });
+test('PC preserves only validated Co-op 2 invites for the selected mode',()=>{
+ const link='http://192.168.1.20:37816/game/?pkmsvvPair=2&pkmsvvMode=berry&extra=yes#c2=123456';
+ const parsed=hostURL(link,{mode:'berry'});
+ assert.equal(parsed.hash,'#c2=123456');
+ assert.equal(parsed.searchParams.get('pkmsvvWifi'),'1');
+ assert.equal(parsed.searchParams.has('extra'),false);
+ for(const bad of [link.replace('berry','arena'),link.replace('=2&','=3&'),link+'7',link.replace('192.168.1.20','example.com')])assert.throws(()=>hostURL(bad,{mode:'berry'}));
+});
 test('PC navigation permits the verified other Host and rejects lookalike URLs and redirects',()=>{
  const origins=new Set(['http://127.0.0.1:37816','http://192.168.1.20:37817']);
  assert.equal(allowedNavigation('http://192.168.1.20:37817/game/?pkmsvvRole=join',origins),true);

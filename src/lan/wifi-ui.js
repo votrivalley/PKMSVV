@@ -60,16 +60,48 @@
   button(p.box,L('Hủy các lời mời đang chờ','Cancel pending invitations'),()=>{G.LanBus.cancel();p.box.querySelector('.pkmsvv-wifi-output')?.remove();p.status.textContent=L('Đã hủy lời mời chưa dùng. Thành viên đã vào phòng vẫn giữ nguyên.','Unused invitations canceled. Joined players remain in the room.');});
  }
  function join(mode){
-  if(!G.SimplePair?.enabled)return manualJoin();
+  const native=window.Capacitor?.Plugins?.PKMSVVLAN;
+  if(!G.SimplePair?.enabled){
+   if(!native?.open)return manualJoin();
+   const p=panel(L('Tham gia','Join'));
+   const nearby=button(p.box,L('Tìm phòng cùng Wi-Fi','Find rooms on Wi-Fi'),()=>native.open({role:'join',mode}));
+   button(p.box,L('Dùng lời mời ngoại tuyến','Use offline invitation'),manualJoin);
+   nearby.focus();return;
+  }
   const p=panel(L('Tham gia','Join'));
   const field=document.createElement('textarea');field.rows=1;
   field.placeholder=L('Mã phòng hoặc link mời','Room code or invitation link');
   field.setAttribute('aria-label',field.placeholder);field.maxLength=1024;field.className='field';
   p.box.append(field);
+  const desktop=window.PKMSVVLANDesktop;
+  let selected='';
+  if(desktop?.nearby){
+   const list=document.createElement('div');p.box.append(list);
+   desktop.nearby().then(hosts=>{
+    if(!p.box.isConnected)return;
+    for(const h of hosts){
+     const b=button(list,h.name,()=>{
+      selected=selected===h.address?'':h.address;
+      for(const item of list.children)item.setAttribute('aria-pressed',String(item===b&&!!selected));
+      field.focus();
+     });
+     b.setAttribute('aria-pressed','false');
+    }
+    if(hosts.length===1&&!field.value.trim()&&document.activeElement===field)list.firstElementChild.click();
+   }).catch(()=>{});
+  }
   const go=button(p.box,L('Vào phòng','Join room'),async()=>{
    p.status.textContent=L('Đang kết nối…','Connecting…');
    try{
-    await G.SimplePair.join(field.value,mode);
+    let raw=field.value.trim();
+    if(selected&&/^[1-9]\d{5}$/.test(raw))raw='http://'+selected+'/game/?pkmsvvPair=2&pkmsvvMode='+encodeURIComponent(mode)+'#c2='+raw;
+    if(window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
+     const u=new URL(raw);
+     if(u.searchParams.get('pkmsvvPair')!=='2'||u.searchParams.get('pkmsvvMode')!==mode||!/^#c2=[1-9]\d{5}$/.test(u.hash))throw Error('version');
+     const result=await window.PKMSVVLANDesktop.connect({role:'join',mode,address:raw});
+     if(!result?.ok)throw Error('offline');return;
+    }
+    await G.SimplePair.join(raw,mode);
     if(!p.box.isConnected)return;
     p.close();G.LobbyUI.open();
    }catch(e){

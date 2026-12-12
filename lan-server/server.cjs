@@ -329,7 +329,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
    res.end(req.method==='HEAD'?'':body);return;
   }
   if(new URL(req.url,'http://localhost').pathname==='/lan/health'){
-   const body=JSON.stringify({service:'pkmsvv-lan-v1'});
+   const body=JSON.stringify({service:'pkmsvv-lan-v1',pair:2});
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
     'Access-Control-Allow-Origin':'*','Content-Length':Buffer.byteLength(body)});
    res.end(req.method==='HEAD'?'':body);return;

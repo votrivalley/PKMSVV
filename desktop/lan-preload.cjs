@@ -1,6 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('PKMSVVLANDesktop',{
+ nearby:()=>ipcRenderer.invoke('pkmsvv:lan-nearby'),
  connect:options=>ipcRenderer.invoke('pkmsvv:lan-connect',options)
 });
 

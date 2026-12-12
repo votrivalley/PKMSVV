@@ -15,6 +15,14 @@ function hostURL(address,{role='join',mode='coop'}={}){
  // Preserve the invitation's exact room and mode. Do not redirect a Raid
  // invitation to a generic Survival room.
  const modes=['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion','raid'];
+ const simple=url.searchParams.get('pkmsvvPair');
+ if(simple!==null){
+  if(simple!=='2'||!/^#c2=[1-9]\d{5}$/.test(url.hash)||url.searchParams.get('pkmsvvMode')!==mode||!modes.includes(mode)||mode==='raid')throw Error('Lời mời không đúng chế độ hoặc phiên bản.');
+  if(!url.port)url.port='37816';
+  url.pathname='/game/';
+  url.search=new URLSearchParams({pkmsvvRole:'join',pkmsvvMode:mode,pkmsvvWifi:'1',pkmsvvPair:'2'});
+  return url;
+ }
  const invitedCode=url.searchParams.get('pkmsvvCode'),invitedMode=url.searchParams.get('pkmsvvMode');
  if(invitedCode!==null&&(!/^[A-Za-z0-9_-]{12,45}$/.test(invitedCode)||!modes.includes(invitedMode)))throw Error('Lời mời phòng không hợp lệ.');
  if(invitedCode!==null&&invitedMode==='raid'&&!/^[A-Za-z0-9_-]{16}$/.test(invitedCode))throw Error('Mã phòng Raid không hợp lệ.');

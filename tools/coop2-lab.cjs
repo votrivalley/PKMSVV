@@ -42,4 +42,3 @@ async function lab({ttl=300000,timeout=40000}={}){
 }
 module.exports=lab;
 if(require.main===module)lab().then(x=>console.log(x.url+'/?pkmsvvWifi=1'));
-
