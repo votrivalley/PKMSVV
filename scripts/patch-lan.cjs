@@ -10,7 +10,7 @@ once('dev.html','<script defer src="js/net/social.js"></script>',
 // build.js bundles external scripts only and discards inline scripts between
 // scripts:begin/end. Put the target marker INSIDE a compiled source file.
 write('js/net/lan-bus.js',"window.PKMSVV_LOCAL_UI_MODE='lan';\n"+
- (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'')+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('wifi-ui.js'));
+ (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'')+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('simple-pair.js')+'\n'+readLan('wifi-ui.js'));
 // Use the existing real WebSocket transport as an isolated QA sidecar.
  // Ordinary standalone AI and direct Wi-Fi continue using their own bus.
  if(process.env.PKMSVV_RAID_LAN_QA==='1'){
@@ -93,7 +93,7 @@ ui=ui.replace(marker,
       $('pkmsvv-lan-ai-add').disabled=room.mode==='arena'||room.members.length>=(room.mode==='royale'?10:4);
       $('pkmsvv-lan-ai-remove').disabled=!botCount;
       `+
- "      $('lobby-sub').textContent += '  ·  Mã phòng: '+room.id;\n"+
+ "      if(!room.simple&&!window.PKMSVV_STANDALONE_AI)$('lobby-sub').textContent += '  ·  Mã phòng: '+room.id;\n"+
  `      let invite=document.getElementById('pkmsvv-lan-invite');
       if(!invite){
        invite=document.createElement('div');invite.id='pkmsvv-lan-invite';invite.className='row wrap';
@@ -122,7 +122,7 @@ ui=ui.replace(marker,
         }catch(e){G.UI.toast(e.message||'Không sao chép được lời mời',3800);}
        };
       }
-      invite.classList.toggle('hidden',!room.isHost||!room.open);
+      invite.classList.toggle('hidden',!!window.PKMSVV_STANDALONE_AI||!room.isHost||!room.open);
       `+
  "      $('lobby-inv-title').classList.add('hidden');\n"+
  "      $('lobby-invite').classList.add('hidden');\n"+marker);
@@ -157,6 +157,10 @@ ui=ui.replace(kickMarker,`
        }else kick?.remove();
       }
 `+kickMarker);
+const endRender=ui.indexOf('\n    }',ui.indexOf("const btn = $('lobby-start');"));
+if(endRender<0||!ui.includes("$('lobby-start').onclick = start;"))throw Error('Simple lobby anchor drift');
+ui=ui.slice(0,endRender)+"\n      G.SimplePair?.lobby(room);"+ui.slice(endRender);
+ui=ui.replace("$('lobby-start').onclick = start;","$('lobby-start').onclick = () => {if(!G.SimplePair||G.SimplePair.canStart(G.Social.room))return start();};");
 write('js/ui/social-ui.js',ui);
 once('dev.html','<script defer src="js/ui/pkmsvv-multiplayer-ui.js"></script>',
  '<script defer src="js/ui/pkmsvv-multiplayer-ui.js"></script>\n<script defer src="js/ui/lan-compact-ui.js"></script>');

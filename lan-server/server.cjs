@@ -370,10 +370,16 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
  };
  const httpServer=http.createServer((req,res)=>{safeFile(req,res).catch(()=>{if(!res.headersSent)res.writeHead(500);res.end();});});
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PACKET,perMessageDeflate:false});
+ const pair=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
+ require('./pair.cjs')(pair);
  httpServer.on('upgrade',(req,socket,head)=>{
   const origin=req.headers.origin||'';
   const remote=req.socket.remoteAddress;
   const requestHost=req.headers.host||'';
+  if(req.url==='/pair'&&privateAddress(remote)&&requestHost&&origin==='http://'+requestHost&&
+     ['127.0.0.1','localhost',...lanAddresses()].includes(requestHost.split(':')[0])&&pair.clients.size<64){
+   pair.handleUpgrade(req,socket,head,ws=>pair.emit('connection',ws,req));return;
+  }
   if(!privateAddress(remote)||!/^\/lan\/ws$/.test(req.url||'')||
      !origin||!requestHost||origin!==('http://'+requestHost)){
    socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;
@@ -573,7 +579,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
   httpServer.listen(port,host,()=>{
    httpServer.removeListener('error',reject);
    resolve({httpServer,wss,port:httpServer.address().port,addresses:lanAddresses(),
-    close:()=>new Promise(done=>{shuttingDown=true;for(const r of [...rooms.values()])closeRoom(r,'server-closed');for(const c of connections.values())c.ws.terminate();wss.close(()=>httpServer.close(done));})});
+    close:()=>new Promise(done=>{shuttingDown=true;for(const ws of pair.clients)ws.terminate();pair.close();for(const r of [...rooms.values()])closeRoom(r,'server-closed');for(const c of connections.values())c.ws.terminate();wss.close(()=>httpServer.close(done));})});
   });
  });
 }

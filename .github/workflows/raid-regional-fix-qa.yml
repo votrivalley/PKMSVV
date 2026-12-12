@@ -3,6 +3,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
   push:
     branches:
       - fix/raid-ai-lobby-20261204
+      - feature/coop2-simple-20261212
       - fix/incubator-dex-and-mode-progress-20261208
       - feature/arena-reward-rebalance-20261209
       - feature/explore-legendary-boss-rotation-20261209
@@ -13,7 +14,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || 'raid-regional-fix-qa-incubator-draft' }}
+  group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/feature/coop2-simple-20261212' && 'coop2-private-tests' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
 jobs:
   native:
@@ -415,10 +416,18 @@ jobs:
             dist/collection-fossil-qol-qa/
           retention-days: 14
           if-no-files-found: warn
+      - name: Co-op 2 local signaling and native browser integration
+        if: github.ref == 'refs/heads/feature/coop2-simple-20261212'
+        run: |
+          set -euo pipefail
+          node --test tests/coop2-signaling.test.cjs
+          node tests/coop2-lab-browser.cjs
+          node tests/coop2-game-browser.cjs
+          PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Prepare and verify exact authorized Web test payload only
         if: >-
-          ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
-          contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[coop2-test]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+          contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
         env:
           PKMSVV_WEB_TEST_APPROVED: '1'
           PKMSVV_FINAL_NATIVE_SHA: ${{ steps.final_identity.outputs.app_sha }}
@@ -428,8 +437,8 @@ jobs:
           node scripts/verify-release-30-package-qa.cjs web
       - name: Retain the exact green Web test payload and full-tree evidence
         if: >-
-          ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
-          contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[coop2-test]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+          contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
         uses: actions/upload-artifact@v4
         with:
           name: PKMSVV-3.0-Web-Test-Verified-Beta
@@ -460,9 +469,9 @@ jobs:
   packages:
     needs: native
     if: >-
-      ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+      ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[coop2-test]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
       contains(github.event.head_commit.message || '', '[package-controller]') &&
-      contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+      contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -912,7 +921,7 @@ jobs:
   # Public Web still requires its own verified Beta and signed native feed.
   stage_app_update:
     needs: [native, packages]
-    if: ${{ success() && contains(github.event.head_commit.message || '', '[app-update]') }}
+    if: ${{ github.ref != 'refs/heads/feature/coop2-simple-20261212' && success() && contains(github.event.head_commit.message || '', '[app-update]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

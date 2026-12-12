@@ -308,19 +308,29 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(action==='list')return [];
    if(action==='create'){
     if(who!==uid||room||links.size)throw Error('Rời phòng hoặc hủy ghép nối trước khi tạo phòng khác');
-    owner=true;room={id:'wifi-'+random(12),host:uid,mode:['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(data.mode)?data.mode:'coop',visibility:'private',open:true,matchSerial:0,finishedSerial:0,
+    owner=true;room={...(G.SimplePair?.enabled?{simple:2}:{}),id:'wifi-'+random(12),host:uid,mode:['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(data.mode)?data.mode:'coop',visibility:'private',open:true,matchSerial:0,finishedSerial:0,
      members:[{uid,name,dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)}]};publish();return snapshot();
    }
    if(action==='join'){
     if(!owner||!p||data.id!==room?.id||!room.open)throw Error('Phòng không còn chờ người chơi');
     if(room.members.some(m=>m.uid===who))return snapshot();
     if(room.members.length>=limit())throw Error('Phòng đã đủ người và AI');
+    if(room.simple&&data.simple!==2)throw Error('Update required / Hãy cập nhật game');
     room.members.push({uid:who,name:p.name||'Trainer',dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)});
     clearTimeout(p.timer);publish();return snapshot();
    }
    if(!room)throw Error('Chưa tạo phòng');
    if(!room.members.some(m=>m.uid===who))throw Error('Chưa tham gia phòng');
+   if(room.simple&&action==='ready'){
+    if(host||!room.open||typeof data.ready!=='boolean')throw Error('Invalid ready state');
+    room.members.find(m=>m.uid===who).ready=data.ready;publish();return true;
+   }
    if(action==='update'){
+    if(room.simple){
+     if(!room.open)throw Error('Room locked');
+     const member=room.members.find(m=>m.uid===who);
+     if(member.dex!==dex(data.dex)||member.shiny!==!!data.shiny)member.ready=false;
+    }
     Object.assign(room.members.find(m=>m.uid===who),{dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)});publish();return true;
    }
    if(action==='leave'){
@@ -336,6 +346,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     for(const q of [...links.values()])if(q.repair)departed(q.id);
    if(action==='open'){
     if(room.open&&data.open===false){
+     if(room.simple&&!G.SimplePair.canStart(room))throw Error('Chưa sẵn sàng');
      room.matchSerial=(room.matchSerial||0)+1;room.finishedSerial=0;
      const humans=room.members.filter(m=>!m.bot&&m.uid!==uid);
      room.resumeFrames=!!(resumeOptIn&&room.mode==='coop'&&humans.length===1&&links.get(humans[0].uid)?.resumeCap&&links.get(humans[0].uid)?.mode==='direct');
@@ -344,6 +355,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    }
    if(action==='finish'){
     if(!Number.isSafeInteger(data.matchSerial)||data.matchSerial!==room.matchSerial)throw Error('Lượt trận đã thay đổi.');
+    if(room.simple)for(const m of room.members)m.ready=false;
     room.finishedSerial=room.matchSerial;room.open=true;room.members=room.members.filter(m=>!m.bot);publish();return snapshot();
    }
    if(!room.open)throw Error('Hãy trở về sảnh trước');
@@ -460,7 +472,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(!owner||!room?.open)throw Error('Chỉ Host ở sảnh được mời bạn');
    if(room.members.length>=limit()||links.size>=limit()-1)throw Error('Đã đủ người hoặc lời mời đang chờ. Hãy hủy lời mời cũ.');
    const guest='lan-'+random(10),token=random(16),p=setup(guest,token);p.resumeOffered=resumeOptIn;p.attach(p.pc.createDataChannel('pkmsvv',{ordered:true}));
-   try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
+   try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,simple:room.simple,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(guest);throw e;}
   }
   async function answer(text,peerAddress=''){
@@ -528,7 +540,10 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    }
   }
   function cancel(){if(!owner){clear();emit({t:'disconnected'});}else for(const [id] of links)if(!room?.members.some(m=>m.uid===id))drop(id);}
-  return {connect,request,send,invitation,answer,accept,cancel,decode,compatibleCode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
+  function discardInvite(id){
+   if(owner&&id&&!room?.members.some(m=>m.uid===id))drop(id);
+  }
+  return {discardInvite,connect,request,send,invitation,answer,accept,cancel,decode,compatibleCode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
    get resumeFrozen(){return [...links.values()].some(p=>!!p.repair);},
    on(fn){listeners.add(fn);},off(fn){listeners.delete(fn);},get uid(){return uid;},get connected(){return owner||[...links.values()].some(p=>p.mode==='direct');},
    get pendingRoom(){return [...links.values()][0]?.room;},transport:()=> 'webrtc'};

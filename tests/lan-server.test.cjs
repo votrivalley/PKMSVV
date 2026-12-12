@@ -61,20 +61,25 @@ test('LAN HTTP & same-origin WS support room life cycle and host-only frame rout
   assert.equal((await host.req('open',{open:false})).ok,true);
   assert.equal((await guest.req('leave')).ok,true);
   // Leaving a room must retain the socket's registration for the next game.
-  const next=await host.req('finish');assert.equal(next.ok,true);
+  const locked=(await host.next(m=>m.t==='room'&&m.room.open===false)).room;
+  const matchSerial=locked.matchSerial;
+  assert.equal(matchSerial,1);
+  assert.equal((await host.req('finish')).ok,false,'Finish requires the current round');
+  assert.equal((await host.req('finish',{matchSerial:0})).ok,false,'Old finish cannot reopen the room');
+  const next=await host.req('finish',{matchSerial});assert.equal(next.ok,true);
   assert.equal(next.result.open,true);
   assert.equal(next.result.members.some(m=>m.bot),false);
   assert.equal((await host.req('addBot')).ok,true);
   assert.equal((await guest.req('join',{id:room.id})).ok,true);
   const joined=await host.next(m=>m.t==='room'&&m.room.members.some(p=>p.uid===members[1].uid));
   assert.ok(joined.room.members.some(p=>p.uid===members[1].uid));
-  assert.equal((await guest.req('finish')).ok,false,'Only Host clears the completed match');
+  assert.equal((await guest.req('finish',{matchSerial})).ok,false,'Only Host clears the completed match');
   assert.equal((await guest.req('kick',{uid:members[0].uid})).ok,false,'Guest cannot kick anyone');
   assert.equal((await host.req('kick',{uid:members[0].uid})).ok,false,'Host cannot kick self');
   assert.equal((await host.req('kick',{uid:members[1].uid})).ok,true);
   await guest.next(m=>m.t==='room-closed'&&m.reason==='kicked');
   assert.equal((await guest.req('join',{id:room.id})).ok,true,'Kicked socket remains usable');
-  await host.req('finish');
+  assert.equal((await host.req('finish',{matchSerial})).ok,true);
   const beforeKick=await host.req('addBot',{dex:150});
   const targetBot=beforeKick.result.members.find(m=>m.bot&&m.dex===150);
   assert.equal((await host.req('kick',{uid:targetBot.uid})).ok,true,'Host removes chosen AI');

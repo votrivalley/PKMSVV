@@ -1,0 +1,45 @@
+'use strict';
+// Local test harness only. No arbitrary bind, upstream, account, logging or persistence.
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {WebSocketServer}=require('ws');
+async function lab({ttl=300000,timeout=40000}={}){
+ const wss=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
+ const files=['wifi-bus.js','social-lan.js','simple-pair.js','wifi-ui.js'];
+ const server=http.createServer((req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  if(req.headers.host!==address){res.writeHead(403);return res.end();}
+  const file=req.url.split('?')[0].slice(1);
+  if(files.includes(file)){
+   res.setHeader('Content-Type','text/javascript; charset=utf-8');
+   return res.end(fs.readFileSync(path.join(__dirname,'../src/lan',file)));
+  }
+  if(file.startsWith('game/')){
+   const root=path.resolve(__dirname,'../dist/lan/game');
+   const target=path.resolve(root,file.slice(5)||'index.html');
+   if(!target.startsWith(root+path.sep)||!fs.existsSync(target)||!fs.statSync(target).isFile()){
+    res.writeHead(404);return res.end();
+   }
+   const mime={'.js':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+   res.setHeader('Content-Type',mime[path.extname(target)]||'application/octet-stream');
+   if(target===path.join(root,'index.html')){
+    const html=fs.readFileSync(target,'utf8');
+    return res.end(html.replace(/<head>/i,'<head><meta name="coop2-lab">'));
+   }
+   return fs.createReadStream(target).on('error',()=>res.destroy()).pipe(res);
+  }
+  if(file){res.writeHead(404);return res.end();}
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  res.end(fs.readFileSync(path.join(__dirname,'coop2-lab.html')));
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const address='127.0.0.1:'+server.address().port,url='http://'+address;
+ server.on('upgrade',(req,socket,head)=>{
+  if(req.url!=='/pair'||req.headers.host!==address||req.headers.origin!==url||wss.clients.size>=64)return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
+ });
+ const rooms=require('../lan-server/pair.cjs')(wss,{ttl,timeout});
+ return {url,rooms,close(){for(const ws of wss.clients)ws.terminate();wss.close();server.close();}};
+}
+module.exports=lab;
+if(require.main===module)lab().then(x=>console.log(x.url+'/?pkmsvvWifi=1'));
+

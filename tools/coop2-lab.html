@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="coop2-lab">
+<title>Co-op 2 · Thử kết nối nội bộ</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;color:#ecffff;background:#092531;margin:0;padding:clamp(10px,3vw,32px)}
+main,.pkmsvv-wifi-panel{max-width:780px;margin:auto;padding:16px;border:1px solid #6ddbd2;background:#103844;border-radius:16px}
+h1{margin:0;font-size:22px}p,small{color:#98ddd5}button,select,input{font:inherit;color:inherit;background:#215562;border:1px solid #6bbeb7;border-radius:8px;padding:10px;max-width:100%;margin:3px}
+button{cursor:pointer;font-weight:650}button:disabled{opacity:.55}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid gold}
+#lobby-start,#create,#coop2-ready{background:#ffd65e;color:#102f38}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:14px 0}
+.lob-card{display:grid;gap:6px;padding:10px;background:#0a2936;border-radius:10px;overflow-wrap:anywhere}
+.pkmsvv-wifi-overlay{position:fixed;inset:0;background:#07151ae0;padding:12px;overflow:auto}input{width:100%}details{margin:12px 0}
+</style>
+<main><h1>Co-op 2 · Thử kết nối nội bộ</h1>
+<p>Chỉ thử sảnh trên máy này. Không dùng save hoặc chạy trận đấu.</p>
+<section id="entry"><select id="mode" aria-label="Chế độ">
+<option value="coop">Sống Sót</option><option value="royale">Sống Còn</option><option value="eggrush">Tranh Trứng</option>
+<option value="berry">Giải Cứu Berry</option><option value="berryeasy">Berry dễ</option><option value="fossil_lab">Khai quật hóa thạch</option>
+<option value="arena">Arena PvP</option><option value="champion">Champion PvP</option></select>
+<button id="create">Tạo phòng</button><button id="join">Tham gia</button></section>
+<section hidden id="lobby"><h2 id="title"></h2><div id="pkmsvv-lan-invite"></div><div id="cards"></div>
+<button id="bot">+ AI</button><button id="lobby-start">Khóa phòng thử</button><button id="leave">Rời phòng</button></section>
+<p id="notice" role="status"></p></main>
+<script>
+if(!location.search.includes('pkmsvvWifi=1'))location.replace('?pkmsvvWifi=1');
+const el=id=>document.getElementById(id);
+const G=window.G={DB:{save:{name:'QA',partner:25},owns:()=>true},UI:{toast:t=>el('notice').textContent=t},DEX:[25,1,4,7].map(dex=>({dex,name:'Pokémon #'+dex}))};
+G.DEX_BY=Object.fromEntries(G.DEX.map(x=>[x.dex,x]));
+</script>
+<script src="wifi-bus.js"></script><script src="social-lan.js"></script><script src="simple-pair.js"></script><script src="wifi-ui.js"></script>
+<script>
+function render(){
+ const r=G.Social.room;
+ el('entry').hidden=!!r;el('lobby').hidden=!r;
+ if(!r)return;
+ el('mode').value=r.mode;el('title').textContent=el('mode').selectedOptions[0].text;
+ el('cards').replaceChildren();
+ for(let i=0;i<G.Social.roomLimit(r);i++){
+  const m=r.members[i],card=document.createElement('div');card.className='lob-card';
+  card.textContent=m?m.name+' · #'+m.dex+(m.uid===r.host?' · Chủ phòng':''):'Trống';
+  if(m){const tag=document.createElement('span');tag.className='conn';tag.dataset.u=m.uid;card.append(tag);}
+  el('cards').append(card);
+ }
+ el('bot').hidden=!r.isHost||!r.open||['arena','champion'].includes(r.mode);
+ el('bot').disabled=r.members.length>=G.Social.roomLimit(r);
+ const b=el('lobby-start');b.hidden=!r.isHost;
+ b.disabled=r.open&&r.members.length<(r.mode==='eggrush'?4:2);
+ b.textContent=r.open?'Khóa phòng thử':'Kết thúc thử';
+ G.SimplePair.lobby(r);
+}
+G.LobbyUI={open:render};G.Social.on(render);
+el('create').onclick=()=>G.Social.createRoom(el('mode').value);
+el('join').onclick=()=>PKMSVVWifiUI.join(el('mode').value);
+el('leave').onclick=()=>G.Social.leaveRoom();
+el('bot').onclick=()=>G.LanBus.request('addBot');
+el('lobby-start').onclick=()=>G.Social.room.open?G.Social.setOpen(false):G.Social.finishMatch();
+const args=new URLSearchParams(location.search);
+if(args.get('pkmsvvRole')==='join'){el('mode').value=args.get('pkmsvvMode');el('join').click();}
+</script></html>

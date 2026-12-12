@@ -4,8 +4,9 @@
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {replaceThroughUI}=require('./wifi-native-repair-helper.cjs');
+const SIMPLE=process.env.PKMSVV_TEST_SIMPLE_PAIR==='1';
 const JOURNAL=process.env.PKMSVV_TEST_NATIVE_JOURNAL==='1';
-const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-progression':'wifi-original-progression');fs.mkdirSync(OUT,{recursive:true});
+const OUT=path.resolve('dist/big-update-progression-qa',SIMPLE?'wifi-simple-progression':JOURNAL?'wifi-journal-progression':'wifi-original-progression');fs.mkdirSync(OUT,{recursive:true});
 (async()=>{
  const sites=await Promise.all([0,1].map(()=>startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0})));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
@@ -15,10 +16,10 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   const pages=await Promise.all(contexts.map(c=>c.newPage()));
   for(let i=0;i<2;i++){
    const p=pages[i];p.on('pageerror',e=>errors.push(String(e)));
-   await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.WebSocket=function(){throw Error('No external room server allowed');};
+   await p.addInitScript(simple=>{window.__pkmsvvPippiGuideQABypass=true;if(!simple)window.WebSocket=function(){throw Error('No external room server allowed');};
     const RTC=window.RTCPeerConnection;window.__wifiPCs=[];
-    window.RTCPeerConnection=class extends RTC{constructor(...args){super(...args);window.__wifiPCs.push(this);}};});
-   await p.goto('http://127.0.0.1:'+sites[i].port+'/game/?pkmsvvWifi=1'+(JOURNAL?'&pkmsvvWifiResume=1':''),{waitUntil:'domcontentloaded',timeout:45000});
+    window.RTCPeerConnection=class extends RTC{constructor(...args){super(...args);window.__wifiPCs.push(this);}};},SIMPLE);
+   await p.goto('http://127.0.0.1:'+sites[SIMPLE?0:i].port+'/game/?pkmsvvWifi=1'+(SIMPLE?'&pkmsvvPair=2':'')+(JOURNAL?'&pkmsvvWifiResume=1':''),{waitUntil:'domcontentloaded',timeout:45000});
    await p.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBigUpdateQA?.beginCoop&&!!G.PKMSVVWifiResume?.session,null,{timeout:40000});
    await p.evaluate(()=>{
     const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true});
@@ -36,9 +37,17 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   }
   const [host,guest]=pages;
   const id=await host.evaluate(async()=>{await G.Social.createRoom('coop','private');G.LobbyUI.open();return G.Social.room.id;});
+  if(SIMPLE){
+   await host.waitForFunction(()=>G.SimplePair.code);
+   await guest.evaluate(async code=>{await G.SimplePair.join(code,'coop');G.LobbyUI.open();},await host.evaluate(()=>G.SimplePair.code));
+   await guest.click('#coop2-ready');
+   await host.waitForFunction(()=>G.Social.room.members[1]?.ready===true);
+   assert.equal(await guest.evaluate(()=>G.Social.room.id),id);
+  }else{
   const offer=await host.evaluate(()=>G.LanBus.invitation()),answer=await guest.evaluate(s=>G.LanBus.answer(s),offer);
   await host.evaluate(s=>G.LanBus.accept(s),answer);
   await guest.evaluate(async id=>{const r=await G.Social.joinRoom(id);if(!r.ok)throw Error(r.error);G.LobbyUI.open();},id);
+  }
   await host.evaluate(async()=>{await G.LanBus.request('addBot');await G.LanBus.request('addBot');G.LobbyUI.open();});
   await host.click('#lobby-start');await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Game.state==='playing'&&G.Coop.active,null,{timeout:30000})));
   if(JOURNAL)for(const page of pages){
@@ -115,7 +124,7 @@ const OUT=path.resolve('dist/big-update-progression-qa',JOURNAL?'wifi-journal-pr
   const reloaded=await Promise.all(pages.map(p=>p.evaluate(id=>({mastery:G.DB.save.pkmsvvMastery[25],egg:G.DB.save.pkmsvvIncubator.eggs['egg-1'].kills,rare:G.DB.save.pkmsvvIncubator.eggs['egg-2'].kills,serial:G.DB.save.pkmsvvCoopProgress[id].serial,coopCoins:G.DB.save.pkmsvvCoopLab?.coopCoins}),id)));
   for(let i=0;i<2;i++)assert.deepEqual(reloaded[i],{mastery:result[i].mastery,egg:500,rare:1000,serial:1,coopCoins:result[i].coopCoins});
   assert.deepEqual(errors,[]);
-  const report={before,result,mission,reloaded,epoch,replacement,transport:'two independent origins, direct WebRTC, 2 humans + 2 bots'};
+  const report={before,result,mission,reloaded,epoch,replacement,transport:SIMPLE?'two separate profiles, shared LAN signaling, WebRTC, 2 humans + 2 bots':'two independent origins, direct WebRTC, 2 humans + 2 bots'};
   fs.writeFileSync(path.join(OUT,'coop-progression.json'),JSON.stringify(report,null,2));console.log('COOP_PROGRESSION_NATIVE_PASS='+JSON.stringify(report));
  }finally{await browser.close();for(const site of sites)await site.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -126,7 +126,9 @@ test('LAN menu preserves pixel icons and aligns the PC art with its text',()=>{
  assert.ok(shell.includes('requestAnimationFrame'));
  assert.ok(localCss.includes('width:100%!important;height:100%!important'));
  assert.ok(androidCss.includes('.menu-item>.pkmsvv-champion-menu-icon'));
- assert.ok(shell.includes("G.Icons?.html?.('online',28)"));
+ assert.ok(shell.includes("icon.className='mi-ico pkmsvv-new-menu-icon pkmsvv-menu-icon-coop'"));
+ assert.ok(shell.indexOf("icons.find(n=>n.classList?.contains('pkmsvv-menu-icon-coop'))")>=0);
+ assert.ok(shell.indexOf("icons.find(n=>n.classList?.contains('pkmsvv-menu-icon-coop'))")<shell.indexOf("icons.find(n=>n.querySelector('img,svg,canvas'))"));
  assert.ok(!shell.includes("icon.replaceChildren(document.createTextNode('🤝'))"));
  assert.ok(native.includes("G?.Icons?.html?.('online',28)"));
  assert.ok(!native.includes("icon.textContent='🤝'"));
