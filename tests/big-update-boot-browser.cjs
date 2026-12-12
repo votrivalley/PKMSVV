@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   console.log('NATIVE_BOOT_DIAGNOSTICS='+JSON.stringify(result));
   assert.deepEqual(errors,[]);assert.deepEqual(result.errors,[]);
   assert.ok(result.game&&result.save&&result.bigUpdate,'Compiled game failed to boot');
-  assert.equal(result.moveCount,176);assert.equal(result.signature?.ok,true,JSON.stringify(result.signature));assert.equal(result.signature.count,26);
+  assert.equal(result.moveCount,process.env.PKMSVV_DECEMBER_MOVES_QA==='1'?281:176);assert.equal(result.signature?.ok,true,JSON.stringify(result.signature));assert.equal(result.signature.count,26);
   console.log('NATIVE_BOOT_SIGNATURE_PASS');
  }catch(e){if(page)await page.screenshot({path:path.join(out,'native-boot-failure.png'),timeout:3000}).catch(()=>{});throw e;}
  finally{await browser?.close();await server.close();}

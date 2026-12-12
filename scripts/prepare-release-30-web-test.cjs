@@ -4,9 +4,12 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {inventory}=require('./release-30-reproduction-report.cjs');
 const lock=require('../config/release-30-rc1.json');
 const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-const flags=lock.flags;
+const baseFlags=lock.flags,decemberFlag='PKMSVV_DECEMBER_MOVES_QA';
 const commit=process.env.GITHUB_SHA,app=process.env.PKMSVV_FINAL_NATIVE_SHA;
 const [mode,root,arg]=process.argv.slice(2);
+let flags=baseFlags.slice();
+const build54=()=>flags.includes(decemberFlag);
+const skillCount=()=>build54()?281:176;
 const APPROVED_STORY='game/assets/story/chapter5-trials.webp';
 const OLD_STORY_BLOB='d2f52c27153d8a258b2dd78ce0f97c2fd7aec4e0';
 const NEW_STORY_SHA='f4c157a74bde717ba5962224ba15baed48bdf3a91beb7b2736249f43919deddb';
@@ -44,7 +47,23 @@ function validate(){
 if(mode==='prepare'){
  assert.equal(process.env.PKMSVV_WEB_TEST_APPROVED,'1');
  assert.equal(require('../package.json').version,'3.0.0');
- assert.ok(flags.every(f=>process.env[f]==='1'),'all 13 flags required');
+ if(process.env[decemberFlag]==='1'){
+  flags.push(decemberFlag);
+  const report=JSON.parse(fs.readFileSync('dist/december-integrated-qa/all-105-native.json','utf8'));
+  assert.equal(report.scope,'source-compiled Build54, no overlay');
+  assert.equal(report.registry.length,105);assert.equal(report.combat.length,105);
+  assert.ok(report.combat.every(r=>r.damage>0&&r.casts>0));
+  assert.equal(report.effects.length,8);assert.equal(report.status.length,6);
+  const finish=JSON.parse(fs.readFileSync('dist/december-integrated-qa/finishing-native.json','utf8'));
+  assert.deepEqual(finish.registry,{count:281,staged:105,dynamax:true});assert.deepEqual(finish.errors,[]);
+  const pity=JSON.parse(fs.readFileSync('dist/december-integrated-qa/gacha-pending-pity.json','utf8'));
+  assert.equal(pity.report.one.pity,225);assert.equal(pity.report.payout.rarities[0],5);
+  const alpha=JSON.parse(fs.readFileSync('dist/dynamax-visual-qa/report.json','utf8'));
+  assert.equal(alpha.length,2);assert.ok(alpha.every(r=>r.after.equipped.every(x=>x.alpha===1)&&r.after.active.every(x=>x.alpha===1)&&r.after.immune));
+  const hash=fs.readFileSync('dist/december-integrated-qa/app-sha256.txt','utf8').trim().split(/\s+/)[0];
+  assert.equal(hash,app,'December proof must use the exact final engine');
+ }
+ assert.ok(flags.every(f=>process.env[f]==='1'),'all selected flags required');
  const locale=JSON.parse(fs.readFileSync('dist/english-locale-qa/report.json','utf8'));
  assert.equal(locale.appSha256,app,'English QA must exercise this exact engine');
  assert.deepEqual(locale.errors,[]);assert.deepEqual(locale.languageSequence,['en','vi','en']);
@@ -53,7 +72,11 @@ if(mode==='prepare'){
  for(const touch of [false,true])for(const lang of ['en','vi'])for(const screen of ['settings-graphics-language','regional-rank-upgrades-moves-abilities','actual-evolution-picker','actual-forget-move-picker','actual-forget-move-toast','raid-ai-lobby'])
   assert.ok(locale.screens.some(x=>x.touch===touch&&x.lang===lang&&x.screen===screen),'Missing bilingual UI proof: '+screen);
  validate();
- const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:176,nationalSpecies:1025,legendaryRaidBosses:require('./raid-release-inventory.cjs').raidInventory().bosses,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports random Legendary Raids with a configurable AI party; human Raid needs a compatible local Node Host.','Regional forms support independent species profiles, Rank and personal upgrades in Solo Explore; Arena remains unsupported.','Christmas costumes visual-only in Solo Explore.','Physical controller and Android install-over tests remain pending.','French, Italian, Brazilian Portuguese and Chinese project prose is machine-drafted with curated terminology; native linguistic review remains pending.']};
+ const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:skillCount(),nationalSpecies:1025,legendaryRaidBosses:require('./raid-release-inventory.cjs').raidInventory().bosses,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports random Legendary Raids with a configurable AI party; human Raid needs a compatible local Node Host.','Regional forms support independent species profiles, Rank and personal upgrades in Solo Explore; Arena remains unsupported.','Christmas costumes visual-only in Solo Explore.','Physical controller and Android install-over tests remain pending.','French, Italian, Brazilian Portuguese and Chinese project prose is machine-drafted with curated terminology; native linguistic review remains pending.']};
+ if(build54()){
+  info.decemberSource={pinnedVersion:'84b097fab5',pinnedProfiles:105,newMoves:105,latestReconfirmed:92,latestUnresolved:13,newSkins:0,exactUpstreamEffectParity:false};
+  info.limitations.push('105 new moves use reviewed December 11 numeric profiles and SVV effect/rank adaptations; 13 profiles could not be reverified in the later upstream snapshot. New costume catalogue is not imported.');
+ }
  const notice=['Pokémon Chuyển Sinh — 3.0.0 Web Test, noncommercial fan project.','Web Beta test approved by maintainer; independent third-party distribution rights not independently verified.','Original PokéSurvivor code: JPTER78, PolyForm Noncommercial 1.0.0; see game/CREDITS.md and LICENSE-NONCOMMERCIAL.md.','59 nationals and 57 regional forms: pinned PokéSurvivor 3DS, Pokémon Edición Reloaded F3R and collaborators incl. Jhony_Ryu; see original ROSTER-59-QA-CREDITS.txt and REGIONAL-PREVIEW-QA-CREDITS.txt.','Gigantamax and Christmas costumes: pinned original Web sprites, original contributor notices retained in game/CREDITS.md; Christmas version 685936d8b4 and wiki Advent catalogue. Individual costume artists not independently established. No official endorsement.'].join('\n\n')+'\n';
  for(const f of ['build-info.json','game/build-info.json'])fs.writeFileSync(path.join(root,f),JSON.stringify(info,null,2)+'\n');
  for(const f of ['asset-credits-big-update.txt','game/asset-credits-big-update.txt'])fs.writeFileSync(path.join(root,f),notice);
@@ -62,10 +85,12 @@ if(mode==='prepare'){
  console.log('WEB_30_TEST_CANDIDATE='+JSON.stringify(evidence));
 }else if(mode==='verify'){
  const e=JSON.parse(fs.readFileSync(arg,'utf8'));
+ if(e.flags?.includes(decemberFlag))flags.push(decemberFlag);
  assert.equal(e.commit,commit);assert.equal(e.run,Number(process.env.GITHUB_RUN_ID));assert.equal(e.version,'3.0.0');assert.equal(e.scope,'existing-beta-only');assert.equal(e.production,false);assert.equal(e.appSha256,app);assert.deepEqual(e.flags,flags);assert.deepEqual(validate(),e.tree);
  assert.equal(e.englishLocale?.appSha256,app);assert.equal(e.englishLocale.pass,true);assert.ok(e.englishLocale.screens>=144);assert.deepEqual(e.englishLocale.languageSequence,['en','vi','en']);assert.equal(e.englishLocale.desktop,true);assert.equal(e.englishLocale.touch,true);
  const info=JSON.parse(fs.readFileSync(path.join(root,'build-info.json'),'utf8'));
- assert.equal(info.qaCommit,commit);assert.equal(info.appSha256,app);assert.equal(info.version,'3.0.0');assert.equal(info.production,false);assert.equal(info.previewBranch,'beta');assert.equal(info.releaseType,'owner-approved-web-test');assert.deepEqual(info.flags,flags);
+ assert.equal(info.qaCommit,commit);assert.equal(info.appSha256,app);assert.equal(info.version,'3.0.0');assert.equal(info.production,false);assert.equal(info.previewBranch,'beta');assert.equal(info.releaseType,'owner-approved-web-test');assert.deepEqual(info.flags,flags);assert.equal(info.skills,skillCount());
+ if(build54())assert.equal(info.decemberSource?.pinnedProfiles,105);
  assert.equal(sha(path.join(root,'build-info.json')),sha(path.join(root,'game/build-info.json')));
  console.log('WEB_30_TEST_ARTIFACT_VERIFIED='+JSON.stringify(e.tree));
 }else if(mode==='art'){

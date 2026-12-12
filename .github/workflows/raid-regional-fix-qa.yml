@@ -35,6 +35,8 @@ jobs:
       PKMSVV_REGIONAL_FORMS_QA: '1'
       PKMSVV_ENGINE_P0_QA: '1'
       PKMSVV_DECEMBER_EVENT_QA: '1'
+      PKMSVV_DECEMBER_MOVES_QA: ${{ contains(github.event.head_commit.message || '', '[build54-verified-scope]') && '1' || '0' }}
+      PKMSVV_DECEMBER_INTEGRATED: ${{ contains(github.event.head_commit.message || '', '[build54-verified-scope]') && '1' || '0' }}
       PKMSVV_WINTER_COSTUME_QA: '1'
       PKMSVV_LEGENDARY_RAID_QA: '1'
       PKMSVV_RAID_LAN_QA: '1'
@@ -65,6 +67,9 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Build54 pinned-profile, Gacha and special-effect source regressions
+        if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
+        run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
       - name: Candidate version, bilingual news and permanent signer policy
         env:
           PKMSVV_TEST_PREPARED_30: '0'
@@ -145,6 +150,17 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Build54 exact source-compiled native new-feature gate
+        if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
+        run: |
+          mkdir -p dist/december-integrated-qa
+          sha256sum dist/lan/game/js/app.min.js > dist/december-integrated-qa/app-sha256.txt
+          timeout 180s node tests/gacha-pity-pending-browser.cjs
+          timeout 360s node tests/december-finishing-native-browser.cjs
+          timeout 360s node tests/december-moves-wave1-browser.cjs
+          timeout 300s node tests/gold-pippi-trophy-browser.cjs
+          timeout 180s node tests/dynamax-visual-browser.cjs
+          sha256sum --check dist/december-integrated-qa/app-sha256.txt
       - name: Actual AI-only battle speed in compiled native rooms and solo Arena
         run: timeout 240s node tests/ai-speed-native-browser.cjs
       - name: Fossil Expedition only — 1.5x received team EXP and gentler objective pressure
@@ -351,6 +367,7 @@ jobs:
           const
           flags=['MEGA_SPRITE_PACK','FOSSIL_NATIVE_QA','STANDALONE_AI','BETA_176_SKILLS_QA','BIG_UPDATE_QA','ENGINE_P0_QA','DECEMBER_EVENT_QA','WINTER_COSTUME_QA','ROSTER_59_QA','REGIONAL_FORMS_QA','WEB_GMAX_QA','LEGENDARY_RAID_QA','RAID_LAN_QA'];
 
+          if(process.env.PKMSVV_DECEMBER_MOVES_QA==='1')flags.push('DECEMBER_MOVES_QA');
           if(!flags.every(f=>process.env['PKMSVV_'+f]==='1'))throw Error('Incomplete integrated build flags');
 
           fs.mkdirSync('dist/release-30-qa',{recursive:true});
@@ -380,6 +397,9 @@ jobs:
             dist/gmax-web-native-qa/*.json
             dist/pokesurvivor-web-gmax-audit/report.json
             dist/big-update-progression-qa/native-boot.json
+            dist/december-integrated-qa/
+            dist/gold-pippi-browser-qa/
+            dist/dynamax-visual-qa/
           if-no-files-found: warn
           retention-days: 14
       - name: Retain new regression evidence even on failure
