@@ -1,0 +1,27 @@
+name: Co-op 2 separate signaling directory lab (loopback only)
+'on':
+  push:
+    branches: [feature/coop2-simple-20261212]
+    paths:
+      - src/lan/simple-pair.js
+      - tools/coop2-lab.cjs
+      - tests/coop2-cross-origin-lab-browser.cjs
+      - .github/workflows/coop2-cross-origin-lab.yml
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+          node --test tests/coop2-signaling.test.cjs
+          node tests/coop2-cross-origin-lab-browser.cjs

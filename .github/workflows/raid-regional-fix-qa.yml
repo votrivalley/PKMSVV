@@ -15,7 +15,7 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/feature/coop2-simple-20261212' && 'coop2-private-tests' || 'raid-regional-fix-qa-incubator-draft' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/feature/coop2-simple-20261212' }}
 jobs:
   native:
     outputs:
@@ -422,6 +422,7 @@ jobs:
           set -euo pipefail
           node --test tests/coop2-signaling.test.cjs
           node tests/coop2-lab-browser.cjs
+          node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Prepare and verify exact authorized Web test payload only
@@ -580,6 +581,9 @@ jobs:
           npm run test:android:full-lan
           node tests/release-30-android-root-browser.cjs
           timeout 330s node tests/native-square-mixed-coop-browser.cjs
+          if [[ "$GITHUB_REF" == 'refs/heads/feature/coop2-simple-20261212' ]]; then
+            timeout 240s node tests/coop2-cross-origin-game-browser.cjs
+          fi
           npx cap add android
           npx cap sync android
           node scripts/configure-android.cjs
@@ -589,7 +593,9 @@ jobs:
         if: runner.os == 'Linux' && always()
         with:
           name: Native-square-mixed-coop-evidence
-          path: dist/native-square-mixed-qa/
+          path: |
+            dist/native-square-mixed-qa/
+            dist/coop2-cross-origin-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Build only with the permanent Android signer and verify final APK

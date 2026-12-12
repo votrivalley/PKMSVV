@@ -2,9 +2,15 @@
 // Use only the local app server or the explicitly opted-in development harness.
 (()=>{
  if(!window.PKMSVV_WIFI)return;
- const lab=location.hostname==='127.0.0.1'&&document.querySelector('meta[name="coop2-lab"]');
+ // An external directory can ONLY be selected by a server-authored lab
+ // meta tag on a loopback HTTP page. Never accept arbitrary URL parameters,
+ // Web origin changes, or a remote endpoint in the distributed game.
+ const labMeta=location.hostname==='127.0.0.1'&&location.protocol==='http:'?document.querySelector('meta[name="coop2-lab"]'):null;
+ const labValue=labMeta?.content||'';
+ const labEndpoint=/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(labValue)?labValue:'';
+ const lab=!!labMeta&&(!labValue||!!labEndpoint);
  const local=/^(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
- const enabled=!!lab||(local&&location.protocol==='http:'&&(window.PKMSVVLANDesktop||new URLSearchParams(location.search).get('pkmsvvPair')==='2'));
+ const enabled=lab||(!labMeta&&local&&location.protocol==='http:'&&(window.PKMSVVLANDesktop||new URLSearchParams(location.search).get('pkmsvvPair')==='2'));
  let shareOrigin=location.origin;
  if(enabled&&!lab&&['localhost','127.0.0.1'].includes(location.hostname)){
   shareOrigin='';
@@ -13,7 +19,7 @@
    if(ip&&info.port===Number(location.port)){shareOrigin='http://'+ip+':'+location.port;render();}
   }).catch(()=>{});
  }
- const bus=G.LanBus,endpoint='ws://'+location.host+'/pair';
+ const bus=G.LanBus,endpoint=labEndpoint&&lab?labEndpoint:'ws://'+location.host+'/pair';
  const L=(vi,en)=>G.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi);
  let host=null,pending=null,code='',status='';
  const send=(ws,data)=>ws.send(JSON.stringify({...data,v:2}));
@@ -44,7 +50,7 @@
   return s;
  }
  function advertise(room){
-  if(host||!room?.open||!room.isHost||!room.simple)return;
+  if(!enabled||host||!room?.open||!room.isHost||!room.simple)return;
   const ws=host=new WebSocket(endpoint),waiting=new Map();
   status=L('Đang kết nối…','Connecting…');
   const timer=setTimeout(()=>{if(!code)ws.close();},8000);
@@ -79,6 +85,7 @@
   };
  }
  function join(input,mode){
+  if(!enabled)return Promise.reject(Error('offline'));
   if(pending||G.Social.room)return Promise.reject(Error('busy'));
   return new Promise((resolve,reject)=>{
    const value=parse(input,mode),ws=new WebSocket(endpoint);

@@ -2,7 +2,8 @@
 // Local test harness only. No arbitrary bind, upstream, account, logging or persistence.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {WebSocketServer}=require('ws');
-async function lab({ttl=300000,timeout=40000}={}){
+async function lab({ttl=300000,timeout=40000,additionalOrigins=[]}={}){
+ if(!Array.isArray(additionalOrigins)||additionalOrigins.length>4||additionalOrigins.some(s=>typeof s!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(s)))throw Error('Loopback lab origins only');
  const wss=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
  const files=['wifi-bus.js','social-lan.js','simple-pair.js','wifi-ui.js'];
  const server=http.createServer((req,res)=>{
@@ -33,8 +34,9 @@ async function lab({ttl=300000,timeout=40000}={}){
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const address='127.0.0.1:'+server.address().port,url='http://'+address;
+ const origins=new Set([url,...additionalOrigins]);
  server.on('upgrade',(req,socket,head)=>{
-  if(req.url!=='/pair'||req.headers.host!==address||req.headers.origin!==url||wss.clients.size>=64)return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+  if(req.url!=='/pair'||req.headers.host!==address||!origins.has(req.headers.origin)||wss.clients.size>=64)return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
   wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
  });
  const rooms=require('../lan-server/pair.cjs')(wss,{ttl,timeout});
