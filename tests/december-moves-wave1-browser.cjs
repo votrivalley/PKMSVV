@@ -1,12 +1,18 @@
 'use strict';
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
+const baseline=require('../data/qa/december-skill-baseline.json');
+const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
  // Serve only our generated QA script from the same origin; do not disable CSP.
  const qaScript=path.resolve('dist/lan/game/pkmsvv-december-local-qa.js'),fxScript=path.resolve('dist/lan/game/pkmsvv-december-projectile-fx-local-qa.js');
- fs.writeFileSync(qaScript,render(),'utf8');
- fs.copyFileSync(path.resolve('src/pkmsvv-3ds-projectile-stage6-fx.js'),fxScript);
+ if(integrated){
+  assert.ok(!fs.existsSync(qaScript)&&!fs.existsSync(fxScript),'Integrated QA must not load an overlay');
+ }else{
+  fs.writeFileSync(qaScript,render(),'utf8');
+  fs.copyFileSync(path.resolve('src/pkmsvv-3ds-projectile-stage6-fx.js'),fxScript);
+ }
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  let browser;const errors=[];
  try{
@@ -16,10 +22,20 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVV3DSMoveFamilies&&G.Game.state==='ui',null,{timeout:45000});
   await page.waitForFunction(()=>G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:15000});
-  const before=await page.evaluate(()=>{window.__oldDefs=Object.fromEntries(G.Moves.ALL.map(d=>[d.id,d]));return {count:G.Moves.ALL.length,save:JSON.stringify(G.DB.save)};});
-  assert.equal(before.count,176);
-  await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-projectile-fx-local-qa.js'});
-  await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-local-qa.js'});
+  const before=await page.evaluate(ids=>{
+   const M=G.Moves;
+   window.__oldDefs=Object.fromEntries(ids.map(id=>[id,M.BY_ID[id]]));
+   if(Object.values(window.__oldDefs).some(d=>!d))throw Error('Missing protected baseline definition');
+   return {count:M.ALL.length,save:JSON.stringify(G.DB.save),staged:G.PKMSVVDecemberMovesQA?.count||0,baseline:ids.length};
+  },baseline.ids);
+  assert.equal(before.baseline,176);
+  if(integrated){
+   assert.equal(before.count,281);assert.equal(before.staged,105);
+  }else{
+   assert.equal(before.count,176);assert.equal(before.staged,0);
+   await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-projectile-fx-local-qa.js'});
+   await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-local-qa.js'});
+  }
   const after=await page.evaluate(rows=>{
    const M=G.Moves,report=[];
    for(const p of rows){
@@ -167,7 +183,12 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   assert.ok(salt.zone&&salt.zone.r===30&&salt.zone.life===3&&salt.zone.type==='rock'&&salt.zoneTicks>=2&&salt.zoneExpired&&salt.slow>=.3&&salt.poison===0,JSON.stringify(salt));
   assert.ok(gunk.zone&&gunk.zone.r===36&&gunk.zone.life===3&&gunk.zone.type==='poison'&&gunk.zoneTicks>=2&&gunk.zoneExpired&&gunk.poison>0&&gunk.splash>0,JSON.stringify(gunk));
   assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS=6');
-  // Learning UI, actual network authority, complete compiled source and
-  // physical device QA are separate release gates.
- }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});fs.rmSync(fxScript,{force:true});}
+  if(integrated){
+   const out=path.resolve('dist/december-integrated-qa');fs.mkdirSync(out,{recursive:true});
+   fs.writeFileSync(path.join(out,'all-105-native.json'),JSON.stringify({scope:'source-compiled Build54, no overlay',registry:after.report,combat,effects,status},null,2));
+   console.log('DECEMBER_INTEGRATED_ALL_105_PASS');
+  }
+  // Actual network authority, packages, complete learning UI and physical
+  // device QA remain separate gates. Never publish from this test.
+ }finally{await browser?.close();await server.close();if(!integrated){fs.rmSync(qaScript,{force:true});fs.rmSync(fxScript,{force:true});}}
 })().catch(e=>{console.error(e);process.exitCode=1;});

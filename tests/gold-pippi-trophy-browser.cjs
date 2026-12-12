@@ -6,12 +6,18 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
 const {render}=require('../scripts/render-research-economy.cjs');
 const root=path.resolve('dist/lan'),game=path.join(root,'game'),out=path.resolve('dist/gold-pippi-browser-qa');
 const overlay='pkmsvv-gold-pippi-local-qa.js',asset='images/coop-lab/decor/gold_pippi_statue.gif';
-const key='gold_pippi_statue';
+const key='gold_pippi_statue',integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
- fs.writeFileSync(path.join(game,overlay),render()+'\n'+fs.readFileSync('src/pkmsvv-wiki.js','utf8'));
- fs.mkdirSync(path.dirname(path.join(game,asset)),{recursive:true});
- fs.copyFileSync('assets/coop-lab/decor/gold_pippi_statue.gif',path.join(game,asset));
+ if(integrated){
+  assert.ok(!fs.existsSync(path.join(game,overlay)),'Integrated trophy must not load an overlay');
+  assert.ok(fs.existsSync(path.join(game,asset)),'Compiled trophy sprite missing');
+  assert.deepEqual(fs.readFileSync(path.join(game,asset)),fs.readFileSync('assets/coop-lab/decor/gold_pippi_statue.gif'),'Compiled sprite bytes differ');
+ }else{
+  fs.writeFileSync(path.join(game,overlay),render()+'\n'+fs.readFileSync('src/pkmsvv-wiki.js','utf8'));
+  fs.mkdirSync(path.dirname(path.join(game,asset)),{recursive:true});
+  fs.copyFileSync('assets/coop-lab/decor/gold_pippi_statue.gif',path.join(game,asset));
+ }
  const server=await startServer({root,host:'127.0.0.1',port:0});
  let browser;
  const url='http://127.0.0.1:'+server.port+'/game/';
@@ -26,7 +32,7 @@ const key='gold_pippi_statue';
     const ready=async()=>{
      await page.waitForFunction(()=>!!window.G?.DB?.save&&!!G.PKMSVVWiki&&!!window.PKMSVVResearchMachines&&G.Game.state==='ui',null,{timeout:45000});
      await page.waitForFunction(()=>G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:15000});
-     await page.addScriptTag({url:url+overlay});
+     if(!integrated)await page.addScriptTag({url:url+overlay});
      await page.waitForFunction(()=>!!G.PKMSVVGoldenPippiEconomy?.buy);
     };
     await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await ready();
@@ -75,8 +81,8 @@ const key='gold_pippi_statue';
     await page.evaluate(()=>G.PKMSVVWiki.open());await openShop();await enabled();await action.click();await visibleStatue('.pkmsvv-build-stage');
     assert.deepEqual(await getState(),{coins:0,owned:true,display:true,ranks:'{}'});
     assert.deepEqual(missing,[]);assert.deepEqual(errors,[]);
-    console.log('GOLD_PIPPI_REAL_BROWSER_PASS='+JSON.stringify({profile:profile.name,locked:true,insufficient:true,bought:true,center:true,storedReload:true,displayedAgain:true,coins:0,scope:'Build53 disposable overlay; not complete Build54'}));
+    console.log('GOLD_PIPPI_REAL_BROWSER_PASS='+JSON.stringify({profile:profile.name,locked:true,insufficient:true,bought:true,center:true,storedReload:true,displayedAgain:true,coins:0,scope:integrated?'source-compiled Build54, no overlay':'Build53 disposable overlay; not complete Build54'}));
    }finally{await context.close();}
   }
- }finally{await browser?.close();await server.close();fs.rmSync(path.join(game,overlay),{force:true});}
+ }finally{await browser?.close();await server.close();if(!integrated)fs.rmSync(path.join(game,overlay),{force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

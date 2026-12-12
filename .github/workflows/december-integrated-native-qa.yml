@@ -7,6 +7,12 @@ name: December integrated Build54 native combat candidate (no deployment)
       - .github/workflows/december-integrated-native-qa.yml
       - tests/december-finishing-native-browser.cjs
       - tests/december-moves-wave1.test.cjs
+      - tests/december-moves-wave1-browser.cjs
+      - tests/gold-pippi-trophy-browser.cjs
+      - tests/dynamax-visual-browser.cjs
+      - src/pkmsvv-dynamax-visual.js
+      - src/pkmsvv-wiki.js
+      - assets/coop-lab/decor/gold_pippi_statue.gif
       - scripts/patch-gacha-legend-100.cjs
       - tests/gacha-pity-pending.test.cjs
       - tests/gacha-pity-pending-browser.cjs
@@ -39,6 +45,7 @@ jobs:
       PKMSVV_ENGINE_P0_QA: '1'
       PKMSVV_DECEMBER_EVENT_QA: '1'
       PKMSVV_DECEMBER_MOVES_QA: '1'
+      PKMSVV_DECEMBER_INTEGRATED: '1'
       PKMSVV_WINTER_COSTUME_QA: '1'
       PKMSVV_LEGENDARY_RAID_QA: '1'
       PKMSVV_RAID_LAN_QA: '1'
@@ -134,10 +141,21 @@ jobs:
         run: timeout 180s node tests/gacha-pity-pending-browser.cjs
       - name: Real compiled December finishing skills and recovery
         run: timeout 360s node tests/december-finishing-native-browser.cjs
+      - name: All 281 registered definitions and 105 real new attacks without overlay
+        run: timeout 360s node tests/december-moves-wave1-browser.cjs
+      - name: Compiled golden Pippi purchase, display, persistence on desktop and portrait
+        run: timeout 300s node tests/gold-pippi-trophy-browser.cjs
+      - name: Compiled Dynamax native canvas alpha and actual power activation on desktop and portrait
+        run: timeout 180s node tests/dynamax-visual-browser.cjs
+      - name: Confirm immutable tested app hash
+        run: sha256sum --check dist/december-integrated-qa/app-sha256.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: december-integrated-qa-evidence
-          path: dist/december-integrated-qa/
+          path: |
+            dist/december-integrated-qa/
+            dist/gold-pippi-browser-qa/
+            dist/dynamax-visual-qa/
           if-no-files-found: warn
           retention-days: 7

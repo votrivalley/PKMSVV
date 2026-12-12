@@ -1,0 +1,5 @@
+# Integrated Build54 cross-feature regression — 12 December 2026
+
+Run 48936400476 on 19254b6 compiled from pinned native source and passed the five new pity tests, 18 other source units, native pending-pity x1/x10/x100, real wallet deductions, ALL GEN/Kanto unlock payout and persisted pity after reload, plus all five finishing move checks. Source-catalog audit still reports 82 strict / 10 corroborated / 13 missing, no approved additional winter costume identities.
+
+Extend the same source-compiled native candidate workflow to run all 105 staged moves, rank ladders and preserved 176 baseline IDs, 9 recoil, 8 dynamic, 6 status, actual trophy purchase/display/store/reload on desktop and portrait, and Dynamax actual canvas alpha, activation and restoration on desktop and portrait. Explicit integrated mode must not copy or load a QA overlay; leave old Build53 overlay mode intact for isolated regressions. Verify compiled gold sprite equals source GIF and final app digest equals pre-QA digest. Store QA reports/screenshots only, not public installation packages. Separate platform and release approval remain required. No personal save committed.
