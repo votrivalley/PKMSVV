@@ -1,0 +1,30 @@
+name: Golden Pippi trophy purchase and support QA
+'on':
+  push:
+    branches:
+      - fix/raid-ai-lobby-20261204
+    paths:
+      - src/pkmsvv-pippi.js
+      - src/pkmsvv-wiki.js
+      - src/pkmsvv-coop-lab-core.cjs
+      - data/pkmsvv-coop-lab-catalog.json
+      - assets/coop-lab/decor/gold_pippi_statue.gif
+      - scripts/prepare-pippi-web-preview.cjs
+      - tests/gold-pippi-trophy.test.cjs
+      - .github/workflows/gold-pippi-trophy-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and transactional regression
+        run: |
+          node --check src/pkmsvv-wiki.js
+          node --check src/pkmsvv-pippi.js
+          node --test tests/gold-pippi-trophy.test.cjs tests/coop-lab-core.test.cjs tests/coop-lab-art-assets.test.cjs

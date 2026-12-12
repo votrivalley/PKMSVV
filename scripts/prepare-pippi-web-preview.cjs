@@ -125,7 +125,7 @@ for(const prefix of ['game','ai/game']){
   'room_base.png','room_art_qa_v2.webp','room_empty_modular.svg',
   'decor/machine_old.png','decor/machine_old_modular.svg',
   'decor/kabuto_skeleton.png','decor/research_terminal.png',
-  'decor/gold_pippi_statue.svg'
+  'decor/gold_pippi_statue.svg','decor/gold_pippi_statue.gif'
  ]){
   const input=present(path.join(root,'assets/coop-lab',asset)),output=path.join(labOut,asset);
   fs.mkdirSync(path.dirname(output),{recursive:true});fs.copyFileSync(input,output);
@@ -254,6 +254,7 @@ const urls=['/game/','/game/index.html','/ai/game/','/ai/game/index.html',
  '/game/css/pkmsvv-pippi-guide.css','/ai/game/css/pkmsvv-pippi-guide.css',
  '/game/images/coop-lab/room_empty_modular.svg','/ai/game/images/coop-lab/room_empty_modular.svg',
   '/game/images/coop-lab/decor/gold_pippi_statue.svg','/ai/game/images/coop-lab/decor/gold_pippi_statue.svg',
+  '/game/images/coop-lab/decor/gold_pippi_statue.gif','/ai/game/images/coop-lab/decor/gold_pippi_statue.gif',
   '/build-info.json'];
 // The Box tab, Dex and Upgrade tabs must never come from a prior QA build.
 for(const route of ['/game','/ai/game']){

@@ -225,11 +225,12 @@
       "rarity": "prestige",
       "source": "coop-supply-depot",
       "dropChance": 0,
-      "descriptionVi": "Tượng vàng độc lập để đặt ở bệ danh dự. Chỉ trang trí, không cộng chỉ số; giá 9.999 Xu Đồng Đội.",
+      "descriptionVi": "Mở toàn bộ kỹ năng Pippi trong Khám phá; Gọi Em Họ 18%, hiệu quả +20%, hồi chiêu -10%. Quyền lợi không phụ thuộc trưng bày.",
       "artReady": true,
-      "spritePath": "images/coop-lab/decor/gold_pippi_statue.svg",
-      "visualLayer": "separate-svg",
-      "sceneSwapReady": true
+      "spritePath": "images/coop-lab/decor/gold_pippi_statue.gif",
+      "visualLayer": "separate-alpha-animation",
+      "sceneSwapReady": true,
+      "descriptionEn": "Unlock all Pippi skills in Explore; Call Cousin 18%, skill effects +20%, cooldown -10%. Benefits persist while stored."
     }
   ],
   "rewards": {
@@ -284,9 +285,16 @@
     "purchasePrice": 9999,
     "onePerProfile": true,
     "tradeable": false,
-    "gameplayStatBonus": false,
+    "gameplayStatBonus": true,
     "slot": "trophy",
-    "noRandomDrop": true
+    "noRandomDrop": true,
+    "scope": "solo-explore-only",
+    "cousinChance": 0.18,
+    "effectMultiplier": 1.2,
+    "cooldownMultiplier": 0.9,
+    "allSkillsActive": true,
+    "requiresDisplay": false,
+    "autoEquipOnPurchase": true
   },
   "saveShape": {
     "schemaVersion": 2,
@@ -423,9 +431,9 @@
         "h": 42
       },
       "trophy": {
-        "x": 250,
-        "y": 124,
-        "w": 29,
+        "x": 139,
+        "y": 168,
+        "w": 42,
         "h": 47
       }
     },

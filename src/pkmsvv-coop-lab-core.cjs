@@ -12,14 +12,18 @@ function normal(save){
  const state=save?.pkmsvvCoopLab||{};
  const source=state&&typeof state==='object'&&!Array.isArray(state)?state:{};
  const currency=Number(source.coopCoins);
+ const ownedDecor={machine_old:true,...(source.ownedDecor||{})};
+ const equippedDecorBySlot={center:'machine_old',...(source.equippedDecorBySlot||{})};
+ // Legacy owners default to display. Explicit null is a deliberate storage choice.
+ if(ownedDecor.gold_pippi_statue===true&&!Object.hasOwn(equippedDecorBySlot,'trophy'))equippedDecorBySlot.trophy='gold_pippi_statue';
  return {
   schemaVersion:schema,
   machineUnlocked:source.machineUnlocked===true,
   coopCoins:Number.isSafeInteger(currency)&&currency>=0?currency:0,
   totalCompletions:Number.isSafeInteger(source.totalCompletions)&&source.totalCompletions>=0?source.totalCompletions:0,
   lastSettledSeq:Number.isSafeInteger(source.lastSettledSeq)&&source.lastSettledSeq>=0?source.lastSettledSeq:0,
-  ownedDecor:{machine_old:true,...(source.ownedDecor||{})},
-  equippedDecorBySlot:{center:'machine_old',...(source.equippedDecorBySlot||{})},
+  ownedDecor,
+  equippedDecorBySlot,
   ...(Object.hasOwn(source,'stationSkins')?{stationSkins:skinState(source.stationSkins)}:{}),
   supplies:{...(source.supplies||{})},
   cosmetics:{...(source.cosmetics||{})},
@@ -55,6 +59,7 @@ function buy(save,itemId,commit){
   if(s.ownedDecor[itemId]===true)return {ok:false,reason:'owned'};
   if(s.coopCoins<item.price)return {ok:false,reason:'coins'};
   s.coopCoins-=item.price;s.ownedDecor[itemId]=true;
+  if(itemId==='gold_pippi_statue')s.equippedDecorBySlot.trophy=itemId;
   return {ok:true,remaining:s.coopCoins,itemId};
  },commit);
 }
@@ -66,7 +71,7 @@ function equip(save,slotId,itemId,commit){
   if(!s.machineUnlocked)return {ok:false,reason:'locked'};
   if(item&&s.ownedDecor[itemId]!==true)return {ok:false,reason:'not-owned'};
   if(slotId==='center'&&itemId===null)return {ok:false,reason:'machine-required'};
-  if(itemId===null)delete s.equippedDecorBySlot[slotId];
+  if(itemId===null){if(slotId==='trophy')s.equippedDecorBySlot.trophy=null;else delete s.equippedDecorBySlot[slotId];}
   else s.equippedDecorBySlot[slotId]=itemId;
   return {ok:true,slotId,itemId};
  },commit);

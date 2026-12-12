@@ -282,6 +282,9 @@
   return {level:p.bond,leveled:p.bond>old,xp:p.xp};
  }
  function chatMuted(G){return G?.Settings?.get?.('pkmsvvMutePippiExplore')===true;}
+ // Ownership, not placement or friendship training, grants the prestige perk.
+ function goldenStatue(save){return save?.pkmsvvCoopLab?.ownedDecor?.gold_pippi_statue===true;}
+ const GOLD_EFFECT=1.2,GOLD_COOLDOWN=.9,GOLD_COUSIN_CHANCE=.18;
  function eligible(G){
   const room=String(G?.Social?.room?.mode||'').toLowerCase();
   return G?.Game?.state==='playing'&&!!G.Game.player&&!G.Game.player.dead&&
@@ -295,15 +298,15 @@
   activeBuff:null,activeHaste:null,slowed:[],lastSlowTargets:[],motion:null,castCue:null,emoteType:'sparkle',
   reactionAt:14,lastDangerAt:-100,lastQuirkCount:0,emoteUntil:0,cousinUntil:0,cousinTargets:0,damageHook:null,evolveUntil:0,megaSpoken:false,
   lastLineByEvent:Object.create(null),pendingReaction:null,pickupCount:0,bondAwards:new Set(),bondBonus:0};}
- function heal(pl,lv,training=0){
+ function heal(pl,lv,training=0,power=1){
   if(!pl||!Number.isFinite(pl.maxHp)||pl.maxHp<=0||pl.hp/pl.maxHp>.65)return false;
-  const gain=pl.maxHp*(.12+lv*.011+clamp(training,0,TRAINING_MAX)*.02);
+  const gain=pl.maxHp*(.12+lv*.011+clamp(training,0,TRAINING_MAX)*.02)*power;
   pl.hp=Math.min(pl.maxHp,Math.max(0,pl.hp)+gain);
   return true;
  }
- function buff(pl,run,now,lv,training=0){
+ function buff(pl,run,now,lv,training=0,power=1){
   if(!pl||run.activeBuff||!Number.isFinite(+pl.atkMul)||pl.atkMul<=0)return false;
-  const factor=1.08+Math.min(.09,lv*.01)+clamp(training,0,TRAINING_MAX)*.015;
+  const factor=1+(.08+Math.min(.09,lv*.01)+clamp(training,0,TRAINING_MAX)*.015)*power;
   pl.atkMul*=factor;
   run.activeBuff={player:pl,factor,until:now+8};
   return true;
@@ -318,7 +321,7 @@
   const native=descriptor.get;
   function getSpeed(){
    const value=native.call(this),multiplier=Number(this.pkmsvvPippiHasteMul);
-   return Number.isFinite(value)&&Number.isFinite(multiplier)&&multiplier>=1&&multiplier<=1.25?
+   return Number.isFinite(value)&&Number.isFinite(multiplier)&&multiplier>=1&&multiplier<=1.30?
     value*multiplier:value;
   }
   getSpeed._pkmsvvPippiHaste=true;
@@ -328,11 +331,11 @@
   Object.defineProperty(proto,'spd',{...descriptor,get:getSpeed});
   return true;
  }
- function grantHaste(run,now,lv,training=0){
+ function grantHaste(run,now,lv,training=0,power=1){
   const pl=run?.player;
   if(!pl)return false;
   const tier=clamp(Math.floor(training),0,TRAINING_MAX);
-  const factor=1.10+tier*.05; // +10% at baseline, +15/20/25% trained
+  const factor=Math.min(1.30,1+(.10+tier*.05)*power); // Scale the bonus, not total speed.
   const until=now+Math.min(5,2+lv*.17+tier*.35);
   if(run.activeHaste?.player===pl){
    pl.pkmsvvPippiHasteMul=factor;
@@ -348,7 +351,7 @@
   run.activeHaste={player:pl,hadOwn,previous,factor,until};
   return true;
  }
- function slow(G,run,now,lv,training=0){
+ function slow(G,run,now,lv,training=0,power=1){
   const pl=run.player,raw=G.EnemyMgr?.all?.();
   const tag=Object.prototype.toString.call(raw);
   const arr=Array.isArray(raw)?raw:
@@ -364,13 +367,14 @@
    if(dx*dx+dy*dy>190*190)continue;
    if(run.slowed.some(s=>s.enemy===e))continue;
    const tier=clamp(training,0,TRAINING_MAX);
-   const factor=e.pkmsvvExploreBoss?.72-tier*.01:.65-tier*.04; // Boss slow is weaker.
+   const baseFactor=e.pkmsvvExploreBoss?.72-tier*.01:.65-tier*.04; // Boss slow is weaker.
+   const factor=1-(1-baseFactor)*power;
    e.spd*=factor;
    run.slowed.push({enemy:e,factor,until:now+Math.min(5,2+lv*.17+tier*.35)});
    run.lastSlowTargets.push(e);
    if(++affected>=6)break;
   }
-  if(affected>0){installHasteGetter(G);grantHaste(run,now,lv,training);}
+  if(affected>0){installHasteGetter(G);grantHaste(run,now,lv,training,power);}
   return affected>0;
  }
  function endEffects(run,now){
@@ -461,12 +465,13 @@
  function tryRevive(G,run,pl,now){
   if(!eligible(G)||!run||run.player!==pl||run.revived||
      !pl||pl.dead||!(Number(pl.hp)<=0)||typeof pl.revive!=='function')return false;
-  if(data(G.DB?.save).bond<10)return false;
+  const gold=goldenStatue(G.DB?.save),power=gold?GOLD_EFFECT:1;
+  if(!gold&&data(G.DB?.save).bond<10)return false;
   run.revived=true;
   run.reviveAt=now;run.evolveUntil=now+2;run.megaUntil=now+3.6;
   pl.extraRevives=0;
-  pl.revive(.4);
-  pl.invuln=Math.max(Number(pl.invuln)||0,3);
+  pl.revive(.4*power);
+  pl.invuln=Math.max(Number(pl.invuln)||0,3*power);
   run.sleepUntil=now+75;
   return true;
  }
@@ -476,7 +481,7 @@
  const COUSIN_TARGET_LIMITS=Object.freeze([0,4,8,16]);
  const cousinTargetLimit=lv=>COUSIN_TARGET_LIMITS[clamp(Math.floor(lv||0),0,3)];
  const cousinChance=level=>COUSIN_CHANCES[clamp(Math.floor(level||0),0,3)];
- function cousinLightning(G,pl,now,level=1){
+ function cousinLightning(G,pl,now,level=1,power=1,cooldown=1){
   const raw=G.EnemyMgr?.all?.();
   const enemies=Array.isArray(raw)?raw:raw&&typeof raw[Symbol.iterator]==='function'?
    Array.from(raw instanceof Map?raw.values():raw):[];
@@ -488,8 +493,8 @@
                      ((b.x-pl.x)**2+(b.y-pl.y)**2));
   const limit=cousinTargetLimit(level),hit=[];
   for(const e of near){
-   e.applyStun((e.boss||e.judge||e.pkmsvvBossGuard)?0.35:1.1);
-   e.pkmsvvPippiCousinImmuneUntil=now+7;
+   e.applyStun(((e.boss||e.judge||e.pkmsvvBossGuard)?0.35:1.1)*power);
+   e.pkmsvvPippiCousinImmuneUntil=now+7*cooldown;
    hit.push(e);
    // Limit particle count even when the stun hits 16 foes.
    if(hit.length<=6)G.FX?.burst?.(e.x,e.y-9,'#ffffff',4,45);
@@ -506,18 +511,19 @@
      (Number(G.Game?.st?.time??G.Game?.time)||run.now)<run.sleepUntil)
    return {triggered:false,reason:'not-real-hit'};
   const now=Math.max(run.now,Number(G.Game?.st?.time??G.Game?.time)||run.now);
-  if(!cousinStoryReady(G.DB?.save))return {triggered:false,reason:'locked-story',chance:0};
+  const gold=goldenStatue(G.DB?.save);
+  if(!gold&&!cousinStoryReady(G.DB?.save))return {triggered:false,reason:'locked-story',chance:0};
   const learnedLevel=data(G.DB?.save).training.cousin;
   // Explicit 100% QA flag is injected ONLY into the isolated Beta's HTML
   // during PKMSVV_FOSSIL_NATIVE_QA packaging, never into PC/Android/production.
   // QA can preview Pikachu even without spending a permanent training point.
   const cousinQA=G?.PKMSVV_PIPPI_COUSIN_QA_100===true||
    (typeof window!=='undefined'&&window.PKMSVV_PIPPI_COUSIN_QA_100===true);
-  const level=cousinQA?Math.max(1,learnedLevel):learnedLevel;
-  const chance=cousinQA?1:cousinChance(level);
+  const level=(cousinQA||gold)?Math.max(1,learnedLevel):learnedLevel;
+  const chance=cousinQA?1:gold?GOLD_COUSIN_CHANCE:cousinChance(level);
   if(!chance)return {triggered:false,reason:'not-learned',chance};
   if(!(Number(random())<chance))return {triggered:false,reason:'roll',chance};
-  const lightning=cousinLightning(G,pl,now,level);
+  const lightning=cousinLightning(G,pl,now,level,gold?GOLD_EFFECT:1,gold?GOLD_COOLDOWN:1);
   run.now=now;run.cousinUntil=now+1.5;
   run.cousinTargets=lightning.affected;
   showSupportFX(G,run,pl,'cousin');
@@ -1384,6 +1390,7 @@
     else if(ui&&!ui.hidden&&(visualModalOpen()||now>=Number(ui.dataset.until)))ui.hidden=true;
     stage('data-enter');
     const p=data(G.DB?.save),lv=p.bond,training=p.training;
+    const gold=goldenStatue(G.DB?.save),power=gold?GOLD_EFFECT:1,cooldown=gold?GOLD_COOLDOWN:1;
     stage('data-exit');
     if(run.pendingReaction&&now-run.lastTalk>=8&&!visualModalOpen()){
      const event=run.pendingReaction;
@@ -1416,23 +1423,23 @@
       if(marker===900)say('boss');
      }
     }
-    if(now>=run.healAt){run.healAt=now+Math.max(23,31-lv*.6);
+    if(now>=run.healAt){run.healAt=now+Math.max(23,31-lv*.6)*cooldown;
      const oldHp=pl.hp;
-     if(heal(pl,lv,training.heal)){
+     if(heal(pl,lv,training.heal,power)){
       showSupportFX(G,run,pl,'heal',pl.hp-oldHp);
       earnMoment('heal');say('heal');
      }
     }
-    if(lv>=2&&now>=run.buffAt){run.buffAt=now+40;
-     if(buff(pl,run,now,lv,training.buff)){
+    if((gold||lv>=2)&&now>=run.buffAt){run.buffAt=now+40*cooldown;
+     if(buff(pl,run,now,lv,training.buff,power)){
       showSupportFX(G,run,pl,'buff');earnMoment('assist');say('buff');
      }}
-    if(lv>=3&&now>=run.slowAt){run.slowAt=now+27;
-     if(slow(G,run,now,lv,training.slow)){
+    if((gold||lv>=3)&&now>=run.slowAt){run.slowAt=now+27*cooldown;
+     if(slow(G,run,now,lv,training.slow,power)){
       showSupportFX(G,run,pl,'slow');earnMoment('assist');say('slow');
      }}
-    if(lv>=7&&now>=run.guardAt&&pl.hp>0&&pl.hp/pl.maxHp<.22){
-     run.guardAt=now+90;pl.invuln=Math.max(Number(pl.invuln)||0,1.8+training.shield*.35);
+    if((gold||lv>=7)&&now>=run.guardAt&&pl.hp>0&&pl.hp/pl.maxHp<.22){
+     run.guardAt=now+90*cooldown;pl.invuln=Math.max(Number(pl.invuln)||0,(1.8+training.shield*.35)*power);
      showSupportFX(G,run,pl,'shield');
      say('shield',true);
     }
@@ -1470,7 +1477,7 @@
    };
   }
   installHasteGetter(G);
-  const api={installed:true,refund,migrate,data,rank,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,eligible:()=>eligible(G),
+  const api={installed:true,refund,migrate,data,rank,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,goldenStatue,eligible:()=>eligible(G),
    tryRevive:revive,tick,show:say,reactPickup,clearSpeech,chatMuted:()=>chatMuted(G),
    get visual(){return {renderMode:nativeWorldReady?'native-world':'fallback',
     nativeWorldReady,worldAnimatorReady:!!worldAnimator,
@@ -1504,5 +1511,5 @@
   }
   return api;
  }
- return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,chatMuted,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
+ return {rank,data,refund,earn,train,resetTraining,awardMoment,trainingPoints,bondProgress,cousinStoryReady,mistakenCousin,cousinChance,goldenStatue,cousinLightning,rollCousinOnHit,installDamageHook,uninstallDamageHook,eligible,chatMuted,newRun,advanceFollower,emoteSVG,heal,buff,slow,installHasteGetter,grantHaste,showSupportFX,personalityReaction,speechPool,endEffects,finish,tryRevive,faceSVG,install};
 });
