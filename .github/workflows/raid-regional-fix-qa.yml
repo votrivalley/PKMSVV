@@ -632,7 +632,7 @@ jobs:
           if-no-files-found: error
 
       - name: Build old Android client ONLY for disposable update-install QA
-        if: runner.os == 'Linux' && contains(github.event.head_commit.message || '', '[app-update]')
+        if: runner.os == 'Linux' && (contains(github.event.head_commit.message || '', '[app-update]') || (github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[android-updater-qa]')))
         env:
           PKMSVV_ANDROID_KEYSTORE_BASE64: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_BASE64 }}
           PKMSVV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_PASSWORD }}
@@ -649,7 +649,7 @@ jobs:
           mkdir -p dist/update-old-client-fixture
           cp android/app/build/outputs/apk/release/app-release.apk dist/update-old-client-fixture/OLD-CLIENT-QA-ONLY.apk
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux' && success() && contains(github.event.head_commit.message || '', '[app-update]')
+        if: runner.os == 'Linux' && success() && (contains(github.event.head_commit.message || '', '[app-update]') || (github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[android-updater-qa]')))
         with:
           name: PKMSVV-UPDATE-QA-OLD-CLIENT-NOT-FOR-PLAYERS
           path: dist/update-old-client-fixture/
@@ -996,6 +996,56 @@ jobs:
         if: always()
         with:
           name: PKMSVV-NATIVE-UPDATE-INSTALL-QA
+          path: dist/app-updater-qa/
+          retention-days: 14
+          if-no-files-found: warn
+
+  coop2_android_updater_recovery_qa:
+    needs: packages
+    if: github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[android-updater-qa]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PKMSVV_OLD_UPDATE_APK: dist/update-old-client-fixture/OLD-CLIENT-QA-ONLY.apk
+      PKMSVV_CANDIDATE_UPDATE: dist/update-publish-candidate/update.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: PKMSVV-UPDATE-QA-OLD-CLIENT-NOT-FOR-PLAYERS
+          path: dist/update-old-client-fixture
+      - name: Use only the immutable already published Build54 signed feed
+        run: |
+          mkdir -p dist/update-publish-candidate
+          curl -fsSL --retry 2 https://raw.githubusercontent.com/votrivalley/PKMSVV/59b5f0adbaa662cdc5ec59936101899e1494c9e3/beta.json -o "$PKMSVV_CANDIDATE_UPDATE"
+          node -e "const a=require('node:assert/strict'),fs=require('node:fs'),m=require('./desktop/update-core.cjs').verifyEnvelope(JSON.parse(fs.readFileSync(process.env.PKMSVV_CANDIDATE_UPDATE,'utf8')));a.equal(m.build,3000054);a.equal(m.commit,'9daaa4b514e74510dc9c776cd3e3b22971ae4c27')"
+      - name: Enable disposable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: adb shell wm size 720x720 && adb shell wm density 240 && node tests/android-update-install-emulator.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PKMSVV-COOP2-ANDROID-RECOVERY-REPORT
           path: dist/app-updater-qa/
           retention-days: 14
           if-no-files-found: warn
