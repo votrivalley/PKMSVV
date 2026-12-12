@@ -46,14 +46,30 @@ const {once}=require('node:events');
    assert.equal(await host.evaluate(()=>G.LanBus.transport()),'webrtc');
    assert.equal(await guest.evaluate(()=>G.LanBus.transport()),'webrtc');
    await guest.click('#coop2-ready');await host.waitForFunction(()=>G.Social.room.members.every(m=>m.uid===G.Social.room.host||m.ready));
+   const admissionBefore=directory.admission().accepted;
    await host.click('#lobby-start');await guest.waitForFunction(()=>!G.Social.room.open);
    assert.equal(directory.rooms.size,0,'directory must be released before data exchange');
    await guest.evaluate(()=>{window.seen=[];G.LanBus.on(m=>{if(m.t==='data'&&m.data?.crossLab===true)seen.push(m.data.n);});});
    await host.evaluate(()=>{for(let n=0;n<40;n++)G.LanBus.send(G.Social.room.members[1].uid,{crossLab:true,n});});
    await guest.waitForFunction(()=>seen.length===40);
    assert.deepEqual(await guest.evaluate(()=>seen),Array.from({length:40},(_,i)=>i));
+   // The original compiled regression re-registered the closed room even
+   // after the battle started. Detect new sockets, not just empty UI/code.
+   assert.equal(directory.admission().accepted,admissionBefore,'closed room must never re-register');
+   assert.equal(directory.rooms.size,0);
+   assert.equal(await host.evaluate(()=>!!G.SimplePair.code),false);
+   await host.evaluate(()=>G.Social.finishMatch());
+   await guest.waitForFunction(()=>G.Social.room.open&&G.Social.room.finishedSerial===1);
+   await host.waitForFunction(()=>G.SimplePair.code);
+   const nextCode=await host.evaluate(()=>G.SimplePair.code);
+   assert.equal(directory.rooms.size,1);assert.ok(directory.rooms.has(nextCode));
+   assert.equal(directory.admission().accepted,admissionBefore+1,'exactly one registration for the next lobby');
    await host.click('#leave');await guest.waitForFunction(()=>!G.Social.room);
-   report.push({label,distinctOrigins:true,realRTC:true,orderedFrames:40,directoryReleased:true,physicalDevices:false,compiledGame:false});
+   // The remote close message can precede server-side socket teardown.
+   for(let i=0;directory.rooms.size&&i<50;i++)await new Promise(r=>setTimeout(r,20));
+   assert.equal(directory.rooms.size,0,'leave must release the next room');
+   assert.equal(directory.admission().accepted,admissionBefore+1,'leave must not open a new directory socket');
+   report.push({label,distinctOrigins:true,realRTC:true,orderedFrames:40,directoryReleased:true,nextLobbyRegisteredOnce:true,leaveReleased:true,physicalDevices:false,compiledGame:false});
   }
   assert.deepEqual(requests,[],'static clients must not serve /pair or other WebSockets');
   assert.deepEqual(errors,[]);

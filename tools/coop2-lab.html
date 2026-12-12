@@ -26,7 +26,8 @@ const el=id=>document.getElementById(id);
 const G=window.G={DB:{save:{name:'QA',partner:25},owns:()=>true},UI:{toast:t=>el('notice').textContent=t},DEX:[25,1,4,7].map(dex=>({dex,name:'Pokémon #'+dex}))};
 G.DEX_BY=Object.fromEntries(G.DEX.map(x=>[x.dex,x]));
 </script>
-<script src="wifi-bus.js"></script><script src="social-lan.js"></script><script src="simple-pair.js"></script><script src="wifi-ui.js"></script>
+<!-- Match scripts/patch-lan.cjs: the pairing bus listener precedes Social. -->
+<script src="wifi-bus.js"></script><script src="simple-pair.js"></script><script src="wifi-ui.js"></script><script src="social-lan.js"></script>
 <script>
 function render(){
  const r=G.Social.room;

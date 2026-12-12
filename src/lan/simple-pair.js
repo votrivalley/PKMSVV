@@ -25,7 +25,15 @@
  const send=(ws,data)=>ws.send(JSON.stringify({...data,v:2}));
  const render=()=>document.dispatchEvent(new Event('coop2-change'));
  function stop(){
-  host?.close();host=null;code='';status='';pending?.cancel();render();
+  // In the compiled game this bus listener runs BEFORE Social receives
+  // room-closed/open=false. A synchronous render would read the previous
+  // open room, advertise it again and orphan a fresh directory socket.
+  // Clear the local invitation UI without consulting that stale snapshot.
+  const closing=host;host=null;code='';status='';
+  closing?.close();pending?.cancel();
+  document.getElementById('coop2-line')?.remove();
+  // The real next open-room notification rebuilds the lobby and advertises
+  // normally; do not suppress invitations for subsequent matches.
  }
  async function copy(text){
   try{await navigator.clipboard.writeText(text);}catch{
