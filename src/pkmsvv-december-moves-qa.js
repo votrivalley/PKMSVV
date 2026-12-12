@@ -54,11 +54,34 @@ G.PKMSVVDecemberMovesQA=(()=>{
  if(count!==defs.length||moves.ALL.length!==data.baseline+count||Object.entries(old).some(([id,d])=>moves.BY_ID[id]!==d))throw Error('December registration changed original catalogue');
  // QA-only Solo learning. Preserve original pool and existing 3DS restrictions.
  // No TM inventory or save schema changes in this wave.
+ const restricted=()=>!!(G.Coop?.active||G.Royale?.active||G.EggRush?.active||G.Arena?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||G.PKMSVVLegendaryRaidCombatQA?.active);
  const prior=moves.poolFor;
  moves.poolFor=function(mon,...args){
   const list=prior.call(this,mon,...args);
-  const restricted=G.Coop?.active||G.Royale?.active||G.EggRush?.active||G.Arena?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||G.PKMSVVLegendaryRaidCombatQA?.active;
-  return restricted?list.filter(id=>!ids.has(id)):list;
+  return restricted()?list.filter(id=>!ids.has(id)):list;
  };
- return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true});
+ // SVV recoil adaptation: use the existing Life Orb/Explosion nonlethal
+ // HP-cost convention. Native Player.cast is called only after the cooldown
+ // and target gates, once for each real cast (not per target/hit/field tick).
+ // Charge pays when charging starts. Do not call hurt(): this is a self-cost,
+ // not enemy damage, and must not trigger Pippi, Focus Sash, dodge or revive.
+ const recoilRates=Object.freeze(Object.fromEntries(data.profiles.filter(p=>Object.hasOwn(p.stats,'recoil')).map(p=>[p.id,p.stats.recoil])));
+ function recoilCost(pl,m){
+  if(!pl||pl!==G.Game?.player||G.Game.state!=='playing'||pl.remote||pl.dead||restricted()||!m||!ids.has(m.id)||m.def!==moves.BY_ID[m.id])return 0;
+  const rate=recoilRates[m.id];
+  if(!Number.isFinite(rate)||rate<=0||rate>.1||!Number.isFinite(pl.hp)||!Number.isFinite(pl.maxHp)||pl.hp<=1||pl.maxHp<=0)return 0;
+  return Math.min(pl.hp-1,Math.max(1,pl.maxHp*rate));
+ }
+ const proto=G.Player?.prototype;
+ if(!proto||typeof proto.cast!=='function'||proto.cast._pkmsvvDecemberRecoil)throw Error('December recoil requires native Player.cast once');
+ const nativeCast=proto.cast;
+ function cast(m,...args){
+  const out=nativeCast.call(this,m,...args);
+  const cost=recoilCost(this,m);
+  if(cost>0)this.hp=Math.max(1,this.hp-cost);
+  return out;
+ }
+ cast._pkmsvvDecemberRecoil=true;
+ proto.cast=cast;
+ return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates});
 })();

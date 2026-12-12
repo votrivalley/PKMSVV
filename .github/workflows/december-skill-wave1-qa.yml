@@ -49,5 +49,5 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --ignore-scripts --no-audit --no-fund
-      - name: Real compiled client registration, rank ladders, owner pool and fixed-step damage
+      - name: Real compiled client registration, rank ladders, owner pool, damage and recoil
         run: timeout 420s node tests/december-moves-wave1-browser.cjs

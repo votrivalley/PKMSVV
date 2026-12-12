@@ -150,8 +150,8 @@
         "arc": 1.2,
         "recoil": 0.025
       },
-      "vi": "Tung chuỗi năm đòn cận chiến.",
-      "en": "Deliver a five-hit close-range combo.",
+      "vi": "Tung chuỗi năm đòn cận chiến. Mỗi lần thi triển tốn 2,5% HP tối đa (không tự gục).",
+      "en": "Deliver a five-hit close-range combo. Each cast costs 2.5% max HP (nonlethal).",
       "pendingEffectFields": [
         "recoil"
       ]
@@ -247,8 +247,8 @@
         "knock": 200,
         "recoil": 0.05
       },
-      "vi": "Húc đầu mạnh và đẩy lùi kẻ địch.",
-      "en": "Charge with a heavy headbutt.",
+      "vi": "Húc đầu mạnh và đẩy lùi kẻ địch. Mỗi lần thi triển tốn 5% HP tối đa (không tự gục).",
+      "en": "Charge with a heavy headbutt. Each cast costs 5% max HP (nonlethal).",
       "pendingEffectFields": [
         "recoil"
       ]
@@ -270,8 +270,8 @@
         "knock": 160,
         "recoil": 0.03
       },
-      "vi": "Dồn toàn lực lao xuyên qua kẻ địch.",
-      "en": "Rush forward with a full-body charge.",
+      "vi": "Dồn toàn lực lao xuyên qua kẻ địch. Mỗi lần thi triển tốn 3% HP tối đa (không tự gục).",
+      "en": "Rush forward with a full-body charge. Each cast costs 3% max HP (nonlethal).",
       "pendingEffectFields": [
         "recoil"
       ]
@@ -542,8 +542,8 @@
         "width": 52,
         "recoil": 0.08
       },
-      "vi": "Tụ lực rồi phóng tia thép cực mạnh.",
-      "en": "Charge and fire a powerful steel beam.",
+      "vi": "Tụ lực rồi phóng tia thép cực mạnh. Mỗi lần thi triển tốn 8% HP tối đa (không tự gục).",
+      "en": "Charge and fire a powerful steel beam. Each cast costs 8% max HP (nonlethal).",
       "pendingEffectFields": [
         "recoil"
       ]
@@ -586,8 +586,8 @@
         "knock": 110,
         "recoil": 0.02
       },
-      "vi": "Nhảy và đáp xuống bằng sức mạnh điện.",
-      "en": "Leap and slam down with electric force.",
+      "vi": "Nhảy và đáp xuống bằng sức mạnh điện. Mỗi lần thi triển tốn 2% HP tối đa (không tự gục).",
+      "en": "Leap and slam down with electric force. Each cast costs 2% max HP (nonlethal).",
       "pendingEffectFields": [
         "recoil"
       ]
@@ -607,8 +607,8 @@
         "knock": 160,
         "recoil": 0.03
       },
-      "vi": "Lao tới như một đợt sóng lớn.",
-      "en": "Crash through enemies in a powerful charge.",
+      "vi": "Lao tới như một đợt sóng lớn. Mỗi lần thi triển tốn 3% HP tối đa (không tự gục).",
+      "en": "Crash through enemies in a powerful charge. Each cast costs 3% max HP (nonlethal).",
       "pendingEffectFields": [
         "recoil"
       ]

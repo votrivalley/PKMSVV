@@ -66,7 +66,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
      const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
      target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
      if(target.dex!==19||target.mon?.dex!==19)throw Error('Native target identity changed');
-     const start=target.hp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
+     const start=target.hp,hpStart=p.hp,maxHp=p.maxHp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
      G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
      for(let n=0;n<seconds/dt;n++){
       simMs+=dt*1000;p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);const now=(n+1)*dt,oldCast=m.castAt;
@@ -75,7 +75,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
       else if(!manual&&m.castAt!==oldCast)casts++;
       G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,now);G.Combat.updateFields(dt);G.FX.update(dt);
      }
-     results.push({id:q.id,kind:m.kind,owner,damage:start-target.hp,casts,manual,effectiveCd:G.PKMSVVBalance.effectiveCooldown(p,m),state:G.Game.state});
+     results.push({id:q.id,kind:m.kind,owner,damage:start-target.hp,casts,manual,effectiveCd:G.PKMSVVBalance.effectiveCooldown(p,m),state:G.Game.state,hpStart,hpEnd:p.hp,maxHp,recoilRate:q.stats.recoil||0});
     }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
     return results;
@@ -86,6 +86,9 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
   assert.deepEqual(errors,[]);
   console.log('DECEMBER_NATIVE_DAMAGE_PASS=105');
+  const recoil=combat.filter(r=>r.recoilRate>0);assert.equal(recoil.length,9);
+  for(const r of recoil){const expected=Math.max(1,r.hpStart-r.casts*Math.max(1,r.maxHp*r.recoilRate));assert.ok(Math.abs(r.hpEnd-expected)<1e-6,r.id+' recoil mismatch '+JSON.stringify({expected,...r}));}
+  console.log('DECEMBER_NATIVE_RECOIL_PASS='+JSON.stringify(recoil.map(r=>({id:r.id,casts:r.casts,rate:r.recoilRate,hpLost:r.hpStart-r.hpEnd}))));
   // Learning UI, actual network authority, complete compiled source and
   // physical device QA are separate release gates.
  }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});}

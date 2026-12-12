@@ -85,8 +85,8 @@
         "knock": 150,
         "recoil": 0.03
       },
-      "vi": "Lao tới bằng cú đâm trên không mạnh mẽ.",
-      "en": "Rush forward with a powerful aerial strike."
+      "vi": "Lao tới bằng cú đâm trên không mạnh mẽ. Mỗi lần thi triển tốn 3% HP tối đa (không tự gục).",
+      "en": "Rush forward with a powerful aerial strike. Each cast costs 3% max HP (nonlethal)."
     },
     {
       "id": "cross-chop",
@@ -138,8 +138,8 @@
         "knock": 160,
         "recoil": 0.03
       },
-      "vi": "Lao vào kẻ địch bằng đòn va chạm mạnh.",
-      "en": "Rush into enemies with a powerful impact."
+      "vi": "Lao vào kẻ địch bằng đòn va chạm mạnh. Mỗi lần thi triển tốn 3% HP tối đa (không tự gục).",
+      "en": "Rush into enemies with a powerful impact. Each cast costs 3% max HP (nonlethal)."
     },
     {
       "id": "double-iron-bash",
@@ -384,8 +384,8 @@
         "knock": 140,
         "recoil": 0.03
       },
-      "vi": "Lao về phía trước bằng điện tích mạnh.",
-      "en": "Rush forward with a powerful electric charge."
+      "vi": "Lao về phía trước bằng điện tích mạnh. Mỗi lần thi triển tốn 3% HP tối đa (không tự gục).",
+      "en": "Rush forward with a powerful electric charge. Each cast costs 3% max HP (nonlethal)."
     }
   ]
 }

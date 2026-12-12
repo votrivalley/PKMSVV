@@ -7,7 +7,8 @@ function fixture(){
  // Unit fixture tests the actual addDefs registrar with old catalogue identity.
  // Native compiled browser QA separately uses the genuine 176 definitions.
  const M={ALL:old.slice(),BY_ID:Object.fromEntries(old.map(d=>[d.id,d])),POOL:{normal:old.map(d=>d.id)},poolFor(mon){return [...new Set([...this.POOL.normal,...(mon.types||[]).flatMap(t=>this.POOL[t]||[])])];}};
- const G={Moves:M,Coop:{active:false},I18n:{lang:'vi'}};
+ class Player{cast(m){this.nativeCasts=(this.nativeCasts||0)+1;return 'native';}}
+ const G={Moves:M,Player,Game:{state:'playing',player:null},Coop:{active:false},I18n:{lang:'vi'}};
  // The registrar's four initial definitions all exist in the real baseline.
  // Give them their matching native kinds for this isolated test.
  for(const [id,kind] of [['earthquake','tremor'],['surf','wave']])M.BY_ID[id].kind=kind;
@@ -38,4 +39,29 @@ test('wave 4 preserves two-source provenance and explicitly marks additional eff
  const w=require('../data/qa/december-moves-wave4.json');
  assert.equal(w.profiles.length,25);assert.equal(w.effectParityVerified,false);assert.ok(w.corroboratedSource.bundleSha256!==w.source.bundleSha256);
  for(const p of w.profiles){assert.ok(p.pendingEffectFields.length);assert.ok(p.pendingEffectFields.every(k=>Object.hasOwn(p.stats,k)));}
+});
+
+test('all nine recoil rates charge once per cast, preserve native behavior, never kill and isolate modes',()=>{
+ const {G,M,context}=fixture();vm.runInContext(render(),context);
+ const api=G.PKMSVVDecemberMovesQA,p=new G.Player();G.Game.player=p;
+ Object.assign(p,{hp:100,maxHp:100,dead:false,remote:false});
+ const native=id=>({id,def:M.BY_ID[id]});
+ assert.equal(Object.keys(api.recoilRates).length,9);
+ for(const [id,rate] of Object.entries(api.recoilRates)){
+  p.hp=100;const before=p.nativeCasts||0;
+  assert.equal(p.cast(native(id)),'native');assert.equal(p.nativeCasts,before+1);
+  assert.ok(Math.abs(p.hp-(100-Math.max(1,100*rate)))<1e-9,id);
+  p.hp=1.25;p.cast(native(id));assert.equal(p.hp,1,id);
+  p.cast(native(id));assert.equal(p.hp,1,id);
+ }
+ const m=native('steel-beam');
+ for(const flag of ['Coop','Royale','EggRush','Arena','PKMSVVArenaPvp','PKMSVVArenaSolo','PKMSVVChampionArena','PKMSVVBerryRescue','PKMSVVLegendaryRaidCombatQA']){
+  G[flag]={active:true};p.hp=100;p.cast(m);assert.equal(p.hp,100,flag);G[flag].active=false;
+ }
+ G.PKMSVVFossilExpedition={session:{}};p.cast(m);assert.equal(p.hp,100);G.PKMSVVFossilExpedition.session=null;
+ G.Game.state='ui';p.cast(m);assert.equal(p.hp,100);G.Game.state='playing';
+ p.remote=true;p.cast(m);assert.equal(p.hp,100);p.remote=false;
+ const remote=new G.Player();Object.assign(remote,{hp:100,maxHp:100});remote.cast(m);assert.equal(remote.hp,100);
+ p.dead=true;p.cast(m);assert.equal(p.hp,100);p.dead=false;
+ p.cast(native('tackle'));p.cast({id:m.id,def:{id:m.id}});assert.equal(p.hp,100);
 });
