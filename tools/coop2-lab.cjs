@@ -35,12 +35,15 @@ async function lab({ttl=300000,timeout=40000,additionalOrigins=[]}={}){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const address='127.0.0.1:'+server.address().port,url='http://'+address;
  const origins=new Set([url,...additionalOrigins]);
+ // Counts only, no addresses, codes, headers or SDP retained.
+ const admission={accepted:0,path:0,host:0,origin:0,capacity:0};
  server.on('upgrade',(req,socket,head)=>{
-  if(req.url!=='/pair'||req.headers.host!==address||!origins.has(req.headers.origin)||wss.clients.size>=64)return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
-  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
+  const rejected=req.url!=='/pair'?'path':req.headers.host!==address?'host':!origins.has(req.headers.origin)?'origin':wss.clients.size>=64?'capacity':null;
+  if(rejected){admission[rejected]++;return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');}
+  wss.handleUpgrade(req,socket,head,ws=>{admission.accepted++;wss.emit('connection',ws,req);});
  });
  const rooms=require('../lan-server/pair.cjs')(wss,{ttl,timeout});
- return {url,rooms,close(){for(const ws of wss.clients)ws.terminate();wss.close();server.close();}};
+ return {url,rooms,admission:()=>({...admission}),close(){for(const ws of wss.clients)ws.terminate();wss.close();server.close();}};
 }
 module.exports=lab;
 if(require.main===module)lab().then(x=>console.log(x.url+'/?pkmsvvWifi=1'));
