@@ -722,7 +722,7 @@ G.PKMSVVWiki=(()=>{
  }
  function renderGoldPippi(stage){
   stage.querySelectorAll('[data-gold-pippi-room]').forEach(x=>x.remove());
-  const save=G.DB?.save, E=G.PKMSVVCoopEconomy;
+  const save=G.DB?.save, E=G.PKMSVVGoldenPippiEconomy||G.PKMSVVCoopEconomy;
   const state=E?.normal?.(save)||save?.pkmsvvCoopLab;
   if(state?.ownedDecor?.gold_pippi_statue!==true||state.equippedDecorBySlot?.trophy===null)return;
   const inBuild=stage.classList.contains('pkmsvv-build-stage');
@@ -1034,8 +1034,11 @@ G.PKMSVVWiki=(()=>{
     ' · '+tr('Xu Đồng Đội: ','Co-op Coins: ')+(save.coopCoins||0);
    items.replaceChildren();
    if(slot==='gold_rug'){
-    const id='gold_pippi_statue',item=E?.config?.items?.find(x=>x.id===id);
-    const owned=save.ownedDecor?.[id]===true,displayed=owned&&save.equippedDecorBySlot?.trophy!==null;
+    const id='gold_pippi_statue',T=G.PKMSVVGoldenPippiEconomy;
+    const item=T?.item||E?.config?.items?.find(x=>x.id===id);
+    const transactionReady=()=>T?typeof T.buy==='function'&&typeof T.equip==='function':typeof E?.buy==='function'&&typeof E?.equip==='function';
+    const trophyState=T?.normal?.(G.DB?.save)||save;
+    const owned=trophyState.ownedDecor?.[id]===true,displayed=owned&&trophyState.equippedDecorBySlot?.trophy!==null;
     desc.textContent=tr('Tượng Vàng Giáo sư Pippi · ','Golden Professor Pippi · ')+(owned?tr('Đã sở hữu','Owned'):tr('Chưa sở hữu','Not owned'))+' · '+balance.toLocaleString(G.I18n?.locale||'vi-VN')+' / 9.999';
     const row=document.createElement('section');row.className='pkmsvv-build-item';row.dataset.goldPippiPurchase='1';
     const img=document.createElement('img');img.src=item?.spritePath||'images/coop-lab/decor/gold_pippi_statue.gif';
@@ -1045,7 +1048,7 @@ G.PKMSVVWiki=(()=>{
     const perks=document.createElement('p');perks.textContent=tr('Mọi kỹ năng Pippi hoạt động trong Khám phá · Gọi Em Họ 18% · Hiệu quả +20% · Hồi chiêu -10%. Không cần trưng bày; huấn luyện và cấp Thân thiết vẫn giữ nguyên.','All Pippi skills active in Explore · Call Cousin 18% · Effects +20% · Cooldown -10%. Ownership grants benefits even while stored; training and Bond remain unchanged.');
     const status=document.createElement('small');status.textContent=owned?tr('Đã sở hữu vĩnh viễn','Permanently owned'):tr('Giá: 9.999 Xu Đồng Đội','Price: 9,999 Co-op Coins');
     const action=document.createElement('button');action.type='button';action.className='pkmsvv-pc-close';action.dataset.buildEquip=id;
-    const locked=()=>!researchUnlocked()||G.DB?.guest||typeof G.DB?.commit!=='function'||!item?.artReady||item.price!==9999;
+    const locked=()=>!researchUnlocked()||G.DB?.guest||typeof G.DB?.commit!=='function'||!transactionReady()||!item?.artReady||item.price!==9999;
     let artReady=false;
     const update=()=>{action.disabled=locked()||(!owned&&(!artReady||balance<9999));action.textContent=!researchUnlocked()?tr('🔒 Cần Co-op phục nguyên','🔒 Fossil Co-op required'):owned?(displayed?tr('Cất tượng','Store statue'):tr('Trưng bày','Display statue')):tr('Mua · 9.999 xu','Buy · 9,999 coins');};
     img.addEventListener('load',()=>{artReady=img.naturalWidth===48&&img.naturalHeight===53;update();},{once:true});
@@ -1053,7 +1056,7 @@ G.PKMSVVWiki=(()=>{
     if(img.complete)artReady=img.naturalWidth===48&&img.naturalHeight===53;
     action.onclick=()=>{if(action.disabled||locked()||!stage.isConnected||!action.isConnected)return;
      const player=G.DB.save,commit=()=>G.DB.commit(true);
-     const result=owned?E.equip(player,'trophy',displayed?null:id,commit):E.buy(player,id,commit);
+     const result=T?(owned?T.equip(player,!displayed,commit):T.buy(player,commit)):(owned?E.equip(player,'trophy',displayed?null:id,commit):E.buy(player,id,commit));
      if(!result.ok){G.UI?.toast?.(tr('Giao dịch chưa thành công.','Transaction unavailable.'),2400);return;}
      renderFurnitureLayers(stage);inspect('gold_rug');G.UI?.refreshCoins?.();
     };

@@ -95,7 +95,11 @@ test('new interactive lab station UI uses five real hotspots and keeps building 
  assert.match(wiki,/prop\.innerHTML=stationArt\[z\.id\]/);
  assert.match(wiki,/label\.textContent=tr\(z\.vi,z\.en\);tag\.append\(label\);b\.append\(tag\)/);
  assert.match(wiki,/companion:\`<svg/,'Companion must have a distinct visible egg prop');
- assert.match(wiki,/Lower-right workbench: the visible egg belongs to Bạn đồng hành/);
+ // Current approved V3 room uses its own companion pedestal; the legacy
+ // fallback still draws its egg SVG. Check actual slot identities, not prose.
+ assert.match(wiki,/\{id:'companion',x:213,y:151,w:96,h:64,vi:'Bạn đồng hành'/);
+ assert.match(wiki,/\{id:'support',x:21,y:75,w:94,h:58/);
+ assert.match(wiki,/\['gold_rug',134,174,52,50,/);
  assert.match(wiki,/stationArt\[z\.id\]/);
  assert.match(css,/RESEARCH_SCENE_PROPS_V4/);
  assert.match(css,/\.pkmsvv-research-scene-object/);

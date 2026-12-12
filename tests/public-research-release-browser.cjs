@@ -42,7 +42,7 @@ const production='https://pkmsvv-web.pages.dev',beta='https://beta.pkmsvv-web.pa
     const before=await read();await p.locator('[data-research-build]').click();await verify('.pkmsvv-build-stage');
     const wallet=p.locator('[data-build-wallet]'),requirement=p.locator('[data-research-unlock-hint]');
     assert.equal(await wallet.getAttribute('data-coins'),'370');assert.equal(await requirement.isVisible(),true);assert.match(await requirement.textContent(),profile.lang==='vi'?/Khai quật hóa thạch.*Giải cứu Rotom.*lần đầu/:/Fossil Expedition.*Rescue Rotom.*first time/);
-    assert.equal(await p.locator('[data-build-slot]').count(),5);assert.equal(await p.locator('[data-build-equip]').count(),0);
+    assert.equal(await p.locator('[data-build-slot]').count(),6);assert.equal(await p.locator('[data-build-slot="gold_rug"]').count(),1);assert.equal(await p.locator('[data-build-equip]').count(),0);
     for(const [slot,station] of slots){
      await p.locator('[data-build-slot="'+slot+'"]').click();
      assert.equal(await p.locator('[data-skin-item]').count(),2);

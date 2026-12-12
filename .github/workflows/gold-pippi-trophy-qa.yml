@@ -11,6 +11,9 @@ name: Golden Pippi trophy purchase and support QA
       - assets/coop-lab/decor/gold_pippi_statue.gif
       - scripts/prepare-pippi-web-preview.cjs
       - tests/gold-pippi-trophy.test.cjs
+      - tests/coop-lab-art-assets.test.cjs
+      - scripts/render-research-economy.cjs
+      - scripts/prepare-lan.cjs
       - .github/workflows/gold-pippi-trophy-qa.yml
   workflow_dispatch:
 permissions:

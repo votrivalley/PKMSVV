@@ -69,7 +69,7 @@ const {startServer}=require('../lan-server/server.cjs');
   assert.equal(await page.locator('[data-build-equip]:not(:disabled)').count(),0);
   assert.equal(await page.evaluate(()=>JSON.stringify(G.DB.save.pkmsvvCoopLab??null)),v3Save);
   await page.locator('.pkmsvv-build-stage').screenshot({path:path.join(out,'research-v3-construction.png')});
-  assert.equal(await page.locator('[data-build-slot]').count(),5);
+  assert.equal(await page.locator('[data-build-slot]').count(),6);assert.equal(await page.locator('[data-build-slot="gold_rug"]').count(),1);
   const bridge=await page.evaluate(()=>({ready:!!window.PKMSVVStationSkinEconomy?.status,enabled:window.PKMSVVStationSkinEconomy?.registry?.purchaseEnabled,variants:window.PKMSVVStationSkinEconomy?.registry?.variants?.length,defaults:window.PKMSVVStationSkinEconomy?.registry?.defaults?.length}));
   assert.deepEqual(bridge,{ready:true,enabled:false,variants:5,defaults:5});
   const slots=[['center','fossil'],['shelf_left','support'],['shelf_right','mega'],['garden','berry'],['trophy','companion']];

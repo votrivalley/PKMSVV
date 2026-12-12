@@ -48,3 +48,17 @@ test('ownership activates Call Cousin at exactly 18% without training; PvP and f
  G.PKMSVVArenaPvp={active:true};assert.equal(P.rollCousinOnHit(G,run,player,60,50,()=>0).triggered,false);
  assert.equal(P.cousinChance(3),.15);
 });
+
+test('real LAN adapter exposes trophy-only transactions, and uses rollback-safe core',()=>{
+ const vm=require('node:vm'),{render}=require('../scripts/render-research-economy.cjs');
+ const G={},window={G};vm.runInNewContext(render(),{window,G});
+ const api=G.PKMSVVGoldenPippiEconomy;
+ assert.equal(api.item.price,9999);assert.equal(Object.isFrozen(api),true);
+ const s={pkmsvvCoopLab:{machineUnlocked:true,coopCoins:10000}};
+ const before=JSON.stringify(s);assert.equal(api.buy(s,()=>false).ok,false);assert.equal(JSON.stringify(s),before);
+ assert.equal(api.buy(s,()=>true).ok,true);assert.equal(s.pkmsvvCoopLab.coopCoins,1);
+ assert.equal(api.equip(s,false,()=>true).ok,true);assert.equal(s.pkmsvvCoopLab.equippedDecorBySlot.trophy,null);
+ assert.equal(api.equip(s,true,()=>true).ok,true);assert.equal(s.pkmsvvCoopLab.equippedDecorBySlot.trophy,key);
+ assert.equal(api.buy(s,()=>true).reason,'owned');
+ assert.equal(Object.hasOwn(api,'settle'),false);assert.equal(Object.hasOwn(api,'exchange'),false);
+});
