@@ -27,14 +27,29 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    let t=20,ms=performance.now(),roll=.99,spot;
    Object.defineProperty(G.Game.st,'time',{configurable:true,get:()=>t});Object.defineProperty(performance,'now',{configurable:true,value:()=>ms});Math.random=()=>roll;
    try{
+    // The native projectile manager discards off-camera shots. Teleporting a
+    // QA actor to a random clear cell and calling damped Camera.follow once
+    // leaves the first projectile outside the viewport on some world seeds.
+    // Use a genuine clear, unobstructed corridor, not a mocked collision API.
+    function clearLane(x,y){
+     if(!G.World.isFree(x,y,180)||!G.World.isFree(x+38,y,25)||!G.World.isFree(x+100,y,25))return false;
+     for(let d=0;d<=180;d+=5){
+      if(G.World.isLiquid(x+d,y)||G.World.projectileBlock(x+d,y,13)||
+         G.World.propsInCircle(x+d,y,13).some(o=>o.solid))return false;
+     }
+     return true;
+    }
     for(let y=-650;y<650&&!spot;y+=40)for(let x=-650;x<650;x+=40)
-     if(G.World.isFree(x,y,180)&&G.World.isFree(x+38,y,25)&&G.World.isFree(x+100,y,25)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+100,y)){spot={x,y};break;}
+     if(clearLane(x,y)){spot={x,y};break;}
     if(!spot)throw Error('Missing clear native combat area');
     function reset(id,owner=25){
      t+=10;ms+=10000;roll=.99;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
      const m=G.Moves.instance(id,1);
      Object.assign(p,{mon:G.DEX_BY[owner],dex:owner,moves:[m],slots:[[m]],active:0,statsTaken:{},x:spot.x,y:spot.y,aim:0,moveAngle:0,manualAim:true,invuln:2000,dead:false,hp:p.maxHp,baseAtk:1.3,atkMul:1,cdMul:1,critChance:0,item:null,power:null});
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
+     // Match the camera to this disposable teleport before the first cast.
+     G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.shake=0;G.Camera._sx=0;G.Camera._sy=0;
+     if(!G.Camera.sees(p.x+100,p.y,0))throw Error('QA target is not on camera');
      m.t=0;return m;
     }
     function target(dx,ratio=1,dy=0,dex=19){const def={dex,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};const e=new G.Enemy(def,p.x+dx,p.y+dy,{hp:1,spd:1,dmg:1},false);e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;e.hp=e.maxHp*ratio;G.EnemyMgr.rebuildGrid();p.target=e;G.Camera.follow(p.x,p.y,dt);return e;}
@@ -46,8 +61,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const shots=G.Projectiles.all().filter(q=>q.pkmsvvDecemberWake&&q.src===m&&q.owner===p);
      const q=shots[0],expected=m.dmg*p.atkFor(m)*m.def.wake;
      if(shots.length!==1||!q||Math.abs(q.dmg-expected)>1e-7)throw Error('Wrong native wake '+id+' '+shots.length);
-     for(let i=0;i<45;i++)step();
-     wakes.push({id,count:shots.length,damage:start-e.hp,life:q.life,speed:Math.hypot(q.vx,q.vy),r:q.r,factor:m.def.wake});
+     const afterMelee=e.hp,launch={x:q.x,y:q.y,vx:q.vx,vy:q.vy,aim:p.aim,targetX:e.x,targetY:e.y,cameraX:G.Camera.x,cameraY:G.Camera.y};
+     let exit=null;
+     for(let i=0;i<45;i++){
+      const was=G.Projectiles.all().includes(q);step();
+      if(was&&!G.Projectiles.all().includes(q))exit={frame:i+1,x:q.x,y:q.y,age:q.t,visible:G.Camera.sees(q.x,q.y,260),blocked:!!G.World.projectileBlock(q.x,q.y,q.r)};
+     }
+     wakes.push({id,count:shots.length,damage:start-e.hp,wakeDamage:afterMelee-e.hp,hit:q.hits?.has(e.id)===true,launch,exit,life:q.life,speed:Math.hypot(q.vx,q.vy),r:q.r,factor:m.def.wake});
     }
     // Actual direct native hit: fixed low roll vs high roll, zero base crit.
     // Rattata is immune to Ghost; use a genuine neutral target instead.
@@ -86,7 +106,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   fs.writeFileSync(path.join(out,'finishing-native.json'),JSON.stringify({registry,report,errors},null,2));
   console.log('DECEMBER_FINISHING_NATIVE_REPORT='+JSON.stringify(report));
   // All three wakes must hit their correctly typed native enemy fixtures.
-  for(const w of report.wakes){assert.equal(w.count,1);assert.ok(w.damage>0,w.id);assert.ok(w.speed>=300);}
+  for(const w of report.wakes){assert.equal(w.count,1);assert.ok(w.damage>0&&w.wakeDamage>0&&w.hit,JSON.stringify(w));assert.ok(w.speed>=300);}
   assert.ok(report.claw.normal.damage>0);assert.ok(report.claw.critical.damage>report.claw.normal.damage*1.35);assert.equal(report.claw.critical.critChance,0);
   const {high,half,low}=report.ruination;assert.ok(high.damage>0);assert.ok(Math.abs(half.damage-high.damage)<=2);assert.ok(Math.abs(low.damage-2*high.damage)<=Math.max(3,high.damage*.1));
   const h=report.hydro;assert.equal(h.beforeRelease,0);assert.ok(h.release.damage>0);assert.ok(Math.abs(h.release.remaining-1.2)<1e-6);assert.ok(h.blockedAuto&&h.blockedDash&&h.resumed);

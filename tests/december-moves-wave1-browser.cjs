@@ -76,7 +76,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
     if(!spot)throw Error('No clear native skill fixture');
     const results=[];
     for(const q of profiles){
-     seed=34891;simMs+=1500;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
+     seed=34891;simMs+=1500;simTime+=2;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
      const owner=q.only?.[0]||25,mon=G.DEX_BY[owner],m=G.Moves.instance(q.id,1);
      if(!mon)throw Error('Missing real skill owner '+q.id+' '+owner);
      p.mon=mon;p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};
@@ -89,7 +89,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
      target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
      if(target.dex!==19||target.mon?.dex!==19)throw Error('Native target identity changed');
      const start=target.hp,hpStart=p.hp,maxHp=p.maxHp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
-     G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
+     G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,dt);
      for(let n=0;n<seconds/dt;n++){
       simMs+=dt*1000;simTime+=dt;p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);const now=(n+1)*dt,oldCast=m.castAt;
       G.Combat.tick(dt,p,now);
@@ -120,7 +120,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
       const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
       const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
       target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
-      p.target=target;G.EnemyMgr.rebuildGrid();G.Camera.follow(p.x,p.y,1/30);
+      p.target=target;G.EnemyMgr.rebuildGrid();G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,1/30);
       const start=target.hp,prior=m.castAt,dt=1/30;
       G.Combat.tick(dt,p,G.Game.st.time);
       if(G.PKMSVVDash.isActive(m)){if(!G.Combat.manualDash(p,0))throw Error('No dynamic dash '+q.id);}
@@ -143,7 +143,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
      function makeEnemy(x,y){const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;return e;}
      const e=makeEnemy(p.x+38,p.y),other=id==='gunk-shot'?makeEnemy(p.x+38,p.y+47):null,hp=p.hp,start=e.hp,otherStart=other?.hp;
-     p.target=e;G.EnemyMgr.rebuildGrid();G.Camera.follow(p.x,p.y,1/30);
+     p.target=e;G.EnemyMgr.rebuildGrid();G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,1/30);
      G.Combat.tick(1/30,p,simTime);if(G.PKMSVVDash.isActive(m)&&!G.Combat.manualDash(p,0))throw Error('Status dash failed '+id);
      let hit=0,zone=null,stun=0,shred=0,burn=0,poison=0,slow=0,zoneTicks=0,afterHitHp=null;
      const fx=G.PKMSVV3DSStage6ProjectileFX;
