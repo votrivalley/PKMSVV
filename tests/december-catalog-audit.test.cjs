@@ -68,3 +68,13 @@ test('secondary corroboration requires unique literal ID, exact numbers/owners a
  assert.equal(result(code+'const y='+code.slice('const x='.length)).crossSourceMatch,false);
  assert.equal(corroboratePartial(parse(code),[p],[],page)[0].crossSourceMatch,false);
 });
+
+test('costume registry uses known literal owner pairs and keeps opaque ids unresolved',()=>{
+ const {costumeRegistry}=require('../scripts/audit-december-skill-skin.cjs');
+ const ref=Array.from({length:5},(_,i)=>({id:'skin-'+i,dex:i+1}));
+ const entries=Array.from({length:20},(_,i)=>JSON.stringify('skin-'+i)+':{dex:'+(i+1)+',name:"sample",sh:1}');
+ const src='const a={'+entries.join(',')+',[opaque(1)]:{dex:25,name:opaque(2)}};';
+ const found=costumeRegistry(parse(src),ref);assert.equal(found.unique,true);assert.equal(found.rows.length,20);assert.equal(found.unresolved.length,1);assert.equal(found.rows[0].shinyFlag,true);assert.equal(found.publishAllowed,false);
+ assert.equal(costumeRegistry(parse(src.replace('dex:1,name','dex:999,name')),ref).unique,false);
+ assert.equal(costumeRegistry(parse(src+'const b={'+entries.join(',')+',"another":{dex:29,name:"another"}};'),ref).unique,false);
+});

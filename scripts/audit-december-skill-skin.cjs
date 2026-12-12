@@ -82,6 +82,34 @@ function catalog(ast,known){
  const rows=[...candidates.values()].sort((a,b)=>b.overlap-a.overlap||b.count-a.count);
  return {candidates:rows,skins:[...skinRefs.values()].sort((a,b)=>a.dex-b.dex||a.id.localeCompare(b.id)),ambiguous:rows.length>1};
 }
+// Public literal costume dictionary may use constructed image paths. Match
+// its shape and exact known owner/slug pairs instead of guessing URLs or
+// invoking opaque computed keys. Read-only inventory, not art QA.
+function costumeRegistry(ast,reference){
+ const known=new Map(reference.map(r=>[r.id,r.dex])),tables=new Map();
+ walk(ast,n=>{
+  if(n.type!=='ObjectExpression'||n.properties.length<20||n.properties.length>300)return;
+  const rows=[],unresolved=[],seen=new Set();let duplicates=false,knownMatches=0,ownerConflicts=0,shaped=0;
+  for(const p of n.properties){
+   if(p.type!=='Property'||p.kind!=='init'||p.method||p.value?.type!=='ObjectExpression'){unresolved.push({keyNode:p.key?.type||p.type,reason:'row-shape'});continue;}
+   const props=p.value.properties,keys=props.filter(q=>q.type==='Property'&&!q.computed&&q.kind==='init'&&!q.method).map(q=>idOf(q.key));
+   if(keys.includes('dex')&&keys.includes('name'))shaped++;
+   if(!keys.includes('dex')||!keys.includes('name')||keys.length!==props.length||new Set(keys).size!==keys.length){unresolved.push({keyNode:p.key?.type,reason:'owner-shape'});continue;}
+   const o=literal(p.value),id=p.computed?null:idOf(p.key);
+   if(!slug.test(id||'')||!Number.isSafeInteger(o.dex)||o.dex<1||o.dex>1025){unresolved.push({keyNode:p.key?.type,reason:'opaque-id-or-owner'});continue;}
+   if(seen.has(id))duplicates=true;seen.add(id);
+   if(known.has(id)){if(known.get(id)===o.dex)knownMatches++;else ownerConflicts++;}
+   rows.push({id,dex:o.dex,name:typeof o.name==='string'&&o.name.length<=100?o.name:null,shinyFlag:o.sh===1||o.sh===true?true:o.sh===0||o.sh===false?false:null,rarity:Number.isInteger(o.r)?o.r:null,knownReference:known.get(id)===o.dex,unresolvedFields:keys.filter(k=>o[k]===undefined),fields:keys.sort()});
+  }
+  if(shaped<n.properties.length*.65||knownMatches<Math.min(5,known.size)||duplicates||ownerConflicts)return;
+  rows.sort((a,b)=>a.id.localeCompare(b.id));
+  const q={entries:n.properties.length,shaped,knownMatches,unresolvedCount:unresolved.length,rows,unresolved};
+  tables.set(hash(JSON.stringify(q)),q);
+ });
+ const candidates=[...tables.values()].sort((a,b)=>b.knownMatches-a.knownMatches||b.entries-a.entries);
+ return {candidates:candidates.map(({rows,unresolved,...q})=>q),unique:candidates.length===1,rows:candidates.length===1?candidates[0].rows:[],unresolved:candidates.length===1?candidates[0].unresolved:[],publishAllowed:false};
+}
+
 function compare(rows,known){
  const ids=new Set(rows.map(r=>r.id)),old=new Set(known);
  const additions=rows.filter(r=>!old.has(r.id));
@@ -316,6 +344,9 @@ async function main(){
   const ast=require('acorn').parse(app.bytes.toString('utf8'),{ecmaVersion:'latest',sourceType:'script',allowHashBang:true});
   const found=catalog(ast,baseline.ids);report.candidates=found.candidates.map(r=>({count:r.count,overlap:r.overlap}));
   report.diagnostics=diagnose(ast,baseline.ids);
+  report.costumeRegistry=costumeRegistry(ast,require('../data/qa/december-costume-candidates.json').skins);
+  console.log('DECEMBER_COSTUME_REGISTRY='+JSON.stringify({candidates:report.costumeRegistry.candidates,unique:report.costumeRegistry.unique,identified:report.costumeRegistry.rows.length,unresolved:report.costumeRegistry.unresolved.length,publishAllowed:false}));
+  for(let i=0;i<report.costumeRegistry.rows.length;i+=20)console.log('DECEMBER_COSTUME_IDENTITIES_'+(i/20+1)+'='+JSON.stringify(report.costumeRegistry.rows.slice(i,i+20)));
   report.publicPages=await publicPages(page.bytes.toString('utf8'));
   console.log('DECEMBER_CATALOG_STRUCTURE='+JSON.stringify({knownLiterals:report.diagnostics.knownLiteralCount,shapes:report.diagnostics.shapes,knownRowShapes:report.diagnostics.knownRowShapes,split:{count:report.diagnostics.split.count,retained:report.diagnostics.split.retained,conflicts:report.diagnostics.split.conflictIds}}));
   console.log('DECEMBER_PUBLIC_PAGES='+JSON.stringify(report.publicPages.map(p=>({url:p.url,title:p.title,links:p.links?.slice(0,15),skinCount:p.skinReferences?.length,error:p.error,announced442:p.announced442,announced68:p.announced68}))));
@@ -364,5 +395,5 @@ async function main(){
  fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n');
  console.log('DECEMBER_CATALOG_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,candidates:report.candidates,complete:report.catalogComplete===true,counts:report.comparison&&{moves:report.comparison.count,retained:report.comparison.retained,new:report.comparison.additions.length,byKind:report.comparison.byKind},skins:report.skinReferenceCount,blocker:report.blocker,error:report.error,stableVersion:report.stableVersion,publishAllowed:false}));
 }
-module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence,movePageFacts,traceMissing,sameNumericStats,corroboratePartial};
+module.exports={catalog,compare,moveRow,literal,diagnose,pageEvidence,movePageFacts,traceMissing,sameNumericStats,corroboratePartial,costumeRegistry};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,700 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "gameplayEnabled": false,
+  "source": "https://github.com/pika28samson/pokesurvivor-wiki/blob/main/helpful_tools/advent-data.js",
+  "sourceBlob": "5127cf7bf5c994bebf932d73c0e053144fed1eb4",
+  "sourceVersion": "685936d8b4",
+  "notes": "Historical public wiki references only, not the latest costume registry. No new download or distribution authorization inferred. Owner identity and all action/variant metadata must be independently checked.",
+  "skins": [
+    {
+      "id": "cartero-dragonite",
+      "dex": 149,
+      "name": "Mail Carrier Dragonite",
+      "idle": {
+        "w": 56,
+        "h": 80,
+        "n": 7,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/149/k-cartero-dragonite/Idle.png?g=1rsvwsz",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "cosmico-rayquaza",
+      "dex": 384,
+      "name": "Cosmic Rayquaza",
+      "idle": {
+        "w": 96,
+        "h": 136,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/384/k-cosmico-rayquaza/Idle.png?g=12sz8xn",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "gafas-squirtle",
+      "dex": 7,
+      "name": "Sunglasses Squirtle",
+      "idle": {
+        "w": 48,
+        "h": 48,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/7/k-gafas-squirtle/Idle.png?g=w37a27",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "neon-zygarde",
+      "dex": 718,
+      "name": "Living Neon Zygarde",
+      "idle": {
+        "w": 72,
+        "h": 96,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/718/k-neon-zygarde/Idle.png?g=1jdixda",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "fucsia-gengar",
+      "dex": 94,
+      "name": "White Fuchsia Gengar",
+      "idle": {
+        "w": 48,
+        "h": 56,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/94/k-fucsia-gengar/Idle.png?g=b4rba",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "pastelero-lickilicky",
+      "dex": 463,
+      "name": "Pastry Chef Lickilicky",
+      "idle": {
+        "w": 56,
+        "h": 72,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/463/k-pastelero-lickilicky/Idle.png?g=x62ggb",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "godzilla-baxcalibur",
+      "dex": 998,
+      "name": "Godzilla Baxcalibur",
+      "idle": {
+        "w": 64,
+        "h": 72,
+        "n": 10,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/998/k-godzilla-baxcalibur/Idle.png?g=1l6bxj",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "circense-espeon",
+      "dex": 196,
+      "name": "Circus Espeon",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/196/k-circense-espeon/Idle.png?g=10yqu7v",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "sombrio-scyther",
+      "dex": 123,
+      "name": "Shadow Scyther",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/123/k-sombrio-scyther/Idle.png?g=2rzc53",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "acuatico-yveltal",
+      "dex": 717,
+      "name": "Aquatic Yveltal",
+      "idle": {
+        "w": 96,
+        "h": 112,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/717/k-acuatico-yveltal/Idle.png?g=cdpyqp",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "epico-braixen",
+      "dex": 654,
+      "name": "Epic Braixen",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/654/k-epico-braixen/Idle.png?g=1wmsqke",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "viajero-snorlax",
+      "dex": 143,
+      "name": "Wanderer Snorlax",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/143/k-viajero-snorlax/Idle.png?g=d4b9m1",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "hielo-lunala",
+      "dex": 792,
+      "name": "Ice Lunala",
+      "idle": {
+        "w": 96,
+        "h": 112,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/792/k-hielo-lunala/Idle.png?g=7rxskm",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "infernal-toxtricity",
+      "dex": 849,
+      "name": "Infernal Toxtricity",
+      "idle": {
+        "w": 48,
+        "h": 88,
+        "n": 10,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/849/k-infernal-toxtricity/Idle.png?g=2rggdn",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "saiyan-abra",
+      "dex": 63,
+      "name": "Saiyan Abra",
+      "idle": {
+        "w": 40,
+        "h": 64,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/63/k-saiyan-abra/Idle.png?g=h4dsrn",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "azul-centiskorch",
+      "dex": 851,
+      "name": "Blue Flame Centiskorch",
+      "idle": {
+        "w": 72,
+        "h": 80,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/851/k-azul-centiskorch/Idle.png?g=10li96r",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "plata-gholdengo",
+      "dex": 1000,
+      "name": "Silver Gholdengo",
+      "idle": {
+        "w": 40,
+        "h": 80,
+        "n": 7,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/1000/k-plata-gholdengo/Idle.png?g=6le9cg",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "algodon-woobat",
+      "dex": 527,
+      "name": "Cotton Candy Woobat",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/527/k-algodon-woobat/Idle.png?g=6ok5d",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "lunar-tapu-fini",
+      "dex": 788,
+      "name": "Lunar Tapu Fini",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/788/k-lunar-tapu-fini/Idle.png?g=9onn",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "nocturno-pangoro",
+      "dex": 675,
+      "name": "Nocturnal Pangoro",
+      "idle": {
+        "w": 56,
+        "h": 72,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/675/k-nocturno-pangoro/Idle.png?g=1a6h6iu",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "pastel-magearna",
+      "dex": 801,
+      "name": "Pastel Magearna",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 2,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/801/k-pastel-magearna/Idle.png?g=m7kmgs",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "abisal-huntail",
+      "dex": 367,
+      "name": "Abyssal Huntail",
+      "idle": {
+        "w": 56,
+        "h": 72,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/367/k-abisal-huntail/Idle.png?g=7uqnhp",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "sombrio-gliscor",
+      "dex": 472,
+      "name": "Shadow Gliscor",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/472/k-sombrio-gliscor/Idle.png?g=1cw6dx8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "explorador-minccino",
+      "dex": 572,
+      "name": "Explorer Minccino",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/572/k-explorador-minccino/Idle.png?g=ylsmww",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "fresa-reuniclus",
+      "dex": 579,
+      "name": "Strawberry Reuniclus",
+      "idle": {
+        "w": 72,
+        "h": 72,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/579/k-fresa-reuniclus/Idle.png?g=b71631",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "albino-excadrill",
+      "dex": 530,
+      "name": "Albino Excadrill",
+      "idle": {
+        "w": 56,
+        "h": 64,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/530/k-albino-excadrill/Idle.png?g=haj1fn",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "selva-simisage",
+      "dex": 512,
+      "name": "Jungle Simisage",
+      "idle": {
+        "w": 48,
+        "h": 72,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/512/k-selva-simisage/Idle.png?g=1wzzss8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "nebuloso-rayquaza",
+      "dex": 384,
+      "name": "Nebula Rayquaza",
+      "idle": {
+        "w": 96,
+        "h": 136,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/384/k-nebuloso-rayquaza/Idle.png?g=12sz8xn",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "sombrio-charizard",
+      "dex": 6,
+      "name": "Shadow Flame Charizard",
+      "idle": {
+        "w": 56,
+        "h": 64,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/6/k-sombrio-charizard/Idle.png?g=1kmt6nj",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "xenomorfo-deoxys",
+      "dex": 386,
+      "name": "Xenomorph Deoxys",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/386/k-xenomorfo-deoxys/Idle.png?g=6a7puk",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "abismal-eternatus",
+      "dex": 890,
+      "name": "Abyssal Eternatus",
+      "idle": {
+        "w": 120,
+        "h": 144,
+        "n": 4,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/890/k-abismal-eternatus/Idle.png?g=1twcl4i",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "esmeralda-greninja",
+      "dex": 658,
+      "name": "Emerald Greninja",
+      "idle": {
+        "w": 48,
+        "h": 72,
+        "n": 7,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/658/k-esmeralda-greninja/Idle.png?g=1cco2mg",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "abisal-kyogre",
+      "dex": 382,
+      "name": "Abyssal Kyogre",
+      "idle": {
+        "w": 80,
+        "h": 88,
+        "n": 10,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/382/k-abisal-kyogre/Idle.png?g=1biz9wp",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "oscuro-reshiram",
+      "dex": 643,
+      "name": "Dark Reshiram",
+      "idle": {
+        "w": 88,
+        "h": 120,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/643/k-oscuro-reshiram/Idle.png?g=ulzh5n",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "cibernetico-luxray",
+      "dex": 405,
+      "name": "Cyber Luxray",
+      "idle": {
+        "w": 56,
+        "h": 64,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/405/k-cibernetico-luxray/Idle.png?g=xvno3m",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "unown-scizor",
+      "dex": 212,
+      "name": "Unown King Scizor",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/212/k-unown-scizor/Idle.png?g=1whkkm1",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "muerto-tentacruel",
+      "dex": 73,
+      "name": "Dead Tentacruel",
+      "idle": {
+        "w": 48,
+        "h": 64,
+        "n": 7,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/73/k-muerto-tentacruel/Idle.png?g=1gq33k5",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "abisal-groudon",
+      "dex": 383,
+      "name": "Abyssal Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-abisal-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "desertico-groudon",
+      "dex": 383,
+      "name": "Desert Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-desertico-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "diamante-groudon",
+      "dex": 383,
+      "name": "Diamond Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-diamante-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "esmeralda-groudon",
+      "dex": 383,
+      "name": "Emerald Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-esmeralda-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "espacial-groudon",
+      "dex": 383,
+      "name": "Space Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-espacial-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "playero-groudon",
+      "dex": 383,
+      "name": "Beach Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-playero-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "selvatico-groudon",
+      "dex": 383,
+      "name": "Jungle Groudon",
+      "idle": {
+        "w": 80,
+        "h": 96,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/383/k-selvatico-groudon/Idle.png?g=wxs4p8",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "toxico-koffing",
+      "dex": 109,
+      "name": "Toxic Koffing",
+      "idle": {
+        "w": 48,
+        "h": 72,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/109/k-toxico-koffing/Idle.png?g=nap6ay",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "obsidiana-mewtwo",
+      "dex": 150,
+      "name": "Obsidian Mewtwo",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 8,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/150/k-obsidiana-mewtwo/Idle.png?g=lrb73a",
+      "existingWinterManifest": false
+    },
+    {
+      "id": "guardian-snorlax",
+      "dex": 143,
+      "name": "Forest Guardian Snorlax",
+      "idle": {
+        "w": 48,
+        "h": 80,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/143/k-guardian-snorlax/Idle.png?g=d4b9m1",
+      "existingWinterManifest": true
+    },
+    {
+      "id": "gorro-piplup",
+      "dex": 393,
+      "name": "Santa Hat Piplup",
+      "idle": {
+        "w": 40,
+        "h": 56,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/393/k-gorro-piplup/Idle.png?g=xbhsu2",
+      "existingWinterManifest": true
+    },
+    {
+      "id": "navideno-glaceon",
+      "dex": 471,
+      "name": "Christmas Glaceon",
+      "idle": {
+        "w": 48,
+        "h": 56,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/471/k-navideno-glaceon/Idle.png?g=1vf8bjz",
+      "existingWinterManifest": true
+    },
+    {
+      "id": "navideno-stantler",
+      "dex": 234,
+      "name": "Christmas Stantler",
+      "idle": {
+        "w": 56,
+        "h": 64,
+        "n": 14,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/234/k-navideno-stantler/Idle.png?g=7u03lj",
+      "existingWinterManifest": true
+    },
+    {
+      "id": "rodolfo-primarina",
+      "dex": 730,
+      "name": "Rudolph Primarina",
+      "idle": {
+        "w": 64,
+        "h": 72,
+        "n": 6,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/730/k-rodolfo-primarina/Idle.png?g=1nlcc4t",
+      "existingWinterManifest": true
+    },
+    {
+      "id": "mrsclaus-lopunny",
+      "dex": 428,
+      "name": "Mrs. Claus Lopunny",
+      "idle": {
+        "w": 48,
+        "h": 72,
+        "n": 7,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/428/k-mrsclaus-lopunny/Idle.png?g=12qbub5",
+      "existingWinterManifest": true
+    },
+    {
+      "id": "celestial-tropius",
+      "dex": 357,
+      "name": "Celestial Tropius",
+      "idle": {
+        "w": 64,
+        "h": 88,
+        "n": 12,
+        "r": 8
+      },
+      "preview": "https://pokesurvivor.com/assets/pokemon/357/k-celestial-tropius/Idle.png?g=19833et",
+      "existingWinterManifest": true
+    }
+  ]
+}
