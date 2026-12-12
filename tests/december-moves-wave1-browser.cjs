@@ -32,7 +32,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
    }
    return {count:M.ALL.length,unique:new Set(M.ALL.map(d=>d.id)).size,oldSame:Object.entries(window.__oldDefs).every(([id,d])=>M.BY_ID[id]===d),save:JSON.stringify(G.DB.save),report};
   },profiles.profiles);
-  assert.equal(after.count,256);assert.equal(after.unique,256);assert.equal(after.oldSame,true);assert.equal(after.save,before.save);assert.equal(after.report.length,80);assert.deepEqual(errors,[]);
+  assert.equal(after.count,281);assert.equal(after.unique,281);assert.equal(after.oldSame,true);assert.equal(after.save,before.save);assert.equal(after.report.length,105);assert.deepEqual(errors,[]);
   console.log('DECEMBER_WAVE1_REAL_NATIVE_REGISTRY_PASS='+JSON.stringify({count:after.count,oldSame:after.oldSame,saveSame:true,rows:after.report}));
   // Exercise the actual native engine, in a disposable Explore profile,
   // using the established fixed-step combat fixture, never a fake hit call.
@@ -82,10 +82,10 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
    }finally{Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   },profiles.profiles);
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
-  assert.equal(combat.length,80);
+  assert.equal(combat.length,105);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
   assert.deepEqual(errors,[]);
-  console.log('DECEMBER_NATIVE_DAMAGE_PASS=80');
+  console.log('DECEMBER_NATIVE_DAMAGE_PASS=105');
   // Learning UI, actual network authority, complete compiled source and
   // physical device QA are separate release gates.
  }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});}

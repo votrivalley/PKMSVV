@@ -1,4 +1,4 @@
-name: December waves 1–3 native skill and damage QA
+name: December waves 1–4 native skill and damage QA
 'on':
   push:
     branches:
@@ -8,6 +8,7 @@ name: December waves 1–3 native skill and damage QA
       - data/qa/december-moves-wave1.json
       - data/qa/december-moves-wave2.json
       - data/qa/december-moves-wave3.json
+      - data/qa/december-moves-wave4.json
       - scripts/install-december-moves-qa.cjs
       - tests/december-moves-wave1.test.cjs
       - tests/december-moves-wave1-browser.cjs
@@ -29,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test exact 80 new source profiles and protected 176 move registry
+      - name: Test exact 105 new source profiles and protected 176 move registry
         run: node --test tests/december-moves-wave1.test.cjs
       - name: Recover exact verified Build53 test site (no deployment)
         env:

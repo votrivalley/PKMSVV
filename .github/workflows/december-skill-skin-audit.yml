@@ -7,6 +7,11 @@ name: December skill and costume public catalog audit
       - scripts/audit-december-skill-skin.cjs
       - tests/december-catalog-audit.test.cjs
       - data/qa/december-skill-baseline.json
+      - data/qa/december-moves-wave1.json
+      - data/qa/december-moves-wave2.json
+      - data/qa/december-moves-wave3.json
+      - data/qa/december-moves-wave4.json
+      - scripts/install-december-moves-qa.cjs
       - .github/workflows/december-skill-skin-audit.yml
 permissions:
   contents: read

@@ -1,0 +1,7 @@
+# Build54 — December wave 4 staged, 12 December 2026
+
+Added 25 QA-only damaging move definitions. Exact numeric profiles, kinds and literal owner restrictions match both archived public static audits (84b097fab5: run 48908959006; 361395c6ad: run 48925567292). Categories checked against the official English Moves page. Preserve all 176 existing IDs; total candidate registry 281. The existing 80 QA profiles are not modified.
+
+The new entries use native attack-family paths and existing SVV rank ladders. Every wave-4 profile explicitly records pendingEffectFields for secondary behavior (recoil, consecutive casts, extra projectiles, puddles, HP scaling, statuses, etc.). Numeric profile equality is NOT proof of those behaviors, and base damage is NOT complete upstream skill parity. No new claims of exact original evolutions, FX, or per-species learnability beyond the literal owner restrictions. The two otherwise matching moves Power-Up Punch and Spectral Thief remain excluded because their structured gain effects require separate implementation.
+
+No encoded string resolution or upstream execution. Earlier 13 opaque-ID profiles remain under review; secondary corroboration is not a strict source pass. No new skin imports or publication. Do not set public flags or enable auto-update from this QA run. Full native build, behavior-specific QA, UI/learning checks and package/feed validation remain mandatory.

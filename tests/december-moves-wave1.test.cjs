@@ -15,10 +15,10 @@ function fixture(){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-3ds-move-families.js'),'utf8'),context);
  return {G,M,context,old};
 }
-test('80 real declared profiles register only once, no changes to 176 old IDs',()=>{
+test('105 real declared profiles register only once, no changes to 176 old IDs',()=>{
  const {G,M,context,old}=fixture();vm.runInContext(render(),context);
- assert.equal(G.PKMSVVDecemberMovesQA.count,80);assert.equal(M.ALL.length,256);
- assert.equal(new Set(M.ALL.map(x=>x.id)).size,256);
+ assert.equal(G.PKMSVVDecemberMovesQA.count,105);assert.equal(M.ALL.length,281);
+ assert.equal(new Set(M.ALL.map(x=>x.id)).size,281);
  for(const o of old)assert.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles){const d=M.BY_ID[p.id];assert.equal(d.name,p.name);assert.equal(d.kind,p.kind);assert.equal(d.cat,p.cat);for(const [k,v] of Object.entries(p.stats))assert.equal(d[k],v);assert.equal(d.maxLvl,5);assert.equal(d.ups.length,4);assert.ok(d.desc.length>10);G.I18n.lang='en';assert.equal(d.desc,p.en);G.I18n.lang='vi';}
  assert.throws(()=>vm.runInContext(render(),context),/baseline/);
@@ -32,4 +32,10 @@ test('owner restrictions and competitive/Co-op learning locks preserve old pool'
   G.PKMSVVArenaSolo={active:true};assert.ok(!M.poolFor({dex,types:[p.type]}).includes(p.id));G.PKMSVVArenaSolo.active=false;
  }
  assert.ok(M.poolFor({dex:25,types:['electric']}).includes('tackle'));
+});
+
+test('wave 4 preserves two-source provenance and explicitly marks additional effect parity unverified',()=>{
+ const w=require('../data/qa/december-moves-wave4.json');
+ assert.equal(w.profiles.length,25);assert.equal(w.effectParityVerified,false);assert.ok(w.corroboratedSource.bundleSha256!==w.source.bundleSha256);
+ for(const p of w.profiles){assert.ok(p.pendingEffectFields.length);assert.ok(p.pendingEffectFields.every(k=>Object.hasOwn(p.stats,k)));}
 });
