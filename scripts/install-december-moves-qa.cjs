@@ -1,6 +1,10 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const ROOT=path.resolve(__dirname,'..'),profiles=require('../data/qa/december-moves-wave1.json');
+const ROOT=path.resolve(__dirname,'..'),first=require('../data/qa/december-moves-wave1.json'),second=require('../data/qa/december-moves-wave2.json');
+assert.equal(first.profiles.length,15);assert.equal(second.profiles.length,45);
+assert.equal(first.baseline,second.baseline);assert.equal(first.source.bundleSha256,second.source.bundleSha256);
+const profiles={...first,waveCounts:[first.profiles.length,second.profiles.length],profiles:[...first.profiles,...second.profiles]};
+assert.equal(new Set(profiles.profiles.map(p=>p.id)).size,60);
 const rel='js/systems/pkmsvv-december-moves-qa.js',anchor='<script defer src="js/systems/pkmsvv-3ds-combat-stage10.js"></script>';
 function render(){
  const s=fs.readFileSync(path.join(ROOT,'src/pkmsvv-december-moves-qa.js'),'utf8'),marker='/*PKMSVV_DECEMBER_PROFILE_DATA*/null';
@@ -11,7 +15,7 @@ function install(game){
  assert.equal(html.split(anchor).length,2,'December install native anchor drift');assert.ok(!html.includes(rel),'December already installed');
  fs.writeFileSync(path.join(game,rel),render(),'utf8');
  fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'),'utf8');
- console.log('DECEMBER_WAVE1_SOURCE_INSTALL=15 QA only');
+ console.log('DECEMBER_WAVES_SOURCE_INSTALL='+profiles.profiles.length+' QA only');
 }
 module.exports={render,install,profiles};
 if(require.main===module)install(path.resolve(process.argv[2]||'vendor/pokesurvivor'));

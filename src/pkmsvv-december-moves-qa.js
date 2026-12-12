@@ -1,4 +1,4 @@
-/* December skill expansion, wave 1: original SVV implementation using
+/* December skill expansion, waves 1–2: original SVV implementation using
  * reviewed numeric profiles; upstream JPTER78 credited. QA ONLY.
  * No remote code or third-party art. Existing five-rank native families,
  * preserved English names, bilingual descriptions, no old ID replacement.
@@ -18,9 +18,28 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(d.kind==='cone')return [step('+3 đạn','+3 projectiles',{count:3}),dmg(),step('+30% tầm bay','+30% projectile lifetime',{life:1.3}),step('+3 đạn và +1 xuyên','+3 projectiles and +1 pierce',{count:3,pierce:1})];
   if(d.kind==='melee')return [dmg(),step('+25% tầm đánh','+25% reach',{radius:1.25}),cd(),step('+50% sát thương, quét 360°','+50% damage, 360° sweep',{dmg:1.5,arc:6.2832/d.arc})];
   if(d.kind==='dash')return [dmg(),step('+30% khoảng cách','+30% distance',{radius:1.3}),cd(),step('+60% sát thương, +40% bề ngang','+60% damage, +40% width',{dmg:1.6,width:1.4})];
+  const radius=(factor=1.3)=>step('+'+Math.round((factor-1)*100)+'% phạm vi','+'+Math.round((factor-1)*100)+'% radius',{radius:factor});
+  const hits=n=>step('+'+n+' nhịp đánh','+'+n+' strikes',{count:n});
+  const last=(vi,en,m)=>step(vi,en,m);
+  // Reuse the established SVV family ladders; base numbers are the exact
+  // upstream literal data, these ladders are not claimed December parity.
+  if(d.kind==='punch')return [dmg(),hits(1),cd(),last('+50% sát thương và +20% tầm đánh','+50% damage, +20% reach',{dmg:1.5,radius:1.2})];
+  if(d.kind==='cross')return [dmg(),radius(),cd(),last('+50% sát thương, +40% bề ngang','+50% damage, +40% width',{dmg:1.5,width:1.4})];
+  if(d.kind==='storm')return [hits(2),step('+45% sát thương','+45% damage',{dmg:1.45}),cd(),last('+2 tia và +30% phạm vi','+2 strikes, +30% radius',{count:2,radius:1.3})];
+  if(d.kind==='scissor')return [dmg(),radius(1.25),cd(),last('+50% sát thương, +30% góc chém','+50% damage, +30% arc',{dmg:1.5,arc:1.3})];
+  if(d.kind==='blitz')return [hits(1),step('+45% sát thương','+45% damage',{dmg:1.45}),cd(),last('+2 đòn, +30% sát thương','+2 strikes, +30% damage',{count:2,dmg:1.3})];
+  if(d.kind==='leap')return [dmg(),radius(),cd(),last('+50% sát thương, +30% tầm nhảy','+50% damage, +30% leap reach',{dmg:1.5,range:1.3})];
+  if(d.kind==='charge')return [step('+45% sát thương','+45% damage',{dmg:1.45}),last('+30% tầm và bề ngang','+30% range and width',{radius:1.3,width:1.3}),last('-30% tụ lực, -20% hồi chiêu','-30% charge, -20% cooldown',{charge:.7,cd:.8}),step('+50% sát thương','+50% damage',{dmg:1.5})];
+  if(d.kind==='meteor')return [hits(1),step('+45% sát thương','+45% damage',{dmg:1.45}),radius(),last('+2 đòn và -20% hồi chiêu','+2 strikes, -20% cooldown',{count:2,cd:.8})];
+  if(d.kind==='quake')return [hits(2),step('+45% sát thương','+45% damage',{dmg:1.45}),radius(1.25),last('-25% hồi chiêu, +2 sóng','-25% cooldown, +2 waves',{cd:.75,count:2})];
+  if(d.kind==='vortex')return [dmg(),radius(),last('+50% thời gian','+50% duration',{dur:1.5}),last('Hút mạnh hơn, +40% sát thương','Stronger pull, +40% damage',{pull:1.4,dmg:1.4})];
+  if(d.kind==='shove')return [dmg(),radius(1.25),cd(),last('+50% sát thương và lực đẩy','+50% damage and knockback',{dmg:1.5,knock:1.5})];
+  if(d.kind==='spin')return [dmg(),radius(1.25),hits(1),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
+  if(d.kind==='tremor')return [dmg(),radius(1.2),cd(),last('+50% sát thương, +20% phạm vi','+50% damage, +20% radius',{dmg:1.5,radius:1.2})];
+  if(d.kind==='stun')return [dmg(),radius(1.25),last('+50% thời gian choáng','+50% stun duration',{stun:1.5}),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
   throw Error('Unsupported December family '+d.kind);
  }
- if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==15||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave 1 baseline unavailable');
+ if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==60||data.waveCounts?.join(',')!=='15,45'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
  const ids=new Set(),defs=data.profiles.map(p=>{
   if(ids.has(p.id)||moves.BY_ID[p.id]||!['physical','special'].includes(p.cat)||!p.stats||!(p.stats.cd>0)||!(p.stats.dmg>0))throw Error('Invalid December move '+p.id);

@@ -1,7 +1,11 @@
 'use strict';
-const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
 (async()=>{
+ // The exact Build53 archive was verified before this disposable test file is added.
+ // Serve only our generated QA script from the same origin; do not disable CSP.
+ const qaScript=path.resolve('dist/lan/game/pkmsvv-december-local-qa.js');
+ fs.writeFileSync(qaScript,render(),'utf8');
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  let browser;const errors=[];
  try{
@@ -13,7 +17,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   await page.waitForFunction(()=>G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:15000});
   const before=await page.evaluate(()=>{window.__oldDefs=Object.fromEntries(G.Moves.ALL.map(d=>[d.id,d]));return {count:G.Moves.ALL.length,save:JSON.stringify(G.DB.save)};});
   assert.equal(before.count,176);
-  await page.addScriptTag({content:render()}); // our own reviewed source, local test only
+  await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-local-qa.js'});
   const after=await page.evaluate(rows=>{
    const M=G.Moves,report=[];
    for(const p of rows){
@@ -28,9 +32,61 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
    }
    return {count:M.ALL.length,unique:new Set(M.ALL.map(d=>d.id)).size,oldSame:Object.entries(window.__oldDefs).every(([id,d])=>M.BY_ID[id]===d),save:JSON.stringify(G.DB.save),report};
   },profiles.profiles);
-  assert.equal(after.count,191);assert.equal(after.unique,191);assert.equal(after.oldSame,true);assert.equal(after.save,before.save);assert.equal(after.report.length,15);assert.deepEqual(errors,[]);
+  assert.equal(after.count,236);assert.equal(after.unique,236);assert.equal(after.oldSame,true);assert.equal(after.save,before.save);assert.equal(after.report.length,60);assert.deepEqual(errors,[]);
   console.log('DECEMBER_WAVE1_REAL_NATIVE_REGISTRY_PASS='+JSON.stringify({count:after.count,oldSame:after.oldSame,saveSame:true,rows:after.report}));
-  // Actual damage, learning UI, competitive/real network authority, compiled
-  // source and device tests are separate release gates, not implied by this test.
- }finally{await browser?.close();await server.close();}
+  // Exercise the actual native engine, in a disposable Explore profile,
+  // using the established fixed-step combat fixture, never a fake hit call.
+  await page.evaluate(()=>{
+   const s=G.DB.save;Object.assign(s,{partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true});
+   s.owned={...s.owned,25:{at:1}};G.Flow.goMenu();if(!G.PKMSVVQuickRegion.choose(0))throw Error('Cannot enter Explore');
+   window.__decemberKeep=setInterval(()=>{[...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();if(G.Game.player)G.Game.player.invuln=2000;},100);
+  });
+  await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
+  const combat=await page.evaluate(profiles=>{
+   clearInterval(window.__decemberKeep);
+   const p=G.Game.player,oldRandom=Math.random,perfOwn=Object.getOwnPropertyDescriptor(performance,'now');
+   let seed=34891,simMs=performance.now(),spot;
+   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+   Object.defineProperty(performance,'now',{configurable:true,value:()=>simMs});
+   try{
+    for(let y=-650;y<650&&!spot;y+=40)for(let x=-650;x<650;x+=40)
+     if(G.World.isFree(x,y,120)&&G.World.isFree(x+38,y,25)&&!G.World.isLiquid(x,y)&&!G.World.isLiquid(x+38,y)){spot={x,y};break;}
+    if(!spot)throw Error('No clear native skill fixture');
+    const results=[];
+    for(const q of profiles){
+     seed=34891;simMs+=1500;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
+     const owner=q.only?.[0]||25,mon=G.DEX_BY[owner],m=G.Moves.instance(q.id,1);
+     if(!mon)throw Error('Missing real skill owner '+q.id+' '+owner);
+     p.mon=mon;p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};
+     p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp;
+     p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;
+     for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
+     p.item=null;p.power=null;
+     const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+     const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
+     target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
+     if(target.dex!==19||target.mon?.dex!==19)throw Error('Native target identity changed');
+     const start=target.hp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
+     G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
+     for(let n=0;n<seconds/dt;n++){
+      simMs+=dt*1000;p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);const now=(n+1)*dt,oldCast=m.castAt;
+      G.Combat.tick(dt,p,now);
+      if(manual&&G.Combat.manualDash(p,p.aim))casts++;
+      else if(!manual&&m.castAt!==oldCast)casts++;
+      G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,now);G.Combat.updateFields(dt);G.FX.update(dt);
+     }
+     results.push({id:q.id,kind:m.kind,owner,damage:start-target.hp,casts,manual,effectiveCd:G.PKMSVVBalance.effectiveCooldown(p,m),state:G.Game.state});
+    }
+    G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
+    return results;
+   }finally{Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
+  },profiles.profiles);
+  console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
+  assert.equal(combat.length,60);
+  for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
+  assert.deepEqual(errors,[]);
+  console.log('DECEMBER_NATIVE_DAMAGE_PASS=60');
+  // Learning UI, actual network authority, complete compiled source and
+  // physical device QA are separate release gates.
+ }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

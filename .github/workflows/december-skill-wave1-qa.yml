@@ -1,4 +1,4 @@
-name: December wave 1 native skill registration QA
+name: December waves 1–2 native skill and damage QA
 'on':
   push:
     branches:
@@ -6,6 +6,7 @@ name: December wave 1 native skill registration QA
     paths:
       - src/pkmsvv-december-moves-qa.js
       - data/qa/december-moves-wave1.json
+      - data/qa/december-moves-wave2.json
       - scripts/install-december-moves-qa.cjs
       - tests/december-moves-wave1.test.cjs
       - tests/december-moves-wave1-browser.cjs
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test exact 15 new source profiles and protected 176 move registry
+      - name: Test exact 60 new source profiles and protected 176 move registry
         run: node --test tests/december-moves-wave1.test.cjs
       - name: Recover exact verified Build53 test site (no deployment)
         env:
@@ -46,5 +47,5 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --ignore-scripts --no-audit --no-fund
-      - name: Real compiled client registration, rank ladders and native owner pool
-        run: timeout 180s node tests/december-moves-wave1-browser.cjs
+      - name: Real compiled client registration, rank ladders, owner pool and fixed-step damage
+        run: timeout 420s node tests/december-moves-wave1-browser.cjs
