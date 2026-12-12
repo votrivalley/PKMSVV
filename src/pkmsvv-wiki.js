@@ -939,7 +939,8 @@ G.PKMSVVWiki=(()=>{
   }
   renderGoldPippi(stage);
  }
- function construction(initialSlot='center'){
+ function construction(){
+  const initialSlot=arguments[0];
   close();installStyle();
   const overlay=document.createElement('div');overlay.id='pkmsvv-wiki-overlay';
   overlay.className='pkmsvv-pc-overlay';overlay.setAttribute('role','dialog');

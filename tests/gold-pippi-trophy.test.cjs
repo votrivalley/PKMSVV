@@ -33,3 +33,18 @@ test('golden asset hash, dimensions and six frame GIF; source preserves independ
  assert.match(ui,/if\(slot==='gold_rug'\)/);assert.match(ui,/renderGoldPippi\(stage\)/);assert.match(ui,/construction\('gold_rug'\)/);
  assert.equal(lab.config.trophy.cousinChance,.18);assert.equal(lab.config.trophy.effectMultiplier,1.2);assert.equal(lab.config.trophy.cooldownMultiplier,.9);
 });
+
+test('ownership activates Call Cousin at exactly 18% without training; PvP and fake hits remain blocked',()=>{
+ const save={pkmsvvCoopLab:{ownedDecor:{[key]:true},equippedDecorBySlot:{trophy:null}}};
+ const player={hp:50,maxHp:100,x:0,y:0,dead:false},enemy={x:10,y:0,applyStun(t){this.stun=t;}};
+ const G={DB:{save},Game:{state:'playing',player,st:{time:10}},PKMSVVQuickRegion:{active:true},EnemyMgr:{all:()=>[enemy]}};
+ const run=P.newRun(player,10);
+ const missed=P.rollCousinOnHit(G,run,player,60,50,()=>.18);
+ assert.equal(missed.triggered,false);assert.equal(missed.chance,.18);
+ const hit=P.rollCousinOnHit(G,run,player,60,50,()=>.179999);
+ assert.equal(hit.triggered,true);assert.equal(hit.chance,.18);assert.equal(hit.affected,1);
+ assert.ok(Math.abs(enemy.stun-1.32)<1e-10);assert.ok(Math.abs(enemy.pkmsvvPippiCousinImmuneUntil-16.3)<1e-10);
+ assert.equal(P.rollCousinOnHit(G,run,player,50,50,()=>0).triggered,false);
+ G.PKMSVVArenaPvp={active:true};assert.equal(P.rollCousinOnHit(G,run,player,60,50,()=>0).triggered,false);
+ assert.equal(P.cousinChance(3),.15);
+});
