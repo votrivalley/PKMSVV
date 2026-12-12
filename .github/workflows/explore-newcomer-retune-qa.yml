@@ -1,0 +1,22 @@
+name: Explore newcomer retune — isolated source QA
+'on':
+  push:
+    branches: [feature/coop2-simple-20261212]
+    paths:
+      - src/pkmsvv-quick-region.js
+      - tests/quick-region.test.cjs
+      - .github/workflows/explore-newcomer-retune-qa.yml
+permissions:
+  contents: read
+jobs:
+  source-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check src/pkmsvv-quick-region.js
+          node --test --test-name-pattern='Explore difficulty eases Kanto|Legendary wild Pokémon cannot bypass|regional timed boss rotation|first-clear mascot Region Boss|only 30m Legendary kill completes Kanto|final victory retries' tests/quick-region.test.cjs
