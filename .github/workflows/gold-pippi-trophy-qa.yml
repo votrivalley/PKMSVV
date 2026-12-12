@@ -11,6 +11,7 @@ name: Golden Pippi trophy purchase and support QA
       - assets/coop-lab/decor/gold_pippi_statue.gif
       - scripts/prepare-pippi-web-preview.cjs
       - tests/gold-pippi-trophy.test.cjs
+      - tests/gold-pippi-trophy-browser.cjs
       - tests/coop-lab-art-assets.test.cjs
       - scripts/render-research-economy.cjs
       - scripts/prepare-lan.cjs
@@ -18,6 +19,7 @@ name: Golden Pippi trophy purchase and support QA
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -31,3 +33,40 @@ jobs:
           node --check src/pkmsvv-wiki.js
           node --check src/pkmsvv-pippi.js
           node --test tests/gold-pippi-trophy.test.cjs tests/coop-lab-core.test.cjs tests/coop-lab-art-assets.test.cjs
+  browser:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover exact verified Build53 test site (no deployment)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48839511586/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="native" and .conclusion=="success")' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48853403151" | jq -e '.conclusion=="success" and .head_sha=="a5bd4eb478b90df5b6e9219eb626595aa272d144"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16553908881" | jq -e '.expired==false and .digest=="sha256:205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60" and .workflow_run.head_sha=="3ff922793e90e49349166215630ce3a7b52b954b"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16553908881/zip" > "$RUNNER_TEMP/b53.zip"
+          echo "205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60  $RUNNER_TEMP/b53.zip" | sha256sum --check
+          mkdir -p dist/verified
+          unzip -q "$RUNNER_TEMP/b53.zip" -d dist/verified
+          mv dist/verified/lan dist/lan
+      - name: Install browser test dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Real desktop and portrait trophy interaction on disposable Build53 overlay
+        run: timeout 360s node tests/gold-pippi-trophy-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gold-pippi-desktop-portrait-qa
+          path: dist/gold-pippi-browser-qa/
+          if-no-files-found: warn
+          retention-days: 7

@@ -39,3 +39,17 @@ test('public HTML catalog extracts verified explicit IDs and numeric evidence wi
  const out=movePageFacts(html,known);assert.equal(out.ambiguous,false);assert.equal(out.rows.length,442);assert.equal(out.rows.filter(r=>r.explicitId).length,442);assert.equal(out.rows[0].attributes['data-dmg'],'12');
  assert.equal(moveRow({id:'example',kind:'beam',type:'fire',cd:2,dmg:15,radius:80}).numericStats.radius,80);
 });
+
+test('missing-profile trace detects literal IDs in object, keyed and factory shapes without execution',()=>{
+ const {traceMissing,sameNumericStats}=require('../scripts/audit-december-skill-skin.cjs');
+ const ast=parse('const a=[{id:"acid",type:"poison",cd:dynamic()},{id:"tri-attack",kind:family},factory("acid",7),["tri-attack",3],{acid:{cd:2}}];throw Error("never run");');
+ const t=traceMissing(ast,['acid','tri-attack','absent']);
+ assert.ok(t.profiles[0].nodes.some(n=>n.kind==='object-id'&&n.fields.some(p=>p.key==='cd'&&p.value.node==='CallExpression')));
+ assert.ok(t.profiles[0].nodes.some(n=>n.kind==='direct-call-argument'));
+ assert.ok(t.profiles[0].nodes.some(n=>n.kind==='keyed-value'));
+ assert.ok(t.profiles[1].nodes.some(n=>n.kind==='tuple-member'));
+ assert.deepEqual(t.profiles[2].nodes,[]);
+ assert.equal(sameNumericStats({cd:2,dmg:9},{dmg:9,cd:2}),true);
+ assert.equal(sameNumericStats({cd:2,dmg:9},{dmg:9,cd:3}),false);
+ assert.equal(sameNumericStats({cd:2},{cd:2,dmg:9}),false);
+});
