@@ -1,0 +1,7 @@
+# December dynamic retest and projectile status QA (12 December 2026)
+
+Run 48928699515 verified all 105 native damage casts and nine recoil rates; eight dynamic test reported correct multipliers and caps until artificial timeout. Public game clock is getter-only, so assignments did not advance it. Correct the disposable synchronous fixture using a temporary descriptor restored in finally, assert simulated time and test Aqua Jet reset at five casts (not its natural third-cast boundary). No production clock or rule change.
+
+Bitter Blade drain/burn, Brick Break and Iron Head shred, Gunk Shot splash/poison already have native adapters. Verify before claiming completion. New Smack Down homing payload applies existing 25% shred and stun only to real valid local hits, with existing boss stun reduction. Salt Cure now creates a rock zone applying slow instead of incorrectly inheriting poison. Gunk Shot retains native poison zones. New zones respect immunity, clear on exit/death/mode change, do not stack duplicates for the same projectile. Existing native projectile paths and previous IDs unchanged. Numeric source fields preserved; zone DPS and shred/boss conventions are SVV adaptations, not verified upstream exact parity.
+
+Native status regression measures actual hit, HP change, burn/poison/slow/stun/shred, splash, lifetime/expiry, and correct no-poison Salt Cure. Disposable exact B53 overlay loads the revised FX module and all 105 staged profiles. No public release. Full integrated candidate remains unverified.

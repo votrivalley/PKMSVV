@@ -5,6 +5,8 @@ name: December waves 1–4 native skill and damage QA
       - fix/raid-ai-lobby-20261204
     paths:
       - src/pkmsvv-december-moves-qa.js
+      - src/pkmsvv-3ds-projectile-stage6-fx.js
+      - tests/december-projectile-status.test.cjs
       - data/qa/december-moves-wave1.json
       - data/qa/december-moves-wave2.json
       - data/qa/december-moves-wave3.json
@@ -31,7 +33,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test exact 105 new source profiles and protected 176 move registry
-        run: node --test tests/december-moves-wave1.test.cjs
+        run: node --test tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs
       - name: Recover exact verified Build53 test site (no deployment)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,5 +51,5 @@ jobs:
         run: |
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --ignore-scripts --no-audit --no-fund
-      - name: Real compiled client registration, rank ladders, owner pool, damage, recoil and dynamic scaling
+      - name: Real compiled client registration, rank ladders, owner pool, damage, recoil, dynamic scaling and status
         run: timeout 420s node tests/december-moves-wave1-browser.cjs

@@ -108,8 +108,8 @@
         "drain": 0.5,
         "burn": 1
       },
-      "vi": "Chém ba nhịp bằng lưỡi kiếm lửa.",
-      "en": "Strike three times with flaming blades.",
+      "vi": "Chém ba nhịp bằng lưỡi kiếm lửa. Mỗi đòn trúng hồi 0,5 HP và gây bỏng.",
+      "en": "Strike three times with flaming blades. Each hit heals 0.5 HP and burns the target.",
       "pendingEffectFields": [
         "drain",
         "burn"
@@ -129,8 +129,8 @@
         "radius": 30,
         "shred": 3
       },
-      "vi": "Chém xuống đất tạo nhiều đợt chấn động.",
-      "en": "Send a series of shockwaves through the ground.",
+      "vi": "Chém xuống đất tạo nhiều đợt chấn động. Phá giáp trong 3 giây: địch chịu thêm 25% sát thương trực tiếp.",
+      "en": "Send a series of shockwaves through the ground. Shreds defense for 3s: target takes 25% more direct damage.",
       "pendingEffectFields": [
         "shred"
       ]
@@ -222,8 +222,8 @@
         "puddle": 3,
         "pr": 36
       },
-      "vi": "Bắn một khối chất độc lớn về phía địch.",
-      "en": "Launch a large toxic projectile.",
+      "vi": "Bắn một khối chất độc lớn về phía địch. Nổ lan và để lại vùng độc 3 giây.",
+      "en": "Launch a large toxic projectile. Splashes and leaves a 3s poison field.",
       "pendingEffectFields": [
         "knock",
         "poison",
@@ -335,8 +335,8 @@
         "knock": 150,
         "shred": 2.5
       },
-      "vi": "Húc bằng đầu thép trong phạm vi gần.",
-      "en": "Dash forward with a steel headbutt.",
+      "vi": "Húc bằng đầu thép trong phạm vi gần. Phá giáp trong 2,5 giây: địch chịu thêm 25% sát thương trực tiếp.",
+      "en": "Dash forward with a steel headbutt. Shreds defense for 2.5s: target takes 25% more direct damage.",
       "pendingEffectFields": [
         "shred"
       ]
@@ -465,8 +465,8 @@
         "pr": 30,
         "slow": 0.3
       },
-      "vi": "Phóng muối khoáng về phía mục tiêu.",
-      "en": "Launch a mineral salt projectile.",
+      "vi": "Phóng muối khoáng về phía mục tiêu. Để lại vùng muối 3 giây, gây sát thương và làm chậm 30%, không gây độc.",
+      "en": "Launch a mineral salt projectile. Leaves a 3s salt field that damages and slows by 30%, without poison.",
       "pendingEffectFields": [
         "puddle",
         "pr",
@@ -520,8 +520,8 @@
         "stun": 0.5,
         "shred": 3
       },
-      "vi": "Ném đá tự bám theo mục tiêu.",
-      "en": "Hurl a homing rock at an enemy.",
+      "vi": "Ném đá tự bám theo mục tiêu. Choáng 0,5 giây (ngắn hơn với Boss), phá giáp 3 giây.",
+      "en": "Hurl a homing rock at an enemy. Stuns for 0.5s (shorter on bosses) and shreds defense for 3s.",
       "pendingEffectFields": [
         "stun",
         "shred"

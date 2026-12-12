@@ -4,8 +4,9 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
  // Serve only our generated QA script from the same origin; do not disable CSP.
- const qaScript=path.resolve('dist/lan/game/pkmsvv-december-local-qa.js');
+ const qaScript=path.resolve('dist/lan/game/pkmsvv-december-local-qa.js'),fxScript=path.resolve('dist/lan/game/pkmsvv-december-projectile-fx-local-qa.js');
  fs.writeFileSync(qaScript,render(),'utf8');
+ fs.copyFileSync(path.resolve('src/pkmsvv-3ds-projectile-stage6-fx.js'),fxScript);
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  let browser;const errors=[];
  try{
@@ -17,6 +18,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   await page.waitForFunction(()=>G.DB.save?.pkmsvvPippi?.refundReviveV1===true,null,{timeout:15000});
   const before=await page.evaluate(()=>{window.__oldDefs=Object.fromEntries(G.Moves.ALL.map(d=>[d.id,d]));return {count:G.Moves.ALL.length,save:JSON.stringify(G.DB.save)};});
   assert.equal(before.count,176);
+  await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-projectile-fx-local-qa.js'});
   await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-local-qa.js'});
   const after=await page.evaluate(rows=>{
    const M=G.Moves,report=[];
@@ -44,8 +46,12 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
   const sample=await page.evaluate(profiles=>{
    clearInterval(window.__decemberKeep);
-   const p=G.Game.player,oldRandom=Math.random,perfOwn=Object.getOwnPropertyDescriptor(performance,'now'),oldTime=G.Game.st.time;
-   let seed=34891,simMs=performance.now(),spot;
+   const p=G.Game.player,oldRandom=Math.random,perfOwn=Object.getOwnPropertyDescriptor(performance,'now'),timeOwn=Object.getOwnPropertyDescriptor(G.Game.st,'time');
+   let seed=34891,simMs=performance.now(),simTime=0,spot;
+   // Game.st.time is a read-only getter. Replace its descriptor only within
+   // this synchronous deterministic browser fixture, never production.
+   if(!timeOwn?.configurable)throw Error('Native simulation clock descriptor unavailable');
+   Object.defineProperty(G.Game.st,'time',{configurable:true,get:()=>simTime});
    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
    Object.defineProperty(performance,'now',{configurable:true,value:()=>simMs});
    try{
@@ -69,7 +75,7 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
      const start=target.hp,hpStart=p.hp,maxHp=p.maxHp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
      G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.follow(p.x,p.y,dt);
      for(let n=0;n<seconds/dt;n++){
-      simMs+=dt*1000;p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);const now=(n+1)*dt,oldCast=m.castAt;
+      simMs+=dt*1000;simTime+=dt;p.target=target;p.aim=Math.atan2(target.y-p.y,target.x-p.x);const now=(n+1)*dt,oldCast=m.castAt;
       G.Combat.tick(dt,p,now);
       if(manual&&G.Combat.manualDash(p,p.aim))casts++;
       else if(!manual&&m.castAt!==oldCast)casts++;
@@ -85,13 +91,14 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
      p.mon=G.DEX_BY[owner];p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};p.item=null;p.power=null;
      p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
-     const fractions=v.fullHp||v.lowHp?[1,.5,.1]:Array.from({length:v.ramp?v.rampMax+3:6},()=>1);
+     const fractions=v.fullHp||v.lowHp?[1,.5,.1]:Array.from({length:v.ramp?v.rampMax+3:5},()=>1);
      const interval=Math.max(1,G.PKMSVVBalance.effectiveCooldown(p,m)+.05);
-     G.Game.st.time=20;
+     simTime+=20;
      const rows=[];
      for(let i=0;i<fractions.length+(v.ramp||v.combo?1:0);i++){
       const reset=i===fractions.length,frac=reset?1:fractions[i];
-      G.Game.st.time+=reset?interval*5+3:interval;simMs+=Math.max(1500,interval*1000);
+      const gap=reset?interval*5+3:interval;simTime+=gap;simMs+=Math.max(1500,gap*1000);
+      if(G.Game.st.time!==simTime)throw Error('Simulation clock did not advance');
       seed=34891;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
       p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp*frac;m.t=0;
       const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
@@ -111,11 +118,33 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
      }
      effects.push({id:q.id,rows});
     }
+    const status=[];
+    for(const id of ['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot']){
+     const q=profiles.find(q=>q.id===id),owner=q.only?.[0]||25,m=G.Moves.instance(id,1);
+     seed=34891;simMs+=5000;simTime+=5;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
+     p.mon=G.DEX_BY[owner];p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};p.item=null;p.power=null;
+     p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp*.5;
+     for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
+     function makeEnemy(x,y){const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;return e;}
+     const e=makeEnemy(p.x+38,p.y),other=id==='gunk-shot'?makeEnemy(p.x+38,p.y+47):null,hp=p.hp,start=e.hp,otherStart=other?.hp;
+     p.target=e;G.EnemyMgr.rebuildGrid();G.Camera.follow(p.x,p.y,1/30);
+     G.Combat.tick(1/30,p,simTime);if(G.PKMSVVDash.isActive(m)&&!G.Combat.manualDash(p,0))throw Error('Status dash failed '+id);
+     let hit=0,zone=null,stun=0,shred=0,burn=0,poison=0,slow=0,zoneTicks=0,afterHitHp=null;
+     const fx=G.PKMSVV3DSStage6ProjectileFX;
+     for(let i=0;i<120;i++){
+      simMs+=1000/30;simTime+=1/30;G.Projectiles.update(1/30,p,G.EnemyMgr.all());G.Combat.resolve(1/30,p,simTime);
+      if(e.hp<start&&afterHitHp===null){afterHitHp=e.hp;hit=i+1;}
+      const z=fx.zones.find(z=>z.december===id);if(z&&!zone)zone={r:z.r,life:z.life,type:z.type,saltSlow:z.saltSlow};
+      const before=e.hp;G.Combat.updateFields(1/30);G.FX.update(1/30);if(z&&e.hp<before)zoneTicks++;
+      stun=Math.max(stun,e._pkmsvv3dsStunT||0);shred=Math.max(shred,e.pkmsvv3dsShredT||0);burn=Math.max(burn,e.burn||0);poison=Math.max(poison,e.poison||0);slow=Math.max(slow,e.slow||0);
+     }
+     status.push({id,damage:start-e.hp,healed:p.hp-hp,stun,shred,burn,poison,slow,zone,zoneTicks,zoneExpired:!fx.zones.some(z=>z.december===id),splash:other?otherStart-other.hp:0,hit});
+    }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
-    return {results,effects};
-   }finally{G.Game.st.time=oldTime;Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
+    return {results,effects,status};
+   }finally{Object.defineProperty(G.Game.st,'time',timeOwn);Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   },profiles.profiles);
-  const {results:combat,effects}=sample;
+  const {results:combat,effects,status}=sample;
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
   assert.equal(combat.length,105);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
@@ -128,7 +157,17 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   assert.equal(effects.length,8);
   for(const e of effects){const base=e.rows[0].damage/e.rows[0].expected;assert.ok(base>0,e.id+' no base damage');for(const r of e.rows){assert.ok(Math.abs(r.factor-r.expected)<1e-8,e.id+' wrong dynamic multiplier '+JSON.stringify(r));assert.ok(Math.abs(r.damage-base*r.expected)<=Math.max(2,base*r.expected*.075),e.id+' native HP mismatch '+JSON.stringify({base,...r}));}}
   console.log('DECEMBER_NATIVE_DYNAMIC_PASS=8');
+  console.log('DECEMBER_NATIVE_STATUS_REPORT='+JSON.stringify(status));
+  assert.equal(status.length,6);for(const r of status)assert.ok(r.damage>0,r.id+' no real damage');
+  const at=id=>status.find(r=>r.id===id);
+  assert.ok(at('bitter-blade').healed>0&&at('bitter-blade').burn>0,JSON.stringify(at('bitter-blade')));
+  assert.equal(at('brick-break').shred,3);assert.equal(at('iron-head').shred,2.5);
+  assert.equal(at('smack-down').shred,3);assert.equal(at('smack-down').stun,.5);
+  const salt=at('salt-cure'),gunk=at('gunk-shot');
+  assert.ok(salt.zone&&salt.zone.r===30&&salt.zone.life===3&&salt.zone.type==='rock'&&salt.zoneTicks>=2&&salt.zoneExpired&&salt.slow>=.3&&salt.poison===0,JSON.stringify(salt));
+  assert.ok(gunk.zone&&gunk.zone.r===36&&gunk.zone.life===3&&gunk.zone.type==='poison'&&gunk.zoneTicks>=2&&gunk.zoneExpired&&gunk.poison>0&&gunk.splash>0,JSON.stringify(gunk));
+  assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS=6');
   // Learning UI, actual network authority, complete compiled source and
   // physical device QA are separate release gates.
- }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});}
+ }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});fs.rmSync(fxScript,{force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

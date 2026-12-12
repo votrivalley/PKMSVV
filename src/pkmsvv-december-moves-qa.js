@@ -80,11 +80,11 @@ G.PKMSVVDecemberMovesQA=(()=>{
  const dynamics=new Map(data.profiles.filter(q=>['fullHp','lowHp','ramp','combo'].some(k=>Object.hasOwn(q.stats,k))).map(q=>[q.id,q]));
  const castStates=new WeakMap();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
- function eligible(pl,m){
-  if(!pl||pl!==G.Game?.player||G.Game.state!=='playing'||pl.remote||pl.dead||restricted()||!m||m.def!==moves.BY_ID[m.id])return false;
-  const q=dynamics.get(m.id);
-  return !!q&&(!q.only||q.only.includes(Number(pl.mon?.dex??pl.dex)));
+ function allowsEffect(pl,m){
+  if(!pl||pl!==G.Game?.player||G.Game.state!=='playing'||pl.remote||pl.dead||restricted()||!m||!ids.has(m.id)||m.def!==moves.BY_ID[m.id])return false;
+  return !m.def.only||m.def.only.includes(Number(pl.mon?.dex??pl.dex));
  }
+ function eligible(pl,m){return allowsEffect(pl,m)&&dynamics.has(m.id);}
  function fraction(pl){
   return Number.isFinite(pl.hp)&&Number.isFinite(pl.maxHp)&&pl.maxHp>0?clamp(pl.hp/pl.maxHp,0,1):1;
  }
@@ -128,5 +128,5 @@ G.PKMSVVDecemberMovesQA=(()=>{
  }
  cast._pkmsvvDecemberRecoil=true;
  proto.cast=cast;
- return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier});
+ return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier,allowsEffect});
 })();
