@@ -81,3 +81,22 @@
 @media(max-height:490px){#scr-lobby #lobby-members:not([data-coop-lobby-mode=royale]) .lob-card{min-height:120px;padding:5px}#scr-lobby .lob-card canvas{max-height:60px;object-fit:contain}}
 .pkmsvv-wifi-panel button[aria-pressed="true"]{background:#92edc0;outline:2px solid #fff}
 #coop2-line select{max-width:min(100%,220px);min-height:36px}
+
+/* Keep only the multiplayer picker over the battle canvas. */
+#pkmsvv-arena-pvp-pick:not([hidden]){
+ position:fixed;inset:0;z-index:20110;box-sizing:border-box;
+ display:flex;justify-content:center;align-items:center;padding:clamp(8px,2vw,20px);
+ background:rgba(5,21,32,.96);overflow:auto;
+}
+#pkmsvv-arena-pvp-pick[hidden]{display:none!important}
+.pkmsvv-arena-pvp-pick-card{
+ box-sizing:border-box;display:flex;flex-direction:column;gap:8px;
+ width:min(700px,100%);max-height:90vh;max-height:90dvh;overflow:auto;
+ padding:clamp(12px,2vw,22px);background:#16394d;color:#f3fcff;
+ border:2px solid #f5d275;border-radius:15px;
+}
+.pkmsvv-arena-pvp-pick-card h2{margin:0;color:#ffe19b;font-size:clamp(17px,2vw,25px)}
+#pkmsvv-arena-pvp-pick-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:7px;flex:none}
+#pkmsvv-arena-pvp-pick button{min-height:42px;flex:none;overflow-wrap:anywhere}
+#pkmsvv-arena-pvp-pick button:focus-visible{outline:3px solid #ffdb67;outline-offset:2px}
+#pkmsvv-arena-pvp-pick .pkmsvv-arena-ready-art{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}

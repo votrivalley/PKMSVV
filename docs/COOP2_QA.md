@@ -1,0 +1,30 @@
+# Bàn giao QA · Co-op 2
+
+Xem [luồng, giới hạn, kết nối và chi phí](COOP2_SIMPLE_MULTIPLAYER.md). Không dùng nhánh này cho production. Đối chiếu commit trong Actions với nhánh trước khi tải, chỉ lấy cả ba gói từ cùng lần chạy xanh. Các kết quả bên dưới mô tả thử nghiệm phát triển trên Windows, không thay thế CI.
+
+## Bằng chứng và cách chạy lại
+
+Sau khi chuẩn bị đúng bản tích hợp theo workflow `raid-regional-fix-qa.yml`, dùng Node 22 và Playwright với Chromium hoặc đặt PKMSVV_BROWSER tới trình duyệt. Không dùng chung thư mục hồ sơ thật.
+
+| Bài thử | Phạm vi |
+| --- | --- |
+| `node --test tests/coop2-signaling.test.cjs tests/lan-discovery.test.cjs tests/lan-connection.test.cjs` | Sai nguồn, phiên bản, quá hạn, hủy, chặn khung gameplay, tra LAN nhiều card mạng, link cũ và mới |
+| `node tests/coop2-lab-browser.cjs` | 10 ngữ cảnh trình duyệt, WebRTC thật, vai trò, mã sai, thử lại, đổi Pokémon, AI, 40 thông điệp đúng thứ tự sau khi đóng ghép, kết thúc và rời. Kiểm tra adapter cuối bài dùng mô phỏng |
+| `node tests/coop2-game-browser.cjs` | Game biên dịch, hai trang, 2 AI hoặc 8 AI, hai độ khó Berry, tọa độ nhân vật, hồ sơ mới, chọn tạm, xác nhận và vào đấu Arena và Champion |
+| `node tests/coop2-ten-browser.cjs` | Tùy chọn trên máy đủ RAM. 10 hồ sơ độc lập cùng PC nhập mã, không AI. Ghi thời gian, số người, số bot, lượt và độ lệch vị trí chủ phòng. Không đo FPS hoặc thi đấu tới cuối |
+| `PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs` | Sống Sót 61 giây, mô phỏng trạng thái gián đoạn trên kênh thật, giữ actor, thoát hợp lệ, phần thưởng, xác nhận ván hai, chống lặp và reload |
+| `node tests/coop-ai-lobby-browser.cjs` | 24 trường hợp sáu chế độ, chuột và cảm ứng mô phỏng, Việt và Anh, nhân vật vào trận |
+| `node tests/native-square-mixed-coop-browser.cjs` | Web và thư mục gốc Android trong Chromium, đổi bên tạo phòng bằng luồng thủ công. Cần chuẩn bị mobile/www |
+| `node tests/raid-lan-lobby-browser.cjs` và `node tests/raid-lan-play-browser.cjs` | Giao thức LAN Raid cũ, bốn người, thao tác và vào lại. Không xác nhận Raid bằng mã ngắn |
+
+Khi kiểm tra riêng hai tiến trình Electron với hai hồ sơ QA và cổng riêng trên cùng PC, đường broadcast mặc định không nhận phản hồi. Sau khi gửi riêng trên từng giao diện IPv4 riêng và gộp theo ID tiến trình, khách nhập mã, bấm sẵn sàng và cả hai cửa sổ chạy hơn 6 giây. Electron và Edge cùng máy cũng vào trận qua mã hoặc qua link. Đã thấy QR vẽ ra, chưa quét bằng camera điện thoại. Cửa sổ ẩn có thể bị giảm tốc nghiêm trọng. Giữ chủ phòng ở phía trước.
+
+Ở lần đo 10 hồ sơ, sau 8,25 giây thực, đồng hồ trận của các máy khoảng 7,76–7,85 giây. Đây là mẫu ngắn, một máy dùng chung tài nguyên. Có bật bảo vệ nhân vật trong bài thử ngắn. Lần kiểm tra tiến trình hai hồ sơ và hai bot ở giây 61 ghi nhận 73 lượt hạ ở cả hai trang và 10 Co-op Coins mỗi người sau khi tải lại. Trước đó có mẫu lệch một lượt hạ ngay trước khi kết thúc. Cần đo lại theo thời gian, không suy ra hoàn toàn đồng bộ từ một ảnh chụp.
+
+## Nghiệm thu thiết bị
+
+1. Dùng tài khoản Windows thử riêng, thiết bị Android trống hoặc máy ảo riêng và trình duyệt hồ sơ mới. Giữ bản chính và save ở nơi khác. Không kích hoạt trình cập nhật. Không dùng gói Update.zip để chơi. Web thử dùng máy chủ LAN hiện có với thư mục lan, hoặc máy chủ tĩnh riêng cho bài thử thủ công. Không mở HTML qua file trực tiếp.
+2. Kiểm tra cả hai chiều PC–PC, PC–APK, APK–APK, APK–Web, PC–Web, Web–Web. Chưa có cặp nào được nghiệm thu trên hai thiết bị vật lý khác nhau. So sánh Wi-Fi có và không có Internet. Chọn cùng chế độ, tạo phòng, nhập mã nếu có cùng dịch vụ LAN. Ghi rõ khi phải chọn máy, dùng link hay dùng bắt tay thủ công. Ghi cả thời gian tìm, vào sảnh và vào trận.
+3. Thử 2–4, 10, Tranh Trứng đủ bốn, hai độ khó Berry, hóa thạch và Raid riêng. Thử thêm, đổi và xóa AI, đổi Pokémon người, bỏ sẵn sàng, hủy, mã hết hạn, sai chế độ, rời và ván mới. Thử tay cầm vật lý, chạm, bàn phím và chuột ở màn vuông, dọc, ngang và 4:3.
+4. Thử tắt và bật Wi-Fi khách, mất mạng kéo dài, khóa màn hình, đổi nền và đóng chủ phòng. Đo độ trễ, thời gian khôi phục, số nhân vật, sát thương, trạng thái thắng, số lượt, ví, vé, Shiny riêng, nhiệm vụ, trứng và tải lại hai lần. Không tính thành công nếu nhân bản, mất tài nguyên, khác kết quả hoặc thưởng lặp.
+5. Trước phát hành phải giải quyết giới hạn mã cho Web tĩnh và APK độc lập, Raid người thật, thử mạng thật và được duyệt riêng. Giữ đầy đủ các cổng kiểm tra Build 54, xác minh SHA, gói, chữ ký, cài đè trên máy thử và phương án quay lui. Không bật nhánh phát hành, Worker, Cloudflare Pages hoặc feed khi chưa có phê duyệt.

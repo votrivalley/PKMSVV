@@ -5,12 +5,13 @@ const {startServer}=require('../lan-server/server.cjs');
  const browser=await chromium.launch({executablePath:process.env.PKMSVV_BROWSER||undefined});
  const server=await startServer({root:require('node:path').resolve('dist/lan'),host:'127.0.0.1',port:0}),url='http://127.0.0.1:'+server.port+'/game/?pkmsvvWifi=1&pkmsvvPair=2';
  try{
-  for(const [mode,size] of [['coop',4],['royale',10],['eggrush',4],['berry',4],['berryeasy',4],['fossil_lab',4]]){
+  for(const [mode,size] of [['coop',4],['royale',10],['eggrush',4],['berry',4],['berryeasy',4],['fossil_lab',4],['arena',2],['champion',2]]){
    const pages=[],errors=[];
    try{
     for(const viewport of [{width:720,height:720},{width:844,height:390}]){
      const p=await browser.newPage({viewport});pages.push(p);
      p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+     await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
      if(mode==='coop'&&pages.length===2)continue; // clean profile follows the invitation
      await p.goto(url,{waitUntil:'domcontentloaded'});
      await p.waitForFunction(()=>window.G?.DB?.save&&G.SimplePair);
@@ -21,13 +22,18 @@ const {startServer}=require('../lan-server/server.cjs');
      });
     }
     const [host,guest]=pages;
+    const duel=mode==='arena'||mode==='champion';
+    if(duel)for(const p of pages)await p.evaluate(()=>{
+     Object.assign(G.DB.save,{pkmsvvChapter6Seen:true,pkmsvvChapter7Seen:true,pkmsvvChapter8IntroSeen:true});
+     G.Flow.goMenu();
+     setInterval(()=>document.querySelector('.pkmsvv-berry-overlay button[data-back]')?.click(),150);
+    });
     await host.evaluate(async mode=>{await G.Social.createRoom(mode);G.LobbyUI.open();},mode);
     await host.waitForFunction(()=>G.SimplePair.code);
     const code=await host.evaluate(()=>G.SimplePair.code);
     assert.equal(await host.isVisible('#invite-qr'),false);
     assert.equal(await host.isVisible('#pkmsvv-lan-copy-invite'),false);
     if(mode==='coop'){
-     await guest.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
      await guest.goto(url+'&pkmsvvMode=coop&pkmsvvRole=join#c2='+code,{waitUntil:'domcontentloaded'});
     }else{
      await guest.evaluate(mode=>PKMSVVWifiUI.join(mode),mode);
@@ -43,6 +49,12 @@ const {startServer}=require('../lan-server/server.cjs');
     assert(await host.isDisabled('#lobby-start'));
     await guest.click('#coop2-ready');
     await host.click('#lobby-start',{timeout:8000});
+    if(duel){
+     await Promise.all(pages.map(p=>p.click('#pkmsvv-arena-pvp-pick-confirm',{timeout:9500})));
+     await Promise.all(pages.map(p=>p.waitForFunction(()=>G.PKMSVVArenaPvp.stage==='fight',null,{timeout:17000})));
+     for(const p of pages)assert.deepEqual(await p.evaluate(()=>[G.PKMSVVArenaPvp.matchType,Object.keys(G.PKMSVVArenaPvp.health).length]),[mode,2]);
+     assert.deepEqual(errors,[]);console.log('PASS PvP pick and combat',mode);continue;
+    }
     for(const p of pages)await p.waitForFunction(()=>G.Game.state==='playing',null,{timeout:12000});
     for(const p of pages)await p.evaluate(()=>document.querySelector('.pkmsvv-berry-overlay button[data-back]')?.click());
     for(const p of pages)await p.waitForFunction(()=>G.Game.st.time>0);
