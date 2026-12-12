@@ -47,7 +47,7 @@ if(mode==='web'){
  const exe=file(out,executables[0]);
  const count=sameTree(site,resources);
  Object.assign(report,{verifiedResourceFiles:count,exe:{name:executables[0],bytes:fs.statSync(exe).size,sha256:digest(exe)},nativeSmoke:'separate workflow step, required'});
-}else if(mode==='android'){
+}else if(mode==='android'||mode==='android-signed'){
  const web=path.join(root,'mobile/www'),cfg=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json'),'utf8'));
  assert.equal(cfg.appId,'com.votrivalley.pkmsvv.fulllan');
  assert.equal(cfg.server.androidScheme,'https');
@@ -57,8 +57,22 @@ if(mode==='web'){
  assert.equal(fs.readFileSync(file(web,'js/ui/pkmsvv-raid-local-capability.js'),'utf8'),marker);
  assert.ok(!fs.existsSync(path.join(web,'ai/game/index.html')));
  const counts=Object.fromEntries(['js','css','assets','images'].map(dir=>[dir,sameTree(path.join(site,'game',dir),path.join(web,dir))]));
- const apk=file(root,'android/app/build/outputs/apk/debug/app-debug.apk');
- Object.assign(report,{appId:cfg.appId,scheme:cfg.server.androidScheme,verifiedResourceFiles:counts,apk:{bytes:fs.statSync(apk).size,sha256:digest(apk),debugOnly:true,updateable:false},nativeDeviceTest:false});
-}else throw Error('Expected web, windows or android report mode');
+ if(mode==='android-signed'){
+  // Existing permanent-signature verifier runs again against the exact APK.
+  const apk=path.resolve(process.env.PKMSVV_QA_SIGNED_APK||''),extracted=path.resolve(process.env.PKMSVV_QA_APK_WEBROOT||'');
+  assert.ok(process.env.CI==='true'&&process.env.PKMSVV_QA_SIGNED_APK&&process.env.PKMSVV_QA_APK_WEBROOT,'Signed package report is CI-only');
+  assert.ok(fs.statSync(apk).isFile());assert.ok(fs.statSync(extracted).isDirectory());
+  require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/verify-android-signing.cjs'),'--apk',apk],{stdio:'inherit'});
+  const packedFiles=sameTree(web,extracted);
+  const identity=require('../config/android-signing-identity.json'),versionCode=require('../scripts/verify-android-signing.cjs').currentReleaseCode();
+  assert.equal(versionCode,require('../config/update-channel.json').build);
+  Object.assign(report,{appId:cfg.appId,scheme:cfg.server.androidScheme,verifiedResourceFiles:counts,verifiedApkFiles:packedFiles,
+   apk:{bytes:fs.statSync(apk).size,sha256:digest(apk),certificateSha256:identity.certificateSha256,versionCode,debugOnly:false,permanentSignerVerified:true},
+   nativeDeviceTest:false,upgradeInstallVerified:false,distributionApproved:false});
+ }else{
+  const apk=file(root,'android/app/build/outputs/apk/debug/app-debug.apk');
+  Object.assign(report,{appId:cfg.appId,scheme:cfg.server.androidScheme,verifiedResourceFiles:counts,apk:{bytes:fs.statSync(apk).size,sha256:digest(apk),debugOnly:true,updateable:false},nativeDeviceTest:false});
+ }
+}else throw Error('Expected web, windows, android or android-signed report mode');
 const out=path.join(root,'dist/release-30-package-qa');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,mode+'.json'),JSON.stringify(report,null,2)+'\n');
 console.log('RELEASE_30_PACKAGE_QA='+JSON.stringify(report));

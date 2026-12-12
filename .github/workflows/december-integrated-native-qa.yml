@@ -6,6 +6,9 @@ name: December integrated Build54 native combat candidate (no deployment)
     paths:
       - .github/workflows/december-integrated-native-qa.yml
       - tests/december-finishing-native-browser.cjs
+      - scripts/verify-release-30-package-qa.cjs
+      - config/android-release-build.json
+      - config/update-channel.json
       - tests/december-moves-wave1.test.cjs
       - tests/december-moves-wave1-browser.cjs
       - tests/gold-pippi-trophy-browser.cjs
@@ -29,6 +32,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
+    outputs:
+      app_sha: ${{ steps.final_identity.outputs.app_sha }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -153,8 +158,12 @@ jobs:
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 180s node tests/dynamax-visual-browser.cjs
       - name: Confirm immutable tested app hash
+        id: final_identity
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
-        run: sha256sum --check dist/december-integrated-qa/app-sha256.txt
+        run: |
+          sha256sum --check dist/december-integrated-qa/app-sha256.txt
+          echo "app_sha=$(sha256sum dist/lan/game/js/app.min.js | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          PKMSVV_FINAL_NATIVE_SHA=$(sha256sum dist/lan/game/js/app.min.js | cut -d ' ' -f1) node scripts/verify-release-30-package-qa.cjs web
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -163,5 +172,237 @@ jobs:
             dist/december-integrated-qa/
             dist/gold-pippi-browser-qa/
             dist/dynamax-visual-qa/
+            dist/release-30-package-qa/web.json
           if-no-files-found: warn
           retention-days: 7
+
+  package_qa:
+    needs: native
+    if: ${{ needs.native.result == 'success' }}
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
+      PKMSVV_FOSSIL_NATIVE_QA: '1'
+      PKMSVV_MEGA_SPRITE_PACK: '1'
+      PKMSVV_STANDALONE_AI: '1'
+      PKMSVV_BETA_176_SKILLS_QA: '1'
+      PKMSVV_BIG_UPDATE_QA: '1'
+      PKMSVV_WEB_GMAX_QA: '1'
+      PKMSVV_REGIONAL_FORMS_QA: '1'
+      PKMSVV_ENGINE_P0_QA: '1'
+      PKMSVV_DECEMBER_EVENT_QA: '1'
+      PKMSVV_DECEMBER_MOVES_QA: '1'
+      PKMSVV_WINTER_COSTUME_QA: '1'
+      PKMSVV_LEGENDARY_RAID_QA: '1'
+      PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_ROSTER_59_QA: '1'
+      PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
+      PKMSVV_BROWSER: /usr/bin/google-chrome
+      PKMSVV_TEST_CONTROLLER_AUDIT: '1'
+    steps:
+      - name: Preserve cross-platform source fingerprints
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact pinned native Web base
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIN=11fe868c640b62ac37beacc222e056bc4d9ec892
+          TREE=0a36feb1d9639efd7383bf30d1bfb08830dd8c6e
+          mkdir -p vendor/pokesurvivor
+          git -C vendor/pokesurvivor init
+          for mirror in https://github.com/ovolee37/pokesurvivor-ayn-thor.git https://github.com/Tpg590/Pokemon.git; do
+            if git -C vendor/pokesurvivor -c credential.interactive=never fetch --depth=1 "$mirror" "$PIN"; then break; fi
+          done
+          test "$(git -C vendor/pokesurvivor rev-parse FETCH_HEAD)" = "$PIN"
+          git -C vendor/pokesurvivor checkout --detach "$PIN"
+          test "$(git -C vendor/pokesurvivor rev-parse HEAD^{tree})" = "$TREE"
+      - name: Install native build dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
+        run: node scripts/fetch-web-gmax-pinned-qa.cjs
+      - name: Fetch pinned national roster and verified regional forms
+        shell: bash
+        run: >
+          set -euo pipefail
+
+          PIN=24d35fe7cc91c64da71aad603f2ff1dcb81ca482
+
+          TREE=46919774706da7bc2b635aea73e4465cdcf36663
+
+          mkdir -p "$PKMSVV_ROSTER_SOURCE"
+
+          git -C "$PKMSVV_ROSTER_SOURCE" init
+
+          git -C "$PKMSVV_ROSTER_SOURCE" remote add origin https://github.com/juanluismm521/pokesurvivor3ds.git
+
+          git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout init --no-cone
+
+          node -e 'const
+          m=require("./data/qa/roster-59-3ds-manifest.json"),r=require("./data/qa/regional-forms-3ds-manifest.json");
+          console.log("/CREDITS.md\n/LICENSE-NONCOMMERCIAL.md\n/src/gen/gamedata.cpp\n/assets-src/formas/formas.json");
+          for(const p of m.packs)console.log("/assets-src/pokemon/"+p.mon.dex+"/"); for(const p of
+          r.packs)console.log("/assets-src/pokemon/"+p.sourceDex+"/")' | git -C "$PKMSVV_ROSTER_SOURCE" sparse-checkout
+          set --no-cone --stdin
+
+          git -C "$PKMSVV_ROSTER_SOURCE" fetch --depth=1 --filter=blob:none origin "$PIN"
+
+          git -C "$PKMSVV_ROSTER_SOURCE" checkout --detach "$PIN"
+
+          test "$(git -C "$PKMSVV_ROSTER_SOURCE" rev-parse HEAD^{tree})" = "$TREE"
+      - name: Fetch existing required Pippi resources
+        run: node scripts/fetch-pippi-pmd.cjs && node scripts/build-pippi-portrait-atlas.cjs
+      - name: Recover exact reviewed winter art from last verified Beta archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINTER_SOURCE_RUN: '48793658349'
+          WINTER_SOURCE_SHA: 417c16e8cf8958f860bdc6cd4b4bf6b1ecdf107c
+          WINTER_SOURCE_ID: '16527667689'
+          WINTER_SOURCE_DIGEST: f21776299b1b4f84ec24d4677399de47ca5b8a4eb83bf2da909460dae9e3667c
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WINTER_SOURCE_RUN/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="native" and .conclusion=="success")' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WINTER_SOURCE_ID" | jq -e --arg sha "$WINTER_SOURCE_SHA" --arg digest "sha256:$WINTER_SOURCE_DIGEST" --arg run "$WINTER_SOURCE_RUN" '.expired==false and .name=="PKMSVV-3.0-Web-Test-Verified-Beta" and .digest==$digest and .workflow_run.head_sha==$sha and (.workflow_run.id|tostring)==$run' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WINTER_SOURCE_ID/zip" > "$RUNNER_TEMP/winter-reviewed.zip"
+          echo "$WINTER_SOURCE_DIGEST  $RUNNER_TEMP/winter-reviewed.zip" | sha256sum --check
+          node scripts/recover-reviewed-winter-art.cjs "$RUNNER_TEMP/winter-reviewed.zip"
+          rm -f "$RUNNER_TEMP/winter-reviewed.zip"
+      - name: Compile ONE integrated full-feature local QA game (never deploy)
+        id: native_compile
+        run: npm run prepare:lan
+      - name: Verify full Mega resource pack on packaging runner
+        run: node --test tests/mega-forms.test.cjs tests/mega-shiny.test.cjs
+      - name: Require exact same-run integrated app identity for final candidate
+        run: |
+          set -euo pipefail
+          test -n "$PKMSVV_FINAL_NATIVE_SHA"
+          echo "$PKMSVV_FINAL_NATIVE_SHA  dist/lan/game/js/app.min.js" | sha256sum --check
+      - name: Check static Pages payload against same-run full-pack native QA
+        if: runner.os == 'Linux'
+        run: node scripts/verify-release-30-package-qa.cjs web
+      - name: Generate native app icons
+        run: npm run prepare:icons
+      - name: Package Windows with the exact tested site resources
+        if: runner.os == 'Windows'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run build:lan:win
+          node scripts/verify-release-30-package-qa.cjs windows
+      - name: Real packaged Electron controller and LAN timeout/retry smoke
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PKMSVV_PC_EXE=(Get-ChildItem dist/lan-windows/win-unpacked -Filter '*.exe' | Select-Object -First 1).FullName
+          $env:PKMSVV_TEST_RAID_AUTO='1'
+          node --test tests/app-updater.test.cjs tests/app-updater-windows.test.cjs tests/fast-start-layout.test.cjs tests/lan-connection.test.cjs tests/lan-startup.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows update tests failed' }
+          node tests/lan-electron-smoke.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged PC smoke failed' }
+          node tests/pc-wifi-entry-electron.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged PC real Wi-Fi Host/Join button regression' }
+      - name: Package Fast Start ZIP from the same checked Windows app and test signed directory updates
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node scripts/package-fast-start.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Fast Start packaging failed' }
+          node --test tests/fast-start-windows.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Fast Start native update and installed Electron smoke failed' }
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install the established Android SDK
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+      - name: Stage the same engine at the Android app root and test controller UI
+        if: runner.os == 'Linux'
+        env:
+          PKMSVV_BROWSER: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          export PKMSVV_ANDROID_REUSE_QA_SHA256="$PKMSVV_FINAL_NATIVE_SHA"
+          npm run prepare:android
+          npm run prepare:android:full-lan
+          npm run test:android:full-lan
+          node tests/release-30-android-root-browser.cjs
+          timeout 330s node tests/native-square-mixed-coop-browser.cjs
+          npx cap add android
+          npx cap sync android
+          node scripts/configure-android.cjs
+          node scripts/configure-android-full-lan.cjs
+          node scripts/apply-android-icons.cjs
+      - name: Build only with the permanent Android signer and verify final APK
+        if: runner.os == 'Linux'
+        env:
+          PKMSVV_ANDROID_KEYSTORE_BASE64: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_BASE64 }}
+          PKMSVV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEYSTORE_PASSWORD }}
+          PKMSVV_ANDROID_KEY_ALIAS: ${{ secrets.PKMSVV_ANDROID_KEY_ALIAS }}
+          PKMSVV_ANDROID_KEY_PASSWORD: ${{ secrets.PKMSVV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in PKMSVV_ANDROID_KEYSTORE_BASE64 PKMSVV_ANDROID_KEYSTORE_PASSWORD PKMSVV_ANDROID_KEY_ALIAS PKMSVV_ANDROID_KEY_PASSWORD; do
+            test -n "${!name:-}" || { echo "::error::Missing permanent signer configuration: $name"; exit 1; }
+          done
+          export PKMSVV_ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/pkmsvv-full-lan-stable.jks"
+          trap 'rm -f "$PKMSVV_ANDROID_KEYSTORE_FILE"' EXIT
+          printf '%s' "$PKMSVV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$PKMSVV_ANDROID_KEYSTORE_FILE"
+          node scripts/verify-android-signing.cjs --keystore
+          node scripts/configure-android-stable-signing.cjs
+          (cd android && ./gradlew --no-daemon :app:assembleRelease)
+          version=$(node -p "require('./package.json').version")
+          mkdir -p dist/stable-android
+          apk="dist/stable-android/PKMSVV-${version}-Android-FULL-LAN-UPDATE.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          node scripts/verify-android-signing.cjs --apk "$apk"
+          unzip -tq "$apk"
+          unzip -p "$apk" assets/public/js/app.min.js | cmp - dist/lan/game/js/app.min.js
+          unzip -p "$apk" assets/public/index.html | cmp - mobile/www/index.html
+          for file in fr it pt-BR zh-Hans zh-Hant; do
+            unzip -p "$apk" "assets/public/js/lang/$file.js" | cmp - "dist/lan/game/js/lang/$file.js"
+          done
+          sha256sum "$apk" > dist/stable-android/SHA256SUMS.txt
+          mkdir -p "$RUNNER_TEMP/december-android-contents"
+          unzip -q "$apk" 'assets/public/*' -d "$RUNNER_TEMP/december-android-contents"
+          PKMSVV_QA_SIGNED_APK="$apk" PKMSVV_QA_APK_WEBROOT="$RUNNER_TEMP/december-android-contents/assets/public" node scripts/verify-release-30-package-qa.cjs android-signed
+      - name: Verify package-version and signed updater compatibility units
+        run: node --test tests/app-updater.test.cjs tests/android-signing-identity.test.cjs tests/fast-start-layout.test.cjs
+      - name: Upload numerical package evidence only (no game or installer)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: December-Build54-package-report-${{ matrix.os }}
+          path: dist/release-30-package-qa/*.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Remove ephemeral game and package files
+        if: always()
+        run: rm -rf vendor/gmax-web-qa-cache vendor/winter-reviewed-cache vendor/pokesurvivor "$PKMSVV_ROSTER_SOURCE" dist/lan dist/web dist/game dist/lan-windows dist/stable-android dist/fast-start-package dist/fast-start-fresh mobile/www android "$RUNNER_TEMP/december-android-contents"
