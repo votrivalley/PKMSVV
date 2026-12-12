@@ -18,7 +18,7 @@ const OUT=path.resolve('dist/roster59-qa');fs.mkdirSync(OUT,{recursive:true});
    const dex=G.DEX.map(m=>m.dex),missing=Array.from({length:1025},(_,i)=>i+1).filter(id=>!G.DEX_BY[id]||!G.SPRITE_META[id]?.a?.Idle||!G.SPRITE_META[id]?.a?.Walk);
    return {defined:dex.length,unique:new Set(dex).size,missing,marker:G.PKMSVV_ROSTER_59_QA,moveCount:Object.keys(G.Moves.BY_ID).length};
   });
-  assert.equal(inventory.defined,1025);assert.equal(inventory.unique,1025);assert.deepEqual(inventory.missing,[]);assert.equal(inventory.moveCount,176);
+  assert.equal(inventory.defined,1025);assert.equal(inventory.unique,1025);assert.deepEqual(inventory.missing,[]);assert.equal(inventory.moveCount,process.env.PKMSVV_DECEMBER_MOVES_QA==='1'?281:176);
   assert.deepEqual(inventory.marker.ids,manifest.packs.map(p=>p.mon.dex));
   const report=[];
   for(const pack of manifest.packs){

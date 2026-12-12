@@ -581,9 +581,9 @@ test('Untrained Pippi heals immediately; Cheer, Slow, Shield and revive unlock a
  const player={hp:20,maxHp:100};assert.equal(P.heal(player,1,0),true);
  assert.ok(player.hp>20);
  const source=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-pippi.js'),'utf8');
- assert.match(source,/if\(lv>=2&&now>=run\.buffAt\)/);
- assert.match(source,/if\(lv>=3&&now>=run\.slowAt\)/);
- assert.match(source,/if\(lv>=7&&now>=run\.guardAt/);
+ assert.match(source,/if\(\(gold\|\|lv>=2\)&&now>=run\.buffAt\)/);
+ assert.match(source,/if\(\(gold\|\|lv>=3\)&&now>=run\.slowAt\)/);
+ assert.match(source,/if\(\(gold\|\|lv>=7\)&&now>=run\.guardAt/);
  assert.match(source,/bondLine\.hidden=event!=='bond'/);
 });
 test('Kecleon sells Pippi Candy and both Bag and PC have guarded reset actions',()=>{
