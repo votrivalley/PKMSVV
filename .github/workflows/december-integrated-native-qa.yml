@@ -6,6 +6,7 @@ name: December integrated Build54 native combat candidate (no deployment)
     paths:
       - .github/workflows/december-integrated-native-qa.yml
       - tests/december-finishing-native-browser.cjs
+      - tests/december-moves-wave1.test.cjs
       - scripts/install-december-moves-qa.cjs
       - src/pkmsvv-december-moves-qa.js
       - src/pkmsvv-3ds-charge-stage8.js
@@ -119,13 +120,13 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
-      - name: Real compiled December finishing skills and recovery
-        run: timeout 360s node tests/december-finishing-native-browser.cjs
       - name: Retain candidate identity only (never release)
         run: |
           mkdir -p dist/december-integrated-qa
           find dist/lan/game -name app.min.js -exec sha256sum {} \; > dist/december-integrated-qa/app-sha256.txt
           test -s dist/december-integrated-qa/app-sha256.txt
+      - name: Real compiled December finishing skills and recovery
+        run: timeout 360s node tests/december-finishing-native-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

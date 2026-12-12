@@ -13,9 +13,8 @@ function render(){
  const s=fs.readFileSync(path.join(ROOT,'src/pkmsvv-december-moves-qa.js'),'utf8'),marker='/*PKMSVV_DECEMBER_PROFILE_DATA*/null';
  assert.equal(s.split(marker).length,2);return s.replace(marker,()=>JSON.stringify(profiles));
 }
-function patchNative(game){
- const rel='js/systems/combat.js',file=path.join(game,rel);
- let src=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+function patchCombatSource(input){
+ let src=input.replace(/\r\n/g,'\n');
  const patch=(from,to)=>{assert.equal(src.split(from).length,2,'December combat source anchor drift '+from.slice(0,100));src=src.replace(from,()=>to);};
  patch("case 'melee':      melee(pl, m); break;","case 'melee':      melee(pl, m); if(!ghost)G.PKMSVVDecemberMovesQA?.spawnWake(pl,m); break;");
  patch('    const crit = isCrit(pl);','    const crit = isCrit(pl) || (!ghost && G.PKMSVVDecemberMovesQA?.bonusCrit(pl,m));');
@@ -23,12 +22,24 @@ function patchNative(game){
  patch('const k = (p.mtype ? typeK(p.mtype, e) : 1) *','const k = (p.mtype ? typeK(p.mtype, e) : 1) * (G.PKMSVVDecemberMovesQA?.finisher(pl,p,e)??1) *');
  // Keep normal cooldown progression, but do not launch new attacks during
  // recovery. Already flying projectiles, placed fields and live orbits continue.
- const start=src.indexOf('  function tickMove(dt, pl, m, now) {'),end=src.indexOf('  function run(pl, m) {',start);
- assert.ok(start>=0&&end>start,'December tickMove bounds drift');
+ // Engine P0 wraps run(pl,m) with runMoveVisual(pl, m). Match either
+ // validated native header or that exact wrapper, not the old whitespace.
+ const tickHeaders=[...src.matchAll(/^  function tickMove\(dt, pl, m, now\) \{/gm)];
+ const runHeaders=[...src.matchAll(/^  function run\(pl,\s*m\)\s*\{/gm)];
+ assert.equal(tickHeaders.length,1,'December tickMove header drift');
+ assert.equal(runHeaders.length,1,'December run wrapper header drift');
+ const start=tickHeaders[0].index,end=runHeaders[0].index;
+ assert.ok(end>start,'December tickMove bounds drift');
  const piece=src.slice(start,end),anchor='    m.t -= dt;';
  assert.equal(piece.split(anchor).length,2,'December tickMove cooldown anchor drift');
  src=src.slice(0,start)+piece.replace(anchor,anchor+'\n    if(G.PKMSVVDecemberMovesQA?.recoveryRemaining(pl)>0)return;')+src.slice(end);
  patch('  function manualDash(pl, targetAngle) {','  function manualDash(pl, targetAngle) {\n    if(G.PKMSVVDecemberMovesQA?.recoveryRemaining(pl)>0)return false;');
+ return src;
+}
+function patchNative(game){
+ const file=path.join(game,'js/systems/combat.js');
+ const src=patchCombatSource(fs.readFileSync(file,'utf8'));
+ // Do not partially write the original source when any hook anchor fails.
  fs.writeFileSync(file,src,'utf8');
  console.log('DECEMBER_NATIVE_COMBAT_HOOKS_INSTALLED');
 }
@@ -40,5 +51,5 @@ function install(game){
  fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'),'utf8');
  console.log('DECEMBER_WAVES_SOURCE_INSTALL='+profiles.profiles.length+' QA only');
 }
-module.exports={render,install,profiles,patchNative};
+module.exports={render,install,profiles,patchNative,patchCombatSource};
 if(require.main===module)install(path.resolve(process.argv[2]||'vendor/pokesurvivor'));

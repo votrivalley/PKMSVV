@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
-const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
+const {render,profiles,patchCombatSource}=require('../scripts/install-december-moves-qa.cjs');
 const base=require('../data/qa/december-skill-baseline.json');
 function fixture(){
  const old=base.ids.map(id=>({id,type:'normal',kind:id==='rapid-spin'?'spin':id==='whirlpool'?'vortex':'melee'}));
@@ -106,4 +106,41 @@ test('December finishing helpers: strict half HP, bounded wake, additive crit, r
  const hydro=m('hydro-cannon');G.Game.st.time=10;assert.equal(api.afterCharge(p,hydro),true);assert.ok(Math.abs(api.recoveryRemaining(p)-1.2)<1e-9);
  G.Game.st.time=10.6;assert.ok(Math.abs(api.recoveryRemaining(p)-.6)<1e-9);G.Game.st.time=11.2;assert.equal(api.recoveryRemaining(p),0);
  G.Coop.active=true;assert.equal(api.afterCharge(p,hydro),false);assert.equal(api.spawnWake(p,claw),null);
+});
+
+test('December compile anchors work with both native and Engine P0 wrapped run, and fail closed',()=>{
+ const source=String.raw`G.Combat=(()=>{
+  function tickMove(dt, pl, m, now) {
+    m.t -= dt;
+    if(m.t>0)return;
+    run(pl,m);
+  }
+  function run(pl, m) {
+    switch(m.kind){
+      case 'melee':      melee(pl, m); break;
+    }
+  }
+  function hit(pl,e,dmg,col,dx,dy,knock,m){
+    const crit = isCrit(pl);
+  }
+  function resolve(pl,p,e){
+        const crit = isCrit(pl) || (p.pkmsvv3dsNative && p.critUp>0 && Math.random()<p.critUp);
+        const k = (p.mtype ? typeK(p.mtype, e) : 1) * 2;
+  }
+  function manualDash(pl, targetAngle) {
+    return true;
+  }
+})();`;
+ const wrapped=source.replace('  function run(pl, m) {','  function run(pl,m){return G.PKMSVVEngineP0.withOwner(pl,()=>runMoveVisual(pl,m));}\n  function runMoveVisual(pl, m) {');
+ for(const input of [source,wrapped,wrapped.replaceAll('\n','\r\n')]){
+  const patched=patchCombatSource(input);new vm.Script(patched);
+  assert.ok(patched.includes('m.t -= dt;\n    if(G.PKMSVVDecemberMovesQA?.recoveryRemaining(pl)>0)return;'));
+  assert.ok(patched.includes('case \'melee\':      melee(pl, m); if(!ghost)G.PKMSVVDecemberMovesQA?.spawnWake(pl,m); break;'));
+  assert.equal((patched.match(/recoveryRemaining\(pl\)/g)||[]).length,2);
+  assert.ok(patched.includes('G.PKMSVVDecemberMovesQA?.finisher(pl,p,e)'));
+  assert.ok(patched.includes('G.PKMSVVDecemberMovesQA?.bonusCrit(pl,m)'));
+  if(input.includes('withOwner'))assert.ok(patched.includes('return G.PKMSVVEngineP0.withOwner(pl,()=>runMoveVisual(pl,m));'));
+ }
+ assert.throws(()=>patchCombatSource(wrapped.replace('    m.t -= dt;','    m.t = 0;')),/cooldown anchor drift/);
+ assert.throws(()=>patchCombatSource(wrapped.replace('  function run(pl,m){','  function runUnexpected(pl,m){')),/run wrapper header drift/);
 });

@@ -61,9 +61,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     // Only one original target is needed. Measure the first projectile hit
     // before any further projectiles can move the target across the threshold.
     function ruin(ratio){
-     reset('ruination',1001);const e=target(80,ratio),start=e.hp;cast();let first=0;
+     const m=reset('ruination',1001),e=target(80,ratio),start=e.hp;cast();
+     const shots=G.Projectiles.all().filter(q=>q.owner===p&&q.src===m);
+     // The real cast emits 3 shots. Isolate the middle projectile for a
+     // single collision at exactly half HP, not a second hit below half.
+     if(shots.length!==3)throw Error('Wrong Ruination projectile count '+shots.length);
+     for(const q of shots)if(q!==shots[1])G.Projectiles.remove(q);
      for(let i=0;i<90&&e.hp===start;i++)step();
-     first=start-e.hp;return {ratio,damage:first};
+     return {ratio,damage:start-e.hp,count:shots.length};
     }
     const high=ruin(.75),half=ruin(.5),low=ruin(.25);
     // A native charge must release before starting recovery. Confirm no
@@ -80,8 +85,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   fs.writeFileSync(path.join(out,'finishing-native.json'),JSON.stringify({registry,report,errors},null,2));
   console.log('DECEMBER_FINISHING_NATIVE_REPORT='+JSON.stringify(report));
-  // Shadow Claw's neutral-target direct test below is independent of the
-  // normal-type wake fixture, where Ghost must not bypass immunity.
+  // All three wakes must hit their correctly typed native enemy fixtures.
   for(const w of report.wakes){assert.equal(w.count,1);assert.ok(w.damage>0,w.id);assert.ok(w.speed>=300);}
   assert.ok(report.claw.normal.damage>0);assert.ok(report.claw.critical.damage>report.claw.normal.damage*1.35);assert.equal(report.claw.critical.critChance,0);
   const {high,half,low}=report.ruination;assert.ok(high.damage>0);assert.ok(Math.abs(half.damage-high.damage)<=2);assert.ok(Math.abs(low.damage-2*high.damage)<=Math.max(3,high.damage*.1));

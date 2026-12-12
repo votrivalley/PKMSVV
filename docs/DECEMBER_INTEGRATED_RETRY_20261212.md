@@ -1,0 +1,5 @@
+# Build54 integrated compile retry — 12 Dec 2026
+
+CI 48931833682 passed 105 native damage, 9 recoil, 8 dynamic, and 6 status checks against the prior compiled B53 plus isolated QA modules. The full-source candidate 48931833971 stopped before bundle generation at December tickMove bounds drift. Engine P0 had already changed the native run header to run(pl,m) delegating to runMoveVisual(pl, m). This is an integration anchor defect, not a measured game damage regression.
+
+Use one anchored function-header match for tickMove and one for the native run wrapper, preserving its withOwner call and exact-once cooldown hook. Unit tests cover both original and P0-wrapped source, CRLF, and fail-closed behavior. Do not remove any native engine guard. Retain app hash before browser test; browser Ruination fixture isolates the middle of three real emitted shots so a same-frame second collision cannot cross the 50% threshold. Gameplay unchanged by this fixture. Candidate still requires successful compile and native runtime QA. No release, no auto-update changes.
