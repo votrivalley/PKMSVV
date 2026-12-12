@@ -1,0 +1,63 @@
+name: Dynamax steady sprite and native lifecycle QA
+'on':
+  push:
+    branches:
+      - fix/raid-ai-lobby-20261204
+    paths:
+      - src/pkmsvv-dynamax-visual.js
+      - tests/dynamax-visual.test.cjs
+      - tests/dynamax-visual-browser.cjs
+      - .github/workflows/dynamax-visual-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Visual isolation and original special-power regression
+        run: |
+          node --check src/pkmsvv-dynamax-visual.js
+          node --test tests/dynamax-visual.test.cjs tests/special-power-qa.test.cjs
+  browser:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover exact verified Build53 test site (no deployment)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48839511586/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="native" and .conclusion=="success")' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48853403151" | jq -e '.conclusion=="success" and .head_sha=="a5bd4eb478b90df5b6e9219eb626595aa272d144"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16553908881" | jq -e '.expired==false and .digest=="sha256:205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60" and .workflow_run.head_sha=="3ff922793e90e49349166215630ce3a7b52b954b"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16553908881/zip" > "$RUNNER_TEMP/b53.zip"
+          echo "205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60  $RUNNER_TEMP/b53.zip" | sha256sum --check
+          mkdir -p dist/verified
+          unzip -q "$RUNNER_TEMP/b53.zip" -d dist/verified
+          mv dist/verified/lan dist/lan
+      - name: Install browser test dependencies
+        run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Native equipped and active Dynamax sprite before and after on desktop and portrait
+        run: timeout 360s node tests/dynamax-visual-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dynamax-visual-qa
+          path: dist/dynamax-visual-qa/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1275,6 +1275,11 @@ if(process.env.PKMSVV_DECEMBER_MOVES_QA==='1'){
  if(process.env.PKMSVV_BETA_176_SKILLS_QA!=='1')throw Error('December moves require full native 176 baseline');
  require('./install-december-moves-qa.cjs').install(game);
 }
+// Presentation-only Dynamax opacity correction. Load after native Player
+// and Animator, without modifying the invulnerability or damage clock.
+fs.copyFileSync(path.join(project,'src','pkmsvv-dynamax-visual.js'),path.join(game,'js','ui','pkmsvv-dynamax-visual.js'));
+patch('dev.html','<script defer src="js/ui/pkmsvv-mega-phase3.js"></script>',
+ '<script defer src="js/ui/pkmsvv-mega-phase3.js"></script>\n<script defer src="js/ui/pkmsvv-dynamax-visual.js"></script>');
 require('./install-project-locales.cjs').install(game);
 execFileSync(process.execPath, [path.join(game, 'tools', 'build.js'), '--sin-seo', '--expose'], { cwd: game, stdio: 'inherit' });
 
