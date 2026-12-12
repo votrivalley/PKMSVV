@@ -33,6 +33,19 @@ once('js/game.js',
     if(document.hidden&&state==='ui'){last=ts;return;}${process.env.PKMSVV_BIG_UPDATE_QA==='1'?
      '\n    if(G.LanBus?.resumeFrozen){last=ts;G.Input.endFrame();return;}':''}`);
 write('js/net/social.js',readLan('social-lan.js'));
+// A link can open a clean origin with no starter. Use the local roster slot
+// for this match only, without writing an unlock, starter or shiny to the save.
+const rosterAnchor=read('js/game.js').includes('raidPick&&!raidPick.formId?raidPick.dex:save.partner')
+ ?'raidPick&&!raidPick.formId?raidPick.dex:save.partner':'save.partner';
+once('js/game.js','    const mon = G.Mons.monFor('+rosterAnchor,
+ `    const simpleRoom=coop&&G.Social?.room;
+    const localPick=simpleRoom?.simple&&!['arena','champion','raid'].includes(simpleRoom.mode)
+      ?coop.members?.find(m=>m.uid===G.LanBus.uid):null;
+    const localDex=localPick&&G.DEX_BY[localPick.dex]&&G.DB.owns(localPick.dex)
+      ?localPick.dex:(localPick&&!G.DEX_BY[save.partner]?25:save.partner);
+    const mon = G.Mons.monFor(`+rosterAnchor.replace('save.partner','localDex'));
+once('js/game.js','!!save.partnerShiny && G.DB.ownsShiny(mon.dex)',
+ '(!localPick || localPick.shiny && Number(save.partner)===mon.dex) && !!save.partnerShiny && G.DB.ownsShiny(mon.dex)');
 write('js/net/net.js',readLan('net-lan.js'));
 write('js/net/lan-ai.js',readLan('lan-ai.js'));
 write('js/ui/lan-compact-ui.js',readLan('lan-compact-ui.js'));

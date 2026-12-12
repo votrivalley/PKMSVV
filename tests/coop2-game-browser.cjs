@@ -11,10 +11,12 @@ const {startServer}=require('../lan-server/server.cjs');
     for(const viewport of [{width:720,height:720},{width:844,height:390}]){
      const p=await browser.newPage({viewport});pages.push(p);
      p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+     if(mode==='coop'&&pages.length===2)continue; // clean profile follows the invitation
      await p.goto(url,{waitUntil:'domcontentloaded'});
      await p.waitForFunction(()=>window.G?.DB?.save&&G.SimplePair);
      await p.evaluate(()=>{
       Object.assign(G.DB.save,{partner:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true});
+      G.DB.save.owned={...G.DB.save.owned,25:{at:1},4:{at:1}};
       G.MenuUI.open();
      });
     }
@@ -22,10 +24,21 @@ const {startServer}=require('../lan-server/server.cjs');
     await host.evaluate(async mode=>{await G.Social.createRoom(mode);G.LobbyUI.open();},mode);
     await host.waitForFunction(()=>G.SimplePair.code);
     const code=await host.evaluate(()=>G.SimplePair.code);
-    await guest.evaluate(mode=>PKMSVVWifiUI.join(mode),mode);
-    await guest.fill('.pkmsvv-wifi-panel textarea',code);
-    await guest.press('.pkmsvv-wifi-panel textarea','Enter');
+    assert.equal(await host.isVisible('#invite-qr'),false);
+    assert.equal(await host.isVisible('#pkmsvv-lan-copy-invite'),false);
+    if(mode==='coop'){
+     await guest.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+     await guest.goto(url+'&pkmsvvMode=coop&pkmsvvRole=join#c2='+code,{waitUntil:'domcontentloaded'});
+    }else{
+     await guest.evaluate(mode=>PKMSVVWifiUI.join(mode),mode);
+     await guest.fill('.pkmsvv-wifi-panel textarea',code);
+     await guest.press('.pkmsvv-wifi-panel textarea','Enter');
+    }
     await guest.waitForSelector('#coop2-ready',{timeout:10000});
+    if(mode==='coop'){
+     await host.selectOption('#coop2-pick','4');
+     await host.waitForFunction(()=>G.Social.room.members.find(m=>m.uid===G.LanBus.uid).dex===4);
+    }
     await host.evaluate(async size=>{for(let i=2;i<size;i++)await G.LanBus.request('addBot');},size);
     assert(await host.isDisabled('#lobby-start'));
     await guest.click('#coop2-ready');
@@ -33,6 +46,10 @@ const {startServer}=require('../lan-server/server.cjs');
     for(const p of pages)await p.waitForFunction(()=>G.Game.state==='playing',null,{timeout:12000});
     for(const p of pages)await p.evaluate(()=>document.querySelector('.pkmsvv-berry-overlay button[data-back]')?.click());
     for(const p of pages)await p.waitForFunction(()=>G.Game.st.time>0);
+    if(mode==='coop'){
+     assert.deepEqual(await host.evaluate(()=>[G.Game.player.mon.dex,G.DB.save.partner]),[4,25]);
+     assert.deepEqual(await guest.evaluate(()=>[G.Game.player.mon.dex,G.DB.save.partner]),[25,null]);
+    }
     for(let i=0;i<20;i++){
      for(const p of pages)await p.evaluate(()=>{if(G.Game.state==='levelup')G.RunUI.pick(0);if(G.Game.player)G.Game.player.invuln=1000;});
      await host.waitForTimeout(250);

@@ -64,6 +64,32 @@ const lab=require('../tools/coop2-lab.cjs');
    await host.click('#leave');await guest.waitForFunction(()=>!G.Social.room);
    console.log('PASS lobby',mode);
   }
+  // Native adapter contracts only. These spies do not establish a connection.
+  await guest.evaluate(()=>{
+   window.PKMSVVLANDesktop={
+    nearby:()=>new Promise(resolve=>setTimeout(()=>resolve([{name:'PC',address:'192.168.1.20:37816'}]),450)),
+    connect:async options=>{window.requested=options;return {ok:true};}
+   };
+   PKMSVVWifiUI.join('coop');
+  });
+  await guest.fill('.pkmsvv-wifi-panel textarea','123456');
+  await guest.press('.pkmsvv-wifi-panel textarea','Enter');
+  await guest.waitForFunction(()=>window.requested);
+  assert.equal(await guest.evaluate(()=>requested.address),'http://192.168.1.20:37816/game/?pkmsvvPair=2&pkmsvvMode=coop#c2=123456');
+  await guest.evaluate(()=>{
+   delete window.PKMSVVLANDesktop;window.requested=null;
+   G.SimplePair.enabled=false;
+   window.Capacitor={Plugins:{PKMSVVLAN:{open:async options=>{window.requested=options;}}}};
+   PKMSVVWifiUI.join('royale');
+  });
+  await guest.fill('.pkmsvv-wifi-panel textarea','12345');
+  await guest.press('.pkmsvv-wifi-panel textarea','Enter');
+  assert.equal(await guest.evaluate(()=>window.requested),null);
+  await guest.fill('.pkmsvv-wifi-panel textarea','654321');
+  await guest.press('.pkmsvv-wifi-panel textarea','Enter');
+  await guest.waitForFunction(()=>window.requested);
+  assert.deepEqual(await guest.evaluate(()=>window.requested),{role:'join',mode:'royale',code:'654321'});
+  console.log('PASS keyboard code only, delayed desktop discovery and Android bridge contract (simulated)');
   assert.deepEqual(errors,[]);
  }finally{server.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

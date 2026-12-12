@@ -61,23 +61,19 @@
  }
  function join(mode){
   const native=window.Capacitor?.Plugins?.PKMSVVLAN;
-  if(!G.SimplePair?.enabled){
-   if(!native?.open)return manualJoin();
-   const p=panel(L('Tham gia','Join'));
-   const nearby=button(p.box,L('Tìm phòng cùng Wi-Fi','Find rooms on Wi-Fi'),()=>native.open({role:'join',mode}));
-   button(p.box,L('Dùng lời mời ngoại tuyến','Use offline invitation'),manualJoin);
-   nearby.focus();return;
-  }
+  const android=!G.SimplePair?.enabled&&native?.open;
+  if(!G.SimplePair?.enabled&&!android)return manualJoin();
   const p=panel(L('Tham gia','Join'));
   const field=document.createElement('textarea');field.rows=1;
   field.placeholder=L('Mã phòng hoặc link mời','Room code or invitation link');
   field.setAttribute('aria-label',field.placeholder);field.maxLength=1024;field.className='field';
+  if(android){field.placeholder=L('Mã phòng 6 số','6-digit room code');field.setAttribute('aria-label',field.placeholder);field.maxLength=6;field.inputMode='numeric';}
   p.box.append(field);
   const desktop=window.PKMSVVLANDesktop;
-  let selected='';
+  let selected='',scan;
   if(desktop?.nearby){
    const list=document.createElement('div');p.box.append(list);
-   desktop.nearby().then(hosts=>{
+   scan=desktop.nearby().then(hosts=>{
     if(!p.box.isConnected)return;
     for(const h of hosts){
      const b=button(list,h.name,()=>{
@@ -87,13 +83,20 @@
      });
      b.setAttribute('aria-pressed','false');
     }
-    if(hosts.length===1&&!field.value.trim()&&document.activeElement===field)list.firstElementChild.click();
+    if(hosts.length===1){selected=hosts[0].address;list.firstElementChild.setAttribute('aria-pressed','true');list.hidden=true;}
    }).catch(()=>{});
   }
   const go=button(p.box,L('Vào phòng','Join room'),async()=>{
    p.status.textContent=L('Đang kết nối…','Connecting…');
    try{
     let raw=field.value.trim();
+    if(android){
+     if(!/^[1-9]\d{5}$/.test(raw))throw Error('invalid');
+     await native.open({role:'join',mode,code:raw});
+     p.status.textContent='';return;
+    }
+    if(/^[1-9]\d{5}$/.test(raw)&&scan)await scan;
+    if(!p.box.isConnected)return;
     if(selected&&/^[1-9]\d{5}$/.test(raw))raw='http://'+selected+'/game/?pkmsvvPair=2&pkmsvvMode='+encodeURIComponent(mode)+'#c2='+raw;
     if(window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
      const u=new URL(raw);
@@ -116,7 +119,7 @@
   title.textContent=L('Nâng cao','Advanced');advanced.append(title);p.box.append(advanced);
   button(advanced,L('Ghép nối ngoại tuyến bằng QR hoặc tệp','Offline pairing by QR or file'),()=>{close.click();manualJoin();});
   field.focus();
-  if(/^#c2=[1-9]\d{5}$/.test(location.hash)){
+  if(!android&&/^#c2=[1-9]\d{5}$/.test(location.hash)){
    field.value=location.hash.slice(4);history.replaceState(null,'',location.pathname+location.search);go.click();
   }
  }

@@ -44,6 +44,8 @@ const autoDiscoverJava=String.raw`
     String mode=call.getString(\"mode\",\"coop\");
     if(!java.util.Arrays.asList(\"coop\",\"royale\",\"eggrush\",\"berry\",\"berryeasy\",\"fossil_lab\",\"arena\",\"champion\").contains(mode)){call.reject(\"Invalid mode\");return;}
     intent.putExtra(\"room_role\",role);intent.putExtra(\"room_mode\",mode);
+    String code=call.getString(\"code\",\"\");
+    if(\"join\".equals(role)&&code.matches(\"[1-9][0-9]{5}\"))intent.putExtra(\"pair_code\",code);
     activity.startActivity(intent);call.resolve();
   }
   private void enterManual(PluginCall call,String role) {
@@ -111,6 +113,10 @@ const autoDiscoverJava=String.raw`
            .setNegativeButton(\"Quay lại\",(d,w)->call.resolve()).show();return;
         }
         java.util.ArrayList<String> addresses=new java.util.ArrayList<>(found.keySet());
+        if(addresses.size()==1&&\"join\".equals(role)&&call.getString(\"code\",\"\").matches(\"[1-9][0-9]{5}\")){
+          String[] bits=addresses.get(0).split(\":\");
+          openRoom(a,call,bits[0],Integer.parseInt(bits[1]),role);return;
+        }
         String[] labels=new String[addresses.size()];
         for(int i=0;i<addresses.size();i++)
           labels[i]=found.get(addresses.get(i)).optString(\"name\",\"PC Host\")+\" · Cùng Wi-Fi\";
@@ -149,7 +155,8 @@ newActivity=newActivity.replace('host=getIntent().getStringExtra("host_ip");',
  'host=getIntent().getStringExtra("host_ip");\n    port=getIntent().getIntExtra("host_port",37816);\n    roomRole=getIntent().getStringExtra("room_role");\n    roomMode=getIntent().getStringExtra("room_mode");');
 newActivity=newActivity.replace('":"+PORT+"/"', '":"+port+"/"');
 newActivity=newActivity.replace('web.loadUrl("http://"+host+":"+port+"/");',
- 'web.loadUrl("http://"+host+":"+port+"/game/?pkmsvvRole="+roomRole+"&pkmsvvMode="+roomMode+"&pkmsvvWifi=1&pkmsvvPair=2");');
+ 'String code=getIntent().getStringExtra("pair_code");\n    web.loadUrl("http://"+host+":"+port+"/game/?pkmsvvRole="+roomRole+"&pkmsvvMode="+roomMode+"&pkmsvvWifi=1&pkmsvvPair=2"+(code!=null&&code.matches("[1-9][0-9]{5}")?"#c2="+code:""));');
+if(!newActivity.includes('getStringExtra("pair_code")')||!newActivity.includes('#c2='))throw Error('Android invitation route drift');
 fs.writeFileSync(path.join(path.dirname(main),'LANRoomActivity.java'),
  newActivity.replaceAll('__PACKAGE__',pkg).replace('__INJECTED__',JSON.stringify(injected)),'utf8');
 console.log('PKMSVV FULL Android: private IPv4 LAN plugin, external Host WebView, SAF JSON save import/export installed.');

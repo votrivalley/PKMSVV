@@ -133,8 +133,8 @@
   };
   const old=document.getElementById('pkmsvv-lan-copy-invite');
   if(old){
-   old.hidden=!room.isHost;
-   old.textContent=L('Nâng cao · QR ngoại tuyến','Advanced · Offline QR');
+   old.hidden=true;
+   old.textContent=L('Ghép nối thủ công','Manual pairing');
   }
   const label=document.createElement('strong');
   label.textContent=(room.isHost?code||status:L('Đã kết nối','Connected'))+' · '+room.members.length+'/'+G.Social.roomLimit(room);
@@ -142,7 +142,7 @@
   if(room.isHost&&code){
    add('copy-code',L('Sao chép mã','Copy code'),()=>copy(code));
    if(shareOrigin){
-    add('copy-link',L('Mời bạn','Invite'),()=>copy(share(room.mode)));
+    add('copy-link',L('Sao chép link','Copy link'),()=>copy(share(room.mode)));
     if(window.PKMSVVQR?.create)add('invite-qr','QR',()=>{
      if(row.querySelector('canvas')){row.querySelector('canvas').remove();return;}
      const qr=window.PKMSVVQR.create(share(room.mode),{errorCorrectionLevel:'M'});
@@ -156,6 +156,17 @@
     });
    }
   }else if(enabled&&room.isHost&&!host)add('retry-host',L('Thử lại','Retry'),()=>{advertise(room);render();});
+  const qrButton=row.querySelector('#invite-qr');
+  if(room.isHost&&(qrButton||old)){
+   const options=add('coop2-options',L('Nâng cao','Advanced'),()=>{
+    const open=options.getAttribute('aria-expanded')!=='true';
+    options.setAttribute('aria-expanded',String(open));
+    for(const b of [old,qrButton])if(b)b.hidden=!open;
+    if(!open)row.querySelector('canvas')?.remove();
+   });
+   options.setAttribute('aria-expanded','false');
+   if(qrButton){qrButton.hidden=true;row.append(qrButton);}
+  }
   const pick=document.createElement('select');pick.id='coop2-pick';pick.className='field';pick.setAttribute('aria-label','Pokémon');
   for(const mon of G.DEX)if(G.DB.owns(mon.dex))pick.add(new Option(mon.name,mon.dex));
   pick.value=String(me.dex);pick.disabled=!room.open;row.append(pick);
