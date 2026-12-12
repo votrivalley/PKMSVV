@@ -74,14 +74,59 @@ G.PKMSVVDecemberMovesQA=(()=>{
  }
  const proto=G.Player?.prototype;
  if(!proto||typeof proto.cast!=='function'||proto.cast._pkmsvvDecemberRecoil)throw Error('December recoil requires native Player.cast once');
+ // Trial SVV damage semantics, pending exact upstream runtime parity.
+ // Use the existing native per-move attack snapshot: do not modify m.dmg,
+ // the shared definition, global ATK, rank ladder, or other learned skills.
+ const dynamics=new Map(data.profiles.filter(q=>['fullHp','lowHp','ramp','combo'].some(k=>Object.hasOwn(q.stats,k))).map(q=>[q.id,q]));
+ const castStates=new WeakMap();
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ function eligible(pl,m){
+  if(!pl||pl!==G.Game?.player||G.Game.state!=='playing'||pl.remote||pl.dead||restricted()||!m||m.def!==moves.BY_ID[m.id])return false;
+  const q=dynamics.get(m.id);
+  return !!q&&(!q.only||q.only.includes(Number(pl.mon?.dex??pl.dex)));
+ }
+ function fraction(pl){
+  return Number.isFinite(pl.hp)&&Number.isFinite(pl.maxHp)&&pl.maxHp>0?clamp(pl.hp/pl.maxHp,0,1):1;
+ }
+ function now(){const t=G.Game?.st?.time;return Number.isFinite(t)&&t>=0?t:null;}
+ function chainWindow(pl,m){
+  const cd=G.PKMSVVBalance?.effectiveCooldown?.(pl,m)??Number(m.cd);
+  return Math.max(2,3*(Number.isFinite(cd)&&cd>0?cd:1));
+ }
+ function recordCast(pl,m,hp,time){
+  if(!eligible(pl,m))return;
+  const q=dynamics.get(m.id),v=q.stats;
+  let states=castStates.get(pl);
+  if(!states){states=new WeakMap();castStates.set(pl,states);}
+  const prev=states.get(m);
+  const consecutive=prev&&time!==null&&prev.time!==null&&time>=prev.time&&time-prev.time<=chainWindow(pl,m)+1e-9;
+  let streak=consecutive?prev.streak+1:1,factor=1;
+  if(v.fullHp>0)factor=1+v.fullHp*hp;
+  else if(v.lowHp>1)factor=1+(v.lowHp-1)*(1-hp);
+  else if(v.ramp>0&&Number.isInteger(v.rampMax)&&v.rampMax>0){
+   streak=Math.min(streak,v.rampMax+1);
+   factor=1+v.ramp*(streak-1);
+  }else if(Number.isInteger(v.combo)&&v.combo>1&&v.comboK>1){
+   if(streak>v.combo)streak=1;
+   factor=streak===v.combo?v.comboK:1;
+  }
+  states.set(m,{time,streak,factor});
+ }
+ function castMultiplier(pl,m){return eligible(pl,m)?castStates.get(pl)?.get(m)?.factor??1:1;}
+ if(typeof proto.atkFor!=='function'||proto.atkFor._pkmsvvDecemberDynamic)throw Error('December dynamic attacks require native atkFor once');
+ const nativeAtkFor=proto.atkFor;
+ function atkFor(m,...args){return nativeAtkFor.call(this,m,...args)*castMultiplier(this,m);}
+ atkFor._pkmsvvDecemberDynamic=true;proto.atkFor=atkFor;
  const nativeCast=proto.cast;
  function cast(m,...args){
+  const hp=fraction(this),time=now();
   const out=nativeCast.call(this,m,...args);
+  recordCast(this,m,hp,time);
   const cost=recoilCost(this,m);
   if(cost>0)this.hp=Math.max(1,this.hp-cost);
   return out;
  }
  cast._pkmsvvDecemberRecoil=true;
  proto.cast=cast;
- return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates});
+ return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier});
 })();

@@ -42,9 +42,9 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
    window.__decemberKeep=setInterval(()=>{[...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();if(G.Game.player)G.Game.player.invuln=2000;},100);
   });
   await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
-  const combat=await page.evaluate(profiles=>{
+  const sample=await page.evaluate(profiles=>{
    clearInterval(window.__decemberKeep);
-   const p=G.Game.player,oldRandom=Math.random,perfOwn=Object.getOwnPropertyDescriptor(performance,'now');
+   const p=G.Game.player,oldRandom=Math.random,perfOwn=Object.getOwnPropertyDescriptor(performance,'now'),oldTime=G.Game.st.time;
    let seed=34891,simMs=performance.now(),spot;
    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
    Object.defineProperty(performance,'now',{configurable:true,value:()=>simMs});
@@ -77,10 +77,45 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
      }
      results.push({id:q.id,kind:m.kind,owner,damage:start-target.hp,casts,manual,effectiveCd:G.PKMSVVBalance.effectiveCooldown(p,m),state:G.Game.state,hpStart,hpEnd:p.hp,maxHp,recoilRate:q.stats.recoil||0});
     }
+    // Single-cast measurements for the eight new dynamic damage profiles.
+    // Reset target/scene only, keep the same real move instance across a chain.
+    const effects=[];
+    for(const q of profiles.filter(q=>['fullHp','lowHp','ramp','combo'].some(k=>Object.hasOwn(q.stats,k)))){
+     const owner=q.only?.[0]||25,m=G.Moves.instance(q.id,1),v=q.stats;
+     p.mon=G.DEX_BY[owner];p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};p.item=null;p.power=null;
+     p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;
+     for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
+     const fractions=v.fullHp||v.lowHp?[1,.5,.1]:Array.from({length:v.ramp?v.rampMax+3:6},()=>1);
+     const interval=Math.max(1,G.PKMSVVBalance.effectiveCooldown(p,m)+.05);
+     G.Game.st.time=20;
+     const rows=[];
+     for(let i=0;i<fractions.length+(v.ramp||v.combo?1:0);i++){
+      const reset=i===fractions.length,frac=reset?1:fractions[i];
+      G.Game.st.time+=reset?interval*5+3:interval;simMs+=Math.max(1500,interval*1000);
+      seed=34891;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
+      p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp*frac;m.t=0;
+      const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+      const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
+      target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
+      p.target=target;G.EnemyMgr.rebuildGrid();G.Camera.follow(p.x,p.y,1/30);
+      const start=target.hp,prior=m.castAt,dt=1/30;
+      G.Combat.tick(dt,p,G.Game.st.time);
+      if(G.PKMSVVDash.isActive(m)){if(!G.Combat.manualDash(p,0))throw Error('No dynamic dash '+q.id);}
+      else if(m.castAt===prior)throw Error('No dynamic native cast '+q.id);
+      const factor=G.PKMSVVDecemberMovesQA.castMultiplier(p,m);
+      // Change HP after the cast, before delayed meteor impact; snapshot must survive.
+      p.hp=p.maxHp;
+      for(let j=0;j<60;j++){G.Projectiles.update(dt,p,G.EnemyMgr.all());G.Combat.resolve(dt,p,G.Game.st.time+j*dt);G.Combat.updateFields(dt);G.FX.update(dt);}
+      const expected=v.fullHp?1+v.fullHp*frac:v.lowHp?1+(v.lowHp-1)*(1-frac):reset?1:v.ramp?1+v.ramp*Math.min(i,v.rampMax):(i+1)%v.combo===0?v.comboK:1;
+      rows.push({factor,expected,damage:start-target.hp,frac,reset});
+     }
+     effects.push({id:q.id,rows});
+    }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
-    return results;
-   }finally{Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
+    return {results,effects};
+   }finally{G.Game.st.time=oldTime;Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   },profiles.profiles);
+  const {results:combat,effects}=sample;
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
   assert.equal(combat.length,105);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
@@ -89,6 +124,10 @@ const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
   const recoil=combat.filter(r=>r.recoilRate>0);assert.equal(recoil.length,9);
   for(const r of recoil){const expected=Math.max(1,r.hpStart-r.casts*Math.max(1,r.maxHp*r.recoilRate));assert.ok(Math.abs(r.hpEnd-expected)<1e-6,r.id+' recoil mismatch '+JSON.stringify({expected,...r}));}
   console.log('DECEMBER_NATIVE_RECOIL_PASS='+JSON.stringify(recoil.map(r=>({id:r.id,casts:r.casts,rate:r.recoilRate,hpLost:r.hpStart-r.hpEnd}))));
+  console.log('DECEMBER_NATIVE_DYNAMIC_REPORT='+JSON.stringify(effects));
+  assert.equal(effects.length,8);
+  for(const e of effects){const base=e.rows[0].damage/e.rows[0].expected;assert.ok(base>0,e.id+' no base damage');for(const r of e.rows){assert.ok(Math.abs(r.factor-r.expected)<1e-8,e.id+' wrong dynamic multiplier '+JSON.stringify(r));assert.ok(Math.abs(r.damage-base*r.expected)<=Math.max(2,base*r.expected*.075),e.id+' native HP mismatch '+JSON.stringify({base,...r}));}}
+  console.log('DECEMBER_NATIVE_DYNAMIC_PASS=8');
   // Learning UI, actual network authority, complete compiled source and
   // physical device QA are separate release gates.
  }finally{await browser?.close();await server.close();fs.rmSync(qaScript,{force:true});}

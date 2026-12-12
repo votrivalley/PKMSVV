@@ -33,8 +33,8 @@
         "combo": 3,
         "comboK": 2
       },
-      "vi": "Lao tới bằng tia nước, đánh dọc đường.",
-      "en": "Dash forward in a jet of water.",
+      "vi": "Lao tới bằng tia nước, đánh dọc đường. Mỗi lần thi triển thứ 3 trong chuỗi gây x2 sát thương. Ngắt chuỗi nếu chờ quá 3 lần hồi chiêu (tối thiểu 2 giây).",
+      "en": "Dash forward in a jet of water. Every third cast in a chain deals double damage. Chain resets after three effective cooldowns (minimum two seconds).",
       "pendingEffectFields": [
         "combo",
         "comboK"
@@ -83,8 +83,8 @@
         "ramp": 0.25,
         "rampMax": 4
       },
-      "vi": "Tung đòn đánh hệ Bóng tối liên tiếp.",
-      "en": "Strike nearby enemies with dark energy.",
+      "vi": "Tung đòn đánh hệ Bóng tối liên tiếp. Mỗi lần thi triển liên tiếp tăng 25% sát thương, cộng tối đa 4 lần. Ngắt chuỗi nếu chờ quá 3 lần hồi chiêu (tối thiểu 2 giây).",
+      "en": "Strike nearby enemies with dark energy. Each consecutive cast adds 25% damage, up to 4 stacks. Chain resets after three effective cooldowns (minimum two seconds).",
       "pendingEffectFields": [
         "ramp",
         "rampMax"
@@ -172,8 +172,8 @@
         "ramp": 0.25,
         "rampMax": 4
       },
-      "vi": "Dùng mỏ nhọn đâm xoáy phía trước.",
-      "en": "Drive a spinning beak strike forward.",
+      "vi": "Dùng mỏ nhọn đâm xoáy phía trước. Mỗi lần thi triển liên tiếp tăng 25% sát thương, cộng tối đa 4 lần. Ngắt chuỗi nếu chờ quá 3 lần hồi chiêu (tối thiểu 2 giây).",
+      "en": "Drive a spinning beak strike forward. Each consecutive cast adds 25% damage, up to 4 stacks. Chain resets after three effective cooldowns (minimum two seconds).",
       "pendingEffectFields": [
         "ramp",
         "rampMax"
@@ -194,8 +194,8 @@
         "burn": 1,
         "fullHp": 0.5
       },
-      "vi": "Gọi mưa thiên thạch lửa xuống quanh mục tiêu.",
-      "en": "Summon a shower of fiery meteors.",
+      "vi": "Gọi mưa thiên thạch lửa xuống quanh mục tiêu. HP càng cao càng mạnh: tối đa +50% sát thương khi đầy HP.",
+      "en": "Summon a shower of fiery meteors. Damage rises with HP, up to +50% at full HP.",
       "pendingEffectFields": [
         "burn",
         "fullHp"
@@ -313,8 +313,8 @@
         "ramp": 0.35,
         "rampMax": 4
       },
-      "vi": "Lăn thành khối băng lao tới đối thủ.",
-      "en": "Roll forward as a ball of ice.",
+      "vi": "Lăn thành khối băng lao tới đối thủ. Mỗi lần thi triển liên tiếp tăng 35% sát thương, cộng tối đa 4 lần. Ngắt chuỗi nếu chờ quá 3 lần hồi chiêu (tối thiểu 2 giây).",
+      "en": "Roll forward as a ball of ice. Each consecutive cast adds 35% damage, up to 4 stacks. Chain resets after three effective cooldowns (minimum two seconds).",
       "pendingEffectFields": [
         "ramp",
         "rampMax"
@@ -388,8 +388,8 @@
         "ramp": 0.25,
         "rampMax": 6
       },
-      "vi": "Tung nắm đấm mang năng lượng ma quái.",
-      "en": "Strike nearby enemies with ghostly fists.",
+      "vi": "Tung nắm đấm mang năng lượng ma quái. Mỗi lần thi triển liên tiếp tăng 25% sát thương, cộng tối đa 6 lần. Ngắt chuỗi nếu chờ quá 3 lần hồi chiêu (tối thiểu 2 giây).",
+      "en": "Strike nearby enemies with ghostly fists. Each consecutive cast adds 25% damage, up to 6 stacks. Chain resets after three effective cooldowns (minimum two seconds).",
       "pendingEffectFields": [
         "ramp",
         "rampMax"
@@ -410,8 +410,8 @@
         "knock": 70,
         "lowHp": 2.5
       },
-      "vi": "Phản công bằng một đòn cận chiến.",
-      "en": "Strike back with a close-range attack.",
+      "vi": "Phản công bằng một đòn cận chiến. HP càng thấp càng mạnh: tối đa x2,5 sát thương khi gần cạn HP.",
+      "en": "Strike back with a close-range attack. Damage rises as HP falls, up to 2.5× near zero HP.",
       "pendingEffectFields": [
         "lowHp"
       ]
@@ -564,8 +564,8 @@
         "ramp": 0.25,
         "rampMax": 4
       },
-      "vi": "Lăn bằng cơ thể thép qua kẻ địch.",
-      "en": "Roll through enemies with a steel body.",
+      "vi": "Lăn bằng cơ thể thép qua kẻ địch. Mỗi lần thi triển liên tiếp tăng 25% sát thương, cộng tối đa 4 lần. Ngắt chuỗi nếu chờ quá 3 lần hồi chiêu (tối thiểu 2 giây).",
+      "en": "Roll through enemies with a steel body. Each consecutive cast adds 25% damage, up to 4 stacks. Chain resets after three effective cooldowns (minimum two seconds).",
       "pendingEffectFields": [
         "ramp",
         "rampMax"

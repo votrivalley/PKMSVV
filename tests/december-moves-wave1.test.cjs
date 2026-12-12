@@ -7,8 +7,8 @@ function fixture(){
  // Unit fixture tests the actual addDefs registrar with old catalogue identity.
  // Native compiled browser QA separately uses the genuine 176 definitions.
  const M={ALL:old.slice(),BY_ID:Object.fromEntries(old.map(d=>[d.id,d])),POOL:{normal:old.map(d=>d.id)},poolFor(mon){return [...new Set([...this.POOL.normal,...(mon.types||[]).flatMap(t=>this.POOL[t]||[])])];}};
- class Player{cast(m){this.nativeCasts=(this.nativeCasts||0)+1;return 'native';}}
- const G={Moves:M,Player,Game:{state:'playing',player:null},Coop:{active:false},I18n:{lang:'vi'}};
+ class Player{cast(m){this.nativeCasts=(this.nativeCasts||0)+1;return 'native';}atkFor(m){return 10;}}
+ const G={Moves:M,Player,Game:{state:'playing',player:null,st:{time:0}},Coop:{active:false},I18n:{lang:'vi'}};
  // The registrar's four initial definitions all exist in the real baseline.
  // Give them their matching native kinds for this isolated test.
  for(const [id,kind] of [['earthquake','tremor'],['surf','wave']])M.BY_ID[id].kind=kind;
@@ -64,4 +64,29 @@ test('all nine recoil rates charge once per cast, preserve native behavior, neve
  const remote=new G.Player();Object.assign(remote,{hp:100,maxHp:100});remote.cast(m);assert.equal(remote.hp,100);
  p.dead=true;p.cast(m);assert.equal(p.hp,100);p.dead=false;
  p.cast(native('tackle'));p.cast({id:m.id,def:{id:m.id}});assert.equal(p.hp,100);
+});
+
+test('eight dynamic moves preserve native ATK, snapshot HP, cap independent cast chains and reset safely',()=>{
+ const {G,M,context}=fixture();vm.runInContext(render(),context);
+ const p=new G.Player();G.Game.player=p;Object.assign(p,{hp:100,maxHp:100,dead:false,dex:979});
+ const m=id=>({id,def:M.BY_ID[id],cd:M.BY_ID[id].cd});
+ const equal=(v,e)=>assert.ok(Math.abs(v-e)<1e-9,JSON.stringify({v,e}));
+ for(const [id,vals] of [['eruption',[15,12.5,10.5]],['reversal',[10,17.5,23.5]]]){
+  const a=m(id);equal(p.atkFor(a),10);
+  for(let i=0;i<3;i++){p.hp=[100,50,10][i];p.cast(a);equal(p.atkFor(a),vals[i]);p.hp=100;equal(p.atkFor(a),vals[i]);}
+ }
+ p.hp=100;
+ for(const [id,rate,cap] of [['assurance',.25,4],['drill-peck',.25,4],['ice-ball',.35,4],['rage-fist',.25,6],['steel-roller',.25,4]]){
+  const a=m(id),b=m(id),old=m('tackle');G.Game.st.time=10;
+  for(let n=0;n<cap+3;n++){G.Game.st.time+=1;p.cast(a);equal(p.atkFor(a),10*(1+rate*Math.min(n,cap)));equal(p.atkFor(a),10*(1+rate*Math.min(n,cap)));equal(p.atkFor(old),10);p.cast(old);}
+  p.cast(b);equal(p.atkFor(b),10);G.Game.st.time+=10;p.cast(a);equal(p.atkFor(a),10);
+  p.cast(a);equal(p.atkFor(a),10*(1+rate));G.Game.st.time=0;p.cast(a);equal(p.atkFor(a),10);
+ }
+ const aqua=m('aqua-jet');for(const [i,v] of [1,1,2,1,1,2].entries()){G.Game.st.time=i;p.cast(aqua);equal(p.atkFor(aqua),v*10);}
+ G.Game.st.time=30;p.cast(aqua);equal(p.atkFor(aqua),10);p.cast(aqua);p.cast(aqua);equal(p.atkFor(aqua),20);
+ G.Coop.active=true;equal(p.atkFor(aqua),10);G.Coop.active=false;
+ p.remote=true;equal(p.atkFor(aqua),10);p.remote=false;p.dead=true;equal(p.atkFor(aqua),10);p.dead=false;
+ const rage=m('rage-fist');p.dex=25;p.cast(rage);p.cast(rage);equal(p.atkFor(rage),10);
+ const clone={...aqua,def:{id:'aqua-jet'}};p.cast(clone);equal(p.atkFor(clone),10);
+ assert.equal(JSON.stringify(M.BY_ID['aqua-jet'].dmg),JSON.stringify(15));
 });
