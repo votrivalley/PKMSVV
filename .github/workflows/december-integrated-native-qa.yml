@@ -7,6 +7,9 @@ name: December integrated Build54 native combat candidate (no deployment)
       - .github/workflows/december-integrated-native-qa.yml
       - tests/december-finishing-native-browser.cjs
       - tests/december-moves-wave1.test.cjs
+      - scripts/patch-gacha-legend-100.cjs
+      - tests/gacha-pity-pending.test.cjs
+      - tests/gacha-pity-pending-browser.cjs
       - scripts/install-december-moves-qa.cjs
       - src/pkmsvv-december-moves-qa.js
       - src/pkmsvv-3ds-charge-stage8.js
@@ -66,6 +69,8 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Reproduce and fix locked Legendary pending pity on pinned native source
+        run: node --test tests/gacha-pity-pending.test.cjs
       - name: December source and profile units
         run: node --test tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
       - name: Fetch only immutable reviewed sprite hashes into ephemeral cache
@@ -125,6 +130,8 @@ jobs:
           mkdir -p dist/december-integrated-qa
           find dist/lan/game -name app.min.js -exec sha256sum {} \; > dist/december-integrated-qa/app-sha256.txt
           test -s dist/december-integrated-qa/app-sha256.txt
+      - name: Real compiled Recruitment pity, ticket wallet, unlock and reload
+        run: timeout 180s node tests/gacha-pity-pending-browser.cjs
       - name: Real compiled December finishing skills and recovery
         run: timeout 360s node tests/december-finishing-native-browser.cjs
       - uses: actions/upload-artifact@v4

@@ -55,8 +55,8 @@ test('Gacha late collection soft bonus stays small: Arcanine can drop, duplicate
  rolls=[.94,.01];
  const early=G.Gacha.pull(fresh,1,1,'t1');
  assert.equal(early[0].dex,fourStar[0].dex,'Early-game collection is unchanged');
- assert.deepEqual(Array.from(G.Gacha.RATES,x=>[x[0],x[1]]),[[1,45.5],[2,30],[3,17],[4,6.5],[5,1]]);
- assert.equal(G.Gacha.PITY_5,100);
+ assert.deepEqual(Array.from(G.Gacha.RATES,x=>[x[0],x[1]]),[[1,45.7],[2,30],[3,17],[4,6.5],[5,0.8]]);
+ assert.equal(G.Gacha.PITY_5,150);
  const patch=read('scripts/patch-v15-gacha-completion.cjs');
  assert.match(patch,/ownedInRegion \/ region.length >= 0.8/);
  assert.match(patch,/Math.random\(\) < 0.15/);

@@ -1,0 +1,7 @@
+# Locked Legendary pity loop — 12 Dec 2026
+
+Player report: ALL GEN save had 225 ordinary pulls and pity 225, no 5-star Dex unlocked. The pinned engine increments pity, forces rarity 5 at >=150, then poolNear downgrades to 4 when no available 5. Only actual 5-star rewards reset pity. This makes every later pull Epic. Reproduce in a synthetic save, never store the user's actual backup or identifiers in Git.
+
+Fix in shared source before Web/Windows/Android compilation. Check actual scoped 5-star pool, including sprite eligibility. If unavailable, ordinary weighted draws choose 1–4 using unchanged relative weights (5's 0.8% weight is excluded); keep 10-pull minimum rule and existing nearest-available fallback for other missing tiers. Preserve legacy pity overflow exactly, accumulate until 150 then freeze until an actual 5-star is recruitable. At next eligible pull, guarantee 5 and reset only on genuine 5. Independent banner pity, ticket cost, Shiny odds, duplicate rewards, box and incubator transactions unchanged. No retroactive inventory clawback or forced reset. UI shows capped progress and explicit pending guarantee. Empty renderable pool refuses before charge.
+
+Run source reproduction, patched fixture, x1/x10/x100, regional/ALL GEN isolation, missing sprite rejection, real compiled browser wallet and persistence. Build54 integrated candidate only; public release remains on Build53. Prior integrated finishing QA 48934540400 passed all five effects and compile.
