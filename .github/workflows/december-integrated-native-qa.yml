@@ -7,6 +7,7 @@ name: December integrated Build54 native combat candidate (no deployment)
       - .github/workflows/december-integrated-native-qa.yml
       - tests/december-finishing-native-browser.cjs
       - scripts/verify-release-30-package-qa.cjs
+      - scripts/recover-reviewed-winter-art.cjs
       - config/android-release-build.json
       - config/update-channel.json
       - tests/december-moves-wave1.test.cjs
@@ -29,7 +30,7 @@ permissions:
   actions: read
 concurrency:
   group: december-integrated-native-qa
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   native:
     outputs:
@@ -214,6 +215,10 @@ jobs:
       - name: Preserve cross-platform source fingerprints
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

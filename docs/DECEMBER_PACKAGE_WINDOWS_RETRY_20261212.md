@@ -1,0 +1,3 @@
+# Build54 package retry: Windows archive reader
+
+Run 48937503467 native job passed. Windows failed before compile because native Node could not spawn unzip (ENOENT) on Windows. The archive itself had already matched its pinned SHA-256. Use Python 3.12 standard ZIP reader on Windows only; Linux continues the established unzip path. Exact unique member matching, bounded read buffers, per-sheet pin verification, cleanup on error, and archive identity checks are preserved. No changes to gameplay, package version, signer or feed. Queue the next integrated run rather than cancel an independently running Android build. Report-only QA remains in force.
