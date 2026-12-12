@@ -62,3 +62,10 @@ test('real LAN adapter exposes trophy-only transactions, and uses rollback-safe 
  assert.equal(api.buy(s,()=>true).reason,'owned');
  assert.equal(Object.hasOwn(api,'settle'),false);assert.equal(Object.hasOwn(api,'exchange'),false);
 });
+
+test('room button carries gold furniture identity and overrides noninteractive legacy furniture rules',()=>{
+ const ui=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-wiki.js'),'utf8');
+ assert.match(ui,/node\.dataset\.furniture='gold_pippi_statue'/);
+ assert.match(ui,/node\.style\.setProperty\('pointer-events',inBuild\?'none':'auto','important'\)/);
+ assert.match(ui,/node\.style\.setProperty\('z-index','5','important'\)/);
+});

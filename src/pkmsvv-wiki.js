@@ -731,7 +731,14 @@ G.PKMSVVWiki=(()=>{
   image.draggable=false;image.dataset.furniture='gold_pippi_statue';image.dataset.furnitureSlot='trophy';
   const node=inBuild?image:document.createElement('button');
   node.dataset.goldPippiRoom='1';node.className='pkmsvv-lab-furniture';
+  // Legacy room styles hide furniture without this exact data attribute.
+  // The room button, not just its inner image, must carry the statue identity.
+  node.dataset.furniture='gold_pippi_statue';node.dataset.furnitureSlot='trophy';
   Object.assign(node.style,{position:'absolute',left:'43.4375%',top:'75%',width:'13.125%',height:'20.9821%',objectFit:'contain',zIndex:'5',margin:'0',padding:'0',border:'0',background:'transparent',filter:'drop-shadow(0 3px 2px #14252b88)',imageRendering:'pixelated',pointerEvents:inBuild?'none':'auto'});
+  // Existing furniture CSS uses !important; keep the rug hotspot usable in
+  // Build mode and the actual statue interactive in the room.
+  node.style.setProperty('pointer-events',inBuild?'none':'auto','important');
+  node.style.setProperty('z-index','5','important');
   if(!inBuild){node.type='button';node.title=tr('Xem Phúc Lành của Pippi','View Pippi’s blessing');node.setAttribute('aria-label',node.title);
    Object.assign(image.style,{width:'100%',height:'100%',objectFit:'contain',imageRendering:'pixelated',display:'block'});
    node.append(image);node.onclick=()=>construction('gold_rug');

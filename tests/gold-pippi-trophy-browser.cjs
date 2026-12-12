@@ -58,7 +58,11 @@ const key='gold_pippi_statue';
     await action.click();await visibleStatue('.pkmsvv-build-stage');
     assert.deepEqual(await getState(),{coins:0,owned:true,display:true,ranks:'{}'});assert.equal(await wallet.getAttribute('data-coins'),'0');
     await page.locator('.pkmsvv-build-panel').screenshot({path:path.join(out,profile.name+'-purchased.png')});
-    await page.locator('.pkmsvv-build-panel [data-back="1"]').click();await visibleStatue('.pkmsvv-research-room');
+    await page.locator('.pkmsvv-build-panel [data-back="1"]').click();
+    try{await visibleStatue('.pkmsvv-research-room');}catch(e){
+     console.log('GOLD_PIPPI_ROOM_DIAGNOSTIC='+JSON.stringify(await page.locator('.pkmsvv-research-room').evaluate(el=>{const n=el.querySelector('[data-gold-pippi-room]'),i=n?.querySelector('img');const dims=x=>x?{width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,display:getComputedStyle(x).display,pointerEvents:getComputedStyle(x).pointerEvents,zIndex:getComputedStyle(x).zIndex}:null;return {room:dims(el),node:dims(n),image:dims(i),asset:i?.naturalWidth,mode:el.dataset.researchArtMode,furniture:n?.dataset.furniture,save:G.DB.save.pkmsvvCoopLab};})));
+     await page.locator('.pkmsvv-research-room').screenshot({path:path.join(out,profile.name+'-room-failure.png')});throw e;
+    }
     await page.locator('.pkmsvv-research-room').screenshot({path:path.join(out,profile.name+'-room.png')});
     // Real click on the displayed statue must select the central rug slot.
     await page.locator('.pkmsvv-research-room [data-gold-pippi-room]').click();await verify('.pkmsvv-build-stage');
