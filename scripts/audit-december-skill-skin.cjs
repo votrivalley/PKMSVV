@@ -262,7 +262,8 @@ async function main(){
    const byId=new Map(movePage.rows.map(r=>[r.id,r]));
    report.wave1=wave.profiles.map(p=>{const r=leads.find(q=>q.id===p.id),v=byId.get(p.id);const cat=v?.cells?.[3]?.toLowerCase()||'';return {id:p.id,listed:!!v,name:v?.cells?.[0],type:v?.cells?.[1],kind:v?.cells?.[2],category:cat,profileMatches:!!r&&r.type===p.type&&r.kind===p.kind&&JSON.stringify(r.numericStats)===JSON.stringify(p.stats)&&JSON.stringify(r.ownerIds)===JSON.stringify(p.only),categoryMatches:cat.endsWith(p.cat)};});
    console.log('DECEMBER_WAVE1_SOURCE_COMPARE='+JSON.stringify(report.wave1.slice(0,15)));
-   console.log('DECEMBER_WAVE2_SOURCE_COMPARE='+JSON.stringify(report.wave1.slice(15)));
+   console.log('DECEMBER_WAVE2_SOURCE_COMPARE='+JSON.stringify(report.wave1.slice(15,60)));
+   console.log('DECEMBER_WAVE3_SOURCE_COMPARE='+JSON.stringify(report.wave1.slice(60)));
    const mismatches=report.wave1.filter(p=>!p.listed||!p.profileMatches||!p.categoryMatches);
    console.log('DECEMBER_SOURCE_PROFILE_SUMMARY='+JSON.stringify({total:report.wave1.length,verified:report.wave1.length-mismatches.length,mismatches}));
    if(mismatches.length)process.exitCode=1;

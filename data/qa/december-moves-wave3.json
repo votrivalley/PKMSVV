@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "baseline": 176,
+  "source": {
+    "version": "84b097fab5",
+    "bundleSha256": "c7c4c6188c78a38bc3cffe7fba2d6a0d6d4a3715fc394aa73cf4137b5b9d5d05",
+    "run": 48908959006,
+    "job": 150419076210,
+    "publicPage": "https://pokesurvivor.com/en/moves/"
+  },
+  "profiles": [
+    {
+      "id": "acid",
+      "name": "Acid",
+      "type": "poison",
+      "kind": "cone",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.7,
+        "dmg": 6,
+        "count": 6,
+        "arc": 0.8,
+        "speed": 360,
+        "life": 0.42,
+        "size": 6,
+        "pierce": 1,
+        "shred": 2.5
+      },
+      "vi": "Phun chùm axit ăn mòn phòng thủ.",
+      "en": "Spray a cone of corrosive acid."
+    },
+    {
+      "id": "alluring-voice",
+      "name": "Alluring Voice",
+      "type": "fairy",
+      "kind": "cone",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 12,
+        "count": 6,
+        "arc": 0.8,
+        "speed": 320,
+        "life": 0.5,
+        "size": 7,
+        "pierce": 1,
+        "stun": 0.25
+      },
+      "vi": "Phóng sóng âm quyến rũ gây choáng.",
+      "en": "Send a stunning cone of alluring sound."
+    },
+    {
+      "id": "aqua-step",
+      "name": "Aqua Step",
+      "type": "water",
+      "kind": "blitz",
+      "cat": "physical",
+      "only": [
+        914
+      ],
+      "stats": {
+        "cd": 1.2,
+        "dmg": 20,
+        "radius": 200,
+        "count": 3
+      },
+      "vi": "Lướt nhanh và tung chuỗi đòn nước.",
+      "en": "Perform a swift series of water strikes."
+    },
+    {
+      "id": "brave-bird",
+      "name": "Brave Bird",
+      "type": "flying",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.5,
+        "dmg": 52,
+        "radius": 200,
+        "width": 56,
+        "knock": 150,
+        "recoil": 0.03
+      },
+      "vi": "Lao tới bằng cú đâm trên không mạnh mẽ.",
+      "en": "Rush forward with a powerful aerial strike."
+    },
+    {
+      "id": "cross-chop",
+      "name": "Cross Chop",
+      "type": "fighting",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 21,
+        "radius": 66,
+        "arc": 1.3,
+        "critUp": 0.3
+      },
+      "vi": "Tung hai nhát chém giao nhau dễ chí mạng.",
+      "en": "Strike with two crossing high-crit chops."
+    },
+    {
+      "id": "cross-poison",
+      "name": "Cross Poison",
+      "type": "poison",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 14,
+        "radius": 70,
+        "arc": 1.3,
+        "poison": 1,
+        "critUp": 0.25
+      },
+      "vi": "Chém chéo bằng độc, dễ gây chí mạng.",
+      "en": "Strike with crossing poisonous, high-crit slashes."
+    },
+    {
+      "id": "double-edge",
+      "name": "Double-Edge",
+      "type": "normal",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.3,
+        "dmg": 44,
+        "radius": 170,
+        "width": 50,
+        "knock": 160,
+        "recoil": 0.03
+      },
+      "vi": "Lao vào kẻ địch bằng đòn va chạm mạnh.",
+      "en": "Rush into enemies with a powerful impact."
+    },
+    {
+      "id": "double-iron-bash",
+      "name": "Double Iron Bash",
+      "type": "steel",
+      "kind": "punch",
+      "cat": "physical",
+      "only": [
+        809
+      ],
+      "stats": {
+        "cd": 0.9,
+        "dmg": 30,
+        "radius": 60,
+        "arc": 1.6,
+        "count": 2,
+        "stun": 0.5
+      },
+      "vi": "Tung hai cú đấm thép gây choáng.",
+      "en": "Deliver two stunning steel punches."
+    },
+    {
+      "id": "dragon-rush",
+      "name": "Dragon Rush",
+      "type": "dragon",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.6,
+        "dmg": 44,
+        "radius": 175,
+        "width": 58,
+        "knock": 200,
+        "critUp": 0.25
+      },
+      "vi": "Lao tới bằng đòn rồng dễ chí mạng.",
+      "en": "Rush forward with a high-crit Dragon strike."
+    },
+    {
+      "id": "fiery-dance",
+      "name": "Fiery Dance",
+      "type": "fire",
+      "kind": "spin",
+      "cat": "special",
+      "only": [
+        637
+      ],
+      "stats": {
+        "cd": 1,
+        "dmg": 13,
+        "count": 3,
+        "radius": 72,
+        "burn": 1
+      },
+      "vi": "Xoay vòng lửa thiêu đốt kẻ địch.",
+      "en": "Spin through enemies in a fiery dance."
+    },
+    {
+      "id": "frost-breath",
+      "name": "Frost Breath",
+      "type": "ice",
+      "kind": "cone",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.7,
+        "dmg": 8,
+        "count": 4,
+        "arc": 0.45,
+        "speed": 320,
+        "life": 0.4,
+        "size": 7,
+        "pierce": 1,
+        "critUp": 0.5
+      },
+      "vi": "Thổi luồng băng dễ gây chí mạng.",
+      "en": "Exhale a high-crit cone of frost."
+    },
+    {
+      "id": "ice-spinner",
+      "name": "Ice Spinner",
+      "type": "ice",
+      "kind": "spin",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1,
+        "dmg": 11,
+        "count": 3,
+        "radius": 66
+      },
+      "vi": "Xoay vòng băng tấn công vùng xung quanh.",
+      "en": "Spin in ice to strike nearby foes."
+    },
+    {
+      "id": "knock-off",
+      "name": "Knock Off",
+      "type": "dark",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 22,
+        "count": 2,
+        "radius": 58,
+        "arc": 1.2,
+        "stun": 0.6
+      },
+      "vi": "Tung đòn đánh mạnh gây choáng.",
+      "en": "Deliver a stunning close-range strike."
+    },
+    {
+      "id": "meteor-beam",
+      "name": "Meteor Beam",
+      "type": "rock",
+      "kind": "charge",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.4,
+        "charge": 1,
+        "dmg": 68,
+        "radius": 320,
+        "width": 46
+      },
+      "vi": "Tụ lực rồi bắn tia đá mạnh.",
+      "en": "Charge and fire a powerful Rock beam."
+    },
+    {
+      "id": "mystical-power",
+      "name": "Mystical Power",
+      "type": "psychic",
+      "kind": "homing",
+      "cat": "special",
+      "only": [
+        480,
+        481,
+        482
+      ],
+      "stats": {
+        "cd": 0.8,
+        "dmg": 13,
+        "speed": 290,
+        "count": 3,
+        "spread": 0.5,
+        "life": 1.6,
+        "size": 7,
+        "homing": 3
+      },
+      "vi": "Phóng năng lượng siêu linh tự tìm mục tiêu.",
+      "en": "Fire homing psychic energy."
+    },
+    {
+      "id": "petal-dance",
+      "name": "Petal Dance",
+      "type": "grass",
+      "kind": "spin",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.1,
+        "dmg": 9,
+        "count": 5,
+        "radius": 72
+      },
+      "vi": "Xoay quanh trong vũ điệu cánh hoa.",
+      "en": "Spin through a dance of petals."
+    },
+    {
+      "id": "scale-shot",
+      "name": "Scale Shot",
+      "type": "dragon",
+      "kind": "projectile",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.5,
+        "dmg": 9,
+        "speed": 400,
+        "count": 3,
+        "spread": 0.12,
+        "pierce": 0,
+        "life": 1.1,
+        "size": 6
+      },
+      "vi": "Bắn liên tiếp các vảy rồng xuyên mục tiêu.",
+      "en": "Fire piercing Dragon scales in succession."
+    },
+    {
+      "id": "steel-wing",
+      "name": "Steel Wing",
+      "type": "steel",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 15,
+        "radius": 72,
+        "arc": 1.3
+      },
+      "vi": "Chém bằng hai cánh thép giao nhau.",
+      "en": "Strike with two crossing Steel wings."
+    },
+    {
+      "id": "torch-song",
+      "name": "Torch Song",
+      "type": "fire",
+      "kind": "cone",
+      "cat": "special",
+      "only": [
+        911
+      ],
+      "stats": {
+        "cd": 0.7,
+        "dmg": 7,
+        "count": 7,
+        "arc": 1,
+        "speed": 380,
+        "life": 0.45,
+        "size": 6,
+        "pierce": 1,
+        "burn": 1
+      },
+      "vi": "Hát và phóng luồng lửa gây bỏng.",
+      "en": "Sing and release a burning cone of flame."
+    },
+    {
+      "id": "wild-charge",
+      "name": "Wild Charge",
+      "type": "electric",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.4,
+        "dmg": 48,
+        "radius": 200,
+        "width": 54,
+        "knock": 140,
+        "recoil": 0.03
+      },
+      "vi": "Lao về phía trước bằng điện tích mạnh.",
+      "en": "Rush forward with a powerful electric charge."
+    }
+  ]
+}

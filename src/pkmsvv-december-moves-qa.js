@@ -1,4 +1,4 @@
-/* December skill expansion, waves 1–2: original SVV implementation using
+/* December skill expansion, waves 1–3: original SVV implementation using
  * reviewed numeric profiles; upstream JPTER78 credited. QA ONLY.
  * No remote code or third-party art. Existing five-rank native families,
  * preserved English names, bilingual descriptions, no old ID replacement.
@@ -39,7 +39,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(d.kind==='stun')return [dmg(),radius(1.25),last('+50% thời gian choáng','+50% stun duration',{stun:1.5}),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
   throw Error('Unsupported December family '+d.kind);
  }
- if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==60||data.waveCounts?.join(',')!=='15,45'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
+ if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==80||data.waveCounts?.join(',')!=='15,45,20'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
  const ids=new Set(),defs=data.profiles.map(p=>{
   if(ids.has(p.id)||moves.BY_ID[p.id]||!['physical','special'].includes(p.cat)||!p.stats||!(p.stats.cd>0)||!(p.stats.dmg>0))throw Error('Invalid December move '+p.id);
