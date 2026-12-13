@@ -290,7 +290,9 @@
   if(focused===id){showDetail();return;}
   if(String(id).startsWith('regional:')||regionalFocus()!==null){
    if(!it&&!(String(id).startsWith('regional:')&&regionalRecord(s,Number(String(id).slice(9)))))return;
-   showDetail();focused=id;renderBox();return;
+   showDetail();focused=id;renderBox();
+   if(detailView)boxPane.querySelector('#pkmbx-profile').scrollTop=0;
+   return;
   }
   if(!it)return;
   showDetail();focused=id;
@@ -321,6 +323,7 @@
   }
   renderStats(boxPane,it,getStored());
   renderRegionalBox(s);
+  if(detailView)boxPane.querySelector('#pkmbx-profile').scrollTop=0;
  }
  function badgeText(x){return '#'+x.dex+(x.shiny?' ✨':'')+' · R'+x.rank;}
  function rankStars(rank){
@@ -517,6 +520,19 @@
     (G.PKMSVVBigUpdateQA?'<button type="button" class="btn small'+(view==='mastery'?' gold':'')+'" data-box-tab="mastery" aria-pressed="'+(view==='mastery')+'">✦ '+L('Tinh thông','Mastery')+'</button>':'')+'</div>'+
     '<div class="pkmbx-hub-tab-content" id="pkmbx-tab-content"></div>';
  }
+ // Group existing live nodes into independently stacked columns.
+ function groupProfileColumns(profile){
+  const hero=profile.querySelector(':scope > .pkmbx-hub-hero');
+  const variants=profile.querySelector(':scope > .pkmbx-box-variants');
+  const stats=profile.querySelector(':scope > .pkmbx-hub-stats');
+  const tabs=profile.querySelector(':scope > .pkmbx-hub-tabs');
+  const content=profile.querySelector(':scope > #pkmbx-tab-content');
+  if(!hero||!variants||!stats||!tabs||!content)return;
+  const identity=doc.createElement('div');identity.className='pkmbx-profile-identity';
+  const tools=doc.createElement('div');tools.className='pkmbx-profile-tools';
+  hero.before(identity);identity.append(hero,variants,stats);
+  tabs.before(tools);tools.append(tabs,content);
+ }
  function renderStats(root,it,ready){
   const s=currentSave(),selected=Hub.active(s);
   const isCurrent=!!(it&&(ready?selected?.id===it.id:
@@ -636,6 +652,7 @@
    for(const btn of profile.querySelectorAll('[data-pkmbx-action]'))
     btn.onclick=()=>openItemConfirmation(profile,it,ready,btn.dataset.pkmbxAction);
   }
+  groupProfileColumns(profile);
  }
 
  // All item actions happen in Details. The player picks an ITEM TYPE, never
@@ -1347,6 +1364,7 @@
    '<button type="button" class="btn small" id="pkmbx-team" data-regional-team="'+(shiny?'shiny':'normal')+'" aria-pressed="'+!!member+'">'+(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button></div>'+
    regionalHeroMarkup(f,shiny,true)+'<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon form')+'"><button type="button" data-regional-variant-view="normal" class="btn small'+(!shiny?' gold':'')+'" '+(!r.normal?'disabled':'')+'>'+L('Bình thường','Normal')+'</button><button type="button" data-regional-variant-view="shiny" class="btn small'+(shiny?' gold':'')+'" '+(!r.shiny?'disabled':'')+'>✨ Shiny</button></div>'+
    rankBlock(null,progress)+profileStatsMarkup(f.mon,plan.rank)+profileTabsMarkup(progress);
+  groupProfileColumns(profile);
   profile.querySelector('.pkmbx-hub-stats').setAttribute('data-regional-stats','');
   const rankPanel=profile.querySelector('.pkmbx-rank-overview');rankPanel.dataset.regionalRank=String(f.id);
   rankPanel.querySelector('.pkmbx-rank-auto-note').textContent=L('Bản trùng cùng Pokémon tự động được tính làm nguyên liệu. Không cần đổi thành Mảnh Rank.','Duplicates of this Pokémon count as materials automatically. No shard conversion needed.');

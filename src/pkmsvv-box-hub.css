@@ -1142,34 +1142,34 @@
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-buttons>.btn{
  min-height:38px!important;padding:4px 5px!important;font-size:clamp(11px,1.25vw,15px)!important;line-height:1.25;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero{
  order:1;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
  gap:8px!important;margin:0!important;padding:5px!important;min-height:0!important;
  border:1px solid color-mix(in srgb,var(--pkmbx-type,#81b9bd) 65%,transparent);
  border-radius:9px;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero>.pkmbx-hero-title{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero>.pkmbx-hero-title{
  flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
  min-width:0;min-height:0!important;padding:7px!important;overflow-wrap:anywhere;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero>.pkmbx-hero-title strong{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero>.pkmbx-hero-title strong{
  font-size:clamp(15px,1.7vw,22px)!important;line-height:1.2;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero>.pkmbx-hero-stage{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero>.pkmbx-hero-stage{
  flex:0 1 106px;min-width:72px;min-height:0!important;gap:3px;padding:2px!important;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero canvas{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero canvas{
  width:clamp(72px,12vw,112px)!important;height:clamp(72px,12vw,112px)!important;
  max-width:100%!important;object-fit:contain;image-rendering:pixelated;flex:0 0 auto!important;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero .pkmbx-type-pills{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero .pkmbx-type-pills{
  gap:3px;justify-content:center;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details)>.pkmbx-hub-hero .pkmbx-type-pill{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile>.pkmbx-profile-identity,#pkmbx-dex-details)>.pkmbx-hub-hero .pkmbx-type-pill{
  padding:2px 7px;line-height:1.2;font-size:11px;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-box-variants{order:2;margin:0!important;gap:5px}
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-box-variants>.btn{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-box-variants{order:2;margin:0!important;gap:5px}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-box-variants>.btn{
  min-height:34px;min-width:0;white-space:normal;line-height:1.2;padding:4px;
 }
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-rank-overview{
@@ -1191,7 +1191,7 @@
  font-size:11px!important;line-height:1.25!important;text-align:left!important;
 }
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-rank-next{padding:4px}
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-stats{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-stats{
  order:4;margin:0!important;gap:5px;padding:7px!important;
 }
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details) .pkmbx-stat-meter{
@@ -1207,13 +1207,13 @@
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(#pkmbx-profile,#pkmbx-dex-details) .pkmbx-stat-meter>strong{
  font-size:11px;min-width:0;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-tabs{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-tools>.pkmbx-hub-tabs{
  order:5;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,74px),1fr));gap:4px;margin:0!important;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-tabs>.btn{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-tools>.pkmbx-hub-tabs>.btn{
  min-width:0;min-height:36px;font-size:12px;line-height:1.15;padding:4px 3px;
 }
-#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>#pkmbx-tab-content{
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-tools>#pkmbx-tab-content{
  order:6;min-width:0;overflow-wrap:anywhere;
 }
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile #pkmbx-tab-content .pkmbx-hub-info{
@@ -1258,16 +1258,13 @@
 @media(min-width:620px){
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile.pkmbx-profile:not([hidden]):has(>.pkmbx-rank-overview){
   display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
-  grid-template-areas:"actions actions" "hero rank" "variants rank" "stats rank" "tabs tabs" "content content";
+  grid-template-areas:"actions actions" "identity rank" "tools tools";
   grid-auto-rows:min-content;align-items:start;align-content:start;gap:6px!important;
  }
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-buttons{grid-area:actions}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-hero{grid-area:hero}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-box-variants{grid-area:variants}
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity{grid-area:identity}
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-tools{grid-area:tools}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-rank-overview{grid-area:rank}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-stats{grid-area:stats}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-tabs{grid-area:tabs}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>#pkmbx-tab-content{grid-area:content}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>:is(.pkmbx-power-action,#pkmbx-regional-collection,[data-winter-costume]){grid-column:1/-1}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-dex-details.pkmbx-profile:not([hidden]):has(>.pkmbx-dex-summary:not([data-regional-forms])){
   display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
@@ -1288,24 +1285,24 @@
 @media(min-width:800px){
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile.pkmbx-profile:not([hidden]):has(>.pkmbx-rank-overview){
   grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.35fr);
-  grid-template-areas:"actions actions actions" "hero rank tabs" "variants rank content" "stats rank content";
+  grid-template-areas:"actions actions actions" "identity rank tools";
  }
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-hero{
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-hero{
   flex-direction:column!important;align-items:stretch!important;gap:3px!important;
  }
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-hero>.pkmbx-hero-stage{
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-hero>.pkmbx-hero-stage{
   flex:0 0 auto;flex-direction:row;flex-wrap:wrap;gap:3px!important;
  }
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-hero canvas{
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-hero canvas{
   width:clamp(64px,8vw,96px)!important;height:clamp(64px,8vw,96px)!important;
  }
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-stats .pkmbx-stat-meter{
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-stats .pkmbx-stat-meter{
   grid-template-columns:minmax(0,1fr) auto!important;gap:2px 4px!important;
  }
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-stats .pkmbx-meter-track{
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-stats .pkmbx-meter-track{
   grid-column:1/-1;grid-row:2;height:6px;
  }
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-stats .pkmbx-stat-meter>strong{grid-column:2;grid-row:1}
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-stats .pkmbx-stat-meter>strong{grid-column:2;grid-row:1}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-dex-details.pkmbx-profile:not([hidden]):has(>.pkmbx-dex-summary:not([data-regional-forms])){
   grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);
   grid-template-areas:"hero hero variants" "abilities from into";
@@ -1314,7 +1311,7 @@
 @media(min-width:620px) and (max-height:480px){
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-buttons>.btn{min-height:34px!important}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-rank-overview{gap:3px;padding:6px!important}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-tabs>.btn{min-height:32px}
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-tools>.pkmbx-hub-tabs>.btn{min-height:32px}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-rank-auto-note{font-size:11px!important}
 }
 
@@ -1440,4 +1437,47 @@
   #pkmsvv-pokebox-overlay[data-pkmbx-screen="list"] .pkmbx-box-sidebar .pkmbx-team-six{
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
   }
+}
+
+
+/* PKMSVV_POKEMON_INDEPENDENT_COLUMNS_V5 — no shared hero/tab row heights. */
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile.pkmbx-profile{
+ overflow-anchor:none;scroll-padding-block:8px;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>:is(.pkmbx-profile-identity,.pkmbx-profile-tools){display:contents}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile :is(.pkmbx-profile-identity,.pkmbx-profile-tools)>*{
+ min-width:0;max-width:100%;box-sizing:border-box;flex-shrink:0;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-hero-title{
+ min-width:0!important;max-width:100%!important;min-height:0!important;box-sizing:border-box;
+ display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+ align-items:flex-start!important;justify-content:center!important;gap:3px!important;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-hero-title>:is(strong,span){
+ display:block!important;max-width:100%!important;min-width:0!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;text-align:left;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-hero-title strong{
+ font-size:clamp(14px,1.6vw,20px)!important;line-height:1.15!important;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-hero-title span{font-size:11px!important;line-height:1.25}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-profile-tools>:is(.pkmbx-hub-tabs,#pkmbx-tab-content){
+ margin:0!important;padding:0!important;min-height:0!important;
+}
+@media(min-width:620px){
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>:is(.pkmbx-profile-identity,.pkmbx-profile-tools){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  align-self:start;gap:6px!important;margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;
+ }
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-profile-identity>.pkmbx-hub-hero{
+  flex:0 0 auto!important;justify-content:flex-start!important;
+ }
+}
+@media(min-width:800px){
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-hero-title{
+  flex:0 0 auto!important;width:100%!important;padding:5px!important;
+ }
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-profile-tools>.pkmbx-hub-tabs{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch;
+ }
 }

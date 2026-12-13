@@ -82,10 +82,12 @@ const {startServer}=require('../lan-server/server.cjs');
    const e=document.querySelector(tab==='box'?'#pkmbx-profile':'#pkmbx-dex-details');
    const r=e.getBoundingClientRect(),rect=s=>{const n=e.querySelector(s),b=n?.getBoundingClientRect();return b?{x:b.left,y:b.top,w:b.width,h:b.height,bottom:b.bottom}:null;};
    const out={display:getComputedStyle(e).display,width:r.width,height:r.height,top:r.top,bottom:r.bottom,
-    overflowX:e.scrollWidth-e.clientWidth,hero:rect(':scope > .pkmbx-hub-hero'),
-    sprite:rect(':scope > .pkmbx-hub-hero canvas')};
+    overflowX:e.scrollWidth-e.clientWidth,hero:rect('.pkmbx-hub-hero'),
+    sprite:rect('.pkmbx-hub-hero canvas'),
+    title:rect('.pkmbx-hero-title'),name:rect('.pkmbx-hero-title strong'),status:rect('.pkmbx-hero-title > span'),
+    scrollTop:e.scrollTop};
    if(tab==='box')Object.assign(out,{rank:rect(':scope > .pkmbx-rank-overview'),upgrade:rect('#pkmbx-rank-shortcut'),
-    stats:rect(':scope > .pkmbx-hub-stats'),actions:rect(':scope > .pkmbx-hub-buttons'),tabs:rect(':scope > .pkmbx-hub-tabs'),tools:rect('#pkmbx-tab-content')});
+    stats:rect('.pkmbx-hub-stats'),variants:rect('.pkmbx-box-variants'),actions:rect(':scope > .pkmbx-hub-buttons'),tabs:rect('.pkmbx-hub-tabs'),tools:rect('#pkmbx-tab-content'),firstInfo:rect('#pkmbx-tab-content > :first-child')});
    else Object.assign(out,{abilities:rect(':scope > .pkmbx-dex-summary:not([data-regional-forms])'),from:rect(':scope > [data-evo-section="from"]'),into:rect(':scope > [data-evo-section="to"]')});
    return out;
   },tab);
@@ -94,7 +96,13 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.ok(m.actions&&m.stats&&m.rank&&m.upgrade&&m.tools,'Missing upgrade controls '+JSON.stringify(m));
    assert.ok(m.upgrade.w>=100&&m.upgrade.h>=34,'Rank button too small '+JSON.stringify(m));
    if(width>=620)assert.ok(m.display==='grid'&&m.rank.x>m.hero.x+30&&Math.abs(m.rank.y-m.hero.y)<12,'Rank should be alongside portrait '+JSON.stringify(m));
+   if(width>=620){
+    assert.ok(m.firstInfo&&m.firstInfo.y-(m.tabs.y+m.tabs.h)>=-2&&m.firstInfo.y-(m.tabs.y+m.tabs.h)<=12,'Tab content immediately below its own tabs '+JSON.stringify(m));
+    assert.ok(m.stats.y-(m.variants.y+m.variants.h)>=-2&&m.stats.y-(m.variants.y+m.variants.h)<=12,'Stats follow variants without shared-row whitespace '+JSON.stringify(m));
+   }
    if(width>=800)assert.ok(m.tabs.x>m.rank.x+50&&Math.abs(m.tabs.y-m.rank.y)<12,'Upgrade tabs should be beside Rank '+JSON.stringify(m));
+   assert.ok(m.title&&m.name&&m.status&&m.name.x>=m.title.x-2&&m.name.x+m.name.w<=m.title.x+m.title.w+2&&m.status.y>=m.name.y+m.name.h-2,'Name and ownership stacked and contained '+JSON.stringify(m));
+   assert.ok(m.scrollTop<=2&&m.actions.y>=m.top-2,'Fresh detail starts at action row '+JSON.stringify(m));
   }else if(width>=620){
    assert.ok(m.display==='grid'&&m.abilities&&m.from&&m.into&&m.from.x>m.abilities.x+40,'Dex should show abilities alongside evolution '+JSON.stringify(m));
   }
@@ -153,6 +161,13 @@ const {startServer}=require('../lan-server/server.cjs');
    await p.locator('[data-pokemon-detail-back="box"]').click();
    assert.equal(await p.locator('#pkmbx-query').inputValue(),'25');
    await p.locator('#pkmbx-query').fill('');
+   if(width===844){
+    await p.locator('#pkmbx-query').fill('5');
+    await boxGrid.locator('button[data-dex="5"]').click();
+    await workspace('box',width);
+    await p.locator('[data-pokemon-detail-back="box"]').click();
+    await p.locator('#pkmbx-query').fill('');
+   }
    if(width===1280){
     // Follow an unowned regional form from an owned national Box card.
     // Its Dex profile must return to the original Box query, not Dex.
