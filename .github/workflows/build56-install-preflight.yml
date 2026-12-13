@@ -1,0 +1,77 @@
+name: Build56 immutable package install preflight (no release)
+'on':
+  push:
+    branches: [integration/build56-coop2-ui-balance]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message || '', '[build56-install-preflight]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/build56-fetch-preflight.cjs android
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Verify exact target revision and permanent signer
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install "platforms;android-36" "build-tools;36.0.0"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          node scripts/verify-android-signing.cjs --apk "$PKMSVV_PREFLIGHT_NEXT56"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: adb shell wm size 720x720 && adb shell wm density 240 && node tests/build56-android-install-preflight.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BUILD56-ANDROID-INSTALL-PREFLIGHT
+          path: dist/build56-install-preflight/
+          retention-days: 14
+  windows:
+    if: contains(github.event.head_commit.message || '', '[build56-install-preflight]')
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/build56-fetch-preflight.cjs windows
+      - run: |
+          npm pkg set 'overrides.node-abi=4.40.0'
+          npm install --ignore-scripts --no-audit --no-fund
+      - run: node tests/build56-windows-install-preflight.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BUILD56-WINDOWS-INSTALL-PREFLIGHT
+          path: dist/build56-install-preflight/
+          retention-days: 14
