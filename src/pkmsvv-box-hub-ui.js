@@ -53,7 +53,7 @@
  const BOX_SORTS=['dex','name','rank','copies','rarity','new','favorite'];
  const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-hub-left','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
  let boxViewKey=null,boxViewSave=null,boxViewMemory=null,boxScroll={},boxFilterOpen=false;
- let detailView=false,dexListScroll=0;
+ let detailView=false,detailOrigin=null,dexListScroll=0;
  // Native Android keeps its landscape policy outside this menu. Browser
  // fullscreen can release its orientation lock here on supported devices.
  let orientationQueue=Promise.resolve(),webOrientationReleased=false;
@@ -72,8 +72,11 @@
    if(document.fullscreenElement&&orientation?.lock)Promise.resolve(orientation.lock('landscape')).catch(()=>{});
   }
  }
+ function detailBackLabel(tab){
+  return L('❮ Về ','❮ Back to ')+(tab==='dex'?'Pokédex':'PokéBox');
+ }
  function detailBackMarkup(tab){
-  return '<button type="button" class="btn small pkmbx-detail-back" data-pokemon-detail-back="'+tab+'" hidden>'+L('❮ Danh sách','❮ List')+'</button>';
+  return '<button type="button" class="btn small pkmbx-detail-back" data-pokemon-detail-back="'+tab+'" hidden>'+detailBackLabel(tab)+'</button>';
  }
  function syncDetailLayout(){
   if(!boxPane?.isConnected)return;
@@ -85,7 +88,16 @@
    dexPane.querySelector('.pkmbx-dex-results').hidden=dex;
    dexPane.querySelector('#pkmbx-dex-details').hidden=!dex;
   }
-  for(const b of boxPane.querySelectorAll('[data-pokemon-detail-back]'))b.hidden=!(detailView&&b.dataset.pokemonDetailBack===tab);
+  const origin=detailOrigin||tab;
+  for(const b of boxPane.querySelectorAll('[data-pokemon-detail-back]')){
+   b.hidden=!(detailView&&b.dataset.pokemonDetailBack===tab);
+   b.textContent=detailBackLabel(origin);
+   b.dataset.returnTab=origin;
+  }
+  // A detail owns its navigation. Do not leave an invisible tab/close
+  // focus target behind for keyboard, controller or assistive technology.
+  for(const el of boxPane.querySelectorAll('.pkmbx-head > .pkmbx-pc-tabs,.pkmbx-head > h2,.pkmbx-head > button[id$="-close"]'))
+   el.hidden=detailView&&el.closest('.pkmbx-upgrade-panel')===null;
  }
  function rememberList(){
   if(currentTab()==='box')captureBoxView();
@@ -93,7 +105,7 @@
  }
  function showDetail(){
   if(!boxPane?.isConnected)return;
-  if(!detailView){rememberList();detailView=true;syncDetailLayout();
+  if(!detailView){rememberList();detailOrigin=currentTab();detailView=true;syncDetailLayout();
    const pane=currentTab()==='dex'?dexPane:boxPane;
    pane.querySelector(currentTab()==='dex'?'#pkmbx-dex-details':'#pkmbx-profile').scrollTop=0;
    pane.querySelector('[data-pokemon-detail-back]:not([hidden])')?.focus({preventScroll:true});
@@ -102,7 +114,13 @@
  function backToList(){
   const tab=currentTab();
   if(!detailView||!['box','dex'].includes(tab))return false;
-  detailView=false;syncDetailLayout();
+  const origin=detailOrigin||tab;
+  if(origin!==tab){
+   // Related species can open in the other kind of profile, but Back
+   // always leads to the collection that started this detail journey.
+   showPC(origin);return true;
+  }
+  detailView=false;detailOrigin=null;syncDetailLayout();
   if(tab==='box'){
    restoreBoxScroll();
    const tile=[...boxPane.querySelectorAll('#pkmbx-grid [data-box-id]')].find(x=>x.dataset.boxId===focused);
@@ -976,7 +994,7 @@
  }
  function bindPcTabs(parent){
   for(const button of parent.querySelectorAll('[data-pc-tab]'))
-   button.onclick=()=>showPC(button.dataset.pcTab);
+   button.onclick=()=>{if(!detailView)showPC(button.dataset.pcTab);};
  }
  // The legacy upgrade economy is authoritative. This tab is navigation only:
  // save.pupg = one Pokémon; save.globalUpgrades = all Pokémon.
@@ -1049,7 +1067,9 @@
    button.classList.toggle('gold',on);
    button.setAttribute('aria-selected',String(on));
   }
-  detailView=detail===true&&target!=='upgrade';
+  const nextDetail=detail===true&&target!=='upgrade';
+  detailOrigin=nextDetail?(detailOrigin||target):null;
+  detailView=nextDetail;
   syncDetailLayout();
   if(target==='dex'){renderDex();if(!detailView)dexPane.querySelector('#pkmbx-dex-list').scrollTop=dexListScroll;}
   else if(target==='upgrade'){
@@ -1078,7 +1098,7 @@
  }
  function cycleTab(step){
   const now=currentTab();
-  if(!now)return false;
+  if(!now||detailView)return false;
   const move=Number(step);
   if(!Number.isFinite(move)||move===0)return false;
   const at=PC_TAB_ORDER.indexOf(now);
@@ -1112,7 +1132,7 @@
  }
  function openBox(nextView='info'){openPC('box',nextView);}
  function openUpgrades(){if(!boxPane?.isConnected)openPC('upgrade');else showPC('upgrade');}
- function closeBox(){const wasOpen=!!boxPane?.isConnected;captureBoxView();boxPane?.remove();boxPane=null;dexPane=null;upgradePane=null;detailView=false;dexListScroll=0;if(wasOpen)pokemonOrientation(false);}
+ function closeBox(){const wasOpen=!!boxPane?.isConnected;captureBoxView();boxPane?.remove();boxPane=null;dexPane=null;upgradePane=null;detailView=false;detailOrigin=null;dexListScroll=0;if(wasOpen)pokemonOrientation(false);}
  function evoRules(){
   return G.PKMSVV_EVOLUTION_DATA?.rules||[];
  }

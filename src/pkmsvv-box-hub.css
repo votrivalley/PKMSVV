@@ -1317,3 +1317,20 @@
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile>.pkmbx-hub-tabs>.btn{min-height:32px}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-rank-auto-note{font-size:11px!important}
 }
+
+
+/* PKMSVV_POKEMON_ORIGIN_BACK_V3: a detail is not a tabbed collection.
+ * The only header action returns to its entry collection, not the menu.
+ * Keep the original three tabs on lists and Upgrades. */
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(.pkmbx-hub-panel,.pkmbx-dex-panel)>.pkmbx-head{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+ grid-template-columns:none!important;grid-template-rows:none!important;min-height:0!important;height:auto!important;
+ gap:0!important;margin:0!important;padding:0 0 4px!important;flex:0 0 auto!important;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(.pkmbx-hub-panel,.pkmbx-dex-panel)>.pkmbx-head>:is(h2,.pkmbx-pc-tabs,button[id$="-close"]){
+ display:none!important;
+}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] :is(.pkmbx-hub-panel,.pkmbx-dex-panel)>.pkmbx-head>.pkmbx-detail-back:not([hidden]){
+ display:inline-flex!important;width:auto!important;min-width:0!important;min-height:36px!important;
+ padding:5px 12px!important;font-size:clamp(12px,1.4vw,16px)!important;line-height:1.2;
+}

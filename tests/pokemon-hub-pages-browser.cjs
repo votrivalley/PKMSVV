@@ -34,6 +34,16 @@ const {startServer}=require('../lan-server/server.cjs');
  }
  // The detail page must use its recovered space for information, not an
  // oversized sprite or a narrow single-column card from the old split UI.
+ async function checkHeader(tab,origin=tab){
+  const header=p.locator(tab==='box'?'.pkmbx-hub-panel > .pkmbx-head':'.pkmbx-dex-panel > .pkmbx-head');
+  const back=header.locator('[data-pokemon-detail-back]');
+  assert.equal(await header.locator('button:visible').count(),1,'Only Back is visible on a detail page');
+  assert.equal(await back.getAttribute('data-return-tab'),origin);
+  assert.match(await back.innerText(),origin==='box'?/PokéBox/:/Pokédex/);
+  assert.equal(await header.locator('.pkmbx-pc-tabs').isVisible(),false);
+  assert.equal(await p.evaluate(()=>G.PKMSVVBoxHubUI.cycleTab(1)),false,'Shoulder navigation must stay inside detail');
+  assert.equal(await p.evaluate(()=>G.PKMSVVBoxHubUI.currentTab()),tab);
+ }
  async function workspace(tab,width){
   const m=await p.evaluate(tab=>{
    const e=document.querySelector(tab==='box'?'#pkmbx-profile':'#pkmbx-dex-details');
@@ -82,6 +92,7 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(await screen(),'detail');
    await geometry('box',true);
    await p.locator('#pkmbx-profile #pkmbx-use').waitFor({state:'visible'});
+   await checkHeader('box');
    const boxWorkspace=await workspace('box',width);
    if(width===844){
     await p.setViewportSize({width:390,height:844});
@@ -90,6 +101,7 @@ const {startServer}=require('../lan-server/server.cjs');
    }
    await p.keyboard.press('Escape');
    assert.equal(await screen(),'list');await geometry('box',false);
+   assert.equal(await p.locator('.pkmbx-hub-panel .pkmbx-pc-tabs button:visible').count(),3);
    assert.equal(await p.locator('#pkmbx-pagenum').textContent(),boxPage);
    assert.ok(Math.abs(await boxGrid.evaluate(e=>e.scrollTop)-boxScroll)<=4,'Box scroll lost');
    await p.locator('#pkmbx-query').fill('25');
@@ -97,6 +109,19 @@ const {startServer}=require('../lan-server/server.cjs');
    await p.locator('[data-pokemon-detail-back="box"]').click();
    assert.equal(await p.locator('#pkmbx-query').inputValue(),'25');
    await p.locator('#pkmbx-query').fill('');
+   if(width===1280){
+    // Follow an unowned regional form from an owned national Box card.
+    // Its Dex profile must return to the original Box query, not Dex.
+    await p.locator('#pkmbx-query').fill('52');
+    await boxGrid.locator('button[data-dex="52"]').click();
+    await p.locator('#pkmbx-profile [data-regional-link]').first().click();
+    assert.equal(await screen(),'detail');await checkHeader('dex','box');
+    await p.locator('[data-pokemon-detail-back="dex"]').click();
+    assert.equal(await screen(),'list');
+    assert.equal(await p.evaluate(()=>G.PKMSVVBoxHubUI.currentTab()),'box');
+    assert.equal(await p.locator('#pkmbx-query').inputValue(),'52');
+    await p.locator('#pkmbx-query').fill('');
+   }
    await p.locator('.pkmbx-hub-panel [data-pc-tab="dex"]').click();
    const dex=await geometry('dex',false);
    await p.locator('#pkmbx-dex-next').click();
@@ -105,7 +130,7 @@ const {startServer}=require('../lan-server/server.cjs');
    await card.scrollIntoViewIfNeeded();
    const dexScroll=await list.evaluate(e=>e.scrollTop);
    await card.click();assert.equal(await screen(),'detail');
-   await geometry('dex',true);
+   await checkHeader('dex');await geometry('dex',true);
    // Use actual shared controller polling rather than a DOM click for Back.
    await p.evaluate(()=>{
     const d=Object.getOwnPropertyDescriptor(navigator,'getGamepads');
@@ -117,6 +142,7 @@ const {startServer}=require('../lan-server/server.cjs');
     }finally{if(d)Object.defineProperty(navigator,'getGamepads',d);else delete navigator.getGamepads;}
    });
    assert.equal(await screen(),'list');await geometry('dex',false);
+   assert.equal(await p.locator('.pkmbx-dex-panel .pkmbx-pc-tabs button:visible').count(),3);
    assert.equal(await p.locator('#pkmbx-dex-pages').textContent(),dexPage);
    assert.ok(Math.abs(await list.evaluate(e=>e.scrollTop)-dexScroll)<=4,'Dex scroll lost');
    await p.locator('#pkmbx-dex-search').fill('25');
@@ -128,7 +154,7 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(await snapshot(),before,'Read-only navigation changed Save');
    await p.locator('#pkmbx-dex-close').click();
    assert.equal(await screen(),null);assert.equal(await p.locator(root).count(),0);
-   report.push({width,height,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,saveUnchanged:true,boxWorkspace,dexWorkspace});
+   report.push({width,height,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,originBack:true,detailTabsHidden:true,saveUnchanged:true,boxWorkspace,dexWorkspace});
   }
   assert.deepEqual(errors,[]);
   console.log('POKEMON_HUB_PAGES_PASS='+JSON.stringify({androidRoot:android,physicalDevice:false,report}));
