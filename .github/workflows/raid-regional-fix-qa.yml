@@ -218,6 +218,8 @@ jobs:
           node tests/project-locales-browser.cjs
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
+      - name: Pokémon full collection and separate detail pages, landscape and portrait
+        run: timeout 210s node tests/pokemon-hub-pages-browser.cjs
       - name: Settings fixed tabs and independent scrolling on short touch and native updater layouts
         run: timeout 180s node tests/settings-layout-browser.cjs
       - name: Signed app-update protocol, save safety and keyboard/controller UI
@@ -570,6 +572,7 @@ jobs:
           npm run prepare:android:full-lan
           npm run test:android:full-lan
           node tests/release-30-android-root-browser.cjs
+          PKMSVV_POKEMON_ANDROID_ROOT=1 timeout 210s node tests/pokemon-hub-pages-browser.cjs
           timeout 330s node tests/native-square-mixed-coop-browser.cjs
           npx cap add android
           npx cap sync android
@@ -664,12 +667,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48839511586'
-      BACKUP_ID: '16553908881'
-      BACKUP_COMMIT: 3ff922793e90e49349166215630ce3a7b52b954b
-      BACKUP_DIGEST: sha256:205228ec5e75fc3b1b0e2bfa9e94eaec15dff1c0fc4496592fad26692d435a60
-      BACKUP_PROMOTION_RUN: '48853403151'
-      BACKUP_PROMOTION_SHA: a5bd4eb478b90df5b6e9219eb626595aa272d144
+      BACKUP_RUN: '48940499743'
+      BACKUP_ID: '16603107476'
+      BACKUP_COMMIT: 9daaa4b514e74510dc9c776cd3e3b22971ae4c27
+      BACKUP_DIGEST: sha256:7a9c4134f0d27318abae4f2f1d6567a809b508e823c59ed01cc825541971b823
+      BACKUP_PROMOTION_RUN: '48940499743'
+      BACKUP_PROMOTION_SHA: 9daaa4b514e74510dc9c776cd3e3b22971ae4c27
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -953,6 +956,7 @@ jobs:
     env:
       PKMSVV_OLD_UPDATE_APK: dist/update-old-client-fixture/OLD-CLIENT-QA-ONLY.apk
       PKMSVV_CANDIDATE_UPDATE: dist/update-publish-candidate/update.json
+      PKMSVV_POKEMON_ORIENTATION_QA: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

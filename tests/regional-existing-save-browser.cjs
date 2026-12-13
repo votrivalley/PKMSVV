@@ -30,8 +30,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    return forms.map(f=>({baseDex:f.baseDex,formId:f.id,shiny:false}));
   });
   assert.doesNotMatch(await page.locator('#pkmsvv-pokebox-overlay').innerText(),/Hình thái vùng trong đội: chọn nhanh|Regional team slots: quick selection/);
+  const back=async()=>{if(await page.evaluate(()=>G.PKMSVVBoxHubUI.screen())==='detail')await page.locator('[data-pokemon-detail-back="box"]').click();};
   const select=async(i,add=true)=>{
-   await page.locator('#pkmbx-grid [data-regional-form-id="'+i.formId+'"]').click();
+   await back();await page.locator('#pkmbx-grid [data-regional-form-id="'+i.formId+'"]').click();
    const profile=page.locator('#pkmbx-profile[data-regional-profile="'+i.formId+'"]');
    await profile.waitFor({state:'visible'});
    const expected=await page.evaluate(id=>{const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.id===id);return {name:G.PKMSVVRegionalActorsQA.name(f),hp:String(f.mon.hp),damage:String(f.mon.atk),speed:String(f.mon.spd),starter:G.Moves.startFor(f.mon),ability:G.PKMSVVRegionalActorsQA.defaultAbility(f),sourceAbility:f.abilities[0]};},i.formId);
@@ -64,12 +65,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   for(const i of forms)await select(i);
   const alola=await page.evaluate(()=>{const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(f=>f.slug==='meowth-alola');G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:existing-form-qa:6',baseDex:f.baseDex,formId:f.id,shiny:false});G.PKMSVVBoxHubUI.renderBox();return f.id;});
   assert.equal(await page.locator('#pkmbx-grid [data-regional-base="52"]').count(),2);
-  await page.locator('#pkmbx-grid [data-regional-form-id="'+forms[0].formId+'"]').click();
+  await back();await page.locator('#pkmbx-grid [data-regional-form-id="'+forms[0].formId+'"]').click();
   await page.locator('#pkmbx-profile [data-regional-link="'+alola+'"]').click();
   assert.equal(await page.locator('#pkmbx-profile').getAttribute('data-regional-profile'),String(alola));
   await page.locator('#pkmbx-profile [data-regional-link="'+forms[0].formId+'"]').click();
   assert.equal(await page.locator('#pkmbx-profile').getAttribute('data-regional-profile'),String(forms[0].formId));
-  await page.locator('#pkmbx-grid [data-regional-form-id="'+forms[2].formId+'"]').click();
+  await back();await page.locator('#pkmbx-grid [data-regional-form-id="'+forms[2].formId+'"]').click();
+  await back();
   assert.equal(await page.locator('#pkmbx-team-count').innerText(),'6/6');
   assert.equal(await page.locator('#pkmbx-six [data-regional-team-slot]').count(),3);
   assert.equal(await page.locator('[data-regional-owned-form="'+forms[2].formId+'"] [data-regional-team="normal"]').isEnabled(),true);
@@ -77,8 +79,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.deepEqual(team.regional,forms);assert.deepEqual(team.owned,['150','19','25','30']);
   assert.equal(team.arena.length,3);assert.ok(team.arena.every(x=>[25,30,150].includes(x.dex)));
   assert.ok(team.box.every(d=>[19,25,30,150].includes(d)));
-  // Direct click on the existing six-slot team equips the exact form.
+  // Team slot now opens the exact form's full profile, not an implicit equip.
+  const previous=await page.evaluate(()=>G.PKMSVVRegionalSelectionQA.current());
   await page.locator('#pkmbx-six [data-regional-team-slot="'+forms[0].formId+':0"]').click();
+  assert.deepEqual(await page.evaluate(()=>G.PKMSVVRegionalSelectionQA.current()),previous);
+  await page.locator('#pkmbx-profile[data-regional-profile="'+forms[0].formId+'"] [data-regional-play="normal"]').click();
   assert.deepEqual(await page.evaluate(()=>G.PKMSVVRegionalSelectionQA.current()),forms[0]);
   await page.evaluate(()=>G.PKMSVVBoxHubUI.closeBox());
   await page.reload({waitUntil:'domcontentloaded'});

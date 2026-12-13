@@ -30,9 +30,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    set('pkmbx-sort','favorite');ok(firstDex()===25,'Existing favorite must sort first');
    set('pkmbx-sort','new');ok(firstDex()===133,'Actual acquisition date ordering');
    set('pkmbx-box-gen',1);click('pkmbx-next');ok(document.getElementById('pkmbx-pagenum').textContent.trim()==='2 / 2','Expected second page');
-   const tile=document.querySelector('#pkmbx-grid .pkmbx-hub-slot');tile.click();const focus=ui.focusedId();
    const grid=document.getElementById('pkmbx-grid');grid.scrollTop=grid.scrollHeight;const scroll=grid.scrollTop;
-   ui.closeBox();ui.openBox();
+   const tile=document.querySelector('#pkmbx-grid .pkmbx-hub-slot');tile.click();const focus=ui.focusedId();
+   ok(ui.screen()==='detail','Card must open full detail');
+   ok(ui.backToList()&&Math.abs(grid.scrollTop-scroll)<=1,'Back lost list scroll');
+   tile.click();ui.closeBox();ui.openBox();
    ok(document.getElementById('pkmbx-sort').value==='new'&&document.getElementById('pkmbx-box-gen').value==='1','Reopen lost filters');
    ok(document.getElementById('pkmbx-pagenum').textContent.trim()==='2 / 2'&&ui.focusedId()===focus,'Reopen lost page/focus');
    ok(Math.abs(document.getElementById('pkmbx-grid').scrollTop-scroll)<=1,'Reopen lost scroll');

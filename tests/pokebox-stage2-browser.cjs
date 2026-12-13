@@ -810,69 +810,34 @@ async function main(){
     }
    }
    if(splitRelease){
-    // Inspect real computed geometry, not only the presence of overflow:auto.
-    // Both panes must be visible without scrolling the entire Pokémon dialog.
-    const pair=await evaluate(`(()=>{
+    const pages=await evaluate(`(()=>{
      const desc=Object.getOwnPropertyDescriptor(G.DB,'save');
-     const save=G.PKMSVVBox.migrate({owned:{6:{at:1},25:{at:2},4:{at:3}},
-      shiny:{},partner:6,partnerShiny:false}).save;
+     const save=G.PKMSVVBox.migrate({owned:{6:{at:1},25:{at:2},4:{at:3}},shiny:{},partner:6,partnerShiny:false}).save;
      const check=tab=>{
       const parent=document.querySelector(tab==='box'?'.pkmbx-hub-main':'.pkmbx-dex-main');
-      const left=parent?.querySelector(tab==='box'?'.pkmbx-hub-left':'.pkmbx-dex-results');
-      const right=parent?.querySelector(tab==='box'?'#pkmbx-profile':'#pkmbx-dex-details');
-      const scroll=parent?.querySelector(tab==='box'?'#pkmbx-grid':'#pkmbx-dex-list');
-      const cards=parent?.querySelectorAll(tab==='box'?'.pkmbx-hub-slot':'.pkmbx-dex-card');
-      if(!parent||!left||!right||!scroll)return {missing:true};
-      const l=left.getBoundingClientRect(),r=right.getBoundingClientRect();
-      const old=scroll.scrollTop;scroll.scrollTop=scroll.scrollHeight;
-      const out={display:getComputedStyle(parent).display,
-       left:{x:l.left,right:l.right,top:l.top,width:l.width,height:l.height},
-       right:{x:r.left,right:r.right,top:r.top,width:r.width,height:r.height},
-       scroll:scroll.scrollTop,old,scrollHeight:scroll.scrollHeight,
-       clientHeight:scroll.clientHeight,overflow:getComputedStyle(scroll).overflowY,
-       cardHeight:cards?.[0]?.getBoundingClientRect().height||0,
-       listShare:scroll.getBoundingClientRect().height/Math.max(1,l.height),
-       boxFiltersToggle:tab==='box'?!!parent.querySelector('#pkmbx-box-filter-toggle'):null};
-      scroll.scrollTop=old;return out;
+      const list=parent.querySelector(tab==='box'?'.pkmbx-hub-left':'.pkmbx-dex-results');
+      const detail=parent.querySelector(tab==='box'?'#pkmbx-profile':'#pkmbx-dex-details');
+      const grid=parent.querySelector(tab==='box'?'#pkmbx-grid':'#pkmbx-dex-list');
+      const card=grid.querySelector('button'),width=parent.clientWidth,listWidth=list.getBoundingClientRect().width,
+       detailHidden=detail.hidden,columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length,cardHeight=card.getBoundingClientRect().height;
+      card.click();
+      const detailWidth=detail.getBoundingClientRect().width,listHidden=list.hidden;
+      const old=detail.scrollTop;detail.scrollTop=detail.scrollHeight;
+      const scrollable=detail.scrollHeight<=detail.clientHeight+2||detail.scrollTop>old;
+      const returned=G.PKMSVVBoxHubUI.backToList()&&!list.hidden&&detail.hidden;
+      return {width,listWidth,detailWidth,detailHidden,listHidden,columns,cardHeight,scrollable,returned};
      };
-     try{
-      Object.defineProperty(G.DB,'save',{value:save,configurable:true,writable:true});
+     try{Object.defineProperty(G.DB,'save',{value:save,configurable:true,writable:true});
       G.PKMSVVBoxHubUI.openBox();const box=check('box');
-      G.PKMSVVBoxHubUI.cycleTab(1);const dex=check('dex');
-      return {box,dex};
-     }finally{
-      G.PKMSVVBoxHubUI.closeBox();Object.defineProperty(G.DB,'save',desc);
-     }
+      G.PKMSVVBoxHubUI.cycleTab(1);const dex=check('dex');return {box,dex};
+     }finally{G.PKMSVVBoxHubUI.closeBox();Object.defineProperty(G.DB,'save',desc);}
     })()`);
-    const head=await evaluate("(()=>{G.PKMSVVBoxHubUI.openBox();try{const h=document.querySelector('.pkmbx-hub-panel .pkmbx-head'),tabs=h?.querySelector('.pkmbx-pc-tabs'),title=h?.querySelector('h2'),close=h?.querySelector('#pkmbx-close'),grid=document.querySelector('#pkmbx-grid');if(!h||!tabs||!title||!close||!grid)return {missing:true};const r=e=>e.getBoundingClientRect();return {titleY:r(title).top,tabsY:r(tabs).top,closeY:r(close).top,headerHeight:r(h).height,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length};}finally{G.PKMSVVBoxHubUI.closeBox();}})()");
-    console.log('QA_POKEMON_HEADER_V24_'+device.label+'='+JSON.stringify(head));
-    assert.equal(head.missing,undefined,'missing compact header');
-    assert.ok(Math.abs(head.titleY-head.tabsY)<20&&Math.abs(head.tabsY-head.closeY)<20,
-      'Pokémon title/tabs/close must occupy ONE row: '+JSON.stringify(head));
-    if(device.width>=680)assert.equal(head.columns,5,'landscape PokéBox shows five Pokémon per row');
-    else assert.ok(head.columns>=2,'tiny portrait cards must stay usable');
-    console.log('QA_MOBILE_TWO_PANES_'+device.label+'='+JSON.stringify(pair));
-    for(const [name,v] of Object.entries(pair)){
-     assert.equal(v.missing,undefined,'Missing '+device.label+' '+name+' two-pane elements');
-     assert.equal(v.display,'grid',name+' must retain PC side-by-side grid');
-     assert.ok(v.left.width>=120&&v.right.width>=110,
-      name+' pane is squashed '+JSON.stringify(v));
-     assert.ok(v.right.x>=v.left.right-2,
-      name+' panes stacked or overlapping '+JSON.stringify(v));
-     assert.ok(Math.abs(v.left.top-v.right.top)<8,
-      name+' detail pane not aligned with Pokémon list '+JSON.stringify(v));
-     assert.ok(v.cardHeight>=80,
-      name+' Pokémon tiles still flattened '+JSON.stringify(v));
-     assert.ok(v.clientHeight>=45&&v.scrollHeight>v.clientHeight&&v.scroll>v.old,
-      name+' collection must scroll independently '+JSON.stringify(v));
-     if(device.height<500){
-      assert.ok(v.clientHeight>=85,'mobile Pokémon list still a thin strip '+JSON.stringify(v));
-      assert.ok(v.listShare>=.33,'mobile Pokémon list should occupy at least one-third of collection column '+JSON.stringify(v));
-     }
-     if(name==='box')assert.equal(v.boxFiltersToggle,true,'Box needs compact filter control');
-     assert.ok(v.right.right<=views.width+3,
-      name+' detail clipped beyond viewport '+JSON.stringify(v));
+    for(const [name,v] of Object.entries(pages)){
+     assert.ok(v.detailHidden&&v.listHidden&&v.returned,name+' separate pages '+JSON.stringify(v));
+     assert.ok(v.listWidth>=v.width*.94&&v.detailWidth>=v.width*.94,name+' full width '+JSON.stringify(v));
+     assert.ok(v.columns>=3&&v.cardHeight>=80&&v.scrollable,name+' usable collection and detail '+JSON.stringify(v));
     }
+    console.log('QA_MOBILE_POKEMON_PAGES_'+device.label+'='+JSON.stringify(pages));
    }
    if(splitRelease){
     const story=await evaluate("(()=>{const root=document.querySelector('#scr-pkmsvv-story'),panel=root?.querySelector('.pkmsvv-story-screen'),frame=root?.querySelector('.pkmsvv-story-frame'),dialog=root?.querySelector('.pkmsvv-story-dialog');if(!panel||!frame||!dialog)return {missing:true};const hidden=root.classList.contains('hidden'),oldDisplay=root.style.display;try{root.classList.remove('hidden');root.style.display='flex';const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height}};return {panel:rect(panel),frame:rect(frame),dialog:rect(dialog),overflow:getComputedStyle(panel).overflowY};}finally{root.classList.toggle('hidden',hidden);root.style.display=oldDisplay;}})()");

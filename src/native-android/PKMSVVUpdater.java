@@ -1,5 +1,7 @@
 package __PACKAGE__;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -30,7 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name="PKMSVVUpdater")
 public class PKMSVVUpdater extends Plugin {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
- private JSONObject config,manifest,envelope;private volatile String phase="idle",error="";
+ private JSONObject config,manifest,envelope;private volatile String phase="idle",error="",installStage="idle";
  private volatile long downloaded=0,total=0;private volatile boolean ready=false,busy=false;
  private File folder,apk;private android.content.SharedPreferences prefs;
  @Override public void load(){try{
@@ -47,7 +49,7 @@ public class PKMSVVUpdater extends Plugin {
   try{if(Looper.myLooper()==Looper.getMainLooper())check.run();else{getActivity().runOnUiThread(check);if(!done.await(2,TimeUnit.SECONDS))return false;}return valid.get();}catch(Exception e){return false;}
  }
  private boolean permit(PluginCall call){if(!ownPage()||config==null){call.reject("Update request rejected");return false;}return true;}
- private JSObject state(){JSObject s=new JSObject();try{s.put("phase",phase);s.put("build",installedCode());s.put("auto",prefs==null||prefs.getBoolean("auto",true));s.put("autoDownloadAllowed",!((ConnectivityManager)getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE)).isActiveNetworkMetered());s.put("ready",ready);s.put("error",error);s.put("downloaded",downloaded);s.put("total",total);if(manifest!=null){s.put("latestBuild",manifest.getLong("build"));s.put("version",manifest.getString("version"));}}catch(Exception e){s.put("error","Update identity unavailable");}return s;}
+ private JSObject state(){JSObject s=new JSObject();try{s.put("phase",phase);s.put("build",installedCode());s.put("auto",prefs==null||prefs.getBoolean("auto",true));s.put("autoDownloadAllowed",!((ConnectivityManager)getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE)).isActiveNetworkMetered());s.put("ready",ready);s.put("busy",busy);s.put("installStage",installStage);s.put("needsPermission",ready&&Build.VERSION.SDK_INT>=26&&!getContext().getPackageManager().canRequestPackageInstalls());s.put("error",error);s.put("downloaded",downloaded);s.put("total",total);if(manifest!=null){s.put("latestBuild",manifest.getLong("build"));s.put("version",manifest.getString("version"));}}catch(Exception e){s.put("error","Update identity unavailable");}return s;}
  private static byte[] readLimited(InputStream in,int max)throws IOException{try(InputStream input=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[16384];int n,total=0;while((n=input.read(b))!=-1){total+=n;if(total>max)throw new IOException("Update response too large");out.write(b,0,n);}return out.toByteArray();}}
  private static void artifact(String value)throws Exception{if(!value.matches("https://github\\.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-[0-9]+-[a-f0-9]{12}/[A-Za-z0-9._-]+\\.(exe|apk)"))throw new Exception("Invalid update URL");}
  private InputStream request(String address)throws Exception{URL url=new URL(address);for(int i=0;i<6;i++){String h=url.getHost();if(!"https".equals(url.getProtocol())||url.getUserInfo()!=null||!Arrays.asList("raw.githubusercontent.com","github.com","release-assets.githubusercontent.com","objects.githubusercontent.com").contains(h))throw new IOException("Untrusted update endpoint");HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setConnectTimeout(12000);c.setReadTimeout(20000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","PKMSVV-InApp-Updater");c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(Arrays.asList(301,302,303,307,308).contains(code)){String next=c.getHeaderField("Location");c.disconnect();url=new URL(url,next);continue;}if(code!=200){c.disconnect();throw new IOException("Update server HTTP "+code);}return new FilterInputStream(c.getInputStream()){@Override public void close()throws IOException{try{super.close();}finally{c.disconnect();}}};}throw new IOException("Too many update redirects");}
@@ -64,15 +66,57 @@ public class PKMSVVUpdater extends Plugin {
  private void persist(JSONObject e)throws Exception{File tmp=new File(folder,"pending.tmp"),dest=new File(folder,"pending.json");try(FileOutputStream out=new FileOutputStream(tmp)){out.write(e.toString().getBytes(StandardCharsets.UTF_8));out.getFD().sync();}if(!tmp.renameTo(dest))throw new IOException("Could not save update state");}
  @PluginMethod public void status(PluginCall call){if(permit(call))call.resolve(state());}
  @PluginMethod public void setAuto(PluginCall call){if(!permit(call))return;Boolean a=call.getBoolean("auto");if(a==null){call.reject("Invalid preference");return;}prefs.edit().putBoolean("auto",a).apply();call.resolve(state());}
- @PluginMethod public void check(PluginCall call){if(!permit(call))return;if(busy){call.resolve(state());return;}busy=true;worker.execute(()->{try{phase="checking";error="";String supplied=call.getString("envelope");if(supplied!=null&&supplied.length()>180000)throw new Exception("Update response too large");JSONObject e=supplied==null?new JSONObject(new String(readLimited(request(config.getString("feedUrl")+"?at="+(System.currentTimeMillis()/60000)),180000),StandardCharsets.UTF_8)):new JSONObject(supplied);JSONObject m=verify(e);long highest=prefs.getLong("highest",installedCode());if(m.getLong("build")<highest)throw new Exception("Stale update feed rejected");prefs.edit().putLong("highest",m.getLong("build")).apply();if(m.getLong("build")<=installedCode()){phase="current";}else{boolean same=ready&&manifest!=null&&manifest.getLong("build")==m.getLong("build");manifest=m;envelope=e;ready=same;phase=same?"ready":"available";total=m.getJSONObject("platforms").getJSONObject("android").getLong("bytes");}}catch(Exception e){phase=ready?"ready":"error";error=e.getMessage();}finally{busy=false;call.resolve(state());}});}
- @PluginMethod public void download(PluginCall call){if(!permit(call))return;if(busy||manifest==null||ready){call.resolve(state());return;}busy=true;final JSONObject selected=manifest,selectedEnvelope=envelope;worker.execute(()->{File part=new File(folder,"update.apk.part");try{phase="downloading";error="";downloaded=0;JSONObject a=selected.getJSONObject("platforms").getJSONObject("android");total=a.getLong("bytes");MessageDigest digest=MessageDigest.getInstance("SHA-256");long deadline=System.currentTimeMillis()+180000;try(InputStream in=request(a.getString("url"));FileOutputStream out=new FileOutputStream(part)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1){downloaded+=n;if(Thread.currentThread().isInterrupted()||downloaded>total||System.currentTimeMillis()>deadline)throw new IOException("Update download limit exceeded");digest.update(b,0,n);out.write(b,0,n);}out.getFD().sync();}if(downloaded!=total||!hex(digest.digest()).equals(a.getString("sha256")))throw new Exception("Update file integrity rejected");if(!part.renameTo(apk))throw new IOException("Could not stage update");persist(selectedEnvelope);ready=true;phase="ready";}catch(Exception e){part.delete();ready=false;phase="error";error=e.getMessage();}finally{busy=false;call.resolve(state());}});}
+ @PluginMethod public void check(PluginCall call){if(!permit(call))return;if(busy){call.resolve(state());return;}busy=true;worker.execute(()->{try{phase="checking";error="";installStage="idle";String supplied=call.getString("envelope");if(supplied!=null&&supplied.length()>180000)throw new Exception("Update response too large");JSONObject e=supplied==null?new JSONObject(new String(readLimited(request(config.getString("feedUrl")+"?at="+(System.currentTimeMillis()/60000)),180000),StandardCharsets.UTF_8)):new JSONObject(supplied);JSONObject m=verify(e);long highest=prefs.getLong("highest",installedCode());if(m.getLong("build")<highest)throw new Exception("Stale update feed rejected");prefs.edit().putLong("highest",m.getLong("build")).apply();if(m.getLong("build")<=installedCode()){manifest=null;envelope=null;phase="current";ready=false;downloaded=total=0;}else{boolean same=ready&&manifest!=null&&manifest.getLong("build")==m.getLong("build")&&manifest.getString("commit").equals(m.getString("commit"))&&manifest.getJSONObject("platforms").getJSONObject("android").getString("sha256").equals(m.getJSONObject("platforms").getJSONObject("android").getString("sha256"))&&apk.length()==m.getJSONObject("platforms").getJSONObject("android").getLong("bytes");manifest=m;envelope=e;ready=same;phase=same?"ready":"available";total=m.getJSONObject("platforms").getJSONObject("android").getLong("bytes");}}catch(Exception e){phase=ready?"ready":"error";error=e.getMessage();}finally{busy=false;call.resolve(state());}});}
+ @PluginMethod public void download(PluginCall call){if(!permit(call))return;if(busy||manifest==null||ready){call.resolve(state());return;}busy=true;final JSONObject selected=manifest,selectedEnvelope=envelope;worker.execute(()->{File part=new File(folder,"update.apk.part");try{phase="downloading";error="";installStage="idle";downloaded=0;JSONObject a=selected.getJSONObject("platforms").getJSONObject("android");total=a.getLong("bytes");MessageDigest digest=MessageDigest.getInstance("SHA-256");long deadline=System.currentTimeMillis()+180000;try(InputStream in=request(a.getString("url"));FileOutputStream out=new FileOutputStream(part)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1){downloaded+=n;if(Thread.currentThread().isInterrupted()||downloaded>total||System.currentTimeMillis()>deadline)throw new IOException("Update download limit exceeded");digest.update(b,0,n);out.write(b,0,n);}out.getFD().sync();}if(downloaded!=total||!hex(digest.digest()).equals(a.getString("sha256")))throw new Exception("Update file integrity rejected");if(!part.renameTo(apk))throw new IOException("Could not stage update");persist(selectedEnvelope);ready=true;phase="ready";}catch(Exception e){part.delete();ready=false;phase="error";error=e.getMessage();}finally{busy=false;call.resolve(state());}});}
  private void validateApk()throws Exception{
   JSONObject m=verify(envelope),a=m.getJSONObject("platforms").getJSONObject("android");if(m.getLong("build")<=installedCode()||apk.length()!=a.getLong("bytes")||!sha(apk).equals(a.getString("sha256")))throw new Exception("Staged APK integrity rejected");
   PackageManager pm=getContext().getPackageManager();int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;PackageInfo p=pm.getPackageArchiveInfo(apk.getAbsolutePath(),flags);if(p==null||p.applicationInfo==null||(p.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0||!p.packageName.equals(getContext().getPackageName())||!p.packageName.equals(config.getString("androidApplicationId"))||!m.getString("version").equals(p.versionName)||(Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode)!=m.getLong("build"))throw new Exception("APK package/version rejected");
   Signature[] signatures=Build.VERSION.SDK_INT>=28?p.signingInfo.getApkContentsSigners():p.signatures;if(signatures==null||signatures.length!=1||!hex(MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray())).equals(config.getString("androidCertificateSha256")))throw new Exception("APK signing certificate rejected");
  }
- @PluginMethod public void install(PluginCall call){if(!permit(call))return;if(busy||!ready){call.reject("No verified update ready");return;}busy=true;worker.execute(()->{try{validateApk();getActivity().runOnUiThread(()->{try{
-  if(Build.VERSION.SDK_INT>=26&&!getContext().getPackageManager().canRequestPackageInstalls()){getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getContext().getPackageName())));JSObject s=state();s.put("needsPermission",true);call.resolve(s);return;}
-  Uri uri=FileProvider.getUriForFile(getContext(),getContext().getPackageName()+".pkmsvvupdates",apk);Intent intent=new Intent(Intent.ACTION_VIEW);intent.setDataAndType(uri,"application/vnd.android.package-archive");intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);getActivity().startActivity(intent);call.resolve(state());
- }catch(Exception e){call.reject("Unable to open Android installer",e);}finally{busy=false;}});}catch(Exception e){busy=false;call.reject(e.getMessage(),e);}});}
+ // Only updater-owned cache files may be invalidated. Never touch the save.
+ private void invalidateStagedApk(){
+  ready=false;downloaded=0;
+  new File(folder,"pending.json").delete();new File(folder,"pending.tmp").delete();
+  apk.delete();new File(folder,"update.apk.part").delete();
+  phase=manifest!=null?"available":"error";
+ }
+ private String message(Exception e){return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
+ private void installFailure(PluginCall call,Exception e,boolean invalidate){
+  if(invalidate)invalidateStagedApk();
+  error=message(e);installStage="error";busy=false;
+  call.reject(error,e);
+ }
+ private Intent installIntent(String action,Uri uri){
+  Intent intent=new Intent(action);
+  if(Intent.ACTION_VIEW.equals(action))intent.setDataAndType(uri,"application/vnd.android.package-archive");
+  else intent.setData(uri);
+  intent.setClipData(ClipData.newRawUri("Verified update APK",uri));
+  intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  return intent;
+ }
+ @PluginMethod public void install(PluginCall call){
+  if(!permit(call))return;
+  if(busy||!ready){call.reject("No verified update ready");return;}
+  busy=true;error="";installStage="verifying";
+  worker.execute(()->{
+   try{validateApk();}catch(Exception e){installFailure(call,e,true);return;}
+   try{
+    android.app.Activity activity=getActivity();
+    if(activity==null||activity.isFinishing()||activity.isDestroyed())throw new IllegalStateException("Return to the game and apply again");
+    activity.runOnUiThread(()->{try{
+     if(activity.isFinishing()||activity.isDestroyed())throw new IllegalStateException("Return to the game and apply again");
+     if(Build.VERSION.SDK_INT>=26&&!getContext().getPackageManager().canRequestPackageInstalls()){
+      activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getContext().getPackageName())));
+      installStage="permission";busy=false;call.resolve(state());return;
+     }
+     Uri uri=FileProvider.getUriForFile(getContext(),getContext().getPackageName()+".pkmsvvupdates",apk);
+     // Keep the tested VIEW path. Fallback only when Android has no handler.
+     // Never bypass OS permissions, signature checks or user confirmation.
+     try{activity.startActivity(installIntent(Intent.ACTION_VIEW,uri));}
+     catch(ActivityNotFoundException unavailable){activity.startActivity(installIntent(Intent.ACTION_INSTALL_PACKAGE,uri));}
+     installStage="installer";busy=false;call.resolve(state());
+    }catch(Exception e){installFailure(call,e,false);}});
+   }catch(Exception e){installFailure(call,e,false);}
+  });
+ }
 }
