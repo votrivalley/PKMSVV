@@ -1525,7 +1525,7 @@
   }
   detail.classList.remove('pkmbx-dex-undefeated');
   const owned=has(infoDex),from=evoRules().filter(r=>r.to===infoDex),to=evoRules().filter(r=>r.from===infoDex);
-  const evos=(label,rules,target)=>'<section class="pkmbx-dex-evo"><h4>'+label+'</h4>'+
+  const evos=(label,rules,target)=>'<section class="pkmbx-dex-evo" data-evo-section="'+target+'"><h4>'+label+'</h4>'+
    (rules.length?rules.slice(0,15).map(r=>'<button type="button" data-evo-dex="'+r[target]+'" class="btn small">'+
     clean(monName(r[target]))+' (#'+r[target]+') · '+clean(evoLabel(r))+'</button>').join(''):
     '<p>'+L('Không có dữ liệu tiến hóa trong game.','No evolution records for this species.')+'</p>')+'</section>';
