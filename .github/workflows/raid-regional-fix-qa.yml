@@ -41,6 +41,7 @@ jobs:
       PKMSVV_WINTER_COSTUME_QA: '1'
       PKMSVV_LEGENDARY_RAID_QA: '1'
       PKMSVV_RAID_LAN_QA: '1'
+      PKMSVV_COOP2_RAID_PREVIEW: ${{ github.ref == 'refs/heads/feature/coop2-simple-20261212' && '1' || '0' }}
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_BROWSER: /usr/bin/google-chrome
@@ -426,7 +427,7 @@ jobs:
           node tests/coop2-raid-p2p-session-browser.cjs
           node tests/coop2-direct-raid-browser.cjs
           timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
-          timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+          PKMSVV_RAID_UI_BUNDLED=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Retain internal native Raid RTC fixture report
@@ -597,6 +598,8 @@ jobs:
           timeout 330s node tests/native-square-mixed-coop-browser.cjs
           if [[ "$GITHUB_REF" == 'refs/heads/feature/coop2-simple-20261212' ]]; then
             timeout 240s node tests/coop2-cross-origin-game-browser.cjs
+            PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           fi
           npx cap add android
           npx cap sync android
@@ -610,6 +613,7 @@ jobs:
           path: |
             dist/native-square-mixed-qa/
             dist/coop2-cross-origin-qa/
+            dist/coop2-raid-direct-ui-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Build only with the permanent Android signer and verify final APK

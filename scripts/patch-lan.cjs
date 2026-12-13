@@ -5,19 +5,28 @@ const read=p=>fs.readFileSync(path.join(game,p),'utf8').replace(/\r\n/g,'\n');
 const write=(p,s)=>fs.writeFileSync(path.join(game,p),s,'utf8');
 function once(p,a,b){const s=read(p),n=s.split(a).length-1;if(n!==1)throw Error('LAN anchor drift: '+p+' ('+n+')');write(p,s.replace(a,b));}
 const readLan=p=>fs.readFileSync(path.join(root,'src','lan',p),'utf8');
+// Branch-only preview bundle. No endpoint or enablement is embedded.
+const raidDirectPreview=process.env.PKMSVV_COOP2_RAID_PREVIEW==='1';
+if(raidDirectPreview&&(process.env.PKMSVV_RAID_LAN_QA!=='1'||process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_STANDALONE_AI!=='1'))
+ throw Error('Direct Raid preview needs the complete standalone engine');
+const directPrelude=raidDirectPreview?
+ 'window.PKMSVV_COOP2_RAID_PREVIEW_BUILD=true;\n'+
+ ['raid-authority-lab.cjs','raid-p2p-session-lab.cjs'].map(f=>fs.readFileSync(path.join(root,'lan-server',f),'utf8')).join('\n;\n')+'\n;\n':'';
+const directBinding=raidDirectPreview?'\n;\n'+readLan('raid-direct-pair-qa.js')+
+ '\n;if(G.PKMSVVRaidDirectQA&&!window.PKMSVV_WIFI)G.PKMSVVRaidSocketQA=G.PKMSVVRaidDirectQA;\n':'';
 once('dev.html','<script defer src="js/net/social.js"></script>',
  '<script defer src="js/net/lan-bus.js"></script>\n<script defer src="js/net/social.js"></script>');
 // build.js bundles external scripts only and discards inline scripts between
 // scripts:begin/end. Put the target marker INSIDE a compiled source file.
 write('js/net/lan-bus.js',"window.PKMSVV_LOCAL_UI_MODE='lan';\n"+
- (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'')+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('simple-pair.js')+'\n'+readLan('wifi-ui.js'));
+ (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'') +directPrelude+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('simple-pair.js')+'\n'+readLan('wifi-ui.js')+directBinding);
 // Use the existing real WebSocket transport as an isolated QA sidecar.
  // Ordinary standalone AI and direct Wi-Fi continue using their own bus.
  if(process.env.PKMSVV_RAID_LAN_QA==='1'){
   const source=readLan('lan-bus.js'),anchor='G.LanBus=(()=>{';
   if(source.split(anchor).length!==2)throw Error('Raid QA socket factory anchor drift');
   fs.appendFileSync(path.join(game,'js/net/lan-bus.js'),
-   "\nif(window.PKMSVVRaidHostCapability?.protocol===1&&(new URLSearchParams(location.search).get('pkmsvvRaidLanQA')==='1'||window.PKMSVVRaidHostCapability.auto===true&&!new URLSearchParams(location.search).has('pkmsvvWifi'))){\n"+
+   "\nif(!G.PKMSVVRaidSocketQA?.direct&&window.PKMSVVRaidHostCapability?.protocol===1&&(new URLSearchParams(location.search).get('pkmsvvRaidLanQA')==='1'||window.PKMSVVRaidHostCapability.auto===true&&!new URLSearchParams(location.search).has('pkmsvvWifi'))){\n"+
    source.replace(anchor,'G.PKMSVVRaidSocketQA=(()=>{')+"\n}\n");
  }
  // Avoid redrawing the animated menu at 120/144/240 Hz on gaming displays.

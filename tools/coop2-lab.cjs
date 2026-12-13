@@ -53,7 +53,14 @@ async function lab({ttl=300000,timeout=40000,additionalOrigins=[],raidDirect=fal
   wss.handleUpgrade(req,socket,head,ws=>{admission.accepted++;wss.emit('connection',ws,req);});
  });
  const rooms=require('../lan-server/pair.cjs')(wss,{ttl,timeout,allowRaid:raidDirect===true});
- return {url,rooms,admission:()=>({...admission}),close(){for(const ws of wss.clients)ws.terminate();wss.close();server.close();}};
+ return {url,rooms,admission:()=>({...admission}),
+ // Test harness control only; not a network API. Register independent
+ // compiled Web/Android-root servers after they acquire ephemeral ports.
+ allowOrigin(origin){
+  if(typeof origin!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(origin)||origins.size>=5)throw Error('Loopback lab origins only');
+  origins.add(origin);
+ },
+ close(){for(const ws of wss.clients)ws.terminate();wss.close();server.close();}};
 }
 module.exports=lab;
 if(require.main===module)lab().then(x=>console.log(x.url+'/?pkmsvvWifi=1'));
