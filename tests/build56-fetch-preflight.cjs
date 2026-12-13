@@ -8,7 +8,11 @@ function api(route){return JSON.parse(cp.execFileSync('gh',['api',base+route],{e
 const hash=async f=>{const h=crypto.createHash('sha256');for await(const c of fs.createReadStream(f))h.update(c);return h.digest('hex');};
 const files=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);
 function only(dir,p){const found=files(dir).filter(p);assert.equal(found.length,1,'Expected one matching artifact file: '+found);return found[0];}
-function unpack(zip,dir){fs.mkdirSync(dir,{recursive:true});cp.execFileSync('tar',['-xf',zip,'-C',dir],{stdio:'inherit'});}
+function unpack(zip,dir){
+ fs.mkdirSync(dir,{recursive:true});
+ if(process.platform==='win32')cp.execFileSync(path.join(process.env.SystemRoot,'System32','tar.exe'),['-xf',zip,'-C',dir],{stdio:'inherit'});
+ else{cp.execFileSync('unzip',['-tq',zip],{stdio:'inherit'});cp.execFileSync('unzip',['-q',zip,'-d',dir],{stdio:'inherit'});}
+}
 function env(k,v){assert.ok(!/[\r\n]/.test(v));fs.appendFileSync(process.env.GITHUB_ENV,k+'='+v+'\n');}
 async function artifact(run,sha,id,name,digest,target){
  const a=api('actions/runs/'+run+'/artifacts?per_page=100').artifacts.find(a=>a.id===id);
@@ -19,7 +23,8 @@ async function artifact(run,sha,id,name,digest,target){
 }
 (async()=>{
  assert.equal(process.env.CI,'true');assert.ok(process.env.GH_TOKEN);assert.equal(process.env.GITHUB_REPOSITORY,'votrivalley/PKMSVV');
- assert.equal(cp.execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim(),source);
+ assert.equal(cp.execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim(),'7290e9bd2625cecdc96b7425f87e2ace7c05339c');
+ assert.equal(cp.execFileSync('git',['rev-parse','HEAD^^'],{encoding:'utf8'}).trim(),source);
  const allowed=['.github/workflows/build56-install-preflight.yml','.github/workflows/raid-regional-fix-qa.yml','docs/RELEASE_BUILD56_INTEGRATION_20261214.md','tests/build56-fetch-preflight.cjs','tests/build56-android-install-preflight.cjs','tests/build56-windows-install-preflight.cjs'].sort();
  assert.deepEqual(cp.execFileSync('git',['diff','--name-only',source,'HEAD'],{encoding:'utf8'}).trim().split(/\r?\n/).sort(),allowed);
  const r=api('actions/runs/'+run);assert.equal(r.head_sha,source);assert.equal(r.conclusion,'success');
