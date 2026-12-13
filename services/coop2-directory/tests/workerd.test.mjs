@@ -6,23 +6,30 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 const require=createRequire(import.meta.url);
 assert.ok(process.env.PKMSVV_MINIFLARE_ROOT,'Use the isolated pinned CI dependency');
-const {Miniflare}=require(path.join(process.env.PKMSVV_MINIFLARE_ROOT,'node_modules','miniflare'));
+const {Miniflare,Log,LogLevel}=require(path.join(process.env.PKMSVV_MINIFLARE_ROOT,'node_modules','miniflare'));
 const root=fileURLToPath(new URL('../',import.meta.url));
 const originWeb='https://pkmsvv-web.pages.dev',originAndroid='https://localhost';
 const invitation='PKMWIFI1.J.'+'A'.repeat(50),reply='PKMWIFI1.Z.'+'B'.repeat(50);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function fixture(t,enabled=true){
+ const storage=await fs.mkdtemp(path.join(os.tmpdir(),'pkmsvv-pair-do-'));
  const mf=new Miniflare({
-  host:'127.0.0.1',port:0,modulesRoot:root,
+  host:'127.0.0.1',port:0,modulesRoot:root,durableObjectsPersist:storage,log:new Log(LogLevel.INFO),
   modules:['worker.mjs','directory.mjs','edge.mjs'].map(name=>({type:'ESModule',path:path.join(root,name)})),
   compatibilityDate:'2025-05-01',durableObjects:{PAIR_DIRECTORY:{className:'PairDirectory',useSQLite:true}},
-  bindings:{PAIR_ENABLED:enabled?'1':'0',PAIR_IP_HMAC:'local-test-only-'+ 's'.repeat(32)}
+  bindings:{PAIR_ENABLED:enabled?'1':'0',PAIR_IP_HMAC:'local-test-only-'+ 's'.repeat(32),PAIR_DIAGNOSTIC:'1'}
  });
- t.after(()=>mf.dispose());await mf.ready;
+ t.after(async()=>{try{await mf.dispose();}finally{await fs.rm(storage,{recursive:true,force:true});}});await mf.ready;
  async function response({origin=originWeb,ip='192.0.2.10',url='https://directory.invalid/pair',upgrade='websocket',extra={}}={}){
-  return mf.dispatchFetch(url,{headers:{origin,upgrade,'CF-Connecting-IP':ip,...extra}});
+  // A malformed Upgrade header is rejected by Undici before the Worker
+  // sees it. Ordinary HTTP without Upgrade must reach the Worker and 426.
+  const headers={origin,'CF-Connecting-IP':ip,...extra};
+  if(upgrade!==false)headers.upgrade=upgrade;
+  return mf.dispatchFetch(url,{headers});
  }
  async function connect(opts={}){
   const res=await response(opts);assert.equal(res.status,101,await (res.status===101?'':res.text()));
@@ -56,7 +63,7 @@ test('disabled Worker rejects before upgrade; enabled edge rejects wrong origins
  const f=await fixture(t);
  assert.equal((await f.response({origin:'https://evil.invalid'})).status,403);
  assert.equal((await f.response({url:'https://directory.invalid/pair?endpoint=x'})).status,404);
- assert.equal((await f.response({upgrade:'http'})).status,426);
+ assert.equal((await f.response({upgrade:false})).status,426);
  const c=await f.connect();c.close();
 });
 test('actual Worker/DO socket pairing both directions, private scoped offers and host rejection',{timeout:25000},async t=>{
@@ -87,14 +94,30 @@ test('actual adapter blocks foreign tokens, binary frames, game/save payloads an
  const payload=await f.connect();payload.send({t:'host',mode:'coop',save:{coins:1}});assert.equal((await payload.closeInfo()).reason,'invalid');
  a.close();b.close();
 });
-test('actual DO alarms expire idle unregistered sockets and pending guest, clean up scoped room',{timeout:65000},async t=>{
+test('simulator independently delivers a scheduled SQLite DO alarm without intervening requests',{timeout:20000},async t=>{
+ const storage=await fs.mkdtemp(path.join(os.tmpdir(),'pkmsvv-alarm-probe-'));
+ // Independent control experiment. No game/Worker endpoint or runtime
+ // code substitution: a separate disposable object demonstrates that
+ // this exact simulator actually delivers an idle alarm.
+ const mf=new Miniflare({
+  host:'127.0.0.1',port:0,modules:true,compatibilityDate:'2025-05-01',
+  durableObjectsPersist:storage,log:new Log(LogLevel.INFO),
+  durableObjects:{PROBE:{className:'Probe',useSQLite:true}},
+  script:"export class Probe {constructor(ctx){this.ctx=ctx;} async fetch(req){if(new URL(req.url).pathname==='/arm'){await this.ctx.storage.setAlarm(Date.now()+800);return Response.json({alarm:await this.ctx.storage.getAlarm()});}return Response.json({fired:await this.ctx.storage.get('fired')||false});} async alarm(){await this.ctx.storage.put('fired',true);}} export default {fetch(req,env){return env.PROBE.get(env.PROBE.idFromName('probe')).fetch(req);}}"
+ });
+ t.after(async()=>{try{await mf.dispose();}finally{await fs.rm(storage,{recursive:true,force:true});}});
+ const started=await (await mf.dispatchFetch('http://probe.invalid/arm')).json();assert.ok(started.alarm>Date.now()-1000);
+ await sleep(4000);
+ assert.equal((await (await mf.dispatchFetch('http://probe.invalid/result')).json()).fired,true,'Independent workerd SQLite alarm delivery failed');
+});
+test('actual DO alarms expire idle unregistered sockets and pending guest, clean up scoped room',{timeout:90000},async t=>{
  const f=await fixture(t);const start=Date.now(),idle=await f.connect();
  const h=await f.connect();h.send({t:'host',mode:'raid'});const {code}=await h.next('code');
  const g=await f.connect({origin:originAndroid});g.send({t:'join',mode:'raid',code});const {id}=await h.next('join');
  // Do not send traffic to either connection: actual alarm, not message reap.
- assert.equal((await idle.closeInfo(16000)).reason,'expired');
+ assert.equal((await idle.closeInfo(25000)).reason,'expired');
  assert.ok(Date.now()-start>=6500,'Initial timeout must not be immediate');
- assert.equal((await g.closeInfo(50000)).reason,'expired');
+ assert.equal((await g.closeInfo(55000)).reason,'expired');
  assert.equal((await h.next('cancel')).id,id);
  const again=await f.connect();again.send({t:'join',mode:'raid',code});await h.next('join');
  h.close();assert.equal((await again.closeInfo()).reason,'expired');

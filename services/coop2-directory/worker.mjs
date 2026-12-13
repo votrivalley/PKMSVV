@@ -18,12 +18,16 @@ export class PairDirectory extends DurableObject{
   }
  }
  serial(fn){const p=this.tail.then(fn);this.tail=p.catch(()=>{});return p;}
- async schedule(){
+ // Never move a still-pending alarm later just because a session changed.
+ // An earlier wake is harmless: reap is idempotent and the alarm handler
+ // schedules the next deadline. Always re-arm explicitly inside alarm().
+ async schedule(fromAlarm=false){
   const rate=await this.ctx.storage.get('admission');
   const expiry=rate?(rate.window+1)*60000:Infinity;
-  const next=Math.min(this.directory.nextExpiry(),expiry),old=await this.ctx.storage.getAlarm();
+  const next=Math.min(this.directory.nextExpiry(),expiry),old=await this.ctx.storage.getAlarm(),now=Date.now();
   if(next===Infinity){if(old!==null)await this.ctx.storage.deleteAlarm();}
-  else if(next!==old)await this.ctx.storage.setAlarm(Math.max(Date.now()+1,next));
+  else if(fromAlarm||old===null||next<old||old<=now)await this.ctx.storage.setAlarm(Math.max(now+1,next));
+  if(this.env.PAIR_DIAGNOSTIC==='1')console.log('PAIR_ALARM_SCHEDULE '+JSON.stringify({now,old,next:Number.isFinite(next)?next:null,stored:await this.ctx.storage.getAlarm(),sessions:this.directory.size,fromAlarm}));
  }
  fetch(request){return this.serial(async()=>{
   if(this.env.PAIR_ENABLED!=='1'||request.headers.get('upgrade')?.toLowerCase()!=='websocket')return error(503);
@@ -39,8 +43,9 @@ export class PairDirectory extends DurableObject{
  webSocketClose(ws){return this.serial(async()=>{this.directory.disconnected(ws);await this.schedule();});}
  webSocketError(ws){return this.serial(async()=>{this.directory.disconnected(ws);await this.schedule();});}
  alarm(){return this.serial(async()=>{
+  if(this.env.PAIR_DIAGNOSTIC==='1')console.log('PAIR_ALARM_FIRED '+JSON.stringify({now:Date.now(),sessions:this.directory.size}));
   this.directory.reap();const rate=await this.ctx.storage.get('admission');
   if(rate&&(rate.window+1)*60000<=Date.now())await this.ctx.storage.delete('admission');
-  await this.schedule();
+  await this.schedule(true);
  });}
 }
