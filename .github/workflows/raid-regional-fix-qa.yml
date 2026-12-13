@@ -423,7 +423,7 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
       - name: Co-op 2 local signaling and native browser integration
-        if: github.ref == 'refs/heads/integration/build56-coop2-ui-balance'
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/integration/build56-coop2-ui-balance' }}
         run: |
           set -euo pipefail
           node --test tests/coop2-signaling.test.cjs

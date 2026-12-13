@@ -258,7 +258,12 @@ test('Capsule no-op feedback is localized, and hidden-only odds are explained',(
 test('clean PokéBox UI keeps six visible slots and relocates migration to Save Manager',()=>{
  const ui=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-box-hub-ui.js'),'utf8');
  const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-box-hub.css'),'utf8');
- assert.match(ui,/Đội hình 6 Pokémon sẵn sàng/);
+ assert.match(ui,/L\('Đội hình','Ready team'\)/);
+ assert.match(ui,/pkmbx-team-count/);
+ assert.match(ui,/class="pkmbx-box-sidebar"/);
+ assert.match(ui,/i<Hub\.TEAM_MAX/);
+ assert.match(css,/PKMSVV_POKEBOX_SIDEBAR_V4/);
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
  assert.doesNotMatch(ui,/Đội hình 6 yêu thích|Favorite Team 6/);
  assert.doesNotMatch(ui,/id="pkmbx-status"|id="pkmbx-warning"|id="pkmbx-export"|id="pkmbx-migrate"/);
  assert.match(ui,/function attachMigrationToSaveManager/);

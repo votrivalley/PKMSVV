@@ -193,7 +193,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await page.evaluate(()=>G.PKMSVVBoxHubUI.screen()),'detail');
    const button=page.locator('[data-box-power="'+dex+'"]');
    await button.waitFor();assert.equal(await button.isEnabled(),true);
-   assert.equal(await page.evaluate(()=>{const p=document.querySelector('#pkmbx-profile'),hero=p.querySelector('.pkmbx-hub-hero'),regional=p.querySelector('#pkmbx-regional-collection'),power=p.querySelector('[data-box-power]');return hero.nextElementSibling===regional&&regional.nextElementSibling===power;}),true,'portrait, regional forms, Special Power order');
+   assert.equal(await page.evaluate(()=>{const p=document.querySelector('#pkmbx-profile'),hero=p.querySelector('.pkmbx-hub-hero'),regional=p.querySelector('#pkmbx-regional-collection'),power=p.querySelector('[data-box-power]');const identity=hero.closest('.pkmbx-profile-identity');return !!identity&&identity.parentElement===p&&identity.firstElementChild===hero&&identity.nextElementSibling===regional&&regional.nextElementSibling===power;}),true,'identity column, regional forms, Special Power order');
    await button.scrollIntoViewIfNeeded();await button.click();
    const dialog=page.locator('[data-power-mode="loadout"][data-power-dex="'+dex+'"]');await dialog.waitFor();
    await checkKinds();

@@ -30,9 +30,16 @@ console.log('RAID_AI_LOBBY_NATIVE_PASS '+JSON.stringify({expected,actual}));awai
  const fossil=await page();await fossil.evaluate(async()=>{await G.Social.createRoom('fossil_lab','private');G.LobbyUI.open();});
  assert.match(await fossil.locator('#lobby-sub').innerText(),/Khai quật hóa thạch/);assert.doesNotMatch(await fossil.locator('#lobby-sub').innerText(),/Sống Sót/);await fossil.screenshot({path:path.join(out,'fossil-room-name.png')});await fossil.context().close();
  const q=await page();await q.evaluate(()=>{const s=G.DB.save;s.coins=1000000;G.PKMSVVBox.persistMigration();const forms=G.PKMSVV_REGIONAL_FORMS_QA.forms;const f=forms.find(x=>x.id===500037);for(let i=1;i<=16;i++)G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:rank-browser:'+i,baseDex:f.baseDex,formId:f.id,shiny:false});G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:rank-shiny:1',baseDex:f.baseDex,formId:f.id,shiny:true});G.PKMSVVBoxHubUI.openBox();});
- const gen=q.locator('#pkmbx-box-gen');console.log('GEN_SELECT_COUNT '+await gen.count());if(await gen.count())await gen.selectOption('1');
+ const gen=q.locator('#pkmbx-box-gen');
+ const selectGen=async value=>{
+  assert.equal(await gen.count(),1,'Regional generation filter exists exactly once');
+  if(!await gen.isVisible())await q.locator('#pkmbx-box-filter-toggle').click();
+  await gen.selectOption(value);
+  assert.equal(await gen.inputValue(),value);
+ };
+ await selectGen('1');
  assert.equal(await q.locator('#pkmbx-grid [data-regional-form-id="500037"]').count(),0);
- if(await gen.count())await gen.selectOption('7');else await q.locator('#pkmbx-grid').evaluate(()=>{});
+ await selectGen('7');
  await q.locator('#pkmbx-grid [data-regional-form-id="500037"]').click();await q.locator('[data-regional-rank-up="500037"]').click();
  const rank=await q.evaluate(()=>G.PKMSVVRegionalProgressionQA.rankState(G.DB.save,500037));assert.equal(rank.rank,1);assert.equal(rank.copies,15);assert.equal(rank.available.length,14);
  await q.locator('[data-regional-upgrades] summary').click();await q.locator('[data-regional-upgrade="hp"]').click();
@@ -60,7 +67,7 @@ console.log('RAID_AI_LOBBY_NATIVE_PASS '+JSON.stringify({expected,actual}));awai
  await q.reload({waitUntil:'domcontentloaded'});await q.waitForFunction(()=>G.PKMSVVRegionalProgressionQA&&G.DB?.save);assert.equal(await q.evaluate(()=>G.PKMSVVRegionalProgressionQA.rankState(G.DB.save,500037).rank),1);
 
  await q.evaluate(()=>G.Flow.goMenu());await q.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
- await q.locator('#pkmbx-box-gen').selectOption('7');await q.locator('#pkmbx-grid [data-regional-form-id="500037"]').click();
+ await selectGen('7');await q.locator('#pkmbx-grid [data-regional-form-id="500037"]').click();
  assert.match(await q.locator('[data-regional-profile="500037"] .pkmbx-hero-title').innerText(),/PKMSVV #1031/);
  for(let level=2;level<=5;level++){await q.locator('[data-regional-rank-up="500037"]').click();if(level===3)await q.locator('[data-regional-branch="offense"]').click();}
  await q.locator('[data-regional-favorite="500037"]').click();

@@ -40,17 +40,21 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    await title.waitFor({state:'visible'});assert.equal(await six.locator('.pkmbx-team-slot').count(),6);
    const geometry=()=>p.evaluate(()=>{
     const q=s=>document.querySelector(s),R=s=>{const e=q(s),r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}};
-    return {title:R('.pkmbx-hub-team-title'),titleText:R('.pkmbx-hub-team-title h3'),count:R('#pkmbx-team-count'),six:R('#pkmbx-six'),tools:R('.pkmbx-hub-tools'),filter:R('#pkmbx-box-filter-fields'),frame:R('.pkmbx-box-frame'),rail:R('.pkmbx-hub-left')};
+    return {title:R('.pkmbx-hub-team-title'),titleText:R('.pkmbx-hub-team-title h3'),count:R('#pkmbx-team-count'),six:R('#pkmbx-six'),tools:R('.pkmbx-hub-tools'),filter:R('#pkmbx-box-filter-fields'),frame:R('.pkmbx-box-frame'),rail:R('.pkmbx-hub-left'),sidebar:R('.pkmbx-box-sidebar'),catalog:R('.pkmbx-box-catalog'),query:R('#pkmbx-query'),toggle:R('#pkmbx-box-filter-toggle')};
    });
    const before=await geometry();
    assert.ok(before.titleText.top>=before.title.top-1&&before.titleText.bottom<=before.title.bottom+1&&before.count.bottom<=before.title.bottom+1,'team title clipped '+JSON.stringify(before));
    assert.ok(before.title.bottom<=before.six.top+1,'team title overlaps slots');
-   if(await toggle.isVisible()){
-    await toggle.click();await p.locator('#pkmbx-ready').check();
-    const expanded=await geometry();assert.ok(expanded.filter.height>0&&expanded.filter.bottom<=expanded.frame.top+1,'filter covers collection '+JSON.stringify(expanded));
-    await toggle.click();
-    const collapsed=await geometry();assert.equal(collapsed.filter.height,0);assert.ok(collapsed.frame.height>=60);
-   }
+   assert.equal(await toggle.isVisible(),true,'Filter toggle must remain available on desktop and touch');
+   assert.ok(before.query.height>0&&before.toggle.height>=34&&before.query.left>=before.sidebar.left-2&&before.toggle.right<=before.sidebar.right+2,'Search and Filter fit sidebar '+JSON.stringify(before));
+   await toggle.click();await p.locator('#pkmbx-ready').check();
+   const expanded=await geometry();
+   assert.ok(expanded.filter.height>0,'Filter did not open '+JSON.stringify(expanded));
+   const separated=expanded.frame.right<=expanded.sidebar.left+2||expanded.sidebar.bottom<=expanded.frame.top+2;
+   assert.ok(separated&&expanded.filter.left>=expanded.sidebar.left-2&&expanded.filter.right<=expanded.sidebar.right+2,'Filter overlaps collection '+JSON.stringify(expanded));
+   assert.ok(expanded.frame.height>=60,'Expanded filter must not collapse the catalog');
+   await toggle.click();
+   const collapsed=await geometry();assert.equal(collapsed.filter.height,0);assert.ok(collapsed.frame.height>=60);
    assert.deepEqual(errors,[]);report.push({...fixture,home:initial,box:before});await ctx.close();
   }
   fs.mkdirSync('dist/home-box-layout-qa',{recursive:true});fs.writeFileSync('dist/home-box-layout-qa/report.json',JSON.stringify(report,null,2));

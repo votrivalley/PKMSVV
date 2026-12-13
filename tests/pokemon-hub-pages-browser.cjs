@@ -49,7 +49,7 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(new Set(m.slots.map(r=>Math.round(r.y))).size,3,'Exactly three ready-team rows');
    assert.ok(m.side.x>=m.catalog.right-2&&m.catalog.w>m.side.w*1.5,'Sidebar to the right of collection '+JSON.stringify(m));
    assert.ok(m.slots.every(r=>r.bottom<=m.side.bottom+2&&r.h>=44),'All six slots reachable without scrolling on default view '+JSON.stringify(m));
-   assert.ok(m.search.x>=m.side.x&&m.filter.x>=m.side.x&&m.search.right<=m.side.right+2&&m.filter.right<=m.side.right+2,'Search and Filter inside sidebar');
+   assert.ok(m.search.w>0&&m.filter.w>0&&m.filter.h>=34&&m.search.x>=m.side.x-2&&m.filter.x>=m.side.x-2&&m.search.right<=m.side.right+2&&m.filter.right<=m.side.right+2,'Search and Filter inside sidebar '+JSON.stringify(m));
   }else{
    assert.ok(m.side.y<=m.catalog.y&&m.catalog.w>=m.side.w-3,'Portrait stacks controls above collection '+JSON.stringify(m));
   }
