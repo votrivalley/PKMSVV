@@ -219,12 +219,14 @@ jobs:
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
       - name: Pokémon full collection and separate detail pages, landscape and portrait
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 210s node tests/pokemon-hub-pages-browser.cjs
       - name: Settings fixed tabs and independent scrolling on short touch and native updater layouts
         run: timeout 180s node tests/settings-layout-browser.cjs
       - name: Signed app-update protocol, save safety and keyboard/controller UI
         run: node --test tests/app-updater.test.cjs tests/android-update-fixture.test.cjs && timeout 120s node tests/app-updater-browser.cjs
       - name: Independent regional Rank, save safety and Raid AI lobby acceptance
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: >-
           node --test tests/regional-rank-upgrades.test.cjs tests/save-guardian-regression.test.cjs
           tests/regional-forms-qa.test.cjs tests/ai-lobby-species.test.cjs tests/wifi-transient-recovery.test.cjs
@@ -247,6 +249,7 @@ jobs:
           node --test tests/mega-arena-gacha.test.cjs tests/mega-phase3.test.cjs
           timeout 240s node tests/mega-ready-gacha-native-browser.cjs
       - name: Native Research Lab and localized five-power dialog, Max Soup rollback and preview
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
         run: timeout 170s node tests/web-gmax-native-shop-browser.cjs
       - name: Real native animation renders and local transformation trials
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
