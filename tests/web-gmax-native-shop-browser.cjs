@@ -182,7 +182,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   const emptyRegional=await page.evaluate(()=>{const api=G.PKMSVVRegionalOwnershipQA;return !!api&&!api.owned(G.DB.save[api.FIELD]).length&&!G.PKMSVVRegionalEncountersQA?.pendingCount?.()&&!G.PKMSVVRegionalSelectionQA?.current?.();});
   if(emptyRegional)assert.equal(await page.locator('#pkmbx-regional-collection').isVisible(),false);
   const focusPower=async dex=>{
+   // A loadout closes back to its owner's detail, not the collection.
+   // Return through the visible Back action before choosing another card.
+   if(await page.evaluate(()=>G.PKMSVVBoxHubUI.screen())==='detail'){
+    await page.locator('[data-pokemon-detail-back="box"]').click();
+   }
+   assert.equal(await page.evaluate(()=>G.PKMSVVBoxHubUI.screen()),'list');
+   assert.equal(await page.evaluate(()=>G.PKMSVVBoxHubUI.currentTab()),'box');
    await page.locator('#pkmbx-grid .pkmbx-hub-slot[data-dex="'+dex+'"]').first().click();
+   assert.equal(await page.evaluate(()=>G.PKMSVVBoxHubUI.screen()),'detail');
    const button=page.locator('[data-box-power="'+dex+'"]');
    await button.waitFor();assert.equal(await button.isEnabled(),true);
    assert.equal(await page.evaluate(()=>{const p=document.querySelector('#pkmbx-profile'),hero=p.querySelector('.pkmbx-hub-hero'),regional=p.querySelector('#pkmbx-regional-collection'),power=p.querySelector('[data-box-power]');return hero.nextElementSibling===regional&&regional.nextElementSibling===power;}),true,'portrait, regional forms, Special Power order');
@@ -191,7 +199,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await checkKinds();
    assert.equal(await page.locator('[data-power-species],[data-power-catalog],[data-power-shop]').count(),0,'PokéBox has equip only');
   };
-  const backToBox=async()=>{await page.locator('#pkmsvv-special-power-overlay [data-back]').click();assert.equal(await page.locator('#pkmsvv-pokebox-overlay').isVisible(),true);};
+  const backToBox=async()=>{await page.locator('#pkmsvv-special-power-overlay [data-back]').click();assert.equal(await page.locator('#pkmsvv-pokebox-overlay').isVisible(),true);assert.equal(await page.evaluate(()=>G.PKMSVVBoxHubUI.screen()),'detail');assert.equal(await page.evaluate(()=>G.PKMSVVBoxHubUI.currentTab()),'box');};
   await focusPower(1);
   assert.equal(await page.locator('[data-gmax-status],[data-gmax-preview]').count(),0,'incompatible species has no extra G-Max line or preview');
   assert.match(await page.locator('[data-power-equip="gigantamax"]').textContent(),/Không có dạng G-Max|No G-Max form/);
