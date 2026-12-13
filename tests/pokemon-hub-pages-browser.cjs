@@ -1,0 +1,106 @@
+'use strict';
+// Compiled shared game only, no replacement UI or production save.
+const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright');
+const {startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const android=process.env.PKMSVV_POKEMON_ANDROID_ROOT==='1';
+ const server=await startServer({root:path.resolve(android?'mobile/www':'dist/lan'),host:'127.0.0.1',port:0});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||undefined});
+ const errors=[],report=[];
+ const p=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true});
+ p.on('pageerror',e=>errors.push(String(e)));
+ const root='#pkmsvv-pokebox-overlay',screen=()=>p.evaluate(()=>G.PKMSVVBoxHubUI.screen());
+ const snapshot=()=>p.evaluate(()=>JSON.stringify(G.DB.save));
+ async function geometry(tab,detail){
+  const m=await p.evaluate(({tab,detail})=>{
+   const panel=document.querySelector(tab==='box'?'.pkmbx-hub-main':'.pkmbx-dex-main');
+   const list=panel.querySelector(tab==='box'?'.pkmbx-hub-left':'.pkmbx-dex-results');
+   const profile=panel.querySelector(tab==='box'?'#pkmbx-profile':'#pkmbx-dex-details');
+   const grid=list.querySelector(tab==='box'?'#pkmbx-grid':'#pkmbx-dex-list');
+   const visible=detail?profile:list,hidden=detail?list:profile;
+   const r=visible.getBoundingClientRect(),pr=panel.getBoundingClientRect();
+   return {hidden:hidden.hidden&&hidden.getClientRects().length===0,visible:!visible.hidden&&r.width>0&&r.height>0,
+    width:r.width,parent:pr.width,inside:r.left>=-2&&r.right<=innerWidth+2&&r.top>=-2&&r.bottom<=innerHeight+2,
+    columns:detail?0:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+    cardHeight:detail?0:grid.querySelector('button')?.getBoundingClientRect().height,
+    scroll:detail?profile.scrollHeight-profile.clientHeight:grid.scrollHeight-grid.clientHeight};
+  },{tab,detail});
+  assert.ok(m.hidden&&m.visible&&m.inside&&m.width>=m.parent*.94,tab+' full page: '+JSON.stringify(m));
+  if(!detail)assert.ok(m.columns>=3&&m.cardHeight>=80,tab+' usable tiles '+JSON.stringify(m));
+  return m;
+ }
+ try{
+  await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
+  await p.goto('http://127.0.0.1:'+server.port+(android?'/index.html':'/ai/game/'),{waitUntil:'domcontentloaded',timeout:45000});
+  await p.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVBoxHubUI&&G.PKMSVVModalNavQA,null,{timeout:45000});
+  await p.evaluate(()=>{
+   const owned=Object.fromEntries(Object.keys(G.DEX_BY).map(Number).filter(n=>n>0&&n<=1025).sort((a,b)=>a-b).slice(0,65).map(n=>[n,{at:n}]));
+   const fixture=G.PKMSVVBox.migrate({owned,shiny:{25:{at:1}},partner:25,partnerShiny:false,coins:500,created:1,pkmsvvStorySeen:true,pkmsvvNameChosen:true}).save;
+   Object.defineProperty(G.DB,'save',{value:fixture,writable:true,configurable:true});
+   G.DB.commit=()=>{throw Error('Collection navigation must not write save');};
+   G.Flow.goMenu();
+  });
+  for(const [width,height] of [[1280,800],[844,390],[720,720],[390,844]]){
+   await p.setViewportSize({width,height});
+   await p.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
+   const before=await snapshot();
+   assert.equal(await screen(),'list');
+   const box=await geometry('box',false);
+   const boxGrid=p.locator('#pkmbx-grid'),boxCard=boxGrid.locator('button[data-box-id]').nth(17);
+   await boxCard.scrollIntoViewIfNeeded();
+   const boxScroll=await boxGrid.evaluate(e=>e.scrollTop);
+   const boxPage=await p.locator('#pkmbx-pagenum').textContent();
+   await boxCard.click();
+   assert.equal(await screen(),'detail');
+   await geometry('box',true);
+   await p.locator('#pkmbx-profile #pkmbx-use').waitFor({state:'visible'});
+   if(width===844){
+    await p.setViewportSize({width:390,height:844});
+    assert.equal(await screen(),'detail');await geometry('box',true);
+    await p.setViewportSize({width,height});
+   }
+   await p.keyboard.press('Escape');
+   assert.equal(await screen(),'list');await geometry('box',false);
+   assert.equal(await p.locator('#pkmbx-pagenum').textContent(),boxPage);
+   assert.ok(Math.abs(await boxGrid.evaluate(e=>e.scrollTop)-boxScroll)<=4,'Box scroll lost');
+   await p.locator('#pkmbx-query').fill('25');
+   await boxGrid.locator('button[data-dex="25"]').click();
+   await p.locator('[data-pokemon-detail-back="box"]').click();
+   assert.equal(await p.locator('#pkmbx-query').inputValue(),'25');
+   await p.locator('#pkmbx-query').fill('');
+   await p.locator('.pkmbx-hub-panel [data-pc-tab="dex"]').click();
+   const dex=await geometry('dex',false);
+   await p.locator('#pkmbx-dex-next').click();
+   const dexPage=await p.locator('#pkmbx-dex-pages').textContent();
+   const list=p.locator('#pkmbx-dex-list'),card=list.locator('button').nth(15);
+   await card.scrollIntoViewIfNeeded();
+   const dexScroll=await list.evaluate(e=>e.scrollTop);
+   await card.click();assert.equal(await screen(),'detail');
+   await geometry('dex',true);
+   // Use actual shared controller polling rather than a DOM click for Back.
+   await p.evaluate(()=>{
+    const d=Object.getOwnPropertyDescriptor(navigator,'getGamepads');
+    const pad={connected:true,axes:[0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0}))};
+    try{
+     Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+     G.PKMSVVModalNavQA.pollModal();pad.buttons[1].pressed=true;G.PKMSVVModalNavQA.pollModal();
+     pad.buttons[1].pressed=false;G.PKMSVVModalNavQA.pollModal();
+    }finally{if(d)Object.defineProperty(navigator,'getGamepads',d);else delete navigator.getGamepads;}
+   });
+   assert.equal(await screen(),'list');await geometry('dex',false);
+   assert.equal(await p.locator('#pkmbx-dex-pages').textContent(),dexPage);
+   assert.ok(Math.abs(await list.evaluate(e=>e.scrollTop)-dexScroll)<=4,'Dex scroll lost');
+   await p.locator('#pkmbx-dex-search').fill('25');
+   await list.locator('button[data-dex="25"]').click();
+   await p.locator('[data-pokemon-detail-back="dex"]').click();
+   assert.equal(await p.locator('#pkmbx-dex-search').inputValue(),'25');
+   await p.locator('#pkmbx-dex-search').fill('');
+   assert.equal(await snapshot(),before,'Read-only navigation changed Save');
+   await p.locator('#pkmbx-dex-close').click();
+   assert.equal(await screen(),null);assert.equal(await p.locator(root).count(),0);
+   report.push({width,height,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,saveUnchanged:true});
+  }
+  assert.deepEqual(errors,[]);
+  console.log('POKEMON_HUB_PAGES_PASS='+JSON.stringify({androidRoot:android,physicalDevice:false,report}));
+ }finally{await browser.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

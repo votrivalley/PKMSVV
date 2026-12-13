@@ -220,6 +220,8 @@ jobs:
           node tests/project-locales-browser.cjs
           node tests/menu-shiny-locales-browser.cjs
           node tests/support-settings-browser.cjs
+      - name: Pokémon full collection and separate detail pages, landscape and portrait
+        run: timeout 210s node tests/pokemon-hub-pages-browser.cjs
       - name: Settings fixed tabs and independent scrolling on short touch and native updater layouts
         run: timeout 180s node tests/settings-layout-browser.cjs
       - name: Signed app-update protocol, save safety and keyboard/controller UI
@@ -596,6 +598,7 @@ jobs:
           npm run prepare:android:full-lan
           npm run test:android:full-lan
           node tests/release-30-android-root-browser.cjs
+          PKMSVV_POKEMON_ANDROID_ROOT=1 timeout 210s node tests/pokemon-hub-pages-browser.cjs
           timeout 330s node tests/native-square-mixed-coop-browser.cjs
           if [[ "$GITHUB_REF" == 'refs/heads/feature/coop2-simple-20261212' ]]; then
             timeout 240s node tests/coop2-cross-origin-game-browser.cjs

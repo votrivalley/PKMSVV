@@ -260,6 +260,8 @@
   const keep=root.querySelector('.pkmsvv-evo-skip');
   if(keep&&visible(keep)){keep.click();return true;}
  }
+  // The full Pokémon detail is a separate page, not a second modal.
+  if(root.id==='pkmsvv-pokebox-overlay'&&G.PKMSVVBoxHubUI?.backToList?.())return true;
   // Prefer a visible explicit back action, never a hidden close underneath another tab.
   const explicit=[...root.querySelectorAll('[data-back]:not([disabled]),#pkmsvv-upgrade-back,#pkmsvv-mp-back,#pkmbx-close,#pkmbx-dex-close,#pkmbx-upgrade-close,#pkmbx-rank-close,#pkmsvv-quick-region-close,.pkmsvv-pc-close,[data-mega-close],#pkmsvv-champion-close,#pkmsvv-arena-solo-close,#pkmsvv-champion-entry-cancel,#pkmsvv-arena-pvp-pick-exit,#pkmsvv-coop-close,#pkmsvv-quick-close,#pkmsvv-story-skip,.pkmsvv-memory-close,[data-confirm-cancel],.pkmsvv-mega-spin-close')].find(visible);
   if(explicit){explicit.click();return true;}

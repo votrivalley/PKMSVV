@@ -206,7 +206,7 @@ test('Pokédex QA UI restores all old filters, Gen 1 SVG icon and correct menu p
  assert.match(ui,/function pcTabs\(selected\)/);
  assert.match(ui,/tab\('dex',pokedexIcon\(\)/);
  assert.match(ui,/tab\('box','📦 PokéBox'\)/);
- assert.match(ui,/function showPC\(which\)/);
+ assert.match(ui,/function showPC\(which,detail=false\)/);
  assert.match(ui,/function openPC\(target='dex'/);
  assert.match(ui,/boxPane.appendChild\(dexPane\)/);
  assert.match(ui,/\$\('pkmsvv-pokebox-button'\)\?\.remove\(\)/);
@@ -293,9 +293,9 @@ test('Pokémon retains fast Box/Dex/Upgrades; Research Lab replaces only the for
  assert.match(clean,/banner\.setAttribute\('translate','no'\)/,'backup warning must opt out of auto translation');
  assert.match(clean,/Nhớ sao lưu thường xuyên để tránh mất dữ liệu/);
  assert.match(src,/openDex\(\)/);
- assert.match(src,/function showPC\(which\)/);
+ assert.match(src,/function showPC\(which,detail=false\)/);
  assert.match(src,/bindPcTabs\(dexPane\)/);
- assert.match(src,/showPC\(target\)/);
+ assert.match(src,/showPC\(target,target==='box'&&view!=='info'\)/);
  assert.doesNotMatch(src,/insertBefore\(ref,dex\)/);
  assert.match(css,/pkmbx-dex-inside-pc\[hidden\]/);
  assert.match(css,/\.pkmbx-pc-tabs/);
@@ -376,7 +376,7 @@ test('PokéBox V2 QA UI provides visible five-star rank, material bar and sortin
  assert.match(src,/const possibleAbilities=/);
  assert.match(src,/pkmbx-hub-main"><div class="pkmbx-hub-left/);
  assert.doesNotMatch(src,/Save cũ đang xem trước/);
- assert.match(css,/grid-template-columns:minmax\(0,1\.75fr\) minmax\(330px,1fr\)/);
+ assert.match(css,/PKMSVV_POKEMON_PAGES_V1/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)!important/);assert.match(src,/function backToList\(\)/);
  assert.match(css,/\.pkmbx-hub-slot\.rank-ready/);
  const prod=fs.readFileSync(path.join(__dirname,'../scripts/prepare-game.cjs'),'utf8');
  assert.doesNotMatch(prod,/pkmsvv-box-hub-ui/,'V2 must remain isolated from production');

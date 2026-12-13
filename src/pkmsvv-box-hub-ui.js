@@ -53,6 +53,68 @@
  const BOX_SORTS=['dex','name','rank','copies','rarity','new','favorite'];
  const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-hub-left','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
  let boxViewKey=null,boxViewSave=null,boxViewMemory=null,boxScroll={},boxFilterOpen=false;
+ let detailView=false,dexListScroll=0;
+ // Native Android keeps its landscape policy outside this menu. Browser
+ // fullscreen can release its orientation lock here on supported devices.
+ let orientationQueue=Promise.resolve(),webOrientationReleased=false;
+ function pokemonOrientation(open){
+  const cap=window.Capacitor,plugin=cap?.Plugins?.PKMSVVScreen;
+  if(cap?.isNativePlatform?.()&&cap.getPlatform?.()==='android'){
+   orientationQueue=orientationQueue.catch(()=>{}).then(()=>plugin?.pokemonOrientation?.({allowPortrait:open})).catch(()=>{});
+   return;
+  }
+  if(!window.matchMedia?.('(pointer:coarse)').matches)return;
+  const orientation=window.screen?.orientation;
+  if(open&&document.fullscreenElement&&orientation?.unlock){
+   try{orientation.unlock();webOrientationReleased=true;}catch(_){}
+  }else if(!open&&webOrientationReleased){
+   webOrientationReleased=false;
+   if(document.fullscreenElement&&orientation?.lock)Promise.resolve(orientation.lock('landscape')).catch(()=>{});
+  }
+ }
+ function detailBackMarkup(tab){
+  return '<button type="button" class="btn small pkmbx-detail-back" data-pokemon-detail-back="'+tab+'" hidden>'+L('❮ Danh sách','❮ List')+'</button>';
+ }
+ function syncDetailLayout(){
+  if(!boxPane?.isConnected)return;
+  const tab=currentTab(),box=tab==='box'&&detailView,dex=tab==='dex'&&detailView;
+  boxPane.dataset.pkmbxScreen=box||dex?'detail':'list';
+  boxPane.querySelector('.pkmbx-hub-left').hidden=box;
+  boxPane.querySelector('#pkmbx-profile').hidden=!box;
+  if(dexPane?.isConnected){
+   dexPane.querySelector('.pkmbx-dex-results').hidden=dex;
+   dexPane.querySelector('#pkmbx-dex-details').hidden=!dex;
+  }
+  for(const b of boxPane.querySelectorAll('[data-pokemon-detail-back]'))b.hidden=!(detailView&&b.dataset.pokemonDetailBack===tab);
+ }
+ function rememberList(){
+  if(currentTab()==='box')captureBoxView();
+  else if(currentTab()==='dex'&&!detailView)dexListScroll=dexPane.querySelector('#pkmbx-dex-list').scrollTop;
+ }
+ function showDetail(){
+  if(!boxPane?.isConnected)return;
+  if(!detailView){rememberList();detailView=true;syncDetailLayout();
+   const pane=currentTab()==='dex'?dexPane:boxPane;
+   pane.querySelector(currentTab()==='dex'?'#pkmbx-dex-details':'#pkmbx-profile').scrollTop=0;
+   pane.querySelector('[data-pokemon-detail-back]:not([hidden])')?.focus({preventScroll:true});
+  }
+ }
+ function backToList(){
+  const tab=currentTab();
+  if(!detailView||!['box','dex'].includes(tab))return false;
+  detailView=false;syncDetailLayout();
+  if(tab==='box'){
+   restoreBoxScroll();
+   const tile=[...boxPane.querySelectorAll('#pkmbx-grid [data-box-id]')].find(x=>x.dataset.boxId===focused);
+   (tile||boxPane.querySelector('#pkmbx-query'))?.focus({preventScroll:true});
+  }else{
+   const list=dexPane.querySelector('#pkmbx-dex-list');
+   list.scrollTop=dexListScroll;
+   const tile=[...list.querySelectorAll('[data-dex]')].find(x=>Number(x.dataset.dex)===(regionalDexFocus??infoDex));
+   (tile||dexPane.querySelector('#pkmbx-dex-search'))?.focus({preventScroll:true});
+  }
+  return true;
+ }
  function viewStorageKey(){
   if(G.DB?.guest)return null;
   try{const id=JSON.parse(localStorage.getItem('ps.session')||'null');
@@ -69,7 +131,11 @@
  function captureBoxView(){
   if(!boxPane?.isConnected||boxPane.querySelector('.pkmbx-hub-panel')?.hidden)return;
   if(viewStorageKey()!==boxViewKey||!boxViewKey&&currentSave()!==boxViewSave)return;
-  boxScroll=Object.fromEntries(BOX_SCROLL.map(sel=>[sel,Math.max(0,Math.round(boxPane.querySelector(sel)?.scrollTop||0))]));
+  // A hidden list reports scrollTop=0. Do not destroy its remembered position.
+  for(const sel of BOX_SCROLL){
+   if(detailView&&sel!=='#pkmbx-profile'||!detailView&&sel==='#pkmbx-profile')continue;
+   boxScroll[sel]=Math.max(0,Math.round(boxPane.querySelector(sel)?.scrollTop||0));
+  }
   boxFilterOpen=boxPane.querySelector('#pkmbx-box-filter-fields')?.dataset.open==='true';
   const data={query,onlyFavorites,onlyShiny,onlyRankReady,boxGen,boxSort,page,focused,boxScroll,boxFilterOpen};
   boxViewMemory=data;
@@ -203,13 +269,13 @@
   if(!boxPane?.isConnected){focused=id;return;}
   const s=currentSave(),items=boxItemsCache||listPreview();
   const it=items.find(x=>x.id===id);
-  if(focused===id)return;
+  if(focused===id){showDetail();return;}
   if(String(id).startsWith('regional:')||regionalFocus()!==null){
    if(!it&&!(String(id).startsWith('regional:')&&regionalRecord(s,Number(String(id).slice(9)))))return;
-   focused=id;renderBox();return;
+   showDetail();focused=id;renderBox();return;
   }
   if(!it)return;
-  focused=id;
+  showDetail();focused=id;
   const grid=boxPane.querySelector('#pkmbx-grid');
   grid?.querySelector('.pkmbx-hub-slot.focused')?.classList.remove('focused');
   const tile=Array.from(grid?.querySelectorAll('.pkmbx-hub-slot')||[])
@@ -233,7 +299,7 @@
    t.disabled=!canAdd;
    t.title=canAdd?L('Thêm Pokémon đang chọn','Add selected Pokémon'):L('Ô trống','Empty slot');
    t.setAttribute('aria-label',t.title);
-   t.onclick=canAdd?()=>saveAction(()=>Hub.toggleTeam(id)):null;
+   t.onclick=canAdd?()=>chooseFocus(id):null;
   }
   renderStats(boxPane,it,getStored());
   renderRegionalBox(s);
@@ -327,7 +393,7 @@
     b.setAttribute('aria-label',b.title);
     b.innerHTML='<canvas width="56" height="56"></canvas><span>'+clean(name)+(ri.shiny?' ✨':'')+'</span><small>Solo</small>';
     b.disabled=!!G.DB?.guest;
-    b.onclick=()=>saveAction(()=>{selection.select(ri);focused='regional:'+ri.formId;regionalPalette.set(ri.formId,ri.shiny);G.UI?.toast?.(L('Đã chọn ','Selected ')+name,2200);});
+    b.onclick=()=>{regionalPalette.set(ri.formId,ri.shiny);chooseFocus('regional:'+ri.formId);renderBox();};
     draw(b.querySelector('canvas'),ri.formId,ri.shiny);
    }else if(it){
     b.classList.toggle('active',!regionalActive&&it.id===active);
@@ -344,7 +410,7 @@
     b.setAttribute('aria-label',b.title);
     b.innerHTML='<span class="pkmbx-team-empty">+</span>';
     b.disabled=!canAdd;
-    if(canAdd)b.onclick=()=>saveAction(()=>addRegional?selection.toggleTeam({baseDex:rf.baseDex,formId:rf.id,shiny}):Hub.toggleTeam(focusedId));
+    if(canAdd)b.onclick=()=>chooseFocus(addRegional?'regional:'+rf.id:focusedId);
    }
    holder.appendChild(b);
    if(it)draw(b.querySelector('canvas'),it.dex,it.shiny);
@@ -739,7 +805,7 @@
   boxPane=doc.createElement('div');boxPane.id='pkmsvv-pokebox-overlay';
   boxPane.setAttribute('translate','no');
   boxPane.innerHTML='<section class="pkmbx-panel pkmbx-hub-panel" role="dialog" aria-modal="true" aria-label="PokéBox">'+
-   '<header class="pkmbx-head"><h2>◉ Pokémon</h2>'+pcTabs('box')+'<button class="btn small" id="pkmbx-close">'+L('✕ Đóng','✕ Close')+'</button></header>'+
+   '<header class="pkmbx-head"><h2>◉ Pokémon</h2>'+detailBackMarkup('box')+pcTabs('box')+'<button class="btn small" id="pkmbx-close">'+L('✕ Đóng','✕ Close')+'</button></header>'+
    '<div class="pkmbx-hub-main"><div class="pkmbx-hub-left">'+
    '<div class="pkmbx-hub-team-title"><h3>'+L('Đội hình 6 Pokémon sẵn sàng','Ready Team of 6')+'</h3><b id="pkmbx-team-count">0/6</b></div>'+
    '<div id="pkmbx-six" class="pkmbx-team-six"></div>'+
@@ -773,7 +839,9 @@
    '<aside id="pkmbx-profile" class="pkmbx-profile"></aside></div></section>';
   doc.body.appendChild(boxPane);
   boxPane.querySelector('#pkmbx-close').onclick=closeBox;
+  boxPane.querySelector('[data-pokemon-detail-back="box"]').onclick=backToList;
   bindPcTabs(boxPane);
+  pokemonOrientation(true);
   boxPane.addEventListener('click',e=>{if(e.target===boxPane)closeBox();});
   const boxFilterToggle=boxPane.querySelector('#pkmbx-box-filter-toggle');
   const boxFilters=boxPane.querySelector('#pkmbx-box-filter-fields');
@@ -963,11 +1031,11 @@
   upgradePane.querySelector('#pkmbx-upgrade-team-info').textContent=
    L('PokéCoins hiện có: ','Available PokéCoins: ')+money;
  }
- function showPC(which){
+ function showPC(which,detail=false){
   if(!boxPane?.isConnected)return;
   const target=['box','dex','upgrade'].includes(which)?which:'box';
   boxPane.querySelector('#pkmbx-rank-cash-confirm')?.remove();
-  if(target!=='box'&&currentTab()==='box')captureBoxView();
+  rememberList();
   if(target==='dex')ensureDex();
   if(target==='upgrade')ensureUpgrades();
   const hubPanel=boxPane.querySelector('.pkmbx-hub-panel');
@@ -979,7 +1047,9 @@
    button.classList.toggle('gold',on);
    button.setAttribute('aria-selected',String(on));
   }
-  if(target==='dex')renderDex();
+  detailView=detail===true&&target!=='upgrade';
+  syncDetailLayout();
+  if(target==='dex'){renderDex();if(!detailView)dexPane.querySelector('#pkmbx-dex-list').scrollTop=dexListScroll;}
   else if(target==='upgrade'){
    renderUpgrades();
    // Restore the entry view, not a stale position below the action buttons.
@@ -987,7 +1057,12 @@
    upgradePane.querySelector('.pkmbx-upgrade-panel').scrollTop=0;
    boxPane.scrollTop=0;
   }
-  else{renderBox();restoreBoxScroll();}
+  else{renderBox();if(!detailView)restoreBoxScroll();}
+  if(detailView){
+   const pane=target==='dex'?dexPane:boxPane;
+   pane.querySelector(target==='dex'?'#pkmbx-dex-details':'#pkmbx-profile').scrollTop=0;
+   pane.querySelector('[data-pokemon-detail-back]:not([hidden])')?.focus({preventScroll:true});
+  }
   G.PKMSVVPippiGuide?.openFeature?.(target);
  }
  // Controller shoulder navigation works in the SAME overlay, preserving the
@@ -1030,11 +1105,12 @@
   focused=exists?remembered:active?'regional:'+active.formId:
    Hub.active(s)?.id||items.find(x=>x.dex===Number(s?.partner)&&x.shiny===!!s?.partnerShiny)?.id||null;
   ensureBox();syncBoxControls();
-  showPC(target);
+  // Explicit Rank/Mastery shortcuts still open the requested detail.
+  showPC(target,target==='box'&&view!=='info');
  }
  function openBox(nextView='info'){openPC('box',nextView);}
  function openUpgrades(){if(!boxPane?.isConnected)openPC('upgrade');else showPC('upgrade');}
- function closeBox(){captureBoxView();boxPane?.remove();boxPane=null;dexPane=null;upgradePane=null;}
+ function closeBox(){const wasOpen=!!boxPane?.isConnected;captureBoxView();boxPane?.remove();boxPane=null;dexPane=null;upgradePane=null;detailView=false;dexListScroll=0;if(wasOpen)pokemonOrientation(false);}
  function evoRules(){
   return G.PKMSVV_EVOLUTION_DATA?.rules||[];
  }
@@ -1056,7 +1132,7 @@
   dexPane=doc.createElement('div');dexPane.id='pkmbx-dex-overlay';
   dexPane.className='pkmbx-dex-inside-pc';dexPane.setAttribute('translate','no');dexPane.hidden=true;
   dexPane.innerHTML='<section class="pkmbx-panel pkmbx-dex-panel" role="dialog" aria-modal="true" aria-label="Pokédex">'+
-   '<header class="pkmbx-head"><h2>◉ Pokémon</h2>'+pcTabs('dex')+'<button class="btn small" id="pkmbx-dex-close">'+L('✕ Đóng','✕ Close')+'</button></header>'+
+   '<header class="pkmbx-head"><h2>◉ Pokémon</h2>'+detailBackMarkup('dex')+pcTabs('dex')+'<button class="btn small" id="pkmbx-dex-close">'+L('✕ Đóng','✕ Close')+'</button></header>'+
 
 
    '<div class="pkmbx-dex-toolbar"><input id="pkmbx-dex-search" type="search" autocomplete="off" placeholder="'+L('Tìm tên Pokémon hoặc số Pokédex','Search Pokémon name or Dex number')+'"/>'+
@@ -1081,6 +1157,7 @@
    '<aside id="pkmbx-dex-details" class="pkmbx-profile"></aside></div></section>';
   boxPane.appendChild(dexPane);
   dexPane.querySelector('#pkmbx-dex-close').onclick=closeBox;
+  dexPane.querySelector('[data-pokemon-detail-back="dex"]').onclick=backToList;
   bindPcTabs(dexPane);
   const field=(id,fn)=>{dexPane.querySelector(id).onchange=e=>{fn(e.target.value);dexPage=0;renderDex();};};
   dexPane.querySelector('#pkmbx-dex-search').oninput=e=>{dexQuery=e.target.value;dexPage=0;renderDex();};
@@ -1204,16 +1281,15 @@
   const types=f.mon.types.map(t=>'<span class="pkmbx-type-pill" style="--pkmbx-pill:'+(TYPE_FRAME_COLORS[t]||TYPE_FRAME_COLORS.normal)+'">'+clean(typeName(t))+'</span>').join('');
   return '<div class="pkmbx-hub-hero"><div class="pkmbx-hero-title"><strong>PKMSVV #'+regionalDexNumber(f)+' · '+clean(regionalFormName(f))+'</strong><span>Gen '+regionalGen(f)+' · '+f.region+' · National #'+f.baseDex+' · '+(owned?L('Đã sở hữu','Owned'):L('Chưa sở hữu','Not owned'))+(shiny?' ✨ Shiny':'')+'</span></div><div class="pkmbx-hero-stage"><canvas data-regional-hero="'+f.id+'" width="176" height="176"></canvas><div class="pkmbx-type-pills">'+types+'</div></div></div>';
  }
- function openRegionalDex(id){const f=regionalDefinition(id);if(!f)return;regionalDexFocus=id;dexShinyView=false;infoDex=f.baseDex;showPC('dex');}
+ function openRegionalDex(id){const f=regionalDefinition(id);if(!f)return;regionalDexFocus=id;dexShinyView=false;infoDex=f.baseDex;showPC('dex',true);}
  function openNationalDex(id){
-  regionalDexFocus=null;infoDex=id;dexShinyView=false;dexQuery='';dexGen=0;dexRarity=0;dexStatus='all';dexType='';dexFavorites=false;dexSort='num';dexPage=Math.floor((id-1)/DEX_PAGE);
-  ensureDex();for(const [key,value] of [['search',''],['gen','0'],['status','all'],['rarity','0'],['type',''],['order','num']]){const el=dexPane.querySelector('#pkmbx-dex-'+key);if(el)el.value=value;}
-  showPC('dex');
+  regionalDexFocus=null;infoDex=id;dexShinyView=false;
+  showPC('dex',true);
  }
- function openRelatedForm(id){if(regionalRecord(currentSave(),id)){focused='regional:'+id;showPC('box');}else openRegionalDex(id);}
+ function openRelatedForm(id){if(regionalRecord(currentSave(),id)){focused='regional:'+id;showPC('box',true);}else openRegionalDex(id);}
  function openRelatedNational(id){
   const items=listPreview(),it=items.find(x=>x.dex===id&&!x.shiny)||items.find(x=>x.dex===id);
-  if(it){focused=it.id;showPC('box');}else openNationalDex(id);
+  if(it){focused=it.id;showPC('box',true);}else openNationalDex(id);
  }
  function relatedButton(host,label,attribute,id,onClick){
   const b=doc.createElement('button');b.type='button';b.className='btn small';b.setAttribute(attribute,String(id));b.textContent=label;b.onclick=onClick;host.append(b);
@@ -1415,7 +1491,7 @@
    b.className='pkmbx-dex-card'+((formMap.has(dex)?regionalDexFocus===dex:regionalDexFocus===null&&infoDex===dex)?' focused':'')+(has(dex)?'':' is-undefeated');
    b.innerHTML='<canvas width="56" height="56"></canvas><span>'+ (formMap.has(dex)?'PKMSVV #':'#')+dexNumber(dex)+(favorites.has(dex)&&has(dex)?' ★':'')+'</span><b>'+ (has(dex)?clean(dexName(dex)):'???')+'</b>';
    b.dataset.dex=String(dex);if(formMap.has(dex))b.dataset.regionalDexNumber=String(dexNumber(dex));
-   b.onclick=()=>{regionalDexFocus=formMap.has(dex)?dex:null;infoDex=formMap.get(dex)?.baseDex||dex;dexShinyView=false;renderDex();};
+   b.onclick=()=>{showDetail();regionalDexFocus=formMap.has(dex)?dex:null;infoDex=formMap.get(dex)?.baseDex||dex;dexShinyView=false;renderDex();};
    host.appendChild(b);draw(b.querySelector('canvas'),dex,false,false,!has(dex));
   }
   dexPane.querySelector('#pkmbx-dex-pages').textContent=(dexPage+1)+' / '+pages;
@@ -1428,7 +1504,7 @@
   const favButton=dexPane.querySelector('#pkmbx-dex-fav');favButton.classList.toggle('gold',dexFavorites);
   favButton.setAttribute('aria-pressed',String(dexFavorites));
   if(regionalDexFocus!==null){const f=regionalDefinition(regionalDexFocus);if(f){renderRegionalDexProfile(dexPane.querySelector('#pkmbx-dex-details'),f,s);return;}regionalDexFocus=null;}
-  if(!list.includes(infoDex))infoDex=list[0]||null;
+  if(!detailView&&!list.includes(infoDex))infoDex=list[0]||null;
   if(formMap.has(infoDex)){regionalDexFocus=infoDex;renderRegionalDexProfile(dexPane.querySelector('#pkmbx-dex-details'),formMap.get(infoDex),s);return;}
   const mon=G.DEX_BY?.[infoDex],detail=dexPane.querySelector('#pkmbx-dex-details');
   const primaryDexType=String(mon?.types?.[0]||'normal').toLowerCase();
@@ -1485,11 +1561,8 @@
    dexShinyView=variant.dataset.dexVariant==='shiny';renderDex();
   };
   for(const button of detail.querySelectorAll('[data-evo-dex]'))button.onclick=()=>{
-   regionalDexFocus=null;infoDex=Number(button.dataset.evoDex);dexQuery='';dexPane.querySelector('#pkmbx-dex-search').value='';dexGen=0;dexStatus='all';
-   dexPage=0;dexPane.querySelector('#pkmbx-dex-gen').value='0';dexPane.querySelector('#pkmbx-dex-status').value='all';
-   dexRarity=0;dexType='';dexFavorites=false;
-   dexPane.querySelector('#pkmbx-dex-rarity').value='0';dexPane.querySelector('#pkmbx-dex-type').value='';
-   renderDex();
+   regionalDexFocus=null;infoDex=Number(button.dataset.evoDex);dexShinyView=false;
+   renderDex();detail.scrollTop=0;
   };
  }
  function openDex(){
@@ -1643,5 +1716,5 @@
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
  G.PKMSVVBoxHubUI={openBox,openDex,openUpgrades,closeBox,closeDex,renderBox,renderDex,currentTab,cycleTab,PC_TAB_ORDER,
-  focus:chooseFocus,focusedId:()=>focused};
+  focus:chooseFocus,focusedId:()=>focused,backToList,screen:()=>boxPane?.isConnected?(detailView?'detail':'list'):null};
 })();
