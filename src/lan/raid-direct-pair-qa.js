@@ -91,6 +91,8 @@
    catch(e){await bus.request('leave').catch(()=>{});throw e;}
   }
   if(action==='join')return join(data);
+  // Do not submit stale RPCs to a missing peer after room teardown.
+  if(!bus.room)throw Error('Raid room closed');
   return bus.request(action,data);
  }
  G.PKMSVVRaidDirectQA=Object.freeze({request,connect:()=>bus.connect(),on:fn=>bus.on(fn),off:fn=>bus.off(fn),

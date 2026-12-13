@@ -96,7 +96,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),lab=
    const closes=await p.evaluate(()=>raidEvents.filter(e=>e.t==='room-closed'));
    assert.equal(closes.length,1);assert.equal(closes[0].id,r.id);
   }
-  await assert.rejects(req(guests[0],'raidSync',{serial,seed}),/closed/);
+  for(const p of pages)await assert.rejects(req(p,'raidSync',{serial,seed}),/Raid room closed/);
+  assert.equal(directory.rooms.size,0);assert.equal(directory.admission().accepted,admitted);
   assert.deepEqual(errors,[]);
   console.log('COOP2_DIRECT_RAID_LAB_PASS='+JSON.stringify({peers:4,realRTC:true,dedicatedRaidRoom:true,noSurvivalCarrier:true,codePairing:true,syntheticRaidFrames:true,hostOnly:true,readyGate:true,scopedInputs:true,channelIdentity:true,privateUniqueReceipts:4,replayRejected:true,directoryReleased:true,carrierClose:true,scopedClose:true,nativeCombat:false,physicalDevices:false}));
  }finally{await browser.close();directory.close();}
