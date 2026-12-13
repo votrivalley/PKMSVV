@@ -32,6 +32,39 @@ const {startServer}=require('../lan-server/server.cjs');
   if(!detail)assert.ok(m.columns>=3&&m.cardHeight>=80,tab+' usable tiles '+JSON.stringify(m));
   return m;
  }
+ async function checkSidebar(width,height){
+  const m=await p.evaluate(()=>{
+   const side=document.querySelector('.pkmbx-box-sidebar'),catalog=document.querySelector('.pkmbx-box-catalog');
+   const team=side.querySelector('#pkmbx-six'),slots=[...team.querySelectorAll('.pkmbx-team-slot')];
+   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+   return {side:rect(side),catalog:rect(catalog),grid:rect(catalog.querySelector('#pkmbx-grid')),
+    search:rect(side.querySelector('#pkmbx-query')),filter:rect(side.querySelector('#pkmbx-box-filter-toggle')),
+    slots:slots.map(rect),columns:getComputedStyle(team).gridTemplateColumns.split(' ').length,
+    horizontalOverflow:side.scrollWidth-side.clientWidth};
+  });
+  assert.equal(m.slots.length,6);
+  assert.ok(m.horizontalOverflow<=3&&m.search.w<=221&&m.grid.h>=90,'Compact usable collection '+JSON.stringify(m));
+  if(width>=620&&width>height){
+   assert.equal(m.columns,2,'Exactly two ready-team columns');
+   assert.equal(new Set(m.slots.map(r=>Math.round(r.y))).size,3,'Exactly three ready-team rows');
+   assert.ok(m.side.x>=m.catalog.right-2&&m.catalog.w>m.side.w*1.5,'Sidebar to the right of collection '+JSON.stringify(m));
+   assert.ok(m.slots.every(r=>r.bottom<=m.side.bottom+2&&r.h>=44),'All six slots reachable without scrolling on default view '+JSON.stringify(m));
+   assert.ok(m.search.x>=m.side.x&&m.filter.x>=m.side.x&&m.search.right<=m.side.right+2&&m.filter.right<=m.side.right+2,'Search and Filter inside sidebar');
+  }else{
+   assert.ok(m.side.y<=m.catalog.y&&m.catalog.w>=m.side.w-3,'Portrait stacks controls above collection '+JSON.stringify(m));
+  }
+  // Real toggle opens and closes the existing controls without removing
+  // the grid or changing Save; the side itself is independently scrollable.
+  const filter=p.locator('#pkmbx-box-filter-toggle'),fields=p.locator('#pkmbx-box-filter-fields');
+  if(await fields.getAttribute('data-open')==='true')await filter.click();
+  await filter.click();
+  assert.equal(await filter.getAttribute('aria-expanded'),'true');
+  assert.ok(await p.locator('#pkmbx-favorite').isVisible());
+  assert.ok(await p.locator('#pkmbx-grid').isVisible());
+  await filter.click();
+  assert.equal(await fields.getAttribute('data-open'),'false');
+  return m;
+ }
  // The detail page must use its recovered space for information, not an
  // oversized sprite or a narrow single-column card from the old split UI.
  async function checkHeader(tab,origin=tab){
@@ -73,17 +106,28 @@ const {startServer}=require('../lan-server/server.cjs');
   await p.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVBoxHubUI&&G.PKMSVVModalNavQA,null,{timeout:45000});
   await p.evaluate(()=>{
    const owned=Object.fromEntries(Object.keys(G.DEX_BY).map(Number).filter(n=>n>0&&n<=1025).sort((a,b)=>a-b).slice(0,65).map(n=>[n,{at:n}]));
-   const fixture=G.PKMSVVBox.migrate({owned,shiny:{25:{at:1}},partner:25,partnerShiny:false,coins:500,created:1,pkmsvvStorySeen:true,pkmsvvNameChosen:true}).save;
+   // Retain the real freshly initialized native save schema. A minimal
+   // synthetic Box-only record lacks stats, settings, progression and other
+   // fields required by Flow.goMenu and its normal menu hooks.
+   const raw=JSON.parse(JSON.stringify(G.DB.save));
+   Object.assign(raw,{owned,shiny:{25:{at:1}},pkmsvvDefeatedDex:Object.fromEntries(Object.keys(owned).map(n=>[n,true])),starter:25,partner:25,partnerShiny:false,coins:500,created:1,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+   for(const key of ['pkmsvvBoxSchema','pkmsvvBox','pkmsvvSelectedInstanceId','pkmsvvTeam6','pkmsvvLegacyReady6'])delete raw[key];
+   if(!raw.stats||typeof raw.stats!=='object')throw Error('Native fixture is not initialized');
+   const fixture=G.PKMSVVBox.migrate(raw).save;
    Object.defineProperty(G.DB,'save',{value:fixture,writable:true,configurable:true});
-   G.DB.commit=()=>{throw Error('Collection navigation must not write save');};
+   // Menu setup may legitimately synchronize chapter rewards.
    G.Flow.goMenu();
   });
-  for(const [width,height] of [[1280,800],[844,390],[720,720],[390,844]]){
+  await p.waitForFunction(()=>G.Game?.state==='ui'&&!!document.querySelector('#scr-menu'),null,{timeout:15000});
+  await p.evaluate(()=>{G.DB.commit=()=>{throw Error('Collection navigation must not write save');};});
+  for(const [width,height] of [[1280,800],[844,390],[640,360],[720,720],[390,844]]){
+   console.log('POKEMON_PAGES_CASE='+JSON.stringify({androidRoot:android,width,height}));
    await p.setViewportSize({width,height});
    await p.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
    const before=await snapshot();
    assert.equal(await screen(),'list');
    const box=await geometry('box',false);
+   const sidebar=await checkSidebar(width,height);
    const boxGrid=p.locator('#pkmbx-grid'),boxCard=boxGrid.locator('button[data-box-id]').nth(17);
    await boxCard.scrollIntoViewIfNeeded();
    const boxScroll=await boxGrid.evaluate(e=>e.scrollTop);
@@ -154,7 +198,7 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(await snapshot(),before,'Read-only navigation changed Save');
    await p.locator('#pkmbx-dex-close').click();
    assert.equal(await screen(),null);assert.equal(await p.locator(root).count(),0);
-   report.push({width,height,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,originBack:true,detailTabsHidden:true,saveUnchanged:true,boxWorkspace,dexWorkspace});
+   report.push({width,height,sidebar,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,originBack:true,detailTabsHidden:true,saveUnchanged:true,boxWorkspace,dexWorkspace});
   }
   assert.deepEqual(errors,[]);
   console.log('POKEMON_HUB_PAGES_PASS='+JSON.stringify({androidRoot:android,physicalDevice:false,report}));

@@ -100,7 +100,14 @@ const assert=require('node:assert/strict'),path=require('node:path');
   assert.equal(await page.evaluate(()=>G.Game.state),'playing');
   await page.evaluate(()=>G.Game.togglePause());
   await page.locator('#scr-pause').waitFor({state:'visible',timeout:5000});
+  // The native modal's queued animation-frame sync establishes its initial
+  // focus on opening. Wait for that lifecycle before explicitly focusing Quit,
+  // so the Escape assertion is about the real settled pause menu.
+  const settlePauseFocus=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await settlePauseFocus();
+  assert.equal(await page.evaluate(()=>G.PKMSVVModalNavQA.active()?.id),'scr-pause');
   await page.locator('#btn-quit').focus();
+  await settlePauseFocus();
   const pre=await page.evaluate(()=>{
    const quit=document.getElementById('btn-quit'),resume=document.getElementById('btn-resume');
    window.__qaPauseClicks={quit:0,resume:0};
