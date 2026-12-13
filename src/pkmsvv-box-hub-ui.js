@@ -1035,7 +1035,9 @@
   if(!boxPane?.isConnected)return;
   const target=['box','dex','upgrade'].includes(which)?which:'box';
   boxPane.querySelector('#pkmbx-rank-cash-confirm')?.remove();
-  rememberList();
+  // A just-created overlay has not rendered its list yet. Preserve the
+  // saved scroll/filter preferences until the first real layout exists.
+  if(boxPane.dataset.pkmbxScreen)rememberList();
   if(target==='dex')ensureDex();
   if(target==='upgrade')ensureUpgrades();
   const hubPanel=boxPane.querySelector('.pkmbx-hub-panel');
@@ -1157,6 +1159,8 @@
    '<aside id="pkmbx-dex-details" class="pkmbx-profile"></aside></div></section>';
   boxPane.appendChild(dexPane);
   dexPane.querySelector('#pkmbx-dex-close').onclick=closeBox;
+  for(const [id,value] of [['search',dexQuery],['gen',String(dexGen)],['status',dexStatus],['rarity',String(dexRarity)],['type',dexType],['order',dexSort]])
+   dexPane.querySelector('#pkmbx-dex-'+id).value=value;
   dexPane.querySelector('[data-pokemon-detail-back="dex"]').onclick=backToList;
   bindPcTabs(dexPane);
   const field=(id,fn)=>{dexPane.querySelector(id).onchange=e=>{fn(e.target.value);dexPage=0;renderDex();};};

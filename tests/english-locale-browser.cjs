@@ -62,6 +62,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     await p.locator('#pkmbx-grid [data-dex="37"]').first().click();
     assert.deepEqual(await layout(),regionalLayout,'normal and regional profiles must share one format');
     await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-normal-profile.png')});
+    await p.locator('[data-pokemon-detail-back="box"]').click();
     if(!await p.locator('#pkmbx-box-gen').isVisible())await p.locator('#pkmbx-box-filter-toggle').click();
     await p.locator('#pkmbx-box-gen').selectOption('7');if(touch)await p.locator('#pkmbx-box-filter-toggle').click();
     await p.locator('[data-regional-form-id="500037"]').click();

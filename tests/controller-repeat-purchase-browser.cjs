@@ -107,6 +107,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    for(let i=1;i<=4;i++)G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:repeat-controller:'+i,baseDex:f.baseDex,formId:f.id,shiny:false});
    G.PKMSVVBoxHubUI.openBox('rank');
   });
+  await p.locator('[data-pokemon-detail-back="box"]').click();
   await p.locator('#pkmbx-grid [data-regional-form-id="500037"]').click();
   await focus('[data-regional-rank-up="500037"]');
   await press();await waitFocus('[data-regional-rank-up="500037"]');

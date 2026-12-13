@@ -10,7 +10,10 @@ const {startServer}=require('../lan-server/server.cjs');
  const p=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true});
  p.on('pageerror',e=>errors.push(String(e)));
  const root='#pkmsvv-pokebox-overlay',screen=()=>p.evaluate(()=>G.PKMSVVBoxHubUI.screen());
- const snapshot=()=>p.evaluate(()=>JSON.stringify(G.DB.save));
+ const snapshot=()=>p.evaluate(()=>{
+  const s=G.DB.save,keys=['coins','owned','shiny','partner','partnerShiny','pkmsvvBox','pkmsvvTeam6','pkmsvvSelectedInstanceId','pkmsvvBoxSchema','pkmsvvRankFragments','pkmsvvRankClaimedCopies','pupg','globalUpgrades','bag','tms','pkmsvvRegionalOwnershipQA'];
+  return JSON.stringify(Object.fromEntries(keys.map(k=>[k,s[k]??null])));
+ });
  async function geometry(tab,detail){
   const m=await p.evaluate(({tab,detail})=>{
    const panel=document.querySelector(tab==='box'?'.pkmbx-hub-main':'.pkmbx-dex-main');

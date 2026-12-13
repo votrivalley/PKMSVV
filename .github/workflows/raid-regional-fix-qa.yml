@@ -1039,6 +1039,7 @@ jobs:
     env:
       PKMSVV_OLD_UPDATE_APK: dist/update-old-client-fixture/OLD-CLIENT-QA-ONLY.apk
       PKMSVV_CANDIDATE_UPDATE: dist/update-publish-candidate/update.json
+      PKMSVV_POKEMON_ORIENTATION_QA: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

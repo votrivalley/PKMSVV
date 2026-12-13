@@ -20,6 +20,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   }finally{clearTimeout(timer);}
  };
  const nativeScreen=await evaluate(async()=>{const screen=Capacitor.Plugins.PKMSVVScreen;const result=await screen.toggle({enabled:false});return {enabled:result.enabled,state:(await screen.state()).enabled};});assert.deepEqual(nativeScreen,{enabled:true,state:true},'Native game must keep fullscreen mode when a legacy caller requests windowed mode');
+ // Test the actual generated native plugin and menu ownership on the
+ // disposable same-source lower-version fixture, never on a player's APK.
+ let pokemonOrientationPolicy=false;
+ if(process.env.PKMSVV_POKEMON_ORIENTATION_QA==='1'){
+  await evaluate(()=>{window.__pkmsvvPippiGuideQABypass=true;window.__orientationSave=G.DB.save;G.PKMSVVBoxHubUI.openBox();});
+  await p.waitForFunction(async()=>G.PKMSVVBoxHubUI.screen()==='list'&&(await Capacitor.Plugins.PKMSVVScreen.state()).requestedOrientation===4,null,{timeout:20000});
+  await evaluate(()=>G.PKMSVVBoxHubUI.closeBox());
+  await p.waitForFunction(async()=>!G.PKMSVVBoxHubUI.screen()&&(await Capacitor.Plugins.PKMSVVScreen.state()).requestedOrientation===6,null,{timeout:20000});
+  assert.equal(await evaluate(()=>window.__orientationSave===G.DB.save),true,'Orientation ownership must not recreate WebView');
+  await evaluate(()=>{delete window.__orientationSave;});
+  pokemonOrientationPolicy=true;console.log('ANDROID_POKEMON_ORIENTATION_POLICY_PASS');
+ }
  // Settle the real menu migration before seeding the disposable profile.
  // If the local baseline is stale, reload normally rather than bypassing it.
  const prepareProfile=async()=>{
@@ -84,6 +96,6 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  }
  assert.equal(installed,cfg.build,'Signed APK must install over the old client');
  const directory='/data/user/0/'+id+'/app_webview/Default/Local Storage/leveldb';const files=adb('shell','ls','-1',"'"+directory+"'").trim().split(/\r?\n/).filter(x=>/^[A-Za-z0-9_.-]+\.(?:log|ldb|sst)$/.test(x));assert.ok(files.length);const data=Buffer.concat(files.map(name=>cp.execFileSync('adb',['-s',serial,'exec-out','sh','-c',"cat '"+directory+'/'+name+"'"],{maxBuffer:32*1024*1024})));assert.ok(data.includes(Buffer.from(sentinel))||data.includes(Buffer.from(sentinel,'utf16le')),'Same-origin local save sentinel must survive native installation');
- fs.mkdirSync('dist/app-updater-qa',{recursive:true});const report={oldBuild:before.state.build,newBuild:cfg.build,forgedFeedRejected:true,tamperedApkRejected:true,verifiedRedownload:true,permissionRequest:true,actualSystemInstall:true,sameOriginSaveRetained:true,nativeFullscreenPolicy:true,physicalDevice:false};fs.writeFileSync('dist/app-updater-qa/android-install.json',JSON.stringify(report,null,2));console.log('ANDROID_NATIVE_UPDATE_INSTALL_PASS='+JSON.stringify(report));
+ fs.mkdirSync('dist/app-updater-qa',{recursive:true});const report={oldBuild:before.state.build,newBuild:cfg.build,forgedFeedRejected:true,tamperedApkRejected:true,verifiedRedownload:true,permissionRequest:true,actualSystemInstall:true,sameOriginSaveRetained:true,nativeFullscreenPolicy:true,pokemonOrientationPolicy,physicalDevice:false};fs.writeFileSync('dist/app-updater-qa/android-install.json',JSON.stringify(report,null,2));console.log('ANDROID_NATIVE_UPDATE_INSTALL_PASS='+JSON.stringify(report));
  }catch(e){fs.mkdirSync('dist/app-updater-qa',{recursive:true});try{adb('shell','uiautomator','dump','/sdcard/pkmsvv-failure.xml');const xml=adb('shell','cat','/sdcard/pkmsvv-failure.xml');fs.writeFileSync('dist/app-updater-qa/failure.xml',xml);console.error('ANDROID_INSTALL_FAILURE_UI='+xml);const log=adb('logcat','-d','-b','all');fs.writeFileSync('dist/app-updater-qa/logcat.txt',log);console.error('ANDROID_INSTALL_LOGCAT='+log.split('\n').filter(x=>/pkmsvv|packageinstaller|FileProvider|Permission Denial|parsing|parse.*package|PackageInstaller|InstallStaging|FATAL EXCEPTION|avc: denied/i.test(x)).slice(-150).join('\n'));console.error(adb('shell','ls','-laZ','/data/user/0/'+id+'/cache/pkmsvv-updates')); console.error(adb('shell','dumpsys','activity','activities').split('\n').filter(x=>/Resumed|topResumed|mFocused/.test(x)).join('\n'));fs.writeFileSync('dist/app-updater-qa/failure.png',cp.execFileSync('adb',['-s',serial,'exec-out','screencap','-p'],{timeout:15000}));}catch(d){console.error('Diagnostic capture: '+d.message);}throw e;}finally{await device?.close().catch(()=>{});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
