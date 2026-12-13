@@ -38,8 +38,24 @@ console.log('RAID_AI_LOBBY_NATIVE_PASS '+JSON.stringify({expected,actual}));awai
  await q.locator('[data-regional-upgrades] summary').click();await q.locator('[data-regional-upgrade="hp"]').click();
  const upgrades=await q.evaluate(()=>G.PKMSVVRegionalProgressionQA.upgradeState(G.DB.save,500037));assert.equal(upgrades.levels.hp,1);
  await q.evaluate(async()=>{await G.Sprites.preload([25,500037],8000,false);});
- await q.waitForFunction(()=>{const c=document.querySelector('#pkmbx-grid [data-regional-form-id="500037"] canvas');if(!c)return false;return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0);},null,{timeout:15000});
+ // The selected profile and the collection are now separate pages.
+ // Check pixels on the active profile, then on the visible collection;
+ // never wait for animation of a canvas under display:none.
+ const hero='#pkmbx-profile[data-regional-profile="500037"] canvas[data-regional-hero="500037"]',tile='#pkmbx-grid [data-regional-form-id="500037"]';
+ const painted=async selector=>{
+  await q.locator(selector).waitFor({state:'visible',timeout:15000});
+  await q.waitForFunction(selector=>{const c=document.querySelector(selector);if(!c||!c.getClientRects().length)return false;return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0);},selector,{timeout:15000});
+ };
+ assert.equal(await q.evaluate(()=>G.PKMSVVBoxHubUI.screen()),'detail');
+ await painted(hero);
  await q.screenshot({path:path.join(out,'regional-rank-upgrades.png')});
+ await q.locator('[data-pokemon-detail-back="box"]').click();
+ assert.equal(await q.evaluate(()=>G.PKMSVVBoxHubUI.screen()),'list');
+ assert.equal(await gen.inputValue(),'7');
+ await painted(tile+' canvas');
+ await q.screenshot({path:path.join(out,'regional-collection-after-upgrade.png')});
+ await q.locator(tile).click();await painted(hero);
+ console.log('REGIONAL_VISIBLE_PROFILE_AND_COLLECTION_SPRITES_PASS');
  const unchanged=await q.evaluate(()=>({ordinaryRank:G.PKMSVVBox2.speciesProgress(G.DB.save,37).rank,shiny:G.PKMSVVRegionalOwnershipQA.owned(G.DB.save.pkmsvvRegionalOwnershipQA).find(x=>x.formId===500037).shiny}));assert.equal(unchanged.ordinaryRank,0);assert.equal(unchanged.shiny,true);
  await q.reload({waitUntil:'domcontentloaded'});await q.waitForFunction(()=>G.PKMSVVRegionalProgressionQA&&G.DB?.save);assert.equal(await q.evaluate(()=>G.PKMSVVRegionalProgressionQA.rankState(G.DB.save,500037).rank),1);
 
