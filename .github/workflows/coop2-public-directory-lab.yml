@@ -1,0 +1,21 @@
+name: Co-op 2.0 public directory protocol lab (no deployment)
+'on':
+  push:
+    branches: [feature/coop2-public-directory-lab-20261214]
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate protocol and Worker adapter syntax
+        run: |
+          node --check services/coop2-directory/directory.mjs
+          node --check services/coop2-directory/edge.mjs
+          node --check services/coop2-directory/worker.mjs
+          node --test services/coop2-directory/tests/protocol.test.mjs
