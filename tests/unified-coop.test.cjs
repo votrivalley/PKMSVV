@@ -6,7 +6,9 @@ test('Berry difficulty expands immediately after selected mode with approved nam
  const source=read('src/shared/coop-unified.js');
  assert.ok(source.includes("'🌳 Nườm Nượp'"));
  assert.ok(source.includes("'🍃 Nhẹ Nhàng'"));
- assert.match(source,/querySelector\('#pkmsvv-coop-modes'\)\?\.after\(line\)/);
+ assert.match(source,/querySelector\('\.pkmsvv-coop-action-block'\)\?\.prepend\(line\)/);
+ assert.ok(source.includes("const anchor=cards[Math.min(cards.length-1,Math.floor(index/columns)*columns+columns-1)]"));
+ assert.ok(source.includes("if(anchor.nextElementSibling!==block)anchor.after(block)"));
  assert.match(source,/\['berry','Giải Cứu Berry'/);
  assert.ok(!source.includes("['berryeasy','Giải Cứu Berry · Dễ'"),'one Berry mode card');
 });
@@ -38,7 +40,7 @@ test('The LAN AI action creates a real private room and adds a bot only in suppo
  const js=read('src/shared/coop-unified.js');
  assert.match(js,/G\.Social\.createRoom\(requestedMode,role==='ai'\?'private':'public'\)/);
  assert.match(js,/G\.LanBus\.request\('addBot'/);
- assert.match(js,/const opponents=requestedMode==='coop'\?1:3/);
+ assert.ok(js.includes("const opponents=['coop','fossil_lab'].includes(requestedMode)?1:3;"));
  assert.match(js,/G\.Social\.room\?\.mode!==requestedMode/);
 });
 test('Native mobile bridge passes role and mode into the common browser UI',()=>{
@@ -54,12 +56,12 @@ test('Two companions are not locked behind Chapter 3',()=>{
  assert.match(code,/function unlocked\(\)\{return !!G\.DB\?\.save;\}/);
 });
 
-test('LAN bots can participate in all 3 modes and pursue real Egg Rush nests',()=>{
+test('LAN bots can participate in all non-raid cooperative variants and pursue real Egg Rush nests',()=>{
  const server=read('lan-server/server.cjs'),bot=read('src/lan/lan-ai.js'),egg=read('src/web/pkmsvv-egg-rush.js');
  assert.match(server,/const max=r.mode==='royale'\?10:\(r.mode==='arena'\|\|r.mode==='champion'\)\?2:4/);
   assert.match(read('src/lan/arena-pvp.js'),/actualRoom\(\)/);
   assert.match(read('src/shared/coop-unified.js'),/Solo · Mời người chơi/);
- assert.match(bot,/\['coop','royale','eggrush','berry','berryeasy'\]/);
+ assert.match(bot,/\['coop','royale','eggrush','berry','berryeasy','fossil_lab'\]/);
  assert.match(bot,/G\.EggRush\?\.nests/);
  assert.match(egg,/get nests\(\)\{return nests;\}/);
 });

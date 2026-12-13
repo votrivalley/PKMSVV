@@ -267,7 +267,7 @@
    window.location.assign((window.PKMSVV_ANDROID_LOCAL_LAN?'/index.html':location.pathname)+
     '?pkmsvvRole=ai&pkmsvvMode='+encodeURIComponent(mode));return;
   }
-  if(role==='join'&&window.PKMSVV_WIFI){if(!window.PKMSVVWifiUI?.join){info(L('Ghép nối Wi-Fi chưa sẵn sàng. Hãy thử lại.','Wi-Fi pairing is not ready. Try again.'));return;}close();window.PKMSVVWifiUI.join();return;}
+  if(role==='join'&&window.PKMSVV_WIFI){if(!window.PKMSVVWifiUI?.join){info(L('Ghép nối Wi-Fi chưa sẵn sàng. Hãy thử lại.','Wi-Fi pairing is not ready. Try again.'));return;}close();window.PKMSVVWifiUI.join(mode);return;}
   if(lan()){
    if(window.PKMSVV_STANDALONE_AI&&role!=='ai'){
     info('Đây là phòng AI ngoại tuyến trên thiết bị này. Chọn “Chơi với AI” để bắt đầu; chơi cùng bạn bè cần Host LAN.');return;

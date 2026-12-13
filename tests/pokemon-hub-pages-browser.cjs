@@ -32,6 +32,39 @@ const {startServer}=require('../lan-server/server.cjs');
   if(!detail)assert.ok(m.columns>=3&&m.cardHeight>=80,tab+' usable tiles '+JSON.stringify(m));
   return m;
  }
+ async function checkSidebar(width,height){
+  const m=await p.evaluate(()=>{
+   const side=document.querySelector('.pkmbx-box-sidebar'),catalog=document.querySelector('.pkmbx-box-catalog');
+   const team=side.querySelector('#pkmbx-six'),slots=[...team.querySelectorAll('.pkmbx-team-slot')];
+   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+   return {side:rect(side),catalog:rect(catalog),grid:rect(catalog.querySelector('#pkmbx-grid')),
+    search:rect(side.querySelector('#pkmbx-query')),filter:rect(side.querySelector('#pkmbx-box-filter-toggle')),
+    slots:slots.map(rect),columns:getComputedStyle(team).gridTemplateColumns.split(' ').length,
+    horizontalOverflow:side.scrollWidth-side.clientWidth};
+  });
+  assert.equal(m.slots.length,6);
+  assert.ok(m.horizontalOverflow<=3&&m.search.w<=221&&m.grid.h>=90,'Compact usable collection '+JSON.stringify(m));
+  if(width>=620&&width>height){
+   assert.equal(m.columns,2,'Exactly two ready-team columns');
+   assert.equal(new Set(m.slots.map(r=>Math.round(r.y))).size,3,'Exactly three ready-team rows');
+   assert.ok(m.side.x>=m.catalog.right-2&&m.catalog.w>m.side.w*1.5,'Sidebar to the right of collection '+JSON.stringify(m));
+   assert.ok(m.slots.every(r=>r.bottom<=m.side.bottom+2&&r.h>=44),'All six slots reachable without scrolling on default view '+JSON.stringify(m));
+   assert.ok(m.search.x>=m.side.x&&m.filter.x>=m.side.x&&m.search.right<=m.side.right+2&&m.filter.right<=m.side.right+2,'Search and Filter inside sidebar');
+  }else{
+   assert.ok(m.side.y<=m.catalog.y&&m.catalog.w>=m.side.w-3,'Portrait stacks controls above collection '+JSON.stringify(m));
+  }
+  // Real toggle opens and closes the existing controls without removing
+  // the grid or changing Save; the side itself is independently scrollable.
+  const filter=p.locator('#pkmbx-box-filter-toggle'),fields=p.locator('#pkmbx-box-filter-fields');
+  if(await fields.getAttribute('data-open')==='true')await filter.click();
+  await filter.click();
+  assert.equal(await filter.getAttribute('aria-expanded'),'true');
+  assert.ok(await p.locator('#pkmbx-favorite').isVisible());
+  assert.ok(await p.locator('#pkmbx-grid').isVisible());
+  await filter.click();
+  assert.equal(await fields.getAttribute('data-open'),'false');
+  return m;
+ }
  // The detail page must use its recovered space for information, not an
  // oversized sprite or a narrow single-column card from the old split UI.
  async function checkHeader(tab,origin=tab){
@@ -49,10 +82,12 @@ const {startServer}=require('../lan-server/server.cjs');
    const e=document.querySelector(tab==='box'?'#pkmbx-profile':'#pkmbx-dex-details');
    const r=e.getBoundingClientRect(),rect=s=>{const n=e.querySelector(s),b=n?.getBoundingClientRect();return b?{x:b.left,y:b.top,w:b.width,h:b.height,bottom:b.bottom}:null;};
    const out={display:getComputedStyle(e).display,width:r.width,height:r.height,top:r.top,bottom:r.bottom,
-    overflowX:e.scrollWidth-e.clientWidth,hero:rect(':scope > .pkmbx-hub-hero'),
-    sprite:rect(':scope > .pkmbx-hub-hero canvas')};
+    overflowX:e.scrollWidth-e.clientWidth,hero:rect('.pkmbx-hub-hero'),
+    sprite:rect('.pkmbx-hub-hero canvas'),
+    title:rect('.pkmbx-hero-title'),name:rect('.pkmbx-hero-title strong'),status:rect('.pkmbx-hero-title > span'),
+    scrollTop:e.scrollTop};
    if(tab==='box')Object.assign(out,{rank:rect(':scope > .pkmbx-rank-overview'),upgrade:rect('#pkmbx-rank-shortcut'),
-    stats:rect(':scope > .pkmbx-hub-stats'),actions:rect(':scope > .pkmbx-hub-buttons'),tabs:rect(':scope > .pkmbx-hub-tabs'),tools:rect('#pkmbx-tab-content')});
+    stats:rect('.pkmbx-hub-stats'),variants:rect('.pkmbx-box-variants'),actions:rect(':scope > .pkmbx-hub-buttons'),tabs:rect('.pkmbx-hub-tabs'),tools:rect('#pkmbx-tab-content'),firstInfo:rect('#pkmbx-tab-content > :first-child')});
    else Object.assign(out,{abilities:rect(':scope > .pkmbx-dex-summary:not([data-regional-forms])'),from:rect(':scope > [data-evo-section="from"]'),into:rect(':scope > [data-evo-section="to"]')});
    return out;
   },tab);
@@ -61,7 +96,13 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.ok(m.actions&&m.stats&&m.rank&&m.upgrade&&m.tools,'Missing upgrade controls '+JSON.stringify(m));
    assert.ok(m.upgrade.w>=100&&m.upgrade.h>=34,'Rank button too small '+JSON.stringify(m));
    if(width>=620)assert.ok(m.display==='grid'&&m.rank.x>m.hero.x+30&&Math.abs(m.rank.y-m.hero.y)<12,'Rank should be alongside portrait '+JSON.stringify(m));
+   if(width>=620){
+    assert.ok(m.firstInfo&&m.firstInfo.y-(m.tabs.y+m.tabs.h)>=-2&&m.firstInfo.y-(m.tabs.y+m.tabs.h)<=12,'Tab content immediately below its own tabs '+JSON.stringify(m));
+    assert.ok(m.stats.y-(m.variants.y+m.variants.h)>=-2&&m.stats.y-(m.variants.y+m.variants.h)<=12,'Stats follow variants without shared-row whitespace '+JSON.stringify(m));
+   }
    if(width>=800)assert.ok(m.tabs.x>m.rank.x+50&&Math.abs(m.tabs.y-m.rank.y)<12,'Upgrade tabs should be beside Rank '+JSON.stringify(m));
+   assert.ok(m.title&&m.name&&m.status&&m.name.x>=m.title.x-2&&m.name.x+m.name.w<=m.title.x+m.title.w+2&&m.status.y>=m.name.y+m.name.h-2,'Name and ownership stacked and contained '+JSON.stringify(m));
+   assert.ok(m.scrollTop<=2&&m.actions.y>=m.top-2,'Fresh detail starts at action row '+JSON.stringify(m));
   }else if(width>=620){
    assert.ok(m.display==='grid'&&m.abilities&&m.from&&m.into&&m.from.x>m.abilities.x+40,'Dex should show abilities alongside evolution '+JSON.stringify(m));
   }
@@ -87,13 +128,14 @@ const {startServer}=require('../lan-server/server.cjs');
   });
   await p.waitForFunction(()=>G.Game?.state==='ui'&&!!document.querySelector('#scr-menu'),null,{timeout:15000});
   await p.evaluate(()=>{G.DB.commit=()=>{throw Error('Collection navigation must not write save');};});
-  for(const [width,height] of [[1280,800],[844,390],[720,720],[390,844]]){
+  for(const [width,height] of [[1280,800],[844,390],[640,360],[720,720],[390,844]]){
    console.log('POKEMON_PAGES_CASE='+JSON.stringify({androidRoot:android,width,height}));
    await p.setViewportSize({width,height});
    await p.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
    const before=await snapshot();
    assert.equal(await screen(),'list');
    const box=await geometry('box',false);
+   const sidebar=await checkSidebar(width,height);
    const boxGrid=p.locator('#pkmbx-grid'),boxCard=boxGrid.locator('button[data-box-id]').nth(17);
    await boxCard.scrollIntoViewIfNeeded();
    const boxScroll=await boxGrid.evaluate(e=>e.scrollTop);
@@ -119,6 +161,13 @@ const {startServer}=require('../lan-server/server.cjs');
    await p.locator('[data-pokemon-detail-back="box"]').click();
    assert.equal(await p.locator('#pkmbx-query').inputValue(),'25');
    await p.locator('#pkmbx-query').fill('');
+   if(width===844){
+    await p.locator('#pkmbx-query').fill('5');
+    await boxGrid.locator('button[data-dex="5"]').click();
+    await workspace('box',width);
+    await p.locator('[data-pokemon-detail-back="box"]').click();
+    await p.locator('#pkmbx-query').fill('');
+   }
    if(width===1280){
     // Follow an unowned regional form from an owned national Box card.
     // Its Dex profile must return to the original Box query, not Dex.
@@ -164,7 +213,7 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(await snapshot(),before,'Read-only navigation changed Save');
    await p.locator('#pkmbx-dex-close').click();
    assert.equal(await screen(),null);assert.equal(await p.locator(root).count(),0);
-   report.push({width,height,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,originBack:true,detailTabsHidden:true,saveUnchanged:true,boxWorkspace,dexWorkspace});
+   report.push({width,height,sidebar,boxColumns:box.columns,dexColumns:dex.columns,fullWidth:true,scrollPreserved:true,keyboardBack:true,controllerBack:true,originBack:true,detailTabsHidden:true,saveUnchanged:true,boxWorkspace,dexWorkspace});
   }
   assert.deepEqual(errors,[]);
   console.log('POKEMON_HUB_PAGES_PASS='+JSON.stringify({androidRoot:android,physicalDevice:false,report}));

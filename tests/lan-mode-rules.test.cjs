@@ -209,12 +209,13 @@ test('v1.5.32 Host heals remote human-owned support and broadcasts HP once',()=>
  }
  const myPets=h.G.EggRush.pets.filter(p=>p.uid==='p1');
  assert.equal(myPets.length,2);
- myPets[0].dex=173;myPets[1].hp=myPets[1].maxHp*.4;
+ // Build 54 uses 440 for healing and 173 for crowd control.
+ myPets[0].dex=440;myPets[1].hp=myPets[1].maxHp*.4;
  for(const pet of myPets)h.G.EggRush.onEvent(['er','hatch',pet.id]);
  const hp=myPets[1].hp,seq=myPets[1].hpSeq;
  h.G.EggRush.update(.1,140,h.players,()=>{});
  assert.ok(myPets[1].hp>hp,'Host healer restores second owned support');
- assert.ok(myPets[1].hpSeq>seq,'healing advances per-support HP sequence');
+ assert.equal(myPets[1].hpSeq,seq+1,'healing advances per-support HP sequence once');
  assert.ok(h.events.some(e=>e[1]==='hp'&&e[2]===myPets[1].id&&e[3]===myPets[1].hp));
  myPets[0].cd=0;const before=myPets[1].hp;h.G.Coop.isHost=false;
  h.G.EggRush.update(.1,141,h.players,()=>{});

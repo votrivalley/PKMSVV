@@ -243,7 +243,7 @@ function lanAddresses(){
  return [...new Set(ips)];
 }
 const NAME_RE=/^[\p{L}\p{N} _.-]{1,24}$/u;
-function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=false,raidResumeGraceMs=20000}={}){
+function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=false,raidResumeGraceMs=20000,raidDirectDirectory=null}={}){
  if(!root||!fs.statSync(root).isDirectory())throw Error('LAN site folder missing');
  const rootAbs=fs.realpathSync(root);
  const capabilityPath='/game/js/ui/pkmsvv-raid-local-capability.js';
@@ -255,6 +255,24 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
    fs.readFileSync(real,'utf8')==='window.PKMSVVRaidHostCapability=null;\n';
  }catch(_){}
  if(raidAuto===true&&(raidPilot!==true||!hasRaidBuild))throw Error('Local Raid requires a compatible compiled QA game and explicit Raid enablement');
+ // Only an explicitly started, loopback-bound QA server can advertise
+ // the independent directory. Static files and default desktop startup
+ // remain disabled. No arbitrary remote host, query parameter or LAN exposure.
+ let directCapabilityPath=null;
+ if(raidDirectDirectory!==null){
+  if(host!=='127.0.0.1'||typeof raidDirectDirectory!=='string'||!/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(raidDirectDirectory)||
+     Number(new URL(raidDirectDirectory).port)>65535)throw Error('Direct Raid preview requires loopback directory');
+  for(const candidate of [capabilityPath,'/js/ui/pkmsvv-raid-local-capability.js']){
+   const marker=path.resolve(rootAbs,'.'+candidate),app=path.resolve(rootAbs,'.'+candidate.replace('ui/pkmsvv-raid-local-capability.js','app.min.js'));
+   try{
+    if([marker,app].some(f=>!fs.realpathSync(f).startsWith(rootAbs+path.sep)))continue;
+    if(fs.readFileSync(marker,'utf8')==='window.PKMSVVRaidHostCapability=null;\n'&&fs.readFileSync(app,'utf8').includes('PKMSVV_COOP2_RAID_PREVIEW_BUILD')){
+     directCapabilityPath=candidate;break;
+    }
+   }catch(_){}
+  }
+  if(!directCapabilityPath)throw Error('Missing exact compiled Raid preview capability');
+ }
  const rooms=new Map(),connections=new Map();
  const resumeGrace=Number.isFinite(raidResumeGraceMs)?Math.max(100,Math.min(20000,Math.floor(raidResumeGraceMs))):20000;
  let shuttingDown=false;
@@ -322,14 +340,16 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
  }
  const safeFile=async(req,res)=>{
   if(!privateAddress(req.socket.remoteAddress)){res.writeHead(403);res.end('Not RFC1918 address '+req.socket.remoteAddress);return;}
-  if(new URL(req.url,'http://localhost').pathname===capabilityPath&&hasRaidBuild){
+  const requestedCapability=new URL(req.url,'http://localhost').pathname;
+  if(requestedCapability===capabilityPath&&hasRaidBuild||directCapabilityPath&&requestedCapability===directCapabilityPath){
    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);res.end();return;}
-   const body='window.PKMSVVRaidHostCapability='+JSON.stringify(raidPilot===true?{protocol:1,auto:raidAuto===true}:null)+';\n';
+   let body='window.PKMSVVRaidHostCapability='+JSON.stringify(raidPilot===true?{protocol:1,auto:raidAuto===true}:null)+';\n';
+   if(directCapabilityPath===requestedCapability)body+='(()=>{const m=document.createElement("meta");m.name="coop2-raid-lab";m.content='+JSON.stringify(raidDirectDirectory)+';document.head.append(m);})();\n';
    res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','Content-Length':Buffer.byteLength(body),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
    res.end(req.method==='HEAD'?'':body);return;
   }
   if(new URL(req.url,'http://localhost').pathname==='/lan/health'){
-   const body=JSON.stringify({service:'pkmsvv-lan-v1'});
+   const body=JSON.stringify({service:'pkmsvv-lan-v1',pair:2});
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
     'Access-Control-Allow-Origin':'*','Content-Length':Buffer.byteLength(body)});
    res.end(req.method==='HEAD'?'':body);return;
@@ -370,10 +390,16 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
  };
  const httpServer=http.createServer((req,res)=>{safeFile(req,res).catch(()=>{if(!res.headersSent)res.writeHead(500);res.end();});});
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PACKET,perMessageDeflate:false});
+ const pair=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
+ require('./pair.cjs')(pair);
  httpServer.on('upgrade',(req,socket,head)=>{
   const origin=req.headers.origin||'';
   const remote=req.socket.remoteAddress;
   const requestHost=req.headers.host||'';
+  if(req.url==='/pair'&&privateAddress(remote)&&requestHost&&origin==='http://'+requestHost&&
+     ['127.0.0.1','localhost',...lanAddresses()].includes(requestHost.split(':')[0])&&pair.clients.size<64){
+   pair.handleUpgrade(req,socket,head,ws=>pair.emit('connection',ws,req));return;
+  }
   if(!privateAddress(remote)||!/^\/lan\/ws$/.test(req.url||'')||
      !origin||!requestHost||origin!==('http://'+requestHost)){
    socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;
@@ -573,7 +599,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
   httpServer.listen(port,host,()=>{
    httpServer.removeListener('error',reject);
    resolve({httpServer,wss,port:httpServer.address().port,addresses:lanAddresses(),
-    close:()=>new Promise(done=>{shuttingDown=true;for(const r of [...rooms.values()])closeRoom(r,'server-closed');for(const c of connections.values())c.ws.terminate();wss.close(()=>httpServer.close(done));})});
+    close:()=>new Promise(done=>{shuttingDown=true;for(const ws of pair.clients)ws.terminate();pair.close();for(const r of [...rooms.values()])closeRoom(r,'server-closed');for(const c of connections.values())c.ws.terminate();wss.close(()=>httpServer.close(done));})});
   });
  });
 }

@@ -95,6 +95,28 @@
   if(root){root.remove();root=null;G.PKMSVVModalNavQA?.invalidate?.();}
   document.getElementById(entryId)?.focus?.({preventScroll:true});
  }
+ const directRaid=()=>G.PKMSVVRaidSocketQA?.direct===true?G.PKMSVVRaidSocketQA:null;
+ const validLobbyCode=(value,direct)=> (direct?/^[1-9]\d{5}$/:/^[A-Za-z0-9_-]{16}$/).test(String(value).trim());
+ function refreshDirectCode(section,room){
+  const bus=directRaid(),share=section.querySelector('[data-raid-lobby-control="share"]');
+  if(!bus||!share)return;
+  const code=bus.code||'';
+  share.value=code;
+  share.placeholder=tr('Mã hết hạn hoặc đang cấp mã…','Code expired or being issued…');
+  const copy=section.querySelector('[data-raid-direct-copy]'),renew=section.querySelector('[data-raid-direct-renew]'),qr=section.querySelector('[data-raid-direct-qr]');
+  if(copy)copy.disabled=lobbyBusy||!code;
+  if(renew){renew.hidden=!!code||!room.open;renew.disabled=lobbyBusy;}
+  if(qr&&qr.dataset.code!==code){
+   qr.replaceChildren();qr.dataset.code=code;
+   if(code&&window.PKMSVVQR?.create){
+    const modules=window.PKMSVVQR.create(code,{errorCorrectionLevel:'M'}).modules,n=modules.size;
+    const c=document.createElement('canvas');c.width=c.height=(n+8)*4;c.style.maxWidth='100%';c.setAttribute('aria-label',tr('QR mã phòng Raid','Raid room code QR'));
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(modules.get(y,x))ctx.fillRect((x+4)*4,(y+4)*4,4,4);
+    qr.append(c);
+   }
+  }
+ }
  const pickKey=m=>[m.dex,m.formId||0,Number(!!m.shiny)].join(':');
  const pickName=m=>(m.formId?G.PKMSVV_REGIONAL_FORMS_QA?.forms.find(f=>f.id===m.formId)?.mon.name:G.DEX_BY[m.dex]?.name)||'#'+m.dex;
  async function lobbyAction(action){
@@ -107,6 +129,7 @@
  // Remote ready/join/leave updates must not replace a focused native
  // select or interrupt its in-progress gamepad selection.
  function syncLobbyRoom(section,room){
+  if(room.random)refreshDirectCode(section,room);
   const title=section.querySelector('[data-raid-lobby-title]');
   const list=section.querySelector('[data-raid-lobby-members]');
   if(title)title.textContent=(room.random?tr('Boss ngẫu nhiên','Random boss'):G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':''))+' · '+room.members.length+'/4';
@@ -139,7 +162,7 @@
  }
  function renderLobby(panel,lan,combat,back,heading){
   const room=lan.lobby();
-  const random=viewKind==='lobby';
+  const random=viewKind==='lobby',direct=random&&!!directRaid();
   heading.textContent=random?tr('Phòng nhiều người chơi','Multiplayer lobby'):tr('Sảnh Raid LAN · QA','Raid LAN lobby · QA');
   back.textContent=tr('Quay lại','Back');back.disabled=lobbyBusy;
   back.onclick=random?()=>void returnToCoop():()=>{lobbyView=false;lobbyError='';render();};
@@ -156,16 +179,17 @@
    const label=document.createElement('p');
    label.textContent=random?tr('Boss sẽ xuất hiện ngẫu nhiên khi bắt đầu trận.','The boss is revealed when the match begins.'):G.DEX_BY[selected].name+' · '+(variant==='shiny'?'Shiny':tr('Raid thường','Normal Raid'));
    section.prepend(label);
-   const code=document.createElement('input');code.type='text';code.maxLength=16;code.autocomplete='off';code.spellcheck=false;code.value=lobbyCode;
+   const code=document.createElement('input');code.type='text';code.maxLength=direct?6:16;code.autocomplete='off';code.spellcheck=false;code.value=lobbyCode;
+   if(direct){code.inputMode='numeric';code.pattern='[0-9]{6}';code.placeholder='123456';}
    const submit=()=>lan.join(lobbyCode.trim(),random&&!!G.PKMSVVRegionalSelectionQA?.current(),true,random);
-   code.oninput=()=>{lobbyCode=code.value;join.disabled=verifying||lobbyBusy||!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim());};
+   code.oninput=()=>{lobbyCode=code.value;join.disabled=verifying||lobbyBusy||!validLobbyCode(lobbyCode,direct);};
    code.onkeydown=e=>{if(e.key==='Enter'&&!join.disabled){e.preventDefault();join.click();}};
-   field(code,tr('Mã phòng','Room code'),'code');
+   field(code,direct?tr('Nhập mã phòng 6 số','Enter 6-digit room code'):tr('Mã phòng','Room code'),'code');
    if(!random||lobbyRole==='host')action('create',tr('Tạo phòng','Create room'),()=>random?lan.createRandom():lan.create(selected,variant,true,false,true),random?false:!combat?.canStart(selected,variant,false,false));
-   const join=action('join',tr('Vào phòng','Join room'),submit,!/^[A-Za-z0-9_-]{16}$/.test(lobbyCode.trim()));
+   const join=action('join',tr('Vào phòng','Join room'),submit,!validLobbyCode(lobbyCode,direct));
    // Normal PC has its own Host. A guest can still reach a friend's Host,
    // rather than trying that room code on its own empty local server.
-   if(random&&lobbyRole==='join'&&!verifying&&!lobbyBusy&&window.PKMSVVCoop?.mountRaidHostJoin){
+   if(random&&!direct&&lobbyRole==='join'&&!verifying&&!lobbyBusy&&window.PKMSVVCoop?.mountRaidHostJoin){
     const other=document.createElement('details');other.className='pkmsvv-coop-advanced';other.dataset.raidOtherHost='1';
     const summary=document.createElement('summary');summary.textContent=tr('Kết nối Host khác','Connect to another Host');other.append(summary);
     window.PKMSVVCoop.mountRaidHostJoin(other);section.append(other);
@@ -174,9 +198,25 @@
    section.dataset.raidRoom=room.id;
    section.dataset.raidOpen=room.open?'1':'0';
    const title=document.createElement('p');title.dataset.raidLobbyTitle='1';section.prepend(title);
-   const code=document.createElement('input');code.type='text';code.value=room.id;code.readOnly=true;
-   field(code,tr('Mã phòng để chia sẻ','Room code to share'),'share');
-   if(random){
+   if(!direct||room.host===room.uid){
+    const code=document.createElement('input');code.type='text';code.value=direct?(directRaid().code||''):room.id;code.readOnly=true;
+    field(code,direct?tr('Mã phòng 6 số','6-digit room code'):tr('Mã phòng để chia sẻ','Room code to share'),'share');
+    if(direct){
+     code.style.cssText='font-size:24px;text-align:center;font-weight:bold;letter-spacing:.18em';
+     const copy=button(tr('Sao chép mã','Copy code'),async()=>{
+      const value=directRaid().code;if(!value)return;
+      try{await navigator.clipboard.writeText(value);}
+      catch(_){code.focus();code.select();try{document.execCommand('copy');}catch(_e){}}
+     });copy.dataset.raidDirectCopy='1';actions.append(copy);
+     const renew=action('renew',tr('Tạo mã mới','Get new code'),()=>directRaid().renew());renew.dataset.raidDirectRenew='1';renew.hidden=!!directRaid().code;
+     const more=document.createElement('details'),summary=document.createElement('summary'),qr=document.createElement('div');
+     summary.textContent=tr('Nâng cao · QR mã phòng','Advanced · Room code QR');qr.dataset.raidDirectQr='1';
+     more.append(summary,qr);section.insertBefore(more,actions);
+    }
+   }else{
+    const connected=document.createElement('p');connected.textContent=tr('Đã vào phòng Raid','Joined Raid room');section.insertBefore(connected,actions);
+   }
+   if(random&&!direct){
     const invite=new URL('/game/',location.origin);invite.search=new URLSearchParams({pkmsvvRole:'join',pkmsvvMode:'raid',pkmsvvCode:room.id}).toString();
     const link=document.createElement('input');link.type='text';link.readOnly=true;
     const local=['127.0.0.1','localhost'].includes(location.hostname);
@@ -432,7 +472,7 @@
   if(!root||viewKind!=='lobby')return false;
   if(!lan.lobby()){
    if(role==='host')await lobbyAction(()=>lan.createRandom());
-   else if(/^[A-Za-z0-9_-]{16}$/.test(code))await lobbyAction(()=>lan.join(code,!!G.PKMSVVRegionalSelectionQA?.current(),true,true));
+   else if(validLobbyCode(code,!!directRaid()))await lobbyAction(()=>lan.join(code,!!G.PKMSVVRegionalSelectionQA?.current(),true,true));
   }
   return true;
  }

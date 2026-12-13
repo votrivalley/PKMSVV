@@ -51,7 +51,7 @@
  // Scope by the existing local profile; guests/unknown profiles use only
  // an in-memory snapshot of their actual save object.
  const BOX_SORTS=['dex','name','rank','copies','rarity','new','favorite'];
- const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-hub-left','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
+ const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-hub-left','.pkmbx-box-sidebar','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
  let boxViewKey=null,boxViewSave=null,boxViewMemory=null,boxScroll={},boxFilterOpen=false;
  let detailView=false,detailOrigin=null,dexListScroll=0;
  // Native Android keeps its landscape policy outside this menu. Browser
@@ -290,7 +290,9 @@
   if(focused===id){showDetail();return;}
   if(String(id).startsWith('regional:')||regionalFocus()!==null){
    if(!it&&!(String(id).startsWith('regional:')&&regionalRecord(s,Number(String(id).slice(9)))))return;
-   showDetail();focused=id;renderBox();return;
+   showDetail();focused=id;renderBox();
+   if(detailView)boxPane.querySelector('#pkmbx-profile').scrollTop=0;
+   return;
   }
   if(!it)return;
   showDetail();focused=id;
@@ -321,6 +323,7 @@
   }
   renderStats(boxPane,it,getStored());
   renderRegionalBox(s);
+  if(detailView)boxPane.querySelector('#pkmbx-profile').scrollTop=0;
  }
  function badgeText(x){return '#'+x.dex+(x.shiny?' ✨':'')+' · R'+x.rank;}
  function rankStars(rank){
@@ -517,6 +520,19 @@
     (G.PKMSVVBigUpdateQA?'<button type="button" class="btn small'+(view==='mastery'?' gold':'')+'" data-box-tab="mastery" aria-pressed="'+(view==='mastery')+'">✦ '+L('Tinh thông','Mastery')+'</button>':'')+'</div>'+
     '<div class="pkmbx-hub-tab-content" id="pkmbx-tab-content"></div>';
  }
+ // Group existing live nodes into independently stacked columns.
+ function groupProfileColumns(profile){
+  const hero=profile.querySelector(':scope > .pkmbx-hub-hero');
+  const variants=profile.querySelector(':scope > .pkmbx-box-variants');
+  const stats=profile.querySelector(':scope > .pkmbx-hub-stats');
+  const tabs=profile.querySelector(':scope > .pkmbx-hub-tabs');
+  const content=profile.querySelector(':scope > #pkmbx-tab-content');
+  if(!hero||!variants||!stats||!tabs||!content)return;
+  const identity=doc.createElement('div');identity.className='pkmbx-profile-identity';
+  const tools=doc.createElement('div');tools.className='pkmbx-profile-tools';
+  hero.before(identity);identity.append(hero,variants,stats);
+  tabs.before(tools);tools.append(tabs,content);
+ }
  function renderStats(root,it,ready){
   const s=currentSave(),selected=Hub.active(s);
   const isCurrent=!!(it&&(ready?selected?.id===it.id:
@@ -636,6 +652,7 @@
    for(const btn of profile.querySelectorAll('[data-pkmbx-action]'))
     btn.onclick=()=>openItemConfirmation(profile,it,ready,btn.dataset.pkmbxAction);
   }
+  groupProfileColumns(profile);
  }
 
  // All item actions happen in Details. The player picks an ITEM TYPE, never
@@ -825,10 +842,11 @@
   boxPane.innerHTML='<section class="pkmbx-panel pkmbx-hub-panel" role="dialog" aria-modal="true" aria-label="PokéBox">'+
    '<header class="pkmbx-head"><h2>◉ Pokémon</h2>'+detailBackMarkup('box')+pcTabs('box')+'<button class="btn small" id="pkmbx-close">'+L('✕ Đóng','✕ Close')+'</button></header>'+
    '<div class="pkmbx-hub-main"><div class="pkmbx-hub-left">'+
-   '<div class="pkmbx-hub-team-title"><h3>'+L('Đội hình 6 Pokémon sẵn sàng','Ready Team of 6')+'</h3><b id="pkmbx-team-count">0/6</b></div>'+
+   '<aside class="pkmbx-box-sidebar" aria-label="'+L('Đội hình và bộ lọc','Ready team and filters')+'">'+
+   '<div class="pkmbx-hub-team-title"><h3>'+L('Đội hình','Ready team')+'</h3><b id="pkmbx-team-count">0/6</b></div>'+
    '<div id="pkmbx-six" class="pkmbx-team-six"></div>'+
    '<div class="pkmbx-actions pkmbx-hub-tools">'+
-   '<input type="search" id="pkmbx-query" autocomplete="off" placeholder="'+L('Tìm Pokémon / #Dex','Search Pokémon / #Dex')+'"/>'+ 
+   '<input type="search" id="pkmbx-query" autocomplete="off" aria-label="'+L('Tìm Pokémon / #Dex','Search Pokémon / #Dex')+'" placeholder="'+L('Tên / #Dex','Name / #Dex')+'"/>'+ 
    '<button type="button" class="btn small pkmbx-box-filter-toggle" id="pkmbx-box-filter-toggle" aria-expanded="false" aria-controls="pkmbx-box-filter-fields">'+L('☷ Lọc','☷ Filter')+'</button>'+
    '<button type="button" class="btn small gold" id="pkmbx-rank-cash" hidden></button>'+ 
    '<div class="pkmbx-box-filter-fields" id="pkmbx-box-filter-fields" data-open="false">'+
@@ -846,14 +864,15 @@
     '<option value="new">'+L('Mới sở hữu','Recently acquired')+'</option>'+
     '<option value="favorite">'+L('Yêu thích trước','Favorites first')+'</option></select></label>'+
    '<button type="button" class="btn small" id="pkmbx-reset-filters">'+L('Đặt lại','Reset')+'</button>'+
-   '</div><span id="pkmbx-found-count" class="pkmbx-found-count" aria-live="polite"></span></div>'+
+   '</div><span id="pkmbx-found-count" class="pkmbx-found-count" aria-live="polite"></span></div></aside>'+
+   '<div class="pkmbx-box-catalog" aria-label="'+L('Kho Pokémon','Pokémon collection')+'">'+
    '<div id="pkmbx-legacy-migration" class="pkmbx-legacy-migration" hidden></div>'+
    '<nav class="pkmbx-page pkmbx-box-carousel" aria-label="'+L('Chuyển hộp Pokémon','Switch Pokémon boxes')+'">'+
    '<button type="button" class="btn small" id="pkmbx-prev" aria-label="'+L('Hộp trước','Previous box')+'">❮</button>'+
    '<div class="pkmbx-box-heading"><strong id="pkmbx-box-label">BOX 1</strong>'+
    '<span id="pkmbx-pagenum">1/1</span></div>'+
    '<button type="button" class="btn small" id="pkmbx-next" aria-label="'+L('Hộp tiếp','Next box')+'">❯</button></nav>'+
-   '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div></div>'+
+   '<div class="pkmbx-box-frame"><div class="pkmbx-grid" id="pkmbx-grid"></div></div></div></div>'+
    '<aside id="pkmbx-profile" class="pkmbx-profile"></aside></div></section>';
   doc.body.appendChild(boxPane);
   boxPane.querySelector('#pkmbx-close').onclick=closeBox;
@@ -1345,6 +1364,7 @@
    '<button type="button" class="btn small" id="pkmbx-team" data-regional-team="'+(shiny?'shiny':'normal')+'" aria-pressed="'+!!member+'">'+(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button></div>'+
    regionalHeroMarkup(f,shiny,true)+'<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon form')+'"><button type="button" data-regional-variant-view="normal" class="btn small'+(!shiny?' gold':'')+'" '+(!r.normal?'disabled':'')+'>'+L('Bình thường','Normal')+'</button><button type="button" data-regional-variant-view="shiny" class="btn small'+(shiny?' gold':'')+'" '+(!r.shiny?'disabled':'')+'>✨ Shiny</button></div>'+
    rankBlock(null,progress)+profileStatsMarkup(f.mon,plan.rank)+profileTabsMarkup(progress);
+  groupProfileColumns(profile);
   profile.querySelector('.pkmbx-hub-stats').setAttribute('data-regional-stats','');
   const rankPanel=profile.querySelector('.pkmbx-rank-overview');rankPanel.dataset.regionalRank=String(f.id);
   rankPanel.querySelector('.pkmbx-rank-auto-note').textContent=L('Bản trùng cùng Pokémon tự động được tính làm nguyên liệu. Không cần đổi thành Mảnh Rank.','Duplicates of this Pokémon count as materials automatically. No shard conversion needed.');

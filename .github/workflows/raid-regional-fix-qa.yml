@@ -3,6 +3,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
   push:
     branches:
       - fix/raid-ai-lobby-20261204
+      - integration/build56-coop2-ui-balance
       - fix/incubator-dex-and-mode-progress-20261208
       - feature/arena-reward-rebalance-20261209
       - feature/explore-legendary-boss-rotation-20261209
@@ -13,7 +14,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || 'raid-regional-fix-qa-incubator-draft' }}
+  group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && 'build56-integration-qa' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
 jobs:
   native:
@@ -42,6 +43,7 @@ jobs:
       PKMSVV_RAID_LAN_QA: '1'
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
+      PKMSVV_COOP2_RAID_PREVIEW: ${{ github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && '1' || '0' }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -420,10 +422,34 @@ jobs:
             dist/collection-fossil-qol-qa/
           retention-days: 14
           if-no-files-found: warn
+      - name: Co-op 2 local signaling and native browser integration
+        if: github.ref == 'refs/heads/integration/build56-coop2-ui-balance'
+        run: |
+          set -euo pipefail
+          node --test tests/coop2-signaling.test.cjs
+          node tests/coop2-lab-browser.cjs
+          node tests/coop2-cross-origin-lab-browser.cjs
+          node tests/coop2-raid-p2p-session-browser.cjs
+          node tests/coop2-direct-raid-browser.cjs
+          timeout 180s node tests/coop2-direct-raid-recovery-browser.cjs
+          timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
+          PKMSVV_RAID_UI_BUNDLED=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+          node tests/coop2-game-browser.cjs
+          PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
+      - name: Retain internal native Raid RTC fixture report
+        if: always() && github.ref == 'refs/heads/integration/build56-coop2-ui-balance'
+        uses: actions/upload-artifact@v4
+        with:
+          name: COOP2-NATIVE-RAID-P2P-FULL-BUILD-REPORT
+          path: |
+            dist/coop2-raid-native-qa/
+            dist/coop2-raid-direct-ui-qa/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
         if: >-
-          ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
-          contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+          contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
         env:
           PKMSVV_WEB_TEST_APPROVED: '1'
           PKMSVV_FINAL_NATIVE_SHA: ${{ steps.final_identity.outputs.app_sha }}
@@ -433,8 +459,8 @@ jobs:
           node scripts/verify-release-30-package-qa.cjs web
       - name: Retain the exact green Web test payload and full-tree evidence
         if: >-
-          ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
-          contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+          contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
         uses: actions/upload-artifact@v4
         with:
           name: PKMSVV-3.0-Web-Test-Verified-Beta
@@ -465,9 +491,9 @@ jobs:
   packages:
     needs: native
     if: >-
-      ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+      ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
       contains(github.event.head_commit.message || '', '[package-controller]') &&
-      contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
+      contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -577,6 +603,11 @@ jobs:
           node tests/release-30-android-root-browser.cjs
           PKMSVV_POKEMON_ANDROID_ROOT=1 timeout 210s node tests/pokemon-hub-pages-browser.cjs
           timeout 330s node tests/native-square-mixed-coop-browser.cjs
+          if [[ "$GITHUB_REF" == 'refs/heads/integration/build56-coop2-ui-balance' ]]; then
+            timeout 240s node tests/coop2-cross-origin-game-browser.cjs
+            PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+          fi
           npx cap add android
           npx cap sync android
           node scripts/configure-android.cjs
@@ -586,7 +617,10 @@ jobs:
         if: runner.os == 'Linux' && always()
         with:
           name: Native-square-mixed-coop-evidence
-          path: dist/native-square-mixed-qa/
+          path: |
+            dist/native-square-mixed-qa/
+            dist/coop2-cross-origin-qa/
+            dist/coop2-raid-direct-ui-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Build only with the permanent Android signer and verify final APK
@@ -670,12 +704,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '48940499743'
-      BACKUP_ID: '16603107476'
-      BACKUP_COMMIT: 9daaa4b514e74510dc9c776cd3e3b22971ae4c27
-      BACKUP_DIGEST: sha256:7a9c4134f0d27318abae4f2f1d6567a809b508e823c59ed01cc825541971b823
-      BACKUP_PROMOTION_RUN: '48940499743'
-      BACKUP_PROMOTION_SHA: 9daaa4b514e74510dc9c776cd3e3b22971ae4c27
+      BACKUP_RUN: '49138374414'
+      BACKUP_ID: '16687158872'
+      BACKUP_COMMIT: 1c3e7cd510ba7e950891253fb2a74feac1ef0d3b
+      BACKUP_DIGEST: sha256:899167c968acfe673a5bebb35768030ef08aa2625358a86acf932d9304cfaf22
+      BACKUP_PROMOTION_RUN: '49144834642'
+      BACKUP_PROMOTION_SHA: d2abe31b69f4eb7508d4d3190cbb2e4d139f56e0
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -722,7 +756,7 @@ jobs:
           '.status=="completed" and .conclusion=="success" and .head_sha==$sha'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_PROMOTION_RUN/jobs?per_page=100" | jq -e
-          '[.jobs[] | select(.name=="publish_web_test" or .name=="publish_public_web")] | length==2 and all(.[]; .conclusion=="success")'
+          '[.jobs[] | select(.name=="retry_build55_web_beta" or .name=="retry_build55_web_public")] | length==2 and all(.[]; .conclusion=="success")'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest
           "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and
@@ -918,7 +952,7 @@ jobs:
   # Public Web still requires its own verified Beta and signed native feed.
   stage_app_update:
     needs: [native, packages]
-    if: ${{ success() && contains(github.event.head_commit.message || '', '[app-update]') }}
+    if: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && success() && contains(github.event.head_commit.message || '', '[app-update]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

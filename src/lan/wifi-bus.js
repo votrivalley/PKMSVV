@@ -25,15 +25,22 @@ G.PKMSVVWifiPairing=(()=>{
  }
  return {withPeerAddress};
 })();
-if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
- window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;
- G.LanBus=(()=>{
+(()=>{
+ const wifiEnabled=new URLSearchParams(location.search).get('pkmsvvWifi')==='1';
+ // A distinct Raid transport can only be instantiated on a loopback
+ // fixture carrying an explicit server-authored directory meta tag.
+ const raidLab=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(document.querySelector('meta[name="coop2-raid-lab"]')?.content||'');
+ if(!wifiEnabled&&!raidLab)return;
+ const makeBus=(raidOnly=false)=>{
+  const authority=raidOnly?globalThis.PKMSVVRaidAuthorityLab:null;
+  const readRaidProfile=raidOnly?globalThis.PKMSVVRaidSessionLab?.profile:null;
+  if(raidOnly&&(!authority||!readRaidProfile))throw Error('Raid authority unavailable');
   const listeners=new Set(),links=new Map(),requests=new Map();
-  const RECOVERY_MS=45000,REPAIR_MS=90000,MAX_BUFFER=2097152;
+  const RECOVERY_MS=45000,RAID_RECOVERY_MS=20000,REPAIR_MS=90000,MAX_BUFFER=2097152;
   // Both peers must opt in, and the module exists only in isolated QA builds.
-  const resumeOptIn=new URLSearchParams(location.search).get('pkmsvvWifiResume')==='1'&&!!G.PKMSVVWifiResume?.session&&!!crypto.subtle;
+  const resumeOptIn=!raidOnly&&new URLSearchParams(location.search).get('pkmsvvWifiResume')==='1'&&!!G.PKMSVVWifiResume?.session&&!!crypto.subtle;
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
-  let uid='lan-'+random(10),name='Trainer',room=null,owner=false,next=0;
+  let uid='lan-'+random(10),name='Trainer',room=null,owner=false,next=0,raidRoom=null;
   const emit=m=>listeners.forEach(fn=>{try{fn(m);}catch(e){console.error('Wi-Fi event',e);}});
   const snapshot=()=>room?JSON.parse(JSON.stringify(room)):null; // includes Host-issued matchSerial
   const limit=()=>room?.mode==='royale'?10:(room?.mode==='arena'||room?.mode==='champion')?2:4;
@@ -58,12 +65,22 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    const r=p.repair;p.repair=null;clearTimeout(r?.timer);p.journal?.detach();p.pc?.close();
    if(r)emit({t:'resume-ended',uid:id,ok:false});
   }
-  function clear(){for(const id of [...links.keys()])drop(id);room=null;owner=false;for(const r of requests.values()){clearTimeout(r.timer);r.reject(Error('Đã rời phòng Wi-Fi'));}requests.clear();}
+  function clear(){for(const id of [...links.keys()])drop(id);room=null;raidRoom=null;owner=false;for(const r of requests.values()){clearTimeout(r.timer);r.reject(Error('Đã rời phòng Wi-Fi'));}requests.clear();}
   function publish(){
    const message={t:'room',room:snapshot()};emit(message);
    for(const m of room?.members||[])if(m.uid!==uid&&!m.bot)try{write(links.get(m.uid),message);}catch(_){}
   }
+  function closeRaid(reason){
+   const id=room?.id||[...links.values()][0]?.room;
+   const event={t:'room-closed',id,reason};
+   if(owner)for(const p of links.values())if(!p.recoveryUntil)try{write(p,event);}catch(_){}
+   clear();emit(id?event:{t:'disconnected',reason});
+  }
   function departed(id){
+   if(raidOnly){
+    if(owner&&!raidRoom?.members.has(id)){drop(id);return;}
+    closeRaid('Raid link closed');return;
+   }
    if(!owner){clear();emit({t:'room-closed',reason:'host-left'});return;}
    drop(id);if(room?.members.some(m=>m.uid===id)){room.members=room.members.filter(m=>m.uid!==id);publish();}
   }
@@ -72,10 +89,18 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
   // channel or a new identity into an active match in this stage.
   const joined=p=>!!(p&&room&&room.members?.some(m=>m.uid===p.id&&!m.bot));
   const recoveringMatch=p=>joined(p)&&room.mode==='coop'&&room.open===false&&p.everOpened;
+  // Raid uses authoritative full snapshots, not Survival's frame journal.
+  // Only the original ordered channel may recover; never replace a peer.
+  const recoveringRaid=p=>raidOnly&&joined(p)&&room.mode==='raid'&&room.open===false&&p.everOpened&&p.dc?.readyState==='open';
   function setMode(p,mode){
    if(links.get(p.id)!==p||p.mode===mode)return;
-   p.mode=mode;
-   if(joined(p))emit({t:'peer-status',uid:p.id,mode});
+   const prior=p.mode;p.mode=mode;
+   if(joined(p)){
+    emit({t:'peer-status',uid:p.id,mode});
+    if(raidOnly&&owner&&raidRoom?.raidMatch&&!room.open&&(mode==='recovering'||prior==='recovering'&&mode==='direct')){
+     emit({t:mode==='recovering'?'raid-peer-away':'raid-peer-back',uid:p.id,id:room.id,serial:room.matchSerial,seed:room.raidMatch.seed});
+    }
+   }
   }
   function refreshLink(p){
    if(links.get(p.id)!==p||!p.pc)return;
@@ -89,13 +114,15 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     clearTimeout(p.recoveryTimer);p.recoveryTimer=null;p.recoveryUntil=0;
     p.everOpened=true;setMode(p,'direct');return;
    }
-   if((state==='disconnected'||ice==='disconnected')&&recoveringMatch(p)){
+   if((state==='disconnected'||ice==='disconnected')&&(recoveringMatch(p)||recoveringRaid(p))){
     if(!p.recoveryUntil){
-     p.recoveryUntil=Date.now()+RECOVERY_MS;
-     p.recoveryTimer=setTimeout(()=>{if(links.get(p.id)===p)departed(p.id);},RECOVERY_MS);
+     const duration=raidOnly?RAID_RECOVERY_MS:RECOVERY_MS;
+     p.recoveryUntil=Date.now()+duration;
+     p.recoveryTimer=setTimeout(()=>{if(links.get(p.id)===p)departed(p.id);},duration);
     }
     setMode(p,'recovering');return;
    }
+   if(raidOnly&&p.everOpened&&(state==='disconnected'||ice==='disconnected')){departed(p.id);return;}
    // Do not reset the deadline during ICE checking or repeated events.
    if(p.recoveryUntil){setMode(p,'recovering');return;}
    setMode(p,'connecting');
@@ -298,7 +325,79 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     await p.pc.setRemoteDescription(desc);if(p.repair){requireRepair(p);repairOpen(p);}
    }catch(e){if(authenticated&&links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
   }
+  function publishRaid(){
+   const r=raidRoom,m=r.raidMatch;
+   room={simple:2,id:r.id,host:r.host,mode:'raid',open:r.open,matchSerial:r.matchSerial,finishedSerial:r.finishedSerial,
+    raid:r.raid,raidPlay:true,raidLobby:true,raidRandom:true,members:[...r.members.values()],
+    raidMatch:m?{serial:r.matchSerial,seed:m.seed,roster:[...m.roster]}:null};
+   const event={t:'room',room:snapshot()};
+   // Guests see the frozen roster before the first native Host frame.
+   try{for(const peer of r.members.keys())if(peer!==uid)write(links.get(peer),event);}
+   catch(e){closeRaid('Raid roster delivery failed');throw e;}
+   emit(event);
+  }
+  function raidLocal(action,data,who){
+   if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid Raid request');
+   const host=owner&&who===uid,p=links.get(who);
+   if(action==='create'){
+    if(who!==uid||room||links.size||data.mode!=='raid'||data.raidRandom!==true||data.raidPlay!==true||data.raidLobby!==true)throw Error('Invalid Raid create');
+    const m=readRaidProfile(data,false,true,['mode','raidRandom','raidPlay','raidLobby','visibility']);
+    owner=true;raidRoom={id:'wifi-'+random(12),host:uid,mode:'raid',open:true,matchSerial:0,finishedSerial:0,
+     raid:null,raidRandom:true,raidPlay:true,raidLobby:true,raidMatch:null,members:new Map([[uid,{uid,...m}]])};
+    publishRaid();return snapshot();
+   }
+   const r=raidRoom;
+   if(!r||!owner)throw Error('No Raid room');
+   if(action==='join'){
+    if(!p||who===uid||!r.open||r.members.has(who)||r.members.size>=4||data.id!==r.id||
+       data.raidRandom!==true||data.raidPlay!==true||data.raidLobby!==true||data.simple!==2)throw Error('Invalid Raid join');
+    const m=readRaidProfile(data,false,true,['id','raidRandom','raidPlay','raidLobby','raidResume','simple']);
+    r.members.set(who,{uid:who,...m});clearTimeout(p.timer);publishRaid();return snapshot();
+   }
+   if(!r.members.has(who))throw Error('Not a Raid member');
+   if(action==='raidReady'){
+    if(!r.open||typeof data.ready!=='boolean')throw Error('Raid locked');
+    const m=readRaidProfile(data,data.ready,true,['ready','raidPity']);
+    r.members.set(who,{uid:who,...m});publishRaid();return true;
+   }
+   if(action==='open'){
+    if(!host||Object.keys(data).length!==1||data.open!==false||!authority.lock(r,who))throw Error('Raid not ready or not Host');
+    publishRaid();return true;
+   }
+   if(action==='raidInput'){
+    const d=Object.keys(data).length===1&&authority.input(r,who,data.input);
+    if(!d)throw Error('Invalid Raid input');
+    // Consume sequence but never apply an old input while this peer is away.
+    if(p?.mode!=='recovering')emit({t:'data',from:who,data:d});
+    return true;
+   }
+   if(action==='raidState'){
+    if(!host||Object.keys(data).length!==1||!authority.state(r,who,data.state))throw Error('Invalid Raid frame');
+    try{
+     for(const peer of r.raidMatch.roster)if(peer!==uid){
+      const link=links.get(peer);
+      // Returning guests request the latest frame and their own receipt.
+      if(link?.mode==='recovering')continue;
+      const s=authority.sync(r,peer,r.matchSerial,r.raidMatch.seed);
+      write(link,{t:'data',data:s.frame,...(s.award?{award:s.award}:{})});
+     }
+    }catch(e){closeRaid('Raid state delivery failed');throw e;}
+    return authority.sync(r,who,r.matchSerial,r.raidMatch.seed)?.award||true;
+   }
+   if(action==='raidSync'){
+    const s=Object.keys(data).length===2&&authority.sync(r,who,data.serial,data.seed);
+    if(!s)throw Error('Wrong Raid scope');return s;
+   }
+   if(action==='leave'){
+    if(Object.keys(data).length)throw Error('Invalid leave');
+    if(host)closeRaid('Host left');
+    else setTimeout(()=>{if(raidRoom===r)closeRaid('Raid peer left');},0);
+    return true;
+   }
+   throw Error('Unsupported Raid action');
+  }
   function local(action,data,who=uid){
+   if(raidOnly)return raidLocal(action,data,who);
    const host=owner&&who===uid,p=links.get(who);
    if(action==='hello'){
     const n=String(data.name||'Trainer').trim().slice(0,24)||'Trainer';
@@ -308,19 +407,29 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(action==='list')return [];
    if(action==='create'){
     if(who!==uid||room||links.size)throw Error('Rời phòng hoặc hủy ghép nối trước khi tạo phòng khác');
-    owner=true;room={id:'wifi-'+random(12),host:uid,mode:['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(data.mode)?data.mode:'coop',visibility:'private',open:true,matchSerial:0,finishedSerial:0,
+    owner=true;room={...(G.SimplePair?.enabled?{simple:2}:{}),id:'wifi-'+random(12),host:uid,mode:['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'].includes(data.mode)?data.mode:'coop',visibility:'private',open:true,matchSerial:0,finishedSerial:0,
      members:[{uid,name,dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)}]};publish();return snapshot();
    }
    if(action==='join'){
     if(!owner||!p||data.id!==room?.id||!room.open)throw Error('Phòng không còn chờ người chơi');
     if(room.members.some(m=>m.uid===who))return snapshot();
     if(room.members.length>=limit())throw Error('Phòng đã đủ người và AI');
+    if(room.simple&&data.simple!==2)throw Error('Update required / Hãy cập nhật game');
     room.members.push({uid:who,name:p.name||'Trainer',dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)});
     clearTimeout(p.timer);publish();return snapshot();
    }
    if(!room)throw Error('Chưa tạo phòng');
    if(!room.members.some(m=>m.uid===who))throw Error('Chưa tham gia phòng');
+   if(room.simple&&action==='ready'){
+    if(host||!room.open||typeof data.ready!=='boolean')throw Error('Invalid ready state');
+    room.members.find(m=>m.uid===who).ready=data.ready;publish();return true;
+   }
    if(action==='update'){
+    if(room.simple){
+     if(!room.open)throw Error('Room locked');
+     const member=room.members.find(m=>m.uid===who);
+     if(member.dex!==dex(data.dex)||member.shiny!==!!data.shiny)member.ready=false;
+    }
     Object.assign(room.members.find(m=>m.uid===who),{dex:dex(data.dex),shiny:!!data.shiny,power:power(data.power)});publish();return true;
    }
    if(action==='leave'){
@@ -336,6 +445,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     for(const q of [...links.values()])if(q.repair)departed(q.id);
    if(action==='open'){
     if(room.open&&data.open===false){
+     if(room.simple&&!G.SimplePair.canStart(room))throw Error('Chưa sẵn sàng');
      room.matchSerial=(room.matchSerial||0)+1;room.finishedSerial=0;
      const humans=room.members.filter(m=>!m.bot&&m.uid!==uid);
      room.resumeFrames=!!(resumeOptIn&&room.mode==='coop'&&humans.length===1&&links.get(humans[0].uid)?.resumeCap&&links.get(humans[0].uid)?.mode==='direct');
@@ -344,6 +454,7 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    }
    if(action==='finish'){
     if(!Number.isSafeInteger(data.matchSerial)||data.matchSerial!==room.matchSerial)throw Error('Lượt trận đã thay đổi.');
+    if(room.simple)for(const m of room.members)m.ready=false;
     room.finishedSerial=room.matchSerial;room.open=true;room.members=room.members.filter(m=>!m.bot);publish();return snapshot();
    }
    if(!room.open)throw Error('Hãy trở về sảnh trước');
@@ -402,17 +513,20 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
       if(m.t==='req'&&Number.isSafeInteger(m.rid)){
        try{const result=local(m.action,m.data||{},id);write(p,{t:'response',rid:m.rid,ok:true,result});if(m.action==='leave')setTimeout(()=>drop(id),200);}
        catch(e){try{write(p,{t:'response',rid:m.rid,ok:false,error:e.message});}catch(_){}}
-      }else if(m.t==='data'&&room?.members.some(m=>m.uid===id))emit({t:'data',from:id,data:m.data});
+      }else if(!raidOnly&&m.t==='data'&&room?.members.some(m=>m.uid===id))emit({t:'data',from:id,data:m.data});
      }else{
       if(m.t==='room'){
-       if(!m.room||m.room.id!==p.room||m.room.host!==p.id)return;
+       if(!m.room||m.room.id!==p.room||m.room.host!==p.id||raidOnly&&m.room.mode!=='raid'||!raidOnly&&m.room.mode==='raid')return;
        if(room?.id===m.room.id&&(m.room.matchSerial<room.matchSerial||(m.room.matchSerial===room.matchSerial&&room.finishedSerial===room.matchSerial&&room.matchSerial>0&&(m.room.finishedSerial!==room.matchSerial||!m.room.open))))return;
        room=m.room;clearTimeout(p.timer);
        if(!room.open&&room.resumeFrames&&!p.resumeCap){clear();emit({t:'room-closed',reason:'resume-capability-mismatch'});return;}
        syncJournals();emit(m);
       }
-      else if(m.t==='room-closed'){clear();emit(m);}
-      else if(m.t==='data')emit({t:'data',from:id,data:m.data});
+      else if(m.t==='room-closed'){if(!raidOnly||m.id===p.room){clear();emit(m);}}
+      else if(m.t==='data'){
+       if(!raidOnly)emit({t:'data',from:id,data:m.data});
+       else if(room?.mode==='raid'&&!room.open&&m.data?.k==='pkmsvv-raid-state-v1')emit({t:'data',from:id,data:m.data,...(m.award?{award:m.award}:{})});
+      }
       else if(m.t==='response'){
        const r=requests.get(m.rid);if(r){requests.delete(m.rid);clearTimeout(r.timer);m.ok?r.resolve(m.result):r.reject(Error(m.error));}
       }
@@ -460,12 +574,12 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    if(!owner||!room?.open)throw Error('Chỉ Host ở sảnh được mời bạn');
    if(room.members.length>=limit()||links.size>=limit()-1)throw Error('Đã đủ người hoặc lời mời đang chờ. Hãy hủy lời mời cũ.');
    const guest='lan-'+random(10),token=random(16),p=setup(guest,token);p.resumeOffered=resumeOptIn;p.attach(p.pc.createDataChannel('pkmsvv',{ordered:true}));
-   try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
+   try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,simple:room.simple,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(guest);throw e;}
   }
   async function answer(text,peerAddress=''){
    if(room||links.size)throw Error('Rời phòng hoặc hủy ghép nối hiện tại trước');
-   const v=await decode(text);if(v.description.type!=='offer')throw Error('Cần lời mời từ Host');
+   const v=await decode(text);if(v.description.type!=='offer'||raidOnly!==(v.mode==='raid'))throw Error('Cần lời mời từ Host tương thích');
    uid=v.guest;owner=false;const p=setup(v.host,v.token);p.room=v.room;p.resumeCap=resumeOptIn&&v.resumeFrames===true;
    try{await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress));await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);return encode({...v,resumeFrames:p.resumeCap,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(v.host);throw e;}
@@ -495,6 +609,10 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    });return uid;
   }
   async function request(action,data={}){
+   if(raidOnly&&!owner&&[...links.values()].some(p=>p.mode==='recovering')){
+    if(action==='leave'){closeRaid('Raid guest left during recovery');return true;}
+    throw Error('Đang nối lại Raid');
+   }
    if(!owner&&repairInfo()){if(action==='leave'){abortResume();return true;}throw Error('Đang nối lại trận');}
    if(owner||action==='create'||!links.size&&['hello','list'].includes(action))return local(action,data);
    await connect();const p=[...links.values()][0],id=++next;
@@ -502,9 +620,10 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
     const timer=setTimeout(()=>{requests.delete(id);reject(Error('Host không phản hồi'));},9000);requests.set(id,{resolve,reject,timer});
     try{write(p,{t:'req',rid:id,action,data});}catch(e){requests.delete(id);clearTimeout(timer);reject(e);}
    });
-   if(action==='leave'){clear();emit({t:'room-closed'});}return result;
+   if(action==='leave'){const id=room?.id;clear();emit({t:'room-closed',...(raidOnly?{id}:{})});}return result;
   }
   function send(to,data){
+   if(raidOnly)return false; // no unvalidated generic gameplay packets
    const p=links.get(to);
    try{
     if(p?.journal&&data?.k==='f'){
@@ -528,9 +647,14 @@ if(new URLSearchParams(location.search).get('pkmsvvWifi')==='1'){
    }
   }
   function cancel(){if(!owner){clear();emit({t:'disconnected'});}else for(const [id] of links)if(!room?.members.some(m=>m.uid===id))drop(id);}
-  return {connect,request,send,invitation,answer,accept,cancel,decode,compatibleCode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
+  function discardInvite(id){
+   if(owner&&id&&!room?.members.some(m=>m.uid===id))drop(id);
+  }
+  return {discardInvite,connect,request,send,invitation,answer,accept,cancel,decode,compatibleCode,peerMode,resumeStatus,repairInfo,repairOffer,repairAnswer,repairAccept,abortResume,
    get resumeFrozen(){return [...links.values()].some(p=>!!p.repair);},
    on(fn){listeners.add(fn);},off(fn){listeners.delete(fn);},get uid(){return uid;},get connected(){return owner||[...links.values()].some(p=>p.mode==='direct');},
-   get pendingRoom(){return [...links.values()][0]?.room;},transport:()=> 'webrtc'};
- })();
-}
+   get pendingRoom(){return [...links.values()][0]?.room;},get room(){return snapshot();},transport:()=> 'webrtc'};
+ };
+ if(wifiEnabled){window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;G.LanBus=makeBus();}
+ if(raidLab)G.PKMSVVCreateRaidWifiBusQA=()=>makeBus(true);
+})();

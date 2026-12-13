@@ -31,7 +31,9 @@
  function peerIP(box){
   const label=document.createElement('label');label.textContent=L('IP Wi-Fi của máy gửi mã (tùy chọn nếu ghép Android–Web lỗi)','Wi-Fi IP of the device that sent the code (optional if Android–Web pairing fails)');
   const ip=document.createElement('input');ip.type='text';ip.inputMode='decimal';ip.autocomplete='off';ip.placeholder='192.168.1.20';ip.setAttribute('aria-label',label.textContent);ip.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0 8px';
-  label.append(ip);box.append(label);return ip;
+  const advanced=document.createElement('details'),title=document.createElement('summary');
+  title.textContent=L('Nâng cao','Advanced');advanced.append(title,label);
+  label.append(ip);box.append(advanced);return ip;
  }
  function output(box,text){
   box.querySelector('.pkmsvv-wifi-output')?.remove();const out=document.createElement('div');out.className='pkmsvv-wifi-output';box.append(out);
@@ -57,7 +59,71 @@
   button(p.box,L('3. Nhận phản hồi','3. Accept reply'),async()=>{await G.LanBus.accept(text.value,peer.value);p.status.textContent=L('Đã nhận phản hồi. Chờ bạn bấm “Vào phòng” trên máy của họ.','Reply accepted. Ask your friend to press Join Room on their device.');});
   button(p.box,L('Hủy các lời mời đang chờ','Cancel pending invitations'),()=>{G.LanBus.cancel();p.box.querySelector('.pkmsvv-wifi-output')?.remove();p.status.textContent=L('Đã hủy lời mời chưa dùng. Thành viên đã vào phòng vẫn giữ nguyên.','Unused invitations canceled. Joined players remain in the room.');});
  }
- function join(){
+ function join(mode){
+  const native=window.Capacitor?.Plugins?.PKMSVVLAN;
+  const android=!G.SimplePair?.enabled&&native?.open;
+  if(!G.SimplePair?.enabled&&!android)return manualJoin();
+  const p=panel(L('Tham gia','Join'));
+  const field=document.createElement('textarea');field.rows=1;
+  field.placeholder=L('Mã phòng hoặc link mời','Room code or invitation link');
+  field.setAttribute('aria-label',field.placeholder);field.maxLength=1024;field.className='field';
+  if(android){field.placeholder=L('Mã phòng 6 số','6-digit room code');field.setAttribute('aria-label',field.placeholder);field.maxLength=6;field.inputMode='numeric';}
+  p.box.append(field);
+  const desktop=window.PKMSVVLANDesktop;
+  let selected='',scan;
+  if(desktop?.nearby){
+   const list=document.createElement('div');p.box.append(list);
+   scan=desktop.nearby().then(hosts=>{
+    if(!p.box.isConnected)return;
+    for(const h of hosts){
+     const b=button(list,h.name,()=>{
+      selected=selected===h.address?'':h.address;
+      for(const item of list.children)item.setAttribute('aria-pressed',String(item===b&&!!selected));
+      field.focus();
+     });
+     b.setAttribute('aria-pressed','false');
+    }
+    if(hosts.length===1){selected=hosts[0].address;list.firstElementChild.setAttribute('aria-pressed','true');list.hidden=true;}
+   }).catch(()=>{});
+  }
+  const go=button(p.box,L('Vào phòng','Join room'),async()=>{
+   p.status.textContent=L('Đang kết nối…','Connecting…');
+   try{
+    let raw=field.value.trim();
+    if(android){
+     if(!/^[1-9]\d{5}$/.test(raw))throw Error('invalid');
+     await native.open({role:'join',mode,code:raw});
+     p.status.textContent='';return;
+    }
+    if(/^[1-9]\d{5}$/.test(raw)&&scan)await scan;
+    if(!p.box.isConnected)return;
+    if(selected&&/^[1-9]\d{5}$/.test(raw))raw='http://'+selected+'/game/?pkmsvvPair=2&pkmsvvMode='+encodeURIComponent(mode)+'#c2='+raw;
+    if(window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
+     const u=new URL(raw);
+     if(u.searchParams.get('pkmsvvPair')!=='2'||u.searchParams.get('pkmsvvMode')!==mode||!/^#c2=[1-9]\d{5}$/.test(u.hash))throw Error('version');
+     const result=await window.PKMSVVLANDesktop.connect({role:'join',mode,address:raw});
+     if(!result?.ok)throw Error('offline');return;
+    }
+    await G.SimplePair.join(raw,mode);
+    if(!p.box.isConnected)return;
+    p.close();G.LobbyUI.open();
+   }catch(e){
+    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
+    go.textContent=L('Thử lại','Retry');
+   }
+  });
+  const close=p.box.querySelector('[data-back]');
+  close.onclick=()=>{G.SimplePair.cancel();p.close();};
+  field.onkeydown=e=>{if(e.key==='Enter')go.click();};
+  const advanced=document.createElement('details'),title=document.createElement('summary');
+  title.textContent=L('Nâng cao','Advanced');advanced.append(title);p.box.append(advanced);
+  button(advanced,L('Ghép nối ngoại tuyến bằng QR hoặc tệp','Offline pairing by QR or file'),()=>{close.click();manualJoin();});
+  field.focus();
+  if(!android&&/^#c2=[1-9]\d{5}$/.test(location.hash)){
+   field.value=location.hash.slice(4);history.replaceState(null,'',location.pathname+location.search);go.click();
+  }
+ }
+ function manualJoin(){
   const p=panel(L('Vào phòng cùng Wi-Fi','Join a room over Wi-Fi'));p.status.textContent=L('Nhận lời mời của Host bằng file, sao chép hoặc ảnh QR. Hai máy cần cùng Wi-Fi; không cần thuê server.','Receive the Host invitation through a file, text or QR image. Both devices need the same Wi-Fi; no rented server.');
   const text=input(p.box,L('1. Dán lời mời từ Host hoặc mở file/ảnh QR','1. Paste Host invitation or open file/QR image'));
   const peer=peerIP(p.box);
