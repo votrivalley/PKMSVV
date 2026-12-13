@@ -424,8 +424,17 @@ jobs:
           node tests/coop2-lab-browser.cjs
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-raid-p2p-session-browser.cjs
+          timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
+      - name: Retain internal native Raid RTC fixture report
+        if: always() && github.ref == 'refs/heads/feature/coop2-simple-20261212'
+        uses: actions/upload-artifact@v4
+        with:
+          name: COOP2-NATIVE-RAID-P2P-FULL-BUILD-REPORT
+          path: dist/coop2-raid-native-qa/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
         if: >-
           ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/feature/coop2-simple-20261212' && contains(github.event.head_commit.message || '', '[coop2-test]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
