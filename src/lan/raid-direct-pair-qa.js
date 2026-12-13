@@ -10,8 +10,9 @@
  const bus=G.PKMSVVCreateRaidWifiBusQA();
  let host=null,code='',joining=false;
  const send=(ws,msg)=>ws.send(JSON.stringify({v:2,...msg}));
+ const refresh=()=>queueMicrotask(()=>G.PKMSVVLegendaryRaidQA?.refreshLobby?.());
  function stopHost(){
-  const prior=host;host=null;code='';prior?.close();
+  const prior=host;host=null;code='';prior?.close();refresh();
  }
  bus.on(m=>{
   if(m.t==='room-closed'||m.t==='disconnected'||m.t==='room'&&!m.room.open)stopHost();
@@ -25,7 +26,7 @@
    ws.onopen=()=>send(ws,{t:'host',mode:'raid'});
    ws.onclose=()=>{
     clearTimeout(timer);for(const peer of waiting.values())bus.discardInvite(peer);waiting.clear();
-    if(host===ws){host=null;code='';}
+    if(host===ws){host=null;code='';refresh();}
     if(!registered)reject(Error('Raid directory unavailable'));
    };
    ws.onmessage=async e=>{
@@ -34,7 +35,7 @@
     try{m=JSON.parse(e.data);}catch(_){ws.close(4000,'invalid');return;}
     if(m.t==='code'){
      if(!/^[1-9]\d{5}$/.test(m.code)){ws.close(4000,'invalid');return;}
-     code=m.code;registered=true;clearTimeout(timer);resolve();return;
+     code=m.code;registered=true;clearTimeout(timer);refresh();resolve();return;
     }
     if(m.t==='cancel'){bus.discardInvite(waiting.get(m.id));waiting.delete(m.id);return;}
     try{
@@ -95,7 +96,7 @@
   if(!bus.room)throw Error('Raid room closed');
   return bus.request(action,data);
  }
- G.PKMSVVRaidDirectQA=Object.freeze({request,connect:()=>bus.connect(),on:fn=>bus.on(fn),off:fn=>bus.off(fn),
+ G.PKMSVVRaidDirectQA=Object.freeze({request,renew(){const r=bus.room;if(!r?.open||r.host!==bus.uid||host)throw Error('Raid code not renewable');return register(r);},connect:()=>bus.connect(),on:fn=>bus.on(fn),off:fn=>bus.off(fn),
   get uid(){return bus.uid;},get connected(){return bus.connected;},get code(){return code;},get room(){return bus.room;},
   direct:true,transport:()=>bus.transport()});
 })();

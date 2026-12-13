@@ -426,6 +426,7 @@ jobs:
           node tests/coop2-raid-p2p-session-browser.cjs
           node tests/coop2-direct-raid-browser.cjs
           timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
+          timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Retain internal native Raid RTC fixture report
@@ -433,7 +434,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: COOP2-NATIVE-RAID-P2P-FULL-BUILD-REPORT
-          path: dist/coop2-raid-native-qa/
+          path: |
+            dist/coop2-raid-native-qa/
+            dist/coop2-raid-direct-ui-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
