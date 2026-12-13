@@ -73,7 +73,14 @@ const {startServer}=require('../lan-server/server.cjs');
   await p.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVBoxHubUI&&G.PKMSVVModalNavQA,null,{timeout:45000});
   await p.evaluate(()=>{
    const owned=Object.fromEntries(Object.keys(G.DEX_BY).map(Number).filter(n=>n>0&&n<=1025).sort((a,b)=>a-b).slice(0,65).map(n=>[n,{at:n}]));
-   const fixture=G.PKMSVVBox.migrate({owned,shiny:{25:{at:1}},pkmsvvDefeatedDex:Object.fromEntries(Object.keys(owned).map(n=>[n,true])),partner:25,partnerShiny:false,coins:500,created:1,pkmsvvStorySeen:true,pkmsvvNameChosen:true}).save;
+   // Retain the real freshly initialized native save schema. A minimal
+   // synthetic Box-only record lacks stats, settings, progression and other
+   // fields required by Flow.goMenu and its normal menu hooks.
+   const raw=JSON.parse(JSON.stringify(G.DB.save));
+   Object.assign(raw,{owned,shiny:{25:{at:1}},pkmsvvDefeatedDex:Object.fromEntries(Object.keys(owned).map(n=>[n,true])),starter:25,partner:25,partnerShiny:false,coins:500,created:1,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
+   for(const key of ['pkmsvvBoxSchema','pkmsvvBox','pkmsvvSelectedInstanceId','pkmsvvTeam6','pkmsvvLegacyReady6'])delete raw[key];
+   if(!raw.stats||typeof raw.stats!=='object')throw Error('Native fixture is not initialized');
+   const fixture=G.PKMSVVBox.migrate(raw).save;
    Object.defineProperty(G.DB,'save',{value:fixture,writable:true,configurable:true});
    // Menu setup may legitimately synchronize chapter rewards.
    G.Flow.goMenu();
@@ -81,6 +88,7 @@ const {startServer}=require('../lan-server/server.cjs');
   await p.waitForFunction(()=>G.Game?.state==='ui'&&!!document.querySelector('#scr-menu'),null,{timeout:15000});
   await p.evaluate(()=>{G.DB.commit=()=>{throw Error('Collection navigation must not write save');};});
   for(const [width,height] of [[1280,800],[844,390],[720,720],[390,844]]){
+   console.log('POKEMON_PAGES_CASE='+JSON.stringify({androidRoot:android,width,height}));
    await p.setViewportSize({width,height});
    await p.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
    const before=await snapshot();
