@@ -8,6 +8,7 @@ name: Co-op 2 separate signaling directory lab (loopback only)
       - src/lan/raid-direct-pair-qa.js
       - lan-server/pair.cjs
       - tests/coop2-direct-raid-browser.cjs
+      - tests/coop2-direct-raid-recovery-browser.cjs
       - lan-server/raid-authority-lab.cjs
       - lan-server/raid-p2p-session-lab.cjs
       - tests/coop2-raid-p2p-session-browser.cjs
@@ -35,3 +36,4 @@ jobs:
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-raid-p2p-session-browser.cjs
           node tests/coop2-direct-raid-browser.cjs
+          timeout 180s node tests/coop2-direct-raid-recovery-browser.cjs

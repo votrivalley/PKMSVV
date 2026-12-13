@@ -426,6 +426,7 @@ jobs:
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-raid-p2p-session-browser.cjs
           node tests/coop2-direct-raid-browser.cjs
+          timeout 180s node tests/coop2-direct-raid-recovery-browser.cjs
           timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
           PKMSVV_RAID_UI_BUNDLED=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           node tests/coop2-game-browser.cjs
