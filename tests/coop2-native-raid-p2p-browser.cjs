@@ -11,7 +11,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  const backend=await startServer({root,host:'127.0.0.1',port:0,raidPilot:true,raidAuto:true});
  const raidPath='/game/js/ui/pkmsvv-raid-lan-qa.js';
  const original=fs.readFileSync(path.join(root,raidPath.slice(1)),'utf8');
- assert.equal(original,fs.readFileSync(path.resolve('src/pkmsvv-raid-lan-qa.js'),'utf8'),'exact committed native Raid controller required');
+ const pinned=process.env.PKMSVV_RAID_UI_PINNED==='1';
+ if(pinned){
+  const sha=require('node:crypto').createHash('sha1').update('blob '+Buffer.byteLength(original)+'\0').update(original).digest('hex');
+  assert.equal(sha,'c88028cfd0ec12067cd85aa403488e860c545094','immutable previous carrier controller');
+ }else assert.equal(original,fs.readFileSync(path.resolve('src/pkmsvv-raid-lan-qa.js'),'utf8'),'exact committed native Raid controller required');
  const prefix='/__raid_fixture/';
  const files=new Map([
   ['wifi-bus.js','src/lan/wifi-bus.js'],['simple-pair.js','src/lan/simple-pair.js'],
@@ -21,7 +25,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  ]);
  let endpoint,dir,browser,proxy,origin;
  const pages=[],errors=[],signals=[],events=[];
- const notes={bridgeControllerBytesEqual:true,fixtureOnly:true,physicalDevices:false};
+ const notes={bridgeControllerBytesEqual:!pinned,pinnedOldController:pinned,fixtureOnly:true,physicalDevices:false};
  const writeReport=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(notes,null,2));
  const local=(res,body,type)=>{res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});res.end(body);};
  try{

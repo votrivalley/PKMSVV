@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           mv dist/promotion/lan dist/lan
           node -e "const a=require('./dist/promotion/release-30-web-test-evidence.json'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');assert.equal(a.commit,'12fce48c720f2035a2f28c6d6674ee4ccf2a6c8a');assert.equal(a.run,49007766703);assert.equal(a.production,false);assert.equal(crypto.createHash('sha256').update(fs.readFileSync('dist/lan/game/js/app.min.js')).digest('hex'),a.appSha256);"
-          timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
+          PKMSVV_RAID_UI_PINNED=1 timeout 300s node tests/coop2-native-raid-p2p-browser.cjs
           PKMSVV_RAID_UI_PINNED=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

@@ -36,7 +36,7 @@ G.PKMSVVWifiPairing=(()=>{
   const readRaidProfile=raidOnly?globalThis.PKMSVVRaidSessionLab?.profile:null;
   if(raidOnly&&(!authority||!readRaidProfile))throw Error('Raid authority unavailable');
   const listeners=new Set(),links=new Map(),requests=new Map();
-  const RECOVERY_MS=45000,REPAIR_MS=90000,MAX_BUFFER=2097152;
+  const RECOVERY_MS=45000,RAID_RECOVERY_MS=20000,REPAIR_MS=90000,MAX_BUFFER=2097152;
   // Both peers must opt in, and the module exists only in isolated QA builds.
   const resumeOptIn=!raidOnly&&new URLSearchParams(location.search).get('pkmsvvWifiResume')==='1'&&!!G.PKMSVVWifiResume?.session&&!!crypto.subtle;
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -73,7 +73,7 @@ G.PKMSVVWifiPairing=(()=>{
   function closeRaid(reason){
    const id=room?.id||[...links.values()][0]?.room;
    const event={t:'room-closed',id,reason};
-   if(owner)for(const p of links.values())try{write(p,event);}catch(_){}
+   if(owner)for(const p of links.values())if(!p.recoveryUntil)try{write(p,event);}catch(_){}
    clear();emit(id?event:{t:'disconnected',reason});
   }
   function departed(id){
@@ -89,10 +89,18 @@ G.PKMSVVWifiPairing=(()=>{
   // channel or a new identity into an active match in this stage.
   const joined=p=>!!(p&&room&&room.members?.some(m=>m.uid===p.id&&!m.bot));
   const recoveringMatch=p=>joined(p)&&room.mode==='coop'&&room.open===false&&p.everOpened;
+  // Raid uses authoritative full snapshots, not Survival's frame journal.
+  // Only the original ordered channel may recover; never replace a peer.
+  const recoveringRaid=p=>raidOnly&&joined(p)&&room.mode==='raid'&&room.open===false&&p.everOpened&&p.dc?.readyState==='open';
   function setMode(p,mode){
    if(links.get(p.id)!==p||p.mode===mode)return;
-   p.mode=mode;
-   if(joined(p))emit({t:'peer-status',uid:p.id,mode});
+   const prior=p.mode;p.mode=mode;
+   if(joined(p)){
+    emit({t:'peer-status',uid:p.id,mode});
+    if(raidOnly&&owner&&raidRoom?.raidMatch&&!room.open&&(mode==='recovering'||prior==='recovering'&&mode==='direct')){
+     emit({t:mode==='recovering'?'raid-peer-away':'raid-peer-back',uid:p.id,id:room.id,serial:room.matchSerial,seed:room.raidMatch.seed});
+    }
+   }
   }
   function refreshLink(p){
    if(links.get(p.id)!==p||!p.pc)return;
@@ -106,14 +114,15 @@ G.PKMSVVWifiPairing=(()=>{
     clearTimeout(p.recoveryTimer);p.recoveryTimer=null;p.recoveryUntil=0;
     p.everOpened=true;setMode(p,'direct');return;
    }
-   if(raidOnly&&p.everOpened&&(state==='disconnected'||ice==='disconnected')){departed(p.id);return;}
-   if((state==='disconnected'||ice==='disconnected')&&recoveringMatch(p)){
+   if((state==='disconnected'||ice==='disconnected')&&(recoveringMatch(p)||recoveringRaid(p))){
     if(!p.recoveryUntil){
-     p.recoveryUntil=Date.now()+RECOVERY_MS;
-     p.recoveryTimer=setTimeout(()=>{if(links.get(p.id)===p)departed(p.id);},RECOVERY_MS);
+     const duration=raidOnly?RAID_RECOVERY_MS:RECOVERY_MS;
+     p.recoveryUntil=Date.now()+duration;
+     p.recoveryTimer=setTimeout(()=>{if(links.get(p.id)===p)departed(p.id);},duration);
     }
     setMode(p,'recovering');return;
    }
+   if(raidOnly&&p.everOpened&&(state==='disconnected'||ice==='disconnected')){departed(p.id);return;}
    // Do not reset the deadline during ICE checking or repeated events.
    if(p.recoveryUntil){setMode(p,'recovering');return;}
    setMode(p,'connecting');
@@ -358,14 +367,19 @@ G.PKMSVVWifiPairing=(()=>{
    if(action==='raidInput'){
     const d=Object.keys(data).length===1&&authority.input(r,who,data.input);
     if(!d)throw Error('Invalid Raid input');
-    emit({t:'data',from:who,data:d});return true;
+    // Consume sequence but never apply an old input while this peer is away.
+    if(p?.mode!=='recovering')emit({t:'data',from:who,data:d});
+    return true;
    }
    if(action==='raidState'){
     if(!host||Object.keys(data).length!==1||!authority.state(r,who,data.state))throw Error('Invalid Raid frame');
     try{
      for(const peer of r.raidMatch.roster)if(peer!==uid){
+      const link=links.get(peer);
+      // Returning guests request the latest frame and their own receipt.
+      if(link?.mode==='recovering')continue;
       const s=authority.sync(r,peer,r.matchSerial,r.raidMatch.seed);
-      write(links.get(peer),{t:'data',data:s.frame,...(s.award?{award:s.award}:{})});
+      write(link,{t:'data',data:s.frame,...(s.award?{award:s.award}:{})});
      }
     }catch(e){closeRaid('Raid state delivery failed');throw e;}
     return authority.sync(r,who,r.matchSerial,r.raidMatch.seed)?.award||true;
@@ -595,6 +609,10 @@ G.PKMSVVWifiPairing=(()=>{
    });return uid;
   }
   async function request(action,data={}){
+   if(raidOnly&&!owner&&[...links.values()].some(p=>p.mode==='recovering')){
+    if(action==='leave'){closeRaid('Raid guest left during recovery');return true;}
+    throw Error('Đang nối lại Raid');
+   }
    if(!owner&&repairInfo()){if(action==='leave'){abortResume();return true;}throw Error('Đang nối lại trận');}
    if(owner||action==='create'||!links.size&&['hello','list'].includes(action))return local(action,data);
    await connect();const p=[...links.values()][0],id=++next;

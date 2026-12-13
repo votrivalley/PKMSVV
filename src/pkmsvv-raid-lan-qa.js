@@ -110,7 +110,7 @@
  function beginRecovery(){
   const s=session;
   if(recovering)return true;
-  if(!s?.play||s.isHost||s.terminal||!ticket||s.seq<1||!combat.active)return false;
+  if(!s?.play||s.isHost||s.terminal||(!ticket&&bus.direct!==true)||s.seq<1||!combat.active)return false;
   generation++;flight=false;s.manual=false;s.powerPress=false;recovering=true;recoverDeadline=performance.now()+RESUME_LIMIT;
   showRecovery(true);scheduleRecovery(200);return true;
  }
@@ -120,8 +120,27 @@
  }
  async function attemptRecovery(){
   const s=session,stamp=generation;
-  if(!recovering||!s||!ticket)return;
+  if(!recovering||!s||(!ticket&&bus.direct!==true))return;
   if(performance.now()>=recoverDeadline||!combat.active){fail('Raid reconnect expired');return;}
+  if(bus.direct===true){
+   // Original authenticated RTC channel only. No replacement peer,
+   // resume token, new actor, or new matchmaking.
+   if(!bus.connected){scheduleRecovery(200);return;}
+   try{
+    if(bus.uid!==s.lan.uid||!same(bus.room,s)||bus.room.open)throw Error('Raid direct resume scope rejected');
+    const restored=await bus.request('raidSync',{serial:s.serial,seed:s.seed});
+    if(generation!==stamp||session!==s||!recovering)return;
+    if(!restored?.frame||restored.frame.seq<s.seq)throw Error('Raid direct resume frame rejected');
+    if(restored.frame.seq>s.seq&&!consume(s.host,restored.frame,restored.award))throw Error('Raid direct resume frame rejected');
+    if(generation!==stamp||session!==s)return;
+    recoverCount++;clearRecovery();error=null;
+   }catch(err){
+    if(generation!==stamp||session!==s||!recovering)return;
+    if(performance.now()>=recoverDeadline){fail(err);return;}
+    scheduleRecovery(200);
+   }
+   return;
+  }
   try{
    const restored=await bus.request('raidResume',{id:s.room,uid:s.lan.uid,token:ticket,serial:s.serial,seed:s.seed});
    if(generation!==stamp||session!==s||!recovering)return;
@@ -245,7 +264,10 @@
    room=m.room;locked();notifyLobby();
   }else if(m.t==='data'&&m.data?.k===KIND){if(!recovering)consume(m.from,m.data,m.award);}
   else if(m.t==='data'&&m.data?.k===INPUT)consumeInput(m.from,m.data);
-  else if(m.t==='raid-peer-away'||m.t==='raid-peer-back'){
+  else if(m.t==='peer-status'&&bus.direct===true&&m.mode==='recovering'){
+   const s=session;
+   if(s&&!s.isHost&&m.uid===s.host&&!s.terminal&&!beginRecovery())fail('Raid link closed');
+  }else if(m.t==='raid-peer-away'||m.t==='raid-peer-back'){
    const s=session;if(s?.isHost&&same(room,s)&&m.id===s.room&&m.serial===s.serial&&m.seed===s.seed&&s.lan.members.some(p=>p.uid===m.uid&&p.uid!==s.host)){
     if(m.t==='raid-peer-away')G.PKMSVVRaidPartyQA.peerAway(m.uid);
     if(!s.away)s.away=new Set();if(m.t==='raid-peer-away')s.away.add(m.uid);else s.away.delete(m.uid);

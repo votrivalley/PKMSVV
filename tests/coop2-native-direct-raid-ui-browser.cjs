@@ -14,17 +14,24 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  let backend;
  if(!bundled){backend=await startServer({root,host:'127.0.0.1',port:0,raidPilot:true,raidAuto:true});servers.push(backend);}
  const raidPath='/game/js/ui/pkmsvv-raid-lan-qa.js';
- const original=fs.readFileSync(path.join(root,raidPath.slice(1)),'utf8');
- assert.equal(original,fs.readFileSync(path.resolve('src/pkmsvv-raid-lan-qa.js'),'utf8'),'exact committed native Raid controller required');
+ const installedController=fs.readFileSync(path.join(root,raidPath.slice(1)),'utf8');
+ const controllerSource=fs.readFileSync(path.resolve('src/pkmsvv-raid-lan-qa.js'),'utf8');
  const uiPath='/game/js/ui/pkmsvv-legendary-raid-qa.js';
  const uiSource=fs.readFileSync('src/pkmsvv-legendary-raid-qa.js','utf8');
  const pinned=process.env.PKMSVV_RAID_UI_PINNED==='1';
  assert.ok(!bundled||!pinned,'Cannot claim compiled preview while overlaying UI');
- if(!pinned)assert.equal(fs.readFileSync(path.join(root,uiPath.slice(1)),'utf8'),uiSource,'same-commit native UI required');
+ if(pinned){
+  const sha=require('node:crypto').createHash('sha1').update('blob '+Buffer.byteLength(installedController)+'\0').update(installedController).digest('hex');
+  assert.equal(sha,'c88028cfd0ec12067cd85aa403488e860c545094','immutable previous controller');
+ }else{
+  assert.equal(installedController,controllerSource,'exact committed native Raid controller required');
+  assert.equal(fs.readFileSync(path.join(root,uiPath.slice(1)),'utf8'),uiSource,'same-commit native UI required');
+ }
+ const original=pinned?controllerSource:installedController;
  const transport=['lan-server/raid-authority-lab.cjs','lan-server/raid-p2p-session-lab.cjs','src/lan/wifi-bus.js','src/lan/raid-direct-pair-qa.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n;\n');
  let endpoint,dir,browser,proxy,origin,guestOrigin,androidOrigin;
  const pages=[],errors=[],signals=[],events=[];
- const notes={bridgeControllerBytesEqual:true,fixtureOnly:true,physicalDevices:false,dedicatedRaidRoom:true,pinnedUiOverlay:pinned,transportBundled:bundled,androidRootBrowser:androidRoot,androidRootHost:androidRoot&&androidHost};
+ const notes={bridgeControllerBytesEqual:!pinned,pinnedControllerOverlay:pinned,fixtureOnly:true,physicalDevices:false,dedicatedRaidRoom:true,pinnedUiOverlay:pinned,transportBundled:bundled,androidRootBrowser:androidRoot,androidRootHost:androidRoot&&androidHost};
  const writeReport=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(notes,null,2));
  const local=(res,body,type)=>{res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});res.end(body);};
  try{
@@ -79,6 +86,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    p.on('websocket',ws=>signals.push({directory:ws.url()===endpoint}));
    await p.addInitScript(()=>{
     window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');
+    // Capture genuine RTC objects. Only state notifications are simulated.
+    const NativeRTC=window.RTCPeerConnection;
+    window.__raidQAPCs=[];
+    window.RTCPeerConnection=class extends NativeRTC{
+     constructor(...args){super(...args);window.__raidQAPCs.push(this);}
+    };
    });
    const target=androidRoot?(host===androidHost?androidOrigin:origin):(host?origin:guestOrigin);
    await p.goto(target+(androidRoot&&target===androidOrigin?'/index.html':entry),{waitUntil:'domcontentloaded',timeout:45000});
@@ -170,14 +183,50 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   notes.revive=true;notes.replicaCannotHeal=true;
   // Use actual native boss hurt/phase handlers, not synthetic frames or
   // direct reward grants. Accelerated lethal hits are disposable QA only.
+  const setLinkState=(p,away)=>p.evaluate(away=>{
+   if(away){
+    const live=window.__raidQAPCs.filter(pc=>pc.connectionState==='connected');
+    if(live.length!==1)throw Error('Expected one original direct Raid RTC connection');
+    const pc=window.__raidQAPeer=live[0];window.__raidQAActor=G.Game.player;
+    Object.defineProperty(pc,'connectionState',{configurable:true,value:'disconnected'});
+    pc.dispatchEvent(new Event('connectionstatechange'));
+   }else{
+    const pc=window.__raidQAPeer;delete pc.connectionState;
+    if(pc.connectionState!=='connected')throw Error('Original RTC is no longer connected');
+    pc.dispatchEvent(new Event('connectionstatechange'));
+   }
+  },away);
+  async function disconnect(){
+   await setLinkState(h.p,true);await setLinkState(g.p,true);
+   await g.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().recovering);
+   await h.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().away.length===1);
+   assert.equal(await g.p.evaluate(()=>G.PKMSVVRaidLanQA.queueManual()),false);
+   assert.equal(await g.p.evaluate(()=>G.PKMSVVRaidLanQA.queuePower()),false);
+   return g.p.evaluate(()=>G.PKMSVVRaidLanQA.status().seq);
+  }
+  async function restore(count){
+   await setLinkState(h.p,false);await setLinkState(g.p,false);
+   await g.p.waitForFunction(count=>{const s=G.PKMSVVRaidLanQA.status();return !s.recovering&&s.recoverCount===count;},count,{timeout:12000});
+   await h.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().away.length===0);
+   assert.equal(await g.p.evaluate(()=>window.__raidQAPCs.length===1&&window.__raidQAPCs[0]===window.__raidQAPeer),true);
+   assert.equal(dir.rooms.size,0);assert.equal(dir.admission().accepted,admitted);
+  }
   await h.p.bringToFront();
   for(let phase=1;phase<=3;phase++){
+   const away=phase===1||phase===3;
+   const frozenSeq=away?await disconnect():null;
    await h.p.evaluate(()=>{const s=G.PKMSVVLegendaryRaidCombatQA.status();G.EnemyMgr.get(s.bossId).hurt(999999);});
-   if(phase<3){
-    await h.p.waitForFunction(phase=>{const s=G.PKMSVVLegendaryRaidCombatQA.status();return s?.phase===phase+1&&s.lock===0;},phase,{timeout:15000});
-    await g.p.waitForFunction(phase=>G.PKMSVVRaidLanQA.status().frame?.phase===phase+1,phase,{timeout:15000});
+   if(phase<3)await h.p.waitForFunction(phase=>{const s=G.PKMSVVLegendaryRaidCombatQA.status();return s?.phase===phase+1&&s.lock===0;},phase,{timeout:15000});
+   else await h.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().terminal==='win',null,{timeout:15000});
+   if(away){
+    assert.equal(await g.p.evaluate(()=>G.PKMSVVRaidLanQA.status().seq),frozenSeq,'away guest must not receive combat snapshots');
+    assert.deepEqual(await capture(g.p),before[1],'no award before terminal sync');
+    await restore(phase===1?1:2);
+    if(phase===1)assert.equal(await g.p.evaluate(()=>G.Game.player===window.__raidQAActor),true,'same native guest actor');
    }
+   if(phase<3)await g.p.waitForFunction(phase=>G.PKMSVVRaidLanQA.status().frame?.phase===phase+1,phase,{timeout:15000});
   }
+  notes.simulatedRtcDisconnect=true;notes.originalChannelRecovery=true;notes.terminalWhileAway=true;notes.recoveries=2;
   for(const p of pages)await p.waitForFunction(()=>{const r=G.PKMSVVLegendaryRaidCombatQA.result();return r?.reason==='win'&&!r.awaitingAward&&!r.rewardPending&&r.reward?.ok===true;},null,{timeout:25000});
   const dex=identities[0].dex;
   const awards=await Promise.all(pages.map(p=>p.evaluate(d=>{
