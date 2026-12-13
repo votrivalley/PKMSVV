@@ -5,6 +5,8 @@ name: Co-op 2 separate signaling directory lab (loopback only)
     paths:
       - src/lan/simple-pair.js
       - lan-server/raid-authority-lab.cjs
+      - lan-server/raid-p2p-session-lab.cjs
+      - tests/coop2-raid-p2p-session-browser.cjs
       - tests/coop2-raid-authority-lab.test.cjs
       - tools/coop2-lab.cjs
       - tests/coop2-cross-origin-lab-browser.cjs
@@ -27,3 +29,4 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund
           node --test tests/coop2-signaling.test.cjs tests/coop2-raid-authority-lab.test.cjs
           node tests/coop2-cross-origin-lab-browser.cjs
+          node tests/coop2-raid-p2p-session-browser.cjs

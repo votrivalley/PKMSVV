@@ -423,6 +423,7 @@ jobs:
           node --test tests/coop2-signaling.test.cjs
           node tests/coop2-lab-browser.cjs
           node tests/coop2-cross-origin-lab-browser.cjs
+          node tests/coop2-raid-p2p-session-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Prepare and verify exact authorized Web test payload only

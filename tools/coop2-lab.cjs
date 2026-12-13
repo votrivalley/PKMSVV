@@ -10,6 +10,11 @@ async function lab({ttl=300000,timeout=40000,additionalOrigins=[]}={}){
   res.setHeader('Cache-Control','no-store');
   if(req.headers.host!==address){res.writeHead(403);return res.end();}
   const file=req.url.split('?')[0].slice(1);
+  const raidFiles={'raid-authority-lab.js':'raid-authority-lab.cjs','raid-session-lab.js':'raid-p2p-session-lab.cjs'};
+  if(Object.hasOwn(raidFiles,file)){
+   res.setHeader('Content-Type','text/javascript; charset=utf-8');
+   return res.end(fs.readFileSync(path.join(__dirname,'../lan-server',raidFiles[file])));
+  }
   if(files.includes(file)){
    res.setHeader('Content-Type','text/javascript; charset=utf-8');
    return res.end(fs.readFileSync(path.join(__dirname,'../src/lan',file)));
