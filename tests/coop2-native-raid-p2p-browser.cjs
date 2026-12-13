@@ -182,8 +182,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(dir.rooms.size,0);assert.equal(dir.admission().accepted,admitted);
   assert.ok(signals.length>=2&&signals.every(x=>x.directory===true),'unexpected legacy socket or non-directory signaling');
   notes.nativeCombat=true;notes.codePairing=true;notes.shinyPity=true;notes.phaseCount=3;notes.coinRewards=[300,300];notes.eggProgress=[2,2];notes.uniqueReceipts=2;notes.replaySafe=true;notes.directoryReleased=true;
-  await h.p.evaluate(()=>G.PKMSVVRaidLanQA.leave());
-  await g.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().room===null);
+  assert.equal(await h.p.evaluate(()=>G.PKMSVVRaidLanQA.leave()),true);
+  for(const c of [h,g]){
+   await c.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().room===null&&!window.__raidFixtureBridge.connected);
+   await c.frame.waitForFunction(()=>!G.Social.room&&!G.LanBus.connected);
+   assert.equal(await c.p.evaluate(()=>G.PKMSVVLegendaryRaidCombatQA.active),false);
+  }
+  assert.deepEqual(await Promise.all(pages.map(capture)),after,'room cleanup must preserve settled rewards');
+  assert.equal(dir.rooms.size,0);assert.equal(dir.admission().accepted,admitted);
+  notes.scopedClose=true;notes.carrierReleased=true;
   for(let i=0;i<2;i++){
    const p=pages[i];await p.reload({waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>window.G?.DB?.save,null,{timeout:40000});

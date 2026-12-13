@@ -95,9 +95,13 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),lab=
   await assert.rejects(req(guests[0],'raidSync',{serial:serial+1,seed}),/Wrong Raid scope/);
   assert.equal(directory.rooms.size,0);assert.equal(directory.admission().accepted,admitted);
   await h.evaluate(()=>G.Social.leaveRoom());
-  await Promise.all(pages.map(p=>p.waitForFunction(()=>!raid.connected)));
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>!raid.connected&&!G.Social.room)));
+  for(const p of pages){
+   const closes=await p.evaluate(()=>raidEvents.filter(e=>e.t==='room-closed'));
+   assert.equal(closes.length,1);assert.equal(closes[0].id,r.id);
+  }
   await assert.rejects(req(guests[0],'raidSync',{serial,seed}),/closed/);
   assert.deepEqual(errors,[]);
-  console.log('COOP2_RAID_P2P_RPC_LAB_PASS='+JSON.stringify({peers:4,realRTC:true,codePairing:true,syntheticRaidFrames:true,hostOnly:true,readyGate:true,scopedInputs:true,channelIdentity:true,privateUniqueReceipts:4,replayRejected:true,directoryReleased:true,carrierClose:true,nativeCombat:false,physicalDevices:false}));
+  console.log('COOP2_RAID_P2P_RPC_LAB_PASS='+JSON.stringify({peers:4,realRTC:true,codePairing:true,syntheticRaidFrames:true,hostOnly:true,readyGate:true,scopedInputs:true,channelIdentity:true,privateUniqueReceipts:4,replayRejected:true,directoryReleased:true,carrierClose:true,scopedClose:true,nativeCombat:false,physicalDevices:false}));
  }finally{await browser.close();directory.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -53,10 +53,16 @@
   }
   function close(reason='Raid lab closed',notify=true){
    if(closed)return;
-   if(owner&&notify)for(const peer of ids)if(peer!==uid)try{wire(peer,{t:'event',event:{t:'room-closed',reason}});}catch(_){}
+   // The native Raid controller accepts room-closed only for its own ID.
+   // The authenticated carrier scope supplies that ID, not remote input.
+   const event={t:'room-closed',id:scope,reason};
+   if(owner&&notify)for(const peer of ids)if(peer!==uid)try{wire(peer,{t:'event',event});}catch(_){}
    closed=true;room=null;bus.off(receive);
    for(const p of waiting.values()){clearTimeout(p.timer);p.reject(Error(reason));}
-   waiting.clear();emit({t:'room-closed',reason});listeners.clear();
+   waiting.clear();emit(event);listeners.clear();
+   // Explicit Raid teardown also releases the underlying RTC carrier.
+   // Do not issue a second leave when the carrier itself already closed.
+   if(owner&&notify)void bus.request('leave').catch(()=>{});
   }
   function dispatch(from,action,data={}){
    if(closed||!owner||!ids.has(from)||!record(data))fail('Unauthenticated Raid request');
@@ -131,7 +137,7 @@
      waiting.delete(p.rid);clearTimeout(x.timer);
      if(p.ok===true)x.resolve(p.result);else x.reject(Error(p.error||'Raid request rejected'));
     }else if(p.t==='event'&&record(p.event)){
-     if(p.event.t==='room-closed'){close(p.event.reason,false);return;}
+     if(p.event.t==='room-closed'){if(p.event.id===scope)close(p.event.reason,false);return;}
      if(p.event.t==='room'||p.event.t==='data')emit(p.event);
     }
    }
