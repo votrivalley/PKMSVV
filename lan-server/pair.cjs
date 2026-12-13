@@ -3,7 +3,7 @@
 const crypto=require('node:crypto');
 const modes=new Set(['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion']);
 const ticket=/^PKMWIFI1\.[JZ]\.[A-Za-z0-9_-]{20,16000}$/;
-module.exports=function register(wss,{ttl=300000,timeout=40000}={}){
+module.exports=function register(wss,{ttl=300000,timeout=40000,allowRaid=false}={}){
  const rooms=new Map(),attempts=new Map();
  function allowed(address){
   const now=Date.now();
@@ -34,7 +34,7 @@ module.exports=function register(wss,{ttl=300000,timeout=40000}={}){
    let m;try{m=JSON.parse(buf.toString());}catch{return fail('invalid');}
    if(!m||m.v!==2)return fail('version');
    if(!room){
-    if(!modes.has(m.mode))return fail('mode');
+    if(!modes.has(m.mode)&&!(allowRaid===true&&m.mode==='raid'))return fail('mode');
     if(m.t==='host'){
      let code;do{code=String(crypto.randomInt(100000,1000000));}while(rooms.has(code));
      room={code,host:ws,mode:m.mode,pending:new Map()};
@@ -42,7 +42,7 @@ module.exports=function register(wss,{ttl=300000,timeout=40000}={}){
      return send(ws,{t:'code',code});
     }
     const found=typeof m.code==='string'&&rooms.get(m.code);
-    if(m.t!=='join'||!found||found.mode!==m.mode||found.pending.size>=9)return fail('missing');
+    if(m.t!=='join'||!found||found.mode!==m.mode||found.pending.size>=(found.mode==='raid'?3:9))return fail('missing');
     room=found;id=crypto.randomUUID();room.pending.set(id,ws);
     return send(room.host,{t:'join',id});
    }

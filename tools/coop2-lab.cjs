@@ -2,10 +2,10 @@
 // Local test harness only. No arbitrary bind, upstream, account, logging or persistence.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {WebSocketServer}=require('ws');
-async function lab({ttl=300000,timeout=40000,additionalOrigins=[]}={}){
+async function lab({ttl=300000,timeout=40000,additionalOrigins=[],raidDirect=false}={}){
  if(!Array.isArray(additionalOrigins)||additionalOrigins.length>4||additionalOrigins.some(s=>typeof s!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(s)))throw Error('Loopback lab origins only');
  const wss=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
- const files=['wifi-bus.js','social-lan.js','simple-pair.js','wifi-ui.js'];
+ const files=['wifi-bus.js','social-lan.js','simple-pair.js','wifi-ui.js',...(raidDirect?['raid-direct-pair-qa.js']:[])];
  const server=http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.headers.host!==address){res.writeHead(403);return res.end();}
@@ -35,7 +35,12 @@ async function lab({ttl=300000,timeout=40000,additionalOrigins=[]}={}){
   }
   if(file){res.writeHead(404);return res.end();}
   res.setHeader('Content-Type','text/html; charset=utf-8');
-  res.end(fs.readFileSync(path.join(__dirname,'coop2-lab.html')));
+  let html=fs.readFileSync(path.join(__dirname,'coop2-lab.html'),'utf8');
+  if(raidDirect){
+   html=html.replace('<meta name="coop2-lab">','<meta name="coop2-lab"><meta name="coop2-raid-lab" content="'+url.replace('http:','ws:')+'/pair">');
+   html=html.replace('</html>','<script src="raid-authority-lab.js"></script><script src="raid-session-lab.js"></script><script src="raid-direct-pair-qa.js"></script></html>');
+  }
+  res.end(html);
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const address='127.0.0.1:'+server.address().port,url='http://'+address;
@@ -47,7 +52,7 @@ async function lab({ttl=300000,timeout=40000,additionalOrigins=[]}={}){
   if(rejected){admission[rejected]++;return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');}
   wss.handleUpgrade(req,socket,head,ws=>{admission.accepted++;wss.emit('connection',ws,req);});
  });
- const rooms=require('../lan-server/pair.cjs')(wss,{ttl,timeout});
+ const rooms=require('../lan-server/pair.cjs')(wss,{ttl,timeout,allowRaid:raidDirect===true});
  return {url,rooms,admission:()=>({...admission}),close(){for(const ws of wss.clients)ws.terminate();wss.close();server.close();}};
 }
 module.exports=lab;

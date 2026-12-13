@@ -4,6 +4,10 @@ name: Co-op 2 separate signaling directory lab (loopback only)
     branches: [feature/coop2-simple-20261212]
     paths:
       - src/lan/simple-pair.js
+      - src/lan/wifi-bus.js
+      - src/lan/raid-direct-pair-qa.js
+      - lan-server/pair.cjs
+      - tests/coop2-direct-raid-browser.cjs
       - lan-server/raid-authority-lab.cjs
       - lan-server/raid-p2p-session-lab.cjs
       - tests/coop2-raid-p2p-session-browser.cjs
@@ -30,3 +34,4 @@ jobs:
           node --test tests/coop2-signaling.test.cjs tests/coop2-raid-authority-lab.test.cjs
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-raid-p2p-session-browser.cjs
+          node tests/coop2-direct-raid-browser.cjs

@@ -157,5 +157,5 @@
   return Object.freeze({request,on:fn=>listeners.add(fn),off:fn=>listeners.delete(fn),close:()=>close(),
    get uid(){return uid;},get connected(){return !closed&&bus.connected;}});
  }
- return Object.freeze({attach});
+ return Object.freeze({attach,profile});
 });
