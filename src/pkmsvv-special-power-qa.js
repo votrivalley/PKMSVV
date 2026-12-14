@@ -355,21 +355,28 @@ G.PKMSVVSpecialPowerQA=(()=>{
  }
  let button=null;
  function sync(){
+  if(!button||button.isConnected===false)mount();
   if(!button)return;
   const p=player(),mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p);
   const mega=raidPower(p)==='mega'?{id:'mega',remaining:p._megaActive?p._megaRemaining||0:0,cooldown:p._megaCooldownRemaining||0}:null,r=mirror||mega||state(p);
   const show=!!(r&&(['dynamax','gigantamax','zmove','terastal'].includes(r.id)||r.id==='mega'&&!!(mirror||mega))&&p&&!p.dead&&G.Game?.state==='playing');
   button.style.display=show?'flex':'none';if(!show)return;
   const charge=Math.floor(mirror?.charge??(G.PKMSVVMegaPhase3?.energy?.(p)||0));
-  button.disabled=!canActivate(p);
-  button.querySelector('span').textContent=r.remaining>0?Math.ceil(r.remaining)+'s':r.cooldown>0?Math.ceil(r.cooldown)+'s':charge<100?charge+'%':r.id==='zmove'?'Z-POWER':r.id==='terastal'?'TERA':r.id==='gigantamax'?'GMAX':r.id==='mega'?'MEGA':'DMAX';
-  button.title=byId(r.id).name+' · '+tr('Nút sức mạnh (5 / L1)','Power input (5 / L1)');
+  const ready=canActivate(p);
+  const kind=({zmove:'Z-POWER',terastal:'TERA',gigantamax:'GMAX',mega:'MEGA',dynamax:'DMAX'})[r.id];
+  button.disabled=!ready;
+  button.dataset.powerKind=r.id;
+  button.className='pkmsvv-mega-btn'+(r.remaining>0?' is-active':r.cooldown>0?' is-cooling':ready?' is-ready':charge<100?' is-charging':' is-locked');
+  button.querySelector('.pkmsvv-power-hud-kind').textContent=kind;
+  button.querySelector('.pkmsvv-mega-btn__label').textContent=r.remaining>0?Math.ceil(r.remaining)+'s':r.cooldown>0?Math.ceil(r.cooldown)+'s':charge<100?charge+'%':ready?'100%':'🔒';
+  button.title=byId(r.id).name+' · '+charge+'% · '+tr('Nút sức mạnh (5 / L1)','Power input (5 / L1)');
+  button.setAttribute('aria-label',button.title);
  }
  function mount(){
-  if(button||!document.body)return;
+  if((button&&button.isConnected!==false)||!document.body)return;
   button=document.createElement('button');button.id='pkmsvv-special-power-button';button.type='button';button.className='pkmsvv-mega-btn';
   button.style.display='none';button.style.zIndex='12020';
-  button.innerHTML='<span class="pkmsvv-mega-btn__label">DMAX</span>';
+  button.innerHTML='<span class="pkmsvv-power-hud-kind">DMAX</span><span class="pkmsvv-mega-btn__label">0%</span>';
   button.onclick=e=>{e.preventDefault();e.stopPropagation();activate();sync();};document.body.append(button);
  }
  function close(){document.getElementById('pkmsvv-special-power-overlay')?.remove();}
