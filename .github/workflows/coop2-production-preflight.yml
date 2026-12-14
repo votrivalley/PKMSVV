@@ -1,0 +1,53 @@
+name: Co-op production readiness (dry-run only unless approved live probe)
+'on':
+  push:
+    branches: [qa/coop2-hosting-release-preflight-20261214]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate exact endpoint policy, service and disabled staging
+        run: node --test services/coop2-directory/tests/production-preflight.test.cjs services/coop2-directory/tests/protocol.test.mjs
+      - name: Prepare disabled production-named Worker with no credentials
+        run: node services/coop2-directory/production-preflight.cjs prepare "$RUNNER_TEMP/coop2-worker"
+      - name: Bundle only, never deploy
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy --dry-run --config "$RUNNER_TEMP/coop2-worker/wrangler.toml" --outdir "$RUNNER_TEMP/coop2-bundle"
+      - name: Retain disabled source and dry-run output
+        uses: actions/upload-artifact@v4
+        with:
+          name: COOP2-DISABLED-WORKER-DRY-RUN
+          path: |
+            ${{ runner.temp }}/coop2-worker/
+            ${{ runner.temp }}/coop2-bundle/
+          retention-days: 14
+  live-wss:
+    needs: bundle
+    if: vars.PKMSVV_COOP2_FREE_PLAN_CONFIRMED == '1' && vars.PKMSVV_COOP2_DIRECTORY_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe only the owner-approved existing Worker, not gameplay
+        env:
+          PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ vars.PKMSVV_COOP2_FREE_PLAN_CONFIRMED }}
+          PKMSVV_COOP2_DIRECTORY_URL: ${{ vars.PKMSVV_COOP2_DIRECTORY_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coop2-probe"
+          npm install --prefix "$RUNNER_TEMP/coop2-probe" --no-save --package-lock=false --no-audit --no-fund ws@8.18.3
+          NODE_PATH="$RUNNER_TEMP/coop2-probe/node_modules" node services/coop2-directory/production-preflight.cjs live
