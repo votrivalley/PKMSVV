@@ -254,6 +254,7 @@
   const routeArgs=new URLSearchParams(location.search),internet=G.PKMSVVCoop2Internet;
   // Resume the explicitly selected transport after a navigation, without
   // redirect loops or changing old PC-host invitation links.
+  if(role!=='ai'&&mode==='raid'&&!raidReady()){info(L('Mở sau Chương 10.','Unlock after Chapter 10.'));return;}
   if(role!=='ai'&&internet?.available&&!routeArgs.has('pkmsvvCode')){
    const selected=internet.selected;
    const wantLocal=transport==='local'||transport==='resume'&&routeArgs.get('pkmsvvOffline')==='1';
@@ -266,6 +267,9 @@
     window.location.assign(wifiRoute()+'?'+q);return;
    }
    transport=wantLocal?'local':transport;
+  }
+  if(mode==='raid'&&role==='ai'&&internet?.selected){
+   window.location.assign(wifiRoute()+'?pkmsvvRole=ai&pkmsvvMode=raid');return;
   }
   if(mode==='raid')return raidAction(role);
   if(arenaMode(mode)&&role==='ai'){info(L('Arena PvP chỉ nhận người chơi thật. Hãy chọn Đấu với AI trong Arena.','Arena PvP requires real players. Choose Fight AI in Arena instead.'));return;}

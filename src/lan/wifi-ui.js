@@ -67,7 +67,7 @@
   const field=document.createElement('textarea');field.rows=1;
   field.placeholder=L('Mã phòng hoặc link mời','Room code or invitation link');
   field.setAttribute('aria-label',field.placeholder);field.maxLength=1024;field.className='field';
-  if(android){field.placeholder=L('Mã phòng 6 số','6-digit room code');field.setAttribute('aria-label',field.placeholder);field.maxLength=6;field.inputMode='numeric';}
+  if(android||G.SimplePair?.protocol===3){field.placeholder=L('Mã phòng 6 số','6-digit room code');field.setAttribute('aria-label',field.placeholder);field.inputMode='numeric';if(android)field.maxLength=6;}
   p.box.append(field);
   const desktop=window.PKMSVVLANDesktop;
   let selected='',scan;
