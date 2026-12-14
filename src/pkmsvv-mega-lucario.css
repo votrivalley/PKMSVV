@@ -1,7 +1,8 @@
 /* Mega Stone is a standalone transformation button, not a fifth skill slot.
  * Low-cost SVG/CSS only. Accessible for keyboard, touch and reduced motion. */
 #pkmsvv-mega-lucario-btn.pkmsvv-mega-btn,
-#pkmsvv-mega-champion-btn.pkmsvv-mega-btn{
+#pkmsvv-mega-champion-btn.pkmsvv-mega-btn,
+#pkmsvv-special-power-button.pkmsvv-mega-btn{
  /* PC: Mega sits LEFT of the Orb queue (width 140, center anchored). */
  position:fixed;left:calc(50% - 140px);right:auto;bottom:137px;
  z-index:12019;box-sizing:border-box;width:58px;height:58px;flex:0 0 58px;
@@ -31,12 +32,15 @@
 body.touch #pkmsvv-mega-lucario-btn.pkmsvv-mega-btn,
 body.touch #pkmsvv-mega-champion-btn.pkmsvv-mega-btn,
 body.pkmsvv-mega-gamepad #pkmsvv-mega-lucario-btn.pkmsvv-mega-btn,
-body.pkmsvv-mega-gamepad #pkmsvv-mega-champion-btn.pkmsvv-mega-btn{
+body.pkmsvv-mega-gamepad #pkmsvv-mega-champion-btn.pkmsvv-mega-btn,
+body.touch #pkmsvv-special-power-button.pkmsvv-mega-btn,
+body.pkmsvv-mega-gamepad #pkmsvv-special-power-button.pkmsvv-mega-btn{
  left:auto;right:max(12px,env(safe-area-inset-right));bottom:max(160px,env(safe-area-inset-bottom) + 135px);
 }
 @media(max-width:600px){
  #pkmsvv-mega-lucario-btn.pkmsvv-mega-btn,
- #pkmsvv-mega-champion-btn.pkmsvv-mega-btn{
+ #pkmsvv-mega-champion-btn.pkmsvv-mega-btn,
+ #pkmsvv-special-power-button.pkmsvv-mega-btn{
   width:58px;height:58px;right:max(12px,env(safe-area-inset-right));left:auto;
   bottom:max(138px,env(safe-area-inset-bottom) + 116px);
  }
@@ -60,3 +64,11 @@ body:has(#scr-settings:not(.hidden):not([hidden])) .pkmsvv-mega-btn{
 }
 #scr-menu .menu-right,#scr-menu .menu-list,#scr-menu .menu-left{scrollbar-width:none}
 #scr-menu .menu-right::-webkit-scrollbar,#scr-menu .menu-list::-webkit-scrollbar,#scr-menu .menu-left::-webkit-scrollbar{width:0!important;display:none!important}
+
+/* Other special powers share the responsive action rail, not a skill slot. */
+#pkmsvv-special-power-button .pkmsvv-power-hud-kind{font-size:10px;line-height:1.15;font-weight:900;letter-spacing:.2px;color:#ffe1ef;}
+#pkmsvv-special-power-button .pkmsvv-mega-btn__label{font-size:11px;line-height:1.2;margin-top:3px;}
+#pkmsvv-special-power-button[data-power-kind="dynamax"],#pkmsvv-special-power-button[data-power-kind="gigantamax"]{background:radial-gradient(circle at 34% 20%,#a34476,#55284f 65%,#23172c);}
+#pkmsvv-special-power-button[data-power-kind="zmove"]{background:radial-gradient(circle at 34% 20%,#8e712b,#4c3b21 65%,#241b18);}
+#pkmsvv-special-power-button[data-power-kind="terastal"]{background:radial-gradient(circle at 34% 20%,#367e8b,#224755 65%,#14262d);}
+#pkmsvv-special-power-button:before{animation:none;}
