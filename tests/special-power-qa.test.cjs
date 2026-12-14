@@ -248,3 +248,29 @@ test('Actual activation of each alternative special power completes Chapter 9 ex
   assert.equal(s.tickets.t10,1);assert.equal(api.activate(p),false);assert.equal(s.tickets.t10,1);assert.equal(story.syncChapterPurpleRewards(),0);
  }
 });
+
+test('Mewtwo existing save loadout displays DMAX from zero charge, activates and hides outside allowed mode',()=>{
+ const {G,p,s}=fixture();
+ Object.assign(s,{partner:150,pkmsvvSelectedInstanceId:'b1-150-n',pkmsvvChapter7Seen:true,pkmsvvPowerItems:{dynamax:true},pkmsvvPowerLoadout:{150:'dynamax'}});
+ s.owned[150]={at:1};p.dex=150;p._megaEnergy=0;
+ G.DEX_BY[150]={name:'Mewtwo',types:['psychic']};
+ const before=JSON.stringify(s),labels={'.pkmsvv-power-hud-kind':{},'.pkmsvv-mega-btn__label':{}},attrs={};
+ let hud,refresh;
+ const doc={body:{append(b){hud=b;b.isConnected=true;}},createElement(){return {style:{},dataset:{},querySelector:k=>labels[k],setAttribute(k,v){attrs[k]=v;}};}};
+ G.Game.state='playing';
+ vm.runInNewContext(src,{G,document:doc,setInterval(fn){refresh=fn;},console});
+ refresh();assert.equal(hud.style.display,'flex');assert.equal(hud.dataset.powerKind,'dynamax');
+ assert.equal(labels['.pkmsvv-power-hud-kind'].textContent,'DMAX');assert.equal(labels['.pkmsvv-mega-btn__label'].textContent,'0%');assert.equal(hud.disabled,true);
+ p._megaEnergy=100;refresh();assert.equal(hud.disabled,false);assert.equal(labels['.pkmsvv-mega-btn__label'].textContent,'100%');
+ hud.onclick({preventDefault(){},stopPropagation(){}});assert.equal(p._pkmsvvSpecialPowerActive,'dynamax');assert.equal(labels['.pkmsvv-mega-btn__label'].textContent,'12s');assert.equal(p.maxHp,200);
+ G.PKMSVVSpecialPowerQA.tick(p,12);refresh();assert.equal(labels['.pkmsvv-mega-btn__label'].textContent,'80s');assert.equal(p.maxHp,100);
+ G.Game.state='paused';refresh();assert.equal(hud.style.display,'none');
+ G.Game.state='playing';G.Coop.active=true;refresh();assert.equal(hud.style.display,'none');
+ assert.equal(JSON.stringify(s),before,'HUD and activation must not modify saved loadout');
+});
+test('special power HUD shares positioned desktop and mobile Mega selectors',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-mega-lucario.css'),'utf8');
+ assert.match(css,/#pkmsvv-special-power-button\.pkmsvv-mega-btn\s*\{[^}]*position:fixed/);
+ assert.match(css,/body\.touch #pkmsvv-special-power-button\.pkmsvv-mega-btn/);
+ assert.match(css,/@media\(max-width:600px\)\s*\{[^}]*#pkmsvv-special-power-button\.pkmsvv-mega-btn/);
+});
