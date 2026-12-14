@@ -15,8 +15,11 @@ G.PKMSVVDynamaxVisual=(()=>{
  // The original invulnerability indicator toggles alpha 1/.45 at 18 Hz.
  // Keep the native hurt/softFlash color, aura and effects; only eliminate
  // that opacity alternation for a real Dynamax-equipped battle actor.
+ function transformed(p){
+  return !!p&&!p.dead&&(['dynamax','gigantamax'].includes(p._pkmsvvSpecialPowerActive)||p._pkmsvvRaidDmaxVisual);
+ }
  function stableAlpha(p,alpha){
-  return alpha===.45&&p?.invuln>0&&selectedDmax(p)?1:alpha;
+  return alpha===.45&&p?.invuln>0&&(selectedDmax(p)||transformed(p))?1:alpha;
  }
  let owner=null;
  const drawPlayer=playerProto.draw,drawAnimator=animProto.draw;
@@ -28,9 +31,10 @@ G.PKMSVVDynamaxVisual=(()=>{
   // The main sprite (including an alternate costume animator) is drawn
   // at the player coordinates. Do not modify enemy or auxiliary art,
   // menu previews, or unrelated alpha/fade effects.
-  if(owner&&x===owner.x&&y===owner.y&&options?.alpha===.45){
+  if(owner&&x===owner.x&&y===owner.y&&options){
    const alpha=stableAlpha(owner,options.alpha);
-   if(alpha!==options.alpha)return drawAnimator.call(this,ctx,x,y,{...options,alpha},...args);
+   const flash=transformed(owner)&&options.flash===true?false:options.flash;
+   if(alpha!==options.alpha||flash!==options.flash)return drawAnimator.call(this,ctx,x,y,{...options,alpha,flash},...args);
   }
   return drawAnimator.call(this,ctx,x,y,options,...args);
  }
