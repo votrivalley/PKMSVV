@@ -117,6 +117,32 @@
    }
   }
  }
+ function refreshRaidApprovals(section,room){
+  const bus=directRaid(),prior=section.querySelector('[data-raid-approval-list]');
+  if(bus?.protocol!==3||room.host!==room.uid||!room.open||!bus.pendingRequests.length){prior?.remove();return;}
+  const ids=bus.pendingRequests,signature=ids.join(',');
+  if(prior?.dataset.requests===signature){for(const b of prior.querySelectorAll('button'))b.disabled=lobbyBusy;return;}
+  const group=document.createElement('section');group.dataset.raidApprovalList='1';group.dataset.requests=signature;
+  group.setAttribute('aria-label',tr('Yêu cầu tham gia Raid','Raid join requests'));group.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%';
+  const note=document.createElement('strong');note.textContent=tr('Có người muốn tham gia. Chỉ chấp nhận người bạn đang mời.','Someone wants to join. Accept only the person you invited.');group.append(note);
+  for(const [i,id] of ids.entries()){
+   const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px';
+   const label=document.createElement('span');label.textContent=tr('Yêu cầu ','Request ')+(i+1);row.append(label);
+   const accept=button(tr('Chấp nhận','Accept'),()=>{accept.disabled=true;deny.disabled=true;void Promise.resolve(bus.approve(id)).catch(()=>{});});
+   const deny=button(tr('Từ chối','Reject'),()=>{accept.disabled=true;deny.disabled=true;bus.reject(id);});
+   accept.dataset.raidApprove=id;deny.dataset.raidReject=id;
+   accept.setAttribute('aria-label',tr('Chấp nhận yêu cầu ','Accept request ')+(i+1));deny.setAttribute('aria-label',tr('Từ chối yêu cầu ','Reject request ')+(i+1));
+   accept.disabled=deny.disabled=lobbyBusy;row.append(accept,deny);group.append(row);
+  }
+  if(prior)prior.replaceWith(group);else section.insertBefore(group,section.querySelector('.pkmsvv-raid-tabs'));
+ }
+ function refreshRaidJoinStatus(section){
+  const bus=directRaid(),status=section?.querySelector('[data-raid-join-phase]'),cancel=section?.querySelector('[data-raid-join-cancel]');
+  if(!status||!cancel||bus?.protocol!==3)return;
+  const phase=bus.joinPhase;
+  status.textContent=phase==='approval'?tr('Chờ chủ phòng chấp nhận…','Waiting for host approval…'):phase==='direct'?tr('Đang ghép nối trực tiếp…','Establishing direct connection…'):phase==='connecting'?tr('Đang kết nối…','Connecting…'):'';
+  cancel.hidden=!phase;
+ }
  const pickKey=m=>[m.dex,m.formId||0,Number(!!m.shiny)].join(':');
  const pickName=m=>(m.formId?G.PKMSVV_REGIONAL_FORMS_QA?.forms.find(f=>f.id===m.formId)?.mon.name:G.DEX_BY[m.dex]?.name)||'#'+m.dex;
  async function lobbyAction(action){
@@ -129,7 +155,7 @@
  // Remote ready/join/leave updates must not replace a focused native
  // select or interrupt its in-progress gamepad selection.
  function syncLobbyRoom(section,room){
-  if(room.random)refreshDirectCode(section,room);
+  if(room.random){refreshDirectCode(section,room);refreshRaidApprovals(section,room);}
   const title=section.querySelector('[data-raid-lobby-title]');
   const list=section.querySelector('[data-raid-lobby-members]');
   if(title)title.textContent=(room.random?tr('Boss ngẫu nhiên','Random boss'):G.DEX_BY[room.raid.dex].name+(room.raid.variant==='shiny'?' · Shiny':''))+' · '+room.members.length+'/4';
@@ -187,6 +213,11 @@
    field(code,direct?tr('Nhập mã phòng 6 số','Enter 6-digit room code'):tr('Mã phòng','Room code'),'code');
    if(!random||lobbyRole==='host')action('create',tr('Tạo phòng','Create room'),()=>random?lan.createRandom():lan.create(selected,variant,true,false,true),random?false:!combat?.canStart(selected,variant,false,false));
    const join=action('join',tr('Vào phòng','Join room'),submit,!validLobbyCode(lobbyCode,direct));
+   if(direct&&directRaid().protocol===3){
+    const status=document.createElement('p');status.dataset.raidJoinPhase='1';status.setAttribute('role','status');section.append(status);
+    const cancel=button(tr('Hủy yêu cầu','Cancel request'),()=>directRaid()?.cancelJoin());cancel.dataset.raidJoinCancel='1';section.append(cancel);
+    refreshRaidJoinStatus(section);
+   }
    // Normal PC has its own Host. A guest can still reach a friend's Host,
    // rather than trying that room code on its own empty local server.
    if(random&&!direct&&lobbyRole==='join'&&!verifying&&!lobbyBusy&&window.PKMSVVCoop?.mountRaidHostJoin){
@@ -495,8 +526,9 @@
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  G.PKMSVVLegendaryRaidQA=Object.freeze({PILOT,ACTIONS,catalog,verify,verifySprite,pickEncounter,ENCOUNTER_SHINY_RATE,prepareRandom,startRandom,openAiLobby,openLobby,openResult,open,close,mount,refreshResult(){if(root)render();},
   refreshLobby(){
-   if(!root||!lobbyView||lobbyBusy)return;
+   if(!root||!lobbyView)return;
    const room=G.PKMSVVRaidLanQA?.lobby(),section=root.querySelector('.pkmsvv-raid-lobby');
+   if(lobbyBusy){refreshRaidJoinStatus(section);return;}
    if(room?.open&&section?.dataset.raidRoom===room.id&&section.dataset.raidOpen==='1'){
     syncLobbyRoom(section,room);return;
    }

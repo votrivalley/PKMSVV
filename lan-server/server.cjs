@@ -243,7 +243,7 @@ function lanAddresses(){
  return [...new Set(ips)];
 }
 const NAME_RE=/^[\p{L}\p{N} _.-]{1,24}$/u;
-function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=false,raidResumeGraceMs=20000,raidDirectDirectory=null}={}){
+function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=false,raidResumeGraceMs=20000,raidDirectDirectory=null,raidDirectProtocol=2}={}){
  if(!root||!fs.statSync(root).isDirectory())throw Error('LAN site folder missing');
  const rootAbs=fs.realpathSync(root);
  const capabilityPath='/game/js/ui/pkmsvv-raid-local-capability.js';
@@ -259,6 +259,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
  // the independent directory. Static files and default desktop startup
  // remain disabled. No arbitrary remote host, query parameter or LAN exposure.
  let directCapabilityPath=null;
+ if(![2,3].includes(raidDirectProtocol)||raidDirectProtocol===3&&raidDirectDirectory===null)throw Error('Invalid loopback Raid directory protocol');
  if(raidDirectDirectory!==null){
   if(host!=='127.0.0.1'||typeof raidDirectDirectory!=='string'||!/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(raidDirectDirectory)||
      Number(new URL(raidDirectDirectory).port)>65535)throw Error('Direct Raid preview requires loopback directory');
@@ -344,7 +345,7 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
   if(requestedCapability===capabilityPath&&hasRaidBuild||directCapabilityPath&&requestedCapability===directCapabilityPath){
    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);res.end();return;}
    let body='window.PKMSVVRaidHostCapability='+JSON.stringify(raidPilot===true?{protocol:1,auto:raidAuto===true}:null)+';\n';
-   if(directCapabilityPath===requestedCapability)body+='(()=>{const m=document.createElement("meta");m.name="coop2-raid-lab";m.content='+JSON.stringify(raidDirectDirectory)+';document.head.append(m);})();\n';
+   if(directCapabilityPath===requestedCapability)body+='(()=>{const m=document.createElement("meta");m.name="coop2-raid-lab";m.content='+JSON.stringify(raidDirectDirectory)+';m.dataset.protocol='+JSON.stringify(String(raidDirectProtocol))+';document.head.append(m);})();\n';
    res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','Content-Length':Buffer.byteLength(body),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
    res.end(req.method==='HEAD'?'':body);return;
   }

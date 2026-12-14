@@ -1,7 +1,7 @@
 'use strict';
-// Local WebRTC, manual two-way signaling. No STUN, TURN, WebSocket or Internet service.
+// Local WebRTC with manual two-way signaling by default. No TURN relay.
 // Explicit same-Wi-Fi IPv4 fallback for mixed WebView/browser mDNS failures.
-// Preserve the original SDP and security credentials. No public IP or STUN/TURN.
+// Independent v3 lab may opt into a pinned STUN service only for approved directory invites.
 G.PKMSVVWifiPairing=(()=>{
  function withPeerAddress(description,address=''){
   address=String(address||'').trim();
@@ -23,7 +23,20 @@ G.PKMSVVWifiPairing=(()=>{
   }
   return count?{type:description.type,sdp:out.join('\r\n')}:description;
  }
- return {withPeerAddress};
+ // STUN is never derived from an invitation, query string or peer input.
+ // Only the explicit loopback test harness opts in during this development
+ // phase. Future production enablement needs a separately pinned WSS route.
+ function iceConfiguration(scope='lan'){
+  const config={iceServers:[],iceTransportPolicy:'all'};
+  if(scope!=='directory'||location.protocol!=='http:'||location.hostname!=='127.0.0.1')return config;
+  const legacy=document.querySelector('meta[name="coop2-lab"]');
+  const pair=legacy?null:document.querySelector('meta[name="coop2-directory-v3-lab"]');
+  const raid=document.querySelector('meta[name="coop2-raid-lab"]');
+  const meta=pair||((raid?.dataset.protocol==='3')?raid:null);
+  if(!meta||!/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(meta.content)||meta.dataset.stun!=='cloudflare')return config;
+  config.iceServers=[{urls:'stun:stun.cloudflare.com:3478'}];return config;
+ }
+ return {withPeerAddress,iceConfiguration};
 })();
 (()=>{
  const wifiEnabled=new URLSearchParams(location.search).get('pkmsvvWifi')==='1';
@@ -295,7 +308,7 @@ G.PKMSVVWifiPairing=(()=>{
    if(!owner||r.busy||p.pc)throw Error('Chỉ Host được tạo một mã nối lại');
    r.busy=true;
    try{
-    const pc=installPC(p,new RTCPeerConnection({iceServers:[]}));
+    const pc=installPC(p,new RTCPeerConnection(G.PKMSVVWifiPairing.iceConfiguration(p.iceScope)));
     p.attach(pc.createDataChannel('pkmsvv',{ordered:true}));
     await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
     requireRepair(p);const ticket=await p.journal.makeOffer(pc.localDescription.toJSON());requireRepair(p);
@@ -309,7 +322,7 @@ G.PKMSVVWifiPairing=(()=>{
    try{
     const ticket=await decodeValue(text,'PKMRESUME1');requireRepair(p);
     const desc=await p.journal.readOffer(ticket);authenticated=true;requireRepair(p);
-    const pc=installPC(p,new RTCPeerConnection({iceServers:[]}));
+    const pc=installPC(p,new RTCPeerConnection(G.PKMSVVWifiPairing.iceConfiguration(p.iceScope)));
     await pc.setRemoteDescription(desc);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
     requireRepair(p);const answer=await p.journal.makeAnswer(pc.localDescription.toJSON());requireRepair(p);
     return encode(answer,'PKMRESUME1');
@@ -478,11 +491,11 @@ G.PKMSVVWifiPairing=(()=>{
    }
    throw Error('Thao tác không được hỗ trợ');
   }
-  function setup(id,token){
+  function setup(id,token,iceScope='lan'){
    if(typeof RTCPeerConnection==='undefined')throw Error('Thiết bị chưa hỗ trợ kết nối Wi-Fi WebRTC');
-   const p={id,token,pc:null,dc:null,name:'Trainer',mode:'connecting',everOpened:false,recoveryUntil:0,recoveryTimer:null,repair:null};links.set(id,p);
+   const p={id,token,iceScope:iceScope==='directory'?'directory':'lan',pc:null,dc:null,name:'Trainer',mode:'connecting',everOpened:false,recoveryUntil:0,recoveryTimer:null,repair:null};links.set(id,p);
    p.timer=setTimeout(()=>{if(links.get(id)===p){drop(id);if(!owner){clear();emit({t:'disconnected'});}}},120000);
-   installPC(p,new RTCPeerConnection({iceServers:[]}));return p;
+   installPC(p,new RTCPeerConnection(G.PKMSVVWifiPairing.iceConfiguration(p.iceScope)));return p;
   }
   function installPC(p,pc){
    const id=p.id;p.pc=pc;
@@ -540,7 +553,14 @@ G.PKMSVVWifiPairing=(()=>{
   async function gathered(pc){
    if(pc.iceGatheringState==='complete')return;
    await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{pc.removeEventListener('icegatheringstatechange',check);reject(Error('Không lấy được địa chỉ Wi-Fi. Thử tạo lời mời lại.'));},8000);
+    const timer=setTimeout(()=>{
+     pc.removeEventListener('icegatheringstatechange',check);
+     // STUN can be unreachable while local ICE candidates are usable. Keep
+     // the already-gathered direct candidates rather than requiring STUN.
+     const direct=/^a=candidate:[^\r\n]+ typ (?:host|srflx|prflx)(?: |$)/m.test(pc.localDescription?.sdp||'');
+     if(pc.getConfiguration().iceServers.length&&direct&&pc.connectionState!=='closed'){resolve();return;}
+     reject(Error('Không lấy được địa chỉ Wi-Fi. Thử tạo lời mời lại.'));
+    },8000);
     function check(){if(pc.iceGatheringState==='complete'){clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',check);resolve();}}
     pc.addEventListener('icegatheringstatechange',check);check();
    });
@@ -570,17 +590,17 @@ G.PKMSVVWifiPairing=(()=>{
    return v;
   }
   async function compatibleCode(text){const code=await encode(await decode(text),'PKMWIFI1',true);if(code.length>16012)throw Error('Lời mời quá dài; cập nhật trình duyệt để dùng mã nén.');return code;}
-  async function invitation(){
+  async function invitation(iceScope='lan'){
    if(!owner||!room?.open)throw Error('Chỉ Host ở sảnh được mời bạn');
    if(room.members.length>=limit()||links.size>=limit()-1)throw Error('Đã đủ người hoặc lời mời đang chờ. Hãy hủy lời mời cũ.');
-   const guest='lan-'+random(10),token=random(16),p=setup(guest,token);p.resumeOffered=resumeOptIn;p.attach(p.pc.createDataChannel('pkmsvv',{ordered:true}));
+   const guest='lan-'+random(10),token=random(16),p=setup(guest,token,iceScope);p.resumeOffered=resumeOptIn;p.attach(p.pc.createDataChannel('pkmsvv',{ordered:true}));
    try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,simple:room.simple,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(guest);throw e;}
   }
-  async function answer(text,peerAddress=''){
+  async function answer(text,peerAddress='',iceScope='lan'){
    if(room||links.size)throw Error('Rời phòng hoặc hủy ghép nối hiện tại trước');
    const v=await decode(text);if(v.description.type!=='offer'||raidOnly!==(v.mode==='raid'))throw Error('Cần lời mời từ Host tương thích');
-   uid=v.guest;owner=false;const p=setup(v.host,v.token);p.room=v.room;p.resumeCap=resumeOptIn&&v.resumeFrames===true;
+   uid=v.guest;owner=false;const p=setup(v.host,v.token,iceScope);p.room=v.room;p.resumeCap=resumeOptIn&&v.resumeFrames===true;
    try{await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress));await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);return encode({...v,resumeFrames:p.resumeCap,description:p.pc.localDescription.toJSON()});}
    catch(e){drop(v.host);throw e;}
   }

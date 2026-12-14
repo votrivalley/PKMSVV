@@ -1,0 +1,49 @@
+name: Co-op directory hosting preflight (read-only)
+'on':
+  push:
+    branches: [feature/coop2-public-directory-lab-20261214]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: contains(github.event.head_commit.message || '', '[directory-hosting-preflight]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check existing Cloudflare account permissions and possible free-tier endpoint
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GET only. No deploy, no secret write, no subscription changes.
+          # Never print credentials, account id, raw billing or script lists.
+          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || ! "${CLOUDFLARE_ACCOUNT_ID:-}" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "PAIR_HOSTING_PREFLIGHT=credentials-unavailable"; exit 0
+          fi
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
+          get() {
+            local route="$1" output="$2" status
+            status=$(curl -sS --retry 1 --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Accept: application/json' "$api/$route" -o "$output" -w '%{http_code}') || status=000
+            printf '%s' "$status"
+          }
+          s=$(get workers/subdomain "$tmp/subdomain")
+          p=$(get workers/scripts "$tmp/scripts")
+          b=$(get subscriptions "$tmp/subscriptions")
+          jq -n --arg s "$s" --arg p "$p" --arg b "$b" '{subdomainHttp:$s,scriptsHttp:$p,subscriptionsHttp:$b}'
+          if [[ "$s" == 200 ]]; then
+            sub=$(jq -er 'select(.success==true) | .result.subdomain | select(test("^[a-z0-9][a-z0-9-]{0,62}$"))' "$tmp/subdomain" || true)
+            if [[ -n "$sub" ]]; then echo "PAIR_PROPOSED_ENDPOINT=wss://pkmsvv-coop2-directory.$sub.workers.dev/pair"; else echo 'PAIR_PROPOSED_ENDPOINT=unavailable'; fi
+          fi
+          if [[ "$p" == 200 ]]; then
+            jq -e 'select(.success==true)|.result|type=="array"' "$tmp/scripts" > /dev/null
+            jq -r '"PAIR_TARGET_EXISTS="+(any(.result[]; .id=="pkmsvv-coop2-directory")|tostring)' "$tmp/scripts"
+          fi
+          if [[ "$b" == 200 ]]; then
+            # Report only boolean known plan identifiers; absence is NOT free-tier proof.
+            jq -c '{recognizedWorkersPlans:([.result[]?|.rate_plan.id? // empty|select(test("^workers([_-]|$)";"i"))]|unique), billingReadable:(.success==true)}' "$tmp/subscriptions"
+          fi
+          echo 'PAIR_HOSTING_PREFLIGHT=read-only-complete'

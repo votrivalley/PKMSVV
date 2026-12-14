@@ -1,0 +1,82 @@
+name: Co-op 2.0 public directory protocol lab (no deployment)
+'on':
+  push:
+    branches: [feature/coop2-public-directory-lab-20261214]
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate protocol and Worker adapter syntax
+        run: |
+          node --check services/coop2-directory/directory.mjs
+          node --check services/coop2-directory/edge.mjs
+          node --check services/coop2-directory/worker.mjs
+          node --test services/coop2-directory/tests/protocol.test.mjs tests/coop2-ice-policy.test.cjs
+  workerd:
+    needs: protocol
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned simulator in disposable runner directory only
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coop2-miniflare"
+          npm install --prefix "$RUNNER_TEMP/coop2-miniflare" --no-save --package-lock=false --no-audit --no-fund miniflare@4.20251217.0
+          echo "PKMSVV_MINIFLARE_ROOT=$RUNNER_TEMP/coop2-miniflare" >> "$GITHUB_ENV"
+      - name: Actual local Worker and Durable Object WebSocket protocol
+        run: node --test services/coop2-directory/tests/workerd.test.mjs
+  browser-client:
+    needs: protocol
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coop2-browser"
+          npm install --prefix "$RUNNER_TEMP/coop2-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 ws@8.18.3
+          echo "NODE_PATH=$RUNNER_TEMP/coop2-browser/node_modules" >> "$GITHUB_ENV"
+          echo "PKMSVV_BROWSER=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          test -x /usr/bin/google-chrome
+      - name: Legacy v2 separate-origin real RTC regression
+        run: node tests/coop2-cross-origin-lab-browser.cjs
+      - name: V3 explicit approval and direct RTC after directory release
+        run: |
+          node --check src/lan/simple-pair.js
+          node --check src/lan/wifi-ui.js
+          node tests/coop2-v3-client-lab-browser.cjs
+  stun-probe:
+    needs: protocol
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Isolated browser dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coop2-browser"
+          npm install --prefix "$RUNNER_TEMP/coop2-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 ws@8.18.3
+          echo "NODE_PATH=$RUNNER_TEMP/coop2-browser/node_modules" >> "$GITHUB_ENV"
+          echo "PKMSVV_BROWSER=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+      - name: Actual RTC with pinned public STUN from disposable runner; no TURN
+        env:
+          PKMSVV_COOP2_STUN_PROBE: '1'
+        run: node tests/coop2-v3-client-lab-browser.cjs
