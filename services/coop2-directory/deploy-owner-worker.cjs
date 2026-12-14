@@ -46,10 +46,10 @@ function staged(settings){
  const b=settings.bindings||[];
  return b.length===3&&b.some(x=>x.name==='PAIR_ENABLED'&&x.type==='plain_text'&&x.text==='0')&&b.some(x=>x.name==='PAIR_IP_HMAC'&&x.type==='secret_text')&&b.some(x=>x.name==='PAIR_DIRECTORY'&&x.type==='durable_object_namespace'&&x.class_name==='PairDirectory');
 }
-function uploadBody(){
+function uploadBody(enabled='0',initial=true){
  const form=new FormData(),metadata={main_module:'worker.mjs',compatibility_date:'2025-05-01',logpush:false,observability:{enabled:false,logs:{enabled:false}},tags:[tag],
- bindings:[{type:'plain_text',name:'PAIR_ENABLED',text:'0'},{type:'secret_text',name:'PAIR_IP_HMAC',text:crypto.randomBytes(48).toString('hex')},{type:'durable_object_namespace',name:'PAIR_DIRECTORY',class_name:'PairDirectory'}],
- migrations:{new_tag:'v1',new_sqlite_classes:['PairDirectory']}};
+ bindings:[{type:'plain_text',name:'PAIR_ENABLED',text:enabled},{type:'secret_text',name:'PAIR_IP_HMAC',text:crypto.randomBytes(48).toString('hex')},{type:'durable_object_namespace',name:'PAIR_DIRECTORY',class_name:'PairDirectory'}],
+ ...(initial?{migrations:{new_tag:'v1',new_sqlite_classes:['PairDirectory']}}:{})};
  form.set('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');
  for(const file of ['worker.mjs','directory.mjs','edge.mjs'])form.set(file,new Blob([fs.readFileSync(path.join(__dirname,file))],{type:'application/javascript+module'}),file);
  return form;
@@ -61,6 +61,7 @@ async function inspect(api){
  const settings=await api(scriptRoute+'/settings');
  console.log('COOP2_DEDICATED_SECRET_AND_WORKER_VERIFIED');
  let plan=false;
+ try{const a=await api('workers/account-settings');const model=String(a.default_usage_model||'unknown');console.log('COOP2_ACCOUNT_USAGE_MODEL='+(/^[a-z_-]{1,40}$/i.test(model)?model:'unknown'));}catch(e){console.log('COOP2_ACCOUNT_SETTINGS_UNAVAILABLE='+String(e.status||'unknown'));}
  try{
   const subs=await api('subscriptions');
   // Require positive explicit Free Workers plan; never infer Free from absence.
@@ -94,20 +95,38 @@ async function deploy(api,env=process.env,fetcher=fetch,liveProbe=probe){
  const route=scriptRoute+'/subdomain';
  const on=await api(route,'POST',{enabled:true,previews_enabled:false});
  assert.equal(on.enabled,true);assert.equal(on.previews_enabled,false);
- const inactive=await fetcher(https+'/pair',{redirect:'error',signal:AbortSignal.timeout(15000)});
- assert.equal(inactive.status,503,'Staged route must fail closed');
+ // The script and route API return before all edge locations converge.
+ // Allow a bounded propagation window; only a real 503 proves disabled.
+ let verified=false,last='unknown';
+ for(let i=0;i<8;i++){
+  try{
+   const inactive=await fetcher(https+'/pair',{redirect:'error',signal:AbortSignal.timeout(8000),headers:{'Cache-Control':'no-cache'}});
+   last=String(inactive.status);
+   if(inactive.status===503){verified=true;break;}
+  }catch(e){last='network-error';}
+  if(i!==7)await new Promise(r=>setTimeout(r,3500));
+ }
+ assert.ok(verified,'Staged route has not converged to disabled status; last='+last);
  console.log('COOP2_DISABLED_ROUTE_VERIFIED='+endpoint);
  if(!plan&&env.PKMSVV_COOP2_FREE_PLAN_CONFIRMED!=='1'){
   console.log('COOP2_ACTIVATION_REQUIRES_FREE_PLAN_CONFIRMATION');return;
  }
- // Preserve all bindings and update only the enabled value using settings patch.
- const toggle=async enabled=>{
-  const f=new FormData();
-  f.set('settings',new Blob([JSON.stringify({bindings:[{name:'PAIR_ENABLED',type:'plain_text',text:enabled},{name:'PAIR_IP_HMAC',type:'inherit'},{name:'PAIR_DIRECTORY',type:'inherit'}]})],{type:'application/json'}),'settings.json');
-  await api(scriptRoute+'/settings','PATCH',f);
- };
+ // No player has used the staged, disabled directory. Re-upload the
+ // exact same modules with identical namespace binding and new random HMAC.
+ // Do not repeat the initial SQLite migration or change account resources.
  try{
-  await toggle('1');await liveProbe(endpoint,require('ws'));
+  assert.ok(staged(await api(scriptRoute+'/settings')),'Worker changed since staging');
+  await api(scriptRoute,'PUT',uploadBody('1',false));
+  const active=await api(scriptRoute+'/settings');
+  assert.ok(active.bindings?.some(x=>x.name==='PAIR_ENABLED'&&x.type==='plain_text'&&x.text==='1'));
+  let ready=false;
+  // GET without Upgrade must return 426 once activation has propagated.
+  for(let i=0;i<8;i++){
+   try{const q=await fetcher(https+'/pair',{redirect:'error',signal:AbortSignal.timeout(8000),headers:{'Cache-Control':'no-cache'}});if(q.status===426){ready=true;break;}}catch{}
+   if(i!==7)await new Promise(r=>setTimeout(r,3500));
+  }
+  assert.ok(ready,'Enabled route has not converged');
+  await liveProbe(endpoint,require('ws'));
   console.log('COOP2_WORKER_LIVE='+endpoint);
  }catch(e){
   try{await api(route,'POST',{enabled:false,previews_enabled:false});console.error('COOP2_FAILED_ACTIVATION_ROUTE_DISABLED');}
