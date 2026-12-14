@@ -1,0 +1,46 @@
+name: Co-op Worker actual reservation and approved deployment
+'on':
+  push:
+    branches: [qa/coop2-hosting-release-preflight-20261214]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: pkmsvv-coop2-worker-deploy
+  cancel-in-progress: false
+jobs:
+  reserve:
+    if: contains(github.event.head_commit.message || '', '[coop2-reserve-worker]') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check deployment guards without Cloudflare credentials
+        run: node --test services/coop2-directory/tests/deploy-production.test.cjs
+      - name: Reserve the exact Worker, disabled and without a deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PKMSVV_COOP2_CF_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node services/coop2-directory/deploy-production.cjs reserve
+  activate:
+    needs: reserve
+    if: vars.PKMSVV_COOP2_FREE_PLAN_CONFIRMED == '1' && vars.PKMSVV_COOP2_DIRECTORY_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned WebSocket live-probe dependency
+        run: npm install --prefix "$RUNNER_TEMP/coop2-probe" --no-save --package-lock=false --no-audit --no-fund ws@8.18.3
+      - name: Upload exact service and verify real live WSS; disable route if validation fails
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PKMSVV_COOP2_CF_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ vars.PKMSVV_COOP2_FREE_PLAN_CONFIRMED }}
+          PKMSVV_COOP2_DIRECTORY_URL: ${{ vars.PKMSVV_COOP2_DIRECTORY_URL }}
+        run: NODE_PATH="$RUNNER_TEMP/coop2-probe/node_modules" node services/coop2-directory/deploy-production.cjs activate
