@@ -99,7 +99,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   }
   const c=await client('web');
   try{
-   await c.p.locator('[data-local-role="host"]').click();
+   const local=c.p.locator('details').filter({has:c.p.locator('[data-local-role="host"]')});
+   await local.locator('summary').click();
+   await local.locator('[data-local-role="host"]').click();
    await c.p.waitForFunction(()=>new URLSearchParams(location.search).get('pkmsvvOffline')==='1'&&window.G?.SimplePair,null,{timeout:45000});
    assert.equal(await c.p.evaluate(()=>G.PKMSVVCoop2Internet.selected),'');
    assert.equal(await c.p.evaluate(()=>G.SimplePair.enabled),false);
