@@ -5,6 +5,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {WebSocket}=require('ws'),{once}=require('node:events');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),lab=require('../tools/coop2-lab.cjs');
 (async()=>{
+ const v3=process.env.PKMSVV_COOP2_V3==='1',metaName=v3?'coop2-directory-v3-lab':'coop2-lab',directoryLab=v3?require('../tools/coop2-v3-lab.cjs'):lab;
  const web=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  const android=await startServer({root:path.resolve('mobile/www'),host:'127.0.0.1',port:0});
  // Serve the unchanged compiled assets through two real loopback HTTP origins.
@@ -24,7 +25,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      if(!endpoint||!/<head>/i.test(html)||!headers['content-security-policy']||!/connect-src[^;]*;/.test(headers['content-security-policy'])){res.writeHead(500);res.end('Unexpected test entry');return;}
      headers['content-security-policy']=headers['content-security-policy'].replace(/connect-src[^;]*;/,"connect-src 'self' "+endpoint+";");
      delete headers['content-encoding'];delete headers['transfer-encoding'];
-     const body=html.replace(/<head>/i,'<head><meta name="coop2-lab" content="'+endpoint+'">');
+     const body=html.replace(/<head>/i,'<head><meta name="'+metaName+'" content="'+endpoint+'">');
      headers['content-length']=Buffer.byteLength(body);
      res.writeHead(200,headers);res.end(body);
     });
@@ -38,12 +39,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  }
  const webOrigin=await testOrigin(web,'/ai/game/'),androidOrigin=await testOrigin(android,'/index.html');
  const origins={web:webOrigin.url,android:androidOrigin.url};
- const dir=await lab({additionalOrigins:Object.values(origins)});
+ const dir=await directoryLab({additionalOrigins:Object.values(origins)});
  endpoint=dir.url.replace('http:','ws:')+'/pair';
  const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
  const report=[],errors=[],telemetry=[],probes=[];
  const errorKind=value=>String(value||'').match(/(?:net::)?ERR_[A-Z_]+|(?:[Uu]nexpected response code|[Ss]tatus code|[Rr]esponse code):? \d{3}/)?.[0]||'socket-error';
- const evidence='dist/coop2-cross-origin-qa';fs.mkdirSync(evidence,{recursive:true});
+ const evidence='dist/coop2-cross-origin-qa'+(v3?'/v3':'');fs.mkdirSync(evidence,{recursive:true});
  assert.equal(new Set([...Object.values(origins),dir.url]).size,3);
  async function prepare(platform){
   const origin=origins[platform],pathname=platform==='web'?'/ai/game/':'/index.html';
@@ -75,7 +76,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true});
    s.owned={...s.owned,25:{at:1},4:{at:1}};await G.DB.commit(true);G.MenuUI.open();
   });
-  assert.equal(await p.locator('meta[name="coop2-lab"]').getAttribute('content'),endpoint,'test directory injection mismatch');
+  assert.equal(await p.locator('meta[name="'+metaName+'"]').getAttribute('content'),endpoint,'test directory injection mismatch');
+  if(v3)assert.equal(await p.evaluate(()=>G.SimplePair.protocol),3);
   return {p,context,platform,events,signals};
  }
  try{
@@ -111,7 +113,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const code=await h.evaluate(()=>G.SimplePair.code);assert.match(code,/^[1-9]\d{5}$/);
     await g.evaluate(()=>window.PKMSVVCoop.open('coop'));
     await g.locator('#pkmsvv-coop-actions [data-role="join"]').click();
+    const offersBefore=v3?dir.admission().offers:0;
     await g.fill('.pkmsvv-wifi-panel textarea',code);await g.press('.pkmsvv-wifi-panel textarea','Enter');
+    if(v3){
+     const approve=h.locator('#coop2-approval-list button[id^="coop2-approve-"]');await approve.waitFor({timeout:15000});
+     assert.equal(dir.admission().offers,offersBefore,'No offer before explicit approval');
+     await approve.focus();await h.keyboard.press('Enter');
+    }
     await g.waitForSelector('#coop2-ready',{timeout:25000});
     await h.waitForFunction(()=>G.Social.room.members.length===2);
     assert.ok(guest.signals.some(x=>x.directory),'Guest never used independent directory');
@@ -127,8 +135,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const actual=await h.evaluate(()=>({uid:G.Game.player.uid,x:G.Game.player.x,y:G.Game.player.y,players:G.Coop.players().length,dex:G.Game.player.mon.dex,savePartner:G.DB.save.partner}));
     assert.equal(actual.players,4);assert.equal(actual.dex,4);assert.equal(actual.savePartner,25);
     await g.waitForFunction(a=>{const m=G.Coop.mate(a.uid);return m&&Math.hypot(m.pl.x-a.x,m.pl.y-a.y)<10;},actual,{timeout:15000});
+    for(let i=0;dir.rooms.size&&i<100;i++)await new Promise(r=>setTimeout(r,20));
     assert.equal(dir.rooms.size,0);
-    report.push({host:side,guest:guest.platform,realRTC:true,compiledGame:true,physicalDevices:false,players:4,directoryReleased:true,savePartnerUnchanged:true});
+    if(v3)assert.equal(dir.sessions,0);
+    report.push({host:side,guest:guest.platform,protocol:v3?3:2,approvalRequired:v3,realRTC:true,compiledGame:true,physicalDevices:false,players:4,directoryReleased:true,savePartnerUnchanged:true});
    }catch(err){
     for(const c of [host,guest]){
      const state=await c.p.evaluate(()=>({enabled:!!G.SimplePair?.enabled,room:!!G.Social?.room,host:!!G.Social?.room?.isHost,simple:G.Social?.room?.simple??null,open:G.Social?.room?.open??null,mode:G.Social?.room?.mode??null,hasCode:!!G.SimplePair?.code,lobby:!!document.getElementById('coop2-line'),game:G.Game?.state,csp:window.__coop2CspEvents||[]})).catch(()=>null);
