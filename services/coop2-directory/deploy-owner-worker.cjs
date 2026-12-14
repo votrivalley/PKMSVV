@@ -74,10 +74,18 @@ async function deploy(api,env=process.env,fetcher=fetch,liveProbe=probe){
  const {settings,plan}=await inspect(api);
  if(!staged(settings)){
   assert.equal((settings.bindings||[]).length,0,'Existing bindings; refusing to overwrite');
-  const code=await sources(api);assert.equal(code.length,1,'Expected one starter module');assert.ok(helloCode(code[0]),'Worker source differs from the owner-created Hello World template');
+  // The owner has explicitly created and authorized replacement of this
+  // exact Worker. Compiled dashboard starters may differ byte-for-byte from
+  // the editor preview. Verify one source, no bindings, the exact live
+  // Hello World response and unchanged source hash before overwriting.
+  const code=await sources(api);assert.equal(code.length,1,'Expected one starter module');
+  assert.ok(code[0].length<=16384&&/Hello World!/.test(code[0]),'Source is not a small Hello World starter');
+  const sourceHash=crypto.createHash('sha256').update(code[0]).digest('hex');
+  console.log('COOP2_OWNER_STARTER_VERIFIED '+JSON.stringify({exactTemplate:helloCode(code[0]),sha256:sourceHash}));
   const hello=await fetcher(https,{redirect:'error',signal:AbortSignal.timeout(15000)});
   assert.equal(hello.status,200);assert.equal((await hello.text()).trim(),'Hello World!','Public endpoint is not the approved starter');
   const fresh=await api(scriptRoute+'/settings');assert.deepEqual(fresh.bindings||[],[],'Bindings changed since inspection');
+  const latest=await sources(api);assert.equal(latest.length,1);assert.equal(crypto.createHash('sha256').update(latest[0]).digest('hex'),sourceHash,'Worker code changed since inspection');
   // Upload exactly the validated source; no active signaling, no gameplay traffic.
   await api(scriptRoute,'PUT',uploadBody());
   assert.ok(staged(await api(scriptRoute+'/settings')),'Expected disabled SQLite service bindings after upload');
