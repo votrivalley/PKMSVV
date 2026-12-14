@@ -91,7 +91,7 @@
     if(done)return;done=true;clearTimeout(timer);cancelJoin=null;ws.close();
     if(err){bus.cancel();reject(Error(err));}else resolve(value);
    };
-   const timer=setTimeout(()=>finish('Raid join timeout'),v3?70000:40000);
+   const timer=setTimeout(()=>finish('Raid join timeout'),v3?110000:40000);
    cancelJoin=()=>finish('cancel');
    ws.onopen=()=>{if(!v3)send(ws,{t:'join',mode:'raid',code:data.id});};
    ws.onclose=e=>{if(!answered||e.code!==1000||(v3&&e.reason!=='paired'))finish(e.reason||'Raid directory unavailable');};
@@ -108,7 +108,7 @@
      const ticket=await bus.answer(m.ticket,'',v3?'directory':'lan');
      if(done)return;
      answered=true;send(ws,{t:'answer',ticket});
-     await bus.connect();if(done)return;
+     try{await bus.connect();}catch(e){if(v3)return finish('direct-failed');throw e;}if(done)return;
      const r=await bus.request('join',{...data,id:offer.room,simple:2});
      if(!done)finish(null,r);
     }catch(e){finish(e.message||'Raid join failed');}

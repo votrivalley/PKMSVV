@@ -98,12 +98,12 @@
    }
   }
   ws.onopen=()=>{if(!v3)send(ws,{t:'host',mode:room.mode});};
-  ws.onclose=()=>{
+  ws.onclose=e=>{
    clearTimeout(timer);
    for(const peer of waiting.values())bus.discardInvite(peer);
    waiting.clear();requested.clear();
    if(host!==ws)return;
-   approvals.clear();host=null;code='';status=L('Không thể kết nối','Unable to connect');render();
+   approvals.clear();host=null;code='';status=v3&&e.reason==='expired'?L('Mã phòng đã hết hạn','Room code expired'):L('Không thể kết nối','Unable to connect');render();
   };
   ws.onmessage=async e=>{
    if(!active())return;
@@ -146,7 +146,7 @@
     if(done)return;done=true;clearTimeout(timer);ws.close();pending=null;
     if(err){bus.cancel();reject(Error(err));}else resolve();
    };
-   const timer=setTimeout(()=>finish('timeout'),v3?70000:40000);
+   const timer=setTimeout(()=>finish('timeout'),v3?110000:40000);
    pending={cancel:()=>finish('cancel')};
    ws.onopen=()=>{if(!v3)send(ws,{t:'join',mode,code:value});};
    ws.onclose=e=>{if(!answered||e.code!==1000||(v3&&e.reason!=='paired'))finish(e.reason||'offline');};
@@ -167,7 +167,7 @@
      const ticket=await bus.answer(m.ticket,'',v3?'directory':'lan');
      if(done)return;
      answered=true;send(ws,{t:'answer',ticket});
-     await bus.connect();
+     try{await bus.connect();}catch(e){if(v3)return finish('direct-failed');throw e;}
      if(done)return;
      const result=await G.Social.joinRoom(offer.room);
      if(!result.ok||!G.Social.room?.simple)throw Error('join');
@@ -221,7 +221,7 @@
      row.append(canvas);
     });
    }
-  }else if(enabled&&room.isHost&&!host)add('retry-host',L('Thử lại','Retry'),()=>{advertise(room);render();});
+  }else if(enabled&&room.isHost&&!host)add('retry-host',v3?L('Tạo mã mới','Get new code'):L('Thử lại','Retry'),()=>{advertise(room);render();});
   if(v3&&room.isHost&&approvals.size){
    const group=document.createElement('section');group.id='coop2-approval-list';group.setAttribute('aria-label',L('Yêu cầu tham gia','Join requests'));
    group.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex-basis:100%;max-width:100%';

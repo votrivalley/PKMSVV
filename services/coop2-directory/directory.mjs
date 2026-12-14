@@ -4,7 +4,7 @@ const MODES=new Set(['coop','royale','eggrush','berry','berryeasy','fossil_lab',
 const CODE=/^[1-9]\d{5}$/;
 const TICKET=/^PKMWIFI1\.[JZ]\.[A-Za-z0-9_-]{20,16000}$/;
 const TOKEN=/^[0-9a-f-]{36}$/;
-export const LIMITS=Object.freeze({rooms:64,sockets:256,ttl:300000,initial:8000,handshake:40000,frameBytes:18000,frames:120,ipPerMinute:20,globalPerMinute:120});
+export const LIMITS=Object.freeze({rooms:64,sockets:256,ttl:300000,initial:8000,handshake:40000,answerWindow:20000,frameBytes:18000,frames:120,ipPerMinute:20,globalPerMinute:120});
 function defaultCode(){const a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=4294800000);return String(100000+a[0]%900000);}
 function exact(obj,keys){return Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));}
 export function parseFrame(raw){
@@ -85,7 +85,9 @@ export class Directory{
    if(!guest||guest.role!=='guest'||guest.parent!==s.id)return; // stale or unrelated request, never relay
    if(m.t==='reject'){this.close(guest,'rejected');return;}
    if(guest.stage!=='waiting')return this.close(s,'invalid');
-   guest.stage='offered';this.save(guest);
+   // Only an accepted, first offer gets a separate bounded answer window.
+   // Do not let an offer renew its host room, replay, or revive an expired guest.
+   guest.stage='offered';guest.expires=Math.min(s.expires,this.now()+this.limits.answerWindow);this.save(guest);
    if(!this.emit(guest,{t:'offer',ticket:m.ticket}))this.close(guest,'offline');return;
   }
   if(s.role!=='guest'||s.stage!=='offered'||m.t!=='answer')return this.close(s,'invalid');

@@ -10,7 +10,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const {Directory}=await import('../services/coop2-directory/directory.mjs');
  const stunProbe=process.env.PKMSVV_COOP2_STUN_PROBE==='1';
- const dir=new Directory(),wss=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
+ let clockOffset=0;
+ const dir=new Directory({now:()=>Date.now()+clockOffset}),wss=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
  let accepted=0,endpoint='',browser,timer;
  const frames=[],errors=[],servers=[],contexts=[];
  const listen=async server=>{server.listen(0,'127.0.0.1');await once(server,'listening');servers.push(server);return 'http://127.0.0.1:'+server.address().port;};
@@ -121,6 +122,27 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await eventually(()=>dir.size===0,'directory released on leave');
    report.push({label,stunConfigured:stunProbe,srflxObserved,relay:false,realRTC:true,approvalRequired:true,rejectionBeforeOffer:true,cancelBeforeOffer:true,keyboardApproval:true,orderedFrames:40,directoryReleased:true,nextLobbyRegisteredOnce:true,savePartnerUnchanged:true,compiledGame:false,physicalDevices:false});
   }
+  // Expire the real directory room using only the server's injected clock.
+  // The browser sees a genuine close frame; it must not advertise a stale code
+  // or silently reopen a room. Renewal must be an explicit host action.
+  await p.selectOption('#mode','coop');await p.click('#create');await p.waitForFunction(()=>G.SimplePair.code);
+  const old=await p.evaluate(()=>G.SimplePair.code),beforeExpiry=accepted;
+  clockOffset+=300001;dir.reap();
+  await p.getByText('Mã phòng đã hết hạn',{exact:false}).waitFor();
+  assert.equal(await p.evaluate(()=>G.SimplePair.code),'');
+  assert.equal(await p.locator('#copy-code').count(),0);
+  assert.equal(accepted,beforeExpiry);
+  await requestOldCode(q,old);
+  await p.locator('#retry-host').click();await p.waitForFunction(()=>G.SimplePair.code);
+  assert.equal(accepted,beforeExpiry+2);
+  assert.equal(dir.hosts.length,1);
+  await p.click('#leave');await eventually(()=>dir.size===0,'renewed directory released');
+  async function requestOldCode(guest,code){
+   await guest.selectOption('#mode','coop');await guest.click('#join');await guest.fill('.pkmsvv-wifi-panel textarea',code);await guest.press('.pkmsvv-wifi-panel textarea','Enter');
+   await guest.getByText('Không tìm thấy phòng. Hãy xin chủ phòng mã mới.',{exact:true}).waitFor();
+   await guest.click('[data-back]');
+  }
+  console.log('COOP2_EXPIRED_CODE_RENEW_PASS');
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   assert.ok(frames.every(t=>['host','join','offer','answer','reject'].includes(t)),'No gameplay frames through directory');
   console.log('COOP2_V3_CLIENT_LAB_PASS='+JSON.stringify(report));

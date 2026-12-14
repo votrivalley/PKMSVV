@@ -108,7 +108,8 @@
     if(!p.box.isConnected)return;
     p.close();G.LobbyUI.open();
    }catch(e){
-    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):G.SimplePair?.protocol===3&&e.message==='rejected'?L('Chủ phòng đã từ chối yêu cầu.','The host declined your request.'):G.SimplePair?.protocol===3&&e.message==='expired'?L('Mã hoặc yêu cầu đã hết hạn.','The code or request expired.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
+    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):G.SimplePair?.protocol===3&&e.message==='rejected'?L('Chủ phòng đã từ chối yêu cầu.','The host declined your request.'):G.SimplePair?.protocol===3&&e.message==='expired'?L('Mã hoặc yêu cầu đã hết hạn.','The code or request expired.'):G.SimplePair?.protocol===3&&e.message==='missing'?L('Không tìm thấy phòng. Hãy xin chủ phòng mã mới.','Room not found. Ask the host for a new code.'):G.SimplePair?.protocol===3&&e.message==='direct-failed'?L('Hai mạng không thể kết nối trực tiếp. Hãy thử mạng khác hoặc dùng Wi-Fi chung và mã QR/tệp.','Direct connection between the networks failed. Try another network or shared Wi-Fi with a QR/file invitation.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
+    if(G.SimplePair?.protocol===3&&['direct-failed','offline','failed','timeout'].includes(e.message))advanced.open=true;
     go.textContent=L('Thử lại','Retry');
    }
   });

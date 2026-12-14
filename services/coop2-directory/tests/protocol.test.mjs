@@ -55,6 +55,31 @@ test('room and pending expirations, host disconnect, capacity and code collision
  const init=open(d);tick(LIMITS.initial+1);d.reap();assert.equal(init.closed.reason,'expired');
  const collision=rig({code:()=>123456+''}).d;host(collision);const other=open(collision);send(collision,other,{t:'host',mode:'coop'});assert.equal(other.closed.reason,'limit');
 });
+test('late host offer grants bounded answer window without extending host room or reviving expired guest',()=>{
+ const {d,tick,now}=rig(),{h,code}=host(d);
+ const a=guest(d,h,code);
+ tick(LIMITS.handshake-100);
+ send(d,h,{t:'offer',id:a.id,ticket:invitation});
+ assert.equal(a.g.inbox.shift().ticket,invitation);
+ assert.equal(a.g.attachment.expires,now()+LIMITS.answerWindow);
+ tick(200);d.reap();assert.equal(a.g.closed,null);
+ send(d,a.g,{t:'answer',ticket:reply});assert.equal(a.g.closed.reason,'paired');
+ assert.equal(h.inbox.shift().ticket,reply);
+ const b=guest(d,h,code);
+ tick(LIMITS.handshake+1);send(d,h,{t:'offer',id:b.id,ticket:invitation});
+ assert.equal(b.g.closed.reason,'expired');assert.equal(b.g.inbox.length,0);
+ assert.equal(h.inbox.shift().id,b.id);
+ const c=guest(d,h,code);send(d,h,{t:'offer',id:c.id,ticket:invitation});
+ tick(LIMITS.answerWindow+1);d.reap();assert.equal(c.g.closed.reason,'expired');
+ assert.equal(h.inbox.shift().id,c.id);
+ const second=rig(),room=host(second.d);
+ second.tick(LIMITS.ttl-5000);
+ const near=guest(second.d,room.h,room.code);
+ send(second.d,room.h,{t:'offer',id:near.id,ticket:invitation});
+ assert.equal(near.g.attachment.expires,room.h.attachment.expires);
+ second.tick(5001);second.d.reap();
+ assert.equal(room.h.closed.reason,'expired');assert.equal(near.g.closed.reason,'expired');
+});
 test('hibernation restoration keeps scoped sessions, never stores SDP and honors original expiry',()=>{
  const {d,now,tick}=rig(),{h,code}=host(d),g=guest(d,h,code);
  const restored=new Directory({now});
