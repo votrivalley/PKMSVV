@@ -436,6 +436,17 @@ jobs:
           PKMSVV_RAID_UI_BUNDLED=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
+      - name: Build56 release engine excludes internal Raid preview and retains Co-op LAN v2 QA
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-build56]') }}
+        run: |
+          set -euo pipefail
+          test "$PKMSVV_COOP2_RAID_PREVIEW" = 0
+          node -e 'const fs=require("node:fs"),assert=require("node:assert/strict"),s=fs.readFileSync("dist/lan/game/js/app.min.js","utf8");assert.ok(!s.includes("Raid directory unavailable")&&!s.includes("Invalid directory registration"),"Internal direct Raid binding cannot ship");'
+          node --test tests/coop2-signaling.test.cjs
+          node tests/coop2-lab-browser.cjs
+          node tests/coop2-cross-origin-lab-browser.cjs
+          node tests/coop2-game-browser.cjs
+          PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Retain internal native Raid RTC fixture report
         if: always() && github.ref == 'refs/heads/integration/build56-coop2-ui-balance'
         uses: actions/upload-artifact@v4
@@ -603,8 +614,10 @@ jobs:
           node tests/release-30-android-root-browser.cjs
           PKMSVV_POKEMON_ANDROID_ROOT=1 timeout 210s node tests/pokemon-hub-pages-browser.cjs
           timeout 330s node tests/native-square-mixed-coop-browser.cjs
-          if [[ "$GITHUB_REF" == 'refs/heads/integration/build56-coop2-ui-balance' ]]; then
+          if [[ "$GITHUB_REF" == 'refs/heads/integration/build56-coop2-ui-balance' || "$GITHUB_REF" == 'refs/heads/fix/raid-ai-lobby-20261204' ]]; then
             timeout 240s node tests/coop2-cross-origin-game-browser.cjs
+          fi
+          if [[ "$GITHUB_REF" == 'refs/heads/integration/build56-coop2-ui-balance' ]]; then
             PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
             PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           fi
