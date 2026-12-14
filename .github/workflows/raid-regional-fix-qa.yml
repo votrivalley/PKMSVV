@@ -44,6 +44,8 @@ jobs:
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_COOP2_RAID_PREVIEW: ${{ github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && '1' || '0' }}
+      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && '1' || '' }}
+      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -447,6 +449,17 @@ jobs:
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
+      - name: Build57 approved room-code pin, Wi-Fi-only ICE and legacy Co-op regression
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-build57]') }}
+        run: |
+          set -euo pipefail
+          test "$PKMSVV_COOP2_RAID_PREVIEW" = 0
+          node -e 'const fs=require("node:fs"),a=require("node:assert/strict"),pin=require("./scripts/coop2-production-config.cjs").readPin();a.equal(pin,"wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair");a.equal(JSON.parse(fs.readFileSync("dist/lan/game/coop2-directory.json")).endpoint,pin);a.ok(fs.readFileSync("dist/lan/game/js/app.min.js","utf8").includes(pin));'
+          node --test tests/coop2-production-client-policy.test.cjs tests/coop2-ice-policy.test.cjs tests/coop2-signaling.test.cjs services/coop2-directory/tests/protocol.test.mjs
+          node tests/coop2-lab-browser.cjs
+          node tests/coop2-cross-origin-lab-browser.cjs
+          node tests/coop2-game-browser.cjs
+          PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Retain internal native Raid RTC fixture report
         if: always() && github.ref == 'refs/heads/integration/build56-coop2-ui-balance'
         uses: actions/upload-artifact@v4
@@ -524,6 +537,8 @@ jobs:
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_STANDALONE_AI: '1'
       PKMSVV_TEST_CONTROLLER_AUDIT: '1'
+      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && '1' || '' }}
+      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
     steps:
       - name: Preserve cross-platform source fingerprints
         run: git config --global core.autocrlf false
@@ -621,6 +636,15 @@ jobs:
             PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
             PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
           fi
+          if [[ -n "${PKMSVV_COOP2_DIRECTORY_URL:-}" ]]; then
+            sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+            openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 1 -keyout "$RUNNER_TEMP/coop2-local.key" -out "$RUNNER_TEMP/coop2-local.crt" -subj '/CN=pkmsvv-coop2-test' -addext 'subjectAltName=DNS:pkmsvv-web.pages.dev,DNS:localhost'
+            export PKMSVV_QA_TLS_KEY="$RUNNER_TEMP/coop2-local.key" PKMSVV_QA_TLS_CERT="$RUNNER_TEMP/coop2-local.crt" PKMSVV_COOP2_LIVE_QA=1
+            timeout 500s node tests/coop2-pinned-route-browser.cjs
+            PKMSVV_COOP2_V3=1 PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            PKMSVV_COOP2_V3=1 PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            cmp mobile/www/js/app.min.js dist/lan/game/js/app.min.js
+          fi
           npx cap add android
           npx cap sync android
           node scripts/configure-android.cjs
@@ -634,6 +658,7 @@ jobs:
             dist/native-square-mixed-qa/
             dist/coop2-cross-origin-qa/
             dist/coop2-raid-direct-ui-qa/
+            dist/coop2-pinned-route-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Build only with the permanent Android signer and verify final APK
@@ -717,12 +742,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '49138374414'
-      BACKUP_ID: '16687158872'
-      BACKUP_COMMIT: 1c3e7cd510ba7e950891253fb2a74feac1ef0d3b
-      BACKUP_DIGEST: sha256:899167c968acfe673a5bebb35768030ef08aa2625358a86acf932d9304cfaf22
-      BACKUP_PROMOTION_RUN: '49144834642'
-      BACKUP_PROMOTION_SHA: d2abe31b69f4eb7508d4d3190cbb2e4d139f56e0
+      BACKUP_RUN: '49220308650'
+      BACKUP_ID: '16721323718'
+      BACKUP_COMMIT: 385444ad22cd1724f96662b5b1d6de3eca49d350
+      BACKUP_DIGEST: sha256:b5512b3041240217f5d75b0b8445c9133d6921dcf58fb80670ed44fc65221add
+      BACKUP_PROMOTION_RUN: '49220308650'
+      BACKUP_PROMOTION_SHA: 385444ad22cd1724f96662b5b1d6de3eca49d350
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -769,7 +794,7 @@ jobs:
           '.status=="completed" and .conclusion=="success" and .head_sha==$sha'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_PROMOTION_RUN/jobs?per_page=100" | jq -e
-          '[.jobs[] | select(.name=="retry_build55_web_beta" or .name=="retry_build55_web_public")] | length==2 and all(.[]; .conclusion=="success")'
+          '[.jobs[] | select(.name=="publish_web_test" or .name=="publish_public_web")] | length==2 and all(.[]; .conclusion=="success")'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest
           "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and
@@ -886,6 +911,11 @@ jobs:
         env:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
+      - name: Live Beta actual Wi-Fi six-digit pairing
+        if: contains(github.event.head_commit.message || '', '[release-build57]')
+        env:
+          PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+        run: timeout 210s node tests/coop2-live-pages-browser.cjs
       - name: Live Beta Forget skill paging and selection
         env:
           PKMSVV_FORGET_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
@@ -1224,6 +1254,7 @@ jobs:
           timeout 130s node tests/beta-forget-three-cards-browser.cjs
           timeout 150s node tests/release-30-presentation-browser.cjs
           timeout 150s node tests/beta-wifi-host-join-browser.cjs
+          if [[ -f dist/public-web/game/coop2-directory.json ]]; then timeout 210s node tests/coop2-live-pages-browser.cjs; fi
           echo "PUBLIC_WEB_RELEASE_VERIFIED=$PUBLIC_URL/game/"
       - name: Roll back only our failed production upload
         if: failure()

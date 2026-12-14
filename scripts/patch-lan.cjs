@@ -6,7 +6,9 @@ const write=(p,s)=>fs.writeFileSync(path.join(game,p),s,'utf8');
 function once(p,a,b){const s=read(p),n=s.split(a).length-1;if(n!==1)throw Error('LAN anchor drift: '+p+' ('+n+')');write(p,s.replace(a,b));}
 const readLan=p=>fs.readFileSync(path.join(root,'src','lan',p),'utf8');
 // Branch-only preview bundle. No endpoint or enablement is embedded.
-const raidDirectPreview=process.env.PKMSVV_COOP2_RAID_PREVIEW==='1';
+const internetPin=require('./coop2-production-config.cjs').readPin();
+const internetPrelude=require('./coop2-production-config.cjs').bundle(internetPin);
+const raidDirectPreview=process.env.PKMSVV_COOP2_RAID_PREVIEW==='1'||!!internetPin;
 if(raidDirectPreview&&(process.env.PKMSVV_RAID_LAN_QA!=='1'||process.env.PKMSVV_BIG_UPDATE_QA!=='1'||process.env.PKMSVV_STANDALONE_AI!=='1'))
  throw Error('Direct Raid preview needs the complete standalone engine');
 const directPrelude=raidDirectPreview?
@@ -19,7 +21,7 @@ once('dev.html','<script defer src="js/net/social.js"></script>',
 // build.js bundles external scripts only and discards inline scripts between
 // scripts:begin/end. Put the target marker INSIDE a compiled source file.
 write('js/net/lan-bus.js',"window.PKMSVV_LOCAL_UI_MODE='lan';\n"+
- (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'') +directPrelude+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('simple-pair.js')+'\n'+readLan('wifi-ui.js')+directBinding);
+ (process.env.PKMSVV_STANDALONE_AI==='1'?"window.PKMSVV_STANDALONE_AI=true;\n"+readLan('solo-ai-bus.js'):readLan('lan-bus.js'))+'\n'+(process.env.PKMSVV_BIG_UPDATE_QA==='1'?readLan('wifi-resume.js')+'\n':'') +internetPrelude+directPrelude+readLan('wifi-bus.js')+'\n'+require('./bundle-wifi-qr.cjs')()+'\n'+readLan('simple-pair.js')+'\n'+readLan('wifi-ui.js')+directBinding);
 // Use the existing real WebSocket transport as an isolated QA sidecar.
  // Ordinary standalone AI and direct Wi-Fi continue using their own bus.
  if(process.env.PKMSVV_RAID_LAN_QA==='1'){

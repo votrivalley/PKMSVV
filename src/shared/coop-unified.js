@@ -98,6 +98,15 @@
     '<button data-role="ai">'+L('🤖 Chơi với AI','🤖 Play with AI')+'</button></div>'+
     '<div id="pkmsvv-coop-detail" role="status"></div></div></section>';
   document.body.append(view);detail=view.querySelector('#pkmsvv-coop-detail');
+  if(G.PKMSVVCoop2Internet?.available){
+   const advanced=document.createElement('details');advanced.className='pkmsvv-coop-help';
+   const summary=document.createElement('summary');summary.textContent=L('Nâng cao · QR / IP ngoại tuyến','Advanced · Offline QR / IP');advanced.append(summary);
+   for(const [role,vi,en] of [['host','Tạo phòng Wi-Fi','Host on Wi-Fi'],['join','Tham gia Wi-Fi','Join on Wi-Fi']]){
+    const b=document.createElement('button');b.type='button';b.textContent=L(vi,en);b.dataset.localRole=role;
+    b.onclick=()=>action(role,'local');advanced.append(b);
+   }
+   detail.before(advanced);
+  }
   if(lan()&&!window.PKMSVV_STANDALONE_AI&&!window.PKMSVV_WIFI){
    const help=document.createElement('details');help.className='pkmsvv-coop-help';
    const summary=document.createElement('summary');summary.textContent=L('Địa chỉ Host & mã QR mời bạn','Host address & invitation QR');
@@ -240,8 +249,28 @@
   const hint=document.createElement('p');hint.textContent=L('Raid với người thật cần PC Host tương thích cùng Wi-Fi. Dán link mời hoặc IP Host.','Human Raid requires a compatible PC Host on the same Wi-Fi. Paste an invitation or Host IP.');
   detail.append(hint);addressEntry(role);
  }
- async function action(role){
+ async function action(role,transport='primary'){
   if(busy)return;
+  const routeArgs=new URLSearchParams(location.search),internet=G.PKMSVVCoop2Internet;
+  // Resume the explicitly selected transport after a navigation, without
+  // redirect loops or changing old PC-host invitation links.
+  if(role!=='ai'&&mode==='raid'&&!raidReady()){info(L('Mở sau Chương 10.','Unlock after Chapter 10.'));return;}
+  if(role!=='ai'&&internet?.available&&!routeArgs.has('pkmsvvCode')){
+   const selected=internet.selected;
+   const wantLocal=transport==='local'||transport==='resume'&&(routeArgs.get('pkmsvvOffline')==='1'||routeArgs.get('pkmsvvWifi')==='1'&&!routeArgs.has('pkmsvvInternet'));
+   const matches=mode==='raid'?selected==='raid':selected==='pair';
+   if(!wantLocal&&!matches||wantLocal&&selected){
+    if(G.Social?.room||G.Social?.playing){info(L('Hãy rời phòng hiện tại trước.','Leave your current room first.'));return;}
+    const q=new URLSearchParams({pkmsvvRole:role,pkmsvvMode:mode});
+    if(wantLocal){q.set('pkmsvvOffline','1');if(mode!=='raid')q.set('pkmsvvWifi','1');}
+    else{q.set('pkmsvvInternet','1');if(mode!=='raid'){q.set('pkmsvvWifi','1');q.set('pkmsvvPair','3');}}
+    window.location.assign(wifiRoute()+'?'+q);return;
+   }
+   transport=wantLocal?'local':transport;
+  }
+  if(mode==='raid'&&role==='ai'&&internet?.selected){
+   window.location.assign(wifiRoute()+'?pkmsvvRole=ai&pkmsvvMode=raid');return;
+  }
   if(mode==='raid')return raidAction(role);
   if(arenaMode(mode)&&role==='ai'){info(L('Arena PvP chỉ nhận người chơi thật. Hãy chọn Đấu với AI trong Arena.','Arena PvP requires real players. Choose Fight AI in Arena instead.'));return;}
   // Never fall back from Fossil Expedition to generic Survival: the room
@@ -261,9 +290,10 @@
   if(role!=='ai'&&(lan()||window.PKMSVV_STANDALONE_AI_AVAILABLE)&&!window.PKMSVV_WIFI&&!new URLSearchParams(location.search).get('pkmsvvCode')){
    const target=wifiRoute();
    const q=new URLSearchParams({pkmsvvWifi:'1',pkmsvvRole:role,pkmsvvMode:mode});
+   if(transport==='local')q.set('pkmsvvOffline','1');
    window.location.assign(target+'?'+q);return;
   }
-  if(role==='ai'&&window.PKMSVV_WIFI){
+  if(role==='ai'&&(window.PKMSVV_WIFI||internet?.selected)){
    window.location.assign((window.PKMSVV_ANDROID_LOCAL_LAN?'/index.html':location.pathname)+
     '?pkmsvvRole=ai&pkmsvvMode='+encodeURIComponent(mode));return;
   }
@@ -356,7 +386,7 @@
   if(lan()&&['host','join','ai'].includes(role)){
    let attempts=0;const timer=setInterval(()=>{
     if(++attempts>90){clearInterval(timer);return;}
-    if(G.DB?.save&&G.Social&&(routeMode!=='raid'||G.PKMSVVLegendaryRaidQA)){clearInterval(timer);open(validMode(routeMode)?routeMode:mode);if(routeMode!=='raid'||mode==='raid')void action(role);}
+    if(G.DB?.save&&G.Social&&(routeMode!=='raid'||G.PKMSVVLegendaryRaidQA)){clearInterval(timer);open(validMode(routeMode)?routeMode:mode);if(routeMode!=='raid'||mode==='raid')void action(role,'resume');}
    },200);
   }
  }

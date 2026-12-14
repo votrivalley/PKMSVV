@@ -55,9 +55,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.equal(await tile.getAttribute('aria-pressed'),'true');
     assert.equal(await p.locator('#pkmsvv-legendary-raid-hub').count(),0);
     for(const role of ['host','join','ai'])assert.equal(await p.locator('#pkmsvv-coop-actions [data-role="'+role+'"]').isEnabled(),true);
-    await p.locator('[data-role="host"]').click();
+    // Explicitly exercise the preserved legacy local-host fallback.
+    const fallback=p.locator('[data-local-role="host"]');
+    if(await fallback.count()){
+     await p.locator('details').filter({has:fallback}).locator('summary').click();
+     await fallback.click();
+    }else await p.locator('[data-role="host"]').click();
     assert.match(await p.locator('#pkmsvv-coop-detail').innerText(),/PC Host/);
-    await p.locator('[data-role="join"]').click();
+    if(await fallback.count())await p.locator('[data-local-role="join"]').click();
+    else await p.locator('[data-role="join"]').click();
     assert.equal(await p.locator('#pkmsvv-coop-detail input').count(),1);
     await p.locator('[data-role="ai"]').click();
     await p.locator('[data-raid-ai-pick="0"]').waitFor();

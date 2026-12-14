@@ -18,6 +18,10 @@ const {_electron}=require('playwright'),assert=require('node:assert/strict');
   }
   await open('host');await p.waitForFunction(()=>G.Social?.room?.isHost&&G.Social.room.mode==='coop',null,{timeout:35000});
   assert.equal(await p.evaluate(()=>!!G.LanBus.invitation),true);
+  if(await p.evaluate(()=>G.PKMSVVCoop2Internet?.available===true)){
+   await p.waitForFunction(()=>G.SimplePair?.protocol===3&&/^[1-9]\d{5}$/.test(G.SimplePair.code||''),null,{timeout:35000});
+   assert.equal(await p.evaluate(()=>G.PKMSVVWifiPairing.iceConfiguration('directory').iceServers.length),0);
+  }
   await p.goto(home,{waitUntil:'domcontentloaded',timeout:45000});await p.waitForFunction(()=>window.G?.DB?.save&&window.PKMSVVCoop,null,{timeout:45000});
   await open('join');await p.locator('.pkmsvv-wifi-panel textarea:not([readonly])').waitFor({timeout:30000});
   assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('pkmsvv-native-fixed-fullscreen')),true);

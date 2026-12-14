@@ -5,8 +5,9 @@
  */
 (function(){
  'use strict';
- const meta=document.querySelector('meta[name="coop2-raid-lab"]'),endpoint=meta?.content||'',v3=meta?.dataset.protocol==='3';
- if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'||!/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(endpoint)||!G.PKMSVVCreateRaidWifiBusQA)return;
+ const production=G.PKMSVVCoop2Internet?.selected==='raid';
+ const meta=document.querySelector('meta[name="coop2-raid-lab"]'),endpoint=production?G.PKMSVVCoop2Internet.endpoint:meta?.content||'',v3=production||meta?.dataset.protocol==='3';
+ if(!G.PKMSVVCreateRaidWifiBusQA||(!production&&(location.protocol!=='http:'||location.hostname!=='127.0.0.1'||!/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(endpoint))))return;
  const bus=G.PKMSVVCreateRaidWifiBusQA();
  let host=null,code='',joining=false,joinPhase='',cancelJoin=null;
  const approvals=new Map(),tokens=new WeakMap(),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

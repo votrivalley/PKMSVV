@@ -64,10 +64,11 @@
   const android=!G.SimplePair?.enabled&&native?.open;
   if(!G.SimplePair?.enabled&&!android)return manualJoin();
   const p=panel(L('Tham gia','Join'));
+  if(G.PKMSVVCoop2Internet?.selected==='pair')p.status.textContent=L('Hai máy cùng Wi-Fi. Mã 6 số cần Internet để tra cứu.','Use the same Wi-Fi. Six-digit lookup requires Internet.');
   const field=document.createElement('textarea');field.rows=1;
   field.placeholder=L('Mã phòng hoặc link mời','Room code or invitation link');
   field.setAttribute('aria-label',field.placeholder);field.maxLength=1024;field.className='field';
-  if(android){field.placeholder=L('Mã phòng 6 số','6-digit room code');field.setAttribute('aria-label',field.placeholder);field.maxLength=6;field.inputMode='numeric';}
+  if(android||G.SimplePair?.protocol===3){field.placeholder=L('Mã phòng 6 số','6-digit room code');field.setAttribute('aria-label',field.placeholder);field.inputMode='numeric';if(android)field.maxLength=6;}
   p.box.append(field);
   const desktop=window.PKMSVVLANDesktop;
   let selected='',scan;
@@ -98,7 +99,7 @@
     if(/^[1-9]\d{5}$/.test(raw)&&scan)await scan;
     if(!p.box.isConnected)return;
     if(selected&&/^[1-9]\d{5}$/.test(raw))raw='http://'+selected+'/game/?pkmsvvPair=2&pkmsvvMode='+encodeURIComponent(mode)+'#c2='+raw;
-    if(window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
+    if(G.SimplePair?.protocol!==3&&window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
      const u=new URL(raw);
      if(u.searchParams.get('pkmsvvPair')!=='2'||u.searchParams.get('pkmsvvMode')!==mode||!/^#c2=[1-9]\d{5}$/.test(u.hash))throw Error('version');
      const result=await window.PKMSVVLANDesktop.connect({role:'join',mode,address:raw});
@@ -108,7 +109,7 @@
     if(!p.box.isConnected)return;
     p.close();G.LobbyUI.open();
    }catch(e){
-    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):G.SimplePair?.protocol===3&&e.message==='rejected'?L('Chủ phòng đã từ chối yêu cầu.','The host declined your request.'):G.SimplePair?.protocol===3&&e.message==='expired'?L('Mã hoặc yêu cầu đã hết hạn.','The code or request expired.'):G.SimplePair?.protocol===3&&e.message==='missing'?L('Không tìm thấy phòng. Hãy xin chủ phòng mã mới.','Room not found. Ask the host for a new code.'):G.SimplePair?.protocol===3&&e.message==='direct-failed'?L('Hai mạng không thể kết nối trực tiếp. Hãy thử mạng khác hoặc dùng Wi-Fi chung và mã QR/tệp.','Direct connection between the networks failed. Try another network or shared Wi-Fi with a QR/file invitation.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
+    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):G.SimplePair?.protocol===3&&e.message==='rejected'?L('Chủ phòng đã từ chối yêu cầu.','The host declined your request.'):G.SimplePair?.protocol===3&&e.message==='expired'?L('Mã hoặc yêu cầu đã hết hạn.','The code or request expired.'):G.SimplePair?.protocol===3&&e.message==='missing'?L('Không tìm thấy phòng. Hãy xin chủ phòng mã mới.','Room not found. Ask the host for a new code.'):G.SimplePair?.protocol===3&&e.message==='direct-failed'?L('Không ghép được. Hai máy cần cùng mạng Wi-Fi và cho phép kết nối nội bộ; có thể thử QR/tệp.','Connection failed. Both devices need the same Wi-Fi with local device access; try QR/file pairing.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
     if(G.SimplePair?.protocol===3&&['direct-failed','offline','failed','timeout'].includes(e.message))advanced.open=true;
     go.textContent=L('Thử lại','Retry');
    }

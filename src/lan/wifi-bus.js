@@ -28,7 +28,10 @@ G.PKMSVVWifiPairing=(()=>{
  // phase. Future production enablement needs a separately pinned WSS route.
  function iceConfiguration(scope='lan'){
   const config={iceServers:[],iceTransportPolicy:'all'};
-  if(scope!=='directory'||location.protocol!=='http:'||location.hostname!=='127.0.0.1')return config;
+  if(scope!=='directory')return config;
+  // Room code lookup uses a Worker; the game itself supports Wi-Fi/LAN only.
+  if(G.PKMSVVCoop2Internet?.available||['pair','raid'].includes(G.PKMSVVCoop2Internet?.selected))return config;
+  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1')return config;
   const legacy=document.querySelector('meta[name="coop2-lab"]');
   const pair=legacy?null:document.querySelector('meta[name="coop2-directory-v3-lab"]');
   const raid=document.querySelector('meta[name="coop2-raid-lab"]');
@@ -36,14 +39,38 @@ G.PKMSVVWifiPairing=(()=>{
   if(!meta||!/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(meta.content)||meta.dataset.stun!=='cloudflare')return config;
   config.iceServers=[{urls:'stun:stun.cloudflare.com:3478'}];return config;
  }
- return {withPeerAddress,iceConfiguration};
+ function localAddress(address){
+  const a=String(address||'').toLowerCase();
+  if(/^[-a-z0-9.]+\.local\.?$/.test(a)||a==='::1'||/^(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]+$/.test(a))return true;
+  const p=a.split('.'),n=p.map(Number);
+  return p.length===4&&p.every((x,i)=>/^(0|[1-9][0-9]{0,2})$/.test(x)&&n[i]<=255)&&
+   (n[0]===10||n[0]===127||n[0]===192&&n[1]===168||n[0]===172&&n[1]>=16&&n[1]<=31||n[0]===169&&n[1]===254);
+ }
+ function roomDescription(description,scope='lan'){
+  if(scope!=='directory'||!['pair','raid'].includes(G.PKMSVVCoop2Internet?.selected))return description;
+  if(!description||typeof description.sdp!=='string'||description.sdp.length>32768)throw Error('Invalid Wi-Fi description');
+  let count=0;
+  const lines=description.sdp.split(/\r?\n/).filter(line=>{
+   if(line.startsWith('a=remote-candidates:'))return false;
+   if(!line.startsWith('a=candidate:'))return true;
+   const f=line.trim().split(/\s+/),ok=f.length>=8&&f[1]==='1'&&f[2].toLowerCase()==='udp'&&f[6]==='typ'&&f[7]==='host'&&/^[0-9]{1,5}$/.test(f[5])&&+f[5]>0&&+f[5]<=65535&&localAddress(f[4]);
+   if(ok)count++;return ok;
+  }).map(line=>{
+   const m=/^c=IN (IP4|IP6) (\S+)$/.exec(line);
+   return m&&!localAddress(m[2])&&!['0.0.0.0','::'].includes(m[2])?'c=IN '+m[1]+' '+(m[1]==='IP4'?'0.0.0.0':'::'):line;
+  });
+  if(!count)throw Error('Không có địa chỉ mạng nội bộ. Hãy kiểm tra hai máy cùng Wi-Fi.');
+  return {type:description.type,sdp:lines.join('\r\n')};
+ }
+ return {withPeerAddress,iceConfiguration,roomDescription};
 })();
 (()=>{
  const wifiEnabled=new URLSearchParams(location.search).get('pkmsvvWifi')==='1';
  // A distinct Raid transport can only be instantiated on a loopback
  // fixture carrying an explicit server-authored directory meta tag.
  const raidLab=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(document.querySelector('meta[name="coop2-raid-lab"]')?.content||'');
- if(!wifiEnabled&&!raidLab)return;
+ const raidInternet=G.PKMSVVCoop2Internet?.selected==='raid';
+ if(!wifiEnabled&&!raidLab&&!raidInternet)return;
  const makeBus=(raidOnly=false)=>{
   const authority=raidOnly?globalThis.PKMSVVRaidAuthorityLab:null;
   const readRaidProfile=raidOnly?globalThis.PKMSVVRaidSessionLab?.profile:null;
@@ -311,7 +338,7 @@ G.PKMSVVWifiPairing=(()=>{
     const pc=installPC(p,new RTCPeerConnection(G.PKMSVVWifiPairing.iceConfiguration(p.iceScope)));
     p.attach(pc.createDataChannel('pkmsvv',{ordered:true}));
     await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
-    requireRepair(p);const ticket=await p.journal.makeOffer(pc.localDescription.toJSON());requireRepair(p);
+    requireRepair(p);const ticket=await p.journal.makeOffer(G.PKMSVVWifiPairing.roomDescription(pc.localDescription.toJSON(),p.iceScope));requireRepair(p);
     return encode(ticket,'PKMRESUME1');
    }catch(e){if(links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
   }
@@ -323,8 +350,8 @@ G.PKMSVVWifiPairing=(()=>{
     const ticket=await decodeValue(text,'PKMRESUME1');requireRepair(p);
     const desc=await p.journal.readOffer(ticket);authenticated=true;requireRepair(p);
     const pc=installPC(p,new RTCPeerConnection(G.PKMSVVWifiPairing.iceConfiguration(p.iceScope)));
-    await pc.setRemoteDescription(desc);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
-    requireRepair(p);const answer=await p.journal.makeAnswer(pc.localDescription.toJSON());requireRepair(p);
+    await pc.setRemoteDescription(G.PKMSVVWifiPairing.roomDescription(desc,p.iceScope));await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+    requireRepair(p);const answer=await p.journal.makeAnswer(G.PKMSVVWifiPairing.roomDescription(pc.localDescription.toJSON(),p.iceScope));requireRepair(p);
     return encode(answer,'PKMRESUME1');
    }catch(e){if(authenticated&&links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
   }
@@ -335,7 +362,7 @@ G.PKMSVVWifiPairing=(()=>{
    try{
     const ticket=await decodeValue(text,'PKMRESUME1');requireRepair(p);
     const desc=await p.journal.readAnswer(ticket);authenticated=true;requireRepair(p);
-    await p.pc.setRemoteDescription(desc);if(p.repair){requireRepair(p);repairOpen(p);}
+    await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.roomDescription(desc,p.iceScope));if(p.repair){requireRepair(p);repairOpen(p);}
    }catch(e){if(authenticated&&links.get(p.id)===p)departed(p.id);throw e;}finally{r.busy=false;}
   }
   function publishRaid(){
@@ -594,21 +621,21 @@ G.PKMSVVWifiPairing=(()=>{
    if(!owner||!room?.open)throw Error('Chỉ Host ở sảnh được mời bạn');
    if(room.members.length>=limit()||links.size>=limit()-1)throw Error('Đã đủ người hoặc lời mời đang chờ. Hãy hủy lời mời cũ.');
    const guest='lan-'+random(10),token=random(16),p=setup(guest,token,iceScope);p.resumeOffered=resumeOptIn;p.attach(p.pc.createDataChannel('pkmsvv',{ordered:true}));
-   try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,simple:room.simple,resumeFrames:p.resumeOffered,description:p.pc.localDescription.toJSON()});}
+   try{await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);return encode({v:1,host:uid,guest,token,room:room.id,mode:room.mode,simple:room.simple,resumeFrames:p.resumeOffered,description:G.PKMSVVWifiPairing.roomDescription(p.pc.localDescription.toJSON(),p.iceScope)});}
    catch(e){drop(guest);throw e;}
   }
   async function answer(text,peerAddress='',iceScope='lan'){
    if(room||links.size)throw Error('Rời phòng hoặc hủy ghép nối hiện tại trước');
    const v=await decode(text);if(v.description.type!=='offer'||raidOnly!==(v.mode==='raid'))throw Error('Cần lời mời từ Host tương thích');
    uid=v.guest;owner=false;const p=setup(v.host,v.token,iceScope);p.room=v.room;p.resumeCap=resumeOptIn&&v.resumeFrames===true;
-   try{await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress));await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);return encode({...v,resumeFrames:p.resumeCap,description:p.pc.localDescription.toJSON()});}
+   try{await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.roomDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress),p.iceScope));await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);return encode({...v,resumeFrames:p.resumeCap,description:G.PKMSVVWifiPairing.roomDescription(p.pc.localDescription.toJSON(),p.iceScope)});}
    catch(e){drop(v.host);throw e;}
   }
   async function accept(text,peerAddress=''){
    const v=await decode(text),p=links.get(v.guest);
    if(!owner||!room?.open||v.description.type!=='answer'||v.host!==uid||v.room!==room.id||!p||p.token!==v.token||p.accepted)throw Error('Phản hồi không khớp lời mời đang chờ');
    p.resumeCap=!!(p.resumeOffered&&v.resumeFrames===true);
-   await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress));p.accepted=true;
+   await p.pc.setRemoteDescription(G.PKMSVVWifiPairing.roomDescription(G.PKMSVVWifiPairing.withPeerAddress(v.description,peerAddress),p.iceScope));p.accepted=true;
   }
   async function connect(){
    if(owner||!links.size)return uid;
@@ -676,5 +703,5 @@ G.PKMSVVWifiPairing=(()=>{
    get pendingRoom(){return [...links.values()][0]?.room;},get room(){return snapshot();},transport:()=> 'webrtc'};
  };
  if(wifiEnabled){window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;G.LanBus=makeBus();}
- if(raidLab)G.PKMSVVCreateRaidWifiBusQA=()=>makeBus(true);
+ if(raidLab||raidInternet)G.PKMSVVCreateRaidWifiBusQA=()=>makeBus(true);
 })();

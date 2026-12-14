@@ -3,11 +3,12 @@
 // No carrier iframe, no mock Co-op profile, no legacy gameplay socket.
 // The loopback HTTP fixture binds committed QA-only transport modules.
 // Pinned replay overlays the new UI source onto a verified prior engine.
-const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const assert=require('node:assert/strict'),http=require('node:http'),https=require('node:https'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const live=process.env.PKMSVV_COOP2_LIVE_QA==='1';
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),lab=require('../tools/coop2-lab.cjs');
 (async()=>{
  const v3=process.env.PKMSVV_COOP2_V3==='1',directoryLab=v3?require('../tools/coop2-v3-lab.cjs'):lab;
- const root=path.resolve('dist/lan'),entry='/ai/game/',out='dist/coop2-raid-direct-ui-qa'+(v3?'/v3':'')+(process.env.PKMSVV_RAID_ANDROID_ROOT==='1'?(process.env.PKMSVV_RAID_ANDROID_HOST==='1'?'/android-host':'/web-host'):'/web-web');
+ const root=path.resolve('dist/lan'),entry='/ai/game/',out='dist/coop2-raid-direct-ui-qa'+(v3?'/v3':'')+(live?'/live':'')+(process.env.PKMSVV_RAID_ANDROID_ROOT==='1'?(process.env.PKMSVV_RAID_ANDROID_HOST==='1'?'/android-host':'/web-host'):'/web-web');
  fs.mkdirSync(out,{recursive:true});
  const bundled=process.env.PKMSVV_RAID_UI_BUNDLED==='1',androidRoot=process.env.PKMSVV_RAID_ANDROID_ROOT==='1',androidHost=process.env.PKMSVV_RAID_ANDROID_HOST==='1';
  if((androidRoot||v3)&&!bundled)throw Error('Android root and v3 require actual bundled preview');
@@ -30,13 +31,39 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  }
  const original=pinned?controllerSource:installedController;
  const transport=['lan-server/raid-authority-lab.cjs','lan-server/raid-p2p-session-lab.cjs','src/lan/wifi-bus.js','src/lan/raid-direct-pair-qa.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n;\n');
- let endpoint,dir,browser,proxy,origin,guestOrigin,androidOrigin;
+ let endpoint,dir,browser,proxy,origin,guestOrigin,androidOrigin,tlsSpki;
+ const liveSockets=[];let liveOffers=0;
+ async function assertReleased(){
+  if(!live){assert.equal(dir.rooms.size,0);if(v3)assert.equal(dir.sessions,0);return;}
+  for(let i=0;i<100&&liveSockets.some(ws=>!ws.isClosed());i++)await new Promise(r=>setTimeout(r,100));
+  assert.ok(liveSockets.length>=2&&liveSockets.every(ws=>ws.isClosed()),'Live directory sockets must close');
+ }
+ const admission=()=>live?liveSockets.length:dir.admission().accepted;
  const pages=[],errors=[],signals=[],events=[];
- const notes={protocol:v3?3:2,approvalRequired:v3,bridgeControllerBytesEqual:!pinned,pinnedControllerOverlay:pinned,fixtureOnly:true,physicalDevices:false,dedicatedRaidRoom:true,pinnedUiOverlay:pinned,transportBundled:bundled,androidRootBrowser:androidRoot,androidRootHost:androidRoot&&androidHost};
+ const notes={protocol:v3?3:2,approvalRequired:v3,bridgeControllerBytesEqual:!pinned,pinnedControllerOverlay:pinned,fixtureOnly:true,physicalDevices:false,dedicatedRaidRoom:true,pinnedUiOverlay:pinned,transportBundled:bundled,androidRootBrowser:androidRoot,androidRootHost:androidRoot&&androidHost,liveCloudflare:live,independentNetworks:false};
  const writeReport=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(notes,null,2));
  const local=(res,body,type)=>{res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});res.end(body);};
  try{
-  if(bundled){
+  if(live){
+   assert.ok(bundled&&v3&&androidRoot&&!pinned,'Live Raid needs exact compiled Android/Web engine');
+   endpoint='wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair';
+   assert.equal(process.env.PKMSVV_COOP2_DIRECTORY_URL,endpoint);assert.equal(process.env.PKMSVV_COOP2_FREE_PLAN_CONFIRMED,'1');
+   const bytes=fs.readFileSync(path.join(root,'game/js/app.min.js'));
+   assert.ok(bytes.includes(Buffer.from(endpoint)));assert.ok(fs.readFileSync('mobile/www/js/app.min.js').equals(bytes));
+   const web=await startServer({root,host:'127.0.0.1',port:0});servers.push(web);
+   const android=await startServer({root:path.resolve('mobile/www'),host:'127.0.0.1',port:0});servers.push(android);
+   const key=fs.readFileSync(process.env.PKMSVV_QA_TLS_KEY),cert=fs.readFileSync(process.env.PKMSVV_QA_TLS_CERT);
+   tlsSpki=crypto.createHash('sha256').update(new crypto.X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
+   proxy=https.createServer({key,cert},(req,res)=>{
+    const target=req.headers.host==='pkmsvv-web.pages.dev'?web:req.headers.host==='localhost'?android:null;
+    if(!target||!['GET','HEAD'].includes(req.method)){res.writeHead(403);res.end();return;}
+    const upstream=http.request({hostname:'127.0.0.1',port:target.port,path:req.url,method:req.method,headers:{'accept-encoding':'identity'}},r=>{const headers={...r.headers};if(target===android)delete headers['content-security-policy'];res.writeHead(r.statusCode,headers);r.pipe(res);});
+    upstream.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end();});upstream.end();
+   });
+   proxy.on('upgrade',(req,socket)=>{signals.push({unexpectedUpgrade:true});socket.destroy();});
+   await new Promise((resolve,reject)=>{proxy.once('error',reject);proxy.listen(443,'::',resolve);});
+   origin='https://pkmsvv-web.pages.dev';androidOrigin=guestOrigin='https://localhost';notes.independentOrigins=true;
+  }else if(bundled){
    const bytes=fs.readFileSync(path.join(root,'game/js/app.min.js'));
    assert.ok(bytes.includes('PKMSVV_COOP2_RAID_PREVIEW_BUILD'),'Missing bundled preview marker');
    const marker=fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js'),'utf8');
@@ -79,12 +106,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   endpoint=dir.url.replace('http:','ws:')+'/pair';
   guestOrigin=origin;
   }
-  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome',args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome',args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',...(live?['--no-proxy-server','--host-resolver-rules=MAP pkmsvv-web.pages.dev 127.0.0.1','--ignore-certificate-errors-spki-list='+tlsSpki]:[])]});
   async function prepare(host){
    const ctx=await browser.newContext({viewport:host?{width:1280,height:800}:{width:720,height:720},hasTouch:!host,serviceWorkers:'block'});
    const p=await ctx.newPage();pages.push(p);
    p.on('pageerror',e=>errors.push(String(e)));
-   p.on('websocket',ws=>signals.push({directory:ws.url()===endpoint}));
+   p.on('websocket',ws=>{signals.push({directory:ws.url()===endpoint});if(live&&ws.url()===endpoint){liveSockets.push(ws);ws.on('framesent',f=>{try{if(JSON.parse(f.payload).t==='offer')liveOffers++;}catch{}});}});
    await p.addInitScript(()=>{
     window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');
     // Capture genuine RTC objects. Only state notifications are simulated.
@@ -95,7 +122,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     };
    });
    const target=androidRoot?(host===androidHost?androidOrigin:origin):(host?origin:guestOrigin);
-   await p.goto(target+(androidRoot&&target===androidOrigin?'/index.html':entry),{waitUntil:'domcontentloaded',timeout:45000});
+   await p.goto(target+(androidRoot&&target===androidOrigin?'/index.html':entry)+(live?'?pkmsvvInternet=1&pkmsvvMode=raid':''),{waitUntil:'domcontentloaded',timeout:45000});
    await p.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVRaidLanQA&&G.PKMSVVRaidSocketQA?.direct===true,null,{timeout:45000});
    await p.evaluate(host=>{
     const s=G.DB.save,R=G.PKMSVVLegendaryRaidRewardsQA;
@@ -125,7 +152,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await ctl(h.p,'share').waitFor({timeout:60000});
   await h.p.waitForFunction(()=>/^[1-9]\d{5}$/.test(document.querySelector('[data-raid-lobby-control="share"]')?.value||''),null,{timeout:20000});
   const code=await ctl(h.p,'share').inputValue();assert.match(code,/^[1-9]\d{5}$/);
-  assert.equal(directoryMode(), 'raid');
+  if(live)assert.equal(await h.p.evaluate(()=>G.PKMSVVCoop2Internet.selected),'raid');else assert.equal(directoryMode(), 'raid');
   function directoryMode(){return dir.rooms.get(code)?.mode;}
   assert.equal(await h.p.locator('[data-raid-direct-copy]').count(),1);
   assert.equal(await h.p.locator('[data-raid-direct-qr]').locator('canvas').count(),1);
@@ -138,12 +165,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await ctl(g.p,'code').fill(code);await ctl(g.p,'code').press('Enter');
   if(v3){
    const approve=h.p.locator('[data-raid-approve]');await approve.waitFor({timeout:20000});
-   assert.equal(dir.admission().offers,0,'No Raid offer before host approval');
+   assert.equal(live?liveOffers:dir.admission().offers,0,'No Raid offer before host approval');
    await g.p.locator('[data-raid-join-phase]').getByText('Chờ chủ phòng chấp nhận…',{exact:true}).waitFor();
    await approve.focus();await h.p.keyboard.press('Enter');
   }
   await ctl(g.p,'pick').waitFor({timeout:45000});
   await h.p.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.length===2);
+  if(live)for(const p of [h.p,g.p])assert.equal(await p.evaluate(()=>window.__raidQAPCs.length>0&&window.__raidQAPCs.every(pc=>pc.getConfiguration().iceServers.length===0)),true,'Raid Wi-Fi only: no STUN/TURN');
   for(const p of pages){
    assert.equal(await p.evaluate(()=>G.Social.room===null&&G.PKMSVVRaidLanQA.lobby().raid===null),true);
    assert.equal(await p.locator('[data-raid-dex],[data-raid-variant],[data-raid-other-host]').count(),0);
@@ -151,11 +179,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await ctl(h.p,'start').isDisabled(),true);
   for(const p of pages){await ctl(p,'ready').click();await p.waitForFunction(()=>{const r=G.PKMSVVRaidLanQA.lobby();return r.members.find(m=>m.uid===r.uid).ready;});}
   await h.p.waitForFunction(()=>G.PKMSVVRaidLanQA.lobby()?.members.every(m=>m.ready));
-  const admitted=dir.admission().accepted;
+  const admitted=admission();
   await ctl(h.p,'start').click();
-  for(let i=0;dir.rooms.size&&i<50;i++)await new Promise(r=>setTimeout(r,20));
-  assert.equal(dir.rooms.size,0);
-  if(v3)assert.equal(dir.sessions,0);
+  if(!live)for(let i=0;dir.rooms.size&&i<50;i++)await new Promise(r=>setTimeout(r,20));
+  await assertReleased();
   notes.nativeMenu=true;notes.advancedQR=true;notes.noSurvivalCarrier=true;notes.codeEntry=true;
   for(const p of pages)await p.waitForFunction(()=>G.Game.state==='playing'&&G.PKMSVVRaidLanQA.status().seq>0&&G.PKMSVVRaidPartyQA.actors().length===1,null,{timeout:30000});
   const identities=await Promise.all(pages.map(p=>p.evaluate(()=>{
@@ -217,7 +244,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await g.p.waitForFunction(count=>{const s=G.PKMSVVRaidLanQA.status();return !s.recovering&&s.recoverCount===count;},count,{timeout:12000});
    await h.p.waitForFunction(()=>G.PKMSVVRaidLanQA.status().away.length===0);
    assert.equal(await g.p.evaluate(()=>window.__raidQAPCs.length===1&&window.__raidQAPCs[0]===window.__raidQAPeer),true);
-   assert.equal(dir.rooms.size,0);assert.equal(dir.admission().accepted,admitted);
+   await assertReleased();assert.equal(admission(),admitted);
   }
   await h.p.bringToFront();
   for(let phase=1;phase<=3;phase++){
@@ -249,7 +276,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   for(let i=0;i<2;i++){assert.equal(after[i].coins-before[i].coins,300);assert.deepEqual(after[i].eggs,[101,201]);assert.equal(after[i].partner,before[i].partner);}
   for(let i=0;i<2;i++)assert.equal(await g.p.evaluate(()=>G.PKMSVVRaidLanQA.sync()),true);
   assert.deepEqual(await Promise.all(pages.map(capture)),after,'repeated native sync must not grant again');
-  assert.equal(dir.rooms.size,0);assert.equal(dir.admission().accepted,admitted);
+  await assertReleased();assert.equal(admission(),admitted);
   assert.ok(signals.length>=2&&signals.every(x=>x.directory===true),'unexpected legacy socket or non-directory signaling');
   notes.nativeCombat=true;notes.codePairing=true;notes.shinyPity=true;notes.phaseCount=3;notes.coinRewards=[300,300];notes.eggProgress=[2,2];notes.uniqueReceipts=2;notes.replaySafe=true;notes.directoryReleased=true;
   await h.p.locator('#pkmsvv-legendary-raid-hub[data-raid-view="result"] [data-back]').click();
@@ -258,7 +285,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(await p.evaluate(()=>G.Social.room===null&&!G.PKMSVVLegendaryRaidCombatQA.active),true);
   }
   assert.deepEqual(await Promise.all(pages.map(capture)),after,'room cleanup must preserve settled rewards');
-  assert.equal(dir.rooms.size,0);assert.equal(dir.admission().accepted,admitted);
+  await assertReleased();assert.equal(admission(),admitted);
   notes.scopedClose=true;notes.directRoomReleased=true;
   for(let i=0;i<2;i++){
    const p=pages[i];await p.reload({waitUntil:'domcontentloaded'});

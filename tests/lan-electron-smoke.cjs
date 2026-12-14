@@ -37,7 +37,11 @@ async function run(){
    await page.locator('[data-raid-coop-entry]').click();
    assert.equal(await page.locator('[data-raid-coop-entry]').getAttribute('aria-pressed'),'true');
    try{
-    await page.locator('#pkmsvv-coop-actions [data-role="host"]').click();
+    const oldHost=page.locator('[data-local-role="host"]');
+    if(await oldHost.count()){
+     await page.locator('details').filter({has:oldHost}).locator('summary').click();
+     await oldHost.click();
+    }else await page.locator('#pkmsvv-coop-actions [data-role="host"]').click();
     await page.locator('[data-raid-lobby-control="share"]').waitFor({timeout:45000});
    }catch(err){
     const state=await page.evaluate(()=>({url:location.href,visibility:document.visibilityState,state:G.Game?.state,menu:G.UI?.isOpen?.('scr-menu'),mode:window.PKMSVVCoop?.mode,capability:window.PKMSVVRaidHostCapability,raidSocketConnected:G.PKMSVVRaidSocketQA?.connected,unlocked:G.PKMSVVStory?.endgameUnlocked?.(),catalog:G.PKMSVVLegendaryRaidQA?.catalog?.().map(({dex,normal,shiny})=>({dex,normal,shiny})),lobby:G.PKMSVVRaidLanQA?.lobby?.(),status:G.PKMSVVRaidLanQA?.status?.()?.error,hub:document.getElementById('pkmsvv-legendary-raid-hub')?.innerText.slice(0,2000),coop:document.getElementById('pkmsvv-coop-detail')?.innerText.slice(0,1000)})).catch(e=>({readError:String(e)}));
@@ -55,7 +59,13 @@ async function run(){
    }else assert.equal(await invite.inputValue(),'','No LAN address must not produce a loopback invitation');
    await page.locator('[data-raid-lobby-control="leave"]').click();
    await page.locator('[data-raid-coop-entry]').waitFor();
-   await page.locator('[data-role="join"]').click();await page.locator('[data-raid-other-host]').waitFor({timeout:45000});
+   const oldJoin=page.locator('[data-local-role="join"]');
+   if(await oldJoin.count()){
+    const details=page.locator('details').filter({has:oldJoin});
+    if(!await details.evaluate(el=>el.open))await details.locator('summary').click();
+    await oldJoin.click();
+   }else await page.locator('[data-role="join"]').click();
+   await page.locator('[data-raid-other-host]').waitFor({timeout:45000});
    await page.locator('#pkmsvv-legendary-raid-hub [data-back]').click();await page.locator('#pkmsvv-coop-close').click();
    console.log('PACKAGED_PC_PUBLIC_RAID_HOST_PASS');
 

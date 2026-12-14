@@ -73,6 +73,13 @@ if(mode==='prepare'){
   assert.ok(locale.screens.some(x=>x.touch===touch&&x.lang===lang&&x.screen===screen),'Missing bilingual UI proof: '+screen);
  validate();
  const info={version:'3.0.0',releaseType:'owner-approved-web-test',previewBranch:'beta',production:false,qaCommit:commit,appSha256:app,sourcePin:'11fe868c640b62ac37beacc222e056bc4d9ec892',skills:skillCount(),nationalSpecies:1025,legendaryRaidBosses:require('./raid-release-inventory.cjs').raidInventory().bosses,regionalForms:57,regionalShinyForms:55,gigantamaxForms:32,gigantamaxVariants:64,winterCostumes:7,winterShinyCostumes:3,assetPermissionBasis:'maintainer-confirmed-test-only',localSave:true,flags,limitations:['Static Web supports random Legendary Raids with a configurable AI party; human Raid needs a compatible local Node Host.','Regional forms support independent species profiles, Rank and personal upgrades in Solo Explore; Arena remains unsupported.','Christmas costumes visual-only in Solo Explore.','Physical controller and Android install-over tests remain pending.','French, Italian, Brazilian Portuguese and Chinese project prose is machine-drafted with curated terminology; native linguistic review remains pending.']};
+ if(fs.existsSync(path.join(root,'game/coop2-directory.json'))){
+  const endpoint=require('./coop2-production-config.cjs').canonical(JSON.parse(fs.readFileSync(path.join(root,'game/coop2-directory.json'),'utf8')).endpoint);
+  assert.equal(endpoint,'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair');
+  assert.ok(fs.readFileSync(path.join(root,'game/js/app.min.js'),'utf8').includes(endpoint));
+  info.coop2={transport:'wifi-lan',roomLookup:'six-digit-wss',gameplayRelay:false,stun:false,turn:false};
+  info.limitations[0]='Same-Wi-Fi/LAN Co-op and Legendary Raid use a six-digit directory with Internet needed at pairing time only; no Internet matchmaking or gameplay relay. Manual QR/IP fallback and offline AI remain. Physical mixed-device connectivity is not independently verified.';
+ }
  if(build54()){
   info.decemberSource={pinnedVersion:'84b097fab5',pinnedProfiles:105,newMoves:105,latestReconfirmed:92,latestUnresolved:13,newSkins:0,exactUpstreamEffectParity:false};
   info.limitations.push('105 new moves use reviewed December 11 numeric profiles and SVV effect/rank adaptations; 13 profiles could not be reverified in the later upstream snapshot. New costume catalogue is not imported.');
