@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{_electron:electron}=require('playwright');
 (async()=>{
  assert.equal(process.env.CI,'true');assert.equal(process.platform,'win32');
- const report={sourceBuild:3000055,targetBuild:3000056,sourceCommit:'1c3e7cd510ba7e950891253fb2a74feac1ef0d3b',targetCommit:'8e1b15abecec1b96327f21cf2472def3c4a9cf10',actualPackagedElectron:true,autoUpdateGate:false};
+ const report={sourceBuild:3000055,targetBuild:3000056,sourceCommit:'1c3e7cd510ba7e950891253fb2a74feac1ef0d3b',targetCommit:'b78c9dd0f0bec769e4682ff446d4ff852338e222',actualPackagedElectron:true,autoUpdateGate:false};
  const write=()=>{fs.mkdirSync('dist/build56-install-preflight',{recursive:true});fs.writeFileSync('dist/build56-install-preflight/windows.json',JSON.stringify(report,null,2));};
  function install(root,build,commit){
   const data=path.join(root,'GameData'),pointer=fs.readFileSync(path.join(data,'current.txt'),'utf8').trim();assert.equal(pointer,'app-'+build);

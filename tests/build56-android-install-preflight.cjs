@@ -13,7 +13,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  for(const f of [fixture,old,next])assert.ok(fs.statSync(f).isFile());
  const version=()=>Number(adb('shell','dumpsys','package',id).match(/\bversionCode=(\d+)\b/)?.[1]);
  const name='QA56-'+require('node:crypto').randomBytes(4).toString('hex'),sentinel='PKMSVV-UPDATE-SAVE-'+require('node:crypto').randomUUID();
- const report={fixtureBuild:3000054,baselineBuild:3000055,targetBuild:3000056,sourceCommit:'8e1b15abecec1b96327f21cf2472def3c4a9cf10',physicalDevice:false,autoUpdateGate:false,stages:[]};
+ const report={fixtureBuild:3000054,baselineBuild:3000055,targetBuild:3000056,sourceCommit:'b78c9dd0f0bec769e4682ff446d4ff852338e222',physicalDevice:false,autoUpdateGate:false,stages:[]};
  const write=()=>{fs.mkdirSync('dist/build56-install-preflight',{recursive:true});fs.writeFileSync('dist/build56-install-preflight/android.json',JSON.stringify(report,null,2));};
  const contains=(data,s)=>data.includes(Buffer.from(s))||data.includes(Buffer.from(s,'utf16le'));
  const storage=()=>{
