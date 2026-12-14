@@ -45,3 +45,8 @@ test('ordinary and Raid clients accept the same explicit pin and manual LAN rema
   assert.equal(G.PKMSVVWifiPairing.iceConfiguration('lan').iceServers.length,0);
  }
 });
+
+test('explicit local fallback wins over a stale Internet invitation marker',()=>{
+ const r=runtime('https://pkmsvv-web.pages.dev','/ai/game/','?pkmsvvInternet=1&pkmsvvWifi=1&pkmsvvPair=3&pkmsvvMode=coop&pkmsvvOffline=1');
+ assert.equal(r.selected,'');
+});

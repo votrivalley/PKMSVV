@@ -17,7 +17,7 @@ function runtimePin(endpoint){
  const allowed=origins.includes(location.origin)&&['/','/index.html','/game/','/game/index.html','/ai/game/','/ai/game/index.html'].includes(location.pathname);
  const args=new URLSearchParams(location.search);
  const single=(key,value)=>args.getAll(key).length===1&&args.get(key)===value;
- const opted=allowed&&single('pkmsvvInternet','1');
+ const opted=allowed&&single('pkmsvvInternet','1')&&!args.has('pkmsvvOffline');
  const kind=opted&&single('pkmsvvMode','raid')&&!args.has('pkmsvvWifi')?'raid':opted&&single('pkmsvvWifi','1')&&single('pkmsvvPair','3')&&!args.getAll('pkmsvvMode').includes('raid')?'pair':'';
  const webOrigin=origins.slice(0,2).includes(location.origin)?location.origin:origins[0];
  Object.defineProperty(G,'PKMSVVCoop2Internet',{value:Object.freeze({available:allowed,endpoint:allowed?endpoint:'',selected:kind,webOrigin}),writable:false,configurable:false});
