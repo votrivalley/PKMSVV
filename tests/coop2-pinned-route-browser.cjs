@@ -1,16 +1,19 @@
 'use strict';
-// Compile-time production route/CSP test on disposable local TLS. The real
-// Cloudflare endpoint is NEVER contacted. No lab metadata or game-JS injection.
+// Compiled production route/CSP test. Game documents use disposable local TLS.
+// Live mode uses only the explicitly approved real WSS, no DNS override for it.
+// Default fixture mode has no external directory traffic.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),https=require('node:https'),http=require('node:http'),crypto=require('node:crypto'),{once}=require('node:events');
 const {WebSocketServer}=require('ws'),{chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
 const webOrigin='https://pkmsvv-web.pages.dev',androidOrigin='https://localhost',pcOrigin='http://127.0.0.1:37816';
-const hostName='pkmsvv-coop2-directory.fixture-account.workers.dev',pin='wss://'+hostName+'/pair';
+const live=process.env.PKMSVV_COOP2_LIVE_QA==='1';
+const hostName=live?'pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev':'pkmsvv-coop2-directory.fixture-account.workers.dev',pin='wss://'+hostName+'/pair';
 const origins=[webOrigin,androidOrigin,pcOrigin];
 const routes={web:[webOrigin,'/game/'],android:[androidOrigin,'/index.html'],pc:[pcOrigin,'/game/']};
-const out='dist/coop2-pinned-route-qa';
+const out='dist/coop2-pinned-route-qa'+(live?'/live':'');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- assert.equal(process.env.PKMSVV_COOP2_DIRECTORY_URL,pin,'Test must use a fictitious account');
+ assert.equal(process.env.PKMSVV_COOP2_DIRECTORY_URL,pin,'Unexpected compile-time pin');
+ if(live)assert.equal(process.env.PKMSVV_COOP2_FREE_PLAN_CONFIRMED,'1');
  assert.equal(fs.readFileSync('dist/lan/game/js/app.min.js').includes(Buffer.from(pin)),true);
  assert.deepEqual(fs.readFileSync('dist/lan/game/js/app.min.js'),fs.readFileSync('mobile/www/js/app.min.js'));
  const {Directory}=await import('../services/coop2-directory/directory.mjs'),dir=new Directory();
@@ -23,7 +26,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const stats={upgrades:0,offers:0,answers:0,unexpected:0};
  const server=https.createServer({key,cert},(req,res)=>{
   const host=req.headers.host;
-  if(host===hostName){res.writeHead(426);res.end();return;}
+  if(!live&&host===hostName){res.writeHead(426);res.end();return;}
   const target=host==='pkmsvv-web.pages.dev'?web:host==='localhost'?android:null;
   if(!target||!['GET','HEAD'].includes(req.method)){res.writeHead(403);res.end();return;}
   const upstream=http.request({hostname:'127.0.0.1',port:target.port,path:req.url,method:req.method,headers:{'accept-encoding':'identity'}},r=>{
@@ -35,7 +38,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   });upstream.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end();});upstream.end();
  });
  server.on('upgrade',(req,socket,head)=>{
-  if(req.headers.host!==hostName||req.url!=='/pair'||!origins.includes(req.headers.origin)){stats.unexpected++;socket.destroy();return;}
+  if(live||req.headers.host!==hostName||req.url!=='/pair'||!origins.includes(req.headers.origin)){stats.unexpected++;socket.destroy();return;}
   wss.handleUpgrade(req,socket,head,ws=>{
    stats.upgrades++;
    const adapter={get readyState(){return ws.readyState;},serializeAttachment(){},send(s){ws.send(s);},close(code,reason){ws.close(code,reason);}};
@@ -47,22 +50,24 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const timer=setInterval(()=>dir.reap(),100);
  let browser;const report=[],diagnostics=[];
  try{
-  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome',args:['--no-proxy-server','--host-resolver-rules=MAP pkmsvv-web.pages.dev 127.0.0.1,MAP '+hostName+' 127.0.0.1','--ignore-certificate-errors-spki-list='+spki]});
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome',args:['--no-proxy-server','--host-resolver-rules=MAP pkmsvv-web.pages.dev 127.0.0.1'+(live?'':',MAP '+hostName+' 127.0.0.1'),'--ignore-certificate-errors-spki-list='+spki]});
   async function client(platform){
    const [origin,entry]=routes[platform],context=await browser.newContext({viewport:platform==='android'?{width:720,height:720}:{width:1280,height:800},hasTouch:platform==='android',serviceWorkers:'block'});
-   const p=await context.newPage(),events=[];
+   const p=await context.newPage(),events=[],sockets=[];
    // No fake platform flags. For the PC we use the actual served game URL,
    // not the Electron process; the real native packaging is a later gate.
    p.on('pageerror',e=>events.push({error:e.message}));
    p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))events.push({http:r.status(),path:new URL(r.url()).pathname});});
    p.on('requestfailed',r=>{events.push({failed:new URL(r.url()).pathname,reason:r.failure()?.errorText});});
-   p.on('websocket',s=>{events.push({socket:s.url()===pin?'directory':'unexpected'});});
+   p.on('websocket',ws=>{const directory=ws.url()===pin;events.push({socket:directory?'directory':'unexpected'});sockets.push(ws);
+    if(live&&directory)ws.on('framesent',f=>{try{const kind=JSON.parse(f.payload).t;if(kind==='offer')stats.offers++;if(kind==='answer')stats.answers++;}catch{}});
+   });
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');window.__coop2Csp=[];document.addEventListener('securitypolicyviolation',e=>window.__coop2Csp.push(e.effectiveDirective));});
    await p.goto(origin+entry,{waitUntil:'domcontentloaded',timeout:45000});
    await p.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVCoop2Internet?.available&&window.PKMSVVCoop,null,{timeout:45000});
    assert.equal(await p.evaluate(()=>G.PKMSVVCoop2Internet.selected),'');
    await p.evaluate(async()=>{const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter1Seen:true,pkmsvvChapter2Seen:true,pkmsvvChapter3Seen:true});s.owned={...s.owned,25:{at:1},4:{at:1}};await G.DB.commit(true);G.MenuUI.open();window.PKMSVVCoop.open('coop');});
-   return {p,context,platform,events};
+   return {p,context,platform,events,sockets};
   }
   for(const [hostSide,guestSide] of [['web','android'],['android','pc'],['pc','web']]){
    const h=await client(hostSide),g=await client(guestSide);
@@ -82,19 +87,24 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     await approve.waitFor({timeout:15000});assert.equal(stats.offers,before,'Offer before approval');
     await approve.click();await g.p.waitForSelector('#coop2-ready',{timeout:30000});
     await h.p.waitForFunction(()=>window.G?.Social?.room?.members.length===2,null,{timeout:20000});
+    await h.p.selectOption('#coop2-pick','4');
+    await h.p.waitForFunction(()=>window.G?.Social?.room?.members.find(m=>m.uid===G.LanBus.uid)?.dex===4);
     await g.p.click('#coop2-ready');await h.p.evaluate(async()=>{for(let i=0;i<2;i++)await G.LanBus.request('addBot');});
     await h.p.click('#lobby-start');for(const p of [h.p,g.p])await p.waitForFunction(()=>window.G?.Game?.state==='playing',null,{timeout:20000});
     for(const p of [h.p,g.p])await p.evaluate(()=>document.querySelector('.pkmsvv-berry-overlay button[data-back]')?.click());
     for(const p of [h.p,g.p])await p.waitForFunction(()=>window.G?.Game?.st?.time>1,null,{timeout:20000});
-    for(let i=0;i<50&&dir.size;i++)await wait(100);
-    assert.equal(dir.size,0,'Directory must close after direct connection');
+    if(!live){for(let i=0;i<50&&dir.size;i++)await wait(100);assert.equal(dir.size,0);}
+    for(let i=0;i<100&&[...h.sockets,...g.sockets].some(ws=>!ws.isClosed());i++)await wait(100);
+    assert.ok([...h.sockets,...g.sockets].length>=2&&[...h.sockets,...g.sockets].every(ws=>ws.isClosed()),'Directory sockets must close after room lock');
+    assert.equal(await h.p.evaluate(()=>G.Game.player.mon.dex),4);
+    assert.equal(await h.p.evaluate(()=>G.Coop.players().length),4);
     for(const c of [h,g]){
      assert.ok(c.events.some(e=>e.socket==='directory'),'Pinned WSS not opened');
      assert.ok(!c.events.some(e=>e.socket==='unexpected'),'Unexpected socket');
      assert.ok(!(await c.p.evaluate(()=>window.__coop2Csp)).includes('connect-src'),'WSS blocked by CSP');
      assert.equal(await c.p.evaluate(()=>G.DB.save.partner),25);
     }
-    report.push({host:hostSide,guest:guestSide,primarySixDigitCode:true,productionRoute:true,actualLocalTls:true,hostApproval:true,rtcGameplay:true,directoryReleased:true,physicalDevices:false,liveCloudflare:false});
+    report.push({host:hostSide,guest:guestSide,primarySixDigitCode:true,productionRoute:true,actualLocalTls:true,hostApproval:true,rtcGameplay:true,roomPokemonSelection:true,directoryReleased:true,physicalDevices:false,independentNetworks:false,liveCloudflare:live});
     console.log('COOP2_PINNED_PAIR_PASS='+JSON.stringify(report.at(-1)));
    }catch(e){for(const c of [h,g]){diagnostics.push({platform:c.platform,url:c.p.url().split('#')[0],events:c.events,state:await c.p.evaluate(()=>({pin:window.G?.PKMSVVCoop2Internet?.selected,protocol:window.G?.SimplePair?.protocol,code:!!window.G?.SimplePair?.code,room:!!window.G?.Social?.room,game:window.G?.Game?.state,csp:window.__coop2Csp,readyState:document.readyState,title:document.title})).catch(()=>null)});}throw e;}
    finally{await h.context.close();await g.context.close();}

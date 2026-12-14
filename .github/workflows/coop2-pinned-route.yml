@@ -1,4 +1,4 @@
-name: Co-op 2.0 compiled production-route QA (local TLS only)
+name: Co-op 2.0 compiled gameplay QA with approved live Worker
 'on':
   push:
     branches: [qa/coop2-production-client-20261214]
@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   compiled-route:
-    if: contains(github.event.head_commit.message || '', '[coop2-compiled-route]')
+    if: contains(github.event.head_commit.message || '', '[coop2-compiled-route-live]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -28,10 +28,10 @@ jobs:
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_COOP2_RAID_PREVIEW: '0'
-      # Test-only fictitious account pin. Not an owner billing attestation.
-      # All DNS for this WSS endpoint stays on the disposable runner.
+      # Explicit owner Free-plan confirmation and verified live deployment 49258513743.
       PKMSVV_COOP2_FREE_PLAN_CONFIRMED: '1'
-      PKMSVV_COOP2_DIRECTORY_URL: wss://pkmsvv-coop2-directory.fixture-account.workers.dev/pair
+      PKMSVV_COOP2_DIRECTORY_URL: wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair
+      PKMSVV_COOP2_LIVE_QA: '1'
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -116,17 +116,23 @@ jobs:
           npm run prepare:android
           npm run prepare:android:full-lan
           cmp mobile/www/js/app.min.js dist/lan/game/js/app.min.js
-      - name: Local TLS certificate and exact three-platform URL fixture
+      - name: Real WSS ordinary Co-op gameplay and dedicated Raid on compiled clients
         run: |
           set -euo pipefail
           sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
-          openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 1 -keyout "$RUNNER_TEMP/coop2-local.key" -out "$RUNNER_TEMP/coop2-local.crt" -subj '/CN=pkmsvv-coop2-test' -addext 'subjectAltName=DNS:pkmsvv-web.pages.dev,DNS:localhost,DNS:pkmsvv-coop2-directory.fixture-account.workers.dev'
-          PKMSVV_QA_TLS_KEY="$RUNNER_TEMP/coop2-local.key" PKMSVV_QA_TLS_CERT="$RUNNER_TEMP/coop2-local.crt" timeout 500s node tests/coop2-pinned-route-browser.cjs
+          openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 1 -keyout "$RUNNER_TEMP/coop2-local.key" -out "$RUNNER_TEMP/coop2-local.crt" -subj '/CN=pkmsvv-coop2-test' -addext 'subjectAltName=DNS:pkmsvv-web.pages.dev,DNS:localhost'
+          export PKMSVV_QA_TLS_KEY="$RUNNER_TEMP/coop2-local.key" PKMSVV_QA_TLS_CERT="$RUNNER_TEMP/coop2-local.crt"
+          timeout 500s node tests/coop2-pinned-route-browser.cjs
+          PKMSVV_COOP2_V3=1 PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+          PKMSVV_COOP2_V3=1 PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+          cmp mobile/www/js/app.min.js dist/lan/game/js/app.min.js
       - name: Keep focused route test report (never distribute test build)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: COOP2-PINNED-ROUTE-LOCAL-TLS-REPORT
-          path: dist/coop2-pinned-route-qa/
+          name: COOP2-LIVE-WSS-COMPILED-GAMEPLAY-REPORT
+          path: |
+            dist/coop2-pinned-route-qa/live/
+            dist/coop2-raid-direct-ui-qa/v3/live/
           if-no-files-found: warn
           retention-days: 14
