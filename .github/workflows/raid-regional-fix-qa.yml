@@ -426,7 +426,7 @@ jobs:
         if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/integration/build56-coop2-ui-balance' }}
         run: |
           set -euo pipefail
-          node --test tests/coop2-signaling.test.cjs
+          node --test tests/coop2-signaling.test.cjs services/coop2-directory/tests/protocol.test.mjs tests/coop2-ice-policy.test.cjs
           node tests/coop2-lab-browser.cjs
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-raid-p2p-session-browser.cjs
@@ -607,6 +607,14 @@ jobs:
             timeout 240s node tests/coop2-cross-origin-game-browser.cjs
             PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
             PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            # V3 uses the same compiled bytes; local lab only. Preserve the
+            # separate legacy report before v3 writes its own evidence.
+            cp -a dist/coop2-cross-origin-qa dist/coop2-cross-origin-v2-qa
+            cp -a dist/coop2-raid-direct-ui-qa dist/coop2-raid-direct-v2-qa
+            PKMSVV_COOP2_V3=1 timeout 300s node tests/coop2-cross-origin-game-browser.cjs
+            PKMSVV_COOP2_V3=1 PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            PKMSVV_COOP2_V3=1 PKMSVV_RAID_UI_BUNDLED=1 PKMSVV_RAID_ANDROID_ROOT=1 PKMSVV_RAID_ANDROID_HOST=1 timeout 300s node tests/coop2-native-direct-raid-ui-browser.cjs
+            cmp mobile/www/js/app.min.js dist/lan/game/js/app.min.js
           fi
           npx cap add android
           npx cap sync android
@@ -620,7 +628,9 @@ jobs:
           path: |
             dist/native-square-mixed-qa/
             dist/coop2-cross-origin-qa/
+            dist/coop2-cross-origin-v2-qa/
             dist/coop2-raid-direct-ui-qa/
+            dist/coop2-raid-direct-v2-qa/
           retention-days: 14
           if-no-files-found: warn
       - name: Build only with the permanent Android signer and verify final APK
