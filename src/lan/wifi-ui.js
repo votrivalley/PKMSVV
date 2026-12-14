@@ -71,7 +71,7 @@
   p.box.append(field);
   const desktop=window.PKMSVVLANDesktop;
   let selected='',scan;
-  if(desktop?.nearby){
+  if(desktop?.nearby&&G.SimplePair?.protocol!==3){
    const list=document.createElement('div');p.box.append(list);
    scan=desktop.nearby().then(hosts=>{
     if(!p.box.isConnected)return;
@@ -104,16 +104,16 @@
      const result=await window.PKMSVVLANDesktop.connect({role:'join',mode,address:raw});
      if(!result?.ok)throw Error('offline');return;
     }
-    await G.SimplePair.join(raw,mode);
+    await G.SimplePair.join(raw,mode,text=>{if(p.box.isConnected)p.status.textContent=text;});
     if(!p.box.isConnected)return;
     p.close();G.LobbyUI.open();
    }catch(e){
-    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
+    p.status.textContent=e.message==='version'?L('Hai máy cần cập nhật cùng phiên bản.','Update both games to the same version.'):G.SimplePair?.protocol===3&&e.message==='rejected'?L('Chủ phòng đã từ chối yêu cầu.','The host declined your request.'):G.SimplePair?.protocol===3&&e.message==='expired'?L('Mã hoặc yêu cầu đã hết hạn.','The code or request expired.'):L('Không thể kết nối. Kiểm tra mã và chế độ.','Cannot connect. Check your code and mode.');
     go.textContent=L('Thử lại','Retry');
    }
   });
   const close=p.box.querySelector('[data-back]');
-  close.onclick=()=>{G.SimplePair.cancel();p.close();};
+  close.onclick=()=>{G.SimplePair?.cancel();p.close();};
   field.onkeydown=e=>{if(e.key==='Enter')go.click();};
   const advanced=document.createElement('details'),title=document.createElement('summary');
   title.textContent=L('Nâng cao','Advanced');advanced.append(title);p.box.append(advanced);
