@@ -54,6 +54,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    // No fake platform flags. For the PC we use the actual served game URL,
    // not the Electron process; the real native packaging is a later gate.
    p.on('pageerror',e=>events.push({error:e.message}));
+   p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))events.push({http:r.status(),path:new URL(r.url()).pathname});});
+   p.on('requestfailed',r=>{events.push({failed:new URL(r.url()).pathname,reason:r.failure()?.errorText});});
    p.on('websocket',s=>{events.push({socket:s.url()===pin?'directory':'unexpected'});});
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');window.__coop2Csp=[];document.addEventListener('securitypolicyviolation',e=>window.__coop2Csp.push(e.effectiveDirective));});
    await p.goto(origin+entry,{waitUntil:'domcontentloaded',timeout:45000});
@@ -66,12 +68,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    const h=await client(hostSide),g=await client(guestSide);
    try{
     await h.p.locator('#pkmsvv-coop-actions [data-role="host"]').click();
-    await h.p.waitForFunction(()=>G.PKMSVVCoop2Internet?.selected==='pair'&&G.SimplePair?.protocol===3&&G.SimplePair?.code,null,{timeout:45000});
+    await h.p.waitForFunction(()=>window.G?.PKMSVVCoop2Internet?.selected==='pair'&&window.G?.SimplePair?.protocol===3&&window.G?.SimplePair?.code,null,{timeout:45000});
     assert.match(h.p.url(),/pkmsvvInternet=1/);
     assert.match(await h.p.evaluate(()=>G.SimplePair.code),/^[1-9]\d{5}$/);
     const code=await h.p.evaluate(()=>G.SimplePair.code),before=stats.offers;
     await g.p.locator('#pkmsvv-coop-actions [data-role="join"]').click();
-    await g.p.waitForFunction(()=>G.PKMSVVCoop2Internet?.selected==='pair'&&G.SimplePair?.protocol===3,null,{timeout:45000});
+    await g.p.waitForFunction(()=>window.G?.PKMSVVCoop2Internet?.selected==='pair'&&window.G?.SimplePair?.protocol===3,null,{timeout:45000});
     const field=g.p.locator('.pkmsvv-wifi-panel textarea');
     await field.waitFor({timeout:30000});
     assert.equal(await field.getAttribute('inputmode'),'numeric');
@@ -79,11 +81,11 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const approve=h.p.locator('#coop2-approval-list button[id^="coop2-approve-"]');
     await approve.waitFor({timeout:15000});assert.equal(stats.offers,before,'Offer before approval');
     await approve.click();await g.p.waitForSelector('#coop2-ready',{timeout:30000});
-    await h.p.waitForFunction(()=>G.Social.room?.members.length===2,null,{timeout:20000});
+    await h.p.waitForFunction(()=>window.G?.Social?.room?.members.length===2,null,{timeout:20000});
     await g.p.click('#coop2-ready');await h.p.evaluate(async()=>{for(let i=0;i<2;i++)await G.LanBus.request('addBot');});
-    await h.p.click('#lobby-start');for(const p of [h.p,g.p])await p.waitForFunction(()=>G.Game.state==='playing',null,{timeout:20000});
+    await h.p.click('#lobby-start');for(const p of [h.p,g.p])await p.waitForFunction(()=>window.G?.Game?.state==='playing',null,{timeout:20000});
     for(const p of [h.p,g.p])await p.evaluate(()=>document.querySelector('.pkmsvv-berry-overlay button[data-back]')?.click());
-    for(const p of [h.p,g.p])await p.waitForFunction(()=>G.Game.st.time>1,null,{timeout:20000});
+    for(const p of [h.p,g.p])await p.waitForFunction(()=>window.G?.Game?.st?.time>1,null,{timeout:20000});
     for(let i=0;i<50&&dir.size;i++)await wait(100);
     assert.equal(dir.size,0,'Directory must close after direct connection');
     for(const c of [h,g]){
@@ -94,7 +96,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     }
     report.push({host:hostSide,guest:guestSide,primarySixDigitCode:true,productionRoute:true,actualLocalTls:true,hostApproval:true,rtcGameplay:true,directoryReleased:true,physicalDevices:false,liveCloudflare:false});
     console.log('COOP2_PINNED_PAIR_PASS='+JSON.stringify(report.at(-1)));
-   }catch(e){for(const c of [h,g]){diagnostics.push({platform:c.platform,url:c.p.url().split('#')[0],events:c.events,state:await c.p.evaluate(()=>({pin:G.PKMSVVCoop2Internet?.selected,protocol:G.SimplePair?.protocol,code:!!G.SimplePair?.code,room:!!G.Social?.room,game:G.Game?.state,csp:window.__coop2Csp})).catch(()=>null)});}throw e;}
+   }catch(e){for(const c of [h,g]){diagnostics.push({platform:c.platform,url:c.p.url().split('#')[0],events:c.events,state:await c.p.evaluate(()=>({pin:window.G?.PKMSVVCoop2Internet?.selected,protocol:window.G?.SimplePair?.protocol,code:!!window.G?.SimplePair?.code,room:!!window.G?.Social?.room,game:window.G?.Game?.state,csp:window.__coop2Csp,readyState:document.readyState,title:document.title})).catch(()=>null)});}throw e;}
    finally{await h.context.close();await g.context.close();}
   }
   const c=await client('web');
