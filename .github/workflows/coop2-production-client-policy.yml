@@ -1,0 +1,20 @@
+name: Co-op pinned production client policy (no deployment)
+'on':
+  push:
+    branches: [qa/coop2-production-client-20261214]
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax, pinned origin, explicit mode and offline fallback policies
+        run: |
+          set -euo pipefail
+          for f in scripts/patch-lan.cjs scripts/prepare-lan.cjs scripts/coop2-production-config.cjs lan-server/server.cjs src/lan/simple-pair.js src/lan/wifi-bus.js src/lan/wifi-ui.js src/lan/raid-direct-pair-qa.js src/shared/coop-unified.js; do node --check "$f"; done
+          node --test tests/coop2-production-client-policy.test.cjs tests/coop2-ice-policy.test.cjs services/coop2-directory/tests/protocol.test.mjs

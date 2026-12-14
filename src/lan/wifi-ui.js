@@ -98,7 +98,7 @@
     if(/^[1-9]\d{5}$/.test(raw)&&scan)await scan;
     if(!p.box.isConnected)return;
     if(selected&&/^[1-9]\d{5}$/.test(raw))raw='http://'+selected+'/game/?pkmsvvPair=2&pkmsvvMode='+encodeURIComponent(mode)+'#c2='+raw;
-    if(window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
+    if(G.SimplePair?.protocol!==3&&window.PKMSVVLANDesktop?.connect&&/^http:\/\//.test(raw)&&new URL(raw).origin!==location.origin){
      const u=new URL(raw);
      if(u.searchParams.get('pkmsvvPair')!=='2'||u.searchParams.get('pkmsvvMode')!==mode||!/^#c2=[1-9]\d{5}$/.test(u.hash))throw Error('version');
      const result=await window.PKMSVVLANDesktop.connect({role:'join',mode,address:raw});

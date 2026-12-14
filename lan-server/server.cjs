@@ -383,9 +383,14 @@ function startServer({root,port=37816,host='0.0.0.0',raidPilot=false,raidAuto=fa
   const real=fs.realpathSync(filename);
   const finalRel=path.relative(rootAbs,real);
   if(finalRel==='..'||finalRel.startsWith('..'+path.sep)||path.isAbsolute(finalRel)){res.writeHead(403);res.end('Invalid canonical path');return;}
+  let directorySource='';
+  // Read only the installed build pin; never take a WSS host from HTTP input.
+  try{const p=JSON.parse(fs.readFileSync(path.join(rootAbs,'game','coop2-directory.json'),'utf8')).endpoint;
+   if(typeof p==='string'&&/^wss:\/\/pkmsvv-coop2-directory\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev\/pair$/.test(p)&&new URL(p).href===p)directorySource=' '+new URL(p).origin;
+  }catch{}
   res.writeHead(200,{'Content-Type':MIMES[path.extname(filename).toLowerCase()]||'application/octet-stream',
    'Content-Length':stat.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
-   'Content-Security-Policy':"default-src 'self' data: blob:; connect-src 'self' ws:; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'","Referrer-Policy":"no-referrer"});
+   'Content-Security-Policy':"default-src 'self' data: blob:; connect-src 'self' ws:"+directorySource+"; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'","Referrer-Policy":"no-referrer"});
   if(req.method==='HEAD'){res.end();return;}
   fs.createReadStream(filename).pipe(res);
  };

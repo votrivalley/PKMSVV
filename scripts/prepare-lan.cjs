@@ -204,6 +204,14 @@ for(const file of ['lan-connect.html','lan-connect.js'])
   if(!installed)throw Error('Unified Beta PokéBox not installed in any route');
   console.log('PKMSVV_UNIFIED_BETA_POKEMON_255',installed,'route(s), revision',revision);
  }
+ // Bind the same immutable WSS endpoint into existing HTML policies before
+ // copying the shared Android/Web routes. No endpoint in ordinary builds.
+ const internetCfg=require('./coop2-production-config.cjs'),internetPin=internetCfg.readPin();
+ if(internetPin){
+  const entry=path.join(to,'game','index.html');
+  fs.writeFileSync(entry,internetCfg.extendHtml(fs.readFileSync(entry,'utf8'),internetPin));
+  fs.writeFileSync(path.join(to,'game','coop2-directory.json'),JSON.stringify({endpoint:internetPin})+'\n');
+ }
  // Web Beta has a genuine manual WebRTC Host/Join mode at /ai/game/ when
  // ?pkmsvvWifi=1; previously this path was never packaged and Cloudflare
  // returned an empty page. Use the SAME native 2.5.5 game HTML and assets,

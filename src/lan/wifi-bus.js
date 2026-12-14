@@ -28,7 +28,9 @@ G.PKMSVVWifiPairing=(()=>{
  // phase. Future production enablement needs a separately pinned WSS route.
  function iceConfiguration(scope='lan'){
   const config={iceServers:[],iceTransportPolicy:'all'};
-  if(scope!=='directory'||location.protocol!=='http:'||location.hostname!=='127.0.0.1')return config;
+  if(scope!=='directory')return config;
+  if(['pair','raid'].includes(G.PKMSVVCoop2Internet?.selected))return {...config,iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]};
+  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1')return config;
   const legacy=document.querySelector('meta[name="coop2-lab"]');
   const pair=legacy?null:document.querySelector('meta[name="coop2-directory-v3-lab"]');
   const raid=document.querySelector('meta[name="coop2-raid-lab"]');
@@ -43,7 +45,8 @@ G.PKMSVVWifiPairing=(()=>{
  // A distinct Raid transport can only be instantiated on a loopback
  // fixture carrying an explicit server-authored directory meta tag.
  const raidLab=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(document.querySelector('meta[name="coop2-raid-lab"]')?.content||'');
- if(!wifiEnabled&&!raidLab)return;
+ const raidInternet=G.PKMSVVCoop2Internet?.selected==='raid';
+ if(!wifiEnabled&&!raidLab&&!raidInternet)return;
  const makeBus=(raidOnly=false)=>{
   const authority=raidOnly?globalThis.PKMSVVRaidAuthorityLab:null;
   const readRaidProfile=raidOnly?globalThis.PKMSVVRaidSessionLab?.profile:null;
@@ -676,5 +679,5 @@ G.PKMSVVWifiPairing=(()=>{
    get pendingRoom(){return [...links.values()][0]?.room;},get room(){return snapshot();},transport:()=> 'webrtc'};
  };
  if(wifiEnabled){window.PKMSVV_WIFI=true;window.PKMSVV_STANDALONE_AI=false;G.LanBus=makeBus();}
- if(raidLab)G.PKMSVVCreateRaidWifiBusQA=()=>makeBus(true);
+ if(raidLab||raidInternet)G.PKMSVVCreateRaidWifiBusQA=()=>makeBus(true);
 })();

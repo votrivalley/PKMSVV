@@ -98,6 +98,17 @@
     '<button data-role="ai">'+L('🤖 Chơi với AI','🤖 Play with AI')+'</button></div>'+
     '<div id="pkmsvv-coop-detail" role="status"></div></div></section>';
   document.body.append(view);detail=view.querySelector('#pkmsvv-coop-detail');
+  if(G.PKMSVVCoop2Internet?.available){
+   const internet=document.createElement('div');internet.className='pkmsvv-coop-actions';internet.setAttribute('aria-label',L('Co-op qua Internet','Internet Co-op'));
+   for(const [role,vi,en] of [['host','Tạo phòng Internet','Host via Internet'],['join','Tham gia Internet','Join via Internet']]){
+    const b=document.createElement('button');b.type='button';b.textContent=L(vi,en);b.dataset.internetRole=role;
+    b.onclick=()=>{if(busy||mode==='raid'&&!raidReady()||G.Social?.room||G.Social?.playing){info(L('Hãy rời phòng hiện tại trước.','Leave your current room first.'));return;}
+     const q=new URLSearchParams({pkmsvvInternet:'1',pkmsvvRole:role,pkmsvvMode:mode});
+     if(mode!=='raid'){q.set('pkmsvvWifi','1');q.set('pkmsvvPair','3');}
+     window.location.assign(wifiRoute()+'?'+q);};internet.append(b);
+   }
+   detail.before(internet);
+  }
   if(lan()&&!window.PKMSVV_STANDALONE_AI&&!window.PKMSVV_WIFI){
    const help=document.createElement('details');help.className='pkmsvv-coop-help';
    const summary=document.createElement('summary');summary.textContent=L('Địa chỉ Host & mã QR mời bạn','Host address & invitation QR');

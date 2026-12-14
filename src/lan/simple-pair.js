@@ -14,7 +14,8 @@
  const v3Meta=location.hostname==='127.0.0.1'&&location.protocol==='http:'?document.querySelector('meta[name="coop2-directory-v3-lab"]'):null;
  const v3Value=v3Meta?.content||'';
  const v3Endpoint=/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/pair$/.test(v3Value)?v3Value:'';
- const v3=!!v3Endpoint&&!labMeta;
+ const production=G.PKMSVVCoop2Internet?.selected==='pair';
+ const v3=production||!!v3Endpoint&&!labMeta;
  const local=/^(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
  const enabled=v3||lab||(!labMeta&&!v3Meta&&local&&location.protocol==='http:'&&(window.PKMSVVLANDesktop||new URLSearchParams(location.search).get('pkmsvvPair')==='2'));
  let shareOrigin=location.origin;
@@ -25,7 +26,7 @@
    if(ip&&info.port===Number(location.port)){shareOrigin='http://'+ip+':'+location.port;render();}
   }).catch(()=>{});
  }
- const bus=G.LanBus,endpoint=v3?v3Endpoint:labEndpoint&&lab?labEndpoint:'ws://'+location.host+'/pair';
+ const bus=G.LanBus,endpoint=production?G.PKMSVVCoop2Internet.endpoint:v3?v3Endpoint:labEndpoint&&lab?labEndpoint:'ws://'+location.host+'/pair';
  const L=(vi,en)=>G.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi);
  let host=null,pending=null,code='',status='';
  const approvals=new Map(),tokens=new WeakMap(),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -57,15 +58,17 @@
   G.UI.toast(L('Đã sao chép','Copied'));
  }
  function share(mode){
-  const u=new URL(location.pathname,shareOrigin);
+  const u=production?new URL('/ai/game/',G.PKMSVVCoop2Internet.webOrigin):new URL(location.pathname,shareOrigin);
   u.search=new URLSearchParams({pkmsvvWifi:'1',pkmsvvPair:v3?'3':'2',pkmsvvMode:mode,pkmsvvRole:'join'});
+  if(production)u.searchParams.set('pkmsvvInternet','1');
   u.hash='c2='+code;return u.href;
  }
  function parse(input,mode){
   let s=input.trim();
   if(!/^\d{6}$/.test(s)){
    const u=new URL(s);
-   if(u.origin!==location.origin||u.pathname!==location.pathname||u.searchParams.get('pkmsvvMode')!==mode||(v3&&u.searchParams.get('pkmsvvPair')!=='3'))throw Error('mode');
+   const correctRoute=production?['https://pkmsvv-web.pages.dev','https://beta.pkmsvv-web.pages.dev'].includes(u.origin)&&u.pathname==='/ai/game/'&&u.searchParams.get('pkmsvvInternet')==='1'&&u.searchParams.get('pkmsvvWifi')==='1':u.origin===location.origin&&u.pathname===location.pathname;
+   if(!correctRoute||u.searchParams.get('pkmsvvMode')!==mode||(v3&&u.searchParams.get('pkmsvvPair')!=='3'))throw Error('mode');
    s=new URLSearchParams(u.hash.slice(1)).get('c2')||'';
   }
   if(!/^[1-9]\d{5}$/.test(s))throw Error('invalid');
@@ -203,7 +206,7 @@
    old.textContent=L('Ghép nối thủ công','Manual pairing');
   }
   const label=document.createElement('strong');
-  label.textContent=(room.isHost?code||status:L('Đã kết nối','Connected'))+' · '+room.members.length+'/'+G.Social.roomLimit(room);
+  label.textContent=(production?'Internet · ':'')+(room.isHost?code||status:L('Đã kết nối','Connected'))+' · '+room.members.length+'/'+G.Social.roomLimit(room);
   row.append(label);
   if(room.isHost&&code){
    add('copy-code',L('Sao chép mã','Copy code'),()=>copy(code));
