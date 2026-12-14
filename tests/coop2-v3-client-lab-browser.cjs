@@ -9,6 +9,7 @@ const {once}=require('node:events');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const {Directory}=await import('../services/coop2-directory/directory.mjs');
+ const stunProbe=process.env.PKMSVV_COOP2_STUN_PROBE==='1';
  const dir=new Directory(),wss=new WebSocketServer({noServer:true,maxPayload:18000,perMessageDeflate:false});
  let accepted=0,endpoint='',browser,timer;
  const frames=[],errors=[],servers=[],contexts=[];
@@ -26,7 +27,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    res.setHeader('Cache-Control','no-store');
    if(!file){
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    return res.end(source.replace('<meta name="coop2-lab">','<meta name="coop2-directory-v3-lab" content="'+endpoint+'">'));
+    return res.end(source.replace('<meta name="coop2-lab">','<meta name="coop2-directory-v3-lab" content="'+endpoint+'"'+(stunProbe?' data-stun="cloudflare"':'')+'>'));
    }
    if(scripts.has(file)){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync(path.join(__dirname,'../src/lan',file)));}
    res.writeHead(404);res.end();
@@ -50,6 +51,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function page(origin,square){
    const c=await browser.newContext({viewport:square?{width:720,height:720}:{width:844,height:390},hasTouch:square});
    contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));
+   await p.addInitScript(()=>{
+    window.__directoryRTC=[];const Native=window.RTCPeerConnection;
+    window.RTCPeerConnection=class extends Native{
+     constructor(...args){super(...args);window.__directoryRTC.push(this);}
+    };
+   });
    await p.goto(origin+'/?pkmsvvWifi=1');await p.waitForFunction(()=>G.SimplePair?.protocol===3&&G.SimplePair.enabled);
    return p;
   }
@@ -65,6 +72,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    const code=await host.evaluate(()=>G.SimplePair.code);assert.match(code,/^[1-9]\d{5}$/);
    assert.equal(dir.hosts.length,1);
    const beforeOffers=frames.filter(x=>x==='offer').length;
+   const beforePCs=await host.evaluate(()=>__directoryRTC.length);
    await request(r,code);await host.locator('#coop2-approval-list button[id^="coop2-reject-"]').waitFor();
    assert.equal(await host.evaluate(()=>G.Social.room.members.length),1);
    await host.locator('#coop2-approval-list button[id^="coop2-reject-"]').click();
@@ -77,12 +85,27 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await request(guest,code);await host.locator('#coop2-approval-list button[id^="coop2-approve-"]').waitFor();
    assert.equal(await host.evaluate(()=>G.Social.room.members.length),1);
    assert.equal(frames.filter(x=>x==='offer').length,beforeOffers,'No SDP before approval');
+   assert.equal(await host.evaluate(()=>__directoryRTC.length),beforePCs,'No ICE or STUN before approval');
    // Exercise keyboard activation as well as touch/landscape layout.
    const approve=host.locator('#coop2-approval-list button[id^="coop2-approve-"]');
    await approve.focus();await host.keyboard.press('Enter');
    await guest.waitForSelector('#coop2-ready',{timeout:25000});await host.waitForFunction(()=>G.Social.room.members.length===2);
    assert.equal(frames.filter(x=>x==='offer').length,beforeOffers+1);
    assert.equal(await guest.evaluate(()=>G.LanBus.transport()),'webrtc');
+   const iceEvidence=await Promise.all([host,guest].map(p=>p.evaluate(async()=>{
+    const pc=[...__directoryRTC].reverse().find(pc=>pc.connectionState!=='closed');
+    if(!pc)throw Error('Missing actual RTC connection');
+    const cfg=pc.getConfiguration(),stats=await pc.getStats();
+    const types=[...new Set([...stats.values()].filter(x=>x.type==='local-candidate').map(x=>x.candidateType))].sort();
+    const candidateTypes=[...new Set([...String(pc.localDescription?.sdp||'').matchAll(/ typ (host|srflx|prflx|relay)(?: |[\r\n])/g)].map(m=>m[1]))].sort();
+    // Report no network addresses, tokens, SDP or peer IDs.
+    return {servers:cfg.iceServers.map(s=>s.urls).flat(),policy:cfg.iceTransportPolicy,types,candidateTypes};
+   })));
+   for(const ice of iceEvidence){
+    assert.deepEqual(ice.servers,stunProbe?['stun:stun.cloudflare.com:3478']:[]);
+    assert.equal(ice.policy,'all');assert.ok(!ice.types.includes('relay')&&!ice.candidateTypes.includes('relay'));
+   }
+   const srflxObserved=iceEvidence.map(x=>x.types.includes('srflx')||x.candidateTypes.includes('srflx'));
    assert.equal(await guest.evaluate(()=>G.DB.save.partner),25);
    assert.equal(await host.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await guest.click('#coop2-ready');await host.waitForFunction(()=>G.Social.room.members.every(m=>m.uid===G.Social.room.host||m.ready));
@@ -96,10 +119,11 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(accepted,before+1);assert.equal(dir.hosts.length,1);
    await host.click('#leave');await guest.waitForFunction(()=>!G.Social.room);
    await eventually(()=>dir.size===0,'directory released on leave');
-   report.push({label,realRTC:true,approvalRequired:true,rejectionBeforeOffer:true,cancelBeforeOffer:true,keyboardApproval:true,orderedFrames:40,directoryReleased:true,nextLobbyRegisteredOnce:true,savePartnerUnchanged:true,compiledGame:false,physicalDevices:false});
+   report.push({label,stunConfigured:stunProbe,srflxObserved,relay:false,realRTC:true,approvalRequired:true,rejectionBeforeOffer:true,cancelBeforeOffer:true,keyboardApproval:true,orderedFrames:40,directoryReleased:true,nextLobbyRegisteredOnce:true,savePartnerUnchanged:true,compiledGame:false,physicalDevices:false});
   }
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   assert.ok(frames.every(t=>['host','join','offer','answer','reject'].includes(t)),'No gameplay frames through directory');
   console.log('COOP2_V3_CLIENT_LAB_PASS='+JSON.stringify(report));
+  if(stunProbe)console.log('COOP2_STUN_OBSERVATION='+JSON.stringify({candidateObserved:report.every(r=>r.srflxObserved.every(Boolean)),externalSTUN:true,independentNetworks:false,physicalDevices:false}));
  }finally{clearInterval(timer);for(const c of contexts)await c.close();await browser?.close();for(const ws of wss.clients)ws.terminate();wss.close();for(const s of servers)s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

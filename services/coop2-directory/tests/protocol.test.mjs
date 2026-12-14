@@ -75,6 +75,8 @@ test('edge disabled by default, exact HTTPS route and origins only; source addre
  const req=(url='https://directory.example/pair',origin='https://pkmsvv-web.pages.dev',ip='192.0.2.3',upgrade='websocket')=>new Request(url,{headers:{origin,'cf-connecting-ip':ip,upgrade}});
  assert.equal(checkRequest(req(),{}),503);assert.equal(checkRequest(req(),env),101);
  assert.equal(checkRequest(req(undefined,'https://localhost'),env),101);
+ for(const port of [37816,37817,37818,37819])assert.equal(checkRequest(req(undefined,'http://127.0.0.1:'+port),env),101);
+ for(const origin of ['http://127.0.0.1:37820','http://localhost:37816','http://192.168.1.20:37816','null'])assert.equal(checkRequest(req(undefined,origin),env),403);
  assert.equal(checkRequest(req(undefined,'https://evil.example'),env),403);
  assert.equal(checkRequest(req('http://directory.example/pair'),env),404);
  assert.equal(checkRequest(req('https://directory.example/pair?endpoint=x'),env),404);

@@ -90,7 +90,7 @@
    approvals.delete(id);if(v3)render();
    let peer;
    try{
-    const ticket=await bus.invitation();peer=(await bus.decode(ticket)).guest;
+    const ticket=await bus.invitation(v3?'directory':'lan');peer=(await bus.decode(ticket)).guest;
     if(!active()||!waiting.has(id)){bus.discardInvite(peer);return;}
     waiting.set(id,peer);send(ws,{t:'offer',id,ticket});
    }catch{
@@ -164,7 +164,7 @@
      const offer=await bus.decode(m.ticket);
      if(done)return;
      if(offer.mode!==mode||offer.simple!==2)return finish('version');
-     const ticket=await bus.answer(m.ticket);
+     const ticket=await bus.answer(m.ticket,'',v3?'directory':'lan');
      if(done)return;
      answered=true;send(ws,{t:'answer',ticket});
      await bus.connect();

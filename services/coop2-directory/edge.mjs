@@ -1,5 +1,7 @@
 // Public-facing boundary. Origin is a browser restriction, NOT identity.
-const ORIGINS=new Set(['https://pkmsvv-web.pages.dev','https://beta.pkmsvv-web.pages.dev','https://localhost']);
+// Electron uses exactly these four loopback ports (desktop/lan-main.cjs).
+// Browser Origin is an allowlist defense, not a secret or user identity.
+const ORIGINS=new Set(['https://pkmsvv-web.pages.dev','https://beta.pkmsvv-web.pages.dev','https://localhost',...[37816,37817,37818,37819].map(port=>'http://127.0.0.1:'+port)]);
 export function checkRequest(request,env){
  const url=new URL(request.url);
  if(env.PAIR_ENABLED!=='1')return 503;
