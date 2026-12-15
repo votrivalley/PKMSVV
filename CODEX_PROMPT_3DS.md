@@ -20,7 +20,7 @@ Bạn là kỹ sư tiếp quản bản **3DS native (C++/libctru/citro2d, KHÔNG
 - Mã engine 3DS không nằm trực tiếp trong repo: nó được **dựng lại** từ engine pin + `tools/3ds-native/alpha100.patch` (patch lên engine) + `tools/3ds-native/native100/*` (module mới, `test_native100.cpp`) qua `tools/3ds-native/port_slice100_alola.py`. Workflow: `.github/workflows/build-3ds-pipeline100.yml` (13–14 bước: build devkitARM, ghép CIA, kiểm tra không đè Title ID gốc, kịch bản giả lập Azahar, test host với ASan/UBSan, đóng gói).
 - Danh sách kịch bản giả lập: `tools/3ds-native/qa_emulator100.py`. Branding: `assets/3ds-native/branding/`, tạo icon/banner bởi `tools/3ds-native/qa_banner.py`. Ảnh cốt truyện: `assets/3ds-native/story-art/`.
 - Khi sửa engine: sửa trên cây engine đã patch, rồi tái tạo `alpha100.patch` bằng `git diff --no-color`; file nền tảng mới phải `git add -N` trước. Module core mới thêm vào danh sách copy trong `port_slice100_alola.py`.
-- Cách chạy CI cục bộ trên máy tôi dùng WSL Docker (~45 phút). Nếu bạn không có môi trường đó, dựa vào GitHub Actions (hỏi tôi trước khi push).
+- **Vòng làm việc cục bộ đã có sẵn trong repo: `tools/3ds-native/local/README.md`** (dựng lại cây engine đã patch `setup_study.sh`, test host `host_tests.sh`, build ARM `build_arm.sh`, replay CI `ci_replay.sh`, tái tạo patch `regen_patch.sh`, kịch bản giả lập `emu_scenario.sh`). Chạy trong Linux/WSL, trên clone nằm trong `~/` chứ không phải `/mnt/c`. Mỗi lần replay CI đầy đủ ~45 phút. Nếu bạn không có môi trường đó, dựa vào GitHub Actions (hỏi tôi trước khi push).
 - Lỗi thường gặp: đừng chạy `git add -A` từ WSL trên checkout Windows (đổi line ending hàng loạt); stage đúng file. Script `.sh` viết bằng Windows có CRLF, cần `tr -d '\r'`.
 
 ## Đã làm (đừng làm lại)
