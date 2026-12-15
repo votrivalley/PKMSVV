@@ -1,16 +1,18 @@
 diff --git a/Makefile b/Makefile
-index 40499512..81f8b3f2 100644
+index 40499512..da7a4989 100644
 --- a/Makefile
 +++ b/Makefile
-@@ -43,7 +43,7 @@ GRAPHICS	:=	gfx
+@@ -43,8 +43,8 @@ GRAPHICS	:=	gfx
  GFXBUILD	:=	$(BUILD)
  ROMFS		:=	romfs
  
 -APP_TITLE	:=	PKMSVV Alpha 09.9
-+APP_TITLE	:=	PKMSVV Alpha 10.0
- APP_DESCRIPTION	:=	C++ engine test - NOT full PKMSVV
+-APP_DESCRIPTION	:=	C++ engine test - NOT full PKMSVV
++APP_TITLE	:=	Pokémon CS
++APP_DESCRIPTION	:=	Pokémon Chuyển Sinh
  APP_AUTHOR	:=	Votri Valley
  ICON		:=	assets-src/icon-48.png
+ 
 diff --git a/src/core/bot.h b/src/core/bot.h
 index e67bb708..0091a1f1 100644
 --- a/src/core/bot.h
@@ -1245,7 +1247,7 @@ index 6c6d1310..da58d76d 100644
      g.spawner.acc -= n;
      while (n-- > 0 && g.enemies.n < kEnemyCap) spawn_one(g, anchor(g), t, 0, false);
 diff --git a/src/core/version.h b/src/core/version.h
-index 0130ded9..9548ffd5 100644
+index 0130ded9..16b65e87 100644
 --- a/src/core/version.h
 +++ b/src/core/version.h
 @@ -3,8 +3,8 @@
@@ -1254,7 +1256,7 @@ index 0130ded9..9548ffd5 100644
  
 -constexpr const char* kGameTitle = "PKMSVV Alpha 09.9";
 -constexpr const char* kVersion = "0.9.9";   // (se sube en cada commit con cambios: ver CHANGELOG.md)
-+constexpr const char* kGameTitle = "PKMSVV Alpha 10.0";
++constexpr const char* kGameTitle = "Pokémon CS";
 +constexpr const char* kVersion = "0.10.0";   // (se sube en cada commit con cambios: ver CHANGELOG.md)
  // El commit de la web del que salen los datos (kWebBase, kWebBaseDate) lo
  // escribe gen_data desde reference/web/UPSTREAM (ver gamedata.h).
@@ -1277,7 +1279,7 @@ index 5e73bea5..8c732be6 100644
  }
  
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..32d6d630 100644
+index 9336cf6c..0642d488 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -23,6 +23,14 @@
@@ -1604,7 +1606,7 @@ index 9336cf6c..32d6d630 100644
    const u64 t0 = svcGetSystemTick();
    g_->now_ms = now_ms();
    r_->sprites.async = false;   // precarga: todo en el momento
-@@ -517,7 +342,10 @@ void App::start_run() {
+@@ -517,9 +342,12 @@ void App::start_run() {
        for (int k=0;k<UP_COUNT;++k) ranks+=s_->pupg[d][k];
      cfg.pkmsvv_upgrade_total=uint16_t(std::min(65535u,ranks));
    }
@@ -1613,8 +1615,11 @@ index 9336cf6c..32d6d630 100644
    g_->start_run(cfg, autotest && !auto_real ? nullptr : s_);
 +  for (auto& n : sup_seen_) n = 0;
    if (cfg.kanto_only && !autotest)
-     g_->say("PKMSVV Kanto: quái và boss ngẫu nhiên thuộc Gen 1!", 5.0f);
+-    g_->say("PKMSVV Kanto: quái và boss ngẫu nhiên thuộc Gen 1!", 5.0f);
++    g_->say("Pokémon CS - Kanto: quái và boss ngẫu nhiên thuộc Gen 1!", 5.0f);
    if (!autotest || auto_real) cloud3ds::begin_run();   // (el id de la partida para su reclamo, si hay cuenta y conexión)
+   g_->debug_immortal = autotest && auto_immortal_;
+   if (autotest && auto_power >= 0) { Player& ap = g_->pl(); ap.epower = int8_t(auto_power); ap.power_cd = auto_power_at; }   // (capturas de los poderes)
 @@ -715,7 +543,7 @@ void App::update(const UiIn& in0, float dt) {
    if (update_demo_) {   // autotest "actualizar": la pantalla de Actualizaciones buscando y bajando
      const float t0 = news_t_;
@@ -1916,7 +1921,7 @@ index 9336cf6c..32d6d630 100644
      audio::play("error");
      g_notices.push("Region chưa được port lên 3DS",
 -                   "Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos: native Alpha 09.", -1);
-+                   "Native Alpha 10: đủ 10 vùng.", -1);
++                   "Pokémon CS: đủ 10 vùng.", -1);
      return;
    }
    // Run config Kanto Gen1, not upstream Quick/Weekly, only after explicit choice.
@@ -2575,7 +2580,7 @@ index 9336cf6c..32d6d630 100644
 +    std::snprintf(info, sizeof(info), "Cần Huy hiệu %s để vào %s", kPKMSVVBadgeRegion[idx - 1], kPKMSVVBadgeRegion[idx]);
    r_->text_fit(info, 200, 113, 356, 0.40f, open ? C_TEXT : C_MUTED, true, 1);
 -  r_->text("Alpha 09 · Kalos Gen 6 QA", 200, 221, 0.34f, C_MUTED, 1);
-+  r_->text("Alpha 10 · Alola Gen 7 QA", 200, 221, 0.34f, C_MUTED, 1);
++  r_->text("Pokémon Chuyển Sinh · 10 vùng", 200, 221, 0.34f, C_MUTED, 1);
 +}
 +
 +// Lines of the chapter the viewer shows: 1 is the intro above, 2..4 come from core/pkmsvv_story_data.h.
@@ -3172,6 +3177,15 @@ index 9336cf6c..32d6d630 100644
        r_->text_fit(b, 160, 202, 230, 0.34f, C_MUTED, false, 1);
      }
    }
+@@ -1730,7 +2600,7 @@ void App::bottom_menu() {
+   // Cabecera: el nombre del juego y lo que tienes, en cápsulas
+   C2D_DrawRectangle(0, 0, 0, BW, 24, C2D_Color32(8, 12, 22, 250), C2D_Color32(8, 12, 22, 250), C2D_Color32(8, 12, 22, 200), C2D_Color32(8, 12, 22, 200));
+   C2D_DrawRectSolid(0, 24, 0, BW, 1, rgbf(0xffd23f, 0.35f));
+-  r_->text("PKMSVV · 3DS", 8, 4, 0.48f, C_GOLD);
++  r_->text("Pokémon Chuyển Sinh", 8, 4, 0.48f, C_GOLD);
+   char b[128];
+   auto pill = [&](float rx, const char* icon, const char* txt, u32 col) -> float {   // (de derecha a izquierda)
+     const float w = r_->text_width(txt, 0.38f) + 24;
 @@ -1749,27 +2619,9 @@ void App::bottom_menu() {
    // te queden: el dueño, 07-11-2026).
    if (hw3ds::on()) { std::snprintf(b, sizeof(b), "%d", int(s_->candy)); rx = pill(rx, "candy", b, C2D_Color32(255, 138, 42, 255)); }
@@ -4487,7 +4501,7 @@ index fa66cadd..b2044c4c 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app_news.cpp b/src/platform/3ds/app_news.cpp
-index 2280fb19..6a4fbbd3 100644
+index 2280fb19..b341bce0 100644
 --- a/src/platform/3ds/app_news.cpp
 +++ b/src/platform/3ds/app_news.cpp
 @@ -38,128 +38,22 @@ struct NewsItem {
@@ -4635,7 +4649,7 @@ index 2280fb19..6a4fbbd3 100644
  };
  constexpr int kNewsN = int(sizeof(kNews) / sizeof(kNews[0]));
  constexpr float kRowHead = 20, kRowItem = 56;
-@@ -187,7 +81,7 @@ int parade(int16_t* out) {
+@@ -187,15 +81,19 @@ int parade(int16_t* out) {
  }
  
  // Las novedades de ahora: si no se han visto, se abren solas una vez.
@@ -4644,7 +4658,20 @@ index 2280fb19..6a4fbbd3 100644
  
  const uint32_t kRainbow[6] = {0xff5f6d, 0xffd23f, 0x5fe08a, 0x5fc8ff, 0xc47bff, 0xff8ad8};
  
-@@ -220,7 +114,7 @@ void App::in_news(const UiIn& in) {
+ }  // namespace
+ 
+-bool App::news_unseen() const { return std::strcmp(st_->news_seen, kNewsVersion) != 0; }
++// "Có gì mới" is hidden for now: nothing opens it and the red dot stays off. Set true to bring it back.
++constexpr bool kNewsEnabled = false;
++
++bool App::news_unseen() const { return kNewsEnabled && std::strcmp(st_->news_seen, kNewsVersion) != 0; }
+ 
+ void App::open_news() {
++  if (!kNewsEnabled) return;
+   if (news_unseen()) {
+     std::snprintf(st_->news_seen, sizeof(st_->news_seen), "%s", kNewsVersion);
+     settings_write(dir_, *st_);
+@@ -220,7 +118,7 @@ void App::in_news(const UiIn& in) {
  }
  
  void App::bottom_news() {
@@ -4653,7 +4680,7 @@ index 2280fb19..6a4fbbd3 100644
    float y = kTop;
    for (int i = scroll_; i < kNewsN && y + row_h(i) <= kBottom + 4; ++i) {   // (sólo las que caben enteras)
      const NewsItem& n = kNews[i];
-@@ -307,18 +201,18 @@ void App::bottom_news() {
+@@ -307,18 +205,18 @@ void App::bottom_news() {
      const float H = kBottom - kTop, bh = H * H / total;
      C2D_DrawRectSolid(314, kTop + H * before / total, 0, 3, bh, C2D_Color32(110, 125, 155, 255));
    }
@@ -4676,7 +4703,7 @@ index 2280fb19..6a4fbbd3 100644
    r_->text(b, 200, ty + 40, 0.42f, C_TEXT, 1);
    // Desfile de megas: la del centro con su aura y las de los lados en sombra.
    static int16_t list[16];
-@@ -342,7 +236,7 @@ void App::top_news(float eye) {
+@@ -342,7 +240,7 @@ void App::top_news(float eye) {
    if (ph < 0.12f) C2D_DrawCircleSolid(cx, cy - 34, 0, 70 * (1 - pop), C2D_Color32(255, 255, 255, int(180 * (1 - pop))));
    r_->text(d.mon.name, cx, cy + 6, 0.55f, C_TEXT, 1);
    if (is_za(d.mon.name)) {
@@ -4685,7 +4712,7 @@ index 2280fb19..6a4fbbd3 100644
      const float w = r_->text_width(za, 0.32f) + 10;
      C2D_DrawRectSolid(cx - w / 2, cy + 25, 0, w, 12, C2D_Color32(196, 123, 255, 230));
      r_->text(za, cx, cy + 25, 0.32f, C_TEXT, 1, false);
-@@ -357,7 +251,7 @@ void App::mega_badge(int dex) {
+@@ -357,7 +255,7 @@ void App::mega_badge(int dex) {
    const float x0 = TW - 8 - w, y0 = 214 - h;
    C2D_DrawRectSolid(x0, y0, 0, w, h, C2D_Color32(14, 18, 32, 190));
    for (int s = 0; s < 6; ++s) C2D_DrawRectSolid(x0 + w * s / 6, y0, 0, w / 6, 2, rgb(kRainbow[(s + int(t_ * 3)) % 6]));
@@ -4694,7 +4721,7 @@ index 2280fb19..6a4fbbd3 100644
    for (int i = 0; i < nm; ++i) {
      const int k = mega_index(dex, i);
      const float x = x0 + (w - (nm * S + (nm - 1) * gap)) / 2 + i * (S + gap), y = y0 + 18 + std::sin(t_ * 2.5f + i * 1.7f) * 2;
-@@ -374,11 +268,11 @@ void App::mega_badge(int dex) {
+@@ -374,11 +272,11 @@ void App::mega_badge(int dex) {
    // La probabilidad de que un objeto sea su megapiedra y la mejora que la sube.
    const int lv = s_->pmega[dex];
    char b[48];
@@ -5660,7 +5687,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..2892475c 100644
+index dfd8f709..1193f187 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -5729,6 +5756,20 @@ index dfd8f709..2892475c 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
+@@ -300,11 +338,11 @@ void show_install(const char* msg, int pct) {
+   C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
+   C2D_SceneBegin(g_show_top);
+   C2D_TextBufClear(g_show_r->tbuf);
+-  g_show_r->text("PokéSurvivor 3DS", 200, 90, 0.7f, C2D_Color32(255, 203, 61, 255), 1);
++  g_show_r->text("Pokémon Chuyển Sinh", 200, 90, 0.7f, C2D_Color32(255, 203, 61, 255), 1);
+   g_show_r->text(msg, 200, 124, 0.45f, C2D_Color32(234, 242, 255, 255), 1);
+   C2D_DrawRectSolid(80, 150, 0, 240, 10, C2D_Color32(0, 0, 0, 200));
+   C2D_DrawRectSolid(80, 150, 0, 240.0f * pct / 100, 10, C2D_Color32(255, 203, 61, 255));
+-  g_show_r->text("No apagues la consola", 200, 172, 0.36f, C2D_Color32(160, 175, 200, 255), 1);
++  g_show_r->text("Đừng tắt máy khi đang cài đặt", 200, 172, 0.36f, C2D_Color32(160, 175, 200, 255), 1);
+   C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
+   C2D_SceneBegin(g_show_bottom);
+   C3D_FrameEnd(0);
 @@ -312,6 +350,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {

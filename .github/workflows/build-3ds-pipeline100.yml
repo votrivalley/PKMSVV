@@ -162,6 +162,8 @@ jobs:
           grep -Fq 'cfg.kanto_only' native-3ds/src/platform/3ds/app.cpp
           grep -Fq 'g.cfg.kanto_only' native-3ds/src/core/enemies.cpp
           cp tools/3ds-native/qa_banner.py native-3ds/tools/cia/gen_banner.py
+          mkdir -p native-3ds/assets-src/branding
+          cp assets/3ds-native/branding/icon-48.png assets/3ds-native/branding/banner.png native-3ds/assets-src/branding/
           grep -Fq 'UniqueId                : 0xF5B14' native-3ds/tools/cia/app.rsf
           grep -Fq 'sdmc:/3ds/pkmsvv-kanto01' native-3ds/src/platform/3ds/main.cpp
           ! grep -Fq 'https://pokesurvivor3ds.duckdns.org' native-3ds/src/platform/3ds/datos3ds.cpp
@@ -233,7 +235,7 @@ jobs:
           tools/cache/cia/bt/linux-x86_64/bannertool makebanner \
             -i build/cia/banner.png -a build/cia/banner.wav -o build/cia/banner.bnr
           tools/cache/cia/bt/linux-x86_64/bannertool makesmdh \
-            -s "PKMSVV Alpha 10.0" -l "Alola native; isolated QA"  \
+            -s "Pokémon CS" -l "Pokémon Chuyển Sinh"  \
             -p "Votri Valley" -i assets-src/icon-48.png -o build/cia/icon.icn
           # The CIA title version grows with the release serial, so a newer release installs over an older one.
           v=$(( ${PKMSVV_SERIAL:-3000000} - 3000000 + 1024 ))

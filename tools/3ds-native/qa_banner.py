@@ -42,6 +42,14 @@ d.text((15,62),'6 REGIONS',font=font(20),fill=CYAN)
 d.text((15,94),'ALPHA 09 - KALOS',font=font(12),fill=(232,240,255))
 banner.save(OUT/'banner.png')
 
+# Pokémon Chuyển Sinh artwork (cut from the Web share image by the project owner's own assets):
+# when the workflow supplies it, it replaces the placeholder icon and banner above.
+brand=ROOT/'assets-src'/'branding'
+if (brand/'icon-48.png').exists() and (brand/'banner.png').exists():
+    Image.open(brand/'icon-48.png').convert('RGBA').save(ROOT/'assets-src'/'icon-48.png')
+    Image.open(brand/'banner.png').convert('RGB').save(OUT/'banner.png')
+    print('PKMSVV_BRANDING_POKEMON_CS')
+
 samples=[]
 rate=22050
 for hz,duration in ((523.25,.12),(659.25,.12),(783.99,.35)):
