@@ -73,3 +73,13 @@ PC/APK. Physical platforms and the complete game remain unverified.
    stable release. Keep remaining parity rows explicit.
 4. Android permanent signer rules in AGENTS.md remain unchanged. No new key,
    save key migration, 20-player limit or gameplay redesign is authorized.
+
+## Pippi companion (alpha 10)
+
+- Solo Explore runs only (not Co-op, Sống Còn, Rescue, Arena, QA). Core: `native100/pkmsvv_pippi.{h,cpp}`; engine hooks in `game.cpp` (`pippi_tick`), `player.cpp` (hurt flag and the bond-10 revive); app: `platform/3ds/app_pippi.cpp`.
+- Rules are the Web's (`src/pkmsvv-pippi.js`): bond 1-10 from XP steps 0,2,5,9,14,20,27,35,44,54; five trainable skills (heal, buff, slow, shield, cousin Pikachu), 3 levels each, one training point per bond level above 1, gates 1/2/3/7/4; revive once a run at bond 10.
+- XP: +1 at 2:00 and 5:00, +2 at 15:00 and 30:00, +1 for the first heal and the first assist of a run (3 a run at most). Not ported: the chest bonus, her personality chatter, her own sprite art (the Clefairy and Clefable sprites are used).
+- Her words show as a small strip at the foot of the bottom screen; the top screen only draws her.
+- Menu entry "Pippi" (15th, before Credits) opens bond, points and training. State lives in `pippi-v1.dat`, never in the save.
+- Tests: host `PKMSVV100 Pippi ...` (2 cases) and the emulator scenario `pippi100` (CAST, REVIVE, FILE).
+- Also in this build: the game is named "Pokémon CS" (icon, banner and SMDH from the Web art), the "Có gì mới" popup is hidden (`kNewsEnabled` in `app_news.cpp`; its entries are stale, update them before re-enabling), and 467 more Vietnamese strings.

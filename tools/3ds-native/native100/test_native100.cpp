@@ -22,6 +22,7 @@
 #include "core/pkmsvv_berry.h"
 #include "core/pkmsvv_arena.h"
 #include "core/pkmsvv_support.h"
+#include "core/pkmsvv_pippi.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
 #include "core/game.h"
@@ -1210,4 +1211,118 @@ TEST_CASE("PKMSVV100 self-update: SHA-256 matches the published test vectors, in
   const std::string chunk(1000, 'a');
   for (int i = 0; i < 1000; ++i) m.add(chunk.data(), chunk.size());
   CHECK(hex(m) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+}
+
+TEST_CASE("PKMSVV100 Pippi: bond steps, training points and gates, cast numbers, and the file") {
+  CHECK(pippi_rank(0) == 1);
+  CHECK(pippi_rank(1) == 1);
+  CHECK(pippi_rank(2) == 2);
+  CHECK(pippi_rank(53) == 9);
+  CHECK(pippi_rank(54) == 10);
+  CHECK(pippi_rank(99999) == 10);
+  CHECK(pippi_rank_to(1) == 2);
+  CHECK(pippi_rank_to(10) == 0);
+  PippiState s;
+  CHECK(pippi_points(s) == 0);
+  CHECK(pippi_train(s, PT_HEAL) == PTR_POINTS);          // rank 1 has no point yet
+  s.xp = 2;                                              // rank 2: one point; heal gate 1, buff gate 2
+  CHECK(pippi_points(s) == 1);
+  CHECK(pippi_train(s, PT_SLOW) == PTR_LOCKED);          // slow needs bond 3
+  CHECK(pippi_train(s, PT_SHIELD) == PTR_LOCKED);        // shield needs bond 7
+  CHECK(pippi_train(s, PT_COUSIN) == PTR_LOCKED);        // cousin needs bond 4
+  CHECK(pippi_train(s, 9) == PTR_INVALID);
+  CHECK(pippi_train(s, PT_BUFF) == PTR_OK);
+  CHECK(pippi_points(s) == 0);
+  CHECK(pippi_train(s, PT_HEAL) == PTR_POINTS);
+  s.xp = 54;                                             // rank 10: nine points in all
+  CHECK(pippi_points(s) == 8);
+  for (int i = 0; i < 3; ++i) CHECK(pippi_train(s, PT_HEAL) == PTR_OK);
+  CHECK(pippi_train(s, PT_HEAL) == PTR_MAX);             // three levels at most
+  // Web numbers.
+  CHECK(pippi_heal_gain(100, 1, 0) == doctest::Approx(13.1f));
+  CHECK(pippi_heal_gain(100, 10, 3) == doctest::Approx(29.0f));
+  CHECK(pippi_heal_period(1) == doctest::Approx(30.4f));
+  CHECK(pippi_heal_period(10) == doctest::Approx(25.0f));
+  CHECK(pippi_buff_factor(2, 0) == doctest::Approx(1.10f));
+  CHECK(pippi_buff_factor(10, 3) == doctest::Approx(1.08f + 0.09f + 0.045f));
+  CHECK(pippi_slow_factor(false, 0) == doctest::Approx(0.65f));
+  CHECK(pippi_slow_factor(false, 3) == doctest::Approx(0.53f));
+  CHECK(pippi_slow_factor(true, 3) == doctest::Approx(0.69f));
+  CHECK(pippi_haste_mul(3) == doctest::Approx(1.25f));
+  CHECK(pippi_effect_secs(10, 3) == doctest::Approx(4.75f));
+  CHECK(pippi_effect_secs(10, 3) <= 5.0f);
+  CHECK(pippi_shield_secs(3) == doctest::Approx(2.85f));
+  CHECK(pippi_cousin_chance(0) == 0.0f);
+  CHECK(pippi_cousin_chance(2) == doctest::Approx(0.06f));
+  CHECK(pippi_cousin_limit(3) == 16);
+  for (int ev = 0; ev < PL_COUNT; ++ev) {
+    const char* const* ln = nullptr;
+    CHECK(pippi_lines(ev, &ln) >= 2);
+    CHECK(ln != nullptr);
+  }
+  // The file.
+  const std::string dir = fresh_dir();
+  CHECK(pippi_load(dir.c_str()).xp == 0);
+  REQUIRE(pippi_save(dir.c_str(), s));
+  const PippiState b = pippi_load(dir.c_str());
+  CHECK(b.xp == 54);
+  CHECK(b.train[PT_HEAL] == 3);
+  put(dir + "/pippi-v1.dat", "garbage");
+  CHECK(pippi_load(dir.c_str()).xp == 0);
+  // A file edited by hand cannot spend more points than the bond gives.
+  put(dir + "/pippi-v1.dat", "PKMSVV_PIPPI_V1\nXP=2\nT=3,3,3,3,3\n");
+  const PippiState c = pippi_load(dir.c_str());
+  CHECK(c.xp == 2);
+  int spent = 0;
+  for (int i = 0; i < kPippiTrainKinds; ++i) spent += c.train[i];
+  CHECK(spent <= 1);
+}
+
+TEST_CASE("PKMSVV100 Pippi in the engine: heal, buff, slow, XP marks and the one revive") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 11; c.judged = 1; c.pippi = true;
+  c.pippi_state.xp = 54;
+  g->start_run(c);
+  Player& p = g->players[0];
+  auto run = [&](float secs) {
+    for (int i = 0; i < int(secs * 60) && g->state != ST_OVER; ++i) {
+      Input in{}; g->step(&in);
+      if (g->state == ST_LEVELUP) { Input card{}; card.cmd = CMD_CARD; g->step(&card); }
+    }
+  };
+  p.invuln = 1000;
+  run(2);
+  p.hp = p.max_hp * 0.3f;
+  const float low = p.hp;
+  run(7);                                                // her first heal is at 8 s
+  CHECK(p.hp > low + 1.0f);
+  CHECK(g->pip.n_moments >= 1);
+  run(6);                                                // buff at 12 s: your damage is up for 8 s
+  CHECK(p.sup_atk_t[0] > 0);
+  CHECK(p.sup_atk[0] == doctest::Approx(pippi_buff_factor(10, 0) - 1.0f));
+  // XP: +1 at 2:00 (the first heal and assist already gave their points; three at most).
+  const int xp0 = g->cfg.pippi_state.xp;
+  CHECK(xp0 > 54);
+  CHECK(g->pip.dirty);
+  // The revive: one lethal hit leaves 40% and Pippi sleeps; a second lethal hit ends the run.
+  p.invuln = 0;
+  p.hp = 1;
+  player_hurt(*g, p, 5000.0f);
+  CHECK_FALSE(p.dead);
+  CHECK(g->pip.revived);
+  CHECK(p.hp == doctest::Approx(p.max_hp * 0.4f));
+  CHECK(float(g->time) < g->pip.sleep_until);
+  p.invuln = 0;
+  p.hp = 1;
+  player_hurt(*g, p, 5000.0f);
+  CHECK(p.hp <= 0);
+  // Off by default: tests, QA and group runs never see Pippi.
+  std::unique_ptr<Game> off(new Game());
+  RunConfig c2; c2.dex = 25; c2.seed = 11; c2.judged = 1;
+  off->start_run(c2);
+  off->debug_immortal = true;
+  off->players[0].hp = off->players[0].max_hp * 0.2f;
+  for (int i = 0; i < 12 * 60; ++i) { Input in{}; off->step(&in); if (off->state == ST_LEVELUP) { Input card{}; card.cmd = CMD_CARD; off->step(&card); } }
+  CHECK(off->pip.n_moments == 0);
+  CHECK(off->pip.say_ev == -1);
 }
