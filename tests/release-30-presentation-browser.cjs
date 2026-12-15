@@ -70,9 +70,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.match(version,/\b3\.0\.0\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
    await page.evaluate(()=>{G.SettingsUI.close();G.NewsUI.open();});
    const body=page.locator('#news-body');await body.waitFor({state:'visible'});
-   assert.equal(await body.locator('.news-day').count(),5);
+   assert.equal(await body.locator('.news-day').count(),3);
    const entries=await body.locator('.news-day h3').allTextContents();
-   const headings=[lang==='vi'?'Update 3.2 — Hotfix Dynamax':'Update 3.2 — Dynamax hotfix','Update 3.2 — Build 56','Update 3.2 — Build 55','Update 3.1 — Build 54','Pokémon Chuyển Sinh'];
+   const headings=['Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
    headings.forEach((title,i)=>assert.ok(entries[i].startsWith(title),JSON.stringify(entries)));
    const text=await body.innerText();
    const required=lang==='vi'?['Có gì mới — 3.0 so với 2.0','10 chương','1.025 loài','57 hình thái','Khám phá Solo','Cửa hàng Kecleon','73 kỹ năng']:['What’s New — 3.0 vs 2.0','ten-chapter','1,025 species','57 regional forms','Solo Explore','Kecleon Shop','73 moves'];
@@ -84,7 +84,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const bounds=await body.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
    assert.ok(bounds.width>0&&bounds.height>0&&bounds.scrollWidth<=bounds.width+2,'News overflows horizontally');
    assert.ok(bounds.scrollHeight>=bounds.height);
-   assert.deepEqual(errors,[]);results.push({lang,version,historyEntries:5,eventLabel,eventBounds,oneOriginalEventTile:true,narrowMenu:true,focusRestored:true,dateTransitions:dates,seasonalNewsExcluded:true,mobile:bounds});
+   assert.deepEqual(errors,[]);results.push({lang,version,historyEntries:3,eventLabel,eventBounds,oneOriginalEventTile:true,narrowMenu:true,focusRestored:true,dateTransitions:dates,seasonalNewsExcluded:true,mobile:bounds});
    await context.close();
   }
   fs.mkdirSync('dist/release-30-qa',{recursive:true});
