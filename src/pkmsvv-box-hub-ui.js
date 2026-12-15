@@ -605,7 +605,7 @@
   const powers=G.PKMSVVSpecialPowerQA;
   if(powers?.open){
    const powerButton=doc.createElement('button');powerButton.type='button';powerButton.className='btn small pkmbx-power-action';powerButton.dataset.boxPower=String(it.dex);powerButton.setAttribute('translate','no');
-   const refreshPower=()=>{const unlocked=currentSave()?.pkmsvvChapter7Seen===true,id=powers.selected(currentSave(),it.dex);
+   const refreshPower=()=>{const unlocked=currentSave()?.pkmsvvChapter7Seen===true,id=powers.selected(currentSave(),it.dex,it.shiny);
     powerButton.textContent=unlocked?L('Sức mạnh Đặc biệt: ','Special Power: ')+(powers.catalog.find(x=>x.id===id)?.name||'—'):L('🔒 Sức mạnh Đặc biệt · Thắng Champion đầu tiên','🔒 Special Power · Win first Champion');
     powerButton.disabled=!unlocked||!!G.DB?.guest;
    };

@@ -1,13 +1,13 @@
-name: Build56 Dynamax HUD and sprite hotfix candidate (no deploy)
+name: Build58 species power eligibility and live catalog QA (no deploy)
 'on':
   push:
-    branches: [fix/build56-dynamax-flicker-20261214]
+    branches: [fix/build58-power-eligibility-20261215]
   workflow_dispatch: {}
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: build56-dynamax-hotfix-qa
+  group: build58-power-eligibility-qa
   cancel-in-progress: true
 jobs:
   unit:
@@ -21,7 +21,7 @@ jobs:
           node --check src/pkmsvv-special-power-qa.js
           node --check src/pkmsvv-dynamax-visual.js
           node --check tests/dynamax-hud-browser.cjs
-          node --test tests/dynamax-visual.test.cjs tests/special-power-qa.test.cjs
+          node --test tests/dynamax-visual.test.cjs tests/special-power-qa.test.cjs tests/mega-phase3.test.cjs
           PKMSVV_TEST_PREPARED_30=0 node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
   browser:
     needs: unit
@@ -124,6 +124,8 @@ jobs:
         run: npm run prepare:lan
       - name: Render all release notes in the prepared bilingual client
         run: PKMSVV_TEST_PREPARED_30=1 node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
+      - name: Actual national catalog and Normal/Shiny special-power selection
+        run: timeout 180s node tests/special-power-eligibility-browser.cjs
       - name: Real compiled Mewtwo HUD, activation, sprite and cooldown
         run: timeout 420s node tests/dynamax-hud-browser.cjs
       - uses: actions/upload-artifact@v4

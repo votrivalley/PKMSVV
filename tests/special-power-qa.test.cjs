@@ -5,17 +5,20 @@ function fixture(){
  const s={partner:25,owned:{25:1,6:1},megaStones:{charizarditex:1},arenaPoints:240,arenaGacha:{points:240,pity:9,pulls:3},pkmsvvPowerItems:{dynamax:true,'zmove:electric':true,'terastal:fire':true,'terastal:flying':true},pkmsvvChapter7Seen:true};
  const p={dex:25,hp:75,maxHp:100,atkMul:2,_megaEnergy:100,dead:false};
  const G={DEX_BY:{25:{types:['electric']},6:{types:['fire','flying']}},DB:{save:s,commit:()=>true},Game:{player:p,state:'ui'},Coop:{active:false},PKMSVVQuickRegion:{active:true},PKMSVVMegaPhase3:{energy:p=>p._megaEnergy}};
+ G.PKMSVV_MEGA_CATALOG=[{dex:6,key:'charizardmegax',stoneKey:'charizarditex'}];
+ G.PKMSVVMegaPhase3.publicCombatSupported=(f,shiny)=>f.dex===6&&!shiny;
+ G.PKMSVVMegaPhase3.isUnlocked=(f,save)=>!!save.megaStones?.[f.stoneKey];
  vm.runInNewContext(src,{G,console});return {G,p,s,api:G.PKMSVVSpecialPowerQA};
 }
-test('old save defaults to Mega; select per species without altering stones or Arena points',async()=>{
+test('old save defaults only to usable Mega; select per species without altering stones or Arena points',async()=>{
  const {G,p,s,api}=fixture(),before=JSON.stringify(s.megaStones);
- assert.equal(api.selected(s,25),'mega');
+ assert.equal(api.selected(s,25),null);
  assert.equal(await api.equip('dynamax',25),true);
  assert.equal(api.selected(s,25),'dynamax');assert.equal(api.selected(s,6),'mega');
  assert.equal(await api.equip('terastal',25),true);assert.equal(api.selected(s,25),'terastal');assert.equal(await api.equip('zmove',25),true);assert.equal(api.selected(s,25),'zmove');assert.equal(await api.equip('dynamax',25),true);
  assert.equal(await api.equip('dynamax',999),false);
  assert.equal(JSON.stringify(s.megaStones),before);assert.equal(s.arenaPoints,240);
- G.DB.commit=()=>false;assert.equal(await api.equip('mega',25),false);assert.equal(api.selected(s,25),'dynamax');
+ G.DB.commit=()=>false;assert.equal(await api.equip('mega',6),false);assert.equal(api.selected(s,25),'dynamax');
  G.Game.state='playing';assert.equal(await api.equip('mega',25),false);assert.equal(api.allowsMega(p),false);
  G.Coop.active=true;assert.equal(api.allowsMega(p),true);assert.equal(api.activate(p),false);
 });
@@ -96,7 +99,7 @@ test('Terastal matches only chosen crystal type, no global attack buff, pause, c
 
  test('shared Arena wallet: paid permanent unlocks, no duplicates, no Mega pity mutation, save rollback',async()=>{
  const {G,s,api}=fixture();delete s.pkmsvvPowerItems;s.pkmsvvPowerLoadout={25:'dynamax'};const before=JSON.stringify(s.megaStones);
- assert.equal(api.selected(s,25),'mega');assert.equal(await api.equip('dynamax'),false);assert.equal(await api.buy('unknown'),null);
+ assert.equal(api.selected(s,25),null);assert.equal(await api.equip('dynamax'),false);assert.equal(await api.buy('unknown'),null);
  assert.equal((await api.buy('dynamax')).key,'dynamax');assert.equal(s.arenaGacha.points,140);assert.equal(await api.buy('dynamax'),null);
  assert.equal(await api.equip('dynamax'),true);assert.equal(api.selected(s,25),'dynamax');
  const z=await api.buy('zmove',()=>0);assert.equal(z.type,'normal');assert.equal(s.arenaGacha.points,40);assert.equal(api.pool(s,'zmove').includes('zmove:normal'),false);assert.equal(await api.equip('zmove',25),false);
@@ -273,4 +276,30 @@ test('special power HUD shares positioned desktop and mobile Mega selectors',()=
  assert.match(css,/#pkmsvv-special-power-button\.pkmsvv-mega-btn\s*\{[^}]*position:fixed/);
  assert.match(css,/body\.touch #pkmsvv-special-power-button\.pkmsvv-mega-btn/);
  assert.match(css,/@media\(max-width:600px\)\s*\{[^}]*#pkmsvv-special-power-button\.pkmsvv-mega-btn/);
+});
+
+test('All power types validate compatibility, actual variant art and unlock; invalid old saves remain untouched',async()=>{
+ const {G,p,s,api}=fixture();s.owned[12]={at:1};G.DEX_BY[12]={name:'Butterfree',types:['bug','flying']};
+ s.pkmsvvPowerLoadout={12:'mega',25:'mega'};
+ const before=JSON.stringify(s);
+ assert.equal(api.powerStatus(s,'mega',12),'incompatible');assert.equal(api.powerStatus(s,'mega',25),'incompatible');
+ assert.equal(api.selected(s,12),null);assert.equal(api.selected(s,25),null);
+ assert.equal(await api.equip('mega',12),false);assert.equal(await api.equip('mega',25),false);
+ assert.equal(api.selected(s,6),'mega');assert.equal(api.powerStatus(s,'mega',6,true),'unavailable');
+ assert.equal(await api.equip('mega',6,undefined,true),false);
+ assert.equal(api.powerStatus(s,'gigantamax',12),Object.hasOwn(api.GMAX,12)?'unavailable':'incompatible');
+ assert.equal(await api.equip('gigantamax',12),false);assert.equal(api.powerStatus(s,'zmove',12),'locked');
+ assert.equal(await api.equip('zmove',12,'electric'),false);assert.equal(await api.equip('unknown',12),false);
+ assert.equal(JSON.stringify(s),before);
+ delete s.megaStones.charizarditex;assert.equal(api.powerStatus(s,'mega',6),'locked');assert.equal(api.selected(s,6),null);
+ assert.equal(await api.equip('dynamax',12),true);assert.equal(api.selected(s,12),'dynamax');
+ assert.equal(await api.equip('terastal',12,'fire'),true);assert.equal(api.selected(s,12),'terastal');
+ s.pkmsvvPowerItems['zmove:bug']=true;assert.equal(await api.equip('zmove',12,'bug'),true);assert.equal(api.selected(s,12),'zmove');
+ s.pkmsvvPowerItems['gigantamax:25']=true;G.PKMSVV_GMAX_ART={25:{dex:25,spriteId:5025,verified:true}};
+ G.SPRITE_META={5025:{a:{Idle:1,Walk:1,Attack:1,Hurt:1}}};G.Sprites={Animator:class{},hasShiny:()=>false};
+ assert.equal(await api.equip('gigantamax',25),true);assert.equal(api.selected(s,25,false),'gigantamax');
+ assert.equal(api.powerStatus(s,'gigantamax',25,true),'unavailable');assert.equal(api.selected(s,25,true),null);
+ assert.equal(await api.equip('gigantamax',25,undefined,true),false);p.shiny=true;G.Game.state='playing';
+ assert.equal(api.state(p).id,null);assert.equal(api.canActivate(p),false);assert.equal(api.allowsMega(p),false);
+ p.regionalIdentity={formId:'qa'};assert.equal(api.state(p),null);assert.equal(api.allowsMega(p),false);
 });

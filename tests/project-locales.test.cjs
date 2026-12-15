@@ -49,7 +49,7 @@ test('Compiled locale news drops creator support without introducing glyphs',()=
 
 test('Every six-digit Wi-Fi room label has a nonempty translation in all five supplemental languages',()=>{
  const {withCoop2RoomUI}=require('../scripts/install-project-locales.cjs'),p=require('../src/locales/coop2-room-ui.json');
- assert.deepEqual(p.languages,langs);assert.equal(p.rows.length,38);assert.equal(new Set(p.rows.map(r=>r[0])).size,p.rows.length);
+ assert.deepEqual(p.languages,langs);assert.equal(p.rows.length,40);assert.equal(new Set(p.rows.map(r=>r[0])).size,p.rows.length);
  for(const lang of langs){
   const raw=require('../src/locales/'+lang+'.json'),dict=withCoop2RoomUI(raw,lang);
   for(const [key,...values] of p.rows){

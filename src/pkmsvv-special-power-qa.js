@@ -51,14 +51,37 @@ G.PKMSVVSpecialPowerQA=(()=>{
   const list=availableTypes(s,id,dex),stored=s?.pkmsvvPowerTypes?.[dex]?.[id];
   return list.includes(stored)?stored:typesFor(dex).find(t=>list.includes(t))||list[0]||null;
  }
- function unlocked(s,id,dex){
-  if(id==='mega')return true; // Legacy stone, art and story checks remain authoritative.
-  if(id==='gigantamax')return itemOwned(s,'dynamax')&&itemOwned(s,'gigantamax:'+dex)&&isGmaxReady(dex);
-  return id==='dynamax'?itemOwned(s,'dynamax'):!!chosenType(s,id,dex);
+ // One source of truth for selection, UI and the frozen Raid roster.
+ // Form compatibility, actual combat support (including Shiny art), and
+ // the player's unlock are distinct. Never default every species to Mega.
+ const selectedShiny=(s,dex)=>Number(s?.partner)===dex&&s?.partnerShiny===true;
+ const megaForms=dex=>(G.PKMSVV_MEGA_CATALOG||[]).filter(f=>f.dex===dex);
+ function powerStatus(s,id,dex,shiny=selectedShiny(s,dex)){
+  if(!byId(id)||!dexOK(dex)||!G.DEX_BY?.[dex])return 'incompatible';
+  if(id==='mega'){
+   const forms=megaForms(dex),api=G.PKMSVVMegaPhase3;
+   if(!forms.length)return 'incompatible';
+   const ready=forms.filter(f=>api?.publicCombatSupported?.(f,!!shiny)===true);
+   if(!ready.length)return 'unavailable';
+   return s?.pkmsvvChapter7Seen===true&&owns(s,dex)&&ready.some(f=>api?.isUnlocked?.(f,s)===true)?'ready':'locked';
+  }
+  if(id==='gigantamax'){
+   if(!Object.hasOwn(GMAX,dex))return 'incompatible';
+   if(!gmaxArt(dex,!!shiny))return 'unavailable';
+  }
+  if(id==='zmove'&&!typesFor(dex).length)return 'incompatible';
+  if(!owns(s,dex)||s?.pkmsvvChapter7Seen!==true)return 'locked';
+  const item=id==='gigantamax'?itemOwned(s,'dynamax')&&itemOwned(s,'gigantamax:'+dex):
+   id==='dynamax'?itemOwned(s,'dynamax'):!!chosenType(s,id,dex);
+  return item?'ready':'locked';
  }
- function selected(s,dex){
+ const unlocked=(s,id,dex,shiny=selectedShiny(s,dex))=>powerStatus(s,id,dex,shiny)==='ready';
+ function selected(s,dex,shiny=selectedShiny(s,dex)){
   const v=s?.pkmsvvPowerLoadout?.[String(dex)];
-  return ['dynamax','gigantamax','zmove','terastal'].includes(v)&&unlocked(s,v,dex)?v:'mega';
+  // Preserve old saves verbatim; invalid explicit choices do not become
+  // a different power. Only a genuinely unlocked Mega is a legacy default.
+  if(v!=null)return unlocked(s,v,dex,shiny)?v:null;
+  return unlocked(s,'mega',dex,shiny)?'mega':null;
  }
  function owns(s,dex){return !!(s&&dexOK(dex)&&(Number(s.partner)===dex||s.owned?.[dex]||s.shiny?.[dex]));}
  const balance=s=>{const v=s?.arenaGacha?.points;return Number.isSafeInteger(v)&&v>=0?v:0;};
@@ -109,9 +132,9 @@ G.PKMSVVSpecialPowerQA=(()=>{
    return {key,id,type:key.split(':')[1]||null,balance:next,dex:id==='gigantamax'?Number(key.split(':')[1]):null};
   });
  }
- async function equip(id,dex=Number(save()?.partner),type){
+ async function equip(id,dex=Number(save()?.partner),type,shiny=selectedShiny(save(),dex)){
   const s=save(),def=byId(id);
-  if(saving||G.Game?.state!=='ui'||!def?.ready||!owns(s,dex)||G.DB?.guest||s.pkmsvvChapter7Seen!==true||!unlocked(s,id,dex))return false;
+  if(saving||G.Game?.state!=='ui'||!def?.ready||!owns(s,dex)||G.DB?.guest||s.pkmsvvChapter7Seen!==true||!unlocked(s,id,dex,shiny))return false;
   const typed=id==='zmove'||id==='terastal';
   if(typed){type=type??chosenType(s,id,dex);if(!availableTypes(s,id,dex).includes(type))return false;}
   return !!transact(s,'power-equip',draft=>{
@@ -128,18 +151,26 @@ G.PKMSVVSpecialPowerQA=(()=>{
  const raidPower=p=>G.PKMSVVRaidPartyQA?.powerLoadout(p)||null;
  const powerScope=p=>soloExplore(p)||!!raidPower(p);
  function state(p){
-  if(!p||!powerScope(p))return null;
+  if(!p||p.regionalIdentity||!powerScope(p))return null;
   let r=runs.get(p);
   if(!r&&G.Game?.state==='playing'){
-   r={id:raidPower(p)||(save()?.pkmsvvChapter7Seen===true?selected(save(),Number(p.dex)):'mega'),remaining:0,cooldown:0,bonusHp:0,atkApplied:false,aura:0,visual:null,crushClock:0,crushed:new WeakMap(),splashing:false,zClock:0,zShots:0};
+   r={id:raidPower(p)||(save()?.pkmsvvChapter7Seen===true?selected(save(),Number(p.dex),!!p.shiny):null),remaining:0,cooldown:0,bonusHp:0,atkApplied:false,aura:0,visual:null,crushClock:0,crushed:new WeakMap(),splashing:false,zClock:0,zShots:0};
    r.powerType=raidPower(p)?G.PKMSVVRaidPartyQA.powerType(p):chosenType(save(),r.id,Number(p.dex));
-   if(r.id==='gigantamax'&&!gmaxArt(Number(p.dex),!!p.shiny)){if(raidPower(p))return null;r.id='dynamax';}
+   if(r.id==='gigantamax'&&!gmaxArt(Number(p.dex),!!p.shiny)){if(raidPower(p))return null;r.id=null;}
    r.baseDex=Number(p.dex);
    runs.set(p,r);
   }
   return r||null;
  }
- function allowsMega(p){if(G.PKMSVVRaidPartyQA?.groupActive?.())return G.PKMSVVRaidPartyQA.selectedPower(p)==='mega';if(G.PKMSVVRaidPartyQA?.selectedPower(p))return false;const r=state(p);return !r||r.id==='mega';}
+ function allowsMega(p){
+  if(p?.regionalIdentity)return false;
+  if(G.PKMSVVRaidPartyQA?.groupActive?.())return G.PKMSVVRaidPartyQA.selectedPower(p)==='mega';
+  if(G.PKMSVVRaidPartyQA?.selectedPower(p))return false;
+  const r=state(p),stored=save()?.pkmsvvPowerLoadout?.[String(p?.dex)];
+  // Keep the native Mega engine's own locked HUD and isolated art previews;
+  // an invalid explicit non-Mega selection must never activate Mega instead.
+  return !r||r.id==='mega'||(r.id===null&&(save()?.pkmsvvChapter7Seen!==true||stored==null||stored==='mega'));
+ }
  function canActivate(p=player()){
   const mirror=G.PKMSVVRaidPartyQA?.mirrorPower(p);
   if(mirror)return mirror.ready===true&&!p.dead&&G.Game?.state==='playing';
@@ -537,7 +568,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
   if(options.fromBox!==true)return openResearch();
   const s=save(),dex=Number(options.dex);
   if(!owns(s,dex))return false;
-  const current=selected(s,dex),monName=G.DEX_BY?.[dex]?.name||('Pokémon #'+dex);
+  const shiny=options.shiny===true,current=selected(s,dex,shiny),monName=G.DEX_BY?.[dex]?.name||('Pokémon #'+dex);
   const {overlay,body:panel}=dialog(tr('Sức mạnh Đặc biệt','Special Power')+' · '+monName+(options.shiny?' ✨ Shiny':''),tr('← PokéBox','← PokéBox'),options.onBack);
   overlay.dataset.powerMode='loadout';overlay.dataset.powerDex=String(dex);
   const hint=document.createElement('p');hint.textContent=tr('Chọn một sức mạnh trước trận. Thiết lập dùng chung cho Normal/Shiny cùng loài. Mở khóa sau Champion đầu tiên; Dynamax, Gigantamax, Z-Power và Terastal hiện dùng trong Khám phá Solo.','Choose one power before a run. Normal/Shiny share the species loadout. First Champion victory required; Dynamax, Gigantamax, Z-Power and Terastal currently work in Solo Explore.');panel.append(hint);
@@ -547,7 +578,7 @@ G.PKMSVVSpecialPowerQA=(()=>{
    const name=document.createElement('div');name.className='pkmsvv-power-card-title';const label=document.createElement('strong');label.textContent=def.name+' · '+def.device;name.append(itemIcon(def.id,null,36),label);
    const desc=document.createElement('span');desc.textContent=def.duration+'s / '+def.cooldown+'s · '+tr(def.summary,def.summaryEn);
    const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.powerEquip=def.id;
-   const allowed=unlocked(s,def.id,dex),typed=def.id==='zmove'||def.id==='terastal',equippedType=chosenType(s,def.id,dex);
+   const status=powerStatus(s,def.id,dex,shiny),allowed=status==='ready',typed=def.id==='zmove'||def.id==='terastal',equippedType=chosenType(s,def.id,dex);
    let picker=null;
    card.append(name,desc);
    if(typed&&allowed){
@@ -557,11 +588,13 @@ G.PKMSVVSpecialPowerQA=(()=>{
    }
    function updateButton(){
     const active=current===def.id&&(!picker||picker.value===equippedType);
-    b.textContent=def.id==='gigantamax'&&!isGmaxReady(dex)?(Object.hasOwn(GMAX,dex)?tr('🔒 Chưa khả dụng','🔒 Unavailable'):tr('🔒 Không có dạng G-Max','🔒 No G-Max form')):!def.ready?tr('Đang phát triển','In development'):!allowed?tr('🔒 Cần vật phẩm Arena','🔒 Arena item required'):active?tr('Đang chọn','Selected'):tr('Trang bị','Equip');
+    b.textContent=status==='incompatible'?(def.id==='mega'?tr('🔒 Không có dạng Mega','🔒 No Mega form'):def.id==='gigantamax'?tr('🔒 Không có dạng G-Max','🔒 No G-Max form'):tr('🔒 Không tương thích','🔒 Incompatible')):
+     status==='unavailable'?tr('🔒 Chưa khả dụng','🔒 Unavailable'):!def.ready?tr('Đang phát triển','In development'):!allowed?(def.id==='mega'?'🔒 '+tr('Chưa mở khóa','Not unlocked'):tr('🔒 Cần vật phẩm Arena','🔒 Arena item required')):active?tr('Đang chọn','Selected'):tr('Trang bị','Equip');
+    b.dataset.powerStatus=status;
     b.disabled=!def.ready||!allowed||active||s?.pkmsvvChapter7Seen!==true||!!G.DB?.guest||busy();
    }
    if(picker)picker.onchange=updateButton;updateButton();
-   b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value)){options.onChange?.();if(overlay.isConnected)open({...options,dex});}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
+   b.onclick=async()=>{if(s!==save()||!overlay.isConnected)return;b.disabled=true;if(await equip(def.id,dex,picker?.value,shiny)){options.onChange?.();if(overlay.isConnected)open({...options,dex});}else{updateButton();G.UI?.toast?.(tr('Không lưu được lựa chọn.','Unable to save selection.'));}};
    card.append(b);
    grid.append(card);
   }
@@ -589,5 +622,5 @@ G.PKMSVVSpecialPowerQA=(()=>{
   G.Game[name]=function(...args){stop(player());return prev.apply(this,args);};
  }
  if(typeof document!=='undefined'){mount();setInterval(sync,250);}
- return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,openResearch,close,Z_NAMES,itemIcon,catalogEntries,openCatalog};
+ return {catalog,GMAX,gmaxArt,isGmaxReady,gmaxProgress,COST,balance,pool,busy,canBuy,buy,itemOwned,availableTypes,chosenType,powerStatus,unlocked,selected,equip,state,allowsMega,canActivate,activate,tick,stop,afterHit,damageMultiplier,projectileLaunchFactor,projectileMultiplier,open,openResearch,close,Z_NAMES,itemIcon,catalogEntries,openCatalog};
 })();

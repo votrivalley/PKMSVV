@@ -28,9 +28,8 @@ G.PKMSVVMegaPhase3=(()=>{
    G.PKMSVV_MEGA_4DIR_QA.forms?.includes(f.key)&&
    G.SPRITE_META?.[f.spriteId]?.a?.Idle);
  }
- function isUnlocked(f){
+ function isUnlocked(f,s=getSave()){
   if(privateQaPreview(f))return true;
-  const s=getSave();
   if(!f||!s?.owned?.[f.dex]||!s.pkmsvvChapter7Seen)return false;
   if(f.storyLocked&&s.megaStoryCleared?.[f.key]!==true)return false;
   if(f.sharedStone&&s.megaForms?.[f.key]!==true)return false;

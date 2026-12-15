@@ -43,8 +43,8 @@
   const raidKit=play?{move:G.startMoveOf(dex),nature:G.Mons.natureOf(dex).id,ability:G.Mons.abilityOf(dex).id}:null;
   const raidUpgrades=play?G.PKMSVVRaidPartyQA.ownUpgrades(save,dex):null;
   const power=G.PKMSVVSpecialPowerQA;
-  const selected=play&&save.pkmsvvChapter7Seen===true?power?.selected(save,dex):null;
   const realShiny=shiny&&!!G.DB.ownsShiny?.(dex)&&G.Sprites.hasShiny(dex);
+  const selected=play&&save.pkmsvvChapter7Seen===true?power?.selected(save,dex,realShiny):null;
   const raidMega=selected==='mega'?G.PKMSVVMegaPhase3?.raidOwnedForm?.(dex,realShiny):null;
   const raidPower=['dynamax','terastal','zmove'].includes(selected)?selected:
    selected==='gigantamax'&&power.gmaxArt(dex,realShiny)?'gigantamax':raidMega?'mega':null;

@@ -212,7 +212,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('[data-power-equip="dynamax"]').click();
   await page.waitForFunction(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,6)==='dynamax');
   assert.equal(await page.evaluate(()=>G.DB.save.partner),25,'equip focused species without changing active Pokémon');
-  assert.equal(await page.evaluate(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,25)),'mega');
+  assert.equal(await page.evaluate(()=>G.PKMSVVSpecialPowerQA.selected(G.DB.save,25)),null);
   await backToBox();
   assert.match(await page.locator('[data-box-power="6"]').textContent(),/Dynamax/);
   await focusPower(25);
