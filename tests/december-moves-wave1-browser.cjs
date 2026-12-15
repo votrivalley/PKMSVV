@@ -6,7 +6,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=process.env.
 if(alpha&&!integrated)throw Error('V4 native combat must be source-compiled');
 const profiles=alpha?{...baseProfiles,profiles:[...baseProfiles.profiles,...alphaProfiles()]}:baseProfiles;
 const total=176+profiles.profiles.length;
-const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis','oblivion-wing','dream-eater','struggle-bug','shell-trap','confuse-ray','overheat','incinerate','electroweb','poison-tail','sandsear-storm','grudge','magnet-bomb','razor-shell','thief','fire-pledge','thunder-cage','mud-sport','curse','torment']:[])];
+const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis','oblivion-wing','dream-eater','struggle-bug','shell-trap','confuse-ray','overheat','incinerate','electroweb','poison-tail','sandsear-storm','grudge','magnet-bomb','razor-shell','thief','fire-pledge','thunder-cage','mud-sport','curse','torment','parting-shot']:[])];
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
  // Serve only our generated QA script from the same origin; do not disable CSP.
@@ -222,6 +222,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
    for(const id of ['incinerate','magnet-bomb'])assert.ok(at(id).splash>0,id+' no splash '+JSON.stringify(at(id)));
    assert.equal(at('razor-shell').shred,2.5);assert.ok(at('thief').healed>0,'Thief did not heal '+JSON.stringify(at('thief')));
    assert.ok(at('fire-pledge').burn>0,'Fire Pledge did not burn');
+   assert.ok(at('parting-shot').slow>=.5,'Parting Shot did not slow');
    for(const [id,slow] of [['thunder-cage',.5],['mud-sport',.45],['curse',.3],['torment',.3]])assert.ok(at(id).slow>=slow,id+' did not slow '+JSON.stringify(at(id)));
    assert.equal(hex.length,2);assert.ok(hex[0].damage>0&&hex[1].poison>0&&Math.abs(hex[1].damage-2*hex[0].damage)<=2,'Venoshock hex mismatch '+JSON.stringify(hex));console.log('V4_VENOSHOCK_HEX_PASS='+JSON.stringify(hex));
   }

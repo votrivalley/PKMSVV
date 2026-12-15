@@ -136,6 +136,8 @@ jobs:
         run: timeout 180s node tests/v4-wave5-hammer-browser.cjs
       - name: Wave 6 native periodic terrain pulses and expiry
         run: timeout 180s node tests/v4-wave6-terrain-browser.cjs
+      - name: Wave 7 real safe Hitrun retreat and Dive landing
+        run: timeout 180s node tests/v4-wave7-movement-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

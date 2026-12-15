@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 70 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 77 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,351);a.equal(api.count,175);a.equal(api.v4Ids.length,70);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,351);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,358);a.equal(api.count,182);a.equal(api.v4Ids.length,77);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,358);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -226,4 +226,35 @@ test('Wave 6 terrain pulses exactly once per interval, snapshot HP, exclude alli
  a.equal(trails.filter(f=>!f.gone&&!f.done).length,12);
  const noGhost=[];a.equal(api.spawn(noGhost,p,trail,true),false);a.equal(noGhost.length,0);
  const cancel=trails.at(-1);G.Coop.active=true;cancel.t=.5;a.equal(api.update(cancel,.5,hooks),true);a.equal(hits.length,count);
+});
+
+test('Wave 7 Hitrun and Dive use safe movement, real hit once and no additional invulnerability',()=>{
+ const w=require('../data/v4/skill-wave7.json'),{G,M}=fixture(true),p=new G.Player();G.Game.player=p;
+ a.equal(w.baseline,351);a.equal(w.profiles.length,7);a.equal(w.effectParityVerified,false);
+ const e={x:40,y:0,r:8},friendly={x:40,y:0,r:8,friendly:true},back={x:-20,y:0,r:8},hits=[];
+ let wall=false,retreatBlocked=false;
+ G.World={isWall:x=>wall&&x>=10&&x<=20,isFree:(x)=>!(wall&&x>=10&&x<=20)&&!(retreatBlocked&&x< -25),collide:()=>{}};
+ G.EnemyMgr={queryCircle:()=>[e,e,friendly,back]};G.FX={};
+ G.PKMSVV3DSCombatFX={spawn:()=>false,update:()=>false,draw:()=>{},isPortField:()=>false};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/movement-combat.js'),'utf8'),{G,Math});
+ const api=G.PKMSVVV4Movement,make=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ const hooks={hit:(owner,target,dmg,col,dx,dy,knock,m)=>hits.push({target,dmg,id:m.id})};
+ Object.assign(p,{x:0,y:0,r:12,aim:0,target:e,mon:{dex:25},dex:25,hp:100,maxHp:100,dead:false,invuln:.1});
+ const m=make('peck'),fields=[];p.cast(m);
+ a.equal(api.canCast(p,m),true);a.equal(api.spawn(fields,p,m),true);a.equal(api.spawn(fields,p,m),false);
+ fields[0].t=.07;a.equal(api.update(fields[0],.07,hooks),false);a.equal(hits.length,0);
+ fields[0].t=.08;a.equal(api.update(fields[0],.01,hooks),true);
+ a.equal(hits.length,1);a.equal(hits[0].target,e);a.equal(p.x,-70);a.equal(p.invuln,.1);
+ api.update(fields[0],.1,hooks);a.equal(hits.length,1);
+ p.x=0;retreatBlocked=true;const stop=[];a.equal(api.spawn(stop,p,m),true);stop[0].t=.08;api.update(stop[0],.08,hooks);a.equal(p.x,-25);
+ retreatBlocked=false;p.x=0;
+ const dive=make('dive'),d=[];p.cast(dive);
+ a.equal(api.spawn(d,p,dive),true);d[0].t=.69;api.update(d[0],.69,hooks);a.equal(p.x,0);
+ d[0].t=.7;api.update(d[0],.01,hooks);a.equal(p.x,16);a.equal(p.invuln,.1);
+ p.x=0;const blocked=[];a.equal(api.spawn(blocked,p,dive),true);wall=true;blocked[0].t=.7;
+ const count=hits.length;a.equal(api.update(blocked[0],.7,hooks),true);a.equal(p.x,0);a.equal(hits.length,count);
+ a.equal(api.canCast(p,dive),false);wall=false;
+ p.target=null;a.equal(api.canCast(p,dive),false);p.target=e;
+ a.equal(api.canCast(p,make('trop-kick')),false);p.mon={dex:763};p.dex=763;a.equal(api.canCast(p,make('trop-kick')),true);
+ a.equal(api.spawn([],p,dive,true),false);G.Coop.active=true;a.equal(api.canCast(p,dive),false);
 });
