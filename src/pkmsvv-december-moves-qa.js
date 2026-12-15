@@ -39,12 +39,14 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(d.kind==='stun')return [dmg(),radius(1.25),last('+50% thời gian choáng','+50% stun duration',{stun:1.5}),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
   throw Error('Unsupported December family '+d.kind);
  }
- if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
+ const v4Count=data?.v4Preview===true&&data.v4Count===16?16:0;
+ if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105+v4Count||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
+ const v4Ids=new Set(v4Count?data.profiles.slice(105).map(p=>p.id):[]);
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
  const ids=new Set(),defs=data.profiles.map(p=>{
   if(ids.has(p.id)||moves.BY_ID[p.id]||!['physical','special'].includes(p.cat)||!p.stats||!(p.stats.cd>0)||!(p.stats.dmg>0))throw Error('Invalid December move '+p.id);
   ids.add(p.id);
-  const d={id:p.id,name:p.name,type:p.type,kind:p.kind,cat:p.cat,...p.stats,pkmsvvDecemberQA:true,get desc(){return tr(p.vi,p.en);}};
+  const d={id:p.id,name:p.name,type:p.type,kind:p.kind,cat:p.cat,...p.stats,pkmsvvDecemberQA:true,...(v4Ids.has(p.id)?{pkmsvvV4Alpha:true}:{}),get desc(){return tr(p.vi,p.en);}};
   if(p.only)d.only=p.only.slice();
   if(['projectile','homing'].includes(d.kind)){d.count??=1;d.spread??=.12;d.pierce??=0;}
   if(d.kind==='cone')d.pierce??=0;
@@ -169,5 +171,5 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(t<r.start||t>=r.end-1e-9){recovery.delete(pl);return 0;}
   return Math.max(0,r.end-t);
  }
- return Object.freeze({count,ids:Object.freeze([...ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier,allowsEffect,bonusCrit,spawnWake,finisher,afterCharge,recoveryRemaining});
+ return Object.freeze({count,ids:Object.freeze([...ids]),v4Ids:Object.freeze([...v4Ids]),sourceVersion:data.source.version,qaOnly:true,recoilRates,castMultiplier,allowsEffect,bonusCrit,spawnWake,finisher,afterCharge,recoveryRemaining});
 })();

@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node --test tests/v4-foundation.test.cjs tests/v4-preview.test.cjs
+          node --test tests/v4-foundation.test.cjs tests/v4-preview.test.cjs tests/v4-skill-wave1.test.cjs tests/december-moves-wave1.test.cjs
           node --check src/pkmsvv-special-power-qa.js
           node --check src/pkmsvv-dynamax-visual.js
           node --check tests/dynamax-hud-browser.cjs

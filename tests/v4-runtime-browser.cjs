@@ -2,7 +2,8 @@
 // Exact runtime inventory; read-only alpha preview over a disposable save.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
-const ids=require('../scripts/v4-catalog-delta.cjs').currentIds();
+const baseIds=require('../scripts/v4-catalog-delta.cjs').currentIds(),wave=require('../data/v4/skill-wave1.json');
+const ids=[...baseIds,...wave.profiles.map(p=>p.id)].sort();
 (async()=>{
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});let browser;
  try{
@@ -13,19 +14,42 @@ const ids=require('../scripts/v4-catalog-delta.cjs').currentIds();
   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.PKMSVVV4BoxPreview&&G.PKMSVVBoxHub&&G.TM_MOVES&&G.TM_OF,null,{timeout:60000});
   const snapshot=await page.evaluate(()=>{
-   const moves=G.Moves.ALL.map(x=>x.id).sort(),tmIds=Object.keys(G.TM_MOVES).sort(),species=Object.keys(G.DEX_BY).map(Number).filter(x=>x>=1&&x<=1025).sort((a,b)=>a-b);
+   const moves=G.Moves.ALL.map(x=>x.id).sort(),alphaIds=[...G.PKMSVVDecemberMovesQA.v4Ids].sort(),tmIds=Object.keys(G.TM_MOVES).sort(),species=Object.keys(G.DEX_BY).map(Number).filter(x=>x>=1&&x<=1025).sort((a,b)=>a-b);
    const matrix=species.map(dex=>({dex,learnable:[...new Set(G.TM_OF(dex)||[])].sort()}));
    const tmSet=new Set(tmIds),moveSet=new Set(moves);
    const unknownTMs=tmIds.filter(id=>!moveSet.has(id)),unknownLearnability=matrix.flatMap(r=>r.learnable.filter(id=>!tmSet.has(id)||!moveSet.has(id)).map(id=>({dex:r.dex,id})));
-   return {moves,tmIds,species:species.length,matrix,unknownTMs,unknownLearnability};
+   return {moves,alphaIds,tmIds,species:species.length,matrix,unknownTMs,unknownLearnability};
   });
-  assert.deepEqual(snapshot.moves,ids);assert.equal(snapshot.species,1025);assert.ok(snapshot.tmIds.length>0);
+  assert.deepEqual(snapshot.moves,ids);assert.deepEqual(snapshot.alphaIds,wave.profiles.map(p=>p.id).sort());assert.equal(snapshot.species,1025);assert.ok(snapshot.tmIds.length>0);
   assert.equal(new Set(snapshot.tmIds).size,snapshot.tmIds.length);
   const out=path.resolve('dist/v4-audit');fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'runtime-tm-ids.json'),JSON.stringify(snapshot.tmIds,null,2));
   fs.writeFileSync(path.join(out,'runtime-tm-matrix.json'),JSON.stringify(snapshot,null,2));
   // Keep unexpected old registry gaps visible, not silently discard them.
-  console.log('V4_RUNTIME_CATALOG='+JSON.stringify({skills:snapshot.moves.length,tm:snapshot.tmIds.length,species:snapshot.species,learnabilityPairs:snapshot.matrix.reduce((n,x)=>n+x.learnable.length,0),unknownTMs:snapshot.unknownTMs,unknownLearnability:snapshot.unknownLearnability.length}));
+  console.log('V4_RUNTIME_CATALOG='+JSON.stringify({skills:snapshot.moves.length,alphaSkills:snapshot.alphaIds.length,tm:snapshot.tmIds.length,species:snapshot.species,learnabilityPairs:snapshot.matrix.reduce((n,x)=>n+x.learnable.length,0),unknownTMs:snapshot.unknownTMs,unknownLearnability:snapshot.unknownLearnability.length}));
+
+  const registered=await page.evaluate(expected=>{
+   const G0=G,api=G0.PKMSVVDecemberMovesQA,old=G0.Coop.active,results=[];
+   const setCoop=Object.getOwnPropertyDescriptor(G0.Coop,'active');
+   for(const p of expected){
+    const d=G0.Moves.BY_ID[p.id],dex=p.only?.[0]||25,mon=G0.DEX_BY[dex];
+    const ranks=Array.from({length:5},(_,i)=>{const m=G0.Moves.instance(p.id,i+1);return {id:m.id,dmg:m.dmg,cd:m.cd};});
+    // Type-scoped pool uses a real dex plus explicit type for a deterministic
+    // eligibility probe; combat execution is a separate native test.
+    const eligible=G0.Moves.poolFor({...mon,dex,types:[p.type]}).includes(p.id);
+    const forbidden=p.only?G0.Moves.poolFor({...G0.DEX_BY[1],dex:1,types:[p.type]}).includes(p.id):false;
+    results.push({id:p.id,alpha:d.pkmsvvV4Alpha===true,kind:d.kind,cat:d.cat,ranks,eligible,forbidden,only:d.only||null});
+   }
+   return {count:api.v4Ids.length,results};
+  },wave.profiles);
+  assert.equal(registered.count,16);
+  for(const row of registered.results){
+   const p=wave.profiles.find(x=>x.id===row.id);assert.ok(row.alpha&&row.eligible&&!row.forbidden,row.id);
+   assert.equal(row.kind,p.kind);assert.equal(row.cat,p.cat);assert.deepEqual(row.only,p.only);
+   assert.equal(row.ranks.length,5);assert.ok(row.ranks.every(r=>r.id===row.id&&r.dmg>0&&r.cd>0),row.id);
+  }
+  fs.writeFileSync(path.join(out,'v4-skill-wave1-registry.json'),JSON.stringify(registered,null,2));
+  console.log('V4_ALPHA_SKILL_REGISTRY_PASS='+JSON.stringify({count:registered.count,ranks:registered.results.length*5}));
   // Use the same genuine migration fixture as the existing native PokéBox
   // browser QA, then navigate the actual collection and variant controls.
   const fixture=await page.evaluate(()=>{

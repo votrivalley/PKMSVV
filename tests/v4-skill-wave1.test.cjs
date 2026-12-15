@@ -1,0 +1,51 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const {render,profiles,alphaEnabled,alphaProfiles}=require('../scripts/install-december-moves-qa.cjs');
+const base=require('../data/qa/december-skill-baseline.json'),wave=require('../data/v4/skill-wave1.json');
+function fixture(v4){
+ const old=base.ids.map(id=>({id,type:'normal',kind:id==='rapid-spin'?'spin':id==='whirlpool'?'vortex':id==='earthquake'?'tremor':id==='surf'?'wave':'melee'}));
+ const M={ALL:old.slice(),BY_ID:Object.fromEntries(old.map(d=>[d.id,d])),POOL:{normal:old.map(d=>d.id)},poolFor(mon){return [...new Set([...this.POOL.normal,...(mon.types||[]).flatMap(t=>this.POOL[t]||[])])];}};
+ class Player{cast(){return true;}atkFor(){return 10;}}
+ const G={Moves:M,Player,Game:{state:'playing',player:null,st:{time:0}},Coop:{active:false},I18n:{lang:'vi'}};
+ const context=vm.createContext({G,Math,console});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-3ds-move-families.js'),'utf8'),context);
+ vm.runInContext(render(v4),context);
+ return {G,M,old,api:G.PKMSVVDecemberMovesQA};
+}
+test('V4 registration adds 16 distinct moves; ordinary render remains exactly 281',()=>{
+ const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,297);a.equal(api.count,121);a.equal(api.v4Ids.length,16);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,297);
+ for(const o of old)a.equal(M.BY_ID[o.id],o);
+ for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
+ for(const p of alphaProfiles()){
+  const d=M.BY_ID[p.id];a.equal(d.pkmsvvV4Alpha,true);a.equal(d.maxLvl,5);a.equal(d.ups.length,4);a.equal(d.desc,p.vi);
+  for(const [k,v] of Object.entries(p.stats))a.equal(d[k],v,p.id+' '+k);
+  const mon={dex:p.only?.[0]||25,types:[p.type]};
+  a.ok(M.poolFor(mon).includes(p.id),p.id);
+  if(p.only)a.ok(!M.poolFor({dex:1,types:[p.type]}).includes(p.id),p.id);
+  for(const flag of ['Coop','Royale','EggRush','Arena','PKMSVVArenaPvp','PKMSVVArenaSolo','PKMSVVChampionArena','PKMSVVBerryRescue','PKMSVVLegendaryRaidCombatQA']){
+   G[flag]={active:true};a.ok(!M.poolFor(mon).includes(p.id),p.id+' '+flag);G[flag].active=false;
+  }
+ }
+});
+test('V4 dynamic effects reuse native cast hook, isolate ownership, reset streak and bound HP cost',()=>{
+ const {G,M,api}=fixture(true),p=new G.Player();G.Game.player=p;Object.assign(p,{hp:100,maxHp:100,dex:25,dead:false});
+ const move=id=>({id,def:M.BY_ID[id],cd:M.BY_ID[id].cd});
+ const approx=(x,y)=>a.ok(Math.abs(x-y)<1e-9,JSON.stringify({x,y}));
+ for(const [id,rate,max] of [['fury-cutter',.3,4],['rollout',.3,4],['stored-power',.25,5],['bullet-seed',.15,4]]){
+  const m=move(id);for(let i=0;i<max+3;i++){G.Game.st.time=i;p.cast(m);approx(p.atkFor(m),10*(1+rate*Math.min(max,i)));}
+  G.Game.st.time+=20;p.cast(m);approx(p.atkFor(m),10);
+ }
+ const f=move('facade');p.hp=100;p.cast(f);approx(p.atkFor(f),10);p.hp=50;p.cast(f);approx(p.atkFor(f),17.5);
+ const d=move('dragon-energy');p.dex=895;p.hp=50;p.cast(d);approx(p.atkFor(d),7.5);
+ p.dex=25;p.cast(d);approx(p.atkFor(d),10);
+ p.hp=100;const m=move('mach-punch');for(const [i,k] of [1,1,2,1].entries()){G.Game.st.time=i;p.cast(m);approx(p.atkFor(m),10*k);}
+ for(const [id,cost] of [['high-jump-kick',3],['draco-meteor',2.5]]){p.hp=100;p.cast(move(id));approx(p.hp,100-cost);p.hp=1.25;p.cast(move(id));a.equal(p.hp,1);}
+ G.Coop.active=true;p.hp=100;p.cast(move('high-jump-kick'));a.equal(p.hp,100);approx(p.atkFor(m),10);
+});
+test('V4 code cannot be enabled in ordinary or deployment build',()=>{
+ a.equal(alphaEnabled({}),false);a.equal(alphaEnabled({PKMSVV_V4_PREVIEW:'1',PKMSVV_LAN_BUILD:'1'}),true);
+ for(const env of [{PKMSVV_V4_PREVIEW:'1'},{PKMSVV_V4_PREVIEW:'1',PKMSVV_LAN_BUILD:'1',GITHUB_REF:'refs/heads/main'},{PKMSVV_V4_PREVIEW:'1',PKMSVV_LAN_BUILD:'1',PKMSVV_PUBLIC_WEB_APPROVED:'1'}])a.throws(()=>alphaEnabled(env),/isolated/);
+ a.equal(wave.effectParityVerified,false);
+});

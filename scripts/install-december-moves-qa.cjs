@@ -9,9 +9,24 @@ const waves=[first,second,third,fourth];
 const profiles={...first,waveCounts:waves.map(w=>w.profiles.length),profiles:waves.flatMap(w=>w.profiles)};
 assert.equal(new Set(profiles.profiles.map(p=>p.id)).size,105);
 const rel='js/systems/pkmsvv-december-moves-qa.js',anchor='<script defer src="js/systems/pkmsvv-3ds-combat-stage10.js"></script>';
-function render(){
+function alphaProfiles(){
+ const v4=require('../data/v4/skill-wave1.json');
+ const existing=new Set([...require('../data/qa/december-skill-baseline.json').ids,...profiles.profiles.map(p=>p.id)]);
+ const review=require('../data/v4/skill-review-20261215.json');
+ assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281);assert.equal(v4.profiles.length,16);
+ assert.equal(new Set(v4.profiles.map(p=>p.id)).size,16);
+ for(const p of v4.profiles){const ref=review.candidates.find(c=>c.id===p.id);assert.ok(ref?.literal&&ref.declared442&&!ref.ownerUnresolved,p.id);assert.ok(!existing.has(p.id),p.id);assert.ok(['physical','special'].includes(p.cat));assert.ok(p.stats.cd>0&&p.stats.dmg>0);}
+ return v4.profiles;
+}
+function alphaEnabled(env=process.env){
+ if(env.PKMSVV_V4_PREVIEW!=='1')return false;
+ if(env.PKMSVV_LAN_BUILD!=='1'||env.PKMSVV_WEB_TEST_APPROVED==='1'||env.PKMSVV_PUBLIC_WEB_APPROVED==='1'||(env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/feature/v4-endgame-20261215'))throw Error('V4 skills require isolated LAN preview');
+ return true;
+}
+function render(v4=false){
+ const payload=v4?{...profiles,v4Preview:true,v4Count:16,profiles:[...profiles.profiles,...alphaProfiles()]}:profiles;
  const s=fs.readFileSync(path.join(ROOT,'src/pkmsvv-december-moves-qa.js'),'utf8'),marker='/*PKMSVV_DECEMBER_PROFILE_DATA*/null';
- assert.equal(s.split(marker).length,2);return s.replace(marker,()=>JSON.stringify(profiles));
+ assert.equal(s.split(marker).length,2);return s.replace(marker,()=>JSON.stringify(payload));
 }
 function patchCombatSource(input){
  let src=input.replace(/\r\n/g,'\n');
@@ -47,9 +62,10 @@ function install(game){
  const dev=path.join(game,'dev.html'),html=fs.readFileSync(dev,'utf8');
  assert.equal(html.split(anchor).length,2,'December install native anchor drift');assert.ok(!html.includes(rel),'December already installed');
  patchNative(game);
- fs.writeFileSync(path.join(game,rel),render(),'utf8');
+ const v4=alphaEnabled();
+ fs.writeFileSync(path.join(game,rel),render(v4),'utf8');
  fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'),'utf8');
- console.log('DECEMBER_WAVES_SOURCE_INSTALL='+profiles.profiles.length+' QA only');
+ console.log('DECEMBER_WAVES_SOURCE_INSTALL='+(profiles.profiles.length+(v4?16:0))+' QA only');
 }
-module.exports={render,install,profiles,patchNative,patchCombatSource};
+module.exports={render,install,profiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource};
 if(require.main===module)install(path.resolve(process.argv[2]||'vendor/pokesurvivor'));
