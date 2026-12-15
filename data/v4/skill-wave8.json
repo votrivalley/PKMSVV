@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 358,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "detect",
+      "name": "Detect",
+      "type": "fighting",
+      "kind": "guard",
+      "cat": "special",
+      "support": true,
+      "only": null,
+      "stats": {
+        "cd": 4,
+        "minCd": 3,
+        "dur": 0.8,
+        "dmg": 0
+      },
+      "vi": "Chặn sát thương thường trong 0,8 giây, không chặn sát thương thuần. Hồi chiêu tối thiểu 3 giây.",
+      "en": "Block ordinary damage for 0.8 seconds, but not pure damage. Minimum cooldown three seconds.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV non-damaging support; bounded local guard, rest or timed self-healing; no upstream parity claim"
+    },
+    {
+      "id": "shore-up",
+      "name": "Shore Up",
+      "type": "ground",
+      "kind": "rest",
+      "cat": "special",
+      "support": true,
+      "only": null,
+      "stats": {
+        "cd": 10,
+        "amount": 0.25,
+        "dur": 0.8,
+        "dmg": 0
+      },
+      "vi": "Khi HP dưới 40%, hồi 25% HP tối đa và nghỉ 0,8 giây; trong lúc nghỉ không di chuyển hoặc thi triển Skill.",
+      "en": "Below 40% HP, restore 25% max HP and rest for 0.8 seconds; movement and attacks are blocked while resting.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV non-damaging support; bounded local guard, rest or timed self-healing; no upstream parity claim"
+    },
+    {
+      "id": "roost",
+      "name": "Roost",
+      "type": "flying",
+      "kind": "rest",
+      "cat": "special",
+      "support": true,
+      "only": null,
+      "stats": {
+        "cd": 9,
+        "amount": 0.22,
+        "dur": 1.2,
+        "dmg": 0
+      },
+      "vi": "Khi HP dưới 40%, hồi 22% HP tối đa và nghỉ 1,2 giây; không thay đổi hệ Pokémon.",
+      "en": "Below 40% HP, restore 22% max HP and rest for 1.2 seconds. Does not change Pokémon types.",
+      "sourceUnresolved": [
+        "desc"
+      ],
+      "adaptation": "SVV non-damaging support; bounded local guard, rest or timed self-healing; no upstream parity claim"
+    },
+    {
+      "id": "synthesis",
+      "name": "Synthesis",
+      "type": "grass",
+      "kind": "buff",
+      "cat": "special",
+      "support": true,
+      "only": null,
+      "stats": {
+        "cd": 4,
+        "amount": 5,
+        "dur": 3,
+        "stacks": 1,
+        "dmg": 0
+      },
+      "vi": "Hồi 5 HP mỗi giây trong 3 giây; tối đa một hiệu ứng cùng lúc.",
+      "en": "Restore five HP per second for three seconds; at most one active effect.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV non-damaging support; bounded local guard, rest or timed self-healing; no upstream parity claim"
+    },
+    {
+      "id": "jungle-healing",
+      "name": "Jungle Healing",
+      "type": "grass",
+      "kind": "buff",
+      "cat": "special",
+      "support": true,
+      "only": [
+        893
+      ],
+      "stats": {
+        "cd": 0.9,
+        "amount": 2.2,
+        "dur": 8,
+        "stacks": 4,
+        "dmg": 0
+      },
+      "vi": "Hồi 2,2 HP mỗi giây trong 8 giây, tối đa bốn hiệu ứng cộng dồn có thời gian riêng. Riêng Zarude.",
+      "en": "Restore 2.2 HP per second for eight seconds, up to four independent stacks. Zarude only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV non-damaging support; bounded local guard, rest or timed self-healing; no upstream parity claim"
+    }
+  ]
+}

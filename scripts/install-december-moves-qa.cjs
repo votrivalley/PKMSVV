@@ -10,12 +10,12 @@ const profiles={...first,waveCounts:waves.map(w=>w.profiles.length),profiles:wav
 assert.equal(new Set(profiles.profiles.map(p=>p.id)).size,105);
 const rel='js/systems/pkmsvv-december-moves-qa.js',anchor='<script defer src="js/systems/pkmsvv-3ds-combat-stage10.js"></script>';
 function alphaProfiles(){
- const packs=[require('../data/v4/skill-wave1.json'),require('../data/v4/skill-wave2.json'),require('../data/v4/skill-wave3.json'),require('../data/v4/skill-wave4.json'),require('../data/v4/skill-wave5.json'),require('../data/v4/skill-wave6.json'),require('../data/v4/skill-wave7.json')];
+ const packs=[require('../data/v4/skill-wave1.json'),require('../data/v4/skill-wave2.json'),require('../data/v4/skill-wave3.json'),require('../data/v4/skill-wave4.json'),require('../data/v4/skill-wave5.json'),require('../data/v4/skill-wave6.json'),require('../data/v4/skill-wave7.json'),require('../data/v4/skill-wave8.json')];
  const existing=new Set([...require('../data/qa/december-skill-baseline.json').ids,...profiles.profiles.map(p=>p.id)]),added=[];
  const review=require('../data/v4/skill-review-20261215.json');
  for(const [i,v4] of packs.entries()){
-  assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281+added.length);assert.equal(v4.profiles.length,[16,12,12,12,11,7,7][i]);
-  for(const p of v4.profiles){const ref=review.candidates.find(c=>c.id===p.id);assert.ok(ref?.literal&&ref.declared442&&!ref.ownerUnresolved,p.id);assert.ok(!existing.has(p.id),p.id);assert.ok(['physical','special'].includes(p.cat));assert.ok(p.stats.cd>0&&p.stats.dmg>0);existing.add(p.id);added.push(p);}
+  assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281+added.length);assert.equal(v4.profiles.length,[16,12,12,12,11,7,7,5][i]);
+  for(const p of v4.profiles){const ref=review.candidates.find(c=>c.id===p.id);assert.ok(ref?.literal&&ref.declared442&&!ref.ownerUnresolved,p.id);assert.ok(!existing.has(p.id),p.id);assert.ok(['physical','special'].includes(p.cat));assert.ok(p.stats.cd>0&&(p.support===true?['guard','rest','buff'].includes(p.kind)&&p.stats.dmg===0:p.stats.dmg>0));existing.add(p.id);added.push(p);}
  }
  return added;
 }
@@ -70,12 +70,17 @@ function patchAlphaFinisherSource(input){
 function patchAlphaHammerSource(input){
  const anchor='    if(G.PKMSVV3DSStage10Combat.needsTarget(m) &&';
  assert.equal(input.split(anchor).length,2,'V4 Hammer target gate drift');
- return input.replace(anchor,'    if(m.def?.pkmsvvV4Alpha===true&&m.kind==="hammer"&&!G.PKMSVVV4Hammer.canCast(pl,m)){m.t=.05;return;}\n    if(m.def?.pkmsvvV4Alpha===true&&["hitrun","dive"].includes(m.kind)&&!G.PKMSVVV4Movement.canCast(pl,m)){m.t=.05;return;}\n'+anchor);
+ return input.replace(anchor,'    if(m.def?.pkmsvvV4Alpha===true&&m.kind==="hammer"&&!G.PKMSVVV4Hammer.canCast(pl,m)){m.t=.05;return;}\n    if(m.def?.pkmsvvV4Alpha===true&&["hitrun","dive"].includes(m.kind)&&!G.PKMSVVV4Movement.canCast(pl,m)){m.t=.05;return;}\n    if(m.def?.pkmsvvV4Support===true&&!G.PKMSVVV4Support.canCast(pl,m)){m.t=.1;return;}\n'+anchor);
 }
 function patchNative(game,v4=false){
  const file=path.join(game,'js/systems/combat.js');
  let src=patchCombatSource(fs.readFileSync(file,'utf8'));
- if(v4)src=patchAlphaHammerSource(patchAlphaFinisherSource(patchAlphaCombatSource(src)));
+ if(v4){
+  src=patchAlphaHammerSource(patchAlphaFinisherSource(patchAlphaCombatSource(src)));
+  const dash='  function manualDash(pl, targetAngle) {';
+  assert.equal(src.split(dash).length,2,'V4 support dash gate drift');
+  src=src.replace(dash,dash+'\n    if(G.PKMSVVV4Support?.resting(pl))return false;');
+ }
  // Do not partially write the original source when any hook anchor fails.
  fs.writeFileSync(file,src,'utf8');
  console.log('DECEMBER_NATIVE_COMBAT_HOOKS_INSTALLED');
@@ -86,7 +91,7 @@ function install(game){
  const v4=alphaEnabled();
  patchNative(game,v4);
  fs.writeFileSync(path.join(game,rel),render(v4),'utf8');
- const alphaScripts=[['src/v4/hammer-combat.js','js/systems/pkmsvv-v4-hammer.js'],['src/v4/terrain-combat.js','js/systems/pkmsvv-v4-terrain.js'],['src/v4/movement-combat.js','js/systems/pkmsvv-v4-movement.js']];
+ const alphaScripts=[['src/v4/hammer-combat.js','js/systems/pkmsvv-v4-hammer.js'],['src/v4/terrain-combat.js','js/systems/pkmsvv-v4-terrain.js'],['src/v4/movement-combat.js','js/systems/pkmsvv-v4-movement.js'],['src/v4/support-combat.js','js/systems/pkmsvv-v4-support.js']];
  if(v4)for(const [source,target] of alphaScripts)fs.copyFileSync(path.join(ROOT,source),path.join(game,target));
  const tags=v4?alphaScripts.map(([,target])=>'\n<script defer src="'+target+'"></script>').join(''):'';
  fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'+tags),'utf8');

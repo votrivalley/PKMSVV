@@ -39,6 +39,11 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(d.kind==='stun')return [dmg(),radius(1.25),last('+50% thời gian choáng','+50% stun duration',{stun:1.5}),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
   // These additional native families are deliberately Alpha-only. Their
   // five-rank ladders are SVV balance adaptations, not upstream parity.
+  if(d.pkmsvvV4Support){
+   if(d.kind==='guard')return [last('+20% thời gian bảo vệ','+20% guard duration',{dur:1.2}),last('-10% hồi chiêu','-10% cooldown',{cd:.9}),last('+20% thời gian bảo vệ','+20% guard duration',{dur:1.2}),last('-10% hồi chiêu','-10% cooldown',{cd:.9})];
+   if(d.kind==='rest')return [last('+20% lượng hồi','+20% healing',{amount:1.2}),last('-20% hồi chiêu','-20% cooldown',{cd:.8}),last('-20% thời gian nghỉ','-20% rest duration',{dur:.8}),last('+25% lượng hồi','+25% healing',{amount:1.25})];
+   if(d.kind==='buff')return [last('+25% lượng hồi','+25% healing',{amount:1.25}),last('+25% thời gian','+25% duration',{dur:1.25}),last('-20% hồi chiêu','-20% cooldown',{cd:.8}),last('+25% lượng hồi','+25% healing',{amount:1.25})];
+  }
   if(d.pkmsvvV4Alpha){
    if(d.kind==='nova')return [hits(2),dmg(),cd(),last('+2 đạn và +1 xuyên','+2 projectiles and +1 pierce',{count:2,pierce:1})];
    if(d.kind==='aura')return [dmg(),radius(1.25),cd(),last('+50% sát thương và +20% phạm vi','+50% damage and +20% radius',{dmg:1.5,radius:1.2})];
@@ -56,14 +61,14 @@ G.PKMSVVDecemberMovesQA=(()=>{
   }
   throw Error('Unsupported December family '+d.kind);
  }
- const v4Count=data?.v4Preview===true&&data.v4Count===77?77:0;
+ const v4Count=data?.v4Preview===true&&data.v4Count===82?82:0;
  if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105+v4Count||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const v4Ids=new Set(v4Count?data.profiles.slice(105).map(p=>p.id):[]);
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
  const ids=new Set(),defs=data.profiles.map(p=>{
-  if(ids.has(p.id)||moves.BY_ID[p.id]||!['physical','special'].includes(p.cat)||!p.stats||!(p.stats.cd>0)||!(p.stats.dmg>0))throw Error('Invalid December move '+p.id);
+  if(ids.has(p.id)||moves.BY_ID[p.id]||!['physical','special'].includes(p.cat)||!p.stats||!(p.stats.cd>0)||!(p.support===true&&v4Ids.has(p.id)?['guard','rest','buff'].includes(p.kind)&&p.stats.dmg===0:p.stats.dmg>0))throw Error('Invalid December move '+p.id);
   ids.add(p.id);
-  const d={id:p.id,name:p.name,type:p.type,kind:p.kind,cat:p.cat,...p.stats,pkmsvvDecemberQA:true,...(v4Ids.has(p.id)?{pkmsvvV4Alpha:true}:{}),get desc(){return tr(p.vi,p.en);}};
+  const d={id:p.id,name:p.name,type:p.type,kind:p.kind,cat:p.cat,...p.stats,pkmsvvDecemberQA:true,...(v4Ids.has(p.id)?{pkmsvvV4Alpha:true,...(p.support===true?{pkmsvvV4Support:true}:{})}:{}),get desc(){return tr(p.vi,p.en);}};
   if(p.only)d.only=p.only.slice();
   if(['projectile','homing'].includes(d.kind)){d.count??=1;d.spread??=.12;d.pierce??=0;}
   if(d.kind==='cone'||(d.pkmsvvV4Alpha&&['nova','bounce'].includes(d.kind)))d.pierce??=0;
