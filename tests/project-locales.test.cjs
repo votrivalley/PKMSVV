@@ -46,3 +46,19 @@ test('Compiled locale news drops creator support without introducing glyphs',()=
  const old=["Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm; thêm mục Ủng hộ.","Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls; added creator support."],fresh=["Rà PokéBox, Cửa hàng Kecleon, hướng dẫn Việt–Anh, cảm ứng và tay cầm.","Polished PokéBox, Kecleon Shop, bilingual guides, touch and controller controls."];
  for(const lang of langs){const raw=require('../src/locales/'+lang+'.json'),out=withoutDonationNews(raw,lang);assert.equal(Object.keys(out).length,Object.keys(raw).length);for(const key of old)assert.equal(Object.hasOwn(out,key),false);for(const key of fresh){assert.equal(out[key],raw[old[1]].split(/[;；]/u)[0].trimEnd()+(lang.startsWith('zh')?'。':'.'));for(const ch of out[key])assert.ok(raw[old[1]].includes(ch),lang+' introduced glyph '+ch);}}
 });
+
+test('Every six-digit Wi-Fi room label has a nonempty translation in all five supplemental languages',()=>{
+ const {withCoop2RoomUI}=require('../scripts/install-project-locales.cjs'),p=require('../src/locales/coop2-room-ui.json');
+ assert.deepEqual(p.languages,langs);assert.equal(p.rows.length,38);assert.equal(new Set(p.rows.map(r=>r[0])).size,p.rows.length);
+ for(const lang of langs){
+  const raw=require('../src/locales/'+lang+'.json'),dict=withCoop2RoomUI(raw,lang);
+  for(const [key,...values] of p.rows){
+   const expected=raw[key]??values[langs.indexOf(lang)];assert.equal(dict[key],expected);
+   assert.ok(dict[key.trim()]);assert.ok(dict[key].trim());assert.notEqual(dict[key],key,lang+' untranslated '+key);
+  }
+  const G={I18n:{lang,t:s=>dict[s.trim()]||s,has:s=>Object.hasOwn(dict,s.trim())}};vm.runInNewContext(read('src/pkmsvv-project-locales.js'),{G});
+  for(const [en] of p.rows)G.PKMSVVLocale.text('QA',en);
+  assert.equal(G.PKMSVVLocale.missing.length,0);
+  for(const [key,value] of Object.entries(raw))assert.equal(dict[key],value);
+ }
+});

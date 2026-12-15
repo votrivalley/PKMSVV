@@ -1,0 +1,315 @@
+{
+  "languages": [
+    "fr",
+    "it",
+    "pt-BR",
+    "zh-Hans",
+    "zh-Hant"
+  ],
+  "rows": [
+    [
+      "🤝 Join",
+      "🤝 Rejoindre",
+      "🤝 Partecipa",
+      "🤝 Entrar",
+      "🤝 加入",
+      "🤝 加入"
+    ],
+    [
+      "Advanced · Offline QR / IP",
+      "Avancé · QR / IP hors ligne",
+      "Avanzate · QR / IP offline",
+      "Avançado · QR / IP offline",
+      "高级 · 离线二维码 / IP",
+      "進階 · 離線 QR 碼 / IP"
+    ],
+    [
+      "Host on Wi-Fi",
+      "Créer une salle en Wi-Fi",
+      "Crea stanza via Wi-Fi",
+      "Criar sala via Wi-Fi",
+      "通过 Wi-Fi 创建房间",
+      "透過 Wi-Fi 建立房間"
+    ],
+    [
+      "Join on Wi-Fi",
+      "Rejoindre en Wi-Fi",
+      "Entra via Wi-Fi",
+      "Entrar via Wi-Fi",
+      "通过 Wi-Fi 加入房间",
+      "透過 Wi-Fi 加入房間"
+    ],
+    [
+      "Leave your current room first.",
+      "Quittez d’abord votre salle actuelle.",
+      "Esci prima dalla stanza attuale.",
+      "Saia da sala atual primeiro.",
+      "请先离开当前房间。",
+      "請先離開目前的房間。"
+    ],
+    [
+      "Wi-Fi pairing is not ready. Try again.",
+      "La connexion Wi-Fi n’est pas prête. Réessayez.",
+      "La connessione Wi-Fi non è pronta. Riprova.",
+      "A conexão Wi-Fi ainda não está pronta. Tente novamente.",
+      "Wi-Fi 配对尚未就绪，请重试。",
+      "Wi-Fi 配對尚未就緒，請重試。"
+    ],
+    [
+      "Copied",
+      "Copié",
+      "Copiato",
+      "Copiado",
+      "已复制",
+      "已複製"
+    ],
+    [
+      "Room code expired",
+      "Code de salle expiré",
+      "Codice stanza scaduto",
+      "Código da sala expirado",
+      "房间代码已过期",
+      "房間代碼已過期"
+    ],
+    [
+      "Unable to connect",
+      "Connexion impossible",
+      "Impossibile connettersi",
+      "Não foi possível conectar",
+      "无法连接",
+      "無法連線"
+    ],
+    [
+      "Waiting for host approval…",
+      "En attente de l’accord de l’hôte…",
+      "In attesa dell’approvazione dell’host…",
+      "Aguardando aprovação do anfitrião…",
+      "等待房主同意…",
+      "等待房主同意…"
+    ],
+    [
+      "Establishing direct connection…",
+      "Connexion directe en cours…",
+      "Connessione diretta in corso…",
+      "Estabelecendo conexão direta…",
+      "正在建立直接连接…",
+      "正在建立直接連線…"
+    ],
+    [
+      "Try again",
+      "Réessayer",
+      "Riprova",
+      "Tentar novamente",
+      "重试",
+      "重試"
+    ],
+    [
+      "Manual pairing",
+      "Association manuelle",
+      "Abbinamento manuale",
+      "Pareamento manual",
+      "手动配对",
+      "手動配對"
+    ],
+    [
+      "Copy code",
+      "Copier le code",
+      "Copia codice",
+      "Copiar código",
+      "复制代码",
+      "複製代碼"
+    ],
+    [
+      "Copy link",
+      "Copier le lien",
+      "Copia link",
+      "Copiar link",
+      "复制链接",
+      "複製連結"
+    ],
+    [
+      "Invitation QR",
+      "QR d’invitation",
+      "QR di invito",
+      "QR de convite",
+      "邀请二维码",
+      "邀請 QR 碼"
+    ],
+    [
+      "Get new code",
+      "Obtenir un nouveau code",
+      "Ottieni nuovo codice",
+      "Gerar novo código",
+      "获取新代码",
+      "取得新代碼"
+    ],
+    [
+      "Join requests",
+      "Demandes de participation",
+      "Richieste di accesso",
+      "Pedidos de entrada",
+      "加入请求",
+      "加入請求"
+    ],
+    [
+      "Someone wants to join. Accept only the person you invited.",
+      "Une personne souhaite rejoindre. Acceptez uniquement la personne invitée.",
+      "Qualcuno vuole entrare. Accetta solo chi hai invitato.",
+      "Alguém quer entrar. Aceite apenas a pessoa convidada.",
+      "有人想加入。请只接受你邀请的玩家。",
+      "有人想加入。請只接受你邀請的玩家。"
+    ],
+    [
+      "Request ",
+      "Demande ",
+      "Richiesta ",
+      "Pedido ",
+      "请求 ",
+      "請求 "
+    ],
+    [
+      "Reject",
+      "Refuser",
+      "Rifiuta",
+      "Recusar",
+      "拒绝",
+      "拒絕"
+    ],
+    [
+      "Accept request ",
+      "Accepter la demande ",
+      "Accetta richiesta ",
+      "Aceitar pedido ",
+      "接受请求 ",
+      "接受請求 "
+    ],
+    [
+      "Reject request ",
+      "Refuser la demande ",
+      "Rifiuta richiesta ",
+      "Recusar pedido ",
+      "拒绝请求 ",
+      "拒絕請求 "
+    ],
+    [
+      "Advanced",
+      "Avancé",
+      "Avanzate",
+      "Avançado",
+      "高级",
+      "進階"
+    ],
+    [
+      "Unready",
+      "Annuler la préparation",
+      "Non pronto",
+      "Cancelar pronto",
+      "取消准备",
+      "取消準備"
+    ],
+    [
+      "Reconnecting…",
+      "Reconnexion…",
+      "Riconnessione…",
+      "Reconectando…",
+      "正在重新连接…",
+      "正在重新連線…"
+    ],
+    [
+      "Wi-Fi IP of the device that sent the code (optional if Android–Web pairing fails)",
+      "IP Wi-Fi de l’appareil ayant envoyé le code (facultative si Android–Web échoue)",
+      "IP Wi-Fi del dispositivo che ha inviato il codice (facoltativo se Android–Web non si collega)",
+      "IP Wi-Fi do aparelho que enviou o código (opcional se Android–Web falhar)",
+      "发送代码的设备的 Wi-Fi IP（Android–Web 配对失败时可选）",
+      "傳送代碼的裝置的 Wi-Fi IP（Android–Web 配對失敗時可選）"
+    ],
+    [
+      "Uncompressed compatibility code",
+      "Code de compatibilité non compressé",
+      "Codice di compatibilità non compresso",
+      "Código de compatibilidade sem compactação",
+      "未压缩的兼容代码",
+      "未壓縮的相容代碼"
+    ],
+    [
+      "Use the same Wi-Fi. Six-digit lookup requires Internet.",
+      "Utilisez le même Wi-Fi. La recherche du code à six chiffres nécessite Internet.",
+      "Usa la stessa rete Wi-Fi. La ricerca del codice a sei cifre richiede Internet.",
+      "Use a mesma rede Wi-Fi. A busca pelo código de seis dígitos exige Internet.",
+      "请使用同一 Wi-Fi。查询六位代码需要网络连接。",
+      "請使用同一 Wi-Fi。查詢六位代碼需要網路連線。"
+    ],
+    [
+      "Room code or invitation link",
+      "Code de salle ou lien d’invitation",
+      "Codice stanza o link di invito",
+      "Código da sala ou link de convite",
+      "房间代码或邀请链接",
+      "房間代碼或邀請連結"
+    ],
+    [
+      "6-digit room code",
+      "Code de salle à 6 chiffres",
+      "Codice stanza a 6 cifre",
+      "Código da sala de 6 dígitos",
+      "6 位房间代码",
+      "6 位房間代碼"
+    ],
+    [
+      "Update both games to the same version.",
+      "Mettez les deux jeux à la même version.",
+      "Aggiorna entrambi i giochi alla stessa versione.",
+      "Atualize os dois jogos para a mesma versão.",
+      "请将两台设备的游戏更新到相同版本。",
+      "請將兩台裝置的遊戲更新至相同版本。"
+    ],
+    [
+      "The host declined your request.",
+      "L’hôte a refusé votre demande.",
+      "L’host ha rifiutato la tua richiesta.",
+      "O anfitrião recusou seu pedido.",
+      "房主拒绝了你的请求。",
+      "房主拒絕了你的請求。"
+    ],
+    [
+      "The code or request expired.",
+      "Le code ou la demande a expiré.",
+      "Il codice o la richiesta è scaduto.",
+      "O código ou pedido expirou.",
+      "代码或请求已过期。",
+      "代碼或請求已過期。"
+    ],
+    [
+      "Room not found. Ask the host for a new code.",
+      "Salle introuvable. Demandez un nouveau code à l’hôte.",
+      "Stanza non trovata. Chiedi un nuovo codice all’host.",
+      "Sala não encontrada. Peça um novo código ao anfitrião.",
+      "找不到房间。请向房主索取新代码。",
+      "找不到房間。請向房主索取新代碼。"
+    ],
+    [
+      "Connection failed. Both devices need the same Wi-Fi with local device access; try QR/file pairing.",
+      "Échec de la connexion. Utilisez le même Wi-Fi avec accès local ; essayez le QR ou le fichier.",
+      "Connessione fallita. Usa la stessa rete Wi-Fi con accesso locale; prova QR o file.",
+      "Falha na conexão. Use a mesma rede Wi-Fi com acesso local; tente QR ou arquivo.",
+      "连接失败。两台设备需使用同一 Wi-Fi 并允许本地连接；请尝试二维码或文件配对。",
+      "連線失敗。兩台裝置需使用同一 Wi-Fi 並允許本機連線；請嘗試 QR 碼或檔案配對。"
+    ],
+    [
+      "Cannot connect. Check your code and mode.",
+      "Connexion impossible. Vérifiez le code et le mode.",
+      "Impossibile connettersi. Controlla codice e modalità.",
+      "Não foi possível conectar. Verifique o código e o modo.",
+      "无法连接。请检查代码和模式。",
+      "無法連線。請檢查代碼和模式。"
+    ],
+    [
+      "Offline pairing by QR or file",
+      "Association hors ligne par QR ou fichier",
+      "Abbinamento offline tramite QR o file",
+      "Pareamento offline por QR ou arquivo",
+      "使用二维码或文件离线配对",
+      "使用 QR 碼或檔案離線配對"
+    ]
+  ]
+}

@@ -44,8 +44,8 @@ jobs:
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_COOP2_RAID_PREVIEW: ${{ github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && '1' || '0' }}
-      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && '1' || '' }}
-      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
+      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && '1' || '' }}
+      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -72,8 +72,8 @@ jobs:
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Reject mismatched Android and update feed build IDs before release
-        if: contains(github.event.head_commit.message || '', '[release-build57]')
-        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),3000057);a.equal(require("./config/android-release-build.json").previousVersionCode,3000056);'
+        if: contains(github.event.head_commit.message || '', '[release-build58]')
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),3000058);a.equal(require("./config/android-release-build.json").previousVersionCode,3000057);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -454,8 +454,8 @@ jobs:
           node tests/coop2-cross-origin-lab-browser.cjs
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
-      - name: Build57 approved room-code pin, Wi-Fi-only ICE and legacy Co-op regression
-        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-build57]') }}
+      - name: Build58 approved room-code pin, Wi-Fi-only ICE and legacy Co-op regression
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-build58]') }}
         run: |
           set -euo pipefail
           test "$PKMSVV_COOP2_RAID_PREVIEW" = 0
@@ -542,8 +542,8 @@ jobs:
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_STANDALONE_AI: '1'
       PKMSVV_TEST_CONTROLLER_AUDIT: '1'
-      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && '1' || '' }}
-      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build57]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
+      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && '1' || '' }}
+      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
     steps:
       - name: Preserve cross-platform source fingerprints
         run: git config --global core.autocrlf false
@@ -917,7 +917,7 @@ jobs:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
       - name: Live Beta actual Wi-Fi six-digit pairing
-        if: contains(github.event.head_commit.message || '', '[release-build57]')
+        if: contains(github.event.head_commit.message || '', '[release-build58]')
         env:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 210s node tests/coop2-live-pages-browser.cjs
