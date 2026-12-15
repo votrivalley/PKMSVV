@@ -26,7 +26,10 @@ G.PKMSVV3DSStage3FX = (() => {
  function base(p,m,ghost){
    return {kind:PREFIX+m.kind,owner:p,m,ghost:!!ghost,vis:vis(m),
     col:color(m),x:p.x,y:p.y,t:0,life:0.7,r:limit(m.radius,8,250),
-    dmg:num(m.dmg,0)*num(p.atk,1)};
+    // V4 delayed multi-hit fields snapshot the same per-move attack used
+    // by the native direct-hit pipeline, after Player.cast records HP/streak.
+    // Retain the legacy attack basis on all 3.x definitions and ghost casts.
+    dmg:num(m.dmg,0)*num(!ghost&&m.def?.pkmsvvV4Alpha===true&&typeof p.atkFor==='function'?p.atkFor(m):p.atk,1)};
  }
  function spawn(fields,p,m,ghost=false){
    if(!KINDS.has(m?.kind))return prior.spawn(fields,p,m,ghost);

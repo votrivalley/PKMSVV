@@ -60,7 +60,9 @@ G.PKMSVV3DSStage10Combat=(()=>{
    life:m.kind==='stun'?.76:.25,delay:m.kind==='stun'?.45:0,
    x:m.kind==='stun'?target.x:p.x,y:m.kind==='stun'?target.y:p.y,
    r:limit(m.radius,8,360),col:color(m),
-   dmg:Math.max(0,Number(m.dmg)||0)*(Number(p.atk)||1),
+   // The new Alpha's stacking shove must snapshot its own move attack,
+   // not the generic ATK getter. Do not alter the 3.x field balance.
+   dmg:Math.max(0,Number(m.dmg)||0)*(Number(!ghost&&m.def?.pkmsvvV4Alpha===true&&typeof p.atkFor==='function'?p.atkFor(m):p.atk)||1),
    struck:false};
   fields.push(f);
   if(m.kind==='stun')

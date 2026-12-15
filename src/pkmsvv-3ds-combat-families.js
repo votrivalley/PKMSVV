@@ -34,7 +34,9 @@ G.PKMSVV3DSCombatFX = (() => {
       x,y,sx:x,sy:y,t:0,life:1,r:radius,
       next:0,step:0,left:n,angle:Number(p.aim)||0,
       ca:Math.cos(Number(p.aim)||0),sa:Math.sin(Number(p.aim)||0),
-      dmg:(Number(m.dmg)||0)*(Number(p.atk)||1)
+      // Alpha field families use the per-move snapshot consistently.
+      // Original definitions retain their existing generic ATK formula.
+      dmg:(Number(m.dmg)||0)*(Number(!ghost&&m.def?.pkmsvvV4Alpha===true&&typeof p.atkFor==='function'?p.atkFor(m):p.atk)||1)
     };
     if(m.kind==='spin'){
       base.life=n*0.13+0.25;

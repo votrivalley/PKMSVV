@@ -56,3 +56,29 @@ test('second Alpha wave has disjoint profiles and V-create recoil requires its o
  const m={id:'v-create',def:M.BY_ID['v-create']};p.cast(m);a.equal(p.hp,100);p.dex=494;p.cast(m);a.equal(p.hp,97);
  const f={id:'temper-flare',def:M.BY_ID['temper-flare']};p.hp=50;p.cast(f);a.ok(Math.abs(p.atkFor(f)-16)<1e-9);
 });
+
+test('V4 native delayed fields snapshot per-move damage while preserving 3.x and ghost formulas',()=>{
+ const {G,M}=fixture(true),p=new G.Player();G.Game.player=p;
+ Object.assign(p,{x:0,y:0,aim:0,atk:10,mon:{dex:25},dex:25,hp:50,maxHp:100,dead:false,target:{x:38,y:0,dead:false}});
+ G.PKMSVV3DSStage10Moves={};G.U={TYPE_COLOR:{}};G.FX={};G.Camera={};G.EnemyMgr={all:()=>[],queryCircle:()=>[]};
+ const context=vm.createContext({G,Math,console});
+ for(const file of ['pkmsvv-3ds-combat-families.js','pkmsvv-3ds-combat-stage3.js','pkmsvv-3ds-combat-stage10.js'])
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),context);
+ const fx=G.PKMSVV3DSCombatFX,make=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ for(const [id,expected] of [['facade',1.75],['temper-flare',1.6]]){
+  const m=make(id);p.hp=50;p.cast(m);const fields=[];
+  a.equal(fx.spawn(fields,p,m,false),true);a.equal(fields.length,1);
+  a.ok(Math.abs(fields[0].dmg-m.dmg*10*expected)<1e-9,id);
+  p.hp=100;p.cast(m);a.ok(Math.abs(fields[0].dmg-m.dmg*10*expected)<1e-9,'snapshot survives subsequent cast');
+  const ghost=[];a.equal(fx.spawn(ghost,p,m,true),true);a.equal(ghost[0].dmg,m.dmg*10);
+ }
+ const stomp=make('stomping-tantrum');p.cast(stomp);G.Game.st.time=1;p.cast(stomp);
+ const shove=[];a.equal(fx.spawn(shove,p,stomp,false),true);a.ok(Math.abs(shove[0].dmg-stomp.dmg*13)<1e-9);
+ const old={id:'legacy',kind:'punch',dmg:10,radius:50,count:3,def:{id:'legacy'}},oldFields=[];
+ a.equal(fx.spawn(oldFields,p,old,false),true);a.equal(oldFields[0].dmg,100);
+ const originalAtk=p.atkFor;p.atkFor=()=>23;
+ for(const kind of ['punch','shove','tremor']){
+  const legacy={...old,kind},fields=[];a.equal(fx.spawn(fields,p,legacy,false),true);a.equal(fields[0].dmg,100);
+ }
+ p.atkFor=originalAtk;
+});
