@@ -10,11 +10,11 @@ const profiles={...first,waveCounts:waves.map(w=>w.profiles.length),profiles:wav
 assert.equal(new Set(profiles.profiles.map(p=>p.id)).size,105);
 const rel='js/systems/pkmsvv-december-moves-qa.js',anchor='<script defer src="js/systems/pkmsvv-3ds-combat-stage10.js"></script>';
 function alphaProfiles(){
- const packs=[require('../data/v4/skill-wave1.json'),require('../data/v4/skill-wave2.json'),require('../data/v4/skill-wave3.json'),require('../data/v4/skill-wave4.json')];
+ const packs=[require('../data/v4/skill-wave1.json'),require('../data/v4/skill-wave2.json'),require('../data/v4/skill-wave3.json'),require('../data/v4/skill-wave4.json'),require('../data/v4/skill-wave5.json')];
  const existing=new Set([...require('../data/qa/december-skill-baseline.json').ids,...profiles.profiles.map(p=>p.id)]),added=[];
  const review=require('../data/v4/skill-review-20261215.json');
  for(const [i,v4] of packs.entries()){
-  assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281+added.length);assert.equal(v4.profiles.length,[16,12,12,12][i]);
+  assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281+added.length);assert.equal(v4.profiles.length,[16,12,12,12,11][i]);
   for(const p of v4.profiles){const ref=review.candidates.find(c=>c.id===p.id);assert.ok(ref?.literal&&ref.declared442&&!ref.ownerUnresolved,p.id);assert.ok(!existing.has(p.id),p.id);assert.ok(['physical','special'].includes(p.cat));assert.ok(p.stats.cd>0&&p.stats.dmg>0);existing.add(p.id);added.push(p);}
  }
  return added;
@@ -67,10 +67,15 @@ function patchAlphaFinisherSource(input){
  assert.equal(input.split(hit).length,2,'V4 direct finisher anchor drift');
  return input.replace(hit,hit+'\n    if(!ghost)dmg*=G.PKMSVVDecemberMovesQA?.directFinisher(pl,m,e)??1;');
 }
+function patchAlphaHammerSource(input){
+ const anchor='    if(G.PKMSVV3DSStage10Combat.needsTarget(m) &&';
+ assert.equal(input.split(anchor).length,2,'V4 Hammer target gate drift');
+ return input.replace(anchor,'    if(m.def?.pkmsvvV4Alpha===true&&m.kind==="hammer"&&!G.PKMSVVV4Hammer.canCast(pl,m)){m.t=.05;return;}\n'+anchor);
+}
 function patchNative(game,v4=false){
  const file=path.join(game,'js/systems/combat.js');
  let src=patchCombatSource(fs.readFileSync(file,'utf8'));
- if(v4)src=patchAlphaFinisherSource(patchAlphaCombatSource(src));
+ if(v4)src=patchAlphaHammerSource(patchAlphaFinisherSource(patchAlphaCombatSource(src)));
  // Do not partially write the original source when any hook anchor fails.
  fs.writeFileSync(file,src,'utf8');
  console.log('DECEMBER_NATIVE_COMBAT_HOOKS_INSTALLED');
@@ -81,8 +86,10 @@ function install(game){
  const v4=alphaEnabled();
  patchNative(game,v4);
  fs.writeFileSync(path.join(game,rel),render(v4),'utf8');
- fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'),'utf8');
+ const hammerRel='js/systems/pkmsvv-v4-hammer.js';
+ if(v4)fs.copyFileSync(path.join(ROOT,'src/v4/hammer-combat.js'),path.join(game,hammerRel));
+ fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'+(v4?'\n<script defer src="'+hammerRel+'"></script>':'')),'utf8');
  console.log('DECEMBER_WAVES_SOURCE_INSTALL='+(profiles.profiles.length+(v4?alphaProfiles().length:0))+' QA only');
 }
-module.exports={render,install,profiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource,patchAlphaCombatSource,patchAlphaFinisherSource};
+module.exports={render,install,profiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource,patchAlphaCombatSource,patchAlphaFinisherSource,patchAlphaHammerSource};
 if(require.main===module)install(path.resolve(process.argv[2]||'vendor/pokesurvivor'));

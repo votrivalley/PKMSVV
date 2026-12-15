@@ -6,7 +6,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=process.env.
 if(alpha&&!integrated)throw Error('V4 native combat must be source-compiled');
 const profiles=alpha?{...baseProfiles,profiles:[...baseProfiles.profiles,...alphaProfiles()]}:baseProfiles;
 const total=176+profiles.profiles.length;
-const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis','oblivion-wing','dream-eater','struggle-bug','shell-trap','confuse-ray','overheat','incinerate','electroweb','poison-tail','sandsear-storm','grudge','magnet-bomb']:[])];
+const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis','oblivion-wing','dream-eater','struggle-bug','shell-trap','confuse-ray','overheat','incinerate','electroweb','poison-tail','sandsear-storm','grudge','magnet-bomb','razor-shell','thief']:[])];
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
  // Serve only our generated QA script from the same origin; do not disable CSP.
@@ -149,7 +149,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
      p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp*.5;
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
      function makeEnemy(x,y){const def={dex:q.type==='ghost'?25:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;return e;}
-     const e=makeEnemy(p.x+(q.kind==='mine'?10:38),p.y),other=['gunk-shot','confuse-ray','incinerate','magnet-bomb'].includes(id)?makeEnemy(p.x+38,p.y+(['incinerate','magnet-bomb'].includes(id)?32:47)):null,hp=p.hp,start=e.hp,otherStart=other?.hp;
+     const e=makeEnemy(p.x+(q.kind==='mine'?10:q.kind==='boomerang'?18:38),p.y),other=['gunk-shot','confuse-ray','incinerate','magnet-bomb'].includes(id)?makeEnemy(p.x+38,p.y+(['incinerate','magnet-bomb'].includes(id)?32:47)):null,hp=p.hp,start=e.hp,otherStart=other?.hp;
      p.target=e;G.EnemyMgr.rebuildGrid();G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,1/30);
      G.Combat.tick(1/30,p,simTime);if(G.PKMSVVDash.isActive(m)&&!G.Combat.manualDash(p,0))throw Error('Status dash failed '+id);
      let hit=0,zone=null,stun=0,shred=0,burn=0,poison=0,slow=0,zoneTicks=0,afterHitHp=null;
@@ -220,6 +220,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
    assert.ok(at('poison-tail').poison>0,'Poison Tail did not poison');
    assert.ok(at('electroweb').slow>=.7,'Electroweb did not slow');assert.ok(at('grudge').slow>=.5,'Grudge did not slow');
    for(const id of ['incinerate','magnet-bomb'])assert.ok(at(id).splash>0,id+' no splash '+JSON.stringify(at(id)));
+   assert.equal(at('razor-shell').shred,2.5);assert.ok(at('thief').healed>0,'Thief did not heal '+JSON.stringify(at('thief')));
    assert.equal(hex.length,2);assert.ok(hex[0].damage>0&&hex[1].poison>0&&Math.abs(hex[1].damage-2*hex[0].damage)<=2,'Venoshock hex mismatch '+JSON.stringify(hex));console.log('V4_VENOSHOCK_HEX_PASS='+JSON.stringify(hex));
   }
   assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS='+status.length);

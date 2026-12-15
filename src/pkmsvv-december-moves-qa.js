@@ -45,13 +45,14 @@ G.PKMSVVDecemberMovesQA=(()=>{
    if(d.kind==='beam')return [dmg(),last('+30% tầm tia','+30% beam reach',{radius:1.3}),cd(),last('+50% sát thương và +30% bề ngang','+50% damage and +30% width',{dmg:1.5,width:1.3})];
    if(d.kind==='chain')return [dmg(),hits(1),cd(),last('+50% sát thương và +25% tầm lan','+50% damage and +25% chain reach',{dmg:1.5,radius:1.25})];
    if(d.kind==='mine')return [dmg(),radius(),cd(),last('+50% sát thương và +1 bẫy','+50% damage and +1 trap',{dmg:1.5,count:1})];
+   if(d.kind==='hammer')return [dmg(),radius(1.25),last('-30% tụ lực và -20% hồi chiêu','-30% charge and -20% cooldown',{charge:.7,cd:.8}),last('+50% sát thương và +30% tầm','+50% damage and +30% reach',{dmg:1.5,range:1.3})];
    if(d.kind==='boomerang')return [dmg(),radius(),cd(),last('+1 đạn và +30% sát thương','+1 projectile and +30% damage',{count:1,dmg:1.3})];
    if(d.kind==='wave')return [dmg(),last('+20% bề ngang','+20% wave width',{width:1.2}),cd(),last('+30% tầm và +30% sát thương','+30% reach and +30% damage',{radius:1.3,dmg:1.3})];
    if(d.kind==='bounce')return [step('+1 lần nảy','+1 rebound',{bounce:1}),dmg(),cd(),last('+50% sát thương và +1 lần nảy','+50% damage and +1 rebound',{dmg:1.5,bounce:1})];
   }
   throw Error('Unsupported December family '+d.kind);
  }
- const v4Count=data?.v4Preview===true&&data.v4Count===52?52:0;
+ const v4Count=data?.v4Preview===true&&data.v4Count===63?63:0;
  if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105+v4Count||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const v4Ids=new Set(v4Count?data.profiles.slice(105).map(p=>p.id):[]);
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
@@ -148,7 +149,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
  // and post-cannon recovery. Reuse the native collision and damage pipeline.
  const wakeIds=new Set(['aqua-tail','kowtow-cleave','shadow-claw']),recovery=new WeakMap();
  function bonusCrit(pl,m,roll=Math.random){
-  if(!allowsEffect(pl,m)||!(m.id==='shadow-claw'||(v4Ids.has(m.id)&&['slash','poison-tail','zen-headbutt'].includes(m.id))))return false;
+  if(!allowsEffect(pl,m)||!(m.id==='shadow-claw'||(v4Ids.has(m.id)&&['slash','poison-tail','zen-headbutt','crabhammer','sky-attack','wicked-blow'].includes(m.id))))return false;
   // Called only after the native base crit roll missed. Conditional bonus
   // preserves additive +25 percentage points, without modifying player stats.
   const base=clamp(Number(pl.critChance)||0,0,1),extra=clamp(Number(m.def.critUp)||0,0,1);
@@ -175,7 +176,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
   const k=Number(m.def.finish);return e.hp<e.maxHp*.5&&k>1&&k<=3?k:1;
  }
  function directFinisher(pl,m,e){
-  return m?.id==='fell-stinger'&&v4Ids.has(m.id)?finishMultiplier(pl,m,e):1;
+  return ['fell-stinger','pursuit'].includes(m?.id)&&v4Ids.has(m.id)?finishMultiplier(pl,m,e):1;
  }
  function afterCharge(pl,m){
   if(!allowsEffect(pl,m)||!(m.id==='hydro-cannon'||(m.id==='overheat'&&v4Ids.has(m.id))))return false;

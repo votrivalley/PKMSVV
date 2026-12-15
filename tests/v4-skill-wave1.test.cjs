@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 52 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 63 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,333);a.equal(api.count,157);a.equal(api.v4Ids.length,52);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,333);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,344);a.equal(api.count,168);a.equal(api.v4Ids.length,63);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,344);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -150,4 +150,45 @@ test('Wave 4 crit, finishing and post-charge recovery are per-move and Alpha-sco
  const hit=vm.runInNewContext(patchAlphaFinisherSource(src)+'\nhit',{G,ghost:false,isCrit:()=>false});
  a.equal(hit(p,fell,{hp:49,maxHp:100},20),40);a.equal(hit(p,fell,{hp:50,maxHp:100},20),20);
  a.throws(()=>patchAlphaFinisherSource('function hit(){}'),/anchor drift/);
+});
+
+test('Wave 5 Hammer: fixed position, per-cast HP snapshot, delayed native hit once, wall and ownership gates',()=>{
+ const w=require('../data/v4/skill-wave5.json'),{G,M,api}=fixture(true),p=new G.Player();G.Game.player=p;
+ a.equal(w.baseline,333);a.equal(w.profiles.length,11);
+ let wall=false;
+ const e={x:40,y:0,r:8},friendly={x:40,y:0,friendly:true},far={x:500,y:0},hits=[];
+ G.World={isWall:(x)=>wall&&x>=12&&x<=30,propsInCircle:()=>[]};
+ G.EnemyMgr={queryCircle:()=>[e,e,friendly,far]};G.FX={};
+ G.PKMSVV3DSCombatFX={spawn:()=>false,update:()=>false,draw:()=>{},isPortField:()=>false};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/hammer-combat.js'),'utf8'),{G,Math});
+ const h=G.PKMSVVV4Hammer,make=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ Object.assign(p,{x:0,y:0,aim:0,manualAim:false,target:e,mon:{dex:486},dex:486,hp:50,maxHp:100,dead:false});
+ const m=make('crush-grip');p.cast(m);a.equal(h.canCast(p,m),true);
+ const fields=[];a.equal(h.spawn(fields,p,m),true);const f=fields[0];
+ a.equal(f.x,40);a.equal(f.delay,.45);a.ok(Math.abs(f.dmg-m.dmg*7)<1e-9);
+ f.t=.44;const hooks={hit:(owner,target,dmg)=>hits.push({target,dmg})};
+ a.equal(h.update(f,.01,hooks),false);a.equal(hits.length,0);
+ p.hp=100;p.cast(m);p.x=-10;f.t=.45;a.equal(h.update(f,.01,hooks),true);
+ a.equal(hits.length,1);a.equal(hits[0].target,e);a.ok(Math.abs(hits[0].dmg-m.dmg*7)<1e-9);
+ a.equal(h.update(f,.1,hooks),true);a.equal(hits.length,1);
+ p.x=0;wall=true;a.equal(h.canCast(p,m),false);a.equal(h.spawn([],p,m),false);
+ wall=false;p.mon={dex:25};p.dex=25;a.equal(h.canCast(p,m),false);
+ p.mon={dex:486};p.dex=486;a.equal(h.spawn([],p,m,true),false);
+ const cancel=[];a.equal(h.spawn(cancel,p,m),true);cancel[0].t=1;G.Coop.active=true;
+ a.equal(h.update(cancel[0],.1,hooks),true);a.equal(hits.length,1);G.Coop.active=false;
+ p.target=null;a.equal(h.canCast(p,m),false);p.manualAim=true;a.equal(h.canCast(p,m),true);
+});
+test('Wave 5 Razor Shell, guaranteed critical and pursuit finish remain Alpha scoped',()=>{
+ const {G,M,api}=fixture(true),p=new G.Player();G.Game.player=p;
+ Object.assign(p,{dex:25,hp:100,maxHp:100,dead:false,critChance:0});
+ const make=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ a.equal(api.bonusCrit(p,make('crabhammer'),()=>.34),true);a.equal(api.bonusCrit(p,make('crabhammer'),()=>.36),false);
+ a.equal(api.bonusCrit(p,make('wicked-blow'),()=>.99),false);
+ p.dex=892;a.equal(api.bonusCrit(p,make('wicked-blow'),()=>.99),true);p.dex=25;
+ a.equal(api.directFinisher(p,make('pursuit'),{hp:49,maxHp:100}),2);
+ a.equal(api.directFinisher(p,make('pursuit'),{hp:50,maxHp:100}),1);
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-3ds-projectile-stage6-fx.js'),'utf8'),{G,Math});
+ const fx=G.PKMSVV3DSStage6ProjectileFX,m=make('razor-shell'),shot={...fx.payload(m),owner:p,src:m,mtype:'water'},e={};
+ fx.onHit(shot,e);a.equal(e.pkmsvv3dsShredT,2.5);G.Coop.active=true;
+ const blocked={};fx.onHit(shot,blocked);a.equal(blocked.pkmsvv3dsShredT,undefined);
 });

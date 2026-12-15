@@ -8,6 +8,7 @@ G.PKMSVV3DSStage6ProjectileFX=(()=>{
   // Keep the old homing crit and projectile pipelines unchanged.
   if(m.pkmsvvDecemberQA&&m.id==='smack-down'&&m.kind==='homing')
    return {pkmsvvDecemberSmack:true,stun:m.stun||0,shred:m.shred||0};
+  if(m.def?.pkmsvvV4Alpha===true&&m.id==='razor-shell'&&m.kind==='boomerang')return {pkmsvvV4Razor:true,shred:m.shred||0};
   if(m.def?.pkmsvvV4Alpha===true&&m.id==='confuse-ray'&&m.kind==='bounce')return {pkmsvvV4Confuse:true,stun:m.stun||0};
   if(m.kind!=='projectile')return {};
   return {pkmsvv3dsId:m.id,stun:m.stun||0,critUp:m.critUp||0,puddle:m.puddle||0,pr:m.pr||0,
@@ -32,6 +33,12 @@ G.PKMSVV3DSStage6ProjectileFX=(()=>{
  }
  function onHit(p,e){
   if(!p||p.ghost||!e||e.dead)return;
+  if(p.pkmsvvV4Razor){
+   if(!G.PKMSVVDecemberMovesQA?.allowsEffect?.(p.owner,p.src)||e.remote||e.arceus||e.judge||e.friendly||e.pkmsvvFriendly||e.isSupport)return;
+   const type=G.Types?.mult?.(p.mtype,e.types);if(Number.isFinite(type)&&type<=0)return;
+   if(p.shred>0)e.pkmsvv3dsShredT=Math.max(e.pkmsvv3dsShredT||0,clamp(p.shred,0,6));
+   return;
+  }
   if(p.pkmsvvV4Confuse){
    if(!G.PKMSVVDecemberMovesQA?.allowsEffect?.(p.owner,p.src)||e.remote||e.arceus||e.judge||e.friendly||e.pkmsvvFriendly||e.isSupport)return;
    const type=G.Types?.mult?.(p.mtype,e.types);if(Number.isFinite(type)&&type<=0)return;
