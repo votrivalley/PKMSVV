@@ -13,6 +13,11 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    Object.assign(s,{partner:12,partnerShiny:false,pkmsvvChapter3Seen:true,pkmsvvChapter7Seen:true,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvPowerItems:{dynamax:true,'zmove:bug':true,'terastal:fire':true},pkmsvvPowerLoadout:{12:'mega',25:'mega'}});
    s.owned={...s.owned,12:{at:1},25:{at:1},6:{at:1},1:{at:1}};
    s.megaStones={...s.megaStones,charizarditex:1};s.megaForms={...s.megaForms,charizardmegax:true};s.pkmsvvPowerItems['gigantamax:12']=true;
+   if(G.PKMSVVBox?.validBox?.(s)){
+    for(const it of G.PKMSVVBox.listLegacy(s))if(!s.pkmsvvBox.some(x=>x.dex===it.dex&&x.shiny===it.shiny))s.pkmsvvBox.push(it);
+    s.pkmsvvSelectedInstanceId=s.pkmsvvBox.find(x=>x.dex===12&&!x.shiny)?.id;
+   }
+   if(G.DB.commit(true)!==true)throw Error('Fixture save');
    G.Flow.goMenu();
    const catalog=G.PKMSVV_MEGA_CATALOG,all=Object.keys(G.DEX_BY).map(Number).filter(d=>d>=1&&d<=1025);
    let violations=[],checks=0;
