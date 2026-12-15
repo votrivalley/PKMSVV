@@ -71,6 +71,9 @@ jobs:
           npm pkg set 'overrides.node-abi=4.40.0'
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
+      - name: Reject mismatched Android and update feed build IDs before release
+        if: contains(github.event.head_commit.message || '', '[release-build57]')
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),3000057);a.equal(require("./config/android-release-build.json").previousVersionCode,3000056);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -164,6 +167,7 @@ jobs:
           timeout 360s node tests/december-moves-wave1-browser.cjs
           timeout 300s node tests/gold-pippi-trophy-browser.cjs
           timeout 180s node tests/dynamax-visual-browser.cjs
+          timeout 420s node tests/dynamax-hud-browser.cjs
           sha256sum --check dist/december-integrated-qa/app-sha256.txt
       - name: Actual AI-only battle speed in compiled native rooms and solo Arena
         run: timeout 240s node tests/ai-speed-native-browser.cjs
@@ -409,6 +413,7 @@ jobs:
             dist/december-integrated-qa/
             dist/gold-pippi-browser-qa/
             dist/dynamax-visual-qa/
+            dist/dynamax-hud-qa/
           if-no-files-found: warn
           retention-days: 14
       - name: Retain new regression evidence even on failure

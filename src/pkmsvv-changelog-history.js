@@ -1,8 +1,122 @@
-/* Pokémon Chuyển Sinh: one continuous bilingual What's New entry.
- * Short permanent 3.0 delta from 2.0. Seasonal content is in the event dialog.
+/* Pokémon Chuyển Sinh: bilingual What's New history, newest first.
+ * Retain earlier milestones so players who skip builds can read their notes. Seasonal content stays in the event dialog.
  * Editorial QA date, not publication authorization.
  */
 G.CHANGELOG = [
+  {
+    "d": "2026-12-15",
+    "title": [
+      "Update 3.2",
+      "Update 3.2"
+    ],
+    "subtitle": [
+      "Co-op 2.0, giao diện Pokémon, cân bằng độ khó và sửa Dynamax.",
+      "Co-op 2.0, Pokémon interface, difficulty balancing and Dynamax fixes."
+    ],
+    "new": [
+      [
+        "Co-op và Legendary Raid: tạo/tham gia bằng mã 6 số, chọn Pokémon, Sẵn sàng và chủ phòng duyệt yêu cầu.",
+        "Co-op and Legendary Raids: six-digit room codes, Pokémon selection, readiness and host approval."
+      ],
+      [
+        "Hỗ trợ PC, Android và Web cùng Wi-Fi/LAN tương thích; QR/IP trong Nâng cao, giữ chế độ AI ngoại tuyến.",
+        "Supports PC, Android and Web on compatible local Wi-Fi/LAN; QR/IP under Advanced, offline AI retained."
+      ],
+      [
+        "Tách bộ sưu tập và trang chi tiết Pokémon; tối ưu nâng cấp, trang bị, tìm kiếm và bộ lọc.",
+        "Separated collection and Pokémon profiles; streamlined upgrades, equipment, search and filters."
+      ]
+    ],
+    "chg": [
+      [
+        "Đội hình 6 Pokémon xếp 2 cột, 3 hàng; tối ưu màn hình ngang, dọc, vuông và thao tác quay lại.",
+        "Six Pokémon in two columns and three rows; improved landscape, portrait, square layouts and Back navigation."
+      ],
+      [
+        "HP và sát thương quái Kanto còn 70%; độ khó tăng dần, giữ nguyên thử thách cuối game.",
+        "Kanto enemy HP and damage reduced to 70%; difficulty rises gradually to the unchanged endgame."
+      ]
+    ],
+    "fix": [
+      [
+        "Sửa vị trí nút sức mạnh đặc biệt; hiện tên, năng lượng, thời gian biến hình và hồi chiêu.",
+        "Fixed Special Power button placement; displays name, energy, active duration and cooldown."
+      ],
+      [
+        "Xử lý thêm hiệu ứng nhấp nháy khi Dynamax và Gigantamax; giữ nguyên chỉ số chiến đấu.",
+        "Addressed additional sprite flickering during Dynamax and Gigantamax; combat stats remain unchanged."
+      ],
+      [
+        "Cải thiện dò phòng, xoay màn hình, Auto Update và khôi phục cập nhật Android/PC; bảo toàn Save.",
+        "Improved room discovery, rotation, Android/PC automatic updates and update recovery; preserved saves."
+      ],
+      [
+        "Mã phòng cần Internet để tra cứu; trận đấu chỉ dùng kết nối Wi-Fi/LAN trực tiếp, không hỗ trợ chơi khác mạng.",
+        "Room code lookup needs Internet; gameplay uses direct Wi-Fi/LAN connections only, not cross-network play."
+      ]
+    ]
+  },
+  {
+    "d": "2026-12-12",
+    "title": [
+      "Update 3.1",
+      "Update 3.1"
+    ],
+    "subtitle": [
+      "Đại cập nhật kỹ năng, Tượng vàng Giáo sư Pippi và Legendary Raid.",
+      "Major skill update, Golden Professor Pippi Statue and Legendary Raids."
+    ],
+    "new": [
+      [
+        "Giftcode tặng kèm: GIACMONGSHINY906125",
+        "Bonus gift code: GIACMONGSHINY906125"
+      ],
+      [
+        "Bổ sung 105 Skill, nâng tổng số từ 176 lên 281 Skill; nâng cấp Skill 5 cấp trong Khám phá Solo.",
+        "105 additional moves, increasing the total from 176 to 281; five move upgrade levels in Solo Explore."
+      ],
+      [
+        "Tượng vàng Giáo sư Pippi: giá 9.999 điểm Co-op tại Phòng nghiên cứu → Xây dựng; lấp lánh giữa phòng sau khi mua.",
+        "Golden Professor Pippi Statue: 9,999 Co-op points in Research Lab → Construction; sparkles in the room after purchase."
+      ],
+      [
+        "Tượng kích hoạt toàn bộ kỹ năng hỗ trợ của Pippi trong Khám phá Solo; cất tượng vẫn giữ quyền lợi.",
+        "The statue activates all Pippi support skills in Solo Explore; benefits remain when stored."
+      ],
+      [
+        "Legendary Raid có 27 Raid Boss thuộc đủ 9 Gen.",
+        "Legendary Raids feature 27 Raid Bosses across all nine generations."
+      ]
+    ],
+    "chg": [
+      [
+        "Hoàn thiện sát thương theo HP, combo, phản lực, phá giáp, hồi máu, choáng, chí mạng và đòn đánh phụ.",
+        "Improved HP-based damage, combos, recoil, armor breaking, healing, stuns, critical hits and follow-up attacks."
+      ],
+      [
+        "Tỷ lệ Gọi Em Họ đạt 18%, hiệu quả kỹ năng +20%, thời gian hồi chiêu -10%.",
+        "Call Cousin chance reaches 18%, skill effectiveness +20%, cooldown -10%."
+      ],
+      [
+        "Tăng gấp đôi HP của Raid Boss dạng thường và Shiny.",
+        "Doubled Raid Boss HP for both normal and Shiny forms."
+      ]
+    ],
+    "fix": [
+      [
+        "Bảo lưu Pity khi chưa mở khóa Huyền thoại; nhận Huyền thoại ở lượt chiêu mộ kế tiếp sau khi đủ điều kiện.",
+        "Preserve pity before Legendary unlock; award a Legendary on the next eligible recruitment."
+      ],
+      [
+        "Bản vá ban đầu giảm nhấp nháy khi trang bị hoặc kích hoạt Dynamax; bản vá bổ sung xử lý hiệu ứng còn sót.",
+        "Initial fix reduced flickering when equipping or activating Dynamax; the follow-up patch addresses remaining effects."
+      ],
+      [
+        "Bảo toàn Save và khả năng cập nhật từ phiên bản cũ.",
+        "Preserved saves and compatibility with updates from older versions."
+      ]
+    ]
+  },
   {
     "d": "2026-12-03",
     "title": [

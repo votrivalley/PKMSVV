@@ -31,3 +31,16 @@ test('single shared source installation is wired before compilation',()=>{
  assert.ok(script.includes("path.join(project,'src','pkmsvv-dynamax-visual.js')"));
  assert.ok(script.indexOf("path.join(project,'src','pkmsvv-dynamax-visual.js')")<script.indexOf("path.join(game, 'tools', 'build.js')"));
 });
+
+test('active giant forms suppress repeated sprite flash without mutating render options or combat state',()=>{
+ const {p}=fixture();p.power='dynamax';
+ for(const id of ['dynamax','gigantamax']){
+  p._pkmsvvSpecialPowerActive=id;
+  for(const alpha of [1,.45,1,.45]){
+   p.opts={alpha,flash:true,softFlash:true};const out=[];p.draw(out);
+   assert.equal(out[0].alpha,1);assert.equal(out[0].flash,false);
+   assert.equal(p.opts.flash,true);assert.equal(p.opts.alpha,alpha);assert.equal(p.invuln,.5);assert.equal(p.hp,100);
+  }
+ }
+ delete p._pkmsvvSpecialPowerActive;p.opts={alpha:1,flash:true,softFlash:true};const out=[];p.draw(out);assert.equal(out[0].flash,true);
+});
