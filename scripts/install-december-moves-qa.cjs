@@ -53,9 +53,19 @@ function patchCombatSource(input){
  patch('  function manualDash(pl, targetAngle) {','  function manualDash(pl, targetAngle) {\n    if(G.PKMSVVDecemberMovesQA?.recoveryRemaining(pl)>0)return false;');
  return src;
 }
-function patchNative(game){
+function patchAlphaCombatSource(input){
+ const kinds='["projectile","dash","meteor","beam","nova","homing","cone","melee","boomerang","chain","bounce"]';
+ const guard='if (G.PKMSVV3DSMoveFamilies.isNativeMove(m.id) && !'+kinds+'.includes(m.kind)) {';
+ const next=guard.slice(0,-3)+' && !(m.def?.pkmsvvV4Alpha===true && ["aura","mine"].includes(m.kind))) {';
+ assert.equal(input.split(guard).length,2,'V4 native aura/mine dispatch anchor drift');
+ assert.equal((input.match(/case 'aura':\s+aura\(pl, m\); break;/g)||[]).length,1,'V4 original aura path missing');
+ assert.equal((input.match(/case 'mine':\s+mines\(pl, m\); break;/g)||[]).length,1,'V4 original mine path missing');
+ return input.replace(guard,()=>next);
+}
+function patchNative(game,v4=false){
  const file=path.join(game,'js/systems/combat.js');
- const src=patchCombatSource(fs.readFileSync(file,'utf8'));
+ let src=patchCombatSource(fs.readFileSync(file,'utf8'));
+ if(v4)src=patchAlphaCombatSource(src);
  // Do not partially write the original source when any hook anchor fails.
  fs.writeFileSync(file,src,'utf8');
  console.log('DECEMBER_NATIVE_COMBAT_HOOKS_INSTALLED');
@@ -63,11 +73,11 @@ function patchNative(game){
 function install(game){
  const dev=path.join(game,'dev.html'),html=fs.readFileSync(dev,'utf8');
  assert.equal(html.split(anchor).length,2,'December install native anchor drift');assert.ok(!html.includes(rel),'December already installed');
- patchNative(game);
  const v4=alphaEnabled();
+ patchNative(game,v4);
  fs.writeFileSync(path.join(game,rel),render(v4),'utf8');
  fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'),'utf8');
  console.log('DECEMBER_WAVES_SOURCE_INSTALL='+(profiles.profiles.length+(v4?alphaProfiles().length:0))+' QA only');
 }
-module.exports={render,install,profiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource};
+module.exports={render,install,profiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource,patchAlphaCombatSource};
 if(require.main===module)install(path.resolve(process.argv[2]||'vendor/pokesurvivor'));

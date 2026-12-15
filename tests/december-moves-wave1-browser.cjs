@@ -180,6 +180,11 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
   },{profiles:profiles.profiles,statusIds});
   const {results:combat,effects,status,hex}=sample;
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
+  if(alpha){
+   const out=path.resolve('dist/v4-audit');fs.mkdirSync(out,{recursive:true});
+   fs.writeFileSync(path.join(out,'v4-native-combat-measured.json'),JSON.stringify({combat,effects,status,hex,errors},null,2));
+   console.log('V4_NATIVE_EFFECT_MEASUREMENTS='+JSON.stringify({effects,status,hex}));
+  }
   assert.equal(combat.length,profiles.profiles.length);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
   assert.deepEqual(errors,[]);

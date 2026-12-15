@@ -101,3 +101,27 @@ test('Wave 3 additional families are Alpha-only and Confuse Ray uses scoped real
  G.Coop.active=false;G.Types={mult:()=>0};const immune={};fx.onHit(shot,immune);a.equal(immune._pkmsvv3dsStunT,undefined);
  a.equal(fx.payload({...m,def:{id:m.id}}).pkmsvvV4Confuse,undefined);
 });
+
+test('V4 aura and mine dispatch uses existing native hit path, never unsupported port adapter',()=>{
+ const {patchAlphaCombatSource}=require('../scripts/install-december-moves-qa.cjs');
+ const {G,M}=fixture(true),calls=[];
+ const src=`function run(pl, m) {
+    if (G.PKMSVV3DSMoveFamilies.isNativeMove(m.id) && !["projectile","dash","meteor","beam","nova","homing","cone","melee","boomerang","chain","bounce"].includes(m.kind)) {
+      calls.push("port:"+m.id);return;
+    }
+    switch(m.kind){
+      case 'aura':       aura(pl, m); break;
+      case 'mine':       mines(pl, m); break;
+      case 'projectile': shot(pl,m); break;
+    }
+ }`;
+ const route=vm.runInNewContext(patchAlphaCombatSource(src)+'\nrun',{G,calls,aura:(p,m)=>calls.push('aura:'+m.id),mines:(p,m)=>calls.push('mine:'+m.id),shot:(p,m)=>calls.push('shot:'+m.id)});
+ for(const id of ['uproar','overdrive','oblivion-wing','dream-eater','shell-trap','facade','stored-power']){
+  const d=M.BY_ID[id];route({}, {...d,def:d});
+ }
+ a.deepEqual(calls,['aura:uproar','aura:overdrive','aura:oblivion-wing','aura:dream-eater','mine:shell-trap','port:facade','shot:stored-power']);
+ calls.length=0;
+ const d=M.BY_ID['uproar'];route({}, {...d,def:{id:d.id}});a.deepEqual(calls,['port:uproar']);
+ a.throws(()=>patchAlphaCombatSource(src.replace("case 'mine':       mines(pl, m); break;","")),/mine path missing/);
+ a.throws(()=>patchAlphaCombatSource(src.replace('isNativeMove(m.id)','unknown(m.id)')),/anchor drift/);
+});
