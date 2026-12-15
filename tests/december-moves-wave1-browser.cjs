@@ -1,8 +1,12 @@
 'use strict';
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
-const {render,profiles}=require('../scripts/install-december-moves-qa.cjs');
+const {render,profiles:baseProfiles,alphaProfiles}=require('../scripts/install-december-moves-qa.cjs');
 const baseline=require('../data/qa/december-skill-baseline.json');
-const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
+const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=process.env.PKMSVV_V4_PREVIEW==='1';
+if(alpha&&!integrated)throw Error('V4 native combat must be source-compiled');
+const profiles=alpha?{...baseProfiles,profiles:[...baseProfiles.profiles,...alphaProfiles()]}:baseProfiles;
+const total=176+profiles.profiles.length;
+const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis']:[])];
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
  // Serve only our generated QA script from the same origin; do not disable CSP.
@@ -30,7 +34,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
   },baseline.ids);
   assert.equal(before.baseline,176);
   if(integrated){
-   assert.equal(before.count,281);assert.equal(before.staged,105);
+   assert.equal(before.count,total);assert.equal(before.staged,profiles.profiles.length);
   }else{
    assert.equal(before.count,176);assert.equal(before.staged,0);
    await page.addScriptTag({url:'http://127.0.0.1:'+server.port+'/game/pkmsvv-december-projectile-fx-local-qa.js'});
@@ -50,7 +54,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
    }
    return {count:M.ALL.length,unique:new Set(M.ALL.map(d=>d.id)).size,oldSame:Object.entries(window.__oldDefs).every(([id,d])=>M.BY_ID[id]===d),save:JSON.stringify(G.DB.save),report};
   },profiles.profiles);
-  assert.equal(after.count,281);assert.equal(after.unique,281);assert.equal(after.oldSame,true);assert.equal(after.save,before.save);assert.equal(after.report.length,105);assert.deepEqual(errors,[]);
+  assert.equal(after.count,total);assert.equal(after.unique,total);assert.equal(after.oldSame,true);assert.equal(after.save,before.save);assert.equal(after.report.length,profiles.profiles.length);assert.deepEqual(errors,[]);
   console.log('DECEMBER_WAVE1_REAL_NATIVE_REGISTRY_PASS='+JSON.stringify({count:after.count,oldSame:after.oldSame,saveSame:true,rows:after.report}));
   // Exercise the actual native engine, in a disposable Explore profile,
   // using the established fixed-step combat fixture, never a fake hit call.
@@ -60,7 +64,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
    window.__decemberKeep=setInterval(()=>{[...document.querySelectorAll('.pkmsvv-berry-overlay button')].find(x=>/Không dùng Berry|No Berry/.test(x.textContent))?.click();if(G.Game.player)G.Game.player.invuln=2000;},100);
   });
   await page.waitForFunction(()=>G.Game.state==='playing',null,{timeout:28000});
-  const sample=await page.evaluate(profiles=>{
+  const sample=await page.evaluate(({profiles,statusIds})=>{
    clearInterval(window.__decemberKeep);
    const p=G.Game.player,oldRandom=Math.random,perfOwn=Object.getOwnPropertyDescriptor(performance,'now'),timeOwn=Object.getOwnPropertyDescriptor(G.Game.st,'time');
    let seed=34891,simMs=performance.now(),simTime=0,spot;
@@ -84,10 +88,11 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
      p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
      p.item=null;p.power=null;
-     const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+     const targetDex=q.type==='ghost'?25:19;
+     const def={dex:targetDex,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
      const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
      target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
-     if(target.dex!==19||target.mon?.dex!==19)throw Error('Native target identity changed');
+     if(target.dex!==targetDex||target.mon?.dex!==targetDex)throw Error('Native target identity changed');
      const start=target.hp,hpStart=p.hp,maxHp=p.maxHp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
      G.EnemyMgr.rebuildGrid();p.target=target;G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,dt);
      for(let n=0;n<seconds/dt;n++){
@@ -117,7 +122,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
       if(G.Game.st.time!==simTime)throw Error('Simulation clock did not advance');
       seed=34891;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
       p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp*frac;m.t=0;
-      const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
+      const def={dex:q.type==='ghost'?25:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
       const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
       target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
       p.target=target;G.EnemyMgr.rebuildGrid();G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,1/30);
@@ -135,7 +140,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
      effects.push({id:q.id,rows});
     }
     const status=[];
-    for(const id of ['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot']){
+    for(const id of statusIds){
      const q=profiles.find(q=>q.id===id),owner=q.only?.[0]||25,m=G.Moves.instance(id,1);
      seed=34891;simMs+=5000;simTime+=5;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
      p.mon=G.DEX_BY[owner];p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};p.item=null;p.power=null;
@@ -152,29 +157,29 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
       if(e.hp<start&&afterHitHp===null){afterHitHp=e.hp;hit=i+1;}
       const z=fx.zones.find(z=>z.december===id);if(z&&!zone)zone={r:z.r,life:z.life,type:z.type,saltSlow:z.saltSlow};
       const before=e.hp;G.Combat.updateFields(1/30);G.FX.update(1/30);if(z&&e.hp<before)zoneTicks++;
-      stun=Math.max(stun,e._pkmsvv3dsStunT||0);shred=Math.max(shred,e.pkmsvv3dsShredT||0);burn=Math.max(burn,e.burn||0);poison=Math.max(poison,e.poison||0);slow=Math.max(slow,e.slow||0);
+      stun=Math.max(stun,e._pkmsvv3dsStunT||0,e.stunT||0);shred=Math.max(shred,e.pkmsvv3dsShredT||0);burn=Math.max(burn,e.burn||0);poison=Math.max(poison,e.poison||0);slow=Math.max(slow,e.slow||0);
      }
      status.push({id,damage:start-e.hp,healed:p.hp-hp,stun,shred,burn,poison,slow,zone,zoneTicks,zoneExpired:!fx.zones.some(z=>z.december===id),splash:other?otherStart-other.hp:0,hit});
     }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
     return {results,effects,status};
    }finally{Object.defineProperty(G.Game.st,'time',timeOwn);Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
-  },profiles.profiles);
+  },{profiles:profiles.profiles,statusIds});
   const {results:combat,effects,status}=sample;
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
-  assert.equal(combat.length,105);
+  assert.equal(combat.length,profiles.profiles.length);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
   assert.deepEqual(errors,[]);
-  console.log('DECEMBER_NATIVE_DAMAGE_PASS=105');
-  const recoil=combat.filter(r=>r.recoilRate>0);assert.equal(recoil.length,9);
+  console.log('DECEMBER_NATIVE_DAMAGE_PASS='+combat.length);
+  const recoil=combat.filter(r=>r.recoilRate>0);assert.equal(recoil.length,profiles.profiles.filter(p=>p.stats.recoil>0).length);
   for(const r of recoil){const expected=Math.max(1,r.hpStart-r.casts*Math.max(1,r.maxHp*r.recoilRate));assert.ok(Math.abs(r.hpEnd-expected)<1e-6,r.id+' recoil mismatch '+JSON.stringify({expected,...r}));}
   console.log('DECEMBER_NATIVE_RECOIL_PASS='+JSON.stringify(recoil.map(r=>({id:r.id,casts:r.casts,rate:r.recoilRate,hpLost:r.hpStart-r.hpEnd}))));
   console.log('DECEMBER_NATIVE_DYNAMIC_REPORT='+JSON.stringify(effects));
-  assert.equal(effects.length,8);
+  assert.equal(effects.length,profiles.profiles.filter(p=>['fullHp','lowHp','ramp','combo'].some(k=>Object.hasOwn(p.stats,k))).length);
   for(const e of effects){const base=e.rows[0].damage/e.rows[0].expected;assert.ok(base>0,e.id+' no base damage');for(const r of e.rows){assert.ok(Math.abs(r.factor-r.expected)<1e-8,e.id+' wrong dynamic multiplier '+JSON.stringify(r));assert.ok(Math.abs(r.damage-base*r.expected)<=Math.max(2,base*r.expected*.075),e.id+' native HP mismatch '+JSON.stringify({base,...r}));}}
-  console.log('DECEMBER_NATIVE_DYNAMIC_PASS=8');
+  console.log('DECEMBER_NATIVE_DYNAMIC_PASS='+effects.length);
   console.log('DECEMBER_NATIVE_STATUS_REPORT='+JSON.stringify(status));
-  assert.equal(status.length,6);for(const r of status)assert.ok(r.damage>0,r.id+' no real damage');
+  assert.equal(status.length,statusIds.length);for(const r of status)assert.ok(r.damage>0,r.id+' no real damage');
   const at=id=>status.find(r=>r.id===id);
   assert.ok(at('bitter-blade').healed>0&&at('bitter-blade').burn>0,JSON.stringify(at('bitter-blade')));
   assert.equal(at('brick-break').shred,3);assert.equal(at('iron-head').shred,2.5);
@@ -182,11 +187,17 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1';
   const salt=at('salt-cure'),gunk=at('gunk-shot');
   assert.ok(salt.zone&&salt.zone.r===30&&salt.zone.life===3&&salt.zone.type==='rock'&&salt.zoneTicks>=2&&salt.zoneExpired&&salt.slow>=.3&&salt.poison===0,JSON.stringify(salt));
   assert.ok(gunk.zone&&gunk.zone.r===36&&gunk.zone.life===3&&gunk.zone.type==='poison'&&gunk.zoneTicks>=2&&gunk.zoneExpired&&gunk.poison>0&&gunk.splash>0,JSON.stringify(gunk));
-  assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS=6');
+  if(alpha){
+   for(const id of ['nuzzle','sweet-kiss','hypnosis'])assert.ok(at(id).stun>0,id+' no stun '+JSON.stringify(at(id)));
+   for(const id of ['horn-leech','leech-life'])assert.ok(at(id).healed>0,id+' no healing '+JSON.stringify(at(id)));
+   for(const id of ['v-create','temper-flare'])assert.ok(at(id).burn>0,id+' no burn '+JSON.stringify(at(id)));
+   assert.ok(at('snarl').slow>=.35,'Snarl did not slow');assert.ok(at('poison-fang').poison>0,'Poison Fang did not poison');
+  }
+  assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS='+status.length);
   if(integrated){
-   const out=path.resolve('dist/december-integrated-qa');fs.mkdirSync(out,{recursive:true});
-   fs.writeFileSync(path.join(out,'all-105-native.json'),JSON.stringify({scope:'source-compiled Build54, no overlay',registry:after.report,combat,effects,status},null,2));
-   console.log('DECEMBER_INTEGRATED_ALL_105_PASS');
+   const out=path.resolve(alpha?'dist/v4-audit':'dist/december-integrated-qa');fs.mkdirSync(out,{recursive:true});
+   fs.writeFileSync(path.join(out,alpha?'v4-native-combat.json':'all-105-native.json'),JSON.stringify({scope:alpha?'isolated V4 source-compiled Alpha, no overlay':'source-compiled Build54, no overlay',registry:after.report,combat,effects,status},null,2));
+   console.log(alpha?'V4_NATIVE_COMBAT_PASS='+JSON.stringify({moves:combat.length,newMoves:alphaProfiles().length,dynamic:effects.length,status:status.length}):'DECEMBER_INTEGRATED_ALL_105_PASS');
   }
   // Actual network authority, packages, complete learning UI and physical
   // device QA remain separate gates. Never publish from this test.

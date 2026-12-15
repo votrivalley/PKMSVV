@@ -128,6 +128,8 @@ jobs:
         run: PKMSVV_TEST_PREPARED_30=1 node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
       - name: Capture actual Skill and TM learnability and isolated Prestige preview
         run: timeout 180s node tests/v4-runtime-browser.cjs
+      - name: Native combat of all December and V4 moves, including recoil and statuses
+        run: timeout 420s node tests/december-moves-wave1-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

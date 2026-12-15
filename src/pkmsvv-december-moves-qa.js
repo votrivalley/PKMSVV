@@ -39,7 +39,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(d.kind==='stun')return [dmg(),radius(1.25),last('+50% thời gian choáng','+50% stun duration',{stun:1.5}),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
   throw Error('Unsupported December family '+d.kind);
  }
- const v4Count=data?.v4Preview===true&&data.v4Count===16?16:0;
+ const v4Count=data?.v4Preview===true&&data.v4Count===28?28:0;
  if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105+v4Count||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const v4Ids=new Set(v4Count?data.profiles.slice(105).map(p=>p.id):[]);
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
@@ -70,6 +70,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
  const recoilRates=Object.freeze(Object.fromEntries(data.profiles.filter(p=>Object.hasOwn(p.stats,'recoil')).map(p=>[p.id,p.stats.recoil])));
  function recoilCost(pl,m){
   if(!pl||pl!==G.Game?.player||G.Game.state!=='playing'||pl.remote||pl.dead||restricted()||!m||!ids.has(m.id)||m.def!==moves.BY_ID[m.id])return 0;
+  if(v4Ids.has(m.id)&&m.def.only&&!m.def.only.includes(Number(pl.mon?.dex??pl.dex)))return 0;
   const rate=recoilRates[m.id];
   if(!Number.isFinite(rate)||rate<=0||rate>.1||!Number.isFinite(pl.hp)||!Number.isFinite(pl.maxHp)||pl.hp<=1||pl.maxHp<=0)return 0;
   return Math.min(pl.hp-1,Math.max(1,pl.maxHp*rate));

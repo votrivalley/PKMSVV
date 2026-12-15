@@ -2,7 +2,7 @@
 // Exact runtime inventory; read-only alpha preview over a disposable save.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
-const baseIds=require('../scripts/v4-catalog-delta.cjs').currentIds(),wave=require('../data/v4/skill-wave1.json');
+const baseIds=require('../scripts/v4-catalog-delta.cjs').currentIds(),wave={profiles:require('../scripts/install-december-moves-qa.cjs').alphaProfiles()};
 const ids=[...baseIds,...wave.profiles.map(p=>p.id)].sort();
 (async()=>{
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});let browser;
@@ -42,13 +42,13 @@ const ids=[...baseIds,...wave.profiles.map(p=>p.id)].sort();
    }
    return {count:api.v4Ids.length,results};
   },wave.profiles);
-  assert.equal(registered.count,16);
+  assert.equal(registered.count,28);
   for(const row of registered.results){
    const p=wave.profiles.find(x=>x.id===row.id);assert.ok(row.alpha&&row.eligible&&!row.forbidden,row.id);
    assert.equal(row.kind,p.kind);assert.equal(row.cat,p.cat);assert.deepEqual(row.only,p.only);
    assert.equal(row.ranks.length,5);assert.ok(row.ranks.every(r=>r.id===row.id&&r.dmg>0&&r.cd>0),row.id);
   }
-  fs.writeFileSync(path.join(out,'v4-skill-wave1-registry.json'),JSON.stringify(registered,null,2));
+  fs.writeFileSync(path.join(out,'v4-skill-registry.json'),JSON.stringify(registered,null,2));
   console.log('V4_ALPHA_SKILL_REGISTRY_PASS='+JSON.stringify({count:registered.count,ranks:registered.results.length*5}));
   // Use the same genuine migration fixture as the existing native PokéBox
   // browser QA, then navigate the actual collection and variant controls.

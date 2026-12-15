@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 16 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 28 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,297);a.equal(api.count,121);a.equal(api.v4Ids.length,16);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,297);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,309);a.equal(api.count,133);a.equal(api.v4Ids.length,28);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,309);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -33,7 +33,7 @@ test('V4 dynamic effects reuse native cast hook, isolate ownership, reset streak
  const {G,M,api}=fixture(true),p=new G.Player();G.Game.player=p;Object.assign(p,{hp:100,maxHp:100,dex:25,dead:false});
  const move=id=>({id,def:M.BY_ID[id],cd:M.BY_ID[id].cd});
  const approx=(x,y)=>a.ok(Math.abs(x-y)<1e-9,JSON.stringify({x,y}));
- for(const [id,rate,max] of [['fury-cutter',.3,4],['rollout',.3,4],['stored-power',.25,5],['bullet-seed',.15,4]]){
+ for(const [id,rate,max] of [['fury-cutter',.3,4],['rollout',.3,4],['stored-power',.25,5],['bullet-seed',.15,4],['poison-fang',.2,4],['stomping-tantrum',.3,3]]){
   const m=move(id);for(let i=0;i<max+3;i++){G.Game.st.time=i;p.cast(m);approx(p.atkFor(m),10*(1+rate*Math.min(max,i)));}
   G.Game.st.time+=20;p.cast(m);approx(p.atkFor(m),10);
  }
@@ -48,4 +48,11 @@ test('V4 code cannot be enabled in ordinary or deployment build',()=>{
  a.equal(alphaEnabled({}),false);a.equal(alphaEnabled({PKMSVV_V4_PREVIEW:'1',PKMSVV_LAN_BUILD:'1'}),true);
  for(const env of [{PKMSVV_V4_PREVIEW:'1'},{PKMSVV_V4_PREVIEW:'1',PKMSVV_LAN_BUILD:'1',GITHUB_REF:'refs/heads/main'},{PKMSVV_V4_PREVIEW:'1',PKMSVV_LAN_BUILD:'1',PKMSVV_PUBLIC_WEB_APPROVED:'1'}])a.throws(()=>alphaEnabled(env),/isolated/);
  a.equal(wave.effectParityVerified,false);
+});
+
+test('second Alpha wave has disjoint profiles and V-create recoil requires its owner',()=>{
+ const next=require('../data/v4/skill-wave2.json'),{G,M}=fixture(true),p=new G.Player();G.Game.player=p;Object.assign(p,{hp:100,maxHp:100,dex:25,dead:false});
+ a.equal(next.profiles.length,12);a.equal(next.effectParityVerified,false);a.equal(next.baseline,297);
+ const m={id:'v-create',def:M.BY_ID['v-create']};p.cast(m);a.equal(p.hp,100);p.dex=494;p.cast(m);a.equal(p.hp,97);
+ const f={id:'temper-flare',def:M.BY_ID['temper-flare']};p.hp=50;p.cast(f);a.ok(Math.abs(p.atkFor(f)-16)<1e-9);
 });

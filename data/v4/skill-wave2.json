@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 297,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "double-shock",
+      "name": "Double Shock",
+      "type": "electric",
+      "kind": "tremor",
+      "cat": "physical",
+      "only": [
+        923
+      ],
+      "stats": {
+        "cd": 1.6,
+        "dmg": 50,
+        "radius": 130,
+        "knock": 120
+      },
+      "vi": "Phóng chấn động điện quanh người, đẩy lùi kẻ địch. Riêng Pawmot.",
+      "en": "Release an Electric shockwave around the user with knockback. Pawmot only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "nuzzle",
+      "name": "Nuzzle",
+      "type": "electric",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1,
+        "dmg": 12,
+        "count": 1,
+        "radius": 58,
+        "arc": 1.5,
+        "stun": 1.2
+      },
+      "vi": "Đánh bằng điện, đòn cuối gây choáng 1,2 giây.",
+      "en": "Strike with electricity; the final hit stuns for 1.2 seconds.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "horn-leech",
+      "name": "Horn Leech",
+      "type": "grass",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 15,
+        "count": 2,
+        "radius": 62,
+        "arc": 0.9,
+        "drain": 1.5
+      },
+      "vi": "Đâm hai nhịp bằng sừng; mỗi đòn trúng hồi 1,5 HP.",
+      "en": "Strike twice with horns; each landed hit restores 1.5 HP.",
+      "sourceUnresolved": [
+        "desc"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "leech-life",
+      "name": "Leech Life",
+      "type": "bug",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.85,
+        "dmg": 13,
+        "count": 2,
+        "radius": 52,
+        "arc": 1.3,
+        "drain": 2
+      },
+      "vi": "Đánh hai nhịp và hút sinh lực, mỗi đòn trúng hồi 2 HP.",
+      "en": "Strike twice and drain life, restoring 2 HP per landed hit.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "v-create",
+      "name": "V-create",
+      "type": "fire",
+      "kind": "dash",
+      "cat": "physical",
+      "only": [
+        494
+      ],
+      "stats": {
+        "cd": 1.6,
+        "dmg": 70,
+        "radius": 200,
+        "width": 64,
+        "knock": 160,
+        "burn": 1,
+        "recoil": 0.03
+      },
+      "vi": "Lao dọc đường với lửa, gây bỏng và tốn 3% HP tối đa mỗi lần thi triển; không tự hạ gục. Riêng Victini.",
+      "en": "Dash through enemies with fire, burning them and costing 3% max HP per cast without self-KO. Victini only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "temper-flare",
+      "name": "Temper Flare",
+      "type": "fire",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 14,
+        "count": 2,
+        "radius": 60,
+        "arc": 1,
+        "burn": 1,
+        "lowHp": 2.2
+      },
+      "vi": "Hai đòn lửa liên tiếp, gây bỏng; máu càng thấp sát thương càng cao, tối đa x2,2.",
+      "en": "Strike twice with fire and burn; lower HP increases damage up to 2.2×.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "snarl",
+      "name": "Snarl",
+      "type": "dark",
+      "kind": "cone",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.75,
+        "dmg": 9,
+        "count": 6,
+        "arc": 1.1,
+        "speed": 330,
+        "life": 0.42,
+        "size": 7,
+        "pierce": 1,
+        "slow": 0.35
+      },
+      "vi": "Phóng sáu luồng năng lượng bóng tối theo hình quạt, làm chậm mục tiêu 35%.",
+      "en": "Fire six Dark energy shots in a cone, slowing targets by 35%.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "poison-fang",
+      "name": "Poison Fang",
+      "type": "poison",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.55,
+        "dmg": 10,
+        "radius": 36,
+        "arc": 1.1,
+        "poison": 3,
+        "ramp": 0.2,
+        "rampMax": 4
+      },
+      "vi": "Cắn gây độc; mỗi lần dùng liên tiếp tăng 20% sát thương, tối đa bốn lần cộng dồn.",
+      "en": "Bite and poison targets; consecutive casts add 20% damage, up to four stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "sweet-kiss",
+      "name": "Sweet Kiss",
+      "type": "fairy",
+      "kind": "stun",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.9,
+        "dmg": 8,
+        "radius": 70,
+        "stun": 1.6
+      },
+      "vi": "Gây sát thương trong một vùng quanh mục tiêu và choáng 1,6 giây.",
+      "en": "Damage an area around the target and stun for 1.6 seconds.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "hypnosis",
+      "name": "Hypnosis",
+      "type": "psychic",
+      "kind": "stun",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.2,
+        "dmg": 8,
+        "radius": 76,
+        "stun": 1.8
+      },
+      "vi": "Gây sát thương tâm linh quanh mục tiêu, choáng 1,8 giây.",
+      "en": "Deal Psychic damage around the target and stun for 1.8 seconds.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "stomping-tantrum",
+      "name": "Stomping Tantrum",
+      "type": "ground",
+      "kind": "shove",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1,
+        "dmg": 15,
+        "radius": 90,
+        "knock": 200,
+        "ramp": 0.3,
+        "rampMax": 3
+      },
+      "vi": "Giậm đất gây sát thương và đẩy lùi xung quanh; mỗi lần dùng liên tiếp tăng 30% sát thương, tối đa ba lần cộng dồn.",
+      "en": "Stomp the ground to damage and knock back nearby enemies; consecutive casts add 30% damage, up to three stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "spectral-thief",
+      "name": "Spectral Thief",
+      "type": "ghost",
+      "kind": "blitz",
+      "cat": "physical",
+      "only": [
+        802
+      ],
+      "stats": {
+        "cd": 1.4,
+        "dmg": 22,
+        "radius": 220,
+        "count": 4
+      },
+      "vi": "Tấn công nhanh bốn nhịp bằng năng lượng ma. Riêng Marshadow.",
+      "en": "Deliver four rapid Ghost strikes. Marshadow only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    }
+  ]
+}
