@@ -613,6 +613,7 @@
    powerButton.onclick=()=>{if(currentSave()!==s||focusedItem()?.id!==it.id)return;powers.open({dex:it.dex,shiny:it.shiny,fromBox:true,onChange:refreshPower});};
    regional.after(powerButton);
   }
+  G.PKMSVVV4BoxPreview?.mount(profile,it,s,progress.rank);
   profile.querySelector('#pkmbx-rank-shortcut').dataset.pkmsvvRepeatKey='rank:shortcut:'+it.id;
   profile.querySelector('#pkmbx-rank-shortcut').onclick=()=>performRank(it,ready);
   profile.querySelector('#pkmbx-use').onclick=()=>saveAction(()=>{
