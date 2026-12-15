@@ -22,6 +22,7 @@ jobs:
           node --check src/pkmsvv-dynamax-visual.js
           node --check tests/dynamax-hud-browser.cjs
           node --test tests/dynamax-visual.test.cjs tests/special-power-qa.test.cjs
+          PKMSVV_TEST_PREPARED_30=0 node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
   browser:
     needs: unit
     runs-on: ubuntu-latest
@@ -43,7 +44,7 @@ jobs:
       PKMSVV_RAID_LAN_QA: '1'
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
-      PKMSVV_COOP2_RAID_PREVIEW: '1'
+      PKMSVV_COOP2_RAID_PREVIEW: '0'
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -121,6 +122,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Render all release notes in the prepared bilingual client
+        run: PKMSVV_TEST_PREPARED_30=1 node --test tests/release-30-presentation.test.cjs tests/pkmsvv-release-locale.test.cjs
       - name: Real compiled Mewtwo HUD, activation, sprite and cooldown
         run: timeout 420s node tests/dynamax-hud-browser.cjs
       - uses: actions/upload-artifact@v4
