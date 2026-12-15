@@ -13,8 +13,8 @@ test('3.0.0 candidate version and immutable signing identity; previous QA lock i
  assert.doesNotMatch(read('scripts/patch-v15-menu-qa.cjs'),/const VERSION = '1\.5\.93/);
 });
 test('bilingual 3.0 baseline remains intact alongside newer version history',()=>{
- const items=news('src/pkmsvv-changelog-history.js');assert.equal(items.length,5);
- assert.deepEqual(items.map(e=>e.title[0]),['Update 3.2 — Hotfix Dynamax','Update 3.2 — Build 56','Update 3.2 — Build 55','Update 3.1 — Build 54','Pokémon Chuyển Sinh']);
+ const items=news('src/pkmsvv-changelog-history.js');assert.equal(items.length,3);
+ assert.deepEqual(items.map(e=>e.title[0]),['Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
  const n=items.at(-1),vi=[...n.new,...n.chg,...n.fix].map(p=>p[0]).join('\n'),en=[...n.new,...n.chg,...n.fix].map(p=>p[1]).join('\n');
  for(const v of ['59 Pokémon','57 hình thái','73 kỹ năng','176','Pikachu','Pippi','10 chương','1.025','PokéBox','Dynamax','Gigantamax','Terastal','Z-Move','Mewtwo','Rayquaza','19 Pokémon Baby','3 ô ấp','Khám phá Solo','Node Raid Host','Tinh thông','hóa thạch','Jirachi','Save Guardian'])assert.ok(vi.includes(v),v);
  for(const v of ['59 additional Pokémon','57 regional forms','73 moves','176','Pikachu','Pippi','ten-chapter','1,025','Dynamax','Gigantamax','Terastal','Z-Moves','19 Baby Pokémon','Solo Explore','do not provide a Node Raid Host','Jirachi','Save Guardian'])assert.ok(en.includes(v),v);
@@ -23,8 +23,8 @@ test('bilingual 3.0 baseline remains intact alongside newer version history',()=
  assert.doesNotMatch(vi+'\n'+en,/Ủng hộ|creator support|donation|paypal/i);
  assert.doesNotMatch(vi+'\n'+en,/giáng sinh|noel|mùa đông|christmas|winter|abomasnow|pokémon costumes/i);
  for(const item of items)for(const key of ['new','chg','fix'])for(const pair of item[key])assert.ok(pair.every(s=>s.length<=155),'keep release bullets concise');
- const v31=JSON.stringify(items[3]);assert.match(v31,/GIACMONGSHINY906125/);assert.match(v31,/281 Skill/);assert.match(v31,/9\.999 điểm Co-op/);assert.match(v31,/27 Raid Boss/);
- assert.match(JSON.stringify(items[1]),/chưa bật công khai/);
+ const v31=JSON.stringify(items[1]);assert.match(v31,/GIACMONGSHINY906125/);assert.match(v31,/281 Skill/);assert.match(v31,/9\.999 điểm Co-op/);assert.match(v31,/27 Raid Boss/);
+ assert.match(JSON.stringify(items[0]),/chưa bật công khai/);
  assert.match(JSON.stringify(items[0]),/Dynamax/);
 });
 test('compiled presentation uses the real generated content fingerprint, not the semantic release version', {skip:process.env.PKMSVV_TEST_PREPARED_30!=='1'},()=>{
