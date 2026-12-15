@@ -1,0 +1,273 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 321,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "slash",
+      "name": "Slash",
+      "type": "normal",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 16,
+        "radius": 50,
+        "arc": 1.8,
+        "knock": 30,
+        "critUp": 0.35
+      },
+      "vi": "Chém gần theo hình quạt, tăng thêm 35 điểm phần trăm cơ hội chí mạng của đòn này.",
+      "en": "Slash in an arc with an additional 35 percentage points of critical hit chance.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "overheat",
+      "name": "Overheat",
+      "type": "fire",
+      "kind": "charge",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.6,
+        "charge": 0.7,
+        "dmg": 68,
+        "radius": 320,
+        "width": 52,
+        "burn": 2,
+        "tired": 1
+      },
+      "vi": "Tụ lực rồi phóng tia lửa gây bỏng; sau khi phóng phải hồi sức 1 giây.",
+      "en": "Charge and fire a burning beam, then recover for one second.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "incinerate",
+      "name": "Incinerate",
+      "type": "fire",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 19,
+        "speed": 320,
+        "count": 1,
+        "life": 1.4,
+        "size": 8,
+        "splash": 44,
+        "burn": 1
+      },
+      "vi": "Bắn đạn lửa gây bỏng, sát thương lan 60% lên các mục tiêu lân cận trong bán kính 44.",
+      "en": "Fire a burning projectile with 60% splash damage to nearby targets within radius 44.",
+      "sourceUnresolved": [
+        "desc"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "brine",
+      "name": "Brine",
+      "type": "water",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 14,
+        "speed": 330,
+        "count": 1,
+        "life": 1.4,
+        "size": 8,
+        "pierce": 1,
+        "finish": 2
+      },
+      "vi": "Phóng đạn nước xuyên một mục tiêu; gây gấp đôi sát thương lên mục tiêu dưới 50% HP.",
+      "en": "Fire a piercing Water projectile that deals double damage to targets below 50% HP.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "electroweb",
+      "name": "Electroweb",
+      "type": "electric",
+      "kind": "mine",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.3,
+        "dmg": 24,
+        "count": 2,
+        "radius": 56,
+        "dur": 8,
+        "slow": 0.7
+      },
+      "vi": "Đặt hai bẫy điện, làm chậm mục tiêu 70% khi nổ; tồn tại tối đa 8 giây.",
+      "en": "Place two Electric traps that slow targets by 70% on detonation and last up to eight seconds.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "poison-tail",
+      "name": "Poison Tail",
+      "type": "poison",
+      "kind": "spin",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1,
+        "dmg": 11,
+        "count": 2,
+        "radius": 72,
+        "poison": 1,
+        "critUp": 0.25,
+        "knock": 60
+      },
+      "vi": "Xoay đánh hai nhịp gây độc, tăng thêm 25 điểm phần trăm cơ hội chí mạng.",
+      "en": "Spin twice to poison enemies, with an additional 25 percentage points of critical hit chance.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "sandsear-storm",
+      "name": "Sandsear Storm",
+      "type": "ground",
+      "kind": "wave",
+      "cat": "special",
+      "only": [
+        645
+      ],
+      "stats": {
+        "cd": 2.4,
+        "dmg": 22,
+        "radius": 320,
+        "width": 130,
+        "speed": 440,
+        "knock": 120,
+        "burn": 1
+      },
+      "vi": "Phóng sóng cát nóng quét qua và đẩy lùi mục tiêu, gây bỏng. Riêng Landorus.",
+      "en": "Sweep enemies with a scorching sand wave that pushes and burns them. Landorus only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "air-cutter",
+      "name": "Air Cutter",
+      "type": "flying",
+      "kind": "boomerang",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.85,
+        "dmg": 12,
+        "speed": 350,
+        "count": 2,
+        "spread": 0.6,
+        "radius": 210,
+        "size": 7,
+        "critUp": 0.25
+      },
+      "vi": "Phóng hai lưỡi gió bay đi rồi quay lại; có cơ hội chí mạng bổ sung.",
+      "en": "Throw two returning wind blades with an additional critical hit chance.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "zen-headbutt",
+      "name": "Zen Headbutt",
+      "type": "psychic",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.95,
+        "dmg": 30,
+        "radius": 130,
+        "width": 40,
+        "knock": 70,
+        "critUp": 0.3
+      },
+      "vi": "Lao dọc hướng ngắm, tăng thêm 30 điểm phần trăm cơ hội chí mạng của đòn này.",
+      "en": "Dash along the aim direction with an additional 30 percentage points of critical hit chance.",
+      "sourceUnresolved": [
+        "desc"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "grudge",
+      "name": "Grudge",
+      "type": "ghost",
+      "kind": "mine",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.1,
+        "dmg": 26,
+        "count": 2,
+        "radius": 58,
+        "dur": 9,
+        "slow": 0.5
+      },
+      "vi": "Đặt hai bẫy hệ Ma, làm chậm mục tiêu 50% khi nổ; tồn tại tối đa 9 giây.",
+      "en": "Place two Ghost traps that slow targets by 50% on detonation and last up to nine seconds.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "magnet-bomb",
+      "name": "Magnet Bomb",
+      "type": "steel",
+      "kind": "homing",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1,
+        "dmg": 14,
+        "speed": 200,
+        "life": 2.4,
+        "size": 8,
+        "homing": 6,
+        "count": 3,
+        "spread": 0.5,
+        "splash": 46
+      },
+      "vi": "Bắn ba đạn tự đuổi mục tiêu, gây sát thương lan 60% trong bán kính 46.",
+      "en": "Launch three homing projectiles that deal 60% splash damage within radius 46.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "fell-stinger",
+      "name": "Fell Stinger",
+      "type": "bug",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 15,
+        "radius": 56,
+        "arc": 0.7,
+        "knock": 20,
+        "finish": 2
+      },
+      "vi": "Chích theo hướng ngắm; gây gấp đôi sát thương lên mục tiêu dưới 50% HP.",
+      "en": "Sting along the aim direction, dealing double damage to targets below 50% HP.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    }
+  ]
+}

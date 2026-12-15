@@ -160,7 +160,7 @@ G.PKMSVV3DSCombatFX = (() => {
         f.x=cx;f.y=cy;
         if(visible(cx,cy,f.w/2+40) && Math.random()<delta*16/steps){
           const offset=(Math.random()-0.5)*f.w;
-          fx?.sp?.('drop','water',cx-f.sa*offset,cy+f.ca*offset-6,
+          fx?.sp?.(m.def?.pkmsvvV4Alpha===true&&m.id==='sandsear-storm'?'wind':'drop',m.def?.pkmsvvV4Alpha===true?m.type:'water',cx-f.sa*offset,cy+f.ca*offset-6,
             {vx:f.ca*55,vy:f.sa*55-30,life:0.32,scale:1});
         }
         if(f.ghost)continue;

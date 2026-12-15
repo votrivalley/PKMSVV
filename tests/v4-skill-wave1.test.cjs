@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 40 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 52 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,321);a.equal(api.count,145);a.equal(api.v4Ids.length,40);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,321);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,333);a.equal(api.count,157);a.equal(api.v4Ids.length,52);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,333);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -124,4 +124,30 @@ test('V4 aura and mine dispatch uses existing native hit path, never unsupported
  const d=M.BY_ID['uproar'];route({}, {...d,def:{id:d.id}});a.deepEqual(calls,['port:uproar']);
  a.throws(()=>patchAlphaCombatSource(src.replace("case 'mine':       mines(pl, m); break;","")),/mine path missing/);
  a.throws(()=>patchAlphaCombatSource(src.replace('isNativeMove(m.id)','unknown(m.id)')),/anchor drift/);
+});
+
+test('Wave 4 crit, finishing and post-charge recovery are per-move and Alpha-scoped',()=>{
+ const w=require('../data/v4/skill-wave4.json'),{G,M,api}=fixture(true),p=new G.Player();G.Game.player=p;
+ Object.assign(p,{dex:25,hp:100,maxHp:100,dead:false,critChance:.2});
+ a.equal(w.baseline,321);a.equal(w.profiles.length,12);a.equal(w.effectParityVerified,false);
+ const move=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ for(const [id,extra] of [['slash',.35],['poison-tail',.25],['zen-headbutt',.3]]){
+  const m=move(id);a.equal(api.bonusCrit(p,m,()=>extra/.8-.001),true);
+  a.equal(api.bonusCrit(p,m,()=>extra/.8+.001),false);
+ }
+ const brine=move('brine'),fell=move('fell-stinger'),shot={owner:p,src:brine,friendly:true,ghost:false};
+ for(const [hp,k] of [[75,1],[50,1],[49,2],[1,2]]){const e={hp,maxHp:100};a.equal(api.finisher(p,shot,e),k);a.equal(api.directFinisher(p,fell,e),k);}
+ a.equal(api.finisher(p,{...shot,ghost:true},{hp:49,maxHp:100}),1);
+ a.equal(api.directFinisher(p,brine,{hp:49,maxHp:100}),1);
+ a.equal(api.directFinisher(p,{...fell,def:{...fell.def}},{hp:49,maxHp:100}),1);
+ const overheat=move('overheat');G.Game.st.time=10;
+ a.equal(api.recoveryRemaining(p),0);a.equal(api.afterCharge(p,overheat),true);a.equal(api.recoveryRemaining(p),1);
+ G.Game.st.time=10.5;a.equal(api.recoveryRemaining(p),.5);G.Game.st.time=11;a.equal(api.recoveryRemaining(p),0);
+ G.Coop.active=true;a.equal(api.afterCharge(p,overheat),false);a.equal(api.directFinisher(p,fell,{hp:49,maxHp:100}),1);
+ G.Coop.active=false;
+ const {patchAlphaFinisherSource}=require('../scripts/install-december-moves-qa.cjs');
+ const src='function hit(pl,m,e,dmg){\n    const crit = isCrit(pl) || (!ghost && G.PKMSVVDecemberMovesQA?.bonusCrit(pl,m));\n    return dmg;\n}';
+ const hit=vm.runInNewContext(patchAlphaFinisherSource(src)+'\nhit',{G,ghost:false,isCrit:()=>false});
+ a.equal(hit(p,fell,{hp:49,maxHp:100},20),40);a.equal(hit(p,fell,{hp:50,maxHp:100},20),20);
+ a.throws(()=>patchAlphaFinisherSource('function hit(){}'),/anchor drift/);
 });
