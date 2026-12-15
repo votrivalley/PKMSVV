@@ -1,0 +1,60 @@
+name: V4 isolated foundation QA (no deployment)
+on:
+  push:
+    branches:
+      - feature/v4-endgame-20261215
+    paths:
+      - 'src/v4/**'
+      - 'scripts/v4-*'
+      - 'tests/v4-*'
+      - '.github/workflows/v4-foundation-qa.yml'
+      - 'data/qa/december-*.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pkmsvv-v4-foundation-qa
+  cancel-in-progress: false
+jobs:
+  foundation:
+    if: github.ref == 'refs/heads/feature/v4-endgame-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate isolated rules and installed move profiles
+        run: node --test tests/v4-foundation.test.cjs tests/december-moves-wave1.test.cjs
+  source-audit:
+    if: github.ref == 'refs/heads/feature/v4-endgame-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned read-only catalog parser
+        run: npm install --prefix "$RUNNER_TEMP/catalog-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0 cheerio@1.1.2
+      - name: Check existing source parser
+        run: NODE_PATH="$RUNNER_TEMP/catalog-parser/node_modules" node --test tests/december-catalog-audit.test.cjs
+      - name: Capture current public catalog (no game edits)
+        run: NODE_PATH="$RUNNER_TEMP/catalog-parser/node_modules" node scripts/audit-december-skill-skin.cjs
+      - name: Compare exact installed 281 against public snapshot
+        if: always()
+        run: node scripts/v4-catalog-delta.cjs dist/december-catalog-audit/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pkmsvv-v4-readonly-catalog
+          path: |
+            dist/december-catalog-audit/report.json
+            dist/v4-audit/catalog-delta.json
+          if-no-files-found: warn
+          retention-days: 14
