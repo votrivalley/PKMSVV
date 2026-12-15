@@ -6,6 +6,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=process.env.
 if(alpha&&!integrated)throw Error('V4 native combat must be source-compiled');
 const profiles=alpha?{...baseProfiles,profiles:[...baseProfiles.profiles,...alphaProfiles()]}:baseProfiles;
 const total=176+profiles.profiles.length;
+const damageProfiles=profiles.profiles.filter(p=>p.support!==true);
 const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis','oblivion-wing','dream-eater','struggle-bug','shell-trap','confuse-ray','overheat','incinerate','electroweb','poison-tail','sandsear-storm','grudge','magnet-bomb','razor-shell','thief','fire-pledge','thunder-cage','mud-sport','curse','torment','parting-shot']:[])];
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
@@ -46,7 +47,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
     const d=M.BY_ID[p.id],m=M.instance(p.id,1),end=M.instance(p.id,5);
     if(!d||m.def!==d||end.def!==d||!G.PKMSVV3DSMoveFamilies.isNativeMove(p.id))throw Error('Not a native move '+p.id);
     for(let i=1;i<=4;i++){if(!M.nextUpText(m)||!M.levelUp(m))throw Error('Cannot upgrade '+p.id);}
-    if(m.lvl!==5||M.levelUp(m)||!Number.isFinite(m.dmg)||m.dmg<=d.dmg||m.dmg!==end.dmg||m.cd!==end.cd)throw Error('Bad max rank '+p.id);
+    if(m.lvl!==5||M.levelUp(m)||!Number.isFinite(m.dmg)||(p.support===true?m.dmg!==0||m.cd>=d.cd:m.dmg<=d.dmg)||m.dmg!==end.dmg||m.cd!==end.cd)throw Error('Bad max rank '+p.id);
     const owner=p.only?.[0]||19;
     if(!M.poolFor({dex:owner,types:[p.type]}).includes(p.id))throw Error('Owner pool '+p.id);
     if(p.only&&M.poolFor({dex:25,types:[p.type]}).includes(p.id))throw Error('Owner leak '+p.id);
@@ -179,7 +180,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
     return {results,effects,status,hex};
    }finally{Object.defineProperty(G.Game.st,'time',timeOwn);Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
-  },{profiles:profiles.profiles,statusIds});
+  },{profiles:damageProfiles,statusIds});
   const {results:combat,effects,status,hex}=sample;
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
   if(alpha){
@@ -187,7 +188,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
    fs.writeFileSync(path.join(out,'v4-native-combat-measured.json'),JSON.stringify({combat,effects,status,hex,errors},null,2));
    console.log('V4_NATIVE_EFFECT_MEASUREMENTS='+JSON.stringify({effects,status,hex}));
   }
-  assert.equal(combat.length,profiles.profiles.length);
+  assert.equal(combat.length,damageProfiles.length);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
   assert.deepEqual(errors,[]);
   console.log('DECEMBER_NATIVE_DAMAGE_PASS='+combat.length);
@@ -230,7 +231,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
   if(integrated){
    const out=path.resolve(alpha?'dist/v4-audit':'dist/december-integrated-qa');fs.mkdirSync(out,{recursive:true});
    fs.writeFileSync(path.join(out,alpha?'v4-native-combat.json':'all-105-native.json'),JSON.stringify({scope:alpha?'isolated V4 source-compiled Alpha, no overlay':'source-compiled Build54, no overlay',registry:after.report,combat,effects,status,hex},null,2));
-   console.log(alpha?'V4_NATIVE_COMBAT_PASS='+JSON.stringify({moves:combat.length,newMoves:alphaProfiles().length,dynamic:effects.length,status:status.length}):'DECEMBER_INTEGRATED_ALL_105_PASS');
+   console.log(alpha?'V4_NATIVE_COMBAT_PASS='+JSON.stringify({moves:combat.length,newMoves:alphaProfiles().filter(p=>p.support!==true).length,supportMoves:alphaProfiles().filter(p=>p.support===true).length,dynamic:effects.length,status:status.length}):'DECEMBER_INTEGRATED_ALL_105_PASS');
   }
   // Actual network authority, packages, complete learning UI and physical
   // device QA remain separate gates. Never publish from this test.

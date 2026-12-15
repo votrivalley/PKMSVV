@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 77 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 82 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,358);a.equal(api.count,182);a.equal(api.v4Ids.length,77);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,358);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,363);a.equal(api.count,187);a.equal(api.v4Ids.length,82);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,363);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -257,4 +257,34 @@ test('Wave 7 Hitrun and Dive use safe movement, real hit once and no additional 
  p.target=null;a.equal(api.canCast(p,dive),false);p.target=e;
  a.equal(api.canCast(p,make('trop-kick')),false);p.mon={dex:763};p.dex=763;a.equal(api.canCast(p,make('trop-kick')),true);
  a.equal(api.spawn([],p,dive,true),false);G.Coop.active=true;a.equal(api.canCast(p,dive),false);
+});
+
+test('Wave 8 non-damaging support is scoped, timed and bounded; old guard/rest unchanged',()=>{
+ const w=require('../data/v4/skill-wave8.json'),{G,M}=fixture(true),p=new G.Player();G.Game.player=p;
+ a.equal(w.baseline,358);a.equal(w.profiles.length,5);a.ok(w.profiles.every(q=>q.support===true&&q.stats.dmg===0));
+ const prior={isResting:()=>false,incomingDamage:(p,amount)=>({blocked:false,amount}),tickPlayer:()=>{}};
+ G.PKMSVV3DSStage4Support=prior;
+ let oldCalls=0;G.PKMSVV3DSCombatFX={spawn:()=>{oldCalls++;return true;}};
+ G.FX={};
+ Object.assign(p,{x:0,y:0,dex:25,mon:{dex:25},hp:100,maxHp:1000,dead:false,heal(h){this.hp=Math.min(this.maxHp,this.hp+h);}});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/support-combat.js'),'utf8'),{G,Math});
+ const api=G.PKMSVVV4Support,stage=G.PKMSVV3DSStage4Support,make=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ const at=t=>{G.Game.st.time=t;stage.tickPlayer(p,.1);};
+ const guard=make('detect');a.equal(api.spawn([],p,guard),true);
+ a.equal(stage.incomingDamage(p,30,false).blocked,true);a.equal(stage.incomingDamage(p,30,true).amount,30);
+ a.equal(api.canCast(p,guard),false);at(.79);a.equal(api.guarding(p),true);at(.8);a.equal(api.guarding(p),false);
+ a.equal(stage.incomingDamage(p,30,false).amount,30);
+ at(10);const shore=make('shore-up');a.equal(api.spawn([],p,shore),true);a.equal(p.hp,350);a.equal(stage.isResting(p),true);
+ a.equal(api.canCast(p,guard),false);at(10.79);a.equal(stage.isResting(p),true);at(10.8);a.equal(stage.isResting(p),false);
+ p.hp=400;a.equal(api.canCast(p,shore),false);
+ p.hp=100;at(20);const synth=make('synthesis');a.equal(api.spawn([],p,synth),true);a.equal(api.spawn([],p,synth),false);
+ at(20.99);a.equal(p.hp,100);at(21);a.equal(p.hp,105);at(23);a.equal(p.hp,115);at(30);a.equal(p.hp,115);
+ const jungle=make('jungle-healing');a.equal(api.spawn([],p,jungle),false);
+ p.dex=893;p.mon={dex:893};p.hp=100;at(40);
+ for(let i=0;i<4;i++){at(40+i);a.equal(api.spawn([],p,jungle),true);}
+ a.equal(api.stacks(p,jungle.id),4);a.equal(api.spawn([],p,jungle),false);
+ for(let i=4;i<=12;i++)at(40+i);a.ok(Math.abs(p.hp-170.4)<1e-8);a.equal(api.stacks(p,jungle.id),0);
+ at(60);p.hp=100;a.equal(api.spawn([],p,synth,true),false);a.equal(api.spawn([],p,synth),true);
+ G.Coop.active=true;at(63);a.equal(p.hp,100);a.equal(api.canCast(p,guard),false);G.Coop.active=false;
+ a.equal(api.spawn([],p,{id:'legacy',kind:'guard',def:{id:'legacy'}}),true);a.equal(oldCalls,1);
 });

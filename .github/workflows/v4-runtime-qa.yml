@@ -138,6 +138,8 @@ jobs:
         run: timeout 180s node tests/v4-wave6-terrain-browser.cjs
       - name: Wave 7 real safe Hitrun retreat and Dive landing
         run: timeout 180s node tests/v4-wave7-movement-browser.cjs
+      - name: Wave 8 actual guard, rest and periodic healing (zero attack damage)
+        run: timeout 180s node tests/v4-wave8-support-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
