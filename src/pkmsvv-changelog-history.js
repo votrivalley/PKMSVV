@@ -6,73 +6,49 @@ G.CHANGELOG = [
   {
     "d": "2026-12-15",
     "title": [
-      "Update 3.2 — Hotfix Dynamax",
-      "Update 3.2 — Dynamax hotfix"
+      "Update 3.2",
+      "Update 3.2"
     ],
     "subtitle": [
-      "Sửa hiển thị sức mạnh đặc biệt; bản vá kế tiếp sau Build 56.",
-      "Special Power display fixes; the follow-up patch to Build 56."
-    ],
-    "new": [],
-    "chg": [
-      [
-        "Hiện tên sức mạnh, phần trăm năng lượng, thời gian biến hình và hồi chiêu trên nút HUD.",
-        "Show the power name, energy percentage, active duration and cooldown on the HUD button."
-      ]
-    ],
-    "fix": [
-      [
-        "Sửa vị trí nút Dynamax, Gigantamax, Z-Power và Terastal trên màn hình ngang, dọc và vuông.",
-        "Fixed positioning of Dynamax, Gigantamax, Z-Power and Terastal buttons on landscape, portrait and square screens."
-      ],
-      [
-        "Xử lý thêm hiệu ứng trắng nhấp nháy trên sprite khi đang Dynamax hoặc Gigantamax.",
-        "Removed the additional white hit flash from sprites during Dynamax and Gigantamax."
-      ],
-      [
-        "Giữ nguyên chỉ số chiến đấu, thời gian hồi chiêu và dữ liệu Save.",
-        "Preserved combat stats, cooldowns and save data."
-      ]
-    ]
-  },
-  {
-    "d": "2026-12-14",
-    "title": [
-      "Update 3.2 — Build 56",
-      "Update 3.2 — Build 56"
-    ],
-    "subtitle": [
-      "Co-op 2.0 qua LAN và tối ưu PokéBox.",
-      "Co-op 2.0 over LAN and a streamlined PokéBox."
+      "Co-op 2.0, giao diện Pokémon, cân bằng độ khó và sửa Dynamax.",
+      "Co-op 2.0, Pokémon interface, difficulty balancing and Dynamax fixes."
     ],
     "new": [
       [
-        "Tạo và tham gia phòng LAN bằng mã 6 số khi có dịch vụ LAN tương thích; chọn Pokémon trực tiếp trong phòng chờ.",
-        "Create and join LAN rooms with a six-digit code using a compatible local service; select Pokémon in the lobby."
+        "Tạo và tham gia phòng bằng mã 6 số qua LAN tương thích; chọn Pokémon và xác nhận Sẵn sàng trong phòng chờ.",
+        "Create and join rooms by six-digit code on compatible LAN; choose Pokémon and confirm readiness in the lobby."
       ],
       [
-        "Co-op có xác nhận Sẵn sàng; hỗ trợ PC, Android và Web phục vụ từ Host LAN tương thích.",
-        "Co-op ready checks; support for PC, Android and Web served by a compatible LAN host."
+        "Hỗ trợ PC, Android và Web từ Host LAN tương thích; QR/IP trong Nâng cao, giữ chế độ AI ngoại tuyến.",
+        "Supports PC, Android and Web served by a compatible LAN host; QR/IP under Advanced, offline AI retained."
+      ],
+      [
+        "Tách bộ sưu tập và trang chi tiết Pokémon; tối ưu nâng cấp, trang bị, tìm kiếm và bộ lọc.",
+        "Separated collection and Pokémon profiles; streamlined upgrades, equipment, search and filters."
       ]
     ],
     "chg": [
       [
-        "QR và phương thức ghép thủ công nằm trong Nâng cao; vẫn chơi được cùng AI ngoại tuyến.",
-        "QR and manual pairing are under Advanced; offline AI teammates remain available."
+        "Đội hình 6 Pokémon xếp 2 cột, 3 hàng; tối ưu màn hình ngang, dọc, vuông và thao tác quay lại.",
+        "Six Pokémon in two columns and three rows; improved landscape, portrait, square layouts and Back navigation."
       ],
       [
-        "Đội hình 6 Pokémon xếp 2 cột, 3 hàng bên phải ở màn hình ngang; thu gọn tìm kiếm và bộ lọc.",
-        "Six Pokémon in a two-column, three-row team panel on landscape screens; compact search and filters."
-      ],
-      [
-        "Tối ưu cột nội dung trang Pokémon và giữ độ khó Kanto ở mức 70%, tăng dần tới cuối game.",
-        "Refined Pokémon profile columns and retained the Kanto difficulty curve from 70% to full endgame strength."
+        "HP và sát thương quái Kanto còn 70%; độ khó tăng dần, giữ nguyên thử thách cuối game.",
+        "Kanto enemy HP and damage reduced to 70%; difficulty rises gradually to the unchanged endgame."
       ]
     ],
     "fix": [
       [
-        "Cải thiện dò phòng LAN, bố cục, điều hướng và Auto Update Android/PC; giữ nguyên Save.",
-        "Improved LAN discovery, layout, navigation and Android/PC automatic updates; preserved saves."
+        "Sửa vị trí nút sức mạnh đặc biệt; hiện tên, năng lượng, thời gian biến hình và hồi chiêu.",
+        "Fixed Special Power button placement; displays name, energy, active duration and cooldown."
+      ],
+      [
+        "Xử lý thêm hiệu ứng nhấp nháy khi Dynamax và Gigantamax; giữ nguyên chỉ số chiến đấu.",
+        "Addressed additional sprite flickering during Dynamax and Gigantamax; combat stats remain unchanged."
+      ],
+      [
+        "Cải thiện dò phòng, xoay màn hình, Auto Update và khôi phục cập nhật Android/PC; bảo toàn Save.",
+        "Improved room discovery, rotation, Android/PC automatic updates and update recovery; preserved saves."
       ],
       [
         "Ghép phòng qua Internet và Raid P2P trực tiếp vẫn đang thử riêng; chưa bật công khai.",
@@ -81,43 +57,10 @@ G.CHANGELOG = [
     ]
   },
   {
-    "d": "2026-12-14",
-    "title": [
-      "Update 3.2 — Build 55",
-      "Update 3.2 — Build 55"
-    ],
-    "subtitle": [
-      "Đại tu giao diện Pokémon, cân bằng người chơi mới và cập nhật tự động.",
-      "Pokémon interface overhaul, newcomer balancing and automatic updates."
-    ],
-    "new": [
-      [
-        "Tách bộ sưu tập và trang chi tiết Pokémon; bổ sung không gian riêng cho nâng cấp và trang bị.",
-        "Separated the collection and individual Pokémon profiles, with dedicated upgrade and equipment workspaces."
-      ]
-    ],
-    "chg": [
-      [
-        "HP và sát thương quái Kanto còn 70% so với trước; độ khó tăng dần, giữ nguyên thử thách cuối game.",
-        "Kanto enemy HP and damage reduced to 70% of previous values; difficulty rises gradually to the unchanged endgame."
-      ],
-      [
-        "Tối ưu giao diện ngang, dọc, vuông và thao tác quay lại bằng cảm ứng, bàn phím, tay cầm.",
-        "Improved landscape, portrait and square layouts, plus touch, keyboard and controller Back navigation."
-      ]
-    ],
-    "fix": [
-      [
-        "Cải thiện khôi phục cập nhật Android thất bại, xoay màn hình và Auto Update trên PC; giữ nguyên Save.",
-        "Improved Android update recovery, screen rotation and PC automatic updates; preserved saves."
-      ]
-    ]
-  },
-  {
     "d": "2026-12-12",
     "title": [
-      "Update 3.1 — Build 54",
-      "Update 3.1 — Build 54"
+      "Update 3.1",
+      "Update 3.1"
     ],
     "subtitle": [
       "Đại cập nhật kỹ năng, Tượng vàng Giáo sư Pippi và Legendary Raid.",
