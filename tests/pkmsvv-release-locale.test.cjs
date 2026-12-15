@@ -13,8 +13,8 @@ const preparedMode=process.env.PKMSVV_TEST_PREPARED_30;
 const prepared=preparedMode==='1'||(preparedMode!=='0'&&fs.existsSync(path.join(vendorDir,'js/data/pkmsvv-ui-en-coverage.js')));
 test('What’s New retains distinct bilingual version entries in newest-first order',()=>{
  const items=getHistory();
- assert.equal(items.length,5,'retain all version entries');
- assert.deepEqual(Array.from(items,e=>e.title[0]),['Update 3.2 — Hotfix Dynamax','Update 3.2 — Build 56','Update 3.2 — Build 55','Update 3.1 — Build 54','Pokémon Chuyển Sinh']);
+ assert.equal(items.length,3,'retain all version entries');
+ assert.deepEqual(Array.from(items,e=>e.title[0]),['Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
  const baseline=items.at(-1);
  assert.equal(baseline.title[0],'Pokémon Chuyển Sinh');
  assert.equal(baseline.title[1],'Pokémon Chuyển Sinh');
@@ -104,7 +104,7 @@ test('Prepared source actually contains the shared dictionary and consolidated c
  let G={};
  vm.runInNewContext(news,{G});
  assert.equal(G.CHANGELOG.at(-1).title[0],'Pokémon Chuyển Sinh');
- assert.equal(G.CHANGELOG.length,5);
+ assert.equal(G.CHANGELOG.length,3);
 });
 test('The rendered What’s New dialog never translates an English entry through Vietnamese or vice versa',{skip:!prepared},()=>{
  const vendor=path.join(root,'vendor','pokesurvivor/js/ui/news-ui.js');
@@ -118,10 +118,10 @@ test('The rendered What’s New dialog never translates an English entry through
   vm.runInNewContext(newsJs,{G,Date,localStorage:{getItem(){return null},setItem(){}}});
   G.NewsUI.init();G.NewsUI.open();
   const html=controls['news-body'].innerHTML;
-  assert.equal((html.match(/class="news-day"/g)||[]).length,5);
-  assert.match(html,/Update 3\.1 — Build 54/);
+  assert.equal((html.match(/class="news-day"/g)||[]).length,3);
+  assert.match(html,/Update 3\.1/);
   assert.match(html,/GIACMONGSHINY906125/);
-  assert.ok(html.indexOf('Update 3.2 — Build 56')<html.indexOf('Update 3.2 — Build 55'));
+  assert.ok(html.indexOf('Update 3.2')<html.indexOf('Update 3.1'));
   if(lang==='vi'){
    assert.match(html,/59 Pokémon.*1\.025 loài/);
    assert.match(html,/Cửa hàng Kecleon/);
