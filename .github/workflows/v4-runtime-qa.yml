@@ -134,6 +134,8 @@ jobs:
         run: timeout 180s node tests/v4-wave4-finishing-browser.cjs
       - name: Wave 5 native Hammer charge, impact, crit and Pursuit finishing
         run: timeout 180s node tests/v4-wave5-hammer-browser.cjs
+      - name: Wave 6 native periodic terrain pulses and expiry
+        run: timeout 180s node tests/v4-wave6-terrain-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

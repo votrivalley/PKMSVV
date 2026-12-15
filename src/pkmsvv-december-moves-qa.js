@@ -45,6 +45,8 @@ G.PKMSVVDecemberMovesQA=(()=>{
    if(d.kind==='beam')return [dmg(),last('+30% tầm tia','+30% beam reach',{radius:1.3}),cd(),last('+50% sát thương và +30% bề ngang','+50% damage and +30% width',{dmg:1.5,width:1.3})];
    if(d.kind==='chain')return [dmg(),hits(1),cd(),last('+50% sát thương và +25% tầm lan','+50% damage and +25% chain reach',{dmg:1.5,radius:1.25})];
    if(d.kind==='mine')return [dmg(),radius(),cd(),last('+50% sát thương và +1 bẫy','+50% damage and +1 trap',{dmg:1.5,count:1})];
+   if(['terrain','trail'].includes(d.kind))return [dmg(),radius(1.2),last('+30% thời gian tồn tại','+30% duration',{dur:1.3}),last('+40% sát thương và -20% hồi chiêu','+40% damage and -20% cooldown',{dmg:1.4,cd:.8})];
+   if(d.kind==='geyser')return [dmg(),radius(1.25),last('+25% thời gian, phun nhanh hơn','+25% duration and faster pulses',{dur:1.25,rate:.8}),last('+50% sát thương và -20% hồi chiêu','+50% damage and -20% cooldown',{dmg:1.5,cd:.8})];
    if(d.kind==='hammer')return [dmg(),radius(1.25),last('-30% tụ lực và -20% hồi chiêu','-30% charge and -20% cooldown',{charge:.7,cd:.8}),last('+50% sát thương và +30% tầm','+50% damage and +30% reach',{dmg:1.5,range:1.3})];
    if(d.kind==='boomerang')return [dmg(),radius(),cd(),last('+1 đạn và +30% sát thương','+1 projectile and +30% damage',{count:1,dmg:1.3})];
    if(d.kind==='wave')return [dmg(),last('+20% bề ngang','+20% wave width',{width:1.2}),cd(),last('+30% tầm và +30% sát thương','+30% reach and +30% damage',{radius:1.3,dmg:1.3})];
@@ -52,7 +54,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
   }
   throw Error('Unsupported December family '+d.kind);
  }
- const v4Count=data?.v4Preview===true&&data.v4Count===63?63:0;
+ const v4Count=data?.v4Preview===true&&data.v4Count===70?70:0;
  if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105+v4Count||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const v4Ids=new Set(v4Count?data.profiles.slice(105).map(p=>p.id):[]);
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));

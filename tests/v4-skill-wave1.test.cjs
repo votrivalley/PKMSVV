@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 63 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 70 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,344);a.equal(api.count,168);a.equal(api.v4Ids.length,63);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,344);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,351);a.equal(api.count,175);a.equal(api.v4Ids.length,70);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,351);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -191,4 +191,39 @@ test('Wave 5 Razor Shell, guaranteed critical and pursuit finish remain Alpha sc
  const fx=G.PKMSVV3DSStage6ProjectileFX,m=make('razor-shell'),shot={...fx.payload(m),owner:p,src:m,mtype:'water'},e={};
  fx.onHit(shot,e);a.equal(e.pkmsvv3dsShredT,2.5);G.Coop.active=true;
  const blocked={};fx.onHit(shot,blocked);a.equal(blocked.pkmsvv3dsShredT,undefined);
+});
+
+test('Wave 6 terrain pulses exactly once per interval, snapshot HP, exclude allies, expire and cap trail fields',()=>{
+ const w=require('../data/v4/skill-wave6.json'),{G,M}=fixture(true),p=new G.Player();G.Game.player=p;
+ a.equal(w.baseline,344);a.equal(w.profiles.length,7);a.equal(w.effectParityVerified,false);
+ const e={x:40,y:0,r:5},friendly={x:40,y:0,friendly:true},remote={x:40,y:0,remote:true},hits=[];
+ let wall=false;G.World={isWall:x=>wall&&x>=12&&x<=30};
+ G.EnemyMgr={queryCircle:()=>[e,e,friendly,remote]};G.FX={};
+ G.PKMSVV3DSCombatFX={spawn:()=>false,update:()=>false,draw:()=>{},isPortField:()=>false};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/terrain-combat.js'),'utf8'),{G,Math});
+ const api=G.PKMSVVV4Terrain,make=id=>({...M.BY_ID[id],def:M.BY_ID[id]});
+ const hooks={hit:(owner,target,dmg,col,dx,dy,knock,m)=>hits.push({target,dmg,id:m.id})};
+ Object.assign(p,{x:0,y:0,aim:0,target:e,mon:{dex:25},dex:25,hp:100,maxHp:100,dead:false});
+ const fire=make('fire-pledge'),fields=[];p.cast(fire);
+ a.equal(api.spawn(fields,p,fire),true);const f=fields[0];a.equal(f.x,40);a.equal(f.life,5);
+ f.t=.49;a.equal(api.update(f,.49,hooks),false);a.equal(hits.length,0);
+ f.t=.5;a.equal(api.update(f,.01,hooks),false);a.equal(hits.length,1);
+ a.equal(hits[0].target,e);a.equal(api.update(f,.01,hooks),false);a.equal(hits.length,1);
+ for(let i=2;i<=10;i++){f.t=i*.5;api.update(f,.5,hooks);}
+ a.equal(hits.length,10);a.equal(f.done,true);f.t=6;a.equal(api.update(f,1,hooks),true);a.equal(hits.length,10);
+ const water=make('water-spout'),waterFields=[];p.hp=50;p.cast(water);a.equal(api.spawn(waterFields,p,water),true);
+ const g=waterFields[0];a.ok(Math.abs(g.dmg-water.dmg*7.5)<1e-9);
+ p.hp=100;p.cast(water);g.t=.7;api.update(g,.7,hooks);a.ok(Math.abs(hits.at(-1).dmg-water.dmg*7.5)<1e-9);
+ for(let i=2;i<=5;i++){g.t=i*.7;api.update(g,.7,hooks);}
+ g.t=4;a.equal(api.update(g,.5,hooks),true);a.equal(g.pulses,5);
+ const mud=make('mud-sport'),mudFields=[];p.cast(mud);a.equal(api.spawn(mudFields,p,mud),true);a.equal(mudFields[0].x,0);
+ wall=true;const blocked=[];a.equal(api.spawn(blocked,p,fire),true);a.equal(blocked[0].x,0);
+ const count=hits.length;blocked[0].t=.5;api.update(blocked[0],.5,hooks);a.equal(hits.length,count);wall=false;
+ const cage=make('thunder-cage');a.equal(api.spawn([],p,cage),false);p.mon={dex:894};p.dex=894;a.equal(api.spawn([],p,cage),true);
+ p.mon={dex:25};p.dex=25;const trail=make('torment'),trails=[];p.cast(trail);
+ for(let i=0;i<5;i++)a.equal(api.spawn(trails,p,trail),true);a.equal(trails.length,1);
+ for(let i=1;i<=20;i++){p.x=i*40;a.equal(api.spawn(trails,p,trail),true);}
+ a.equal(trails.filter(f=>!f.gone&&!f.done).length,12);
+ const noGhost=[];a.equal(api.spawn(noGhost,p,trail,true),false);a.equal(noGhost.length,0);
+ const cancel=trails.at(-1);G.Coop.active=true;cancel.t=.5;a.equal(api.update(cancel,.5,hooks),true);a.equal(hits.length,count);
 });

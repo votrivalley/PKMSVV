@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 344,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "fire-pledge",
+      "name": "Fire Pledge",
+      "type": "fire",
+      "kind": "terrain",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 4,
+        "dmg": 7,
+        "radius": 105,
+        "dur": 5,
+        "burn": 1
+      },
+      "vi": "Tạo vùng lửa cố định trong 5 giây. Mỗi 0,5 giây gây sát thương và bỏng.",
+      "en": "Create a fixed fire zone for five seconds, dealing damage and burning every 0.5 seconds.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    },
+    {
+      "id": "thunder-cage",
+      "name": "Thunder Cage",
+      "type": "electric",
+      "kind": "terrain",
+      "cat": "special",
+      "only": [
+        894
+      ],
+      "stats": {
+        "cd": 3,
+        "dmg": 9,
+        "radius": 110,
+        "dur": 5,
+        "slow": 0.5
+      },
+      "vi": "Tạo lồng điện tồn tại 5 giây, gây sát thương mỗi 0,5 giây và làm chậm 50%. Riêng Regieleki.",
+      "en": "Create an electric cage for five seconds, dealing damage every 0.5 seconds and slowing by 50%. Regieleki only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    },
+    {
+      "id": "mud-sport",
+      "name": "Mud Sport",
+      "type": "ground",
+      "kind": "terrain",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 6,
+        "dmg": 4,
+        "radius": 105,
+        "dur": 5,
+        "slow": 0.45
+      },
+      "vi": "Tạo vùng bùn tại vị trí thi triển trong 5 giây; gây sát thương và làm chậm 45% mỗi 0,5 giây.",
+      "en": "Create mud at the cast position for five seconds, damaging and slowing by 45% every 0.5 seconds.",
+      "sourceUnresolved": [
+        "desc"
+      ],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    },
+    {
+      "id": "stealth-rock",
+      "name": "Stealth Rock",
+      "type": "rock",
+      "kind": "terrain",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 6,
+        "dmg": 8,
+        "radius": 100,
+        "dur": 6
+      },
+      "vi": "Đặt vùng đá cố định trong 6 giây, gây sát thương mỗi 0,5 giây.",
+      "en": "Place a fixed rock zone for six seconds, dealing damage every 0.5 seconds.",
+      "sourceUnresolved": [
+        "desc",
+        "name"
+      ],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    },
+    {
+      "id": "curse",
+      "name": "Curse",
+      "type": "ghost",
+      "kind": "terrain",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 5,
+        "dmg": 13,
+        "radius": 115,
+        "dur": 6,
+        "slow": 0.3,
+        "recoil": 0.06
+      },
+      "vi": "Tạo vùng ma ám trong 6 giây, gây sát thương và làm chậm 30% mỗi 0,5 giây. Mỗi lần dùng tốn 6% HP tối đa, không tự hạ gục.",
+      "en": "Create a cursed zone for six seconds, damaging and slowing by 30% every 0.5 seconds. Each cast costs 6% max HP without self-KO.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    },
+    {
+      "id": "water-spout",
+      "name": "Water Spout",
+      "type": "water",
+      "kind": "geyser",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.5,
+        "dur": 4,
+        "rate": 0.7,
+        "dmg": 19,
+        "radius": 50,
+        "count": 1,
+        "knock": 30,
+        "fullHp": 0.5
+      },
+      "vi": "Tạo cột nước tại vùng mục tiêu trong 4 giây, phun mỗi 0,7 giây. Máu càng đầy lúc thi triển, sát thương càng cao; giảm đến 50% khi gần hết máu.",
+      "en": "Create a waterspout in the target area for four seconds, erupting every 0.7 seconds. Higher HP at cast increases damage, falling by up to 50% at very low HP.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    },
+    {
+      "id": "torment",
+      "name": "Torment",
+      "type": "dark",
+      "kind": "trail",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.3,
+        "dmg": 5,
+        "radius": 26,
+        "dur": 3,
+        "slow": 0.3
+      },
+      "vi": "Để lại vùng bóng tối tại nơi thi triển trong 3 giây, gây sát thương và làm chậm 30% mỗi 0,5 giây. Giới hạn vệt trùng và số vùng.",
+      "en": "Leave a dark trail at the cast location for three seconds, damaging and slowing by 30% every 0.5 seconds, with overlap and zone limits.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV periodic area adaptation; fixed cast position, bounded independent zone pulses; exact source behavior not certified"
+    }
+  ]
+}
