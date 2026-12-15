@@ -37,9 +37,19 @@ G.PKMSVVDecemberMovesQA=(()=>{
   if(d.kind==='spin')return [dmg(),radius(1.25),hits(1),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
   if(d.kind==='tremor')return [dmg(),radius(1.2),cd(),last('+50% sát thương, +20% phạm vi','+50% damage, +20% radius',{dmg:1.5,radius:1.2})];
   if(d.kind==='stun')return [dmg(),radius(1.25),last('+50% thời gian choáng','+50% stun duration',{stun:1.5}),last('-25% hồi chiêu, +30% sát thương','-25% cooldown, +30% damage',{cd:.75,dmg:1.3})];
+  // These additional native families are deliberately Alpha-only. Their
+  // five-rank ladders are SVV balance adaptations, not upstream parity.
+  if(d.pkmsvvV4Alpha){
+   if(d.kind==='nova')return [hits(2),dmg(),cd(),last('+2 đạn và +1 xuyên','+2 projectiles and +1 pierce',{count:2,pierce:1})];
+   if(d.kind==='aura')return [dmg(),radius(1.25),cd(),last('+50% sát thương và +20% phạm vi','+50% damage and +20% radius',{dmg:1.5,radius:1.2})];
+   if(d.kind==='beam')return [dmg(),last('+30% tầm tia','+30% beam reach',{radius:1.3}),cd(),last('+50% sát thương và +30% bề ngang','+50% damage and +30% width',{dmg:1.5,width:1.3})];
+   if(d.kind==='chain')return [dmg(),hits(1),cd(),last('+50% sát thương và +25% tầm lan','+50% damage and +25% chain reach',{dmg:1.5,radius:1.25})];
+   if(d.kind==='mine')return [dmg(),radius(),cd(),last('+50% sát thương và +1 bẫy','+50% damage and +1 trap',{dmg:1.5,count:1})];
+   if(d.kind==='bounce')return [step('+1 lần nảy','+1 rebound',{bounce:1}),dmg(),cd(),last('+50% sát thương và +1 lần nảy','+50% damage and +1 rebound',{dmg:1.5,bounce:1})];
+  }
   throw Error('Unsupported December family '+d.kind);
  }
- const v4Count=data?.v4Preview===true&&data.v4Count===28?28:0;
+ const v4Count=data?.v4Preview===true&&data.v4Count===40?40:0;
  if(!data||data.qaOnly!==true||data.schema!==1||data.baseline!==176||data.profiles.length!==105+v4Count||data.waveCounts?.join(',')!=='15,45,20,25'||!port||!moves||moves.ALL.length!==data.baseline)throw Error('December wave baseline unavailable');
  const v4Ids=new Set(v4Count?data.profiles.slice(105).map(p=>p.id):[]);
  const old=Object.fromEntries(moves.ALL.map(d=>[d.id,d]));
@@ -49,7 +59,8 @@ G.PKMSVVDecemberMovesQA=(()=>{
   const d={id:p.id,name:p.name,type:p.type,kind:p.kind,cat:p.cat,...p.stats,pkmsvvDecemberQA:true,...(v4Ids.has(p.id)?{pkmsvvV4Alpha:true}:{}),get desc(){return tr(p.vi,p.en);}};
   if(p.only)d.only=p.only.slice();
   if(['projectile','homing'].includes(d.kind)){d.count??=1;d.spread??=.12;d.pierce??=0;}
-  if(d.kind==='cone')d.pierce??=0;
+  if(d.kind==='cone'||(d.pkmsvvV4Alpha&&['nova','bounce'].includes(d.kind)))d.pierce??=0;
+  if(d.pkmsvvV4Alpha&&d.kind==='bounce'){d.count??=1;d.spread??=.12;}
   d.ups=ladder(d);return d;
  });
  const count=port.addDefs(defs);

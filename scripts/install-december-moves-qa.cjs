@@ -10,11 +10,11 @@ const profiles={...first,waveCounts:waves.map(w=>w.profiles.length),profiles:wav
 assert.equal(new Set(profiles.profiles.map(p=>p.id)).size,105);
 const rel='js/systems/pkmsvv-december-moves-qa.js',anchor='<script defer src="js/systems/pkmsvv-3ds-combat-stage10.js"></script>';
 function alphaProfiles(){
- const packs=[require('../data/v4/skill-wave1.json'),require('../data/v4/skill-wave2.json')];
+ const packs=[require('../data/v4/skill-wave1.json'),require('../data/v4/skill-wave2.json'),require('../data/v4/skill-wave3.json')];
  const existing=new Set([...require('../data/qa/december-skill-baseline.json').ids,...profiles.profiles.map(p=>p.id)]),added=[];
  const review=require('../data/v4/skill-review-20261215.json');
  for(const [i,v4] of packs.entries()){
-  assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281+added.length);assert.equal(v4.profiles.length,[16,12][i]);
+  assert.equal(v4.schema,1);assert.equal(v4.alphaOnly,true);assert.equal(v4.baseline,281+added.length);assert.equal(v4.profiles.length,[16,12,12][i]);
   for(const p of v4.profiles){const ref=review.candidates.find(c=>c.id===p.id);assert.ok(ref?.literal&&ref.declared442&&!ref.ownerUnresolved,p.id);assert.ok(!existing.has(p.id),p.id);assert.ok(['physical','special'].includes(p.cat));assert.ok(p.stats.cd>0&&p.stats.dmg>0);existing.add(p.id);added.push(p);}
  }
  return added;

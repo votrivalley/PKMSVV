@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 28 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 40 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,309);a.equal(api.count,133);a.equal(api.v4Ids.length,28);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,309);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,321);a.equal(api.count,145);a.equal(api.v4Ids.length,40);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,321);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){
@@ -33,7 +33,7 @@ test('V4 dynamic effects reuse native cast hook, isolate ownership, reset streak
  const {G,M,api}=fixture(true),p=new G.Player();G.Game.player=p;Object.assign(p,{hp:100,maxHp:100,dex:25,dead:false});
  const move=id=>({id,def:M.BY_ID[id],cd:M.BY_ID[id].cd});
  const approx=(x,y)=>a.ok(Math.abs(x-y)<1e-9,JSON.stringify({x,y}));
- for(const [id,rate,max] of [['fury-cutter',.3,4],['rollout',.3,4],['stored-power',.25,5],['bullet-seed',.15,4],['poison-fang',.2,4],['stomping-tantrum',.3,3]]){
+ for(const [id,rate,max] of [['fury-cutter',.3,4],['rollout',.3,4],['stored-power',.25,5],['bullet-seed',.15,4],['poison-fang',.2,4],['stomping-tantrum',.3,3],['echoed-voice',.25,4],['uproar',.15,5]]){
   const m=move(id);for(let i=0;i<max+3;i++){G.Game.st.time=i;p.cast(m);approx(p.atkFor(m),10*(1+rate*Math.min(max,i)));}
   G.Game.st.time+=20;p.cast(m);approx(p.atkFor(m),10);
  }
@@ -81,4 +81,23 @@ test('V4 native delayed fields snapshot per-move damage while preserving 3.x and
   const legacy={...old,kind},fields=[];a.equal(fx.spawn(fields,p,legacy,false),true);a.equal(fields[0].dmg,100);
  }
  p.atkFor=originalAtk;
+});
+
+test('Wave 3 additional families are Alpha-only and Confuse Ray uses scoped real projectile stun',()=>{
+ const w=require('../data/v4/skill-wave3.json'),{G,M}=fixture(true),p=new G.Player();G.Game.player=p;
+ a.equal(w.baseline,309);a.equal(w.profiles.length,12);a.equal(w.effectParityVerified,false);
+ Object.assign(p,{dex:25,hp:100,maxHp:100,dead:false});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-3ds-projectile-stage6-fx.js'),'utf8'),{G,Math});
+ const d=M.BY_ID['confuse-ray'],m={...d,def:d},fx=G.PKMSVV3DSStage6ProjectileFX;
+ const payload=fx.payload(m);a.equal(payload.pkmsvvV4Confuse,true);a.equal(payload.stun,.35);
+ const shot={...payload,owner:p,src:m,mtype:'ghost'},e={};
+ fx.onHit(shot,e);a.equal(e._pkmsvv3dsStunT,.35);
+ const boss={boss:true};fx.onHit(shot,boss);a.ok(Math.abs(boss._pkmsvv3dsStunT-.1225)<1e-9);
+ for(const target of [{remote:true},{friendly:true},{arceus:true},{judge:true},{dead:true}]){
+  fx.onHit(shot,target);a.equal(target._pkmsvv3dsStunT,undefined);
+ }
+ const ghost={};fx.onHit({...shot,ghost:true},ghost);a.equal(ghost._pkmsvv3dsStunT,undefined);
+ G.Coop.active=true;const co={};fx.onHit(shot,co);a.equal(co._pkmsvv3dsStunT,undefined);
+ G.Coop.active=false;G.Types={mult:()=>0};const immune={};fx.onHit(shot,immune);a.equal(immune._pkmsvv3dsStunT,undefined);
+ a.equal(fx.payload({...m,def:{id:m.id}}).pkmsvvV4Confuse,undefined);
 });

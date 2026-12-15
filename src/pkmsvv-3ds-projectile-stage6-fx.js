@@ -8,6 +8,7 @@ G.PKMSVV3DSStage6ProjectileFX=(()=>{
   // Keep the old homing crit and projectile pipelines unchanged.
   if(m.pkmsvvDecemberQA&&m.id==='smack-down'&&m.kind==='homing')
    return {pkmsvvDecemberSmack:true,stun:m.stun||0,shred:m.shred||0};
+  if(m.def?.pkmsvvV4Alpha===true&&m.id==='confuse-ray'&&m.kind==='bounce')return {pkmsvvV4Confuse:true,stun:m.stun||0};
   if(m.kind!=='projectile')return {};
   return {pkmsvv3dsId:m.id,stun:m.stun||0,critUp:m.critUp||0,puddle:m.puddle||0,pr:m.pr||0,
    ...(m.pkmsvvDecemberQA&&['salt-cure','gunk-shot'].includes(m.id)?{pkmsvvDecemberZone:m.id}: {})};
@@ -31,6 +32,13 @@ G.PKMSVV3DSStage6ProjectileFX=(()=>{
  }
  function onHit(p,e){
   if(!p||p.ghost||!e||e.dead)return;
+  if(p.pkmsvvV4Confuse){
+   if(!G.PKMSVVDecemberMovesQA?.allowsEffect?.(p.owner,p.src)||e.remote||e.arceus||e.judge||e.friendly||e.pkmsvvFriendly||e.isSupport)return;
+   const type=G.Types?.mult?.(p.mtype,e.types);if(Number.isFinite(type)&&type<=0)return;
+   const duration=clamp(p.stun,0,3)*((e.boss||e.legend||e.legendary)?.35:1);
+   if(duration>0)e._pkmsvv3dsStunT=Math.max(e._pkmsvv3dsStunT||0,duration);
+   return;
+  }
   if(p.pkmsvvDecemberSmack){
    if(!G.PKMSVVDecemberMovesQA?.allowsEffect?.(p.owner,p.src)||e.remote||e.arceus||e.judge||e.friendly||e.pkmsvvFriendly||e.isSupport)return;
    const duration=clamp(p.stun,0,3)*((e.boss||e.legend||e.legendary)?.35:1);

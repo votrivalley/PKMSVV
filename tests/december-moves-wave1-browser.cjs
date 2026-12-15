@@ -6,7 +6,7 @@ const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=process.env.
 if(alpha&&!integrated)throw Error('V4 native combat must be source-compiled');
 const profiles=alpha?{...baseProfiles,profiles:[...baseProfiles.profiles,...alphaProfiles()]}:baseProfiles;
 const total=176+profiles.profiles.length;
-const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis']:[])];
+const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cure','gunk-shot',...(alpha?['nuzzle','horn-leech','leech-life','v-create','temper-flare','snarl','poison-fang','sweet-kiss','hypnosis','oblivion-wing','dream-eater','struggle-bug','shell-trap','confuse-ray']:[])];
 (async()=>{
  // The exact Build53 archive was verified before this disposable test file is added.
  // Serve only our generated QA script from the same origin; do not disable CSP.
@@ -90,7 +90,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
      p.item=null;p.power=null;
      const targetDex=q.type==='ghost'?25:19;
      const def={dex:targetDex,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};
-     const target=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
+     const target=new G.Enemy(def,p.x+(q.kind==='mine'?10:38),p.y,{hp:1,spd:1,dmg:1},false);
      target.pkmsvvExploreBoss=true;G.EnemyMgr.add(target);delete target.pkmsvvExploreBoss;delete target.def.pkmsvvExploreBoss;
      if(target.dex!==targetDex||target.mon?.dex!==targetDex)throw Error('Native target identity changed');
      const start=target.hp,hpStart=p.hp,maxHp=p.maxHp,dt=1/30,seconds=5,manual=G.PKMSVVDash.isActive(m);let casts=0;
@@ -146,8 +146,8 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
      p.mon=G.DEX_BY[owner];p.dex=owner;p.moves=[m];p.slots=[[m]];p.active=0;p.statsTaken={};p.item=null;p.power=null;
      p.baseAtk=1.3;p.atkMul=1;p.cdMul=1;p.critChance=0;p.x=spot.x;p.y=spot.y;p.aim=0;p.moveAngle=0;p.manualAim=false;p.invuln=2000;p.dead=false;p.hp=p.maxHp*.5;
      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
-     function makeEnemy(x,y){const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;return e;}
-     const e=makeEnemy(p.x+38,p.y),other=id==='gunk-shot'?makeEnemy(p.x+38,p.y+47):null,hp=p.hp,start=e.hp,otherStart=other?.hp;
+     function makeEnemy(x,y){const def={dex:q.type==='ghost'?25:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true};const e=new G.Enemy(def,x,y,{hp:1,spd:1,dmg:1},false);e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;return e;}
+     const e=makeEnemy(p.x+(q.kind==='mine'?10:38),p.y),other=['gunk-shot','confuse-ray'].includes(id)?makeEnemy(p.x+38,p.y+47):null,hp=p.hp,start=e.hp,otherStart=other?.hp;
      p.target=e;G.EnemyMgr.rebuildGrid();G.Camera.x=p.x;G.Camera.y=p.y;G.Camera.follow(p.x,p.y,1/30);
      G.Combat.tick(1/30,p,simTime);if(G.PKMSVVDash.isActive(m)&&!G.Combat.manualDash(p,0))throw Error('Status dash failed '+id);
      let hit=0,zone=null,stun=0,shred=0,burn=0,poison=0,slow=0,zoneTicks=0,afterHitHp=null;
@@ -161,11 +161,24 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
      }
      status.push({id,damage:start-e.hp,healed:p.hp-hp,stun,shred,burn,poison,slow,zone,zoneTicks,zoneExpired:!fx.zones.some(z=>z.december===id),splash:other?otherStart-other.hp:0,hit});
     }
+    const hex=[];
+    if(profiles.some(q=>q.id==='venoshock')){
+     for(const poisoned of [false,true]){
+      seed=34891;simMs+=5000;simTime+=5;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
+      const m=G.Moves.instance('venoshock',1);Object.assign(p,{mon:G.DEX_BY[25],dex:25,moves:[m],slots:[[m]],active:0,statsTaken:{},item:null,power:null,baseAtk:1.3,atkMul:1,cdMul:1,critChance:0,x:spot.x,y:spot.y,aim:0,moveAngle:0,manualAim:false,invuln:2000,dead:false,hp:p.maxHp});
+      for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;b.amount=0;}
+      const def={dex:19,hp:1000000,spd:0,dmg:1,xp:0,behavior:'chase',pkmsvvExploreBoss:true},e=new G.Enemy(def,p.x+38,p.y,{hp:1,spd:1,dmg:1},false);
+      e.pkmsvvExploreBoss=true;G.EnemyMgr.add(e);delete e.pkmsvvExploreBoss;delete e.def.pkmsvvExploreBoss;
+      if(poisoned)e.applyPoison(1);
+      p.target=e;G.EnemyMgr.rebuildGrid();G.Camera.x=p.x;G.Camera.y=p.y;const hp=e.hp;m.t=0;G.Combat.tick(1/30,p,simTime);
+      hex.push({poisoned,damage:hp-e.hp,poison:e.poison||0});
+     }
+    }
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
-    return {results,effects,status};
+    return {results,effects,status,hex};
    }finally{Object.defineProperty(G.Game.st,'time',timeOwn);Math.random=oldRandom;if(perfOwn)Object.defineProperty(performance,'now',perfOwn);else delete performance.now;}
   },{profiles:profiles.profiles,statusIds});
-  const {results:combat,effects,status}=sample;
+  const {results:combat,effects,status,hex}=sample;
   console.log('DECEMBER_NATIVE_DAMAGE_REPORT='+JSON.stringify(combat));
   assert.equal(combat.length,profiles.profiles.length);
   for(const r of combat){assert.ok(Number.isFinite(r.effectiveCd)&&r.effectiveCd>0,r.id+' invalid cooldown');assert.ok(r.damage>0&&r.casts>0,r.id+' did not cast and hit: '+JSON.stringify(r));}
@@ -192,11 +205,16 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
    for(const id of ['horn-leech','leech-life'])assert.ok(at(id).healed>0,id+' no healing '+JSON.stringify(at(id)));
    for(const id of ['v-create','temper-flare'])assert.ok(at(id).burn>0,id+' no burn '+JSON.stringify(at(id)));
    assert.ok(at('snarl').slow>=.35,'Snarl did not slow');assert.ok(at('poison-fang').poison>0,'Poison Fang did not poison');
+   for(const id of ['oblivion-wing','dream-eater'])assert.ok(at(id).healed>0,id+' no aura healing '+JSON.stringify(at(id)));
+   assert.ok(at('struggle-bug').slow>=.4,'Struggle Bug did not slow');
+   assert.ok(at('shell-trap').burn>0,'Shell Trap did not burn');
+   assert.ok(at('confuse-ray').stun>0&&at('confuse-ray').splash>0,'Confuse Ray did not stun and rebound '+JSON.stringify(at('confuse-ray')));
+   assert.equal(hex.length,2);assert.ok(hex[0].damage>0&&hex[1].poison>0&&Math.abs(hex[1].damage-2*hex[0].damage)<=2,'Venoshock hex mismatch '+JSON.stringify(hex));console.log('V4_VENOSHOCK_HEX_PASS='+JSON.stringify(hex));
   }
   assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS='+status.length);
   if(integrated){
    const out=path.resolve(alpha?'dist/v4-audit':'dist/december-integrated-qa');fs.mkdirSync(out,{recursive:true});
-   fs.writeFileSync(path.join(out,alpha?'v4-native-combat.json':'all-105-native.json'),JSON.stringify({scope:alpha?'isolated V4 source-compiled Alpha, no overlay':'source-compiled Build54, no overlay',registry:after.report,combat,effects,status},null,2));
+   fs.writeFileSync(path.join(out,alpha?'v4-native-combat.json':'all-105-native.json'),JSON.stringify({scope:alpha?'isolated V4 source-compiled Alpha, no overlay':'source-compiled Build54, no overlay',registry:after.report,combat,effects,status,hex},null,2));
    console.log(alpha?'V4_NATIVE_COMBAT_PASS='+JSON.stringify({moves:combat.length,newMoves:alphaProfiles().length,dynamic:effects.length,status:status.length}):'DECEMBER_INTEGRATED_ALL_105_PASS');
   }
   // Actual network authority, packages, complete learning UI and physical
