@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 351,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "trop-kick",
+      "name": "Trop Kick",
+      "type": "grass",
+      "kind": "hitrun",
+      "cat": "physical",
+      "only": [
+        763
+      ],
+      "stats": {
+        "cd": 0.7,
+        "dmg": 24,
+        "radius": 62,
+        "arc": 1.9,
+        "range": 90,
+        "knock": 40
+      },
+      "vi": "Đá theo hướng mục tiêu rồi lùi tối đa 90 đơn vị nếu đường đi an toàn. Riêng Tsareena.",
+      "en": "Kick toward the target, then retreat up to 90 units along a clear route. Tsareena only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    },
+    {
+      "id": "volt-switch",
+      "name": "Volt Switch",
+      "type": "electric",
+      "kind": "hitrun",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.75,
+        "dmg": 22,
+        "radius": 84,
+        "arc": 1.5,
+        "range": 100,
+        "knock": 30
+      },
+      "vi": "Đánh điện theo hình quạt rồi lùi tối đa 100 đơn vị nếu đường đi an toàn.",
+      "en": "Strike in an Electric arc, then retreat up to 100 units along a clear route.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    },
+    {
+      "id": "peck",
+      "name": "Peck",
+      "type": "flying",
+      "kind": "hitrun",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.55,
+        "dmg": 15,
+        "radius": 52,
+        "arc": 1.4,
+        "range": 70,
+        "knock": 20
+      },
+      "vi": "Mổ theo hình quạt ngắn rồi lùi tối đa 70 đơn vị.",
+      "en": "Peck in a short arc, then retreat up to 70 units.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    },
+    {
+      "id": "parting-shot",
+      "name": "Parting Shot",
+      "type": "dark",
+      "kind": "hitrun",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 20,
+        "radius": 74,
+        "arc": 2.2,
+        "range": 110,
+        "slow": 0.5
+      },
+      "vi": "Đánh theo hình quạt, làm chậm 50% và lùi tối đa 110 đơn vị.",
+      "en": "Attack in an arc, slow by 50%, then retreat up to 110 units.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    },
+    {
+      "id": "dive",
+      "name": "Dive",
+      "type": "water",
+      "kind": "dive",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 3.2,
+        "minCd": 2.5,
+        "dur": 0.7,
+        "dmg": 46,
+        "radius": 80,
+        "range": 200,
+        "knock": 100
+      },
+      "vi": "Đánh dấu điểm đáp trong phạm vi 200, chờ 0,7 giây rồi lao tới gây sát thương vùng nước nếu đường còn an toàn. Không cấp bất tử.",
+      "en": "Mark a safe landing within 200 units, wind up for 0.7 seconds, then move and deal area Water damage if the route remains clear. No invulnerability.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    },
+    {
+      "id": "dig",
+      "name": "Dig",
+      "type": "ground",
+      "kind": "dive",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 3.2,
+        "minCd": 2.5,
+        "dur": 0.8,
+        "dmg": 50,
+        "radius": 85,
+        "range": 200,
+        "knock": 120
+      },
+      "vi": "Chờ 0,8 giây rồi lao tới điểm đáp an toàn trong phạm vi 200, gây sát thương hệ Đất. Không xuyên tường.",
+      "en": "Wind up for 0.8 seconds, then move to a safe landing within 200 units and deal Ground damage. Cannot cross walls.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    },
+    {
+      "id": "fly",
+      "name": "Fly",
+      "type": "flying",
+      "kind": "dive",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 3.2,
+        "minCd": 2.5,
+        "dur": 0.8,
+        "dmg": 48,
+        "radius": 84,
+        "range": 220,
+        "knock": 120
+      },
+      "vi": "Chờ 0,8 giây rồi lao tới điểm đáp an toàn trong phạm vi 220, gây sát thương hệ Bay. Không thay đổi khả năng vượt địa hình.",
+      "en": "Wind up for 0.8 seconds, then move to a safe landing within 220 units and deal Flying damage. Does not change terrain traversal.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV safe movement adaptation; no invulnerability or wall crossing; exact upstream behavior not certified"
+    }
+  ]
+}
