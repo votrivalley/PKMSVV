@@ -67,6 +67,7 @@
   if(!item||(!validated&&!valid(s))||item.id===s.pkmsvvSelectedInstanceId||
      (Array.isArray(s.pkmsvvTeam6)&&s.pkmsvvTeam6.includes(item.id))||item.locked||item.favorite||
      item.shiny||item.rank!==0||item.upgraded||item.personalUpgrades) return false;
+  if(Object.hasOwn(s.pkmsvvV4Prestige||{},item.id))return false; // preserve individual Prestige records
   if(item.id.startsWith('b1-'))return false; // migrated originals are never fodder
   // A Shiny is a unique cosmetic form, NEVER an extra ordinary Rank clone.
   // Protect the first ordinary specimen even if the profile initially owned
@@ -299,7 +300,7 @@
       x.upgraded||x.personalUpgrades||x.abilitySlot===2||
       (Array.isArray(x.taughtMoves)&&x.taughtMoves.length)||protectedIds.has(x.id)||
       !/^b2-[1-9][0-9]*$/.test(x.id)||!Number.isSafeInteger(Number(x.id.slice(3)))||
-      first.get(x.dex)===x.id||!s.owned?.[x.dex])continue;
+      Object.hasOwn(s.pkmsvvV4Prestige||{},x.id)||first.get(x.dex)===x.id||!s.owned?.[x.dex])continue;
    const rarity=G.DEX_BY?.[x.dex]?.rarity,price=G.Gacha?.REFUND?.[rarity];
    if(!Number.isInteger(rarity)||rarity<1||rarity>5||!number(price)||price===0)continue;
    if(!Number.isSafeInteger(coins+price))return empty;

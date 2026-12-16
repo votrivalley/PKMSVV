@@ -56,3 +56,6 @@ Run 49643080519 passed 363 skills, 82 Alpha IDs, 410 ranks, 182 damage and five 
 
 ## Alpha 2.1 — Prestige persistence adapter
 Add isolated transactional per-instance save adapter, validate real Box Rank and chapter, reject duplicate receipts and invalid records, rollback failed commits, enforce save size. Unit fixture only; no authoritative gameplay event producer, UI claim or combat bonus connected yet. No release changes.
+
+## Alpha 2.2 — Prestige claim and individual protection
+Runtime 49705685518 passed. Add conditional claim button for completed eligible records, use transactional store and refresh panel only after successful commit. Protect any instance with Prestige data from rank fodder and surplus conversion. No gameplay producer or combat bonus yet. Existing source audit remains incomplete. No deployment.

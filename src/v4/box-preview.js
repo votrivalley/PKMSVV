@@ -35,7 +35,15 @@
   for(const task of row.tasks){
    const label=labels[task.id],p=add('span',L(...label)+' · '+task.progress.toLocaleString()+'/'+task.goal.toLocaleString());p.dataset.v4Task=task.id;
   }
-  add('small',L('Bản xem trước: chưa ghi tiến độ, chưa cộng chỉ số.','Preview only: no progress writes or combat bonuses.'));
+  const store=G.PKMSVVV4PrestigeStore;
+  if(store&&row.eligible&&row.level<core.MAX_LEVEL&&row.tasks.every(t=>t.progress===t.goal)){
+   const button=add('button',L('Chuyển Sinh cấp tiếp theo','Advance Prestige'));
+   button.type='button';button.onclick=()=>{
+    if(G.DB?.save!==s||!store.advance(it.id)){button.textContent=L('Không thể lưu, thử lại','Save failed, retry');return;}
+    el.remove();mount(profile,it,s,rank);
+   };
+  }
+  add('small',L('Alpha: chưa nhận tiến độ từ trận đấu, chưa cộng chỉ số.','Alpha: battle progress and combat bonuses not connected.'));
   const anchor=profile.querySelector('[data-box-power]')||profile.querySelector('#pkmbx-regional-collection');
   if(anchor)anchor.after(el);else profile.append(el);
   return true;
