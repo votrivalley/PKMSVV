@@ -411,6 +411,7 @@
    const lanVictory=reason==='win'&&s.lan?.award;
    if(lanVictory){outcome.rewardedMode=true;outcome.awaitingAward=true;awaitingAward=true;}
    lastLanSnapshot=nativeSnapshot(s,reason);
+   G.PKMSVVV4PrestigeStore?.finishRaid(s.player,earned&&!s.lan&&!s.mirror);
    cleanup(s);G.Game?.toUI?.();
    if(earned)applyAward(outcome,s.profile,s.draw,s.eggSlots);
    last=Object.freeze(outcome);
@@ -586,6 +587,7 @@
    if(s.party&&!G.PKMSVVRaidPartyQA.start(s.player,e))throw Error('Native Raid party failed to spawn');
    if(lan&&!mirror&&!G.PKMSVVRaidPartyQA.startPeers(s.player,e,lan.members,lan.uid,false))throw Error('Native Raid peer party failed to spawn');
    s.damageBook=createDamageBook([s.player,...(G.PKMSVVRaidPartyQA?.actors()||[])]);
+   if(s.reward===true&&!s.lan&&!s.mirror)G.PKMSVVV4PrestigeStore?.beginRaid(s.player,s.profile);
    makeHUD(s);paint(s);return true;
   }catch(err){
    console.warn('[Raid practice] startup failed',err);cleanup(s);

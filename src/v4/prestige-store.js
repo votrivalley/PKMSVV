@@ -80,6 +80,26 @@
   if(win!==true||!localPlayer(player)||run.s!==G.DB?.save||run.id!==id)return false;
   return recordLocalRun({id:run.receipt,instanceId:id,targetLevel:run.targetLevel,task:'arena-win',mode:'arena-ai',amount:1});
  }
+ const raidRuns=new WeakMap();
+ function beginRaid(p,s){
+  if(!localPlayer(p))return false;
+  raidRuns.delete(p);
+  const it=G.PKMSVVBoxHub?.active?.(s);
+  if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
+  const run=eligibleRun(s,p,it.id);if(!run)return false;
+  raidRuns.set(p,run);return true;
+ }
+ function finishRaid(p,win){
+  const run=p&&raidRuns.get(p);if(!run)return false;
+  raidRuns.delete(p);
+  if(win!==true||!localPlayer(p)||run.s!==G.DB?.save)return false;
+  return change(run.id,row=>{
+   let next=row;
+   for(const task of ['defeats','raid-win'])
+    next=core.record(next,{id:run.receipt+':'+task,instanceId:run.id,targetLevel:run.targetLevel,task,mode:'raid-ai',amount:1})||next;
+   return next===row?null:next;
+  });
+ }
  function cancelArena(player){if(player)arenaRuns.delete(player);}
- G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore});
+ G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid});
 })();
