@@ -1,10 +1,10 @@
-/* Alpha-only transactional persistence adapter. No gameplay event producer yet. */
+/* Alpha-only Prestige persistence and authoritative local result adapters. */
 (function(){
  'use strict';
  const core=G.PKMSVVPrestigeV4,key='pkmsvvV4Prestige';
- function change(id,operation){
+ function change(id,operation,persist=true){
   const s=G.DB?.save,box=G.PKMSVVBoxHub;
-  if(!box?.valid(s)||typeof G.DB.commit!=='function'||typeof id!=='string')return false;
+  if(G.DB?.guest||!box?.valid(s)||typeof G.DB.commit!=='function'||typeof id!=='string')return false;
   const it=box.item(s,id);if(!it)return false;
   const profile={chapter10Done:s.pkmsvvChapter10Done===true,rank:box.rankOverview(s,it).rank};
   if(!core.eligible(profile))return false;
@@ -18,28 +18,68 @@
    const draft={...s,[key]:map};
    if(JSON.stringify(draft).length>(G.PKMSVVBox2?.MAX_SAVE_CHARS||1400000))return false;
    s[key]=map;
-   if(G.DB.commit(true)===false)throw Error('commit failed');
+   if(persist&&G.DB.commit(true)===false)throw Error('commit failed');
    return true;
   }catch(_){if(had)s[key]=old;else delete s[key];return false;}
  }
  // Only future authoritative local run adapters may supply events.
  function recordLocalRun(event){return event&&change(event.instanceId,row=>core.record(row,event));}
  function advance(id){return change(id,(row,profile)=>core.advance(row,profile));}
- const arenaRuns=new WeakMap();
+ const arenaRuns=new WeakMap(),exploreRuns=new WeakMap();
+ function receiptId(){
+  try{
+   const c=globalThis.crypto;
+   return c?.randomUUID?.()||Array.from(c.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  }catch(_){return null;}
+ }
+ function localPlayer(p){return !!(p&&!p.remote&&!p.lanBot&&!G.DB?.guest&&!G.Coop?.active);}
+ function eligibleRun(s,p,id){
+  const box=G.PKMSVVBoxHub,it=box?.item(s,id);
+  if(!localPlayer(p)||s!==G.DB?.save||!box?.valid(s)||!it||
+     !core.eligible({chapter10Done:s.pkmsvvChapter10Done===true,rank:box.rankOverview(s,it).rank}))return null;
+  const row=s[key]?.[id];if(row&&(!core.valid(row)||row.instanceId!==id))return null;
+  if((row?.level||0)>=core.MAX_LEVEL)return null;
+  const receipt=receiptId();if(!receipt)return null;
+  return {s,id,targetLevel:(row?.level||0)+1,receipt};
+ }
+ function beginExplore(s,p){
+  if(!localPlayer(p)||s!==G.DB?.save)return false;
+  exploreRuns.delete(p);
+  const it=G.PKMSVVBoxHub?.active?.(s);
+  if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
+  const run=eligibleRun(s,p,it.id);if(!run)return false;
+  exploreRuns.set(p,run);return true;
+ }
+ // Called only from native Solo result settlement. Stage the entire batch
+ // in the same save as native mastery/egg results; native endRun commits it.
+ function finishExplore(s,p,kills,clear,rift){
+  const run=p&&exploreRuns.get(p);if(!run)return false;
+  exploreRuns.delete(p);
+  if(!localPlayer(p)||run.s!==s||s!==G.DB?.save)return false;
+  if(!Number.isSafeInteger(kills)||kills<0)return false;
+  const events=[];
+  if(kills>0)events.push(['defeats',Math.min(kills,100000)]);
+  if(clear===true)events.push(['explore-clear',1]);
+  if(rift===true)events.push(['rift-win',1]);
+  return change(run.id,row=>{
+   let next=row;
+   for(const [task,amount] of events)
+    next=core.record(next,{id:run.receipt+':'+task,instanceId:run.id,targetLevel:run.targetLevel,task,mode:'explore',amount})||next;
+   return next===row?null:next;
+  },false);
+ }
  function beginArena(player,id){
-  const s=G.DB?.save,box=G.PKMSVVBoxHub,it=box?.item(s,id);
-  if(!player||!it||G.Coop?.active||!core.eligible({chapter10Done:s.pkmsvvChapter10Done===true,rank:box.rankOverview(s,it).rank}))return false;
-  const row=s[key]?.[id];if(row&&!core.valid(row))return false;
-  if((row?.level||0)>=core.MAX_LEVEL)return false;
-  const receipt=globalThis.crypto?.randomUUID?.();if(!receipt)return false;
-  arenaRuns.set(player,{s,id,targetLevel:(row?.level||0)+1,receipt});return true;
+  if(!player)return false;
+  arenaRuns.delete(player);
+  const run=eligibleRun(G.DB?.save,player,id);if(!run)return false;
+  arenaRuns.set(player,run);return true;
  }
  function finishArena(player,id,win){
   const run=player&&arenaRuns.get(player);if(!run)return false;
   arenaRuns.delete(player);
-  if(win!==true||G.Coop?.active||run.s!==G.DB?.save||run.id!==id)return false;
+  if(win!==true||!localPlayer(player)||run.s!==G.DB?.save||run.id!==id)return false;
   return recordLocalRun({id:run.receipt,instanceId:id,targetLevel:run.targetLevel,task:'arena-win',mode:'arena-ai',amount:1});
  }
  function cancelArena(player){if(player)arenaRuns.delete(player);}
- G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena});
+ G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore});
 })();

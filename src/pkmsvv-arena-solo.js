@@ -96,7 +96,7 @@ G.PKMSVVArenaSolo=(()=>{
  }
  function finish(win){
   if(!active)return;
-  G.PKMSVVV4PrestigeStore?.finishArena(G.Game?.player,selectedInstanceId,win);
+  G.PKMSVVV4PrestigeStore?.finishArena(G.Game?.player,selectedInstanceId,win===true&&stage==='fight'&&target?.dead===true&&Number.isFinite(target.hp)&&target.hp<=0);
   G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
   const points=G.PKMSVVMegaGacha?.grantSolo?.(G.DB?.save,win)||0;
   const result=win?tr('🏆 Bạn thắng Solo 1v1!','🏆 You won Solo 1v1!'):

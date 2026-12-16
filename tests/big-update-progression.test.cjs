@@ -534,3 +534,55 @@ test('Egg Rush authorized AI speed credits exact kills; human rooms cannot use t
   assert.equal(mixed.api.settle(mixed.s,mixed.p,720,true),null);
  }
 });
+
+test('V4 prestige uses real Solo result, distinguishes badge and final, and stages once for native commit',()=>{
+ const {G,s,p,api}=setup(),core=require('../src/v4/prestige-core.cjs');
+ s.pkmsvvChapter10Done=true;s.pkmsvvSelectedInstanceId='solo-n';
+ s.pkmsvvBox=[{id:'solo-n',dex:25,shiny:false},{id:'solo-s',dex:25,shiny:true}];
+ let commits=0,serial=0;G.DB.commit=()=>{commits++;return true;};
+ G.PKMSVVPrestigeV4=core;G.PKMSVVBoxHub={valid:x=>x===s,item:(x,id)=>x.pkmsvvBox.find(y=>y.id===id),active:x=>x.pkmsvvBox.find(y=>y.id===x.pkmsvvSelectedInstanceId),rankOverview:()=>({rank:5})};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G,crypto:{randomUUID:()=> 'explore-'+(++serial)}});
+ const final={dead:true,hp:0,pkmsvvExploreBoss:true,pkmsvvExploreRegion:0,pkmsvvExploreFinal:true};
+ const badge={...final,pkmsvvExploreFinal:false};
+ assert.equal(api.begin(s,p,false),true);
+ assert.equal(api.markBadge(p,badge,0),true);
+ assert.equal(api.markFinalClear(p,badge,0),false);
+ assert.equal(api.markFinalClear(p,{...final,remote:true},0),false);
+ assert.equal(api.markFinalClear(p,{...final,hp:1},0),false);
+ assert.equal(api.markFinalClear(p,final,1),false);
+ p.kills=300;api.settle(s,p,900,false);
+ assert.deepEqual(Array.from(s.pkmsvvV4Prestige['solo-n'].progress),[300,0,0]);
+ assert.equal(commits,0);
+ assert.equal(api.settle(s,p,900,false),null);
+ assert.equal(api.begin(s,p,false),true);
+ assert.equal(api.markFinalClear(p,final,0),true);
+ s.pkmsvvSelectedInstanceId='solo-s';p.dex=26;p.kills=300;
+ api.settle(s,p,1805,false);
+ assert.deepEqual(Array.from(s.pkmsvvV4Prestige['solo-n'].progress),[500,0,1]);
+ assert.equal(s.pkmsvvV4Prestige['solo-s'],undefined);assert.equal(commits,0);
+ // Advance through the real transactional claim, then prove Rift victory.
+ const store=G.PKMSVVV4PrestigeStore;
+ assert.equal(store.recordLocalRun({id:'arena-1',instanceId:'solo-n',targetLevel:1,task:'arena-win',mode:'arena-ai',amount:1}),true);
+ assert.equal(store.advance('solo-n'),true);assert.equal(commits,2);
+ s.pkmsvvSelectedInstanceId='solo-n';p.dex=25;p.kills=2;
+ assert.equal(api.begin(s,p,false),true);
+ const boss={id:9,dex:150,legend:true,dead:false,hp:100},arena={bossId:9,dex:150,type:'psychic',phase:'fight'};
+ G.Rift={arena};assert.equal(api.registerRift(p,arena,boss),true);
+ arena.phase='won';assert.equal(api.markRiftWin(p,arena),false);
+ boss.dead=true;boss.hp=0;assert.equal(api.markRiftWin(p,arena),true);
+ api.settle(s,p,600,false);
+ assert.deepEqual(Array.from(s.pkmsvvV4Prestige['solo-n'].progress),[2,0,1]);assert.equal(commits,2);
+});
+test('V4 Explore rejects wrong skin, guest, co-op and short attempts',()=>{
+ const {G,s,p,api}=setup(),core=require('../src/v4/prestige-core.cjs');
+ s.pkmsvvChapter10Done=true;const item={id:'shiny',dex:25,shiny:true};
+ G.PKMSVVPrestigeV4=core;G.PKMSVVBoxHub={valid:x=>x===s,item:()=>item,active:()=>item,rankOverview:()=>({rank:5})};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G,crypto:{getRandomValues:bytes=>bytes.fill(21)}});
+ api.begin(s,p,false);api.settle(s,p,900,false);assert.equal(s.pkmsvvV4Prestige,undefined);
+ p.shiny=true;G.DB.guest=true;assert.equal(api.begin(s,p,false),false);
+ G.DB.guest=false;G.Coop.active=true;assert.equal(api.begin(s,p,false),false);
+ G.Coop.active=false;assert.equal(api.begin(s,p,false),true);
+ assert.equal(api.settle(s,p,59,false),null);assert.equal(s.pkmsvvV4Prestige,undefined);
+ assert.equal(api.begin(s,p,false),true);
+ api.settle(s,p,900,false);assert.equal(s.pkmsvvV4Prestige.shiny.progress[0],101);
+});

@@ -443,6 +443,7 @@
    // Record only a genuine final-boss defeat, before native quit clears the run.
    // Rejected commits leave the same dead boss eligible for settlement retry.
    if(!recordFinalClear(run)){run.victoryScheduled=false;return;}
+   G.PKMSVVBigUpdateQA?.markFinalClear?.(G.Game?.player,run.finalBoss,run.index);
    try{G.Game?.quit?.();}
    catch(error){run.victoryScheduled=false;console.warn('[Explore] Victory transition failed',error);return;}
    G.UI?.toast?.(tr('🏆 HOÀN THÀNH VÙNG '+NAMES[run.index]+'!',

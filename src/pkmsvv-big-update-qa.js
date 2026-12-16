@@ -510,6 +510,7 @@
      region?.active!==true||!Number.isInteger(idx)||idx<0||idx>9||!dex||!s.owned?.[dex])return false;
   let egg=[];try{egg=activeIds(incubator(s));}catch(_){}
   runs.set(p,{profile:s,dex,region:idx,egg,badge:false,riftType:null,settled:false});
+  G.PKMSVVV4PrestigeStore?.beginExplore(s,p);
   attachMasteryAura(s,p,dex);return true;
  }
  function markBadge(p,boss,region){
@@ -524,6 +525,14 @@
      boss.pkmsvvExploreFinal===false&&boss.pkmsvvExploreRegion===region&&!boss.remote&&
      !G.Rift?.inArena&&!G.Judgment?.active)r.winterBadge=true;
   return true;
+ }
+ function markFinalClear(p,boss,region){
+  const r=p&&runs.get(p);
+  if(!r||r.settled||r.profile!==save()||G.DB?.guest||p!==G.Game?.player||
+     r.region!==region||competitive()||!boss?.dead||boss.remote||
+     !Number.isFinite(boss.hp)||boss.hp>0||boss.pkmsvvExploreBoss!==true||
+     boss.pkmsvvExploreRegion!==region||boss.pkmsvvExploreFinal!==true)return false;
+  r.prestigeClear=true;return true;
  }
  function registerRift(p,arena,boss){
   const r=p&&(runs.get(p)||coopRuns.get(p)),co=!!(r&&coopRuns.get(p)===r);
@@ -778,6 +787,7 @@
    }
    if(reward||riftReward||progress||winterEarned)s.pkmsvvIncubator=next;
   }catch(err){console.warn('[Big Update incubator] unchanged',err);}
+  G.PKMSVVV4PrestigeStore?.finishExplore(s,p,kills,r.prestigeClear===true,r.riftType!==null);
   // Original native endRun owns the save commit, so no extra result commit.
   return {dex:r.dex,points,progress,reward,riftReward};
  }
@@ -1168,5 +1178,5 @@
    row.append(label,desc,btn,art);frame.append(row);
   }catch(err){console.warn('[Incubator upgrade] preserved',err);}
  }
- G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,snapshotEggSlots,creditMatchEggProgress,beginPvpEggProgress,finishPvpEggProgress,cancelPvpEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,settle,winterStatus,claimWinterEgg,activateEgg,hatch,hatchAll,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
+ G.PKMSVVBigUpdateQA=Object.freeze({LEVELS,GOAL,CAP,EGG_ONLY,LEGEND_RATE,SHINY_RATE,eligibleDex,INCUBATOR_LEVELS,BABY_TIERS,goalFor,capacity,slots,activeIds,prizeCount,pickBaby,pickReward,gachaStatus,recordGachaEggs,renderGachaProgress,claimPrizes,upgradeIncubator,renderIncubatorUpgrade,isEggOnly,eggEvolutionParent,eggDiscovered,eggGachaPolicy,eggHint,markEggEvolution,commitBerryEgg,registerRift,markRiftWin,summary,incubator,begin,beginArenaEggProgress,recordArenaDefeat,finishArenaEggProgress,cancelArenaEggProgress,snapshotEggSlots,creditMatchEggProgress,beginPvpEggProgress,finishPvpEggProgress,cancelPvpEggProgress,beginCoop,observeCoopHost,coopFrameTag,observeCoopFrame,finalizeCoopHost,acceptCoopTerminal,claimMission,markBadge,markFinalClear,settle,winterStatus,claimWinterEgg,activateEgg,hatch,hatchAll,masteryStyle,setMasteryStyle,applyMasteryPortrait,renderMastery,renderIncubator});
 })(typeof globalThis==='object'?globalThis:this);

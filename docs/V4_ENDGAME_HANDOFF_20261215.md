@@ -62,3 +62,6 @@ Runtime 49705685518 passed. Add conditional claim button for completed eligible 
 
 ## Alpha 2.3 — Arena AI event adapter
 Bind a local receipt to the final selected duel individual, consume once on finish, reject loss, cancellation, changed save and co-op. Add unit tests. Explore results and combat bonuses remain pending. No deployment.
+
+## Alpha 2.4 — Solo Explore event adapter
+Previous exact runtime run 49714019551 passed; strict foundation audit 49714019538 remains incomplete. Snapshot the actual selected individual and target Prestige level when native Solo Explore begins. Credit native settled defeats and authentic Rift wins; award region clear only after the verified 30-minute final boss and successful region-clear save path, not the 15-minute badge. Stage all eligible tasks together in the result save before the existing native endRun commit; no extra result commit. Native save failure semantics are inherited (not independently certified). Reject wrong skin, guest/co-op, duplicate settlements and stale levels. Harden Arena finish against false wins and support secure random receipts on non-HTTPS LAN via getRandomValues. New integration fixtures cover real progression module hooks; full playable Prestige browser QA, Raid/Tower adapters, and combat bonus remain pending. No deployment.
