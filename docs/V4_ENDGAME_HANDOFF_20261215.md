@@ -59,3 +59,6 @@ Add isolated transactional per-instance save adapter, validate real Box Rank and
 
 ## Alpha 2.2 — Prestige claim and individual protection
 Runtime 49705685518 passed. Add conditional claim button for completed eligible records, use transactional store and refresh panel only after successful commit. Protect any instance with Prestige data from rank fodder and surplus conversion. No gameplay producer or combat bonus yet. Existing source audit remains incomplete. No deployment.
+
+## Alpha 2.3 — Arena AI event adapter
+Bind a local receipt to the final selected duel individual, consume once on finish, reject loss, cancellation, changed save and co-op. Add unit tests. Explore results and combat bonuses remain pending. No deployment.

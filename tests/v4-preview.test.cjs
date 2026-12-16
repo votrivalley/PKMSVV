@@ -52,3 +52,16 @@ test('Prestige store commits individual progress and rolls back failed writes',(
  fail=false;a.equal(api.advance(id),true);a.equal(s.pkmsvvV4Prestige[id].level,1);a.equal(s.pkmsvvV4Prestige[items[1].id],undefined);
  a.equal(api.recordLocalRun(event),false);a.equal(api.advance('missing'),false);
 });
+
+test('Arena receipt binds final individual, consumes once, rejects loss, cancellation and changed save',()=>{
+ const {s,items}=fixture(),p={};let serial=0;
+ const G={PKMSVVPrestigeV4:core,DB:{save:s,commit:()=>true},PKMSVVBoxHub:{valid:x=>x===s,item:(x,id)=>x.pkmsvvBox.find(y=>y.id===id),rankOverview:()=>({rank:5})}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G,crypto:{randomUUID:()=> 'arena-'+(++serial)}});
+ const api=G.PKMSVVV4PrestigeStore,id=items[0].id,other=items[1].id;
+ a.equal(api.beginArena(p,id),true);a.equal(api.finishArena(p,other,true),false);
+ a.equal(api.beginArena(p,id),true);a.equal(api.finishArena(p,id,false),false);
+ a.equal(api.beginArena(p,id),true);api.cancelArena(p);a.equal(api.finishArena(p,id,true),false);
+ a.equal(api.beginArena(p,id),true);a.equal(api.finishArena(p,id,true),true);
+ a.equal(api.finishArena(p,id,true),false);a.equal(s.pkmsvvV4Prestige[id].progress[1],1);
+ a.equal(s.pkmsvvV4Prestige[other],undefined);
+});

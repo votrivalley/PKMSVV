@@ -85,6 +85,7 @@ G.PKMSVVArenaSolo=(()=>{
  }
  function hideCountView(){const el=$('pkmsvv-arena-solo-countdown');if(el)el.hidden=true;}
  function reset(){
+  G.PKMSVVV4PrestigeStore?.cancelArena(G.Game?.player);
   G.PKMSVVBigUpdateQA?.cancelArenaEggProgress?.(G.Game?.player);
   active=false;stage='idle';target=null;opponent=null;lastSecond=-1;fightCue=0;
   selectedInstanceId=null;selectedShiny=false;prepBossSpawned=false;trainedInstance=null;
@@ -95,6 +96,7 @@ G.PKMSVVArenaSolo=(()=>{
  }
  function finish(win){
   if(!active)return;
+  G.PKMSVVV4PrestigeStore?.finishArena(G.Game?.player,selectedInstanceId,win);
   G.PKMSVVBigUpdateQA?.finishArenaEggProgress?.(G.Game?.player);
   const points=G.PKMSVVMegaGacha?.grantSolo?.(G.DB?.save,win)||0;
   const result=win?tr('🏆 Bạn thắng Solo 1v1!','🏆 You won Solo 1v1!'):
@@ -210,6 +212,7 @@ G.PKMSVVArenaSolo=(()=>{
    G.Sprites?.preload?.([dex],3500,!!p.shiny);
   }
   p.pkmsvvArenaReadyInstanceId=selectedInstanceId; // Exact PokéBox slot; do not mutate lineup
+  G.PKMSVVV4PrestigeStore?.beginArena(p,selectedInstanceId);
   // The isolated offline Arena QA retains real build stats; human PvP never uses this path.
   if(G.PKMSVVCombatTacticsQA?.arenaPreserveFighter){G.PKMSVVCombatTacticsQA.arenaPreserveFighter(p,oldMon,oldDex);return;}
   // Legacy baseline when isolated Arena QA is not loaded.
