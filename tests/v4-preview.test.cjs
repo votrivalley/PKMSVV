@@ -36,3 +36,19 @@ test('Captured review inventory distinguishes IDs from proven implementations',(
  a.equal(r.strictProfileAudit.verified,76);a.equal(r.strictProfileAudit.reviewRequired.length,29);
  a.equal(new Set(r.candidates.map(x=>x.id)).size,164);a.ok(r.candidates.every(x=>x.status==='review-required'));
 });
+
+test('Prestige store commits individual progress and rolls back failed writes',()=>{
+ const {s,items}=fixture();let fail=false,commits=0,rank=5;
+ const G={PKMSVVPrestigeV4:core,DB:{save:s,commit:()=>{commits++;return !fail;}},PKMSVVBoxHub:{valid:x=>x===s,item:(x,id)=>x.pkmsvvBox.find(y=>y.id===id),rankOverview:()=>({rank})}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G});
+ const api=G.PKMSVVV4PrestigeStore,id=items[0].id,event={id:'run1',instanceId:id,targetLevel:1,task:'defeats',mode:'explore',amount:500};
+ rank=4;a.equal(api.recordLocalRun(event),false);rank=5;
+ fail=true;a.equal(api.recordLocalRun(event),false);a.equal(Object.hasOwn(s,'pkmsvvV4Prestige'),false);
+ fail=false;a.equal(api.recordLocalRun(event),true);a.equal(api.recordLocalRun(event),false);
+ a.equal(api.advance(id),false);
+ a.equal(api.recordLocalRun({...event,id:'run2',task:'arena-win',mode:'arena-ai',amount:1}),true);
+ a.equal(api.recordLocalRun({...event,id:'run3',task:'explore-clear',amount:1}),true);
+ const before=JSON.stringify(s);fail=true;a.equal(api.advance(id),false);a.equal(JSON.stringify(s),before);
+ fail=false;a.equal(api.advance(id),true);a.equal(s.pkmsvvV4Prestige[id].level,1);a.equal(s.pkmsvvV4Prestige[items[1].id],undefined);
+ a.equal(api.recordLocalRun(event),false);a.equal(api.advance('missing'),false);
+});

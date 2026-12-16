@@ -9,10 +9,11 @@ function install(game,env=process.env){
  const cjs=fs.readFileSync(path.join(root,'src/v4/prestige-core.cjs'),'utf8'),end='module.exports=createPrestigeCore();';
  if(cjs.split(end).length!==2)throw Error('Unexpected Prestige module export');
  fs.writeFileSync(path.join(ui,'pkmsvv-v4-prestige-core.js'),'(function(){\n'+cjs.replace(end,'G.PKMSVVPrestigeV4=createPrestigeCore();')+'\n})();\n');
+ fs.copyFileSync(path.join(root,'src/v4/prestige-store.js'),path.join(ui,'pkmsvv-v4-prestige-store.js'));
  fs.copyFileSync(path.join(root,'src/v4/box-preview.js'),path.join(ui,'pkmsvv-v4-box-preview.js'));
  const html=fs.readFileSync(dev,'utf8'),anchor='<script defer src="js/ui/pkmsvv-dynamax-visual.js"></script>';
  if(html.split(anchor).length!==2||html.includes('pkmsvv-v4-box-preview.js'))throw Error('Unexpected V4 preview script anchor');
- fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="js/ui/pkmsvv-v4-prestige-core.js"></script>\n<script defer src="js/ui/pkmsvv-v4-box-preview.js"></script>'));
+ fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="js/ui/pkmsvv-v4-prestige-core.js"></script>\n<script defer src="js/ui/pkmsvv-v4-prestige-store.js"></script>\n<script defer src="js/ui/pkmsvv-v4-box-preview.js"></script>'));
  return true;
 }
 module.exports={install};

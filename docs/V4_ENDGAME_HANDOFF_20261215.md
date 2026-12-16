@@ -53,3 +53,6 @@ Exact runtime run 49641721199 PASS: 358 registered, 77 Alpha IDs, 385 ranks; 182
 
 ## Alpha 2.0 — Wave 9 initial batch
 Run 49643080519 passed 363 skills, 82 Alpha IDs, 410 ranks, 182 damage and five support checks. Add two verified candidate IDs using existing native nova and wave families. Pay Day has no currency reward yet; Sludge Wave residual mud is not certified. Target 365 skills. Preserve all prior gates and add poison assertion. No deployment or 3DS changes.
+
+## Alpha 2.1 — Prestige persistence adapter
+Add isolated transactional per-instance save adapter, validate real Box Rank and chapter, reject duplicate receipts and invalid records, rollback failed commits, enforce save size. Unit fixture only; no authoritative gameplay event producer, UI claim or combat bonus connected yet. No release changes.
