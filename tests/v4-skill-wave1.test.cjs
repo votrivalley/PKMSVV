@@ -12,10 +12,10 @@ function fixture(v4){
  vm.runInContext(render(v4),context);
  return {G,M,old,api:G.PKMSVVDecemberMovesQA};
 }
-test('V4 registration adds 82 distinct moves; ordinary render remains exactly 281',()=>{
+test('V4 registration adds 84 distinct moves; ordinary render remains exactly 281',()=>{
  const standard=fixture(false);a.equal(standard.M.ALL.length,281);a.equal(standard.api.v4Ids.length,0);
- const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,363);a.equal(api.count,187);a.equal(api.v4Ids.length,82);
- a.equal(new Set(M.ALL.map(x=>x.id)).size,363);
+ const {G,M,old,api}=fixture(true);a.equal(M.ALL.length,365);a.equal(api.count,189);a.equal(api.v4Ids.length,84);
+ a.equal(new Set(M.ALL.map(x=>x.id)).size,365);
  for(const o of old)a.equal(M.BY_ID[o.id],o);
  for(const p of profiles.profiles)a.equal(M.BY_ID[p.id].pkmsvvV4Alpha,undefined);
  for(const p of alphaProfiles()){

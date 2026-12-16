@@ -42,7 +42,7 @@ const ids=[...baseIds,...wave.profiles.map(p=>p.id)].sort();
    }
    return {count:api.v4Ids.length,results};
   },wave.profiles);
-  assert.equal(registered.count,82);
+  assert.equal(registered.count,84);
   for(const row of registered.results){
    const p=wave.profiles.find(x=>x.id===row.id);assert.ok(row.alpha&&row.eligible&&!row.forbidden,row.id);
    assert.equal(row.kind,p.kind);assert.equal(row.cat,p.cat);assert.deepEqual(row.only,p.only);
