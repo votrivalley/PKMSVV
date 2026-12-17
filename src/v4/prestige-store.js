@@ -89,17 +89,26 @@
   const run=eligibleRun(s,p,it.id);if(!run)return false;
   raidRuns.set(p,run);return true;
  }
- function finishRaid(p,win){
+ function takeRaid(p,win){
   const run=p&&raidRuns.get(p);if(!run)return false;
   raidRuns.delete(p);
   if(win!==true||!localPlayer(p)||run.s!==G.DB?.save)return false;
-  return change(run.id,row=>{
+  return draft=>{
+   if(draft!==run.s||draft!==G.DB?.save)return false;
+   return change(run.id,row=>{
    let next=row;
    for(const task of ['defeats','raid-win'])
     next=core.record(next,{id:run.receipt+':'+task,instanceId:run.id,targetLevel:run.targetLevel,task,mode:'raid-ai',amount:1})||next;
    return next===row?null:next;
-  });
+  },false);
+  };
+ }
+ function finishRaid(p,win){
+  const stage=takeRaid(p,win);if(!stage)return false;
+  const s=G.DB.save,had=Object.hasOwn(s,key),old=s[key];
+  try{if(!stage(s))return false;if(G.DB.commit(true)===false)throw Error('commit failed');return true;}
+  catch(_){if(had)s[key]=old;else delete s[key];return false;}
  }
  function cancelArena(player){if(player)arenaRuns.delete(player);}
- G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid});
+ G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid});
 })();
