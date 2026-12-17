@@ -66,10 +66,10 @@ test('standing on locked stairs requires leaving and coming back after unlock',(
 });
 test('Eevee stays unevolved, guards and slows with a shared attack timer',()=>{
  const {G,tower,p,start}=setup();start('133');
- const e={x:65,y:16,hp:200,applySlow(f,t){this.slow=[f,t];},hurt(n){this.hp-=n;}};
+ const e={x:65,y:16,hp:100,maxHp:100,dmg:10,applySlow(f,t){this.slow=[f,t];},hurt(n){this.hp-=n;}};
  G.EnemyMgr.all=()=>[e];p.invuln=0;tower.update(2,p);
  assert.equal(tower.lulu.name,'Eevee');assert.equal(p.invuln,.18);assert.deepEqual(e.slow,[.35,1.2]);
- const hp=e.hp;assert.ok(hp<200);tower.update(.5,p);assert.equal(e.hp,hp);
+ const hp=e.hp;assert.equal(e.maxHp,160);assert.equal(hp,160-16*1.15);tower.update(.5,p);assert.equal(e.hp,hp);
 });
 test('all floor staircases are reachable on randomized bounded maps',()=>{
  const {G}=setup();let seed=1729;

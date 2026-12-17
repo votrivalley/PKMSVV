@@ -44,6 +44,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.UI.hideAll();G.Flow.goMenu();G.DB.save.pkmsvvChapter10Done=true;G.V4Tower.sync();
    if(!G.DB.commit(true))throw Error('No local save');
   });
+  await page.setViewportSize({width:700,height:700});
+  await page.locator('#v4-tower svg').waitFor();
+  const menu=await page.locator('#scr-menu .menu-right .box').first().boundingBox();
+  assert.ok(Math.abs(menu.x+menu.width/2-350)<35,'square menu must stay centered');
   await page.locator('#v4-tower').click();
   for(let i=0;i<5;i++)await page.locator('#tower-next').click();
   await page.locator('#tower-change').click();
