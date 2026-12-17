@@ -22,6 +22,15 @@
  #scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{width:100%!important;align-self:center!important}
  #scr-menu#scr-menu .menu-right>.box{width:94vw!important;margin-inline:auto!important}
 }
+.pkmsvv-build-items:has(.v4-statue-row){container-type:inline-size}
+.v4-statue-row{display:grid;grid-template-columns:96px minmax(0,1fr) 150px;gap:12px;align-items:center;border:1px solid #70b4b4;border-radius:12px;padding:12px;background:#143e46;color:white;grid-column:1/-1}
+.v4-statue-row strong{color:#ffe297;font-size:16px}
+.v4-statue-row p{font-size:13px;line-height:1.4;margin:4px 0;color:#d9eeef}
+.v4-statue-row>.btn.gold{width:100%;height:auto;min-height:44px;padding:8px 5px;white-space:normal;font-size:14px;line-height:1.3}
+.v4-statue-row>img,.v4-statue-row>.v4-trophy{width:100%;height:auto;aspect-ratio:48/53;align-self:center}
+@container(max-width:500px){.v4-statue-row{grid-template-columns:17% minmax(0,1fr) 29%;gap:6px;padding:6px}.v4-statue-row>.btn.gold{font-size:12px}.v4-statue-row strong{font-size:14px}.v4-statue-row p{font-size:12px}}
+.pkmsvv-build-spot .v4-jewel{display:block;width:88%;height:88%;margin:auto;filter:drop-shadow(0 2px 1px #401825);pointer-events:none}
+.pkmsvv-build-stage:has([data-gold-pippi-room]) .v4-jewel{display:none}
 .v4-trophy{display:inline-block;position:relative;width:96px;height:106px;flex:none;background:radial-gradient(ellipse,#ffca4240,transparent 70%)}
 .v4-trophy canvas{width:96px;height:106px;image-rendering:pixelated}
 .v4-trophy i{position:absolute;left:7%;top:20%;width:14px;height:16px;background:#fff5ac;clip-path:polygon(50% 0,63% 39%,100% 50%,63% 61%,50% 100%,37% 61%,0 50%,37% 39%);animation:v4glint 2s infinite}
@@ -301,31 +310,33 @@
   };
   img.src='images/v4-lulu/eevee.png';return el;
  }
+ function statueRow(row,art,title,desc,button,status){
+  row.className='v4-statue-row';
+  const copy=document.createElement('div');
+  copy.append(title,desc);if(status)copy.append(status);
+  button.className='btn gold';button.type='button';
+  row.append(art);row.append(copy);row.append(button);
+ }
  function labCard(parent,statue,refresh){
   const s=G.DB.save;
   if(!statue||!unlocked(s))return;
   const r=record(s);if(!rules.valid(r)||!r.met)return;
   const card=document.createElement('section');
   card.dataset.towerLab='statue';
-  card.style.cssText='border:1px solid #70b4b4;border-radius:12px;padding:12px;margin:10px 0;background:#143e46;color:white;grid-column:1/-1';
   const title=document.createElement('strong'),desc=document.createElement('p');
-  title.textContent=L('Tượng vàng Lulu · Eevee','Golden Lulu · Eevee');
-  title.style.color='#ffe297';
-  desc.textContent=L('Tự chọn dạng tiến hóa theo tình huống trong Tháp.','Adapts to battle conditions in the Tower.');
-  const trophy=goldenLulu();trophy.style.cssText='float:left;margin-right:12px';card.style.display='flow-root';
-  card.append(trophy,title,desc);
-  if(statue&&!r.legendary){
-   const btn=document.createElement('button');btn.className='btn gold';btn.textContent=L('Mua · 9.999 Xu Đồng Đội','Buy · 9,999 Co-op Coins');
-   btn.disabled=!(s.pkmsvvCoopLab?.coopCoins>=9999);
-   btn.onclick=()=>{
-    if(!btn.isConnected||!confirm(title.textContent+' · '+btn.textContent+'?'))return;
-    if(!purchase(s))return G.UI.toast(failed());
-    refresh();G.UI.refreshCoins?.();
-   };
-   card.append(btn);
-  }else if(r.legendary)card.append(L('Đã sở hữu · Lulu huyền thoại','Owned · Legendary Lulu'));
+  title.textContent=L('Lulu huyền thoại','Legendary Lulu');
+  desc.textContent=L('Lulu tự đổi dạng tiến hóa theo tình huống trong Tháp.','Lulu adapts her evolution to battle conditions in the Tower.');
+  const btn=document.createElement('button');
+  btn.textContent=r.legendary?L('Đã sở hữu','Owned'):L('Mua · 9.999 xu','Buy · 9,999 coins');
+  btn.disabled=!!r.legendary||!(s.pkmsvvCoopLab?.coopCoins>=9999);
+  if(!r.legendary)btn.onclick=()=>{
+   if(!btn.isConnected||!confirm(title.textContent+' · '+btn.textContent+'?'))return;
+   if(!purchase(s))return G.UI.toast(failed());
+   refresh();G.UI.refreshCoins?.();
+  };
+  statueRow(card,goldenLulu(),title,desc,btn);
   parent.append(card);
  }
- G.V4Tower={get map(){return run?.map;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);},cards,labCard,goldenLulu,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
+ G.V4Tower={get map(){return run?.map;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
  setInterval(sync,800);
 })();

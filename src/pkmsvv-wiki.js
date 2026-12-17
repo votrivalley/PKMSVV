@@ -962,7 +962,7 @@ G.PKMSVVWiki=(()=>{
  }
  function construction(){
   const initialSlot=arguments[0];
-  const hasLulu=G.V4Tower&&G.DB.save?.pkmsvvV4Tower?.met;
+  const statueRow=G.V4Tower?.statueRow;
   close();installStyle();
   const overlay=document.createElement('div');overlay.id='pkmsvv-wiki-overlay';
   overlay.className='pkmsvv-pc-overlay';overlay.setAttribute('role','dialog');
@@ -1009,12 +1009,12 @@ G.PKMSVVWiki=(()=>{
    ['garden',6,146,87,66,'Góc cây cảnh','Garden'],
    ['desk',235,132,79,34,'Bàn nghiên cứu','Research desk'],
    ['trophy',250,124,29,47,'Bạn đồng hành','Companions'],
-   ['gold_rug',134,174,52,50,hasLulu?'Tượng Vàng Pippi & Lulu':'Tượng Vàng Pippi · Thảm giữa',hasLulu?'Golden Pippi & Lulu':'Golden Pippi · Center rug']
+   ['gold_rug',134,174,52,50,statueRow?'Tượng vàng lấp lánh':'Tượng Vàng Pippi · Thảm giữa',statueRow?'Sparkling Gold Statues':'Golden Pippi · Center rug']
   ];
   const v3Station={center:'fossil',shelf_left:'support',shelf_right:'mega',garden:'berry',trophy:'companion'};
   if(skinQA){
    slots=slots.filter(s=>s[0]==='gold_rug'||Object.hasOwn(v3Station,s[0]));
-   const namesBySlot={center:['Máy phục nguyên','Restoration machine'],shelf_left:['Máy ấp trứng & hỗ trợ','Egg & support station'],shelf_right:['Sức mạnh Đặc biệt','Special Powers'],garden:['Berry','Berries'],trophy:['Bạn đồng hành','Companions'],gold_rug:[hasLulu?'Tượng Vàng Pippi & Lulu':'Tượng Vàng Pippi · Thảm giữa',hasLulu?'Golden Pippi & Lulu':'Golden Pippi · Center rug']};
+   const namesBySlot={center:['Máy phục nguyên','Restoration machine'],shelf_left:['Máy ấp trứng & hỗ trợ','Egg & support station'],shelf_right:['Sức mạnh Đặc biệt','Special Powers'],garden:['Berry','Berries'],trophy:['Bạn đồng hành','Companions'],gold_rug:[statueRow?'Tượng vàng lấp lánh':'Tượng Vàng Pippi · Thảm giữa',statueRow?'Sparkling Gold Statues':'Golden Pippi · Center rug']};
    slots=slots.map(s=>[...s.slice(0,5),...namesBySlot[s[0]]]);
    note.textContent=machineRegistry()?tr('Chọn máy để nâng cấp chỉ số toàn đội bằng Xu Đồng Đội. Xem thử ngoại hình miễn phí.','Select a machine to research permanent team stats with Co-op Coins. Preview is free.'):tr('Chọn máy để xem skin, sở hữu và trang bị. Xem thử miễn phí; skin chưa duyệt không thể mua.','Select a station to view skins, ownership and equipment. Preview is free; unapproved skins cannot be purchased.');
   }
@@ -1061,7 +1061,7 @@ G.PKMSVVWiki=(()=>{
     const transactionReady=()=>T?typeof T.buy==='function'&&typeof T.equip==='function':typeof E?.buy==='function'&&typeof E?.equip==='function';
     const trophyState=T?.normal?.(G.DB?.save)||save;
     const owned=trophyState.ownedDecor?.[id]===true,displayed=owned&&trophyState.equippedDecorBySlot?.trophy!==null;
-    desc.textContent=hasLulu?tr('Xu Đồng Đội: ','Co-op Coins: ')+balance.toLocaleString(G.I18n?.locale||'vi-VN'):tr('Tượng Vàng Giáo sư Pippi · ','Golden Professor Pippi · ')+(owned?tr('Đã sở hữu','Owned'):tr('Chưa sở hữu','Not owned'))+' · '+balance.toLocaleString(G.I18n?.locale||'vi-VN')+' / 9.999';
+    desc.textContent=statueRow?tr('Xịn lắm mua đi!!!','Too good to miss!!!'):tr('Tượng Vàng Giáo sư Pippi · ','Golden Professor Pippi · ')+(owned?tr('Đã sở hữu','Owned'):tr('Chưa sở hữu','Not owned'))+' · '+balance.toLocaleString(G.I18n?.locale||'vi-VN')+' / 9.999';
     const row=document.createElement('section');row.className='pkmsvv-build-item';row.dataset.goldPippiPurchase='1';
     const img=document.createElement('img');img.src=item?.spritePath||'images/coop-lab/decor/gold_pippi_statue.gif';
     img.alt=tr('Xem tượng Pippi vàng lấp lánh','Preview shimmering golden Pippi');img.width=96;img.height=106;
@@ -1082,7 +1082,13 @@ G.PKMSVVWiki=(()=>{
      if(!result.ok){G.UI?.toast?.(tr('Giao dịch chưa thành công.','Transaction unavailable.'),2400);return;}
      renderFurnitureLayers(stage);inspect('gold_rug');G.UI?.refreshCoins?.();
     };
-    update();row.append(img,name,perks,status,action);items.append(row);
+    update();
+    if(statueRow){
+     status.hidden=true;
+     img.addEventListener('error',()=>{status.hidden=false;},{once:true});
+     statueRow(row,img,name,perks,action,status);
+    }else row.append(img,name,perks,status,action);
+    items.append(row);
     G.V4Tower?.labCard?.(items,true,()=>construction('gold_rug'));return;
    }
    if(skinQA){
@@ -1206,7 +1212,18 @@ G.PKMSVVWiki=(()=>{
    spot.style.left=x/320*100+'%';spot.style.top=y/224*100+'%';
    spot.style.width=w/320*100+'%';spot.style.height=ht/224*100+'%';
    spot.setAttribute('aria-label',tr('Chọn vị trí '+vi,'Select '+en));
-   if(id==='gold_rug'){spot.textContent='🏆';spot.title=tr('Tượng Vàng Pippi · 9.999 xu','Golden Pippi · 9,999 coins');spot.style.zIndex='6';spot.style.fontSize='clamp(14px,3vw,24px)';}
+   if(id==='gold_rug'&&statueRow){
+    spot.title=tr(vi,en);spot.style.cssText+=';z-index:6;padding:0;display:grid;place-items:center';
+    spot.innerHTML=`<svg class="v4-jewel" viewBox="0 0 48 48" aria-hidden="true" shape-rendering="crispEdges">
+     <path fill="#672c18" d="M3 10h9v4h24v-4h9v9h-3v5h-4v4h-6v5h4v4h5v6H7v-6h5v-4h4v-5h-6v-4H6v-5H3z"/>
+     <path fill="#fda226" d="M5 12h4l8 8h14l8-8h4v6l-6 7H11l-6-7zM15 33h18v4H15zM9 38h30v4H9z"/>
+     <path fill="#ffef77" d="M5 12l12 8v3L5 16zM43 12l-12 8v3l12-7zM10 38h28v2H10z"/>
+     <path fill="#fff698" stroke="#823915" stroke-width="2" d="M24 3l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/>
+     <path fill="#fb9f17" d="M24 6v15l13-5-7 7 2 9-8-5-8 5 8-11-5-7z"/>
+     <path fill="#8e2357" d="M24 12l7 8-7 8-7-8z"/><path fill="#ff5683" d="M24 14l5 6-5 4-5-4z"/>
+     <path fill="#fffad0" d="M23 16h3v3h-3zM8 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM39 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>
+    </svg>`;
+   }else if(id==='gold_rug'){spot.textContent='🏆';spot.title=tr('Tượng Vàng Pippi · 9.999 xu','Golden Pippi · 9,999 coins');spot.style.zIndex='6';spot.style.fontSize='clamp(14px,3vw,24px)';}
    spot.onclick=()=>inspect(id);stage.append(spot);
   }
   area.append(stage,info);box.append(area);

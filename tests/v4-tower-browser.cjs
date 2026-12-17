@@ -122,6 +122,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   page.once('dialog',d=>d.accept());
   await page.evaluate(()=>G.PKMSVVWiki.construction('gold_rug'));
   await page.locator('[data-tower-lab=statue] canvas[data-ready=true]').waitFor();
+  assert.equal(await page.locator('[data-build-slot=gold_rug] .v4-jewel').count(),1);
+  const rows=page.locator('.v4-statue-row');
+  assert.equal(await rows.count(),2);
+  for(const row of await rows.all()){
+   const [art,copy,buy]=await row.evaluate(el=>Array.from(el.children,c=>{const b=c.getBoundingClientRect();return [b.left,b.right,b.top+b.height/2];}));
+   assert.ok(art[1]<=copy[0]&&copy[1]<=buy[0]&&Math.abs(art[2]-buy[2])<2);
+   assert.equal(await row.locator('button.btn.gold').count(),1);
+  }
   await page.locator('[data-tower-lab=statue] button').click();
   await page.locator('[data-gold-lulu-room] canvas[data-ready=true]').waitFor();
   await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
