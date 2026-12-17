@@ -109,6 +109,24 @@
   try{if(!stage(s))return false;if(G.DB.commit(true)===false)throw Error('commit failed');return true;}
   catch(_){if(had)s[key]=old;else delete s[key];return false;}
  }
+ // Native Tower controller must call only after verified floor completion.
+ const towerRuns=new WeakMap();
+ function beginTower(p,s){
+  if(!localPlayer(p))return false;
+  towerRuns.delete(p);
+  const it=G.PKMSVVBoxHub?.active?.(s);
+  if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
+  const run=eligibleRun(s,p,it.id);if(!run)return false;
+  towerRuns.set(p,run);return true;
+ }
+ function stageTowerFloor(p,s,floor){
+  const run=p&&towerRuns.get(p);
+  if(!run||!localPlayer(p)||run.s!==s||s!==G.DB?.save||
+     !Number.isSafeInteger(floor)||floor<1||floor>50)return false;
+  // Do not consume in-memory progress before the enclosing save commits.
+  return change(run.id,row=>core.record(row,{id:run.receipt+':floor:'+floor,instanceId:run.id,targetLevel:run.targetLevel,task:'tower-floor',mode:'tower-solo',amount:floor}),false);
+ }
+ function cancelTower(p){if(p)towerRuns.delete(p);}
  function cancelArena(player){if(player)arenaRuns.delete(player);}
- G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid});
+ G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid,beginTower,stageTowerFloor,cancelTower});
 })();
