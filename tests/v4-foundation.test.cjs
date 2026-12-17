@@ -55,3 +55,24 @@ test('442 page delta is review-only; missing local aliases and TM IDs stay expli
  a.throws(()=>cat.compare(ids,{...report,stableVersion:false}));
  a.throws(()=>cat.compare(ids,{...report,publicPages:[]}));
 });
+
+test('Tower has 50 progressively harder floors and five bosses',()=>{
+ const t=require('../src/v4/tower-core.cjs');
+ const floors=Array.from({length:50},(_,i)=>t.floor(i+1));
+ a.deepEqual(floors.filter(f=>f.kind==='boss').map(f=>f.number),[10,20,30,40,50]);
+ a.deepEqual(floors.filter(f=>f.checkpoint).map(f=>f.number),[10,20,30,40]);
+ a.ok(floors.every((f,i)=>f.goal>0&&(!i||f.enemyBasisPoints>floors[i-1].enemyBasisPoints)));
+ a.equal(t.floor(51),null);a.equal(t.floor(0),null);
+});
+test('Tower rejects skipped floors and duplicate rewards, preserves original state',()=>{
+ const t=require('../src/v4/tower-core.cjs');let s=t.create();
+ a.equal(t.complete(s,2),null);a.equal(t.claim(s,10),null);
+ for(let i=1;i<=50;i++){
+  const old=JSON.stringify(s),next=t.complete(s,i);
+  a.equal(JSON.stringify(s),old);s=next;
+  if(i%10===0){s=t.claim(s,i);a.equal(t.claim(s,i),null);}
+ }
+ a.equal(t.checkpoint(s),40);a.equal(t.complete(s,1).highest,50);
+ a.deepEqual(s.claimed,[10,20,30,40,50]);a.equal(t.complete(s,51),null);
+ a.equal(t.valid({...s,claimed:[10,10]}),false);
+});
