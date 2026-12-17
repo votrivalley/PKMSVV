@@ -14,7 +14,7 @@
    for(let j=0;j<3;j++)for(let i=0;i<3;i++)cells[index(left+i,top+j)]=1;
   }
   const wall=(x,y)=>Math.abs(x)>radius||Math.abs(y)>radius||cells[index(x,y)]===1;
-  return {wall,radius,size,ex,ey,x:ex*32+16,y:ey*32+16};
+  return {wall,radius,size,ex,ey,x:ex*32+16,y:ey*32+16,entrance:n>1,stairs:n<50,chest:false};
  }
  function spawn(m,p,angle){
   const distance=Math.max(280,Math.min(G.Camera.outerRadius()+24,540));
@@ -25,22 +25,61 @@
   }
   return [16,16];
  }
- function draw(ctx,r){
-  if(!r?.map)return;
-  const {x,y}=r.map;
-  ctx.save();ctx.translate(x,y);
-  ctx.fillStyle='#1b233d';ctx.fillRect(-32,-32,64,64);
-  ctx.fillStyle=r.ready?'#ffdc78':'#79829a';ctx.fillRect(-29,-29,58,58);
-  ctx.fillStyle='#253450';ctx.fillRect(-26,-26,52,52);
-  for(let i=0;i<5;i++){
-   ctx.fillStyle=r.ready?'#ffefbc':'#98a1b6';
-   ctx.fillRect(-11-3*i,-12+i*8,22+6*i,5);
+ // Two different silhouettes, in 2px logical pixels. Arrival is a recessed
+ // shaft, departure a raised flight. The marker remains visible while locked.
+ function stair(ctx,x,cy,up,open){
+  ctx.save();ctx.translate(x,cy);
+  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x*2,y*2,w*2,h*2);};
+  const edge=up?(open?'#ffbd39':'#a5aaba'):'#59c6fc',light=up?(open?'#fff2a5':'#dce3ef'):'#b9f6ff';
+  rect(-19,-17,38,36,'#11182b');rect(-18,-16,36,33,edge);rect(-16,-14,32,29,'#1e2946');
+  if(up){
+   for(let j=0;j<6;j++){
+    const w=8+j,y=-16+j*5;
+    rect(-w-1,y,2*w+2,6,'#332c41');
+    rect(-w,y,2*w,5,open?'#966036':'#52556b');
+    rect(-w,y,2*w,2,light);rect(-w,y+2,2*w,1,edge);
+   }
+   for(const x of [-18,14]){
+    rect(x,-19,4,9,'#36354a');rect(x,-19,4,2,light);rect(x+1,-17,2,5,edge);
+   }
+  }else{
+   rect(-14,-12,28,25,'#091125');
+   for(let j=0;j<5;j++){
+    const w=13-2*j;
+    rect(-w,-12+j*4,w*2,3,['#8fcce3','#5b91b6','#3b5e86','#263d64','#152744'][j]);
+   }
+   rect(-17,13,34,2,light);
   }
-  if(r.ready){
-   ctx.translate(0,Math.sin(r.time*4)*4-38);ctx.fillStyle='#ffdb63';
-   ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(13,2);ctx.lineTo(5,2);ctx.lineTo(5,10);ctx.lineTo(-5,10);ctx.lineTo(-5,2);ctx.lineTo(-13,2);ctx.fill();
+  const y=up?-26:26;
+  rect(-8,y-8,16,16,'#0c172b');rect(-7,y-7,14,14,edge);rect(-6,y-6,12,12,'#172542');
+  const sign=up?-1:1;
+  for(let i=0;i<5;i++)rect(-i,y+sign*(4-i),2*i+1,1,light);
+  rect(-1,up?y:y-4,3,5,light);
+  if(up&&!open){
+   rect(-6,-6,12,13,'#191b2f');rect(-4,-5,8,6,'#ecf4f8');rect(-2,-3,4,4,'#191b2f');
+   rect(-5,0,10,6,'#ffbf4d');rect(-1,1,2,4,'#542f28');
   }
   ctx.restore();
+ }
+ function draw(ctx,r){
+  if(!r?.map)return;
+  const {x,y,entrance,stairs,chest}=r.map;
+  if(entrance)stair(ctx,16,16,false,true);
+  if(chest){
+   ctx.save();ctx.translate(x,y);
+   ctx.fillStyle='#381933';ctx.fillRect(-29,-20,58,44);
+   ctx.fillStyle='#f4b646';ctx.fillRect(-26,-17,52,38);
+   ctx.fillStyle='#a6363e';ctx.fillRect(-22,-13,44,30);
+   ctx.fillStyle='#ffdf77';ctx.fillRect(-26,-4,52,6);
+   for(const i of [-19,14])ctx.fillRect(i,-17,5,38);
+   ctx.fillStyle='#4d2132';ctx.fillRect(-7,-6,14,14);ctx.fillStyle='#7cefff';ctx.fillRect(-4,-3,8,8);
+   for(let j=0;j<6;j++){
+    const t=r.time*3+j*2,u=Math.cos(j*1.047)*34,v=Math.sin(j*1.047)*29-7,k=4+3*Math.sin(t);
+    ctx.fillStyle='#fff3a7';ctx.fillRect(u-1,v-k,2,k*2);ctx.fillRect(u-k,v-1,k*2,2);
+   }
+   ctx.restore();return;
+  }
+  if(stairs)stair(ctx,x,y,true,r.ready);
  }
  function minimap(r){
   if(r.time<r.nextMap)return;r.nextMap=r.time+.12;
@@ -56,7 +95,14 @@
    const d=e.boss?7:3;ctx.fillRect(xy(e.x)-d/2,xy(e.y)-d/2,d,d);
   }
   ctx.fillStyle=r.ready?'#ffdb5d':'#b1bfd0';
-  for(let j=0;j<3;j++)ctx.fillRect(xy(m.x)-3-j*2,xy(m.y)-6+j*5,6+j*4,3);
+  if(m.chest)ctx.fillRect(xy(m.x)-6,xy(m.y)-5,12,10);
+  function arrow(x,y,dir,color){
+   ctx.fillStyle='#101729';ctx.fillRect(x-7,y-7,14,14);ctx.fillStyle=color;
+   ctx.fillRect(x-1.5,y-4,3,9);
+   for(let i=0;i<5;i++)ctx.fillRect(x-i-1,y+dir*(5-i),2*i+2,1.5);
+  }
+  if(m.entrance)arrow(xy(16),xy(16),1,'#91e0ff');
+  if(m.stairs)arrow(xy(m.x),xy(m.y),-1,r.ready?'#ffdb5d':'#aab4c6');
   ctx.beginPath();ctx.arc(xy(r.p.x),xy(r.p.y),5,0,Math.PI*2);
   ctx.fillStyle='#6affee';ctx.fill();ctx.strokeStyle='#10243a';ctx.lineWidth=2;ctx.stroke();
  }

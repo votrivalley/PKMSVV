@@ -13,7 +13,7 @@ function install(game,env=process.env){
  fs.copyFileSync(path.join(root,'src/v4/box-preview.js'),path.join(ui,'pkmsvv-v4-box-preview.js'));
  const read=file=>fs.readFileSync(path.join(root,'src/v4',file),'utf8');
  const rules=read('tower-core.cjs').replace('module.exports=','G.PKMSVVTowerRules=');
- fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower.js')].join('\n'));
+ fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),read('tower.js')].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);
   let src=fs.readFileSync(dest,'utf8');
@@ -45,6 +45,7 @@ function install(game,env=process.env){
   ["knock = 0, eff = null) {","knock = 0, eff = null) { if(G.V4Tower?.lulu)amount*=G.V4Tower.lulu.multiplier(this);"]
  ]);
  patch('game.js',[
+  ['function update(dt) {','function update(dt) { if(G.V4Tower?.reading)return;'],
   ['G.World.drawLiquid(ctx, cam, t);','G.World.drawLiquid(ctx, cam, t); G.V4Tower?.drawExit(ctx);'],
   ['function endRun(dead = true) {','function endRun(dead = true) { if(G.V4Tower?.active){openItem=null;laterItems.length=0;++pkmsvvItemEpoch;G.V4Tower.finish();return;}'],
   ['G.Spawner.update(dt, all, time);','if(G.V4Tower?.active){if(G.V4Tower.update(dt,pl))return;}else G.Spawner.update(dt, all, time);'],

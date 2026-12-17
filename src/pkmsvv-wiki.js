@@ -733,10 +733,10 @@ G.PKMSVVWiki=(()=>{
   const save=G.DB?.save, E=G.PKMSVVGoldenPippiEconomy||G.PKMSVVCoopEconomy;
   const state=E?.normal?.(save)||save?.pkmsvvCoopLab;
   stage.querySelectorAll('[data-gold-lulu-room]').forEach(x=>x.remove());
-  if(save?.pkmsvvV4Tower?.legendary===true&&G.V4Tower?.goldenLulu){
+  if(save?.pkmsvvV4Tower?.legendary===true&&!save.pkmsvvV4Tower.luluStored&&G.V4Tower?.goldenLulu&&(!state?.ownedDecor?.gold_pippi_statue||state.equippedDecorBySlot?.trophy===null)){
    const statue=G.V4Tower.goldenLulu();statue.dataset.goldLuluRoom='1';
-   statue.style.cssText='position:absolute;left:57%;top:76%;width:12%;height:19%;pointer-events:none;z-index:5';
-   stage.append(statue);
+   statue.style.cssText='position:absolute;left:43.4375%;top:75%;width:13.125%;height:20.9821%;pointer-events:none;z-index:5';
+   stage.append(statue);return;
   }
   if(state?.ownedDecor?.gold_pippi_statue!==true||state.equippedDecorBySlot?.trophy===null)return;
   const inBuild=stage.classList.contains('pkmsvv-build-stage');
@@ -1077,7 +1077,13 @@ G.PKMSVVWiki=(()=>{
     img.addEventListener('error',()=>{artReady=false;update();status.textContent=tr('Chưa tải được sprite, không trừ xu.','Sprite unavailable; no coins charged.');},{once:true});
     if(img.complete)artReady=img.naturalWidth===48&&img.naturalHeight===53;
     action.onclick=()=>{if(action.disabled||locked()||!stage.isConnected||!action.isConnected)return;
-     const player=G.DB.save,commit=()=>G.DB.commit(true);
+     const player=G.DB.save,commit=()=>{
+      const old=player.pkmsvvV4Tower;
+      if(!statueRow||!old?.legendary)return G.DB.commit(true);
+      player.pkmsvvV4Tower={...old,luluStored:true};
+      try{if(G.DB.commit(true)===true)return true;}catch(_){}
+      player.pkmsvvV4Tower=old;return false;
+     };
      const result=T?(owned?T.equip(player,!displayed,commit):T.buy(player,commit)):(owned?E.equip(player,'trophy',displayed?null:id,commit):E.buy(player,id,commit));
      if(!result.ok){G.UI?.toast?.(tr('Giao dịch chưa thành công.','Transaction unavailable.'),2400);return;}
      renderFurnitureLayers(stage);inspect('gold_rug');G.UI?.refreshCoins?.();

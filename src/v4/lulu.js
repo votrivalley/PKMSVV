@@ -26,7 +26,43 @@
    form=id;anim=new G.Sprites.Animator(id,1,false);G.Sprites.preload([id]);
    fire=marked=null;stacks=0;
   }
-  let age=0,facing=0;
+  let thisScan=0,age=0,facing=0,notice='',noticeT=0,nextNotice=3,side=-1,noticedBoss=null,sawExit=false;
+  function react(mark,tx,ty){
+   notice=mark;noticeT=1.65;nextNotice=age+9;
+   if(facing<=0){anim.dir=G.Sprites.dirFromAngle(Math.atan2(ty-y,tx-x));facing=.65;}
+  }
+  function follow(dt,p){
+   const gap=Math.min(125,Math.max(64,(p.r||14)+42,(p.bodyH||28)*.8+30));
+   const free=(a,b)=>!G.World?.isFree||G.World.isFree(a,b,13);
+   if(!free(p.x+side*gap,p.y+14)&&free(p.x-side*gap,p.y+14))side=-side;
+   let tx=p.x+side*gap,ty=p.y+14;
+   if(!free(tx,ty))for(let i=1;i<=12;i++){
+    const a=i*Math.PI/6,ax=p.x+side*Math.cos(a)*gap,ay=p.y+Math.sin(a)*gap;
+    if(free(ax,ay)){tx=ax;ty=ay;break;}
+   }
+   if(x==null||Math.hypot(x-p.x,y-p.y)>360){x=tx;y=ty;}
+   const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy),move=d>6;
+   if(move){
+    const step=Math.min(d,dt*Math.min(450,75+d*5));
+    x+=step*dx/d;y+=step*dy/d;
+    if(facing<=0)anim.dir=G.Sprites.dirFromAngle(Math.atan2(dy,dx));
+   }
+   const r=Math.hypot(x-p.x,y-p.y);
+   if(r<gap*.83||!free(x,y)){
+    const k=gap*.83/Math.max(r,.001),ax=p.x+(x-p.x)*k,ay=p.y+(y-p.y)*k;
+    if(r>1&&r<gap*.83&&free(ax,ay)){x=ax;y=ay;}else{x=tx;y=ty;}
+   }
+   noticeT-=dt;
+   if(age>=nextNotice&&noticeT<=0&&age>=thisScan){
+    thisScan=age+.5;
+    const map=G.V4Tower?.map,boss=G.EnemyMgr.all().find(e=>e.boss&&!e.dead&&e!==noticedBoss);
+    if(G.V4Tower?.exitOpen&&!sawExit&&map){sawExit=true;react('↑',map.x,map.y);}
+    else if(boss){noticedBoss=boss;react('!',boss.x,boss.y);}
+    else if(p.hp<p.maxHp*.33)react('♥',p.x,p.y);
+    else if(!move&&age>nextNotice+6)react('♪',p.x,p.y);
+   }
+   return move;
+  }
   change(133);
   if(initial!==133)G.Sprites.preload([initial]);
   function evolve(id){
@@ -37,14 +73,7 @@
   }
   function tick(dt,p){
    age+=dt;facing-=dt;
-   if(x==null){x=p.x-30;y=p.y+14;}
-   const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy);
-   const move=d>36;
-   if(move){
-    const step=Math.min(d-34,dt*Math.min(340,95+2*(d-36)));
-    x+=step*dx/d;y+=step*dy/d;
-    if(facing<=0)anim.dir=G.Sprites.dirFromAngle(Math.atan2(dy,dx));
-   }
+   const move=follow(dt,p);
    anim.loop(move?'Walk':'Idle',move?1.3:1);
    anim.update(dt);swap-=dt;attack-=dt;markT-=dt;
    if(marked&&(markT<=0||marked.dead)){
@@ -96,7 +125,18 @@
     case 700:p.slowT=0;p.invuln=Math.max(p.invuln,.32);area(120,.25,1,.8);break;
    }
   }
-  return {tick,regroup(){x=y=null;marked=fire=null;stacks=0;},draw(ctx){if(x!=null)anim.draw(ctx,x,y);},
+  function draw(ctx){
+   if(x==null)return;
+   const bounce=noticeT>1.25?Math.sin((1.65-noticeT)*Math.PI/.4)*6:0;
+   anim.draw(ctx,x,y-bounce);
+   if(noticeT>0){
+    ctx.save();ctx.translate(x,y-G.Sprites.bodyHeight(form,1)-17-bounce);
+    ctx.globalAlpha*=Math.min(1,noticeT*3);ctx.fillStyle='#10293feb';ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=notice==='♥'?'#ff93a9':'#ffe67c';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText(notice,0,6);ctx.restore();
+   }
+  }
+  return {tick,regroup(){x=y=null;marked=fire=noticedBoss=null;sawExit=false;noticeT=stacks=0;nextNotice=age+2;},draw,
+   get position(){return {x,y,notice:noticeT>0?notice:''};},
    get motion(){return {action:anim.cur,dir:anim.dir,frame:anim.frame};},
    get name(){return forms.find(f=>f[0]===form)[1];},
    multiplier(e){return form===196&&marked===e&&markT>0?1.18:1;}};

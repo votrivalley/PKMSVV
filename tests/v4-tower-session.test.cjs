@@ -14,7 +14,7 @@ function setup(){
   Spawner:{reset(){},update(){},towerBoss(){const e={hp:100,maxHp:100,x:500,y:500,boss:true};enemies.push(e);return e;}},
   Sprites:{Animator:class{update(){}loop(){}play(){}},preload(){},dirFromAngle:a=>a},FX:{burst(){},ring(){}}};
  const ctx=vm.createContext({G,document,Option:class{},confirm:()=>true,setInterval(){}});
- for(const file of ['lulu','tower-map','tower'])vm.runInContext(fs.readFileSync('src/v4/'+file+'.js','utf8'),ctx);
+ for(const file of ['lulu','tower-map','tower-guardians','tower'])vm.runInContext(fs.readFileSync('src/v4/'+file+'.js','utf8'),ctx);
  const tower=G.V4Tower;tower.sync();
  function lobby(){list.children[0].onclick();return body.children.at(-1).children;}
  lobby().find(e=>e.id==='tower-skip').onclick();
@@ -23,12 +23,18 @@ function setup(){
   lobby().find(e=>e.id===(resume?'tower-resume':'tower-start')).onclick();
  }
  function clear(n){
+  if(tower.reading){
+   assert.equal(n,50);assert.equal(save.pkmsvvV4Tower.summitSeen,true);
+   body.children.at(-1).children.find(x=>x.id==='tower-skip').onclick();
+  }
   const f=rules.floor(n),before=JSON.stringify(save);tower.update(.01,p);
+  assert.equal(tower.map.entrance,n>1);assert.equal(tower.map.stairs,n<50);assert.equal(tower.map.chest,false);
   if(f.kind==='kills'){p.kills+=f.goal;tower.update(.01,p);}
   else if(f.kind==='survival')tower.update(f.goal,p);
   else for(let i=0;i<f.goal;i++){
    const target=enemies.at(-1);target.hp=0;target.dead=true;tower.update(.01,p);
   }
+  assert.equal(tower.map.chest,n===50);
   assert.equal(JSON.stringify(save),before,'goal alone must not pay');
   p.x=tower.map.x;p.y=tower.map.y;tower.update(.01,p);
  }
@@ -36,10 +42,10 @@ function setup(){
 }
 test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
  const {G,tower,p,save,start,clear}=setup();
- start();for(let i=1;i<=50;i++){clear(i);assert.equal(save.pkmsvvV4Tower.highest,i);}
+ start();for(let i=1;i<=50;i++){clear(i);assert.equal(tower.reading,i===49);assert.equal(save.pkmsvvV4Tower.highest,i);}
  assert.equal(tower.active,false);assert.equal(save.coins,500);
  assert.equal(save.pkmsvvV4Tower.points,175);
- start('0',true);for(let i=41;i<=50;i++)clear(i);
+ start('0',true);for(let i=41;i<=50;i++){clear(i);assert.equal(tower.reading,false);}
  assert.equal(save.coins,500);assert.equal(tower.active,false);
  assert.equal(save.pkmsvvV4Tower.points,230);
  start();const before=JSON.stringify(save);G.DB.commit=()=>false;clear(1);
@@ -85,5 +91,27 @@ test('all floor staircases are reachable on randomized bounded maps',()=>{
    }
   }
   assert.ok(seen.has(m.ex+','+m.ey));assert.ok(m.wall(m.radius+1,0));
+ }
+});
+
+test('Lulu sidesteps the player and notices danger without adding hits',()=>{
+ const {tower,p,start}=setup();start('133');tower.update(.02,p);
+ p.hp=20;
+ for(let i=0;i<180;i++){
+  p.x+=i<120?-2:2;
+  tower.update(1/60,p);
+  const {x,y}=tower.lulu.position;
+  assert.ok(Math.hypot(x-p.x,y-p.y)>50);
+ }
+ assert.equal(tower.lulu.position.notice,'♥');
+});
+test('telegraphs follow fixed geometry, allow dodges and apply one hit per cast',()=>{
+ const {G}=setup(),b=G.V4Guardians;
+ for(let i=0;i<5;i++){
+  const e={x:0,y:0,hp:100,maxHp:100,dmg:40},a={spell:{i,e,cool:0,flash:0,cast:0}};
+  let hits=0;const p={x:130,y:0,maxHp:100,hurt:n=>{assert.equal(n,30);hits++;}};
+  b.tick(a,.1,p);assert.equal(hits,0);assert.ok(a.spell.zones.some(z=>b.inside(z,p)));
+  b.tick(a,2,p);assert.equal(hits,1);
+  b.tick(a,5,p);p.x=390;p.y=300;b.tick(a,2,p);assert.equal(hits,1);
  }
 });

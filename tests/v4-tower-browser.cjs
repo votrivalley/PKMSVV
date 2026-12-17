@@ -132,6 +132,16 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   }
   await page.locator('[data-tower-lab=statue] button').click();
   await page.locator('[data-gold-lulu-room] canvas[data-ready=true]').waitFor();
+  assert.equal(await page.locator('[data-build-slot=gold_rug] .v4-jewel').isVisible(),false);
+  const centered=await page.locator('[data-gold-lulu-room]').evaluate(el=>{
+   const rect=el.getBoundingClientRect(),rug=document.querySelector('[data-build-slot=gold_rug]').getBoundingClientRect();
+   return Math.abs(rect.x+rect.width/2-rug.x-rug.width/2)<4;
+  });
+  assert.ok(centered);
+  await page.locator('[data-tower-lab=statue] button').click();
+  assert.equal(await page.locator('[data-gold-lulu-room]').count(),0);
+  await page.locator('[data-tower-lab=statue] button').click();
+  await page.locator('[data-gold-lulu-room]').waitFor();
   await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
   await page.locator('#tower-pick-lulu').click();
   await page.locator('#tower-pick-auto').click();
@@ -155,6 +165,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.choice),'133');
   await page.evaluate(()=>G.PKMSVVWiki.construction('gold_rug'));
   await page.locator('[data-tower-lab=statue]').waitFor();
+  assert.equal(await page.locator('#tower-replay').count(),0);
+  await page.evaluate(()=>{G.PKMSVVWiki.close();G.PKMSVVStory.memories();});
+  await page.locator('#tower-replay').click();
+  await page.locator('#tower-skip').click();
+  await page.locator('.pkmsvv-memory-close').click();
   assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

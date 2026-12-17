@@ -781,6 +781,7 @@ G.PKMSVVStory=(()=>{
   // The game canvas disables native touch scrolling on some Android WebViews.
   // Explicitly scroll this one modal with a single finger; do not zoom/pan the game.
   const scroll=choices.querySelector('.pkmsvv-memory-scroll');
+  G.V4Tower?.memories?.(scroll,closeChooser);
   let lastTouchY=0;
   scroll.addEventListener('touchstart',e=>{
    if(e.touches.length===1)lastTouchY=e.touches[0].clientY;
