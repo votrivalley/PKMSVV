@@ -137,7 +137,7 @@
    const line=add('div','');line.style.cssText='display:grid;grid-template-columns:clamp(54px,12vw,86px) 1fr;gap:12px;margin:14px 0;align-items:center;min-height:104px;line-height:1.5';
    let index=0;
    const done=()=>{
-    dialog.close();
+    dialog.close();dialog.remove(); // close event is asynchronous, avoid two dialogs sharing the lobby ID.
     if(!r.met&&((s.pkmsvvV4Tower!==undefined&&record(s)!==r)||!save(s,{...r,met:true})))return G.UI.toast(failed());
     if(!replay)lobby();
    };
