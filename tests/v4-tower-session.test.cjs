@@ -70,6 +70,21 @@ test('statue is atomic, automated form changes share cooldown, no Pippi with Lul
  Object.assign(save.pkmsvvV4Tower,{highest:50,claimed:[50]});start();assert.equal(tower.lulu,null);
 });
 
+test('the summit alone, a failed chest save and multiplayer cannot activate Lulu outside',()=>{
+ const {G,tower,p,save,start,clear,body}=setup();
+ Object.assign(save.pkmsvvV4Tower,{highest:49,summitSeen:true,claimed:[10,20,30,40]});
+ start('135',true);for(let n=41;n<50;n++)clear(n);
+ const before=body.children.filter(el=>el.id==='v4-tower-lobby').length;
+ G.DB.commit=()=>false;clear(50);
+ assert.equal(body.children.filter(el=>el.id==='v4-tower-lobby').length,before);
+ assert.equal(save.pkmsvvV4Tower.highest,49);
+ G.Game.state='playing';G.Game.player=p;G.PKMSVVQuickRegion={active:true};
+ assert.equal(tower.lulu,null);
+ tower.leaveExplore();Object.assign(save.pkmsvvV4Tower,{highest:50,claimed:[10,20,30,40,50]});
+ assert.equal(tower.lulu.name,'Eevee');
+ G.Coop.active=true;assert.equal(tower.lulu,null);
+ G.Coop.active=false;G.PKMSVVQuickRegion.active=false;assert.equal(tower.lulu,null);
+});
 test('standing on locked stairs requires leaving and coming back after unlock',()=>{
  const {tower,p,save,start}=setup();start();tower.update(.01,p);
  const {x,y}=tower.map;p.x=x;p.y=y;p.kills=35;tower.update(.01,p);

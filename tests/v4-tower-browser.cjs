@@ -212,8 +212,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.waitForFunction(()=>G.V4Tower.lulu?.name==='Jolteon');
   assert.equal(await page.evaluate(()=>G.PKMSVVPippi.eligible()),false);
   await page.evaluate(()=>G.Game.quit());
+  await page.waitForFunction(()=>G.Game.state==='over'&&!G.V4Tower.lulu);
+  await page.evaluate(()=>G.Flow.goMenu());
   await page.waitForFunction(()=>G.Game.state==='ui'&&!G.V4Tower.lulu);
-  await page.evaluate(()=>{G.Flow.goMenu();G.PKMSVVWiki.pippiCorner();});
+  await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
   await page.locator('#tower-pick-pippi').click();
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
