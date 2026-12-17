@@ -19,7 +19,7 @@
 #tower-lulu-talk img{width:clamp(30px,5vw,44px);image-rendering:pixelated;border-radius:7px;background:#ffeca9}
 #tower-lulu-talk strong{display:block;color:#ffdc8f;margin-bottom:2px}
 @media(max-width:480px){#tower-lulu-talk{top:24%;max-width:42vw;padding:5px;gap:4px}}
-[data-v4-prestige]{display:grid;gap:8px;padding:12px;margin:10px 0;min-width:0;border:1px solid #a4c9b8;border-radius:14px;background:linear-gradient(160deg,#fbfff6,#e2f3ec);color:#223f42;font-size:13px;line-height:1.38;box-shadow:0 3px 0 #10293824}
+[data-v4-prestige]{display:grid;gap:8px;padding:12px;margin:4px 0 0;min-width:0;border:1px solid #a4c9b8;border-radius:14px;background:linear-gradient(160deg,#fbfff6,#e2f3ec);color:#223f42;font-size:13px;line-height:1.38;box-shadow:0 3px 0 #10293824}
 [data-v4-prestige] .v4-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:700;color:#234746}
 [data-v4-prestige] .v4-row b{font-variant-numeric:tabular-nums;color:#12624f}
 [data-v4-prestige]>.v4-row:first-child{font-size:17px;font-weight:900}
@@ -31,9 +31,8 @@
 [data-v4-prestige] [data-v4-task]{display:grid;gap:4px}
 [data-v4-prestige] [data-v4-task] progress{height:4px}
 [data-v4-prestige] .tower-cost{background:#fff1c2;border:1px solid #dfc77f;color:#654a13;padding:7px;border-radius:8px}
-[data-v4-prestige] small,[data-v4-prestige] details{font-size:12px;color:#345650}
-[data-v4-prestige] summary{font-weight:800;cursor:pointer;padding:5px 0}
-[data-v4-prestige] details p{color:#234746}
+[data-v4-prestige] small{font-size:12px;color:#345650}
+#pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-profile-tools>.pkmbx-hub-tabs:not(:has(.pkmbx-rank-tab)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 @media(min-width:520px) and (max-width:1050px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){
  #scr-menu#scr-menu.pkmsvv-v15-menu:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(195px,36vw,310px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:76px 10px 28px!important}
  #scr-menu#scr-menu .menu-left,#scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;padding:0!important;overflow-y:auto!important;justify-content:flex-start!important;box-sizing:border-box!important}

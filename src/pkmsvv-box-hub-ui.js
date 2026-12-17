@@ -513,10 +513,11 @@
   return typePills;
  }
  function profileTabsMarkup(progress){
+  if(G.PKMSVVV4BoxPreview&&view==='rank')view='info';
   return '<div class="pkmbx-hub-tabs" role="group" aria-label="'+L('Chi tiết Pokémon','Pokémon details')+'">'+
     '<button type="button" class="btn small'+(view==='info'?' gold':'')+'" data-box-tab="info" aria-pressed="'+(view==='info')+'">'+L('Thông tin','Details')+'</button>'+
-    '<button type="button" class="btn small pkmbx-rank-tab'+(view==='rank'?' gold':'')+(progress.canRank?'':' rank-disabled')+'" data-box-tab="rank" aria-pressed="'+(view==='rank')+'" aria-label="'+
-     (progress.canRank?L('Có thể nâng Rank','Rank available'):L('Chưa đủ nguyên liệu nâng Rank','Not enough Rank duplicates'))+'">⭐ Rank</button>'+
+    (G.PKMSVVV4BoxPreview?'':'<button type="button" class="btn small pkmbx-rank-tab'+(view==='rank'?' gold':'')+(progress.canRank?'':' rank-disabled')+'" data-box-tab="rank" aria-pressed="'+(view==='rank')+'" aria-label="'+
+     (progress.canRank?L('Có thể nâng Rank','Rank available'):L('Chưa đủ nguyên liệu nâng Rank','Not enough Rank duplicates'))+'">⭐ Rank</button>')+
     (G.PKMSVVBigUpdateQA?'<button type="button" class="btn small'+(view==='mastery'?' gold':'')+'" data-box-tab="mastery" aria-pressed="'+(view==='mastery')+'">✦ '+L('Tinh thông','Mastery')+'</button>':'')+'</div>'+
     '<div class="pkmbx-hub-tab-content" id="pkmbx-tab-content"></div>';
  }

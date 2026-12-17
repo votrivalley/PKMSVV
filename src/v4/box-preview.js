@@ -46,19 +46,6 @@
   }
   const cost=core.towerCost(row.level),points=s.pkmsvvV4Tower?.points??0;
   if(cost)pair(L('Điểm Tháp','Tower Points'),points+' / '+cost).classList.add('tower-cost');
-  const mon=G.DEX_BY?.[it.dex];
-  if(mon?.types&&G.Moves?.poolFor&&G.PKMSVVDecemberMovesQA?.v4Ids&&!it.formId){
-   const ids=new Set(G.PKMSVVDecemberMovesQA.v4Ids);
-   const moves=G.Moves.poolFor({...mon,dex:it.dex}).filter(id=>ids.has(id)).map(id=>G.Moves.BY_ID[id]).filter(Boolean);
-   const details=add('details',''),summary=doc.createElement('summary');
-   details.dataset.v4Moves=String(moves.length);
-   summary.textContent=L('Chiêu mới 4.0 có thể học','New 4.0 moves available')+' · '+moves.length;
-   details.append(summary);
-   for(const m of moves){
-    const line=doc.createElement('p');line.textContent=m.name+(m.desc?' — '+G.T(m.desc):'');details.append(line);
-   }
-  }
-
   const store=G.PKMSVVV4PrestigeStore;
   if(store&&row.eligible&&row.level<core.MAX_LEVEL&&row.tasks.every(t=>t.progress===t.goal)){
    const button=add('button',L('Chuyển Sinh cấp tiếp theo','Advance Prestige'));
@@ -73,9 +60,8 @@
    const remaining=row.tasks.filter(t=>t.progress<t.goal).length;
    if(remaining)add('small',L('Còn '+remaining+' nhiệm vụ để mở nút Chuyển Sinh.',remaining+' tasks left to unlock Advance Prestige.'));
   }
-  add('small',L('Alpha · Thưởng chỉ số chưa áp dụng trong trận.','Alpha · Stat bonuses are not active in combat yet.'));
-  const anchor=profile.querySelector('[data-box-power]')||profile.querySelector('#pkmbx-regional-collection');
-  if(anchor)anchor.after(el);else profile.append(el);
+  const anchor=profile.querySelector('.pkmbx-rank-overview');
+  (anchor||profile).append(el);
   return true;
  }
  G.PKMSVVV4BoxPreview=Object.freeze({status,mount});
