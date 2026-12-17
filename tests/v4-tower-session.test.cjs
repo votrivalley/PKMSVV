@@ -115,3 +115,23 @@ test('telegraphs follow fixed geometry, allow dodges and apply one hit per cast'
   b.tick(a,5,p);p.x=390;p.y=300;b.tick(a,2,p);assert.equal(hits,1);
  }
 });
+
+test('floor 7 admits exactly 65 enemies, including burst and dying actors',()=>{
+ const {G,tower,p,start,clear}=setup();start();
+ for(let i=1;i<=6;i++)clear(i);
+ const all=G.EnemyMgr.all();G.World.isFree=()=>true;
+ let spawned=0;
+ function spawn(){
+  assert.equal(tower.acceptEnemy(false),true);
+  const e={hp:1,x:0,y:0};all.push(e);spawned++;return e;
+ }
+ tower.populate(spawn,p,30);assert.equal(all.length,65);
+ for(let i=0;i<65;i++){
+  all[0].dead=true;
+  assert.equal(tower.acceptEnemy(false),false);
+  tower.populate(spawn,p,30);all.shift();p.kills++;
+  tower.populate(spawn,p,30);
+ }
+ tower.update(.01,p);
+ assert.equal(tower.exitOpen,true);assert.equal(spawned,65);assert.equal(all.length,0);
+});

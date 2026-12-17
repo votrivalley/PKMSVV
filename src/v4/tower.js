@@ -237,6 +237,37 @@
   const old=run;run=null;old.story?.remove();old.hud?.remove();old.title?.remove();store.cancelTower(old.p);
   G.UI.hideAll();G.Flow.goMenu();G.UI.toast(msg||L('Đã rời Tháp','Left Sky Tower'));
  }
+ // Count dying actors until EnemyMgr removes them and increments kills.
+ // This prevents a burst in the same frame from consuming a second slot.
+ function acceptEnemy(boss){
+  if(!run?.p||!run.f||run.ready||run.story)return false;
+  const {f,p,start}=run;
+  if(f.kind==='survival')return !boss&&run.time<f.goal;
+  if(f.kind!=='kills')return boss&&!!run.summoning;
+  return !boss&&p.kills-start+G.EnemyMgr.all().length<f.goal;
+ }
+ function populate(spawn,p,t){
+  if(!run?.f||run.ready)return true;
+  if(run.f.kind==='survival')return run.time>=run.f.goal;
+  if(run.f.kind!=='kills')return true;
+  // Place the full 35/50/65 roster on small floors. Later floors use a
+  // bounded active group, reserving the rest until slots become free.
+  const count=()=>G.EnemyMgr.all().length;
+  const limit=Math.min(65,run.f.goal-(p.kills-run.start));
+  const budget=limit-count();
+  for(let i=0;i<budget;i++){
+   const e=spawn(p,t,(count()*2.39996323)%(2*Math.PI));
+   if(!e)continue;
+   const extent=(run.map.radius-2)*32;
+   for(let j=0;j<24;j++){
+    const x=16+(Math.random()*2-1)*extent,y=16+(Math.random()*2-1)*extent;
+    if(Math.hypot(x-p.x,y-p.y)<285||!G.World.isFree(x,y,26))continue;
+    if(G.EnemyMgr.all().some(o=>o!==e&&Math.hypot(x-o.x,y-o.y)<54))continue;
+    e.x=x;e.y=y;break;
+   }
+  }
+  return true;
+ }
  function update(dt,p){
   if(run.story)return true;
   if(!run.p)bind(p);
@@ -251,7 +282,9 @@
    if(a.target?.dead&&a.target.hp<=0){a.count++;a.target=null;}
    if(!a.target&&a.count<f.goal){
     const pool=G.Enemies.BOSSES;
-    a.target=f.kind==='boss'?G.V4Guardians.spawn(a,p):G.Spawner.towerBoss(p,f.number*8,pool[(f.number+a.count-1)%pool.length]);
+    a.summoning=true;
+    try{a.target=f.kind==='boss'?G.V4Guardians.spawn(a,p):G.Spawner.towerBoss(p,f.number*8,pool[(f.number+a.count-1)%pool.length]);}
+    finally{a.summoning=false;}
     if(a.target&&f.kind==='elite')a.target.hp=a.target.maxHp=Math.ceil(a.target.maxHp*.35);
    }
   }
@@ -270,6 +303,7 @@
   }
   const ready=progress>=f.goal;
   if(ready&&!a.ready){
+   if(f.kind==='survival'){G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();}
    if(f.final){
     // Leave room to approach from any side without paying on the kill tick.
     a.map.chest=true;a.map.x=p.x>16?-80:112;a.map.y=16;
@@ -372,6 +406,6 @@
   statueRow(card,goldenLulu(),title,desc,btn);
   parent.append(card);
  }
- G.V4Tower={memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
+ G.V4Tower={acceptEnemy,populate,memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
  setInterval(sync,800);
 })();

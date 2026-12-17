@@ -36,12 +36,20 @@ function install(game,env=process.env){
   ['ctx.fillText(G.World.biomeName().toUpperCase()', 'if(!G.V4Tower?.active)ctx.fillText(G.World.biomeName().toUpperCase()'],
   ['const ban = G.Spawner.banner();','const ban = G.V4Tower?.active?null:G.Spawner.banner();']
  ]);
+ patch('systems/pkmsvv-boss-support.js',[
+  ['function spawn(boss){','function spawn(boss){ if(G.V4Tower?.active)return [];']
+ ]);
  patch('systems/spawner.js',[
+  ['function spawnOne(pl, t, angle) {','function spawnOne(pl, t, angle) { if(G.V4Tower?.active&&!G.V4Tower.acceptEnemy(false))return null;'],
+  ['    opening(t);','    if(G.V4Tower?.active&&G.V4Tower.populate(spawnOne,players[0],t))return;\n    opening(t);'],
   ['function ringPoint(pl, angle) {','function ringPoint(pl, angle) { if(G.V4Tower?.map)return G.V4TowerMap.spawn(G.V4Tower.map,pl,angle);'],
   ['return { reset, update, ahead,','return { towerBoss:spawnBoss, reset, update, ahead,'],
   ['if (b && !G.PKMSVVBerryRescue','if (b && !G.V4Tower?.active && !G.PKMSVVBerryRescue']
  ]);
  patch('entities/enemy.js',[
+  ['function add(e) {','function add(e) { if(G.V4Tower?.active&&!G.V4Tower.acceptEnemy(!!e.boss))return null;'],
+  ["if (e.behavior === 'thief' && (e.life -= dt) <= 0)", "if (!G.V4Tower?.active && e.behavior === 'thief' && (e.life -= dt) <= 0)"],
+  ['if (!G.Spawner.ahead(e, near))','if (!G.Spawner.ahead(e, near) && !G.V4Tower?.active)'],
   ["knock = 0, eff = null) {","knock = 0, eff = null) { if(G.V4Tower?.lulu)amount*=G.V4Tower.lulu.multiplier(this);"]
  ]);
  patch('game.js',[

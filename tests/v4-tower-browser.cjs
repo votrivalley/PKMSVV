@@ -103,7 +103,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     for(const e of G.EnemyMgr.all())if(!e.dead)e.hurt(100000);
     G.EnemyMgr.update(.016,[p]);
    }
-   if(p.kills<35)throw Error('Insufficient real enemy defeats');
+   if(p.kills!==35||G.EnemyMgr.all().length)throw Error('Floor one must end at exactly 35');
+   G.Spawner.burst(80);
+   if(G.EnemyMgr.all().length)throw Error('Surplus enemies after quota');
   });
   await page.waitForFunction(()=>document.querySelector('#tower-counter')?.textContent.includes('↑'));
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
