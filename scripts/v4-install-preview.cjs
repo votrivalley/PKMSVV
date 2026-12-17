@@ -11,9 +11,39 @@ function install(game,env=process.env){
  fs.writeFileSync(path.join(ui,'pkmsvv-v4-prestige-core.js'),'(function(){\n'+cjs.replace(end,'G.PKMSVVPrestigeV4=createPrestigeCore();')+'\n})();\n');
  fs.copyFileSync(path.join(root,'src/v4/prestige-store.js'),path.join(ui,'pkmsvv-v4-prestige-store.js'));
  fs.copyFileSync(path.join(root,'src/v4/box-preview.js'),path.join(ui,'pkmsvv-v4-box-preview.js'));
+ const read=file=>fs.readFileSync(path.join(root,'src/v4',file),'utf8');
+ const rules=read('tower-core.cjs').replace('module.exports=','G.PKMSVVTowerRules=');
+ fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){',rules,'})();',read('lulu.js'),read('tower.js')].join('\n'));
+ function patch(file,changes){
+  const dest=path.join(game,'js',file);
+  let src=fs.readFileSync(dest,'utf8');
+  for(const [before,after] of changes){
+   if(src.split(before).length!==2)throw Error('Missing or ambiguous V4 hook: '+before);
+   src=src.replace(before,()=>after);
+  }
+  fs.writeFileSync(dest,src);
+ }
+ patch('core/db.js',[
+  ["K_SAVE = 'ps.save.'","K_SAVE = 'v4-alpha.ps.save.'"],
+  ["K_ACC = 'ps.accounts'","K_ACC = 'v4-alpha.ps.accounts'"],
+  ["K_SES = 'ps.session'","K_SES = 'v4-alpha.ps.session'"]
+ ]);
+ patch('systems/spawner.js',[
+  ['return { reset, update, ahead,','return { towerBoss:spawnBoss, reset, update, ahead,'],
+  ['if (b && !G.PKMSVVBerryRescue','if (b && !G.V4Tower?.active && !G.PKMSVVBerryRescue']
+ ]);
+ patch('entities/enemy.js',[
+  ["knock = 0, eff = null) {","knock = 0, eff = null) { if(G.V4Tower?.lulu)amount*=G.V4Tower.lulu.multiplier(this);"]
+ ]);
+ patch('game.js',[
+  ['function endRun(dead = true) {','function endRun(dead = true) { if(G.V4Tower?.active){openItem=null;laterItems.length=0;++pkmsvvItemEpoch;G.V4Tower.finish();return;}'],
+  ['G.Spawner.update(dt, all, time);','if(G.V4Tower?.active){if(G.V4Tower.update(dt,pl))return;}else G.Spawner.update(dt, all, time);'],
+  ...['G.Rift.update(dt, pl, time);','G.Judgment.update(dt, pl, time);','G.Events.update(dt, all, time);','G.PKMSVV14.update(time,all);','G.Path.update(dt, all);',"G.Ranking.runStarted(coop ? 'g' : 's');"].map(x=>[x,'if(!G.V4Tower?.active)'+x]),
+  ['G.Projectiles.draw(ctx);','G.V4Tower?.lulu?.draw(ctx); G.Projectiles.draw(ctx);']
+ ]);
  const html=fs.readFileSync(dev,'utf8'),anchor='<script defer src="js/ui/pkmsvv-dynamax-visual.js"></script>';
  if(html.split(anchor).length!==2||html.includes('pkmsvv-v4-box-preview.js'))throw Error('Unexpected V4 preview script anchor');
- fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="js/ui/pkmsvv-v4-prestige-core.js"></script>\n<script defer src="js/ui/pkmsvv-v4-prestige-store.js"></script>\n<script defer src="js/ui/pkmsvv-v4-box-preview.js"></script>'));
+ fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="js/ui/pkmsvv-v4-prestige-core.js"></script>\n<script defer src="js/ui/pkmsvv-v4-prestige-store.js"></script>\n<script defer src="js/ui/pkmsvv-v4-box-preview.js"></script>\n<script defer src="js/ui/v4-tower.js"></script>'));
  return true;
 }
 module.exports={install};

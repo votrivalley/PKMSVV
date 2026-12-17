@@ -94,8 +94,11 @@ G.PKMSVVUpgradeChooser=(()=>{
   const status=document.createElement('small');
   status.setAttribute('role','status');
   const normalize=value=>String(value).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+  const lock=()=>{const list=$('upg-list');if(list)list.inert=!select.value;};
+  select.addEventListener('change',lock);
+  let active=selected;
+  select.addEventListener('change',()=>{if(select.value)active=Number(select.value);});
   const render=()=>{
-   const active=Number(select.value)||selected;
    const query=normalize(search.value.trim()).replace(/^#/,'');
    const matches=owned.filter(dex=>{
     const mon=G.DEX_BY[dex];
@@ -113,7 +116,7 @@ G.PKMSVVUpgradeChooser=(()=>{
      (levels?' · '+t(levels+' cấp',levels+' levels'):''),String(dex)));
    }
    select.value=matches.includes(active)?String(active):'';
-   select.disabled=matches.length===0;
+   select.disabled=matches.length===0;lock();
    status.textContent=matches.length?t(matches.length+' Pokémon',matches.length+' Pokémon'):t('Không tìm thấy Pokémon','No matching Pokémon');
   };
   search.addEventListener('input',render);

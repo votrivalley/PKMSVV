@@ -1,0 +1,50 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});let browser;
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  const page=await browser.newPage({viewport:{width:900,height:800},serviceWorkers:'block'}),errors=[];
+  page.on('pageerror',e=>{errors.push(String(e));console.error(e);});
+  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
+  await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save&&G.V4Tower&&G.PKMSVVBoxHub,null,{timeout:60000});
+  await page.evaluate(()=>{
+   const s=G.DB.save;
+   Object.assign(s,{starter:25,partner:25,partnerShiny:false,owned:{25:{at:1},6:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:false});
+   s.pupg[25]={start:1};
+   G.Flow.goMenu();G.V4Tower.sync();
+   if(document.querySelector('#v4-tower')||s.pkmsvvV4Tower)throw Error('early Tower');
+   G.MenuUI.openUpgrades();
+  });
+  const input=page.locator('#pkmsvv-upgrade-filters input'),select=page.locator('#upg-mon');
+  await input.fill('chariz');await select.selectOption('6');
+  await input.fill('#25');assert.equal(await select.inputValue(),'');
+  assert.equal(await page.locator('#upg-list').evaluate(el=>el.inert),true);
+  await select.selectOption('25');await input.fill('');
+  assert.doesNotMatch(await select.textContent(),/niveles/);
+  const key=await page.evaluate(()=>G.DEX_BY[6].types.find(t=>!G.DEX_BY[25].types.includes(t)));
+  await page.locator('#pkmsvv-upgrade-filters select').selectOption(key);
+  assert.deepEqual(await select.locator('option:not(:disabled)').evaluateAll(els=>els.map(e=>e.value)),['6']);
+  await page.locator('#pkmsvv-upgrade-filters select').selectOption('');
+  await page.locator('#upg-list [data-start]').click();
+  await page.locator('.ban-moves .pkmsvv-upgrade-move-desc').first().waitFor();
+  await page.evaluate(()=>{
+   G.UI.hideAll();G.Flow.goMenu();G.DB.save.pkmsvvChapter10Done=true;G.V4Tower.sync();
+   if(!G.DB.commit(true))throw Error('No local save');
+  });
+  await page.locator('#v4-tower').click();
+  await page.locator('#v4-tower-lobby button').first().click();
+  await page.locator('#v4-tower-lobby select').selectOption('135');
+  await page.locator('#tower-start').click();
+  await page.waitForFunction(()=>G.V4Tower.active&&G.EnemyMgr.all().length>0);
+  assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
+  await page.evaluate(()=>{G.Game.quit();G.V4Tower.sync();});
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
+  await page.locator('#v4-tower').click();await page.locator('#tower-start').click();
+  assert.equal(await page.evaluate(()=>G.V4Tower.active&&!G.V4Tower.lulu),true);
+  await page.evaluate(()=>G.Game.quit());
+  assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
