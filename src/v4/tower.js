@@ -100,10 +100,28 @@
   if(!rules.valid(r)||!r.met||r.legendary||!Number.isSafeInteger(w?.coopCoins)||w.coopCoins<9999)return false;
   return save(s,{...r,legendary:true},{pkmsvvCoopLab:{...w,coopCoins:w.coopCoins-9999,equippedDecorBySlot:{...w.equippedDecorBySlot,trophy:null}}});
  }
+ function cleared(r){return rules.valid(r)&&r.highest===50&&r.claimed.includes(50);}
+ let outside=null;
+ function leaveExplore(){outside?.actor?.quiet();outside=null;}
+ function exploreLulu(){
+  const pl=G.Game?.player,s=G.DB.save;
+  if(run||!pl||pl.dead||G.Game.state==='ui'||!G.PKMSVVQuickRegion?.active||G.Coop?.active||G.Social?.room||G.Royale?.active||
+     G.EggRush?.active||G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVLegendaryRaidCombatQA?.active){
+   if(outside)leaveExplore();
+   return null;
+  }
+  if(outside?.pl===pl&&outside.s===s)return outside.actor;
+  leaveExplore();
+  if(G.Game.state!=='playing')return null;
+  const r=record(s),choice=unlocked(s)&&r?.met&&cleared(r)?choiceOf(r):'0';
+  outside={pl,s,actor:makeLulu(choice)};
+  return outside.actor;
+ }
+ function makeLulu(choice){return choice==='0'?null:G.V4Lulu.companion(choice==='auto'?134:Number(choice),choice==='auto');}
  function choiceOf(r){
   if(!r)return '0';
   if(r.legendary&&r.choice==='auto')return 'auto';
-  return G.V4Lulu.forms.some(f=>String(f[0])===r.choice)?r.choice:'0';
+  return G.V4Lulu.forms.some(f=>String(f[0])===r.choice)?r.choice:cleared(r)?'0':'133';
  }
  function cards(parent,onSelect,back){
   const s=G.DB.save,r=record(s);
@@ -117,7 +135,7 @@
    parent.replaceChildren();
    parent.setAttribute('data-tower-lab','companion');
    const hint=document.createElement('strong');
-   hint.textContent=forms?L('Lulu · Chọn dạng tiến hóa','Lulu · Choose evolution'):L('Chọn một bạn đồng hành vào Tháp','Choose one Tower companion');
+   hint.textContent=forms?L('Lulu · Chọn dạng tiến hóa','Lulu · Choose evolution'):cleared(r)?L('Chọn một bạn cho cả Khám phá và Tháp','Choose one companion for Exploration and the Tower'):L('Pippi ở Khám phá · Lulu ở Tháp. Mở rương tầng 50 để đổi bạn giữa hai nơi.','Pippi explores. Lulu climbs. Open the floor 50 chest to swap companions.');
    hint.style.color='#ffe297';parent.append(hint);
    const grid=document.createElement('div');
    grid.style.cssText='display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));margin:12px 0';
@@ -134,7 +152,7 @@
     copy.append(top,sub);b.append(cv,copy);grid.append(b);if(!portrait)G.UI.sprite(cv,dex,{lively:true,scale:1.4});
    }
    if(!forms){
-    card('pippi',35,'Pippi',L('Thân thiết và huấn luyện','Bond and training'),selected==='0',()=>choose('0'));
+    card('pippi',35,'Pippi',L('Thân thiết và huấn luyện','Bond and training'),selected==='0',()=>cleared(r)?choose('0'):onSelect('0'));
     card('lulu',133,'Lulu',L('Chọn dạng tiến hóa','Choose evolution'),selected!=='0',()=>render(true));
    }else{
     if(r.legendary)card('auto',133,L('Huyền thoại','Legendary'),L('Tự đổi dạng trong trận','Switch automatically'),selected==='auto',()=>choose('auto'));
@@ -152,18 +170,19 @@
  function memories(scroll,close){
   const s=G.DB.save,r=record(s);
   if(!unlocked(s)||!r?.met)return;
-  for(const summit of r.summitSeen||r.highest>=49?[false,true]:[false]){
+  for(const chapter of cleared(r)?[0,1,2]:r.summitSeen||r.highest>=49?[0,1]:[0]){
+   const summit=chapter===1,ending=chapter===2;
    const btn=document.createElement('button');btn.type='button';btn.className='btn pkmsvv-memory-chapter gold is-open';
-   btn.id=summit?'tower-summit-replay':'tower-replay';
+   btn.id=ending?'tower-ending-replay':summit?'tower-summit-replay':'tower-replay';
    const title=document.createElement('span'),hint=document.createElement('small');
    title.className='pkmsvv-memory-name';hint.className='pkmsvv-memory-requirement';
-   title.textContent=summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
-   hint.textContent='✅ '+(summit?L('Đặt chân lên tầng 50 · Tiếng chuông trong bóng tối','Reach floor 50 · A chime in the dark'):L('Hoàn thành Chương 10 và gặp Lulu ở chân Tháp','Complete Chapter 10 and meet Lulu at the tower'));
+   title.textContent=ending?L('Chuyển Sinh · Tiếng chuông thứ tư','Rebirth · The fourth chime'):summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
+   hint.textContent='✅ '+(ending?L('Mở rương tầng 50 · Pippi và Lulu có thể đổi chỗ','Open the floor 50 chest · Pippi and Lulu can switch places'):summit?L('Đặt chân lên tầng 50 · Tiếng chuông trong bóng tối','Reach floor 50 · A chime in the dark'):L('Hoàn thành Chương 10 và gặp Lulu ở chân Tháp','Complete Chapter 10 and meet Lulu at the tower'));
    btn.append(title,hint);
-   btn.onclick=()=>{close();lobby(true,summit);};scroll.append(btn);
+   btn.onclick=()=>{close();lobby(true,summit,false,ending?'replay':false);};scroll.append(btn);
   }
  }
- function lobby(replay=false,summit=false,live=false){
+ function lobby(replay=false,summit=false,live=false,ending=false){
   const s=G.DB.save;
   if(!unlocked(s)||(!live&&(run||G.Game.state!=='ui'))||G.Coop.active||G.Social?.room)return;
   const r=record(s);if(!rules.valid(r))return G.UI.toast(failed());
@@ -181,9 +200,15 @@
   const actions=document.createElement('div');actions.className='tower-actions';
   const title=document.createElement('strong');title.textContent=name()+(r.met&&!replay?' · '+r.highest+'/50':'');title.style.cssText='font-size:clamp(18px,3vw,26px);color:#fff3bc;text-shadow:0 2px 4px #13283e';banner.append(title);
   if(!r.met||replay===true){
-   title.textContent=summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
-   const beats=summit?[
-    ['Surprised','Ủa, sao trên này có tiếng chân nữa? Tui đếm kỹ rồi nghen. Hai đứa mình đứng yên mà nó còn đi!','Did you hear those footsteps? I counted twice. We stopped walking, but they didn’t!'],
+   title.textContent=ending?L('Chuyển Sinh · Tiếng chuông thứ tư','Rebirth · The fourth chime'):summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
+   const beats=ending?[
+    [null,'Một… hai… ba… Tớ chỉ gõ ba tiếng thôi. Tiếng thứ tư… từ trong rương à?','One… two… three… I only rang it three times. Did that fourth chime come from the chest?'],
+    ['Inspired','Từ dưới chân Tháp đó! Tui rung chuông đáp lại. Rồi tự dưng… ủa, tui đang đứng trên đỉnh thiệt nè!','From the foot of the Tower! I rang back and suddenly… hey, I’m actually up here!'],
+    [null,'Cánh cửa mở rồi. Tớ bước qua thử nhé… Cỏ ướt quá! Tớ cứ tưởng mình quên mất mùi mưa rồi.','The door’s open. Let me try… The grass is so wet! I thought I’d forgotten the smell of rain.'],
+    ['Happy','Mai đổi ca nghen Lulu! Để tui leo Tháp với ní, còn bữa nào đi xa thì Lulu dẫn đường.','Let’s trade places tomorrow, Lulu! I’ll take a turn climbing and you can lead the way out there.'],
+    [null,'Dù cậu Chuyển Sinh bao nhiêu lần, cứ gõ ba tiếng. Đứa nào ở nhà sẽ gõ tiếng thứ tư.','No matter how many times you’re reborn, ring three times. Whoever’s home will answer with the fourth.']
+   ]:summit?[
+    ['Surprised','Ủa, sao trên này có tiếng chân nữa? Tui đếm kỹ rồi nghen. Tui nghe qua chuông mà đếm được tới ba đứa lận!','Did you hear those footsteps? I counted twice. I can hear three sets of footsteps through the bell!'],
     [null,'Suỵt… Ba bước ngắn, một bước dài. Giống hệt lúc cậu qua cầu lần đầu.','Shh… Three short steps, one long one. Just like you the first time you crossed the bridge.'],
     ['Worried','Cái bóng của Rayquaza đang bước theo ký ức của ní đó! Đường nào nó vừa vẽ sáng lên thì né liền nghen!','Rayquaza’s shadow is following your memories! Get clear of the glowing trails before it strikes!'],
     [null,'Tớ đã nghe tiếng chân ấy suốt bao năm. Tớ tưởng lần này cậu cũng sẽ đi qua mà chẳng nhớ tớ.','I’ve heard those steps for years. I thought you’d walk right past me again.'],
@@ -193,7 +218,7 @@
     ['Inspired','Ủa, cái chuông nhỏ dưới chân cầu! Trên đó khắc tên ní. Nét chữ này… của ní mà?','Look, a little bell by the bridge! Your name is carved into it. Isn’t that your handwriting?'],
     ['Worried','“Nếu mình quên đường về, hãy rung chuông.” Hồi Arceus đưa ní qua đây, ai đã đứng chờ ở đầu cầu bên kia vậy?','“If I forget the way home, ring the bell.” When Arceus brought you here, who was waiting on the other side?'],
     [null,'Là tớ. Lulu đây. Cậu cứ sợ Chuyển Sinh lần nữa sẽ quên hết. Nên tớ giấu tiếng chuông của cậu trên tầng 50. Giờ có thứ gì đó đang gõ lại từ trong bóng tối…','It was me. Lulu. You were afraid another rebirth would cost you your memories. I hid the sound of your bell on floor 50. Now something in the dark is ringing it back…'],
-    ['Determined','Hồi đó ní đâu có được chọn. Lần này thì có! Mình lên Tháp tìm tiếng chuông rồi về cùng nhau nghen.','Last time you didn’t get a choice. This time you do! Let’s find that chime and come home together.']
+    ['Determined','Hồi đó ní đâu có được chọn. Lần này thì có! Ní theo Lulu lên Tháp đi. Tui ở chân Tháp, cứ nói vào chuông là tui nghe!','Last time you didn’t get a choice. This time you do! Follow Lulu up. I’ll stay at the foot of the Tower. Speak into the bell and I’ll hear you!']
    ];
    const line=add('div','');line.className='tower-line';line.style.marginTop='10px';
    const guide=add('small','');guide.style.cssText='display:block;color:#d4eee5;line-height:1.4;margin-top:6px';
@@ -202,6 +227,7 @@
     dialog.close();dialog.remove(); // close event is asynchronous, avoid two dialogs sharing the lobby ID.
     if(!r.met&&((s.pkmsvvV4Tower!==undefined&&record(s)!==r)||!save(s,{...r,met:true})))return G.UI.toast(failed());
     if(live&&run)run.story=null;
+    else if(ending==='first')return;
     else if(replay)G.PKMSVVStory?.memories();
     else lobby();
    };
@@ -210,14 +236,14 @@
    next.id='tower-next';next.className='btn gold';
    function show(){
     const [emotion,vi,en]=beats[index],face=document.createElement('img');
-    face.src=emotion?'images/pippi/portrait/'+emotion+'.png':'images/v4-lulu/'+(summit?'portrait_tired':'portrait_focused')+'.png';
+    face.src=emotion?'images/pippi/portrait/'+emotion+'.png':'images/v4-lulu/'+(ending?'portrait_happy':summit?'portrait_tired':'portrait_focused')+'.png';
     face.alt=emotion?'Pippi':'Lulu';
     face.style.cssText='width:100%;image-rendering:pixelated;background:#ffe19b;border-radius:10px';
     const copy=document.createElement('div'),speaker=document.createElement('strong');speaker.style.color='#1a655d';speaker.textContent=emotion?'Pippi':'Lulu';
     const count=document.createElement('small');count.textContent=(index+1)+' / '+beats.length;
     copy.append(count,speaker,document.createElement('br'),L(vi,en));line.replaceChildren(face,copy);
     guide.hidden=index!==4||summit;
-    if(!guide.hidden)guide.textContent=L('Chọn Pippi hoặc Lulu trong Phòng nghiên cứu → Bạn đồng hành. Để Chuyển Sinh, đạt Rank 5, hoàn thành 3 nhiệm vụ và tích đủ Điểm Tháp.','Choose Pippi or Lulu in Research Lab → Companions. Prestige requires Rank 5, three completed tasks and enough Tower Points.');
+    if(!guide.hidden)guide.textContent=ending?L('Đã mở đồng hành chéo! Chọn Pippi hoặc Lulu tại Phòng nghiên cứu → Bạn đồng hành cho cả Khám phá và Tháp.','Choose Pippi or Lulu in Research Lab → Companions for both Exploration and the Tower.'):L('Chọn dạng Lulu trong Phòng nghiên cứu → Bạn đồng hành. Để Chuyển Sinh, đạt Rank 5, hoàn thành 3 nhiệm vụ và tích đủ Điểm Tháp.','Choose Lulu’s form in Research Lab → Companions. Prestige requires Rank 5, three completed tasks and enough Tower Points.');
     next.textContent=index===4?(live?L('Chiến đấu','Battle'):replay?L('Đóng','Close'):L('Vào sảnh Tháp','Enter lobby')):L('Tiếp ▶','Next ▶');
    }
    show();
@@ -248,7 +274,8 @@
   const r=record(s);
   if(!rules.valid(r)||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
-  run={s,lulu:choice==='0'?null:G.V4Lulu.companion(choice==='auto'?134:Number(choice),choice==='auto'),scaled:new WeakSet()};
+  leaveExplore();
+  run={s,lulu:makeLulu(choice),scaled:new WeakSet()};
   run.first=n;
   // The pre-battle Berry picker defers native start. Bind only on the
   // first simulation tick, after the actual player has been created.
@@ -376,7 +403,7 @@
   if(!next||!Number.isSafeInteger(s.coins)||!save(s,reward||next,reward?{coins:s.coins+100}:{},()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
-  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+(reward?' · +100 PokéCoins':''));return true;}
+  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+(reward?' · +100 PokéCoins':''));if(reward)lobby(true,false,false,'first');return true;}
   if(reward)G.UI.toast('+100 PokéCoins');
   floor(f.number+1);if(summit){lobby(true,true,true);return true;}return false;
  }
@@ -454,6 +481,6 @@
   statueRow(card,goldenLulu(),title,desc,btn);
   parent.append(card);
  }
- G.V4Tower={acceptEnemy,populate,memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
+ G.V4Tower={acceptEnemy,populate,memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
  setInterval(sync,800);
 })();

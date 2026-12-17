@@ -57,8 +57,8 @@ function install(game,env=process.env){
  patch('game.js',[
   ['function update(dt) {','function update(dt) { if(G.V4Tower?.reading)return;'],
   ['G.World.drawLiquid(ctx, cam, t);','G.World.drawLiquid(ctx, cam, t); G.V4Tower?.drawExit(ctx);'],
-  ['function endRun(dead = true) {','function endRun(dead = true) { if(G.V4Tower?.active){openItem=null;laterItems.length=0;++pkmsvvItemEpoch;G.V4Tower.finish();return;}'],
-  ['G.Spawner.update(dt, all, time);','if(G.V4Tower?.active){if(G.V4Tower.update(dt,pl))return;}else G.Spawner.update(dt, all, time);'],
+  ['function endRun(dead = true) {','function endRun(dead = true) { G.V4Tower?.leaveExplore();if(G.V4Tower?.active){openItem=null;laterItems.length=0;++pkmsvvItemEpoch;G.V4Tower.finish();return;}'],
+  ['G.Spawner.update(dt, all, time);','if(G.V4Tower?.active){if(G.V4Tower.update(dt,pl))return;}else {G.Spawner.update(dt, all, time);G.V4Tower?.lulu?.tick(dt,pl);}'],
   ...['G.Rift.update(dt, pl, time);','G.Judgment.update(dt, pl, time);','G.Events.update(dt, all, time);','G.PKMSVV14.update(time,all);','G.Path.update(dt, all);',"G.Ranking.runStarted(coop ? 'g' : 's');"].map(x=>[x,'if(!G.V4Tower?.active)'+x]),
   ['G.Projectiles.draw(ctx);','G.V4Tower?.lulu?.draw(ctx); G.Projectiles.draw(ctx);']
  ]);

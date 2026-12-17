@@ -96,7 +96,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.locator('#tower-hud').waitFor();
-  assert.equal(await page.evaluate(()=>G.V4Tower.active&&!G.V4Tower.lulu),true);
+  assert.equal(await page.evaluate(()=>G.V4Tower.active&&G.DB.save.pkmsvvV4Tower.choice==='135'&&!!G.V4Tower.lulu&&!G.PKMSVVPippi.eligible()),true);
   // Accelerate kills using native enemy damage and the normal kill counter.
   await page.evaluate(()=>{
    const p=G.Game.player;
@@ -192,9 +192,35 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const style=getComputedStyle(document.querySelector(sel));return [style.fontFamily,style.fontSize,style.fontWeight];
   }));
   assert.deepEqual(fonts[0],fonts[1]);
+  assert.equal(await page.locator('#tower-ending-replay').count(),0);
   await page.locator('#tower-replay').click();
   await page.locator('#tower-skip').click();
   await page.locator('.pkmsvv-memory-close').click();
+  await page.evaluate(()=>{
+   Object.assign(G.DB.save,{pkmsvvChapter10Seen:true,pkmsvvChapter6Seen:true,pkmsvvChapter7Seen:true,pkmsvvChapter8IntroSeen:true,pkmsvvRayquazaDefeated:true});
+   Object.assign(G.DB.save.pkmsvvV4Tower,{highest:50,claimed:[10,20,30,40,50],choice:'135'});
+   if(!G.DB.commit(true))throw Error('Clear fixture failed');
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
+  await page.evaluate(()=>{G.Flow.goMenu();G.PKMSVVStory.memories();});
+  await page.locator('#tower-ending-replay').click();
+  await page.locator('#tower-skip').click();
+  await page.locator('.pkmsvv-memory-close').click();
+  await page.evaluate(()=>{if(!G.PKMSVVQuickRegion.choose(0))throw Error('Explore start rejected');});
+  await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
+  await page.waitForFunction(()=>G.V4Tower.lulu?.name==='Jolteon');
+  assert.equal(await page.evaluate(()=>G.PKMSVVPippi.eligible()),false);
+  await page.evaluate(()=>G.Game.quit());
+  await page.waitForFunction(()=>G.Game.state==='ui'&&!G.V4Tower.lulu);
+  await page.evaluate(()=>{G.Flow.goMenu();G.PKMSVVWiki.pippiCorner();});
+  await page.locator('#tower-pick-pippi').click();
+  await page.evaluate(()=>G.PKMSVVWiki.close());
+  await page.locator('#v4-tower').click();
+  await page.locator('#tower-start').click();
+  await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
+  await page.locator('#tower-hud').waitFor();
+  assert.equal(await page.evaluate(()=>G.V4Tower.active&&!G.V4Tower.lulu&&G.PKMSVVPippi.eligible()),true);
   assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -35,6 +35,7 @@
    chest:['happy','Cậu nghe không? Tiếng chuông ở trong rương!','Hear that? The chime is inside the chest!'],
    idle:['sleepy','Tớ nhắm mắt tí thôi. Hai tai vẫn thức mà.','Just resting my eyes. Both ears are on duty.'],
    listen:['focused','Suỵt… hình như có ai bước cùng nhịp với mình.','Shh… Someone is walking in step with us.'],
+   outside:['happy','Mùi cỏ sau mưa! Tớ chạy trước một chút nhé?','Grass after rain! Can I run ahead a little?'],
    start:['happy','Tớ đếm bậc thang. Cậu đếm quái nhé!','I’ll count the steps. You count the monsters!']
   };
   let expires;
@@ -98,7 +99,7 @@
   function tick(dt,p){
    const before=age;age+=dt;facing-=dt;
    if(bubble&&(performance.now()>=until||muted()))quiet();
-   if(before<2.5&&age>=2.5&&p.hp>p.maxHp*.5&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead))say('start');
+   if(before<2.5&&age>=2.5&&p.hp>p.maxHp*.5&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead))say(G.V4Tower.active?'start':'outside');
    const move=follow(dt,p);
    anim.loop(move?'Walk':'Idle',move?1.3:1);
    anim.update(dt);swap-=dt;attack-=dt;markT-=dt;

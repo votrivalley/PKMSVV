@@ -38,16 +38,22 @@ function setup(){
   assert.equal(JSON.stringify(save),before,'goal alone must not pay');
   p.x=tower.map.x;p.y=tower.map.y;tower.update(.01,p);
  }
- return {G,tower,p,save,start,clear,lobby};
+ return {G,tower,p,save,start,clear,lobby,body};
 }
 test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
- const {G,tower,p,save,start,clear}=setup();
+ const {G,tower,p,save,start,clear,body}=setup();
  start();for(let i=1;i<=50;i++){clear(i);assert.equal(tower.reading,i===49);assert.equal(save.pkmsvvV4Tower.highest,i);}
  assert.equal(tower.active,false);assert.equal(save.coins,500);
  assert.equal(save.pkmsvvV4Tower.points,175);
+ const ending=body.children.at(-1);
+ assert.ok(ending.children.some(c=>c.id==='tower-next'));
+ ending.children.find(c=>c.id==='tower-skip').onclick();
+ const scenes=()=>body.children.filter(el=>el.children.some(c=>c.id==='tower-next')).length;
+ const count=scenes();
  start('0',true);for(let i=41;i<=50;i++){clear(i);assert.equal(tower.reading,false);}
  assert.equal(save.coins,500);assert.equal(tower.active,false);
  assert.equal(save.pkmsvvV4Tower.points,230);
+ assert.equal(scenes(),count,'no second ending on replay');
  start();const before=JSON.stringify(save);G.DB.commit=()=>false;clear(1);
  assert.equal(tower.active,false);assert.equal(JSON.stringify(save),before);
 });
@@ -60,7 +66,8 @@ test('statue is atomic, automated form changes share cooldown, no Pippi with Lul
  start('auto');tower.update(.01,p);assert.equal(tower.lulu.name,'Eevee');tower.update(1.6,p);assert.equal(tower.lulu.name,'Jolteon');
  p.hp=20;tower.update(1,p);assert.equal(tower.lulu.name,'Jolteon');
  tower.update(10,p);assert.equal(tower.lulu.name,'Umbreon');tower.finish();
- start();assert.equal(tower.lulu,null);
+ start();assert.equal(tower.lulu.name,'Eevee');tower.finish();
+ Object.assign(save.pkmsvvV4Tower,{highest:50,claimed:[50]});start();assert.equal(tower.lulu,null);
 });
 
 test('standing on locked stairs requires leaving and coming back after unlock',()=>{
