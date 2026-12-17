@@ -47,6 +47,39 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.waitForFunction(()=>document.querySelector('#tower-hud')?.textContent.includes('Pippi'));
   assert.equal(await page.evaluate(()=>G.V4Tower.active&&!G.V4Tower.lulu),true);
+  // Accelerate kills using native enemy damage and the normal kill counter.
+  await page.evaluate(()=>{
+   const p=G.Game.player;
+   for(let i=0;i<10&&p.kills<35;i++){
+    G.Spawner.burst(40);
+    for(const e of G.EnemyMgr.all())if(!e.dead)e.hurt(100000);
+    G.EnemyMgr.update(.016,[p]);
+   }
+   if(p.kills<35)throw Error('Insufficient real enemy defeats');
+  });
+  await page.waitForFunction(()=>G.DB.save.pkmsvvV4Tower.highest===1);
+  await page.evaluate(()=>G.Game.quit());
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
+  assert.deepEqual(await page.evaluate(()=>[G.DB.save.pkmsvvV4Tower?.met,G.DB.save.pkmsvvV4Tower?.highest]),[true,1]);
+  await page.evaluate(()=>{
+   const s=G.DB.save;
+   s.pkmsvvCoopLab={...s.pkmsvvCoopLab,coopCoins:9999};
+   G.Flow.goMenu();G.V4Tower.sync();
+  });
+  await page.locator('#v4-tower').click();
+  const picker=page.locator('#v4-tower-lobby select');
+  assert.equal(await picker.locator('option').count(),9);
+  page.once('dialog',d=>d.accept());
+  await page.locator('#v4-tower-lobby button').filter({hasText:'999'}).click();
+  await picker.selectOption('auto');
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvCoopLab.coopCoins),0);
+  await page.locator('#tower-start').click();
+  await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
+  await page.waitForFunction(()=>G.V4Tower.lulu?.name==='Jolteon');
+  assert.equal(await page.evaluate(()=>G.PKMSVVSkyTowerMapQA.active()),true);
+  await page.evaluate(()=>{const p=G.Game.player;p.hp=.2*p.maxHp;G.V4Tower.lulu.tick(11,p);});
+  assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Umbreon');
   await page.evaluate(()=>G.Game.quit());
   assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');
  }finally{await browser?.close();await server.close();}

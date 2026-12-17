@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node --test tests/v4-foundation.test.cjs tests/v4-preview.test.cjs tests/big-update-progression.test.cjs tests/v4-skill-wave1.test.cjs tests/december-moves-wave1.test.cjs
+          node --test tests/v4-tower-session.test.cjs tests/v4-foundation.test.cjs tests/v4-preview.test.cjs tests/big-update-progression.test.cjs tests/v4-skill-wave1.test.cjs tests/december-moves-wave1.test.cjs
           node --check src/pkmsvv-special-power-qa.js
           node --check src/pkmsvv-dynamax-visual.js
           node --check tests/dynamax-hud-browser.cjs
@@ -141,11 +141,15 @@ jobs:
       - name: Wave 8 actual guard, rest and periodic healing (zero attack damage)
         run: timeout 180s node tests/v4-wave8-support-browser.cjs
       - name: Solo Tower and upgrade screen in isolated browser
-        run: timeout 150s node tests/v4-tower-browser.cjs
+        run: |
+          timeout 150s node tests/v4-tower-browser.cjs
+          echo "4.0 Alpha - $GITHUB_SHA - local QA only. From extracted folder: python -m http.server 45407 --bind 127.0.0.1 then open http://127.0.0.1:45407/game/ (isolated test save)." > dist/lan/README-ALPHA.txt
       - uses: actions/upload-artifact@v4
         with:
           name: PKMSVV-V4-Tower-local-QA
-          path: dist/lan/game/
+          path: |
+            dist/lan/game/
+            dist/lan/README-ALPHA.txt
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4

@@ -51,7 +51,7 @@
    const target=near.find(e=>e.boss)||near[0];
    switch(form){
     case 134:if(p.hp<p.maxHp)p.heal(.025*p.maxHp);area(115,.3,1.4,.55);break;
-    case 135:for(const e of near.slice(0,5)){hit(e,1);e.applySlow(.95,.35);}break;
+    case 135:for(const e of near.slice(0,5)){hit(e,1);e.applyStun(.35);}break;
     case 136:
      if(target){
       if(fire!==target){fire=target;stacks=0;}

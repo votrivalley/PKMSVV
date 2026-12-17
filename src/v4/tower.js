@@ -40,6 +40,7 @@
    if(fn||tag==='select')el.style.cssText='display:block;width:100%;margin:9px 0;padding:8px;min-height:42px;white-space:normal;color:#112d36;background:#ffe084;border-radius:9px';
    dialog.append(el);return el;
   };
+  add('small','4.0 Alpha · '+G.V4TowerBuild);
   add('h2',name()+' · '+r.highest+'/50');
   if(!r.met){
    add('p',L('Lulu · Mình là Eevee canh cửa Tháp. Chọn mình hoặc Pippi đi cùng nhé!','Lulu · I’m the Eevee guarding this tower. Choose me or Pippi to join you!'));

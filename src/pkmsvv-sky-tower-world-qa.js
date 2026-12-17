@@ -24,12 +24,12 @@
   return ((h^(h>>>16))>>>0)/4294967296;
  }
  function active(){
-  return G.PKMSVVQuickRegion?.selectedRegion===9&&
+  return (G.V4Tower?.active||G.PKMSVVQuickRegion?.selectedRegion===9)&&
    !G.Coop?.active&&!G.Rift?.inArena&&
    !G.PKMSVVChampionArena?.active&&!G.PKMSVVArenaSolo?.active;
  }
  function correctBiome(bi){
-  return active()&&bi===G.PKMSVVQuickRegion?.targetBiome?.(9)&&
+  return active()&&(G.V4Tower?.active||bi===G.PKMSVVQuickRegion?.targetBiome?.(9))&&
    bi===G.World?.biome;
  }
  function marble(ctx,x,y,tx,ty){
