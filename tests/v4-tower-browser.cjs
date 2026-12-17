@@ -38,11 +38,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#v4-tower-lobby button').first().click();
   await page.locator('#v4-tower-lobby select').selectOption('135');
   await page.locator('#tower-start').click();
-  await page.waitForFunction(()=>G.V4Tower.active&&G.EnemyMgr.all().length>0);
+  await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
+  await page.waitForFunction(()=>G.V4Tower.active&&G.EnemyMgr.all().length>0&&document.querySelector('#tower-hud')?.textContent.includes('Jolteon'));
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
   await page.evaluate(()=>{G.Game.quit();G.V4Tower.sync();});
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
   await page.locator('#v4-tower').click();await page.locator('#tower-start').click();
+  await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
+  await page.waitForFunction(()=>document.querySelector('#tower-hud')?.textContent.includes('Pippi'));
   assert.equal(await page.evaluate(()=>G.V4Tower.active&&!G.V4Tower.lulu),true);
   await page.evaluate(()=>G.Game.quit());
   assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');

@@ -75,14 +75,18 @@
   if(!rules.valid(r)||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
   run={s,lulu:choice==='0'?null:G.V4Lulu.companion(choice==='auto'?134:Number(choice),choice==='auto'),scaled:new WeakSet()};
+  run.first=n;
+  // The pre-battle Berry picker defers native start. Bind only on the
+  // first simulation tick, after the actual player has been created.
+  try{G.Game.startRun();}catch(e){run=null;throw e;}
+ }
+ function bind(p){
   try{
-   G.Game.startRun();
-   if(G.Game.state!=='playing'){run=null;return;}
-   run.p=G.Game.player;store.beginTower(run.p,s);
+   run.p=p;store.beginTower(p,run.s);
    const hud=document.createElement('div');hud.id='tower-hud';
    hud.style.cssText='position:fixed;top:16%;left:50%;transform:translateX(-50%);color:white;background:#102c3add;border-radius:8px;padding:4px 10px;pointer-events:none;font-size:14px;text-align:center';
    document.body.append(hud);run.hud=hud;
-   floor(n);
+   floor(run.first);
   }catch(e){finish(failed());throw e;}
  }
  function floor(n){
@@ -95,6 +99,7 @@
   G.UI.hideAll();G.Flow.goMenu();G.UI.toast(msg||L('Đã rời Tháp','Left Sky Tower'));
  }
  function update(dt,p){
+  if(!run.p)bind(p);
   const a=run,{s,f}=a;
   if(s!==G.DB.save||!unlocked(s)||a.p!==p){finish(failed());return true;}
   if(p.dead||p.hp<=0)return false;
