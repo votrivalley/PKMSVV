@@ -563,7 +563,10 @@ test('V4 prestige uses real Solo result, distinguishes badge and final, and stag
  // Advance through the real transactional claim, then prove Rift victory.
  const store=G.PKMSVVV4PrestigeStore;
  assert.equal(store.recordLocalRun({id:'arena-1',instanceId:'solo-n',targetLevel:1,task:'arena-win',mode:'arena-ai',amount:1}),true);
+ assert.equal(store.advance('solo-n'),false);assert.equal(commits,1);
+ s.pkmsvvV4Tower={schema:1,highest:10,claimed:[10],met:true,points:15};
  assert.equal(store.advance('solo-n'),true);assert.equal(commits,2);
+ assert.equal(s.pkmsvvV4Tower.points,5);
  s.pkmsvvSelectedInstanceId='solo-n';p.dex=25;p.kills=2;
  assert.equal(api.begin(s,p,false),true);
  const boss={id:9,dex:150,legend:true,dead:false,hp:100},arena={bossId:9,dex:150,type:'psychic',phase:'fight'};
