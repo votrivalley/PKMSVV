@@ -212,7 +212,7 @@ G.PKMSVVWiki=(()=>{
    bar.max=progress.to===null?1:Math.max(1,progress.to-progress.from);
    bar.value=progress.to===null?1:Math.min(bar.max,Math.max(0,progress.xp-progress.from));
    bar.setAttribute('aria-label',tr('Tiến độ Thân thiết','Bond progress'));
-   summary.append(level,points,next,bar);hero.append(image,summary);body.append(hero);
+   summary.append(level,points,next,bar);hero.append(image,summary);body.append(hero);G.V4Tower?.labCard?.(body,false);
    if(gold){const blessing=document.createElement('p');blessing.className='pkmsvv-pc-hint';blessing.dataset.goldPippiBlessing='1';blessing.textContent=tr('🏆 Phúc Lành Pippi: toàn bộ kỹ năng đã kích hoạt trong Khám phá. Gọi Em Họ 18% · Hiệu quả +20% · Hồi chiêu -10%.','🏆 Pippi’s Blessing: all skills active in Explore. Call Cousin 18% · Effects +20% · Cooldown -10%.');body.append(blessing);}
    const hint=document.createElement('p');hint.className='pkmsvv-pc-hint';
    hint.textContent=tr('Mỗi cấp Thân thiết nhận 1 điểm. Sống sót, nhặt rương và để Pippi hỗ trợ để thân thiết hơn (mỗi việc thưởng tối đa 1 lần/trận).',
@@ -1067,7 +1067,8 @@ G.PKMSVVWiki=(()=>{
      if(!result.ok){G.UI?.toast?.(tr('Giao dịch chưa thành công.','Transaction unavailable.'),2400);return;}
      renderFurnitureLayers(stage);inspect('gold_rug');G.UI?.refreshCoins?.();
     };
-    update();row.append(img,name,perks,status,action);items.append(row);return;
+    update();row.append(img,name,perks,status,action);items.append(row);
+    G.V4Tower?.labCard?.(items,true,()=>inspect('gold_rug'));return;
    }
    if(skinQA){
     const station=v3Station[slot];if(!station)return;

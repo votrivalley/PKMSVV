@@ -143,6 +143,30 @@
   }
   if(btn.textContent!==name())btn.textContent=name();
  }
- G.V4Tower={get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
+ function labCard(parent,statue,refresh){
+  const s=G.DB.save;
+  if(!unlocked(s))return;
+  const r=record(s);if(!rules.valid(r)||!r.met)return;
+  const card=document.createElement('section');
+  card.dataset.towerLab=statue?'statue':'companion';
+  card.style.cssText='border:1px solid #70b4b4;border-radius:12px;padding:12px;margin:10px 0;background:#143e46;color:white;grid-column:1/-1';
+  const title=document.createElement('strong'),desc=document.createElement('p');
+  title.textContent=statue?L('Tượng vàng Lulu · Eevee','Golden Lulu · Eevee'):L('Lulu · Bạn đồng hành trong Tháp','Lulu · Tower companion');
+  title.style.color='#ffe297';
+  desc.textContent=statue?L('Tự chọn dạng tiến hóa theo tình huống trong Tháp.','Adapts to battle conditions in the Tower.'):L('Chọn Lulu hoặc Pippi khi vào Tháp. Lulu có 8 dạng tiến hóa.','Choose Lulu or Pippi at Tower entry. Lulu has 8 evolutions.');
+  card.append(title,desc);
+  if(statue&&!r.legendary){
+   const btn=document.createElement('button');btn.className='btn gold';btn.textContent=L('Mua · 9.999 Xu Đồng Đội','Buy · 9,999 Co-op Coins');
+   btn.disabled=!(s.pkmsvvCoopLab?.coopCoins>=9999);
+   btn.onclick=()=>{
+    if(!btn.isConnected||!confirm(title.textContent+' · '+btn.textContent+'?'))return;
+    if(!purchase(s))return G.UI.toast(failed());
+    refresh();G.UI.refreshCoins?.();
+   };
+   card.append(btn);
+  }else if(r.legendary)card.append(L('Đã sở hữu · Lulu huyền thoại','Owned · Legendary Lulu'));
+  parent.append(card);
+ }
+ G.V4Tower={labCard,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
  setInterval(sync,800);
 })();

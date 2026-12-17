@@ -10,6 +10,16 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower&&G.PKMSVVBoxHub,null,{timeout:60000});
+  const backup=await page.evaluate(()=>{
+   G.PKMSVVSaveUI.openQuick();
+   const s=JSON.parse(JSON.stringify(G.DB.save));
+   s.coins=125678;
+   return JSON.stringify({format:'PKMSVV_SAVE',version:1,save:s});
+  });
+  await page.locator('#scr-pkmsvv-save-quick input[type=file]').first().setInputFiles({name:'alpha.json',mimeType:'application/json',buffer:Buffer.from(backup)});
+  await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#pkmsvv-save-restore-preview button.gold').click()]);
+  await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
+  assert.deepEqual(await page.evaluate(()=>[G.DB.save.coins,localStorage.getItem('ps.save.pkmsvv_offline'),!!localStorage.getItem('v4-alpha.ps.save.pkmsvv_offline')]),[125678,null,true]);
   await page.evaluate(()=>{
    const s=G.DB.save;
    Object.assign(s,{starter:25,partner:25,partnerShiny:false,owned:{25:{at:1},6:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:false});
@@ -81,6 +91,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>{const p=G.Game.player;p.hp=.2*p.maxHp;G.V4Tower.lulu.tick(11,p);});
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Umbreon');
   await page.evaluate(()=>G.Game.quit());
+  await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
+  await page.locator('[data-tower-lab=companion]').waitFor();
+  await page.evaluate(()=>G.PKMSVVWiki.construction('gold_rug'));
+  await page.locator('[data-tower-lab=statue]').waitFor();
   assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
