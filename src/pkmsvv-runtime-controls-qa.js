@@ -52,6 +52,8 @@
    if(humans.length!==1||humans[0].uid!==uid||members.length-humans.length<1)return null;
    return 'room:'+String(room.id||'')+':'+mode;
   }
+  if(G.V4Tower?.active)return !G.V4Tower.reading&&!room&&!G.Coop?.active&&!arenaMatch()&&
+   !G.PKMSVVLegendaryRaidCombatQA?.active&&!G.Royale?.active&&!G.EggRush?.active?'sky-tower':null;
   if(G.PKMSVVArenaSolo?.active)return 'arena-solo';
   if(G.PKMSVVChampionArena?.active)return 'champion';
   if(G.PKMSVVLegendaryRaidCombatQA?.active)

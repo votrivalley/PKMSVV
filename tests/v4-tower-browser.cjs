@@ -77,7 +77,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.match(await hud.innerText(),/^[^·]+ \d+\/35$/);
   assert.ok((await hud.boundingBox()).x<50);
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
+  const speed=page.locator('#pkmsvv-speed-button');
+  assert.equal(await page.evaluate(()=>G.PKMSVVRuntimeControlsQA.speedScope()),'sky-tower');
+  await speed.click();await page.waitForFunction(()=>G.Game.battleSpeedExtraTime>0);
+  assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),1.5);
+  await speed.click();
+  assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),1);
+  await speed.click();
   await page.evaluate(()=>{G.Game.quit();G.V4Tower.sync();});
+  assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),1);
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
   await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
   await page.locator('#tower-pick-pippi').click();

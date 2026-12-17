@@ -167,7 +167,7 @@
     else if(replay)G.PKMSVVStory?.memories();
     else lobby();
    };
-   if(live){run.story=dialog;dialog.oncancel=e=>{e.preventDefault();done();};}
+   if(live){G.PKMSVVRuntimeControlsQA?.setSpeed(false);run.story=dialog;dialog.oncancel=e=>{e.preventDefault();done();};}
    const next=add('button','',()=>{if(++index===beats.length)done();else show();});
    next.id='tower-next';next.className='btn gold';
    function show(){
@@ -233,6 +233,7 @@
  }
  function finish(msg){
   if(!run)return;
+  G.PKMSVVRuntimeControlsQA?.setSpeed(false);
   const old=run;run=null;old.story?.remove();old.hud?.remove();old.title?.remove();store.cancelTower(old.p);
   G.UI.hideAll();G.Flow.goMenu();G.UI.toast(msg||L('Đã rời Tháp','Left Sky Tower'));
  }
