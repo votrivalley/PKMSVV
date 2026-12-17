@@ -65,3 +65,19 @@ test('Arena receipt binds final individual, consumes once, rejects loss, cancell
  a.equal(api.finishArena(p,id,true),false);a.equal(s.pkmsvvV4Prestige[id].progress[1],1);
  a.equal(s.pkmsvvV4Prestige[other],undefined);
 });
+
+test('Raid Prestige binds active individual and rejects duplicate, loss, LAN and changed save',()=>{
+ const {s,items}=fixture();let active=items[0],serial=0,fail=false;
+ const G={PKMSVVPrestigeV4:core,DB:{save:s,commit:()=>!fail},Coop:{active:false},PKMSVVBoxHub:{valid:x=>x===s,item:(x,id)=>x.pkmsvvBox.find(y=>y.id===id),active:()=>active,rankOverview:()=>({rank:5})}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G,crypto:{randomUUID:()=> 'raid-'+(++serial)}});
+ const api=G.PKMSVVV4PrestigeStore,p={dex:25,shiny:false},id=items[0].id;
+ s.pkmsvvV4Prestige={[id]:{...core.create(id),level:2}};
+ a.equal(api.beginRaid(p,s),true);a.equal(api.finishRaid(p,false),false);
+ a.equal(api.beginRaid(p,s),true);G.Coop.active=true;a.equal(api.finishRaid(p,true),false);G.Coop.active=false;
+ a.equal(api.beginRaid(p,s),true);G.DB.save={};a.equal(api.finishRaid(p,true),false);G.DB.save=s;
+ a.equal(api.beginRaid(p,s),true);const before=JSON.stringify(s);fail=true;a.equal(api.finishRaid(p,true),false);a.equal(JSON.stringify(s),before);fail=false;
+ a.equal(api.beginRaid(p,s),true);a.equal(api.finishRaid(p,true),true);a.equal(api.finishRaid(p,true),false);
+ a.equal(s.pkmsvvV4Prestige[id].progress[0],1);a.equal(s.pkmsvvV4Prestige[id].progress[2],1);
+ active=items[1];a.equal(api.beginRaid(p,s),false);p.shiny=true;a.equal(api.beginRaid(p,s),true);a.equal(api.finishRaid(p,true),true);
+ a.equal(s.pkmsvvV4Prestige[items[1].id].progress[0],1);a.equal(s.pkmsvvV4Prestige[id].progress[0],1);
+});
