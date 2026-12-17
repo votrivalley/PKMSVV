@@ -189,3 +189,7 @@ body{background:#081f2a;color:#f8fffe}
 .box{animation:pkmsvv-panel-enter .14s ease-out;opacity:1;background:linear-gradient(170deg,#28656c,#17424c)}
 #scr-settings>.box{background:linear-gradient(170deg,#245d66,#143e49)}
 @media(prefers-reduced-motion:reduce){.box{animation:none}}
+
+.pkmsvv-upgrade-filters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.pkmsvv-upgrade-filters input{min-width:0;max-width:100%;padding:7px;color:inherit;background:#12343e;border:1px solid #83aaa9;border-radius:6px}
+.pkmsvv-upgrade-move-desc{display:block;white-space:normal;font-weight:400;margin-top:4px}

@@ -77,5 +77,60 @@ G.PKMSVVUpgradeChooser=(()=>{
   $('pkmsvv-upgrade-back').onclick=()=>G.MenuUI.open();
   G.UI.show('scr-upgrade-select',true);
  }
- return {open,openIndividual};
+ function filterPokemon(select, owned, selected, levelOf){
+  document.getElementById('pkmsvv-upgrade-filters')?.remove();
+  const filters=document.createElement('div');
+  filters.id='pkmsvv-upgrade-filters';
+  filters.className='pkmsvv-upgrade-filters';
+  const search=document.createElement('input');
+  search.type='search';
+  search.placeholder=t('Tìm tên hoặc #Pokédex','Search name or #Pokédex');
+  search.setAttribute('aria-label',search.placeholder);
+  const type=document.createElement('select');
+  type.setAttribute('aria-label',t('Lọc theo hệ','Filter by type'));
+  type.add(new Option(t('Tất cả hệ','All types'),''));
+  const types=new Set(owned.flatMap(dex=>G.DEX_BY[dex].types||[]));
+  for(const key of types)type.add(new Option(G.T(G.U.TYPE_NAME[key]||key),key));
+  const status=document.createElement('small');
+  status.setAttribute('role','status');
+  const normalize=value=>String(value).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+  const render=()=>{
+   const active=Number(select.value)||selected;
+   const query=normalize(search.value.trim()).replace(/^#/,'');
+   const matches=owned.filter(dex=>{
+    const mon=G.DEX_BY[dex];
+    return (!type.value||mon.types.includes(type.value))&&(!query||normalize(mon.name).includes(query)||String(dex).startsWith(query));
+   });
+   select.replaceChildren();
+   if(!matches.includes(active)){
+    const placeholder=new Option(t('Chọn Pokémon','Select Pokémon'),'');
+    placeholder.disabled=true;
+    select.add(placeholder);
+   }
+   for(const dex of matches){
+    const levels=levelOf(dex),name=G.DEX_BY[dex].name;
+    select.add(new Option(name+(dex===G.DB.save.partner?t(' (đồng hành)',' (partner)'):'')+
+     (levels?' · '+t(levels+' cấp',levels+' levels'):''),String(dex)));
+   }
+   select.value=matches.includes(active)?String(active):'';
+   select.disabled=matches.length===0;
+   status.textContent=matches.length?t(matches.length+' Pokémon',matches.length+' Pokémon'):t('Không tìm thấy Pokémon','No matching Pokémon');
+  };
+  search.addEventListener('input',render);
+  type.addEventListener('change',render);
+  select.before(filters);
+  filters.append(search,type,status);
+  render();
+ }
+ function describeMoves(picker){
+  for(const button of picker.querySelectorAll('button[data-id]')){
+   const move=G.Moves.BY_ID[button.dataset.id];
+   if(typeof move?.desc!=='string'||!move.desc.trim())continue;
+   const description=document.createElement('small');
+   description.className='pkmsvv-upgrade-move-desc';
+   description.textContent=G.T(move.desc);
+   button.append(description);
+  }
+ }
+ return {open,openIndividual,filterPokemon,describeMoves};
 })();

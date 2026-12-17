@@ -24,6 +24,15 @@ patch('dev.html','<script defer src="js/ui/menu.js"></script>','<script defer sr
 patch('dev.html','    <div class="upg-head">','    <p class="pkmsvv-single-note" id="pkmsvv-single-note">CHỈ ÁP DỤNG CHO 1 POKÉMON ĐƯỢC CHỌN — không ảnh hưởng Pokémon khác.</p>\n    <div class="upg-head">');
 patch('js/ui/menu.js',"else if (go === 'upgrades') openUpgrades();","else if (go === 'upgrades') G.PKMSVVUpgradeChooser.open();");
 patch('js/ui/menu.js','return { init, open, GEN_NAMES };','return { init, open, openUpgrades, GEN_NAMES };');
+patch('js/ui/menu.js','    sel.value = upgDex;\n    sel.onchange', '    G.PKMSVVUpgradeChooser.filterPokemon(sel, mons, upgDex, lv);\n    sel.onchange');
+for(const picker of ['startPicker','banPicker']){
+ const menu=fs.readFileSync(path.join(base,'js/ui/menu.js'),'utf8').replace(/\r\n/g,'\n');
+ const start=menu.indexOf('  function '+picker+'(');
+ const end=menu.indexOf('    return el;',start);
+ if(start<0||end<0)throw Error('Missing upgrade skill picker '+picker);
+ const section=menu.slice(start,end+'    return el;'.length);
+ patch('js/ui/menu.js',section,section.replace('    return el;','    G.PKMSVVUpgradeChooser.describeMoves(el);\n    return el;'));
+}
 for(const file of ['js/ui/ui.js','js/game.js'])
  patch(file,"'scr-upgrades', 'scr-global-powerups'","'scr-upgrades', 'scr-upgrade-select', 'scr-global-powerups'");
 patch('dev.html','<button class="menu-item" data-go="global">Nâng cấp Toàn Đội<small>Vĩnh viễn cho mọi Pokémon</small></button>','<!-- Unified upgrade chooser handles team boosts. -->');
