@@ -30,7 +30,6 @@
 @keyframes v4glint{0%,60%,100%{transform:scale(.12);opacity:0}80%{transform:scale(1.15);opacity:1}}
 @media(prefers-reduced-motion:reduce){.v4-trophy i{animation:none}}
 .v4-trophy canvas{width:100%;height:100%}
-#v4-tower-lobby button .v4-trophy{width:44px;height:49px;vertical-align:middle;margin-right:8px}
 `;
   document.head.append(css);
  }
@@ -95,6 +94,8 @@
    }
    if(!forms){
     card('pippi',35,'Pippi',L('Thân thiết và huấn luyện','Bond and training'),selected==='0',()=>choose('0'));
+    const replay=document.createElement('button');replay.className='btn small ghost';replay.id='tower-replay';
+    replay.textContent=L('Xem lại câu chuyện','Replay story');replay.onclick=()=>lobby(true);parent.append(replay);
     card('lulu',133,'Lulu',L('Chọn dạng tiến hóa','Choose evolution'),selected!=='0',()=>render(true));
    }else{
     if(r.legendary)card('auto',133,L('Huyền thoại','Legendary'),L('Tự đổi dạng trong trận','Switch automatically'),selected==='auto',()=>choose('auto'));
@@ -131,14 +132,14 @@
     ['Inspired','Nhìn bóng trăng trên sàn kìa! Ghép mười chiếc ấn lại… một cây cầu đang hiện ra giữa mây!','Look at the moonlight on the floor! Fit the seals together… a bridge is appearing among the clouds!'],
     ['Worried','Trên đỉnh Tháp có một ngôi sao sắp tắt. Khoan đã… ai đang gọi chúng mình ở bên kia cầu vậy?','A star is fading at the top of the tower. Wait… who’s calling us from across the bridge?'],
     [null,'Mình là Lulu. Mình đã canh cây cầu này một mình lâu lắm rồi. Muốn thắp lại ngôi sao, chúng ta phải vượt qua 50 tầng.','I’m Lulu. I’ve guarded this bridge alone for so long. We must climb 50 floors to rekindle that star.'],
-    ['Determined','Cầu chỉ đưa được hai người qua mỗi lần. Cậu chọn mình hoặc Lulu đi cùng nhé. Hẹn gặp ở đỉnh Tháp!','The bridge only carries two at a time. Take me or Lulu along. See you at the summit!']
+    ['Determined','Cầu chỉ đưa được hai người qua mỗi lần. Vào Phòng nghiên cứu → Bạn đồng hành để chọn mình hoặc Lulu nhé. Hẹn gặp ở đỉnh Tháp!','The bridge only carries two at a time. Choose me or Lulu under Research Lab → Companions. See you at the summit!']
    ];
    const line=add('div','');line.style.cssText='display:grid;grid-template-columns:clamp(54px,12vw,86px) 1fr;gap:12px;margin:14px 0;align-items:center;min-height:104px;line-height:1.5';
    let index=0;
    const done=()=>{
     dialog.close();
     if(!r.met&&((s.pkmsvvV4Tower!==undefined&&record(s)!==r)||!save(s,{...r,met:true})))return G.UI.toast(failed());
-    lobby();
+    if(!replay)lobby();
    };
    const next=add('button','',()=>{if(++index===beats.length)done();else show();});
    next.id='tower-next';next.className='btn gold';
@@ -149,31 +150,20 @@
     face.style.cssText='width:100%;image-rendering:pixelated;background:#ffe19b;border-radius:10px';
     const copy=document.createElement('div'),speaker=document.createElement('strong');speaker.style.color='#ffdf85';speaker.textContent=(emotion?'Pippi':'Lulu')+' · '+(index+1)+'/5';
     copy.append(speaker,document.createElement('br'),L(vi,en));line.replaceChildren(face,copy);
-    next.textContent=index===4?L('Vào sảnh Tháp','Enter lobby'):L('Tiếp ▶','Next ▶');
+    next.textContent=index===4?(replay?L('Đóng','Close'):L('Vào sảnh Tháp','Enter lobby')):L('Tiếp ▶','Next ▶');
    }
    show();
    add('button',L('Bỏ qua','Skip'),done).id='tower-skip';
   }else{
-   const choice=choiceOf(r),form=G.V4Lulu.forms.find(f=>String(f[0])===choice);
-   add('p',L('Điểm Tháp: ','Tower points: ')+(r.points||0)+' · '+L('Hoàn thành mục tiêu rồi đến cầu thang vàng.','Meet the objective, then reach the golden stairs.'));
-   const swap=add('button',(choice==='0'?'Pippi':choice==='auto'?L('Lulu huyền thoại','Legendary Lulu'):'Lulu · '+form[1])+'  ·  '+L('Đổi bạn đồng hành','Change companion'),()=>{
-    dialog.replaceChildren();const again=()=>{dialog.close();lobby();};cards(dialog,again,again);
-   });swap.id='tower-change';
-   const start=n=>{dialog.close();begin(s,n,choice);};
+   const it=G.PKMSVVBoxHub?.active?.(s),core=G.PKMSVVPrestigeV4;
+   const level=it?s.pkmsvvV4Prestige?.[it.id]?.level??0:0;
+   const cost=core?.towerCost(level);
+   const points=add('p',L('Điểm Tháp: ','Tower points: ')+(r.points||0)+(cost?' / '+cost+L(' để Chuyển Sinh',' for Prestige'):L(' · Chuyển Sinh tối đa',' · Max Prestige')));
+   points.id='tower-points';points.style.cssText='text-align:center;color:#ffe297;margin:12px 0';
    const cp=rules.checkpoint(r);
-   if(cp)add('button',L('Tiếp tục tầng ','Resume floor ')+(cp+1),()=>start(cp+1)).id='tower-resume';
-   add('button',L('Bắt đầu tầng 1','Start floor 1'),()=>start(1)).id='tower-start';
-   add('button',L('Xem lại câu chuyện','Replay story'),()=>{dialog.close();lobby(true);}).id='tower-replay';
-   if(!r.legendary){
-    const label=L('Tượng vàng Eevee · 9.999 Xu Đồng Đội','Golden Eevee · 9,999 Co-op Coins');
-    const buy=add('button',label,()=>{
-     if(!confirm(label+'?'))return;
-     if(!purchase(s))return G.UI.toast(failed());
-     dialog.close();lobby();
-    });
-    buy.prepend(goldenLulu());
-    buy.disabled=!(s.pkmsvvCoopLab?.coopCoins>=9999);
-   }
+   const enter=n=>{dialog.close();begin(s,n,choiceOf(r));};
+   if(cp)add('button',L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1),()=>enter(cp+1)).id='tower-resume';
+   add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1)).id='tower-start';
   }
   add('button',L('Quay lại','Back'),()=>dialog.close());
   dialog.showModal();

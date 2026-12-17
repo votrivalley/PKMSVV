@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const rules=require('../src/v4/tower-core.cjs');
 function setup(){
  const save={pkmsvvChapter10Done:true,coins:0,pkmsvvCoopLab:{coopCoins:9999}},list=node(),body=node();
- function node(){return {style:{},getContext(){return {fillRect(){},beginPath(){},arc(){},fill(){},stroke(){}};},children:[],prepend(c){this.children.unshift(c);},append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},replaceChildren(...items){this.children=items;},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
+ function node(){return {dataset:{},isConnected:true,style:{},getContext(){return {fillRect(){},beginPath(){},arc(){},fill(){},stroke(){}};},children:[],prepend(c){this.children.unshift(c);},append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},replaceChildren(...items){this.children=items;},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
  const document={body,createElement:node,querySelector:()=>list,getElementById:()=>list.children[0]};
  const p={hp:100,maxHp:100,x:0,y:0,kills:0,level:2};
  let enemies=[];
@@ -47,7 +47,8 @@ test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
 });
 test('statue is atomic, automated form changes share cooldown, no Pippi with Lulu',()=>{
  const {G,tower,p,save,start,lobby}=setup();
- const buy=lobby().at(-2);G.DB.commit=()=>false;buy.onclick();
+ const items={append(card){this.card=card;}};tower.labCard(items,true,()=>{});
+ const buy=items.card.children.at(-1);G.DB.commit=()=>false;buy.onclick();
  assert.equal(save.pkmsvvCoopLab.coopCoins,9999);assert.equal(save.pkmsvvV4Tower.legendary,undefined);
  G.DB.commit=()=>true;buy.onclick();buy.onclick();assert.equal(save.pkmsvvCoopLab.coopCoins,0);
  start('auto');tower.update(.01,p);assert.equal(tower.lulu.name,'Eevee');tower.update(1.6,p);assert.equal(tower.lulu.name,'Jolteon');
