@@ -96,6 +96,41 @@
   ctx.fillStyle=COLORS.goldDark;ctx.fillRect(x+1,y+T-2,T-2,2);
   if(r>.64){ctx.fillStyle=COLORS.gold;ctx.fillRect(x+7,y+6,2,T-10);}
  }
+ // Only the endgame Tower uses the observatory floor. Draw per cached
+ // chunk, using world coordinates so the inlaid circles meet across seams.
+ function observatory(ctx,x,y,tx,ty){
+  const u=mod(tx,3),v=mod(ty,3),r=hash(tx,ty,91);
+  const tone=hash(Math.floor(tx/3),Math.floor(ty/3),18);
+  ctx.fillStyle=tone<.3?'#384765':tone<.7?'#3c4d70':'#405074';
+  ctx.fillRect(x,y,T,T);
+  if(!u||!v){
+   ctx.fillStyle='#2f405f';ctx.fillRect(x,y,u?T:1,v?T:1);
+   ctx.fillStyle='#4b6082';ctx.fillRect(x+(u?0:1),y+(v?0:1),u?T:1,v?T:1);
+  }
+  if(r<.09){
+   ctx.fillStyle='#88a6c5';ctx.fillRect(x+6,y+7,3,1);ctx.fillRect(x+7,y+6,1,3);
+  }
+ }
+ function inlay(ctx,cx,cy,n){
+  const side=n*T,period=24*T;
+  ctx.save();ctx.lineWidth=1.5;
+  for(let x=mod(12*T-cx*side,period)-period;x<side+144;x+=period){
+   for(let y=mod(12*T-cy*side,period)-period;y<side+144;y+=period){
+    if(x< -144||y< -144)continue;
+    for(const radius of [40,90,134,140]){
+     ctx.strokeStyle=radius===90?'#637399':'#8e876e';
+     ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.fillStyle='#c4ab79';ctx.beginPath();
+    for(let k=0;k<16;k++){
+     const r=k%2?7:k%4?18:33;
+     ctx.lineTo(x+Math.cos(k*Math.PI/8)*r,y+Math.sin(k*Math.PI/8)*r);
+    }
+    ctx.fill();
+   }
+  }
+  ctx.restore();
+ }
  function skyChunk(cx,cy,n,at){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   canvas.width=n*T;canvas.height=n*T;
@@ -106,8 +141,10 @@
    const kind=at(tx,ty);
    if(kind==='liquid')mist(ctx,x,y,tx,ty);
    else if(kind==='wall')column(ctx,x,y,tx,ty);
+   else if(G.V4Tower?.active)observatory(ctx,x,y,tx,ty);
    else marble(ctx,x,y,tx,ty);
   }
+  if(G.V4Tower?.active)inlay(ctx,cx,cy,n);
   return canvas;
  }
  function paintChunk(cx,cy,n,at,dirtField,bi,seed){
@@ -141,6 +178,15 @@
  G.Tiles.paintChunk=paintChunk;
  if(typeof nativeProp==='function'){
   G.Tiles.propSprite=function(bi,type,variant){
+   if(G.V4Tower?.active&&type==='grass'&&correctBiome(bi)){
+    const key='tower-grass-'+variant;
+    if(propCache.has(key))return propCache.get(key);
+    const grass=nativeProp.apply(this,arguments),c=document.createElement('canvas');
+    c.width=grass.width;c.height=grass.height;
+    const ctx=c.getContext('2d');ctx.drawImage(grass,0,0);
+    ctx.globalCompositeOperation='source-atop';ctx.fillStyle='#657ec4ad';ctx.fillRect(0,0,c.width,c.height);
+    propCache.set(key,c);return c;
+   }
    if(correctBiome(bi)&&['crystal','tree','dead','rock'].includes(type))
     return pillarProp(type,Number(variant)||0);
    return nativeProp.apply(this,arguments);

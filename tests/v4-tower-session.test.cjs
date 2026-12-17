@@ -3,32 +3,34 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const rules=require('../src/v4/tower-core.cjs');
 function setup(){
  const save={pkmsvvChapter10Done:true,coins:0,pkmsvvCoopLab:{coopCoins:9999}},list=node(),body=node();
- function node(){return {style:{},children:[],append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
+ function node(){return {style:{},getContext(){return {fillRect(){},beginPath(){},arc(){},fill(){},stroke(){}};},children:[],append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},replaceChildren(...items){this.children=items;},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
  const document={body,createElement:node,querySelector:()=>list,getElementById:()=>list.children[0]};
  const p={hp:100,maxHp:100,x:0,y:0,kills:0,level:2};
  let enemies=[];
  const G={DB:{save,commit:()=>true},Coop:{},Game:{state:'ui',startRun(){this.state='playing';}},
   Flow:{goMenu(){G.Game.state='ui';}},UI:{hideAll(){},toast(){}},
   PKMSVVTowerRules:rules,PKMSVVV4PrestigeStore:{beginTower(){},cancelTower(){},stageTowerFloor(player,s,n){s.pkmsvvV4Prestige={floor:n};}},
-  EnemyMgr:{clear(){enemies=[];},all:()=>enemies},Enemies:{BOSSES:[{}]},Hazards:{clear(){}},Projectiles:{clear(){}},
+  World:{reset(){}},Camera:{},Pickups:{clear(){}},EnemyMgr:{clear(){enemies=[];},all:()=>enemies},Enemies:{BOSSES:[{}]},Hazards:{clear(){}},Projectiles:{clear(){}},
   Spawner:{reset(){},update(){},towerBoss(){const e={hp:100,maxHp:100,x:500,y:500,boss:true};enemies.push(e);return e;}},
-  Sprites:{Animator:class{update(){}},preload(){}},FX:{ring(){}}};
+  Sprites:{Animator:class{update(){}loop(){}play(){}},preload(){},dirFromAngle:a=>a},FX:{burst(){},ring(){}}};
  const ctx=vm.createContext({G,document,Option:class{},confirm:()=>true,setInterval(){}});
- for(const file of ['lulu','tower'])vm.runInContext(fs.readFileSync('src/v4/'+file+'.js','utf8'),ctx);
+ for(const file of ['lulu','tower-map','tower'])vm.runInContext(fs.readFileSync('src/v4/'+file+'.js','utf8'),ctx);
  const tower=G.V4Tower;tower.sync();
  function lobby(){list.children[0].onclick();return body.children.at(-1).children;}
- lobby().find(e=>e.textContent==='Meet Lulu').onclick();
+ lobby().find(e=>e.id==='tower-skip').onclick();
  function start(option='0',resume=false){
-  const d=lobby();d[3].value=option;
-  (resume?d[4]:d.find(e=>e.id==='tower-start')).onclick();
+  save.pkmsvvV4Tower.choice=option;
+  lobby().find(e=>e.id===(resume?'tower-resume':'tower-start')).onclick();
  }
  function clear(n){
-  const f=rules.floor(n);tower.update(.01,p);
+  const f=rules.floor(n),before=JSON.stringify(save);tower.update(.01,p);
   if(f.kind==='kills'){p.kills+=f.goal;tower.update(.01,p);}
   else if(f.kind==='survival')tower.update(f.goal,p);
   else for(let i=0;i<f.goal;i++){
    const target=enemies.at(-1);target.hp=0;target.dead=true;tower.update(.01,p);
   }
+  assert.equal(JSON.stringify(save),before,'goal alone must not pay');
+  p.x=tower.map.x;p.y=tower.map.y;tower.update(.01,p);
  }
  return {G,tower,p,save,start,clear,lobby};
 }
@@ -36,8 +38,10 @@ test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
  const {G,tower,p,save,start,clear}=setup();
  start();for(let i=1;i<=50;i++){clear(i);assert.equal(save.pkmsvvV4Tower.highest,i);}
  assert.equal(tower.active,false);assert.equal(save.coins,500);
+ assert.equal(save.pkmsvvV4Tower.points,175);
  start('0',true);for(let i=41;i<=50;i++)clear(i);
  assert.equal(save.coins,500);assert.equal(tower.active,false);
+ assert.equal(save.pkmsvvV4Tower.points,230);
  start();const before=JSON.stringify(save);G.DB.commit=()=>false;clear(1);
  assert.equal(tower.active,false);assert.equal(JSON.stringify(save),before);
 });
@@ -46,8 +50,39 @@ test('statue is atomic, automated form changes share cooldown, no Pippi with Lul
  const buy=lobby().at(-2);G.DB.commit=()=>false;buy.onclick();
  assert.equal(save.pkmsvvCoopLab.coopCoins,9999);assert.equal(save.pkmsvvV4Tower.legendary,undefined);
  G.DB.commit=()=>true;buy.onclick();buy.onclick();assert.equal(save.pkmsvvCoopLab.coopCoins,0);
- start('auto');tower.update(.01,p);assert.equal(tower.lulu.name,'Jolteon');
+ start('auto');tower.update(.01,p);assert.equal(tower.lulu.name,'Eevee');tower.update(1.6,p);assert.equal(tower.lulu.name,'Jolteon');
  p.hp=20;tower.update(1,p);assert.equal(tower.lulu.name,'Jolteon');
  tower.update(10,p);assert.equal(tower.lulu.name,'Umbreon');tower.finish();
  start();assert.equal(tower.lulu,null);
+});
+
+test('standing on locked stairs requires leaving and coming back after unlock',()=>{
+ const {tower,p,save,start}=setup();start();tower.update(.01,p);
+ const {x,y}=tower.map;p.x=x;p.y=y;p.kills=35;tower.update(.01,p);
+ assert.equal(save.pkmsvvV4Tower.highest,0);
+ p.x=16;p.y=16;tower.update(.01,p);
+ p.x=x;p.y=y;tower.update(.01,p);
+ assert.equal(save.pkmsvvV4Tower.points,1);
+});
+test('Eevee stays unevolved, guards and slows with a shared attack timer',()=>{
+ const {G,tower,p,start}=setup();start('133');
+ const e={x:65,y:16,hp:200,applySlow(f,t){this.slow=[f,t];},hurt(n){this.hp-=n;}};
+ G.EnemyMgr.all=()=>[e];p.invuln=0;tower.update(2,p);
+ assert.equal(tower.lulu.name,'Eevee');assert.equal(p.invuln,.18);assert.deepEqual(e.slow,[.35,1.2]);
+ const hp=e.hp;assert.ok(hp<200);tower.update(.5,p);assert.equal(e.hp,hp);
+});
+test('all floor staircases are reachable on randomized bounded maps',()=>{
+ const {G}=setup();let seed=1729;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let n=1;n<=150;n++){
+  const m=G.V4TowerMap.generate((n-1)%50+1,random);
+  const q=[[0,0]],seen=new Set(['0,0']);
+  for(const [x,y] of q){
+   for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+    const key=a+','+b;if(m.wall(a,b)||seen.has(key))continue;
+    seen.add(key);q.push([a,b]);
+   }
+  }
+  assert.ok(seen.has(m.ex+','+m.ey));assert.ok(m.wall(m.radius+1,0));
+ }
 });

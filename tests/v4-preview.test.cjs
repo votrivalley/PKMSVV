@@ -48,8 +48,11 @@ test('Prestige store commits individual progress and rolls back failed writes',(
  a.equal(api.advance(id),false);
  a.equal(api.recordLocalRun({...event,id:'run2',task:'arena-win',mode:'arena-ai',amount:1}),true);
  a.equal(api.recordLocalRun({...event,id:'run3',task:'explore-clear',amount:1}),true);
+ a.equal(api.advance(id),false);
+ s.pkmsvvV4Tower={schema:1,met:true,highest:10,claimed:[10],points:9};
+ a.equal(api.advance(id),false);s.pkmsvvV4Tower.points=10;
  const before=JSON.stringify(s);fail=true;a.equal(api.advance(id),false);a.equal(JSON.stringify(s),before);
- fail=false;a.equal(api.advance(id),true);a.equal(s.pkmsvvV4Prestige[id].level,1);a.equal(s.pkmsvvV4Prestige[items[1].id],undefined);
+ fail=false;a.equal(api.advance(id),true);a.equal(s.pkmsvvV4Tower.points,0);a.equal(s.pkmsvvV4Prestige[id].level,1);a.equal(s.pkmsvvV4Prestige[items[1].id],undefined);
  a.equal(api.recordLocalRun(event),false);a.equal(api.advance('missing'),false);
 });
 

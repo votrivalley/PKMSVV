@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const core=G.PKMSVVPrestigeV4,key='pkmsvvV4Prestige';
- function change(id,operation,persist=true){
+ function change(id,operation,persist=true,spend=false){
   const s=G.DB?.save,box=G.PKMSVVBoxHub;
   if(G.DB?.guest||!box?.valid(s)||typeof G.DB.commit!=='function'||typeof id!=='string')return false;
   const it=box.item(s,id);if(!it)return false;
@@ -13,18 +13,20 @@
   if(old&&Object.entries(old).some(([k,v])=>!core.valid(v)||v.instanceId!==k))return false;
   let row;try{row=Object.hasOwn(old||{},id)?old[id]:core.create(id);}catch(_){return false;}
   const next=operation(row,profile);if(!next||!core.valid(next))return false;
-  const map={...old,[id]:next};
+  const map={...old,[id]:next},tower=s.pkmsvvV4Tower,cost=spend?core.towerCost(row.level):0;
+  if(spend&&(!Number.isSafeInteger(tower?.points)||tower.points<cost||!tower.met))return false;
   try{
    const draft={...s,[key]:map};
    if(JSON.stringify(draft).length>(G.PKMSVVBox2?.MAX_SAVE_CHARS||1400000))return false;
    s[key]=map;
+   if(spend)s.pkmsvvV4Tower={...tower,points:tower.points-cost};
    if(persist&&G.DB.commit(true)===false)throw Error('commit failed');
    return true;
-  }catch(_){if(had)s[key]=old;else delete s[key];return false;}
+  }catch(_){if(spend)s.pkmsvvV4Tower=tower;if(had)s[key]=old;else delete s[key];return false;}
  }
  // Only future authoritative local run adapters may supply events.
  function recordLocalRun(event){return event&&change(event.instanceId,row=>core.record(row,event));}
- function advance(id){return change(id,(row,profile)=>core.advance(row,profile));}
+ function advance(id){return change(id,(row,profile)=>core.advance(row,profile),true,true);}
  const arenaRuns=new WeakMap(),exploreRuns=new WeakMap();
  function receiptId(){
   try{

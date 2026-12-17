@@ -47,10 +47,14 @@
     const line=doc.createElement('p');line.textContent=m.name+(m.desc?' — '+G.T(m.desc):'');details.append(line);
    }
   }
+  const cost=core.towerCost(row.level),points=s.pkmsvvV4Tower?.points??0;
+  if(cost)add('strong',L('Điểm Tháp: ','Tower points: ')+points+' / '+cost);
   const store=G.PKMSVVV4PrestigeStore;
   if(store&&row.eligible&&row.level<core.MAX_LEVEL&&row.tasks.every(t=>t.progress===t.goal)){
    const button=add('button',L('Chuyển Sinh cấp tiếp theo','Advance Prestige'));
-   button.type='button';button.onclick=()=>{
+   button.type='button';button.disabled=points<cost;
+   if(button.disabled)button.textContent=L('Cần thêm '+(cost-points)+' điểm Tháp','Earn '+(cost-points)+' more Tower points');
+   button.onclick=()=>{
     if(G.DB?.save!==s||!store.advance(it.id)){button.textContent=L('Không thể lưu, thử lại','Save failed, retry');return;}
     el.remove();mount(profile,it,s,rank);
    };

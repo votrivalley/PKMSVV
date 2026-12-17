@@ -45,17 +45,28 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(!G.DB.commit(true))throw Error('No local save');
   });
   await page.locator('#v4-tower').click();
-  await page.locator('#v4-tower-lobby button').first().click();
-  await page.locator('#v4-tower-lobby select').selectOption('135');
+  for(let i=0;i<5;i++)await page.locator('#tower-next').click();
+  await page.locator('#tower-change').click();
+  await page.locator('#tower-pick-lulu').click();
+  await page.locator('#tower-pick-135').click();
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
-  await page.waitForFunction(()=>G.V4Tower.active&&G.EnemyMgr.all().length>0&&document.querySelector('#tower-hud')?.textContent.includes('Jolteon'));
+  await page.locator('#tower-floor-title').waitFor();
+  assert.equal(await page.locator('#tower-hud canvas').count(),1);
+  assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Eevee');
+  await page.waitForFunction(()=>G.V4Tower.active&&G.EnemyMgr.all().length>0&&G.V4Tower.lulu?.name==='Jolteon'&&!document.querySelector('#tower-floor-title'));
+  const hud=page.locator('#tower-hud');
+  assert.match(await hud.innerText(),/^[^·]+ \d+\/35$/);
+  assert.ok((await hud.boundingBox()).x<50);
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
   await page.evaluate(()=>{G.Game.quit();G.V4Tower.sync();});
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
-  await page.locator('#v4-tower').click();await page.locator('#tower-start').click();
+  await page.locator('#v4-tower').click();
+  await page.locator('#tower-change').click();
+  await page.locator('#tower-pick-pippi').click();
+  await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
-  await page.waitForFunction(()=>document.querySelector('#tower-hud')?.textContent.includes('Pippi'));
+  await page.locator('#tower-hud').waitFor();
   assert.equal(await page.evaluate(()=>G.V4Tower.active&&!G.V4Tower.lulu),true);
   // Accelerate kills using native enemy damage and the normal kill counter.
   await page.evaluate(()=>{
@@ -67,7 +78,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
    if(p.kills<35)throw Error('Insufficient real enemy defeats');
   });
+  await page.waitForFunction(()=>document.querySelector('#tower-counter')?.textContent.includes('↑'));
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
+  await page.evaluate(()=>{
+   const m=G.V4Tower.map;
+   if(!G.World.isWall((m.radius+2)*32,16)||!G.World.isFree(m.x,m.y,14))throw Error('Broken floor geometry');
+   G.Game.player.x=m.x;G.Game.player.y=m.y;
+  });
   await page.waitForFunction(()=>G.DB.save.pkmsvvV4Tower.highest===1);
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.points),1);
   await page.evaluate(()=>G.Game.quit());
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
@@ -78,11 +97,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    G.Flow.goMenu();G.V4Tower.sync();
   });
   await page.locator('#v4-tower').click();
-  const picker=page.locator('#v4-tower-lobby select');
-  assert.equal(await picker.locator('option').count(),9);
+  await page.locator('#tower-change').click();
+  await page.locator('#tower-pick-lulu').click();
+  assert.equal(await page.locator('[id^="tower-pick-"]').count(),9);
+  await page.locator('#tower-pick-133').click();
   page.once('dialog',d=>d.accept());
   await page.locator('#v4-tower-lobby button').filter({hasText:'999'}).click();
-  await picker.selectOption('auto');
+  await page.locator('#tower-change').click();
+  await page.locator('#tower-pick-lulu').click();
+  await page.locator('#tower-pick-auto').click();
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvCoopLab.coopCoins),0);
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
@@ -93,6 +116,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>G.Game.quit());
   await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
   await page.locator('[data-tower-lab=companion]').waitFor();
+  await page.locator('#tower-pick-pippi').click();
+  await page.locator('.pkmsvv-pippi-training-hero').waitFor();
+  await page.locator('.pkmsvv-pippi-corner [data-back]').first().click();
+  await page.locator('#tower-pick-lulu').click();
+  await page.locator('#tower-pick-133').click();
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.choice),'133');
   await page.evaluate(()=>G.PKMSVVWiki.construction('gold_rug'));
   await page.locator('[data-tower-lab=statue]').waitFor();
   assert.deepEqual(errors,[]);console.log('V4_TOWER_BROWSER_PASS');

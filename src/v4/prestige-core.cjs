@@ -65,6 +65,7 @@ function createPrestigeCore(){
   const bp=bonusBasisPoints(level);
   return ['explore','arena-ai','raid-ai','tower-solo'].includes(mode)?1+bp/10000:1;
  }
- return Object.freeze({MAX_LEVEL,MAX_RECEIPTS,eligible,tasks,create,valid,record,ready,advance,bonusBasisPoints,multiplier});
+ const towerCost=level=>level>=MAX_LEVEL?0:10+5*Math.floor(level/10);
+ return Object.freeze({towerCost,MAX_LEVEL,MAX_RECEIPTS,eligible,tasks,create,valid,record,ready,advance,bonusBasisPoints,multiplier});
 }
 module.exports=createPrestigeCore();

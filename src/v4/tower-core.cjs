@@ -10,7 +10,7 @@ function floor(n){
 }
 function create(){return {schema:1,highest:0,claimed:[]};}
 function valid(s){
- return !!s&&s.schema===1&&integer(s.highest,0,MAX)&&Array.isArray(s.claimed)&&s.claimed.length<=5&&
+ return !!s&&(s.points===undefined||integer(s.points,0,Number.MAX_SAFE_INTEGER))&&s.schema===1&&integer(s.highest,0,MAX)&&Array.isArray(s.claimed)&&s.claimed.length<=5&&
  s.claimed.every((n,i)=>integer(n,10,s.highest)&&n%10===0&&(i===0||n>s.claimed[i-1]));
 }
 function checkpoint(s){return valid(s)?Math.min(40,Math.floor(s.highest/10)*10):null;}

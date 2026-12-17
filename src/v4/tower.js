@@ -1,5 +1,10 @@
 (function(){
  'use strict';
+ if(document.head){
+  const css=document.createElement('style');
+  css.textContent='@media(max-aspect-ratio: 6/5){#scr-menu#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav{width:100%!important;max-width:100%!important;align-self:center!important;box-sizing:border-box!important;justify-content:center!important}#scr-menu#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav>.box{width:min(94vw,760px)!important;max-width:100%!important;margin-inline:auto!important}#scr-menu#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav .menu-list{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr))!important;gap:7px!important;align-items:stretch!important}}';
+  document.head.append(css);
+ }
  const rules=G.PKMSVVTowerRules,store=G.PKMSVVV4PrestigeStore;
  const L=(vi,en)=>G.I18n?.lang==='vi'?vi:en;
  const name=()=>L('Tháp Thiên Không','Sky Tower');
@@ -26,37 +31,107 @@
   if(!rules.valid(r)||!r.met||r.legendary||!Number.isSafeInteger(w?.coopCoins)||w.coopCoins<9999)return false;
   return save(s,{...r,legendary:true},{pkmsvvCoopLab:{...w,coopCoins:w.coopCoins-9999}});
  }
- function lobby(){
+ function choiceOf(r){
+  if(!r)return '0';
+  if(r.legendary&&r.choice==='auto')return 'auto';
+  return G.V4Lulu.forms.some(f=>String(f[0])===r.choice)?r.choice:'0';
+ }
+ function cards(parent,onSelect,back){
+  const s=G.DB.save,r=record(s);
+  if(!unlocked(s)||!rules.valid(r)||!r.met)return false;
+  const selected=choiceOf(r);
+  function choose(value){
+   if(record(s)!==r||!save(s,{...r,choice:value}))return G.UI.toast(failed());
+   onSelect(value);
+  }
+  function render(forms){
+   parent.replaceChildren();
+   parent.setAttribute('data-tower-lab','companion');
+   const hint=document.createElement('strong');
+   hint.textContent=forms?L('Lulu · Chọn dạng tiến hóa','Lulu · Choose evolution'):L('Chọn một bạn đồng hành vào Tháp','Choose one Tower companion');
+   hint.style.color='#ffe297';parent.append(hint);
+   const grid=document.createElement('div');
+   grid.style.cssText='display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));margin:12px 0';
+   parent.append(grid);
+   function card(id,dex,title,desc,active,fn){
+    const b=document.createElement('button');b.type='button';b.id='tower-pick-'+id;b.onclick=fn;
+    b.style.cssText='display:grid;grid-template-columns:62px 1fr;align-items:center;text-align:left;gap:8px;min-height:98px;padding:10px;border-radius:12px;cursor:pointer;white-space:normal;color:white;border:2px solid '+(active?'#ffdb68':'#64979c')+';background:'+(active?'#284e62':'#143841');
+    const cv=document.createElement('canvas');cv.width=cv.height=60;cv.style.imageRendering='pixelated';
+    const copy=document.createElement('span'),top=document.createElement('strong'),sub=document.createElement('small');
+    top.textContent=title+(active?' ✓':'');top.style.color='#ffe297';sub.textContent=desc;sub.style.cssText='display:block;margin-top:4px;line-height:1.35;color:#daeeee';
+    copy.append(top,sub);b.append(cv,copy);grid.append(b);G.UI.sprite(cv,dex,{lively:true,scale:1.4});
+   }
+   if(!forms){
+    card('pippi',35,'Pippi',L('Thân thiết và huấn luyện','Bond and training'),selected==='0',()=>choose('0'));
+    card('lulu',133,'Lulu',L('Chọn dạng tiến hóa','Choose evolution'),selected!=='0',()=>render(true));
+   }else{
+    if(r.legendary)card('auto',133,L('Huyền thoại','Legendary'),L('Tự đổi dạng trong trận','Switch automatically'),selected==='auto',()=>choose('auto'));
+    for(const [dex,title,vi,en] of G.V4Lulu.forms)card(dex,dex,title,L(vi,en),selected===String(dex),()=>choose(String(dex)));
+   }
+   if(forms||back){
+    const b=document.createElement('button');b.className='btn small ghost';b.textContent=L('← Quay lại','← Back');
+    b.onclick=forms?()=>render(false):back;parent.append(b);
+   }
+   grid.firstElementChild?.focus?.({preventScroll:true});
+   G.PKMSVVModalNavQA?.invalidate?.();
+  }
+  render(false);return true;
+ }
+ function lobby(replay=false){
   const s=G.DB.save;
   if(!unlocked(s)||run||G.Coop.active||G.Social?.room||G.Game.state!=='ui')return;
   const r=record(s);if(!rules.valid(r))return G.UI.toast(failed());
   const dialog=document.createElement('dialog');
   dialog.id='v4-tower-lobby';
-  dialog.style.cssText='color:white;background:#123944;border:3px solid #89e2d6;border-radius:14px;width:min(92vw,480px);max-height:88vh;overflow:auto;padding:18px';
+  dialog.style.cssText='box-sizing:border-box;color:white;background:#112d42;border:2px solid #8ddad5;border-radius:16px;width:min(94vw,650px);max-height:93dvh;overflow:auto;padding:14px;box-shadow:0 12px 80px #061427aa';
   document.body.append(dialog);dialog.onclose=()=>dialog.remove();
   const add=(tag,text,fn)=>{
    const el=document.createElement(tag);el.textContent=text;
-   if(fn){el.className='btn';el.onclick=fn;}
-   if(fn||tag==='select')el.style.cssText='display:block;width:100%;margin:9px 0;padding:8px;min-height:42px;white-space:normal;color:#112d36;background:#ffe084;border-radius:9px';
+   if(fn){el.className='btn';el.onclick=fn;el.style.cssText='display:block;width:100%;margin:8px 0 0;padding:8px;min-height:40px;white-space:normal;';}
    dialog.append(el);return el;
   };
-  add('small','4.0 Alpha · '+G.V4TowerBuild);
-  add('h2',name()+' · '+r.highest+'/50');
-  if(!r.met){
-   add('p',L('Lulu · Mình là Eevee canh cửa Tháp. Chọn mình hoặc Pippi đi cùng nhé!','Lulu · I’m the Eevee guarding this tower. Choose me or Pippi to join you!'));
-   add('button',L('Gặp Lulu','Meet Lulu'),()=>{
-    dialog.close();if(save(s,{...r,met:true}))lobby();else G.UI.toast(failed());
-   });
+  const banner=add('div','');
+  banner.style.cssText='height:clamp(82px,26dvh,230px);border-radius:10px;display:flex;align-items:end;padding:12px;background:linear-gradient(transparent 45%,#09192be6),url("images/regions/10-sky-tower.webp") center 35% / cover';
+  const title=document.createElement('strong');title.textContent=name()+(r.met&&!replay?' · '+r.highest+'/50':'');title.style.cssText='font-size:clamp(18px,3vw,26px);color:#fff3bc;text-shadow:0 2px 4px #13283e';banner.append(title);
+  if(!r.met||replay===true){
+   const beats=[
+    ['Surprised','Cậu nghe thấy không? Từ lúc chúng mình trở về, cứ đúng nửa đêm là mười chiếc ấn lại ngân lên.','Hear that? Ever since we got back, the ten seals have chimed at midnight.'],
+    ['Inspired','Nhìn bóng trăng trên sàn kìa! Ghép mười chiếc ấn lại… một cây cầu đang hiện ra giữa mây!','Look at the moonlight on the floor! Fit the seals together… a bridge is appearing among the clouds!'],
+    ['Worried','Trên đỉnh Tháp có một ngôi sao sắp tắt. Khoan đã… ai đang gọi chúng mình ở bên kia cầu vậy?','A star is fading at the top of the tower. Wait… who’s calling us from across the bridge?'],
+    [null,'Mình là Lulu. Mình đã canh cây cầu này một mình lâu lắm rồi. Muốn thắp lại ngôi sao, chúng ta phải vượt qua 50 tầng.','I’m Lulu. I’ve guarded this bridge alone for so long. We must climb 50 floors to rekindle that star.'],
+    ['Determined','Cầu chỉ đưa được hai người qua mỗi lần. Cậu chọn mình hoặc Lulu đi cùng nhé. Hẹn gặp ở đỉnh Tháp!','The bridge only carries two at a time. Take me or Lulu along. See you at the summit!']
+   ];
+   const line=add('div','');line.style.cssText='display:grid;grid-template-columns:clamp(54px,12vw,86px) 1fr;gap:12px;margin:14px 0;align-items:center;min-height:104px;line-height:1.5';
+   let index=0;
+   const done=()=>{
+    dialog.close();
+    if(!r.met&&((s.pkmsvvV4Tower!==undefined&&record(s)!==r)||!save(s,{...r,met:true})))return G.UI.toast(failed());
+    lobby();
+   };
+   const next=add('button','',()=>{if(++index===beats.length)done();else show();});
+   next.id='tower-next';next.className='btn gold';
+   function show(){
+    const [emotion,vi,en]=beats[index],face=document.createElement(emotion?'img':'canvas');
+    if(emotion){face.src='images/pippi/portrait/'+emotion+'.png';face.alt='Pippi';}
+    else{face.width=face.height=72;G.UI.sprite(face,133,{lively:true,scale:1.6});}
+    face.style.cssText='width:100%;image-rendering:pixelated;background:#ffe19b;border-radius:10px';
+    const copy=document.createElement('div'),speaker=document.createElement('strong');speaker.style.color='#ffdf85';speaker.textContent=(emotion?'Pippi':'Lulu')+' · '+(index+1)+'/5';
+    copy.append(speaker,document.createElement('br'),L(vi,en));line.replaceChildren(face,copy);
+    next.textContent=index===4?L('Vào sảnh Tháp','Enter lobby'):L('Tiếp ▶','Next ▶');
+   }
+   show();
+   add('button',L('Bỏ qua','Skip'),done).id='tower-skip';
   }else{
-   add('p',L('Chọn một bạn đồng hành. Lưu mốc mỗi 10 tầng.','Choose one companion. Checkpoint every 10 floors.'));
-   const pick=add('select','');pick.setAttribute('aria-label',L('Đồng hành','Companion'));
-   pick.add(new Option('Pippi','0'));
-   for(const [dex,label,vi,en] of G.V4Lulu.forms)pick.add(new Option('Lulu · '+label+' — '+L(vi,en),dex));
-   if(r.legendary)pick.add(new Option(L('Lulu huyền thoại · Tự biến hình','Legendary Lulu · Auto form'),'auto'));
-   const start=n=>{dialog.close();begin(s,n,pick.value);};
+   const choice=choiceOf(r),form=G.V4Lulu.forms.find(f=>String(f[0])===choice);
+   add('p',L('Điểm Tháp: ','Tower points: ')+(r.points||0)+' · '+L('Hoàn thành mục tiêu rồi đến cầu thang vàng.','Meet the objective, then reach the golden stairs.'));
+   const swap=add('button',(choice==='0'?'Pippi':choice==='auto'?L('Lulu huyền thoại','Legendary Lulu'):'Lulu · '+form[1])+'  ·  '+L('Đổi bạn đồng hành','Change companion'),()=>{
+    dialog.replaceChildren();const again=()=>{dialog.close();lobby();};cards(dialog,again,again);
+   });swap.id='tower-change';
+   const start=n=>{dialog.close();begin(s,n,choice);};
    const cp=rules.checkpoint(r);
-   if(cp)add('button',L('Tiếp tục tầng ','Resume floor ')+(cp+1),()=>start(cp+1));
+   if(cp)add('button',L('Tiếp tục tầng ','Resume floor ')+(cp+1),()=>start(cp+1)).id='tower-resume';
    add('button',L('Bắt đầu tầng 1','Start floor 1'),()=>start(1)).id='tower-start';
+   add('button',L('Xem lại câu chuyện','Replay story'),()=>{dialog.close();lobby(true);}).id='tower-replay';
    if(!r.legendary){
     const label=L('Tượng vàng Eevee · 9.999 Xu Đồng Đội','Golden Eevee · 9,999 Co-op Coins');
     const buy=add('button',label,()=>{
@@ -85,18 +160,30 @@
   try{
    run.p=p;store.beginTower(p,run.s);
    const hud=document.createElement('div');hud.id='tower-hud';
-   hud.style.cssText='position:fixed;top:16%;left:50%;transform:translateX(-50%);color:white;background:#102c3add;border-radius:8px;padding:4px 10px;pointer-events:none;font-size:14px;text-align:center';
-   document.body.append(hud);run.hud=hud;
+   hud.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + clamp(62px,10vh,95px));left:calc(env(safe-area-inset-left,0px) + 12px);color:#ffea9c;text-shadow:0 2px 2px #0a142a,-1px -1px 1px #0a142a;font-weight:900;pointer-events:none;font-size:clamp(13px,1.7vw,17px)';
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
+   canvas.style.cssText='display:block;width:clamp(78px,min(18vw,18vh),136px);aspect-ratio:1;border-radius:9px;border:2px solid #93b7d1;margin-bottom:4px;opacity:.93';
+   const counter=document.createElement('div');counter.id='tower-counter';
+   hud.append(canvas,counter);document.body.append(hud);Object.assign(run,{hud,canvas,counter});
    floor(run.first);
   }catch(e){finish(failed());throw e;}
  }
  function floor(n){
   G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();G.Spawner.reset();
+  run.lulu?.regroup();
+  run.map=G.V4TowerMap.generate(n);run.nextMap=0;run.ready=false;
+  G.World.reset(Math.floor(Math.random()*2147483646)+1);
+  G.Pickups.clear();
+  run.p.x=run.p.y=16;G.Camera.x=G.Camera.y=16;
+  run.title?.remove();
+  const title=document.createElement('div');title.id='tower-floor-title';
+  title.style.cssText='position:fixed;top:23%;left:50%;transform:translateX(-50%);pointer-events:none;color:#fff1bc;text-shadow:0 2px 4px #101632,0 0 12px #23325b;font-size:clamp(24px,5vw,42px);font-weight:900;white-space:nowrap';
+  title.textContent=L('Tầng ','Floor ')+n;document.body.append(title);run.title=title;run.hud.hidden=true;
   Object.assign(run,{f:rules.floor(n),time:0,start:run.p.kills,target:null,count:0});
  }
  function finish(msg){
   if(!run)return;
-  const old=run;run=null;old.hud?.remove();store.cancelTower(old.p);
+  const old=run;run=null;old.hud?.remove();old.title?.remove();store.cancelTower(old.p);
   G.UI.hideAll();G.Flow.goMenu();G.UI.toast(msg||L('Đã rời Tháp','Left Sky Tower'));
  }
  function update(dt,p){
@@ -105,7 +192,9 @@
   if(s!==G.DB.save||!unlocked(s)||a.p!==p){finish(failed());return true;}
   if(p.dead||p.hp<=0)return false;
   a.time+=dt;
-  G.Spawner.update(dt,[p],Math.min(45,a.time));
+  const bound=a.map.radius*32-20;
+  p.x=Math.max(16-bound,Math.min(16+bound,p.x));p.y=Math.max(16-bound,Math.min(16+bound,p.y));
+  G.Spawner.update(dt,[p],Math.min(45,a.time)+Math.min(100,20+f.number*1.6));
   if(f.kind==='elite'||f.kind==='boss'){
    if(a.target?.dead&&a.target.hp<=0){a.count++;a.target=null;}
    if(!a.target&&a.count<f.goal){
@@ -116,15 +205,31 @@
   }
   for(const e of G.EnemyMgr.all())if(!a.scaled.has(e)&&!e.dead){
    a.scaled.add(e);const scale=f.enemyBasisPoints/10000;
-   e.maxHp=Math.ceil(e.maxHp*scale);e.hp=Math.ceil(e.hp*scale);e.dmg*=scale;
+   e.maxHp=Math.ceil(e.maxHp*scale*1.6);e.hp=Math.ceil(e.hp*scale*1.6);e.dmg*=1.15*Math.sqrt(scale);
   }
   a.lulu?.tick(dt,p);
   const progress=f.kind==='kills'?p.kills-a.start:f.kind==='survival'?Math.floor(a.time):a.count;
   const label={kills:L('Hạ','Defeat'),survival:L('Sống (giây)','Survive (s)'),boss:'Boss',elite:L('Tinh anh','Elite')}[f.kind];
-  const text=name()+' '+f.number+'/50 · '+label+' '+progress+'/'+f.goal+' · '+(a.lulu?.name||'Pippi');
-  if(a.hud.textContent!==text)a.hud.textContent=text;
-  if(progress<f.goal)return false;
+  if(a.title){
+   if(a.time>=1.8){a.title.remove();a.title=null;a.hud.hidden=false;}
+   else a.title.style.opacity=String(Math.min(1,(1.8-a.time)/.55));
+  }
+  const ready=progress>=f.goal;
+  if(ready&&!a.ready){
+   a.ready=true;a.leaveFirst=Math.hypot(p.x-a.map.x,p.y-a.map.y)<46;
+   G.FX.ring(a.map.x,a.map.y,10,70,'#ffdb5d',.7,4);
+  }
+  const text=a.ready?L('↑ Cầu thang','↑ Stairs'):label+' '+progress+'/'+f.goal;
+  if(a.counter.textContent!==text)a.counter.textContent=text;
+  G.V4TowerMap.minimap(a);
+  const distance=Math.hypot(p.x-a.map.x,p.y-a.map.y);
+  if(distance>46)a.leaveFirst=false;
+  if(!a.ready||a.leaveFirst||distance>34)return false;
   const next=rules.complete(record(s),f.number),reward=rules.claim(next,f.number);
+  if(next){
+   const points=(next.points??0)+1+Math.floor((f.number-1)/10)+(f.kind==='boss'?5:0);
+   (reward||next).points=points;
+  }
   if(!next||!Number.isSafeInteger(s.coins)||!save(s,reward||next,reward?{coins:s.coins+100}:{},()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
@@ -138,22 +243,25 @@
   let btn=document.getElementById('v4-tower');
   if(!unlocked(G.DB?.save)){btn?.remove();return;}
   if(!btn){
-   btn=document.createElement('button');btn.id='v4-tower';btn.className='menu-item';btn.onclick=lobby;
+   btn=document.createElement('button');btn.id='v4-tower';btn.className='menu-item';btn.onclick=()=>lobby();
+   const icon=document.createElement('span');icon.className='mi-ico';
+   icon.innerHTML='<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#243652" d="M15 0h2v4h2v3h2v3h2v3h-2v5h4v3h-2v6h4v4H5v-4h4v-6H7v-3h4v-5H9v-3h2V7h2V4h2z"/><path fill="#539ddd" d="M15 4h2v2h2v2h2v2H11V8h2V6h2z"/><path fill="#f5ffff" d="M12 13h8v5h-8zM10 21h12v6H10z"/><path fill="#89acc9" d="M18 13h2v5h-2zM20 21h2v6h-2z"/><path fill="#e9a834" d="M10 11h12v2H10zM8 19h16v2H8zM7 28h18v2H7zM15 1h2v3h-2z"/><path fill="#325682" d="M15 14h2v4h-2zM14 23h4v5h-4zM11 23h1v3h-1zM20 23h1v3h-1z"/></svg>';
+   const label=document.createElement('span');label.className='pkmsvv-menu-copy';btn.append(icon,label);
    list.insertBefore(btn,list.children[5]||null);
   }
-  if(btn.textContent!==name())btn.textContent=name();
+  if(btn.lastElementChild&&btn.lastElementChild.textContent!==name())btn.lastElementChild.textContent=name();
  }
  function labCard(parent,statue,refresh){
   const s=G.DB.save;
-  if(!unlocked(s))return;
+  if(!statue||!unlocked(s))return;
   const r=record(s);if(!rules.valid(r)||!r.met)return;
   const card=document.createElement('section');
-  card.dataset.towerLab=statue?'statue':'companion';
+  card.dataset.towerLab='statue';
   card.style.cssText='border:1px solid #70b4b4;border-radius:12px;padding:12px;margin:10px 0;background:#143e46;color:white;grid-column:1/-1';
   const title=document.createElement('strong'),desc=document.createElement('p');
-  title.textContent=statue?L('Tượng vàng Lulu · Eevee','Golden Lulu · Eevee'):L('Lulu · Bạn đồng hành trong Tháp','Lulu · Tower companion');
+  title.textContent=L('Tượng vàng Lulu · Eevee','Golden Lulu · Eevee');
   title.style.color='#ffe297';
-  desc.textContent=statue?L('Tự chọn dạng tiến hóa theo tình huống trong Tháp.','Adapts to battle conditions in the Tower.'):L('Chọn Lulu hoặc Pippi khi vào Tháp. Lulu có 8 dạng tiến hóa.','Choose Lulu or Pippi at Tower entry. Lulu has 8 evolutions.');
+  desc.textContent=L('Tự chọn dạng tiến hóa theo tình huống trong Tháp.','Adapts to battle conditions in the Tower.');
   card.append(title,desc);
   if(statue&&!r.legendary){
    const btn=document.createElement('button');btn.className='btn gold';btn.textContent=L('Mua · 9.999 Xu Đồng Đội','Buy · 9,999 Co-op Coins');
@@ -167,6 +275,6 @@
   }else if(r.legendary)card.append(L('Đã sở hữu · Lulu huyền thoại','Owned · Legendary Lulu'));
   parent.append(card);
  }
- G.V4Tower={labCard,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
+ G.V4Tower={get map(){return run?.map;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);},cards,labCard,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
  setInterval(sync,800);
 })();

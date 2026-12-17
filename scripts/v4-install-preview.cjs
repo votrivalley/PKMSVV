@@ -13,7 +13,7 @@ function install(game,env=process.env){
  fs.copyFileSync(path.join(root,'src/v4/box-preview.js'),path.join(ui,'pkmsvv-v4-box-preview.js'));
  const read=file=>fs.readFileSync(path.join(root,'src/v4',file),'utf8');
  const rules=read('tower-core.cjs').replace('module.exports=','G.PKMSVVTowerRules=');
- fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower.js')].join('\n'));
+ fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower.js')].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);
   let src=fs.readFileSync(dest,'utf8');
@@ -28,7 +28,16 @@ function install(game,env=process.env){
   ["K_ACC = 'ps.accounts'","K_ACC = 'v4-alpha.ps.accounts'"],
   ["K_SES = 'ps.session'","K_SES = 'v4-alpha.ps.session'"]
  ]);
+ patch('world/world.js',[
+  ['function terrainRaw(tx, ty) {','function terrainRaw(tx, ty) { if(G.V4Tower?.map)return G.V4Tower.map.wall(tx,ty)?WALL:FLOOR;'],
+  ['function placeProps(c) {','function placeProps(c) { if(G.V4Tower?.map)return;']
+ ]);
+ patch('ui/hud.js',[
+  ['ctx.fillText(G.World.biomeName().toUpperCase()', 'if(!G.V4Tower?.active)ctx.fillText(G.World.biomeName().toUpperCase()'],
+  ['const ban = G.Spawner.banner();','const ban = G.V4Tower?.active?null:G.Spawner.banner();']
+ ]);
  patch('systems/spawner.js',[
+  ['function ringPoint(pl, angle) {','function ringPoint(pl, angle) { if(G.V4Tower?.map)return G.V4TowerMap.spawn(G.V4Tower.map,pl,angle);'],
   ['return { reset, update, ahead,','return { towerBoss:spawnBoss, reset, update, ahead,'],
   ['if (b && !G.PKMSVVBerryRescue','if (b && !G.V4Tower?.active && !G.PKMSVVBerryRescue']
  ]);
@@ -36,6 +45,7 @@ function install(game,env=process.env){
   ["knock = 0, eff = null) {","knock = 0, eff = null) { if(G.V4Tower?.lulu)amount*=G.V4Tower.lulu.multiplier(this);"]
  ]);
  patch('game.js',[
+  ['G.World.drawLiquid(ctx, cam, t);','G.World.drawLiquid(ctx, cam, t); G.V4Tower?.drawExit(ctx);'],
   ['function endRun(dead = true) {','function endRun(dead = true) { if(G.V4Tower?.active){openItem=null;laterItems.length=0;++pkmsvvItemEpoch;G.V4Tower.finish();return;}'],
   ['G.Spawner.update(dt, all, time);','if(G.V4Tower?.active){if(G.V4Tower.update(dt,pl))return;}else G.Spawner.update(dt, all, time);'],
   ...['G.Rift.update(dt, pl, time);','G.Judgment.update(dt, pl, time);','G.Events.update(dt, all, time);','G.PKMSVV14.update(time,all);','G.Path.update(dt, all);',"G.Ranking.runStarted(coop ? 'g' : 's');"].map(x=>[x,'if(!G.V4Tower?.active)'+x]),
