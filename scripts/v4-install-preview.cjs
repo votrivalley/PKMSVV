@@ -29,6 +29,8 @@ function install(game,env=process.env){
   ["K_SES = 'ps.session'","K_SES = 'v4-alpha.ps.session'"]
  ]);
  patch('world/world.js',[
+  ['function collide(e) {\n    const r = e.r;\n    let hit = false;', 'function collide(e) {\n    const r = e.r;\n    let hit = G.V4Tower?.map?.entrance ? G.V4TowerMap.collide(e) : false;'],
+  ['function isFree(x, y, r = 12, allowLiquid = false) {','function isFree(x, y, r = 12, allowLiquid = false) { if(G.V4Tower?.map?.entrance&&G.V4TowerMap.blocked(x,y,r))return false;'],
   ['function terrainRaw(tx, ty) {','function terrainRaw(tx, ty) { if(G.V4Tower?.map)return G.V4Tower.map.wall(tx,ty)?WALL:FLOOR;'],
   ['function placeProps(c) {','function placeProps(c) { if(G.V4Tower?.map)return;']
  ]);

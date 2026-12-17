@@ -26,15 +26,26 @@
   const row=status(s,it,rank);if(!row||!profile)return false;
   const doc=profile.ownerDocument||document,el=doc.createElement('section');
   el.dataset.v4Prestige=row.instanceId;el.dataset.v4Eligible=String(row.eligible);el.setAttribute('translate','no');
-  el.style.cssText='box-sizing:border-box;padding:10px;margin:8px 0;border:1px solid #85aaac;border-radius:10px;background:#183643;color:#f2f7f7;display:grid;gap:6px;min-width:0';
   const add=(tag,txt)=>{const n=doc.createElement(tag);n.textContent=txt;el.append(n);return n;};
-  add('strong',L('Chuyển Sinh · Alpha 4.0','Prestige · Alpha 4.0')+' · '+row.level+'/'+core.MAX_LEVEL);
-  const bar=doc.createElement('progress');bar.max=core.MAX_LEVEL;bar.value=row.level;bar.style.width='100%';bar.setAttribute('aria-label',L('Cấp Chuyển Sinh','Prestige level'));el.append(bar);
-  add('small',L('Thưởng chỉ số dự kiến: ','Proposed stat bonus: ')+'+'+(row.bonusBP/100).toFixed(1)+'% / 20%');
+  const pair=(label,value,parent=el)=>{
+   const line=doc.createElement('div'),count=doc.createElement('b');
+   line.className='v4-row';line.textContent=label;count.textContent=value;
+   line.append(count);parent.append(line);return line;
+  };
+  const gauge=(parent,label,value,max)=>{
+   const bar=doc.createElement('progress');bar.max=max;bar.value=value;bar.setAttribute('aria-label',label);parent.append(bar);
+  };
+  const heading=L('Chuyển Sinh','Prestige');
+  pair(heading,row.level+'/'+core.MAX_LEVEL);gauge(el,heading,row.level,core.MAX_LEVEL);
+  add('small',L('Thưởng dự kiến ','Projected bonus ')+'+'+(row.bonusBP/100).toFixed(1)+'%'+L(' · Tối đa +20%',' · Max +20%'));
   if(!row.eligible)add('small',L('Mở sau Chương 10 và Rank 5.','Unlock after Chapter 10 and Rank 5.')+' · Rank '+row.rank+'/5');
   for(const task of row.tasks){
-   const label=labels[task.id],p=add('span',L(...label)+' · '+task.progress.toLocaleString()+'/'+task.goal.toLocaleString());p.dataset.v4Task=task.id;
+   const label=L(...labels[task.id]),p=add('div','');p.dataset.v4Task=task.id;
+   pair((task.progress===task.goal?'✓ ':'')+label,task.progress.toLocaleString()+'/'+task.goal.toLocaleString(),p);
+   gauge(p,label,task.progress,task.goal);
   }
+  const cost=core.towerCost(row.level),points=s.pkmsvvV4Tower?.points??0;
+  if(cost)pair(L('Điểm Tháp','Tower Points'),points+' / '+cost).classList.add('tower-cost');
   const mon=G.DEX_BY?.[it.dex];
   if(mon?.types&&G.Moves?.poolFor&&G.PKMSVVDecemberMovesQA?.v4Ids&&!it.formId){
    const ids=new Set(G.PKMSVVDecemberMovesQA.v4Ids);
@@ -47,12 +58,11 @@
     const line=doc.createElement('p');line.textContent=m.name+(m.desc?' — '+G.T(m.desc):'');details.append(line);
    }
   }
-  const cost=core.towerCost(row.level),points=s.pkmsvvV4Tower?.points??0;
-  if(cost)add('strong',L('Điểm Tháp: ','Tower points: ')+points+' / '+cost);
+
   const store=G.PKMSVVV4PrestigeStore;
   if(store&&row.eligible&&row.level<core.MAX_LEVEL&&row.tasks.every(t=>t.progress===t.goal)){
    const button=add('button',L('Chuyển Sinh cấp tiếp theo','Advance Prestige'));
-   button.type='button';button.disabled=points<cost;
+   button.className='btn gold';button.type='button';button.disabled=points<cost;
    if(button.disabled)button.textContent=L('Cần thêm '+(cost-points)+' điểm Tháp','Earn '+(cost-points)+' more Tower points');
    button.onclick=()=>{
     if(G.DB?.save!==s||!store.advance(it.id)){button.textContent=L('Không thể lưu, thử lại','Save failed, retry');return;}

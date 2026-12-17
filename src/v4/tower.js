@@ -2,7 +2,39 @@
  'use strict';
  if(document.head){
   const css=document.createElement('style');
-  css.textContent=`@media(min-width:520px) and (max-width:1050px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){
+  css.textContent=`
+#v4-tower-lobby{font-family:inherit;line-height:1.4}
+#v4-tower-lobby::backdrop{background:#071b2ca6}
+#v4-tower-lobby .tower-art{position:relative;overflow:hidden;isolation:isolate}
+#v4-tower-lobby .tower-art strong{font-weight:900;line-height:1.15}
+#v4-tower-lobby .tower-line{display:grid;grid-template-columns:clamp(48px,12vw,74px) minmax(0,1fr);gap:12px;align-items:center;padding:12px;background:#f6fbf5;color:#193a40;border:1px solid #a4cdbd;border-radius:13px;font-size:clamp(14px,2vw,17px);line-height:1.45}
+#v4-tower-lobby .tower-line img{border:2px solid #d0ae62;box-sizing:border-box}
+#v4-tower-lobby .tower-line small{float:right;font-variant-numeric:tabular-nums;color:#526e71}
+#v4-tower-lobby .tower-actions{display:flex;gap:8px}
+#v4-tower-lobby .tower-actions .btn{flex:1;min-width:0;white-space:normal}
+#v4-tower-lobby .tower-actions .gold{flex:2}
+#v4-tower-lobby #tower-points{color:#234743!important;background:#e5f5ea;border:1px solid #95c6b1;border-radius:10px;padding:9px;font-weight:800}
+@media(max-height:480px){#v4-tower-lobby .tower-art{height:64px!important}#v4-tower-lobby .tower-line{padding:7px;gap:8px;font-size:13px}}
+#tower-lulu-talk{position:fixed;z-index:48;pointer-events:none;top:30%;right:max(10px,env(safe-area-inset-right));box-sizing:border-box;width:clamp(162px,25vw,252px);max-width:40vw;display:flex;gap:7px;align-items:flex-start;padding:8px;color:#fff8e7;background:linear-gradient(125deg,#463148,#2b263f);border:2px solid #ffdb93;border-radius:12px;box-shadow:0 3px 9px #091b3966;font-size:clamp(11px,1.2vw,14px);line-height:1.3}
+#tower-lulu-talk img{width:clamp(30px,5vw,44px);image-rendering:pixelated;border-radius:7px;background:#ffeca9}
+#tower-lulu-talk strong{display:block;color:#ffdc8f;margin-bottom:2px}
+@media(max-width:480px){#tower-lulu-talk{top:24%;max-width:42vw;padding:5px;gap:4px}}
+[data-v4-prestige]{display:grid;gap:8px;padding:12px;margin:10px 0;min-width:0;border:1px solid #a4c9b8;border-radius:14px;background:linear-gradient(160deg,#fbfff6,#e2f3ec);color:#223f42;font-size:13px;line-height:1.38;box-shadow:0 3px 0 #10293824}
+[data-v4-prestige] .v4-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:700;color:#234746}
+[data-v4-prestige] .v4-row b{font-variant-numeric:tabular-nums;color:#12624f}
+[data-v4-prestige]>.v4-row:first-child{font-size:17px;font-weight:900}
+[data-v4-prestige]>.v4-row:first-child b{border-radius:8px;background:#195c56;color:#fff;padding:3px 8px;font-size:14px}
+[data-v4-prestige] progress{appearance:none;display:block;width:100%;height:7px;background:#cadfd5;border:none;border-radius:8px;overflow:hidden}
+[data-v4-prestige] progress::-webkit-progress-bar{background:#cadfd5}
+[data-v4-prestige] progress::-webkit-progress-value{background:#148976;border-radius:8px}
+[data-v4-prestige] progress::-moz-progress-bar{background:#148976}
+[data-v4-prestige] [data-v4-task]{display:grid;gap:4px}
+[data-v4-prestige] [data-v4-task] progress{height:4px}
+[data-v4-prestige] .tower-cost{background:#fff1c2;border:1px solid #dfc77f;color:#654a13;padding:7px;border-radius:8px}
+[data-v4-prestige] small,[data-v4-prestige] details{font-size:12px;color:#345650}
+[data-v4-prestige] summary{font-weight:800;cursor:pointer;padding:5px 0}
+[data-v4-prestige] details p{color:#234746}
+@media(min-width:520px) and (max-width:1050px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){
  #scr-menu#scr-menu.pkmsvv-v15-menu:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(195px,36vw,310px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:76px 10px 28px!important}
  #scr-menu#scr-menu .menu-left,#scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;padding:0!important;overflow-y:auto!important;justify-content:flex-start!important;box-sizing:border-box!important}
  #scr-menu#scr-menu .menu-left{grid-column:1!important;grid-row:1!important;gap:8px!important}
@@ -123,7 +155,11 @@
   for(const summit of r.summitSeen||r.highest>=49?[false,true]:[false]){
    const btn=document.createElement('button');btn.type='button';btn.className='btn pkmsvv-memory-chapter gold is-open';
    btn.id=summit?'tower-summit-replay':'tower-replay';
-   btn.textContent=summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương: Chuyển Sinh','Chapter: Rebirth');
+   const title=document.createElement('span'),hint=document.createElement('small');
+   title.className='pkmsvv-memory-name';hint.className='pkmsvv-memory-requirement';
+   title.textContent=summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
+   hint.textContent='✅ '+(summit?L('Đặt chân lên tầng 50 · Tiếng chuông trong bóng tối','Reach floor 50 · A chime in the dark'):L('Hoàn thành Chương 10 và gặp Lulu ở chân Tháp','Complete Chapter 10 and meet Lulu at the tower'));
+   btn.append(title,hint);
    btn.onclick=()=>{close();lobby(true,summit);};scroll.append(btn);
   }
  }
@@ -141,24 +177,26 @@
    dialog.append(el);return el;
   };
   const banner=add('div','');
-  banner.style.cssText='height:clamp(82px,26dvh,230px);border-radius:10px;display:flex;align-items:end;padding:12px;background:linear-gradient(transparent 45%,#09192be6),url("images/regions/10-sky-tower.webp") center 35% / cover';
+  banner.className='tower-art';banner.style.cssText='height:clamp(82px,26dvh,230px);border-radius:10px;display:flex;align-items:end;padding:12px;background:linear-gradient(transparent 45%,#09192be6),url("images/regions/10-sky-tower.webp") center 35% / cover';
+  const actions=document.createElement('div');actions.className='tower-actions';
   const title=document.createElement('strong');title.textContent=name()+(r.met&&!replay?' · '+r.highest+'/50':'');title.style.cssText='font-size:clamp(18px,3vw,26px);color:#fff3bc;text-shadow:0 2px 4px #13283e';banner.append(title);
   if(!r.met||replay===true){
-   title.textContent=summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương: Chuyển Sinh','Chapter: Rebirth');
+   title.textContent=summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
    const beats=summit?[
-    ['Surprised','Ngôi sao… nó vẫn sáng! Đôi cánh đen kia che hết ánh sáng rồi!','The star is still burning! Those black wings are hiding its light!'],
-    [null,'Lần trước cậu cứu Rayquaza. Thứ đang canh cửa là cái bóng nó bỏ lại.','You saved Rayquaza once. Its shadow stayed behind to guard the gate.'],
-    ['Worried','Nó đang vẽ lại đường bay trên nền tháp. Đừng đứng trên những vệt sáng ấy!','It’s tracing its flight across the floor. Stay clear of those lines!'],
-    [null,'Tớ cứ nghĩ mình phải một mình giữ ngôi sao này mãi mãi. Cảm ơn cậu đã lên đây.','I thought I would guard this star alone forever. Thank you for climbing all this way.'],
-    ['Determined','Lần này chúng mình cùng thắp sáng bầu trời nhé!','Let’s light up the sky together!']
+    ['Surprised','Ủa, sao trên này có tiếng chân nữa? Tui đếm kỹ rồi nghen. Hai đứa mình đứng yên mà nó còn đi!','Did you hear those footsteps? I counted twice. We stopped walking, but they didn’t!'],
+    [null,'Suỵt… Ba bước ngắn, một bước dài. Giống hệt lúc cậu qua cầu lần đầu.','Shh… Three short steps, one long one. Just like you the first time you crossed the bridge.'],
+    ['Worried','Cái bóng của Rayquaza đang bước theo ký ức của ní đó! Đường nào nó vừa vẽ sáng lên thì né liền nghen!','Rayquaza’s shadow is following your memories! Get clear of the glowing trails before it strikes!'],
+    [null,'Tớ đã nghe tiếng chân ấy suốt bao năm. Tớ tưởng lần này cậu cũng sẽ đi qua mà chẳng nhớ tớ.','I’ve heard those steps for years. I thought you’d walk right past me again.'],
+    ['Determined','Lulu, gõ ba tiếng lên chuông đi. Tụi mình sẽ trả lời tiếng thứ tư. Lần này không ai bị bỏ lại hết!','Lulu, ring the bell three times. We’ll answer with the fourth. This time everyone comes home!']
    ]:[
-    ['Surprised','Cậu nghe thấy không? Từ lúc chúng mình trở về, cứ đúng nửa đêm là mười chiếc ấn lại ngân lên.','Hear that? Ever since we got back, the ten seals have chimed at midnight.'],
-    ['Inspired','Nhìn bóng trăng trên sàn kìa! Ghép mười chiếc ấn lại… một cây cầu đang hiện ra giữa mây!','Look at the moonlight on the floor! Fit the seals together… a bridge is appearing among the clouds!'],
-    ['Worried','Trên đỉnh Tháp có một ngôi sao sắp tắt. Khoan đã… ai đang gọi chúng mình ở bên kia cầu vậy?','A star is fading at the top of the tower. Wait… who’s calling us from across the bridge?'],
-    [null,'Mình là Lulu. Mình đã canh cây cầu này một mình lâu lắm rồi. Vượt từng tầng để tích Điểm Tháp. Khi đạt Rank 5 và hoàn thành thử thách, cậu có thể dùng điểm để Chuyển Sinh.','I’m Lulu. I’ve guarded this bridge alone for so long. Earn Tower Points on each floor. At Rank 5, complete your trials and spend those points to be reborn.'],
-    ['Determined','Cầu chỉ đưa được hai người qua mỗi lần. Vào Phòng nghiên cứu → Bạn đồng hành để chọn mình hoặc Lulu nhé. Hẹn gặp ở đỉnh Tháp!','The bridge only carries two at a time. Choose me or Lulu under Research Lab → Companions. See you at the summit!']
+    ['Surprised','Ní ơi, dậy coi! Mười Ấn Chứng vừa ngân lên. Mà tui đếm được… mười một tiếng.','Wake up! The ten seals just chimed. Only I counted… eleven.'],
+    ['Inspired','Ủa, cái chuông nhỏ dưới chân cầu! Trên đó khắc tên ní. Nét chữ này… của ní mà?','Look, a little bell by the bridge! Your name is carved into it. Isn’t that your handwriting?'],
+    ['Worried','“Nếu mình quên đường về, hãy rung chuông.” Hồi Arceus đưa ní qua đây, ai đã đứng chờ ở đầu cầu bên kia vậy?','“If I forget the way home, ring the bell.” When Arceus brought you here, who was waiting on the other side?'],
+    [null,'Là tớ. Lulu đây. Cậu cứ sợ Chuyển Sinh lần nữa sẽ quên hết. Nên tớ giấu tiếng chuông của cậu trên tầng 50. Giờ có thứ gì đó đang gõ lại từ trong bóng tối…','It was me. Lulu. You were afraid another rebirth would cost you your memories. I hid the sound of your bell on floor 50. Now something in the dark is ringing it back…'],
+    ['Determined','Hồi đó ní đâu có được chọn. Lần này thì có! Mình lên Tháp tìm tiếng chuông rồi về cùng nhau nghen.','Last time you didn’t get a choice. This time you do! Let’s find that chime and come home together.']
    ];
-   const line=add('div','');line.style.cssText='display:grid;grid-template-columns:clamp(54px,12vw,86px) 1fr;gap:12px;margin:14px 0;align-items:center;min-height:104px;line-height:1.5';
+   const line=add('div','');line.className='tower-line';line.style.marginTop='10px';
+   const guide=add('small','');guide.style.cssText='display:block;color:#d4eee5;line-height:1.4;margin-top:6px';
    let index=0;
    const done=()=>{
     dialog.close();dialog.remove(); // close event is asynchronous, avoid two dialogs sharing the lobby ID.
@@ -172,15 +210,19 @@
    next.id='tower-next';next.className='btn gold';
    function show(){
     const [emotion,vi,en]=beats[index],face=document.createElement('img');
-    face.src=emotion?'images/pippi/portrait/'+emotion+'.png':'images/v4-lulu/portrait_focused.png';
+    face.src=emotion?'images/pippi/portrait/'+emotion+'.png':'images/v4-lulu/'+(summit?'portrait_tired':'portrait_focused')+'.png';
     face.alt=emotion?'Pippi':'Lulu';
     face.style.cssText='width:100%;image-rendering:pixelated;background:#ffe19b;border-radius:10px';
-    const copy=document.createElement('div'),speaker=document.createElement('strong');speaker.style.color='#ffdf85';speaker.textContent=(emotion?'Pippi':'Lulu')+' · '+(index+1)+'/5';
-    copy.append(speaker,document.createElement('br'),L(vi,en));line.replaceChildren(face,copy);
+    const copy=document.createElement('div'),speaker=document.createElement('strong');speaker.style.color='#1a655d';speaker.textContent=emotion?'Pippi':'Lulu';
+    const count=document.createElement('small');count.textContent=(index+1)+' / '+beats.length;
+    copy.append(count,speaker,document.createElement('br'),L(vi,en));line.replaceChildren(face,copy);
+    guide.hidden=index!==4||summit;
+    if(!guide.hidden)guide.textContent=L('Chọn Pippi hoặc Lulu trong Phòng nghiên cứu → Bạn đồng hành. Để Chuyển Sinh, đạt Rank 5, hoàn thành 3 nhiệm vụ và tích đủ Điểm Tháp.','Choose Pippi or Lulu in Research Lab → Companions. Prestige requires Rank 5, three completed tasks and enough Tower Points.');
     next.textContent=index===4?(live?L('Chiến đấu','Battle'):replay?L('Đóng','Close'):L('Vào sảnh Tháp','Enter lobby')):L('Tiếp ▶','Next ▶');
    }
    show();
-   add('button',L('Bỏ qua','Skip'),done).id='tower-skip';
+   const skip=add('button',L('Bỏ qua','Skip'),done);skip.id='tower-skip';
+   actions.append(skip,next);dialog.append(actions);
   }else{
    const it=G.PKMSVVBoxHub?.active?.(s),core=G.PKMSVVPrestigeV4;
    const level=it?s.pkmsvvV4Prestige?.[it.id]?.level??0:0;
@@ -192,7 +234,13 @@
    if(cp)add('button',L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1),()=>enter(cp+1)).id='tower-resume';
    add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1)).id='tower-start';
   }
-  add('button',L('Quay lại','Back'),()=>dialog.close());
+  if(r.met&&!replay)add('button',L('Quay lại','Back'),()=>dialog.close());
+  if(r.met&&!replay){
+   const primary=dialog.querySelector?.('#tower-resume, #tower-start');
+   if(primary)primary.className='btn gold';
+   const back=dialog.lastElementChild;
+   if(back)back.className='btn ghost';
+  }
   dialog.showModal();
  }
  function begin(s,n,choice){
@@ -234,7 +282,7 @@
  function finish(msg){
   if(!run)return;
   G.PKMSVVRuntimeControlsQA?.setSpeed(false);
-  const old=run;run=null;old.story?.remove();old.hud?.remove();old.title?.remove();store.cancelTower(old.p);
+  const old=run;old.lulu?.quiet();run=null;old.story?.remove();old.hud?.remove();old.title?.remove();store.cancelTower(old.p);
   G.UI.hideAll();G.Flow.goMenu();G.UI.toast(msg||L('Đã rời Tháp','Left Sky Tower'));
  }
  // Count dying actors until EnemyMgr removes them and increments kills.
@@ -328,7 +376,7 @@
   if(!next||!Number.isSafeInteger(s.coins)||!save(s,reward||next,reward?{coins:s.coins+100}:{},()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
-  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish(name()+' 50/50'+(reward?' · +100 PokéCoins':''));return true;}
+  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+(reward?' · +100 PokéCoins':''));return true;}
   if(reward)G.UI.toast('+100 PokéCoins');
   floor(f.number+1);if(summit){lobby(true,true,true);return true;}return false;
  }

@@ -16,6 +16,24 @@
   const wall=(x,y)=>Math.abs(x)>radius||Math.abs(y)>radius||cells[index(x,y)]===1;
   return {wall,radius,size,ex,ey,x:ex*32+16,y:ey*32+16,entrance:n>1,stairs:n<50,chest:false};
  }
+ // Match the native water exemptions without treating swimmers as airborne.
+ function airborne(e){
+  const dex=Number(e.dex??e.mon?.dex);
+  return !!(e.flying||e.abil?.levitate||e._pkmsvvMegaIgnoresWater||
+   G.PKMSVVWaterHoverDex?.has(dex)||dex===643||
+   (e.mon?.types||e.types||G.DEX_BY?.[dex]?.types)?.some(t=>String(t).toLowerCase()==='flying'));
+ }
+ function blocked(x,y,r){
+  return G.V4Tower?.map?.entrance===true&&Math.abs(x-16)<38+r&&Math.abs(y-16)<36+r;
+ }
+ function collide(e){
+  const r=e.r||0;
+  if(!blocked(e.x,e.y,r)||airborne(e))return false;
+  const dx=e.x-16,dy=e.y-16;
+  if(38-Math.abs(dx)<36-Math.abs(dy))e.x=16+(dx<0?-1:1)*(38+r);
+  else e.y=16+(dy<0?-1:1)*(36+r);
+  return true;
+ }
  function spawn(m,p,angle){
   const distance=Math.max(280,Math.min(G.Camera.outerRadius()+24,540));
   for(let i=0;i<24;i++){
@@ -23,7 +41,7 @@
    const x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
    if(G.World.isFree(x,y,26))return [x,y];
   }
-  return [16,16];
+  return [16,m.entrance?144:16];
  }
  // Two different silhouettes, in 2px logical pixels. Arrival is a recessed
  // shaft, departure a raised flight. The marker remains visible while locked.
@@ -106,5 +124,5 @@
   ctx.beginPath();ctx.arc(xy(r.p.x),xy(r.p.y),5,0,Math.PI*2);
   ctx.fillStyle='#6affee';ctx.fill();ctx.strokeStyle='#10243a';ctx.lineWidth=2;ctx.stroke();
  }
- G.V4TowerMap={generate,spawn,draw,minimap};
+ G.V4TowerMap={generate,spawn,draw,minimap,airborne,blocked,collide};
 })();

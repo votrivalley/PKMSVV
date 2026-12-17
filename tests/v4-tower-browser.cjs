@@ -77,6 +77,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.match(await hud.innerText(),/^[^·]+ \d+\/35$/);
   assert.ok((await hud.boundingBox()).x<50);
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
+  await page.locator('#tower-lulu-talk img').waitFor();
+  assert.equal(await page.locator('#tower-lulu-talk strong').innerText(),'Lulu');
   const speed=page.locator('#pkmsvv-speed-button');
   assert.equal(await page.evaluate(()=>G.PKMSVVRuntimeControlsQA.speedScope()),'sky-tower');
   await speed.click();await page.waitForFunction(()=>G.Game.battleSpeedExtraTime>0);
@@ -116,6 +118,14 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   await page.waitForFunction(()=>G.DB.save.pkmsvvV4Tower.highest===1);
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.points),1);
+  assert.deepEqual(await page.evaluate(()=>{
+   const pass=actor=>{
+    const e={x:16,y:16,r:14,dex:25,...actor};G.World.collide(e);
+    return e.x===16&&e.y===16;
+   };
+   return [pass({}),pass({dex:643}),pass({dex:81}),pass({mon:{types:['flying']}}),
+    pass({abil:{levitate:true}}),pass({_pkmsvvMegaIgnoresWater:true}),pass({mon:{types:['water']}}),G.World.isFree(16,16,14)];
+  }),[false,true,true,true,true,true,false,false]);
   await page.evaluate(()=>G.Game.quit());
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
@@ -177,6 +187,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('[data-tower-lab=statue]').waitFor();
   assert.equal(await page.locator('#tower-replay').count(),0);
   await page.evaluate(()=>{G.PKMSVVWiki.close();G.PKMSVVStory.memories();});
+  assert.equal(await page.locator('#tower-lulu-talk').count(),0);
+  const fonts=await page.evaluate(()=>['.pkmsvv-memory-chapter .pkmsvv-memory-name','#tower-replay .pkmsvv-memory-name'].map(sel=>{
+   const style=getComputedStyle(document.querySelector(sel));return [style.fontFamily,style.fontSize,style.fontWeight];
+  }));
+  assert.deepEqual(fonts[0],fonts[1]);
   await page.locator('#tower-replay').click();
   await page.locator('#tower-skip').click();
   await page.locator('.pkmsvv-memory-close').click();

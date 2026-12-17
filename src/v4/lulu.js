@@ -27,7 +27,31 @@
    fire=marked=null;stacks=0;
   }
   let thisScan=0,age=0,facing=0,notice='',noticeT=0,nextNotice=3,side=-1,noticedBoss=null,sawExit=false;
+  let bubble=null,until=0,nextLine=0,phrase=0;
+  const lines={
+   boss:['focused','Tai trái rung rồi. Có thứ gì to lắm…','My left ear twitched. Something big is coming…'],
+   danger:['hurt','Nép về phía tớ! Tớ canh sau lưng cậu.','Stay close! I’ll watch your back.'],
+   stairs:['happy','Có gió luồn qua bậc đá. Lối lên mở rồi!','I feel a draft between the steps. The way up is open!'],
+   chest:['happy','Cậu nghe không? Tiếng chuông ở trong rương!','Hear that? The chime is inside the chest!'],
+   idle:['sleepy','Tớ nhắm mắt tí thôi. Hai tai vẫn thức mà.','Just resting my eyes. Both ears are on duty.'],
+   listen:['focused','Suỵt… hình như có ai bước cùng nhịp với mình.','Shh… Someone is walking in step with us.'],
+   start:['happy','Tớ đếm bậc thang. Cậu đếm quái nhé!','I’ll count the steps. You count the monsters!']
+  };
+  let expires;
+  function quiet(){if(expires)clearTimeout(expires);expires=null;bubble?.remove();bubble=null;}
+  const muted=()=>G.Settings?.get?.('pkmsvvMutePippiExplore')===true;
+  function say(key){
+   if(!document.head||muted()||G.Game?.state!=='playing'||G.V4Tower?.reading||age<nextLine)return;
+   quiet();
+   const [face,vi,en]=lines[key],img=document.createElement('img');
+   img.alt='';img.src='images/v4-lulu/portrait_'+face+'.png';
+   bubble=document.createElement('aside');bubble.id='tower-lulu-talk';bubble.setAttribute('role','status');
+   const text=document.createElement('div'),title=document.createElement('strong');title.textContent='Lulu';
+   text.append(title,G.I18n?.lang==='vi'?vi:en);bubble.append(img,text);document.body.append(bubble);
+   until=performance.now()+3600;expires=setTimeout(quiet,3600);nextLine=age+14;
+  }
   function react(mark,tx,ty){
+   say(mark==='↑'?(G.V4Tower?.map?.chest?'chest':'stairs'):mark==='!'?'boss':mark==='♥'?'danger':phrase++%2?'listen':'idle');
    notice=mark;noticeT=1.65;nextNotice=age+9;
    if(facing<=0){anim.dir=G.Sprites.dirFromAngle(Math.atan2(ty-y,tx-x));facing=.65;}
   }
@@ -72,7 +96,9 @@
    change(id);anim.dir=dir;anim.play('Charge');facing=.45;
   }
   function tick(dt,p){
-   age+=dt;facing-=dt;
+   const before=age;age+=dt;facing-=dt;
+   if(bubble&&(performance.now()>=until||muted()))quiet();
+   if(before<2.5&&age>=2.5&&p.hp>p.maxHp*.5&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead))say('start');
    const move=follow(dt,p);
    anim.loop(move?'Walk':'Idle',move?1.3:1);
    anim.update(dt);swap-=dt;attack-=dt;markT-=dt;
@@ -135,7 +161,7 @@
     ctx.fillStyle=notice==='♥'?'#ff93a9':'#ffe67c';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText(notice,0,6);ctx.restore();
    }
   }
-  return {tick,regroup(){x=y=null;marked=fire=noticedBoss=null;sawExit=false;noticeT=stacks=0;nextNotice=age+2;},draw,
+  return {tick,quiet,regroup(){quiet();x=y=null;marked=fire=noticedBoss=null;sawExit=false;noticeT=stacks=0;nextNotice=age+2;},draw,
    get position(){return {x,y,notice:noticeT>0?notice:''};},
    get motion(){return {action:anim.cur,dir:anim.dir,frame:anim.frame};},
    get name(){return forms.find(f=>f[0]===form)[1];},
