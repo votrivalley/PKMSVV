@@ -2,7 +2,36 @@
  'use strict';
  if(document.head){
   const css=document.createElement('style');
-  css.textContent='@media(max-aspect-ratio: 6/5){#scr-menu#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav{width:100%!important;max-width:100%!important;align-self:center!important;box-sizing:border-box!important;justify-content:center!important}#scr-menu#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav>.box{width:min(94vw,760px)!important;max-width:100%!important;margin-inline:auto!important}#scr-menu#scr-menu.pkmsvv-v15-menu .menu-right.pkmsvv-v15-nav .menu-list{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr))!important;gap:7px!important;align-items:stretch!important}}';
+  css.textContent=`@media(min-width:520px) and (max-width:1050px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){
+ #scr-menu#scr-menu.pkmsvv-v15-menu:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(195px,36vw,310px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:76px 10px 28px!important}
+ #scr-menu#scr-menu .menu-left,#scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;padding:0!important;overflow-y:auto!important;justify-content:flex-start!important;box-sizing:border-box!important}
+ #scr-menu#scr-menu .menu-left{grid-column:1!important;grid-row:1!important;gap:8px!important}
+ #scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{grid-column:2!important;grid-row:1!important}
+ #scr-menu#scr-menu .menu-right.pkmsvv-v15-nav>.box{width:100%!important;max-width:100%!important;margin:0!important;padding:7px!important;box-sizing:border-box!important}
+ #scr-menu#scr-menu .menu-right .menu-list{display:flex!important;flex-direction:column!important;gap:6px!important}
+ #scr-menu#scr-menu .menu-left>.logo{margin:0!important;padding:0!important}
+ #scr-menu#scr-menu .menu-left .partner-card{width:100%!important;box-sizing:border-box!important;margin:0!important;min-width:0!important;padding:10px!important;grid-template-columns:clamp(74px,14vw,125px) minmax(0,1fr)!important}
+ #scr-menu#scr-menu .menu-left #menu-partner{width:100%!important;max-width:120px!important;height:auto!important;aspect-ratio:1}
+ #scr-menu#scr-menu .menu-left .pkmsvv-v15-bottom{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;width:100%!important}
+ #scr-menu#scr-menu .menu-left .pkmsvv-v15-bottom>*{width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:8px!important}
+ #topbar#topbar{max-width:100vw!important;gap:4px!important;overflow-x:auto!important;justify-content:flex-start!important}
+ #topbar#topbar .pill,#topbar#topbar .btn{font-size:12px!important;padding:5px!important;min-width:0!important}
+ #topbar#topbar .pkmsvv-top-actions,#topbar#topbar .pkmsvv-top-meta{gap:4px!important}
+}
+@media(max-width:519px) and (orientation:portrait){
+ #scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{width:100%!important;align-self:center!important}
+ #scr-menu#scr-menu .menu-right>.box{width:94vw!important;margin-inline:auto!important}
+}
+.v4-trophy{display:inline-block;position:relative;width:96px;height:106px;flex:none;background:radial-gradient(ellipse,#ffca4240,transparent 70%)}
+.v4-trophy canvas{width:96px;height:106px;image-rendering:pixelated}
+.v4-trophy i{position:absolute;left:7%;top:20%;width:14px;height:16px;background:#fff5ac;clip-path:polygon(50% 0,63% 39%,100% 50%,63% 61%,50% 100%,37% 61%,0 50%,37% 39%);animation:v4glint 2s infinite}
+.v4-trophy i:nth-child(3){left:80%;top:42%;animation-delay:-.7s}
+.v4-trophy i:nth-child(4){left:68%;top:6%;animation-delay:-1.3s}
+@keyframes v4glint{0%,60%,100%{transform:scale(.12);opacity:0}80%{transform:scale(1.15);opacity:1}}
+@media(prefers-reduced-motion:reduce){.v4-trophy i{animation:none}}
+.v4-trophy canvas{width:100%;height:100%}
+#v4-tower-lobby button .v4-trophy{width:44px;height:49px;vertical-align:middle;margin-right:8px}
+`;
   document.head.append(css);
  }
  const rules=G.PKMSVVTowerRules,store=G.PKMSVVV4PrestigeStore;
@@ -56,10 +85,13 @@
    function card(id,dex,title,desc,active,fn){
     const b=document.createElement('button');b.type='button';b.id='tower-pick-'+id;b.onclick=fn;
     b.style.cssText='display:grid;grid-template-columns:62px 1fr;align-items:center;text-align:left;gap:8px;min-height:98px;padding:10px;border-radius:12px;cursor:pointer;white-space:normal;color:white;border:2px solid '+(active?'#ffdb68':'#64979c')+';background:'+(active?'#284e62':'#143841');
-    const cv=document.createElement('canvas');cv.width=cv.height=60;cv.style.imageRendering='pixelated';
+    const portrait=id==='lulu'||id==='pippi';
+    const cv=document.createElement(portrait?'img':'canvas');
+    if(portrait){cv.alt='';cv.src=id==='lulu'?'images/v4-lulu/portrait_happy.png':'images/pippi/portrait/Happy.png';}
+    cv.width=cv.height=60;cv.style.imageRendering='pixelated';
     const copy=document.createElement('span'),top=document.createElement('strong'),sub=document.createElement('small');
     top.textContent=title+(active?' ✓':'');top.style.color='#ffe297';sub.textContent=desc;sub.style.cssText='display:block;margin-top:4px;line-height:1.35;color:#daeeee';
-    copy.append(top,sub);b.append(cv,copy);grid.append(b);G.UI.sprite(cv,dex,{lively:true,scale:1.4});
+    copy.append(top,sub);b.append(cv,copy);grid.append(b);if(!portrait)G.UI.sprite(cv,dex,{lively:true,scale:1.4});
    }
    if(!forms){
     card('pippi',35,'Pippi',L('Thân thiết và huấn luyện','Bond and training'),selected==='0',()=>choose('0'));
@@ -111,9 +143,9 @@
    const next=add('button','',()=>{if(++index===beats.length)done();else show();});
    next.id='tower-next';next.className='btn gold';
    function show(){
-    const [emotion,vi,en]=beats[index],face=document.createElement(emotion?'img':'canvas');
-    if(emotion){face.src='images/pippi/portrait/'+emotion+'.png';face.alt='Pippi';}
-    else{face.width=face.height=72;G.UI.sprite(face,133,{lively:true,scale:1.6});}
+    const [emotion,vi,en]=beats[index],face=document.createElement('img');
+    face.src=emotion?'images/pippi/portrait/'+emotion+'.png':'images/v4-lulu/portrait_focused.png';
+    face.alt=emotion?'Pippi':'Lulu';
     face.style.cssText='width:100%;image-rendering:pixelated;background:#ffe19b;border-radius:10px';
     const copy=document.createElement('div'),speaker=document.createElement('strong');speaker.style.color='#ffdf85';speaker.textContent=(emotion?'Pippi':'Lulu')+' · '+(index+1)+'/5';
     copy.append(speaker,document.createElement('br'),L(vi,en));line.replaceChildren(face,copy);
@@ -139,6 +171,7 @@
      if(!purchase(s))return G.UI.toast(failed());
      dialog.close();lobby();
     });
+    buy.prepend(goldenLulu());
     buy.disabled=!(s.pkmsvvCoopLab?.coopCoins>=9999);
    }
   }
@@ -251,6 +284,33 @@
   }
   if(btn.lastElementChild&&btn.lastElementChild.textContent!==name())btn.lastElementChild.textContent=name();
  }
+ function goldenLulu(){
+  const el=document.createElement('span');el.className='v4-trophy';el.setAttribute('role','img');el.setAttribute('aria-label',L('Tượng vàng Lulu','Golden Lulu'));
+  const canvas=document.createElement('canvas');canvas.width=48;canvas.height=53;el.append(canvas);
+  for(let i=0;i<3;i++)el.append(document.createElement('i'));
+  const img=document.createElement('img');
+  img.onload=()=>{
+   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+   // Front idle frame of the supplied 54px sheet. Preserve alpha and
+   // remap luminance to the metal ramp, including the original outline.
+   ctx.drawImage(img,18,25,19,21,5,1,38,42);
+   const pixels=ctx.getImageData(0,0,48,43),d=pixels.data;
+   const gold=[[81,40,10],[144,72,11],[195,106,6],[232,148,16],[255,191,40],[255,220,87],[255,243,155],[255,253,210]];
+   for(let i=0;i<d.length;i+=4){
+    if(!d[i+3])continue;
+    const y=(i/192)|0,x=i/4%48;
+    const shine=(x+y>24&&x+y<32)||(x+y>54&&x+y<59);
+    const l=(d[i]*.35+d[i+1]*.55+d[i+2]*.1);
+    d.set(gold[Math.min(7,Math.floor(l/32)+(shine&&l>55?2:0))],i);
+   }
+   ctx.putImageData(pixels,0,0);
+   for(const [y,w,h,color] of [[42,36,3,'#8a4919'],[42,34,1,'#fff09a'],[45,40,5,'#7c4019'],[45,38,2,'#ffc339'],[47,36,2,'#d68618'],[50,44,2,'#6e3812'],[50,42,1,'#ffe475']]){
+    ctx.fillStyle=color;ctx.fillRect(24-w/2,y,w,h);
+   }
+   canvas.dataset.ready='true';
+  };
+  img.src='images/v4-lulu/eevee.png';return el;
+ }
  function labCard(parent,statue,refresh){
   const s=G.DB.save;
   if(!statue||!unlocked(s))return;
@@ -262,7 +322,8 @@
   title.textContent=L('Tượng vàng Lulu · Eevee','Golden Lulu · Eevee');
   title.style.color='#ffe297';
   desc.textContent=L('Tự chọn dạng tiến hóa theo tình huống trong Tháp.','Adapts to battle conditions in the Tower.');
-  card.append(title,desc);
+  const trophy=goldenLulu();trophy.style.cssText='float:left;margin-right:12px';card.style.display='flow-root';
+  card.append(trophy,title,desc);
   if(statue&&!r.legendary){
    const btn=document.createElement('button');btn.className='btn gold';btn.textContent=L('Mua · 9.999 Xu Đồng Đội','Buy · 9,999 Co-op Coins');
    btn.disabled=!(s.pkmsvvCoopLab?.coopCoins>=9999);
@@ -275,6 +336,6 @@
   }else if(r.legendary)card.append(L('Đã sở hữu · Lulu huyền thoại','Owned · Legendary Lulu'));
   parent.append(card);
  }
- G.V4Tower={get map(){return run?.map;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);},cards,labCard,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
+ G.V4Tower={get map(){return run?.map;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);},cards,labCard,goldenLulu,get active(){return !!run;},get lulu(){return run?.lulu;},sync,update,finish};
  setInterval(sync,800);
 })();

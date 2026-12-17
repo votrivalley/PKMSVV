@@ -10,6 +10,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
   await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower&&G.PKMSVVBoxHub,null,{timeout:60000});
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(1200);
   const backup=await page.evaluate(()=>{
    G.PKMSVVSaveUI.openQuick();
    const s=JSON.parse(JSON.stringify(G.DB.save));
@@ -47,9 +49,17 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.setViewportSize({width:700,height:700});
   await page.locator('#v4-tower svg').waitFor();
   const menu=await page.locator('#scr-menu .menu-right .box').first().boundingBox();
-  assert.ok(Math.abs(menu.x+menu.width/2-350)<35,'square menu must stay centered');
+  for(const selector of ['.partner-card','.pkmsvv-v15-event','#btn-news']){
+   const box=await page.locator('#scr-menu .menu-left '+selector).first().boundingBox();
+   assert.ok(box&&box.x+box.width<=menu.x+1&&box.y+box.height<=700,selector+' must fit on left');
+  }
+  assert.ok(menu.x+menu.width<=701&&menu.y<160,'menu must stay on right');
   await page.locator('#v4-tower').click();
-  for(let i=0;i<5;i++)await page.locator('#tower-next').click();
+  for(let i=0;i<5;i++){
+   if(i===3)await page.waitForFunction(()=>document.querySelector('#v4-tower-lobby img[alt=Lulu]')?.naturalWidth>0);
+   await page.locator('#tower-next').click();
+  }
+  await page.locator('#v4-tower-lobby .v4-trophy canvas[data-ready=true]').waitFor();
   await page.locator('#tower-change').click();
   await page.locator('#tower-pick-lulu').click();
   await page.locator('#tower-pick-135').click();

@@ -240,4 +240,5 @@ for(const file of ['lan-connect.html','lan-connect.js'])
  const sw=path.join(to,'sw.js');if(fs.existsSync(sw))fs.rmSync(sw);
 if(!fs.existsSync(path.join(to,'game','js','app.min.js')))throw Error('Missing LAN compiled game');
 if(env.PKMSVV_V4_PREVIEW==='1')require('./v4-save-keys.cjs').isolate(game);
+if(env.PKMSVV_V4_PREVIEW==='1')fs.cpSync(path.join(root,'assets/v4/lulu'),path.join(game,'images/v4-lulu'),{recursive:true});
 console.log('PKMSVV LAN build ready in dist/lan');

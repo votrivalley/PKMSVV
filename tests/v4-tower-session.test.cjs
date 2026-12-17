@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const rules=require('../src/v4/tower-core.cjs');
 function setup(){
  const save={pkmsvvChapter10Done:true,coins:0,pkmsvvCoopLab:{coopCoins:9999}},list=node(),body=node();
- function node(){return {style:{},getContext(){return {fillRect(){},beginPath(){},arc(){},fill(){},stroke(){}};},children:[],append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},replaceChildren(...items){this.children=items;},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
+ function node(){return {style:{},getContext(){return {fillRect(){},beginPath(){},arc(){},fill(){},stroke(){}};},children:[],prepend(c){this.children.unshift(c);},append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},replaceChildren(...items){this.children=items;},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
  const document={body,createElement:node,querySelector:()=>list,getElementById:()=>list.children[0]};
  const p={hp:100,maxHp:100,x:0,y:0,kills:0,level:2};
  let enemies=[];

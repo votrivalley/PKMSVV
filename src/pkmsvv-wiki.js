@@ -732,6 +732,12 @@ G.PKMSVVWiki=(()=>{
   stage.querySelectorAll('[data-gold-pippi-room]').forEach(x=>x.remove());
   const save=G.DB?.save, E=G.PKMSVVGoldenPippiEconomy||G.PKMSVVCoopEconomy;
   const state=E?.normal?.(save)||save?.pkmsvvCoopLab;
+  stage.querySelectorAll('[data-gold-lulu-room]').forEach(x=>x.remove());
+  if(save?.pkmsvvV4Tower?.legendary===true&&G.V4Tower?.goldenLulu){
+   const statue=G.V4Tower.goldenLulu();statue.dataset.goldLuluRoom='1';
+   statue.style.cssText='position:absolute;left:57%;top:76%;width:12%;height:19%;pointer-events:none;z-index:5';
+   stage.append(statue);
+  }
   if(state?.ownedDecor?.gold_pippi_statue!==true||state.equippedDecorBySlot?.trophy===null)return;
   const inBuild=stage.classList.contains('pkmsvv-build-stage');
   const image=document.createElement('img');
