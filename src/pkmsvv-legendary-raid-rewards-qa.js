@@ -243,6 +243,7 @@
     if(amount){draft.pkmsvvRaidCoinReceipts={...coinRows(draft),[request.receipt]:amount};draft.pkmsvvCoopLab={...(draft.pkmsvvCoopLab||{}),coopCoins:(draft.pkmsvvCoopLab?.coopCoins??0)+amount};}
     // One actual rewarded boss KO, in the same receipt transaction.
     const eggProgress=amount&&typeof G!=='undefined'&&Array.isArray(request.eggSlots)?(G.PKMSVVBigUpdateQA?.creditMatchEggProgress?.(draft,request.eggSlots,1)||0):0;
+    if(amount&&typeof request.stagePrestige==='function')request.stagePrestige(draft);
     return {ok:true,award:current?.grant??null,unlocked:current?.unlocked===true,clears:current?.clears??progress(draft,request.dex)?.clears??0,guaranteed:current?.guaranteed??false,unchanged:!current,...(amount?{coopCoins:amount}:{}),...(eggProgress?{eggProgress}:{})};
    },save);
   }catch(_){return null;}
