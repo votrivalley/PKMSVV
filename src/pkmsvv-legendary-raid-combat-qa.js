@@ -392,9 +392,9 @@
   last=Object.freeze({...pending.result,rewardPending:false,rewardDiscarded:true});
   pending=null;return true;
  }
- function applyAward(outcome,profile,draw,eggSlots){
+ function applyAward(outcome,profile,draw,eggSlots,stagePrestige){
   if(!draw||G.DB.save!==profile)return;
-  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,coinReward:true,...draw,eggSlots});
+  const request=Object.freeze({dex:outcome.dex,variant:outcome.variant,reason:'win',encounter:outcome.random===true,coinReward:true,...draw,eggSlots,stagePrestige});
   const reward=saveAward(profile,request);
   if(reward)outcome.reward=reward;
   else{outcome.rewardPending=true;pending={profile,request,result:{...outcome}};}
@@ -411,9 +411,9 @@
    const lanVictory=reason==='win'&&s.lan?.award;
    if(lanVictory){outcome.rewardedMode=true;outcome.awaitingAward=true;awaitingAward=true;}
    lastLanSnapshot=nativeSnapshot(s,reason);
-   G.PKMSVVV4PrestigeStore?.finishRaid(s.player,earned&&!s.lan&&!s.mirror);
+   const stagePrestige=G.PKMSVVV4PrestigeStore?.takeRaid(s.player,earned&&!s.lan&&!s.mirror);
    cleanup(s);G.Game?.toUI?.();
-   if(earned)applyAward(outcome,s.profile,s.draw,s.eggSlots);
+   if(earned)applyAward(outcome,s.profile,s.draw,s.eggSlots,stagePrestige);
    last=Object.freeze(outcome);
    G.Flow?.goMenu?.();
    void (s.random?G.PKMSVVLegendaryRaidQA.openResult():G.PKMSVVLegendaryRaidQA.open());
