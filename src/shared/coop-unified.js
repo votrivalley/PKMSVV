@@ -14,7 +14,8 @@
  const arenaMode=id=>id==='arena'||id==='champion';
  const berryMode=id=>id==='berry'||id==='berryeasy';
  const raidReady=()=>!!G.PKMSVVLegendaryRaidQA&&!G.DB?.guest&&G.PKMSVVStory?.endgameUnlocked?.()===true;
- const validMode=id=>modes.some(m=>m[0]===id)||arenaMode(id)||id==='berryeasy'||id==='raid'&&!!G.PKMSVVLegendaryRaidQA;
+ const towerReady=()=>!!window.G?.V4Tower?.partyUnlocked;
+ const validMode=id=>id==="tower"&&towerReady()||modes.some(m=>m[0]===id)||arenaMode(id)||id==='berryeasy'||id==='raid'&&!!G.PKMSVVLegendaryRaidQA;
  let mode='coop',lastCoopMode='coop',view=null,detail=null,busy=false,previousFocus=null,viewArena=false,viewResize=null;
  const lan=()=>window.PKMSVV_LOCAL_UI_MODE==='lan'&&!!window.G?.LanBus;
  // All three use the same Wi-Fi bus, but their trusted document routes differ.
@@ -29,16 +30,20 @@
   const anchor=cards[Math.min(cards.length-1,Math.floor(index/columns)*columns+columns-1)];
   if(anchor.nextElementSibling!==block)anchor.after(block);
  }
- function close(){viewResize?.disconnect();viewResize=null;view?.remove();view=detail=null;previousFocus?.focus?.();}
+ function close(){window.G?.V4TowerParty?.cancelLobby();viewResize?.disconnect();viewResize=null;view?.remove();view=detail=null;previousFocus?.focus?.();}
  function info(x){if(detail)detail.textContent=x;}
  function repaint(){
+  window.G?.V4TowerParty?.cancelLobby();
   if(!arenaMode(mode))lastCoopMode=mode;
   view?.querySelectorAll('[data-mode]').forEach(e=>{
    const on=e.dataset.mode===mode||(e.dataset.mode==='berry'&&berryMode(mode));e.classList.toggle('selected',on);e.setAttribute('aria-pressed',String(on));
   });detail?.replaceChildren();
   view?.querySelector('.pkmsvv-berry-difficulty')?.remove();
   const aiButton=view?.querySelector('[data-role="ai"]');
-  if(aiButton){aiButton.disabled=arenaMode(mode);aiButton.hidden=arenaMode(mode);}
+  if(aiButton){
+   aiButton.disabled=aiButton.hidden=arenaMode(mode)||mode==='tower';
+   aiButton.parentElement.style.gridTemplateColumns=aiButton.hidden?'repeat(2,minmax(0,1fr))':'';
+  }
   if(berryMode(mode)&&view){
    const line=document.createElement('div');line.className='pkmsvv-berry-difficulty';
    const caption=document.createElement('strong');caption.textContent=L('🌿 Độ khó · Giải Cứu Berry','🌿 Difficulty · Berry Rescue');
@@ -82,7 +87,7 @@
  function open(preselect){
   if(validMode(preselect))mode=preselect;
   else if(arenaMode(mode))mode=lastCoopMode; // Preserve existing Co-op choice after Arena.
-  if(mode==='raid'&&!raidReady())mode='coop';
+  if(mode==='raid'&&!raidReady()||mode==='tower'&&!towerReady())mode='coop';
   const requestedArena=arenaMode(mode);
   if(view&&viewArena!==requestedArena)close();
   if(view){repaint();return;}
@@ -117,7 +122,9 @@
     if(data.addresses?.length)host.textContent=data.addresses.map(ip=>'http://'+ip+':'+data.port+'/game/').join(' · ');
    }).catch(()=>{});
   }
-  for(const [id,title,capacity,dex,name,description] of (viewArena?arenaModes.filter(m=>m[0]===mode):modes)){
+  const choices=viewArena?arenaModes.filter(m=>m[0]===mode):modes.slice();
+  if(!viewArena&&towerReady())choices.push(['tower',L('Tháp Thiên Không','Sky Tower'),L('2–4 người · Nghịch Cảnh','2–4 players · Adversity'),384,'Shadow Mega Rayquaza',L('Cùng leo 50 tầng. Mỗi tầng 3 phút. Hồi lượt sau 12 giờ.','Climb 50 floors together. 3 minutes per floor. 12-hour cooldown.')]);
+  for(const [id,title,capacity,dex,name,description] of choices){
    const b=document.createElement('button');b.type='button';b.dataset.mode=id;b.className='pkmsvv-mode-card '+id;
    b.innerHTML='<span class="pkmsvv-mode-art"><canvas width="144" height="144" aria-hidden="true"></canvas></span>'+
     '<span class="pkmsvv-mode-copy"><strong>'+L(title,englishModes[id]?.[0]||title)+'</strong><small class="pkmsvv-mode-cap">'+L(capacity,englishModes[id]?.[1]||capacity)+'</small>'+
@@ -251,6 +258,10 @@
  }
  async function action(role,transport='primary'){
   if(busy)return;
+  if(mode==='tower'){
+   if(role!=='ai'&&towerReady())G.V4Tower.partyAction(role,detail,close);
+   return;
+  }
   const routeArgs=new URLSearchParams(location.search),internet=G.PKMSVVCoop2Internet;
   // Resume the explicitly selected transport after a navigation, without
   // redirect loops or changing old PC-host invitation links.

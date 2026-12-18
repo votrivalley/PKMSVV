@@ -106,7 +106,7 @@
   t.room=r;t.native=G.Net;t.others=others;t.leader=leader;
   G.Net={...t.native,uid:me,hostUid:host,isHost:leader,open_:true,peers:()=>others.slice(),
    send,toHost:m=>send(t.room.host,m),broadcast:m=>others.forEach(u=>send(u,m))};
-  t.view.close();
+  t.entering=true;t.view.close();
   t.cfg={mode:'tower',members:r.members,host,seed:Number(r.id),leader,resuming};
   if(!t.begin(t.cfg))return fail();
   if(resuming){try{recover(t.kit);}catch(e){console.warn('Tower kit',e);}}
@@ -144,12 +144,15 @@
    else if(m.from===t.room.host)t.receive(m.data);
   }
  });
- function open(dialog,s,begin,receive){
-  if(session)return;
-  const view=document.createElement('dialog');view.style.cssText=dialog.style.cssText;view.id='tower-party';
-  const t=session={view,begin,receive};
-  dialog.close();document.body.append(view);
-  view.onclose=()=>{view.remove();if(t===session&&!t.native)stop();};
+ function cancelLobby(){
+  const t=session;
+  if(!t||t.native||t.entering||t.waiting)return;
+  session=null;t.detail?.replaceChildren();bus.disconnect();
+ }
+ function open(view,s,begin,receive,role,close){
+  if(session?.room||session?.busy)return;
+  cancelLobby();
+  const t=session={view:{close},detail:view,begin,receive};
   function item(tag,id,text,action){
    const el=document.createElement(tag);el.id=id;el.textContent=text;
    el.style.cssText='width:100%;margin:6px 0;min-height:38px;box-sizing:border-box;text-align:center';
@@ -177,16 +180,29 @@
   }
   t.render=()=>{
    view.replaceChildren();
-   item('h2','tower-party-title','Nghịch Cảnh · Co-op LAN');
+
    const r=t.room;
    if(!r){
     item('p','tower-hint','2–4 người · Từ tầng 1 · Hồi 12 giờ mỗi người khi bắt đầu. Mở game từ cùng máy chủ LAN. Mất mạng? Vào lại đúng máy và trình duyệt để tiếp tục.');
-    item('button','tower-create','Tạo phòng',()=>enter());
+    if(role==='join'){
     const code=item('input','tower-code','');code.inputMode='numeric';code.maxLength=6;code.placeholder='Mã phòng 6 số';
     item('button','tower-join','Tham gia',()=>enter(code.value.trim()));
+    code.focus();
+    }
    }else{
     item('h3','tower-id',r.id);
-    for(const x of r.members)item('div','member-'+x.uid,x.name+' · '+(G.DEX_BY[x.dex]?.name||x.dex)+' · '+(x.uid===r.host?'Chủ phòng':x.ready?'Sẵn sàng':'Đang chờ'));
+    const grid=item('div','tower-party-slots','');
+    grid.style.cssText='display:grid;width:100%;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(128px,45%),1fr))';
+    for(let i=0;i<4;i++){
+     const x=r.members[i],card=document.createElement('div');
+     card.className='pkmsvv-mode-card';card.style.cssText='display:flex;flex-direction:column;align-items:center;padding:6px;min-width:0;min-height:92px;background:#ecf9f5;color:#173744;border-radius:10px;overflow-wrap:anywhere';
+     grid.append(card);
+     if(!x){card.textContent='＋';continue;}
+     const cv=document.createElement('canvas');cv.width=cv.height=96;cv.style.width='58px';
+     const label=document.createElement('strong');label.textContent=x.name;
+     card.append(cv,label,G.DEX_BY[x.dex]?.name||String(x.dex),x.uid===r.host?'Chủ phòng':x.ready?'Sẵn sàng':'Đang chờ');
+     G.UI.sprite(cv,x.dex,{lively:true,scale:1.5,shiny:x.shiny});
+    }
     if(bus.uid===r.host)item('button','tower-launch','Bắt đầu · '+r.members.length+'/4',()=>bus.request('towerStart')).disabled=r.members.length<2||r.members.some(x=>x.uid!==r.host&&!x.ready);
     else{
      const ready=r.members.find(x=>x.uid===bus.uid).ready;
@@ -194,9 +210,14 @@
     }
    }
    error=item('div','tower-error','');error.setAttribute('role','alert');
-   item('button','tower-leave','Rời phòng',stop);
+   if(r)item('button','tower-leave','Rời phòng',stop);
   };
-  t.render();view.showModal();
+  t.render();
+  if(role==='host'){
+   t.busy=true;
+   enter().catch(e=>{if(session===t)error.textContent=e.message;}).finally(()=>{t.busy=false;});
+  }
+  view.scrollIntoView({block:'nearest'});
  }
  function rejoin(view,begin,receive){
   const key=ticket();if(!key||session)return;
@@ -204,5 +225,5 @@
   const t=session={view,begin,receive,key:auth,kit};
   view.close();reconnect(t);
  }
- G.V4TowerParty={open,stop,rejoin,ticket,get waiting(){return !!session?.waiting;}};
+ G.V4TowerParty={open,stop,cancelLobby,rejoin,ticket,get waiting(){return !!session?.waiting;}};
 })();

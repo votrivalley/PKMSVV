@@ -263,8 +263,7 @@
     mode=rules.modes[index];
     dialog.querySelector?.('#tower-team')?.remove();
     if(mode.adversity&&G.V4TowerParty&&!(r.nextEntry>Date.now())){
-     add('button','Co-op LAN · 2–4',()=>G.V4TowerParty.open(dialog,s,
-      cfg=>begin(s,1,choiceOf(r),mode,cfg),receive)).id='tower-team';
+     add('button','Co-op LAN · 2–4',()=>{dialog.close();window.PKMSVVCoop.open('tower');}).id='tower-team';
     }
     Array.from(modes.children).forEach((btn,i)=>{
      btn.className=i===index?'btn gold':'btn';
@@ -661,6 +660,17 @@
   statueRow(card,goldenLulu(),title,desc,btn);
   parent.append(card);
  }
- G.V4Tower={snapshot,restore,promote,get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story||!!G.V4TowerParty?.waiting;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
+ function partyAction(role,detail,close){
+  const s=G.DB.save,r=record(s);
+  if(!unlocked(s)||!rules.valid(r)||run)return;
+  if(!r.met){close();lobby();return;}
+  const start=cfg=>begin(s,1,choiceOf(r),rules.modes[2],cfg);
+  if(G.V4TowerParty.ticket())return G.V4TowerParty.rejoin({close},start,receive);
+  if(r.nextEntry>Date.now()){
+   detail.textContent=L('Tháp đang hồi lượt.','Tower cooldown active.');return;
+  }
+  G.V4TowerParty.open(detail,s,start,receive,role,close);
+ }
+ G.V4Tower={partyAction,get partyUnlocked(){return unlocked(G.DB?.save);},snapshot,restore,promote,get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story||!!G.V4TowerParty?.waiting;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
  setInterval(sync,800);
 })();

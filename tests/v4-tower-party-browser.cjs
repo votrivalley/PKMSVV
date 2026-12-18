@@ -25,11 +25,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    return p;
   }));
   const [host,...guests]=pages;
-  await host.click('#tower-create');
+  await host.click('#pkmsvv-coop-actions [data-role=host]');
   const code=await host.innerText('#tower-id');
   assert.match(code,/^\d{6}$/);
   for(const g of guests){
-   await g.fill('#tower-code',code);await g.click('#tower-join');await g.waitForSelector('#tower-ready');
+   await g.click('#pkmsvv-coop-actions [data-role=join]');await g.fill('#tower-code',code);await g.click('#tower-join');await g.waitForSelector('#tower-ready');
    assert.ok(await host.isDisabled('#tower-launch'));
    await g.click('#tower-ready');
   }

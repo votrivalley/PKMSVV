@@ -194,28 +194,45 @@
   s.pkmsvvBox.push(item);
   return item;
  }
+ // Consume 1+2+3+4+5 copies over the life of a species. Never count
+ // the first normal, Rank carrier, Shinies or previously credited copies.
+ function rankStock(s){
+  const groups=new Map(),used=new Set();
+  for(const table of [s.pkmsvvRankClaimedCopies,s.pkmsvvRankShinyCredits])
+   for(const ids of Object.values(table||{}))for(const id of ids)used.add(id);
+  for(const x of s.pkmsvvBox){
+   let row=groups.get(x.dex);
+   if(!row){row={rank:0,normal:0,available:0};groups.set(x.dex,row);}
+   if(x.rank>row.rank){row.rank=x.rank;row.carrier=x;}
+   if(!x.shiny){
+    row.normal++;
+    if(!row.first||x.id==='b1-'+x.dex+'-n')row.first=x;
+    if(!used.has(x.id))row.available++;
+   }
+  }
+  for(const [dex,row] of groups){
+   for(const x of new Set([row.first,row.carrier]))if(x&&!x.shiny&&!used.has(x.id))row.available--;
+   row.limit=Math.max(0,15-row.rank*(row.rank+1)/2-shards(s,dex));
+  }
+  return groups;
+ }
  function applyRolls(s,results,lookup){
   if(!Array.isArray(results))throw Error('Gacha did not yield an array');
   // The native Gacha transaction already credits result.refund to coins.
-  // Once a species has max Rank, an extra ordinary paid duplicate is cash
-  // only: no new clone, and NEVER credit the same refund a second time.
-  // Keep first Normal, new Shiny, non-max Rank and uncertain legacy results.
-  // Existing Box entries, their Rank/branch, and protection remain untouched.
-  const maxed=new Set(),normal=new Set();
-  for(const x of s.pkmsvvBox||[]){
-   if(x.rank>=MAX_RANK)maxed.add(Number(x.dex));
-   if(!x.shiny)normal.add(Number(x.dex));
-  }
+  const groups=rankStock(s);
   return results.map(r=>{
-   const dex=toDex(r?.dex);
-   if(dex&&maxed.has(dex)&&normal.has(dex)&&r.shiny===false&&
+   const dex=toDex(r?.dex),row=groups.get(dex);
+   if(row?.normal&&row.available>=row.limit&&r.shiny===false&&
       r.isNew===false&&number(r.refund)&&r.refund>0){
     r.instanceId=null;
     r.rankMaxConverted=true;
     return null;
    }
    const item=makeOne(s,r,lookup);
-   if(!item.shiny)normal.add(item.dex);
+   if(!item.shiny){
+    if(!row)groups.set(dex,{normal:1,available:0,limit:Math.max(0,15-shards(s,dex))});
+    else if(row.normal++)row.available++;
+   }
    r.instanceId=item.id;
    return item;
   });
@@ -281,6 +298,11 @@
   gacha._pkmbxStage2Wrapped=true;
   return true;
  }
+ function settleOverflow(s=save()){
+  if(typeof G==='undefined'||s!==G.DB?.save||G.DB.guest||G.Coop?.active)return null;
+  const plan=rankCashPlan(s,true);
+  return plan.count?cashOutRankMax(plan,s,true):null;
+ }
  function mutate(s,fn){
   if(!valid(s))throw Error('Migrate PokéBox first');
   const draft=deep(s);
@@ -291,7 +313,7 @@
  // Sale eligibility is intentionally distinct from Rank fodder: genuine
  // surplus Legendary normals can be sold too, but credited or protected
  // copies never qualify. Read the authoritative native rarity/refund.
- function rankCashPlan(s=save()){
+ function rankCashPlan(s=save(),includeOverflow=false){
   const empty={items:[],count:0,coins:0,tiers:{}};
   if(!valid(s)||typeof G==='undefined'||G.DB?.guest)return empty;
   const maxed=new Set(),first=new Map(),protectedIds=new Set([s.pkmsvvSelectedInstanceId,...(s.pkmsvvTeam6||[])]);
@@ -304,9 +326,11 @@
   // A save may still point to the legacy partner without a valid selected ID.
   if(!s.pkmsvvBox.some(x=>x.id===s.pkmsvvSelectedInstanceId&&x.dex===Number(s.partner)&&!!x.shiny===!!s.partnerShiny))
    for(const x of s.pkmsvvBox)if(x.dex===Number(s.partner))protectedIds.add(x.id);
+  const groups=includeOverflow?rankStock(s):null;
   const items=[],tiers={};let coins=0;
   for(const x of s.pkmsvvBox){
-   if(!maxed.has(Number(x.dex))||x.shiny||x.rank!==0||x.rankBranch||x.locked||x.favorite||
+   const stock=groups?.get(x.dex);
+   if((includeOverflow?stock.available<=stock.limit:!maxed.has(Number(x.dex)))||x.shiny||x.rank!==0||x.rankBranch||x.locked||x.favorite||
       x.upgraded||x.personalUpgrades||x.abilitySlot===2||
       (Array.isArray(x.taughtMoves)&&x.taughtMoves.length)||protectedIds.has(x.id)||
       !/^b2-[1-9][0-9]*$/.test(x.id)||!Number.isSafeInteger(Number(x.id.slice(3)))||
@@ -314,15 +338,16 @@
    const rarity=G.DEX_BY?.[x.dex]?.rarity,price=G.Gacha?.REFUND?.[rarity];
    if(!Number.isInteger(rarity)||rarity<1||rarity>5||!number(price)||price===0)continue;
    if(!Number.isSafeInteger(coins+price))return empty;
+   if(stock)stock.available--;
    items.push({id:x.id,dex:Number(x.dex),rarity,coins:price});coins+=price;
    const row=tiers[rarity]||(tiers[rarity]={count:0,coins:0});row.count++;row.coins+=price;
   }
   return {items,count:items.length,coins,tiers};
  }
- function cashOutRankMax(preview,s=save()){
+ function cashOutRankMax(preview,s=save(),includeOverflow=false){
   if(typeof G==='undefined'||G.DB?.guest||!valid(s)||!preview?.count)throw Error('No eligible Rank 5 copies');
   return mutate(s,draft=>{
-   const plan=rankCashPlan(draft);
+   const plan=rankCashPlan(draft,includeOverflow);
    if(!plan.count||JSON.stringify(plan.items)!==JSON.stringify(preview.items)||plan.count!==preview.count||plan.coins!==preview.coins)
     throw Error('Sale preview changed; reopen the confirmation');
    if(!number(draft.coins)||!number(draft.coins+plan.coins))throw Error('Invalid PokéCoins balance');
@@ -485,6 +510,6 @@
   }
  }
  return {MAX_RANK,MAX_SAVE_CHARS,compactBoxDefaults,formatRank,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
-  toFragments,rankCashPlan,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
+  toFragments,rankCashPlan,settleOverflow,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
 });
 if(typeof window!=='undefined'&&window.G)window.G.PKMSVVBox2?.init?.();

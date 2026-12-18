@@ -445,13 +445,17 @@
   b.className='pkmbx-slot pkmbx-hub-slot'+(it.id===focused?' focused':'')+
    (it.id===selected?' selected':'')+(progress?.canRank?' rank-ready':'');
   const team=(members||new Set(Hub.team(currentSave()))).has(it.id);
+  const rank=progress?.rank??it.rank??0;
+  if(G.V4Tower&&progress?.enabled)duplicates=Math.max(0,Math.min(
+   15-rank*(rank+1)/2-progress.fragments,progress.copies+progress.protectedForms));
   b.innerHTML='<canvas width="76" height="76"></canvas>'+
    '<span class="pkmbx-name">'+clean(monName(it.dex))+'</span>'+
    '<small>#'+it.dex+(it.shiny?' ✨':'')+(forms.length?' · '+forms.length+' '+L('dạng','forms'):'')+'</small>'+
    '<span class="pkmbx-slot-meta">'+rankStars(progress?.rank??it.rank)+'</span>'+
    (!it.shiny&&duplicates>1?'<span class="pkmbx-stack pkmbx-stack-count" title="'+
-     L('Số Pokémon thường cùng loài. Shiny không tính bản trùng.',
-       'Number of ordinary individuals of the same species. Shiny does not count.')+'">×'+duplicates+'</span>':'')+
+     (G.V4Tower?L('Bản trùng để nâng sao','Rank materials'):L('Số Pokémon thường cùng loài. Shiny không tính bản trùng.',
+       'Number of ordinary individuals of the same species. Shiny does not count.'))+'">×'+duplicates+'</span>':
+    G.V4Tower&&!it.shiny&&progress?.enabled&&duplicates===1?'<span class="pkmbx-stack pkmbx-stack-count">×1</span>':'')+
    '<span class="pkmbx-mini-icons">'+(it.favorite?'★ ':'')+(team?'⑥ ':'')+
     (it.id===selected?'✓':'')+'</span>';
   b.onclick=()=>chooseFocus(it.id);
@@ -1141,6 +1145,15 @@
   boxScroll=prefs.boxScroll&&typeof prefs.boxScroll==='object'?prefs.boxScroll:{};
   boxFilterOpen=prefs.boxFilterOpen===true;
   const s=currentSave();
+  if(G.V4Tower&&getStored()){
+   try{
+    const sale=G.PKMSVVBox2?.settleOverflow?.(s);
+    if(sale){
+     G.UI?.refreshCoins?.();
+     G.UI?.toast?.(L('Đã đổi ','Converted ')+sale.count+L(' bản dư · +',' extra copies · +')+fmt(sale.coins)+' PokéCoins',3500);
+    }
+   }catch(e){G.UI?.toast?.(L('Không thể lưu. Đã giữ nguyên kho.','Save failed. Box unchanged.'));}
+  }
   const active=G.PKMSVVRegionalSelectionQA?.current?.(),items=listPreview();
   regionalPalette.clear();regionalDexFocus=null;
   const remembered=typeof prefs.focused==='string'&&prefs.focused.length<128?prefs.focused:null;

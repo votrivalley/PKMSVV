@@ -475,3 +475,32 @@ test('large box compresses optional defaults only on successful paid commit',()=
  const flags=x=>({locked:false,favorite:false,rankBranch:null,...x});
  assert.deepEqual(after.pkmsvvBox.slice(0,-10).map(flags),before.pkmsvvBox.map(flags));
 });
+
+test('Gacha keeps only outstanding Rank costs, including within a 100 pull',()=>{
+ for(const [rank,cap] of [15,14,12,9,5,0].entries()){
+  const h=setup(),s=h.s;
+  stage2.get(s,'b1-6-n').rank=rank;
+  const rows=Array.from({length:100},()=>({...roll(6),refund:60}));
+  const coins=s.coins;
+  stage2.applyRolls(s,rows);
+  assert.equal(rows.filter(r=>r.rankMaxConverted).length,100-cap);
+  assert.equal(stage2.rankMaterials(s,'b1-6-n').available,cap);
+  assert.equal(s.coins,coins,'native refund was already credited');
+ }
+});
+test('old surplus settles once with protected copies, fragments and rollback',()=>{
+ const h=setup(),s=h.s;
+ G.Gacha={REFUND:{3:60}};
+ s.pkmsvvRankFragments={6:3};
+ const favorite=add(s,6);favorite.favorite=true;
+ for(let i=0;i<37;i++)add(s,6).abilitySlot=0;
+ const before=JSON.stringify(s);h.fail=true;
+ assert.throws(()=>stage2.settleOverflow(s),/Persistence failed/);
+ assert.equal(JSON.stringify(s),before);
+ h.fail=false;
+ assert.deepEqual(stage2.settleOverflow(s),{count:26,coins:1560});
+ assert.ok(stage2.get(s,favorite.id));assert.ok(stage2.get(s,'b1-6-s'));
+ assert.equal(stage2.rankMaterials(s,'b1-6-n').available,15);
+ assert.equal(stage2.settleOverflow(s),null);
+ assert.equal(h.writes,1);
+});

@@ -71,3 +71,8 @@
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-hub-hero>.pkmbx-hero-stage{min-height:168px!important;height:auto!important;background:transparent!important}
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-dex-details>.pkmbx-hub-hero{min-height:174px!important;max-height:none!important}
 }
+
+#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel .pkmbx-box-frame button.pkmbx-hub-slot span.pkmbx-stack-count{
+ color:#fff!important;-webkit-text-fill-color:#fff!important;background:#102640!important;
+ border:1px solid #f5c25c!important;font-weight:850!important;opacity:1!important;text-shadow:none!important
+}
