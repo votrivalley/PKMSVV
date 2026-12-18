@@ -323,7 +323,7 @@
   const label=event.querySelector(':scope > span'),heading=event.querySelector(':scope > strong'),button=event.querySelector(':scope > button');
   const title=L('Sự kiện','Event');
   const expected=season==='mist-memory-2026'?L('Sương Ký Ức · 01–30/11 · 3 cảnh quan ngẫu nhiên','Memory Mist · Nov 1–30 · 3 landscape variants'):
-    season==='winter-lights-2026'?L('Giáng sinh · 01/12–06/01','Christmas · Dec 1–Jan 6'):
+    season==='winter-lights-2026'?L('Giáng sinh · 01/12–31/12','Christmas · Dec 1–Dec 31'):
     L('Chưa có sự kiện mới','No current events');
   for(const [el,value] of [[heading,title],[label,expected]])if(el){
    el.setAttribute('translate','no');if(el.textContent!==value)el.textContent=value;

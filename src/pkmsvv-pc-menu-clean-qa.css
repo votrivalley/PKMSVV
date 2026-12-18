@@ -1406,3 +1406,7 @@
  #pkmsvv-wiki-overlay .pkmsvv-fossil-ingredient>span{font-size:12px}
  #pkmsvv-wiki-overlay .pkmsvv-fossil-combination{grid-template-columns:1fr}
 }
+
+#scr-menu.pkmsvv-v15-menu .pkmsvv-v15-bottom .pkmsvv-v15-event.winter-expired,
+#scr-menu .pkmsvv-v15-event.winter-expired{display:none!important}
+#scr-menu .pkmsvv-v15-bottom .winter-expired ~ :is(#btn-news,.pkmsvv-v15-news-card){grid-column:1/-1;flex:1}

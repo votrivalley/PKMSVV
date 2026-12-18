@@ -39,7 +39,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      const parts=[...e.querySelectorAll('.pkmsvv-lab-winter-part')].map(n=>({id:n.dataset.winterPart,rect:bound(n),pointer:getComputedStyle(n).pointerEvents,visible:getComputedStyle(n).visibility==='visible',placement:n.dataset.winterPlacement,aria:n.getAttribute('aria-hidden'),ready:n.complete&&n.naturalWidth>0}));
      const plate=e.querySelector('.pkmsvv-lab-winter-backdrop');
      const plateInfo={rect:bound(plate),ready:plate.complete&&plate.naturalWidth===1500&&plate.naturalHeight===1049,pointer:getComputedStyle(plate).pointerEvents,z:getComputedStyle(plate).zIndex,aria:plate.getAttribute('aria-hidden'),first:e.firstElementChild===plate,underSkins:[...e.querySelectorAll('.pkmsvv-lab-v3-layer')].every(n=>Number(getComputedStyle(n).zIndex)>Number(getComputedStyle(plate).zIndex))};
-     window.__winterLabDate=Date.parse('2027-01-07T00:00:00Z');
+     window.__winterLabDate=Date.parse('2027-01-01T00:00:00+07:00');
+     window.dispatchEvent(new Event('pageshow'));
+     if(e.dataset.labTheme!=='classic'||e.querySelector('[data-winter-skin],.pkmsvv-lab-winter-part,.pkmsvv-lab-winter-backdrop'))throw Error('Lab did not revert automatically at midnight');
+     if(document.querySelector('#pkmsvv-winter-calendar-entry'))throw Error('Expired calendar still mounted');
      const inactive=api.apply(e,m),off=e.querySelectorAll('.pkmsvv-lab-winter-part').length,plateOff=e.querySelectorAll('.pkmsvv-lab-winter-backdrop').length,classic=snapshot();
      window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');
      G.Settings.set('quality','low');api.apply(e,m);api.apply(e,m);
@@ -149,7 +152,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
       await page.screenshot({path:path.join(out,'research-full-background-seasonal-1280x920.png')});
       // Full is a permanent year-round background, not a second winter theme.
       // Reopen the actual room with real upgraded art after season expiry.
-      await page.evaluate(()=>{window.__winterLabDate=Date.parse('2027-01-07T00:00:00Z');G.PKMSVVWiki.open();});
+      await page.evaluate(()=>{window.__winterLabDate=Date.parse('2027-01-01T00:00:00+07:00');G.PKMSVVWiki.open();});
       await page.waitForFunction(()=>{const e=document.querySelector('.pkmsvv-research-room');return e?.dataset.labTheme==='full'&&e.querySelectorAll('[data-winter-skin]').length===0&&e.querySelectorAll('.pkmsvv-lab-v3-layer').length===6&&[...e.querySelectorAll('.pkmsvv-lab-v3-layer,.pkmsvv-lab-full-backdrop')].every(i=>i.complete&&i.naturalWidth>0);});
       assert.equal(await room.locator('.pkmsvv-lab-v3-layer[data-lab-skin$="_advanced"]').count(),5);
       await page.screenshot({path:path.join(out,'research-full-background-1280x920.png')});

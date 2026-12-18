@@ -2,7 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),api=require('../src/pkmsvv-winter-calendar.js');
 const {START,END,KEY,unlocked,reward,award,receipts}=api,D=86400000;
 const id=n=>n.toString(16).padStart(32,'0'),save=()=>({coins:0,tickets:{t1:0,t10:2}});
-test('UTC window, daily unlocks and Jan 6 catch-up',()=>{
+test('UTC window, daily unlocks and Dec 31 catch-up',()=>{
+ assert.equal(END,Date.UTC(2026,11,31,17));
  assert.equal(unlocked(START-1),0);assert.equal(unlocked(START),1);
  for(let d=1;d<=24;d++)assert.equal(unlocked(START+(d-1)*D),d);
  assert.equal(unlocked(END-1),24);assert.equal(unlocked(END),0);

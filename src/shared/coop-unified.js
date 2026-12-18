@@ -34,7 +34,7 @@
  function info(x){if(detail)detail.textContent=x;}
  function repaint(){
   window.G?.V4TowerParty?.cancelLobby();
-  if(!arenaMode(mode))lastCoopMode=mode;
+  if(!arenaMode(mode)&&mode!=='tower')lastCoopMode=mode;
   view?.querySelectorAll('[data-mode]').forEach(e=>{
    const on=e.dataset.mode===mode||(e.dataset.mode==='berry'&&berryMode(mode));e.classList.toggle('selected',on);e.setAttribute('aria-pressed',String(on));
   });detail?.replaceChildren();
@@ -86,10 +86,11 @@
  }
  function open(preselect){
   if(validMode(preselect))mode=preselect;
-  else if(arenaMode(mode))mode=lastCoopMode; // Preserve existing Co-op choice after Arena.
+  else if(arenaMode(mode)||mode==='tower')mode=lastCoopMode; // Preserve existing Co-op choice after Arena.
   if(mode==='raid'&&!raidReady()||mode==='tower'&&!towerReady())mode='coop';
   const requestedArena=arenaMode(mode);
-  if(view&&viewArena!==requestedArena)close();
+  const towerOnly=mode==='tower';
+  if(view&&(viewArena!==requestedArena||!!view.querySelector('[data-mode="tower"]')!==towerOnly))close();
   if(view){repaint();return;}
   viewArena=requestedArena;
   previousFocus=document.activeElement;
@@ -103,7 +104,7 @@
     '<button data-role="ai">'+L('🤖 Chơi với AI','🤖 Play with AI')+'</button></div>'+
     '<div id="pkmsvv-coop-detail" role="status"></div></div></section>';
   document.body.append(view);detail=view.querySelector('#pkmsvv-coop-detail');
-  if(G.PKMSVVCoop2Internet?.available){
+  if(!towerOnly&&G.PKMSVVCoop2Internet?.available){
    const advanced=document.createElement('details');advanced.className='pkmsvv-coop-help';
    const summary=document.createElement('summary');summary.textContent=L('Nâng cao · QR / IP ngoại tuyến','Advanced · Offline QR / IP');advanced.append(summary);
    for(const [role,vi,en] of [['host','Tạo phòng Wi-Fi','Host on Wi-Fi'],['join','Tham gia Wi-Fi','Join on Wi-Fi']]){
@@ -122,8 +123,8 @@
     if(data.addresses?.length)host.textContent=data.addresses.map(ip=>'http://'+ip+':'+data.port+'/game/').join(' · ');
    }).catch(()=>{});
   }
-  const choices=viewArena?arenaModes.filter(m=>m[0]===mode):modes.slice();
-  if(!viewArena&&towerReady())choices.push(['tower',L('Tháp Thiên Không','Sky Tower'),L('2–4 người · Nghịch Cảnh','2–4 players · Adversity'),384,'Shadow Mega Rayquaza',L('Cùng leo 50 tầng. Mỗi tầng 3 phút. Hồi lượt sau 12 giờ.','Climb 50 floors together. 3 minutes per floor. 12-hour cooldown.')]);
+  const choices=towerOnly?[]:viewArena?arenaModes.filter(m=>m[0]===mode):modes.slice();
+  if(towerOnly)choices.push(['tower',L('Tháp Thiên Không','Sky Tower'),L('2–4 người · Nghịch Cảnh','2–4 players · Adversity'),384,'Shadow Mega Rayquaza',L('Cùng leo 50 tầng. Mỗi tầng 3 phút. Hồi lượt sau 12 giờ.','Climb 50 floors together. 3 minutes per floor. 12-hour cooldown.')]);
   for(const [id,title,capacity,dex,name,description] of choices){
    const b=document.createElement('button');b.type='button';b.dataset.mode=id;b.className='pkmsvv-mode-card '+id;
    b.innerHTML='<span class="pkmsvv-mode-art"><canvas width="144" height="144" aria-hidden="true"></canvas></span>'+
@@ -132,7 +133,7 @@
    b.onclick=()=>{mode=id;repaint();G.PKMSVVPippiGuide?.openMode?.(id);};view.querySelector('#pkmsvv-coop-modes').append(b);
    G.UI?.sprite?.(b.querySelector('canvas'),dex,{lively:true,scale:2,hero:true});
   }
-  if(!viewArena)raidCard();
+  if(!viewArena&&!towerOnly)raidCard();
   view.querySelector('#pkmsvv-coop-close').onclick=close;
   view.addEventListener('click',e=>{if(e.target===view)close();});
   for(const b of view.querySelectorAll('[data-role]'))b.onclick=()=>action(b.dataset.role);
@@ -392,6 +393,7 @@
   document.addEventListener('click',intercept,true);
   const args=new URLSearchParams(location.search);
   const routeMode=args.get('pkmsvvMode');
+  if(routeMode==='tower')return; // Only the Tower menu opens this lobby.
   if(validMode(routeMode))mode=routeMode;
   const role=args.get('pkmsvvRole');
   if(lan()&&['host','join','ai'].includes(role)){

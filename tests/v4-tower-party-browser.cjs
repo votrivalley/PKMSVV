@@ -21,7 +21,16 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     Object.assign(s,{starter:25,partner:25,partnerShiny:false,owned:{25:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,name:'Test'+i});
     G.UI.hideAll();G.Flow.goMenu();G.V4Tower.sync();
    },index);
+   await p.evaluate(()=>window.PKMSVVCoop.open());
+   assert.equal(await p.locator('#pkmsvv-coop-modes [data-mode=tower]').count(),0);
+   await p.click('#pkmsvv-coop-close');
    for(const id of ['v4-tower','tower-skip','tower-mode-2','tower-team'])await p.click('#'+id);
+   assert.deepEqual(await p.locator('#pkmsvv-coop-modes [data-mode]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mode)),['tower']);
+   await p.click('#pkmsvv-coop-close');
+   await p.evaluate(()=>window.PKMSVVCoop.open());
+   assert.equal(await p.locator('#pkmsvv-coop-modes [data-mode=tower]').count(),0);
+   await p.click('#pkmsvv-coop-close');
+   await p.evaluate(()=>window.PKMSVVCoop.open('tower'));
    return p;
   }));
   const [host,...guests]=pages;

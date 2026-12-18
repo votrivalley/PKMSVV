@@ -233,7 +233,16 @@
   }
   return true;
  }
- const api={backdrop,skins,parts,themes,themeKey,maxedCount,resolveTheme,themeState,setTheme,openPicker,closePicker,mountThemeButton,validate,selectPlacement,layout,apply,clear};
+ function expire(){
+  if(winterActive())return;
+  if(picker)closePicker();
+  for(const stage of document.querySelectorAll('[data-winter-lab]')){
+   const manifest=manifests.get(stage);
+   if(manifest)apply(stage,manifest);
+   else clear(stage);
+  }
+ }
+ const api={expire,backdrop,skins,parts,themes,themeKey,maxedCount,resolveTheme,themeState,setTheme,openPicker,closePicker,mountThemeButton,validate,selectPlacement,layout,apply,clear};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof G!=='undefined'&&G.PKMSVV_DECEMBER_EVENT_QA===true)G.PKMSVVWinterLab=api;
 })();

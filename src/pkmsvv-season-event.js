@@ -15,7 +15,7 @@ G.PKMSVVSeason=(()=>{
  // December is a separate opt-in build pilot. Keep November's exact packet
  // IDs and seed mapping for old rooms; never replace a running stamped season.
  const WINTER=Object.freeze({
-  id:'winter-lights-2026',starts:'2026-12-01T00:00:00Z',ends:'2027-01-07T00:00:00Z',
+  id:'winter-lights-2026',starts:'2026-12-01T00:00:00Z',ends:'2027-01-01T00:00:00+07:00',
   activeModes:CONFIG.activeModes,maxDraw:32
  });
  const WINTER_VARIANTS=Object.freeze([
@@ -24,6 +24,7 @@ G.PKMSVVSeason=(()=>{
   {id:'frost-stars',vi:'Sao Tuyết',en:'Frost Stars',color:'#b8f1ed'}
  ]);
  const tr=(a,b)=>(G?.PKMSVVLocale?.text?.(a,b)??(G.I18n?.lang==='en'?b:a));
+ const winterEnd=Date.parse(WINTER.ends);
  const winterEnabled=()=>G.PKMSVV_DECEMBER_EVENT_QA===true;
  const available=id=>id===CONFIG.id&&CONFIG.enabled?CONFIG:id===WINTER.id&&winterEnabled()?WINTER:null;
  const inWindow=(cfg,utc)=>!!cfg&&utc>=Date.parse(cfg.starts)&&utc<Date.parse(cfg.ends);
@@ -58,6 +59,7 @@ G.PKMSVVSeason=(()=>{
  }
  function state(){return run?{...run}:null;}
  function draw(ctx,cam){
+  if(run?.seasonId===WINTER.id&&Date.now()>=winterEnd)return;
   if(!run?.active||!CONFIG.activeModes.includes(run.mode)||!ctx||!cam||
    typeof cam.left!=='function'||typeof cam.top!=='function')return;
   const scale=Number(cam.scale)||1;
@@ -125,8 +127,8 @@ G.PKMSVVSeason=(()=>{
    const bottom=left.querySelector('.pkmsvv-v15-bottom');
    if(bottom)left.insertBefore(badge,bottom);else left.append(badge);}
   badge.textContent=cfg.id===WINTER.id?
-   tr('❄ Sự kiện Giáng sinh · Ánh Đèn Mùa Đông · 01/12–06/01 (UTC) · Lịch quà, thử thách và Vua Tuyết · Đồ họa thấp tắt tuyết',
-      '❄ Christmas Event · Winter Lights · Dec 1–Jan 6 (UTC) · Gifts, challenge and Snow King · Low graphics disables snow'):
+   tr('❄ Sự kiện Giáng sinh · Ánh Đèn Mùa Đông · 01/12–31/12 (UTC+7) · Lịch quà, thử thách và Vua Tuyết · Đồ họa thấp tắt tuyết',
+      '❄ Christmas Event · Winter Lights · Dec 1–Dec 31 (UTC+7) · Gifts, challenge and Snow King · Low graphics disables snow'):
    tr('✨ SỰ KIỆN · Sương Ký Ức (01–30/11) · 3 cảnh quan ngẫu nhiên theo seed · không cộng chỉ số',
       '✨ SEASON · Memory Mist (Nov 1–30) · 3 seed-based landscapes · no stat boosts');
  }

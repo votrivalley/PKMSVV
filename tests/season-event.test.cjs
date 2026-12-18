@@ -64,7 +64,7 @@ test('Canvas seasonal draw is capped, respects world camera and does not change 
  assert.match(read('scripts/prepare-game.cjs'),/patch-season-event\.cjs/);
 });
 test('December is opt-in, UTC boundary and host stamp survive a date change',()=>{
- const {G,api}=setup(),dec=Date.parse('2026-12-01T00:00:00Z'),end=Date.parse('2027-01-07T00:00:00Z');
+ const {G,api}=setup(),dec=Date.parse('2026-12-01T00:00:00Z'),end=Date.parse('2027-01-01T00:00:00+07:00');
  assert.equal(api.nowActive(dec),false);
  G.PKMSVV_DECEMBER_EVENT_QA=true;
  assert.equal(api.nowActive(dec-1),true);

@@ -4,7 +4,7 @@
  */
 (function(){
  'use strict';
- const KEY='pkmsvvWinterCalendar2026',START=Date.parse('2026-12-01T00:00:00Z'),END=Date.parse('2027-01-07T00:00:00Z'),DAY=86400000;
+ const KEY='pkmsvvWinterCalendar2026',START=Date.parse('2026-12-01T00:00:00Z'),END=Date.parse('2027-01-01T00:00:00+07:00'),DAY=86400000;
  const validDay=d=>Number.isInteger(d)&&d>=1&&d<=24;
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  function receipts(raw){
@@ -61,11 +61,11 @@
   back.type='button';back.className='btn small ghost';back.dataset.back='';back.textContent=tr('Đóng','Close');back.onclick=close;
   header.append(h,back);panel.append(header);
   const intro=document.createElement('p');
-  intro.textContent=tr('Lịch quà Giáng sinh: 24 ô quà (01–24/12). Nhận bù đến hết 06/01 (UTC), mỗi ô một lần.','Christmas Calendar: 24 gifts (Dec 1–24). Catch up through Jan 6 (UTC); claim each once.');
+  intro.textContent=tr('Lịch quà Giáng sinh: 24 ô quà (01–24/12). Nhận bù đến hết 31/12 (UTC+7), mỗi ô một lần.','Christmas Calendar: 24 gifts (Dec 1–24). Catch up through Dec 31 (UTC+7); claim each once.');
   panel.append(intro);
   const summary=document.createElement('ul');summary.className='pkmsvv-winter-summary';summary.dataset.winterSummary='';
   const rows=[
-   tr('01/12–06/01 (UTC): cảnh tuyết, phòng nghiên cứu Noel và lời thoại Pippi theo mùa.','Dec 1–Jan 6 (UTC): snowy maps, Christmas lab decor and seasonal Pippi dialogue.'),
+   tr('01/12–31/12 (UTC+7): cảnh tuyết, phòng nghiên cứu Noel và lời thoại Pippi theo mùa.','Dec 1–Dec 31 (UTC+7): snowy maps, Christmas lab decor and seasonal Pippi dialogue.'),
    tr('24 ô quà: tổng 3.550 PokéCoins + 8 vé chiêu mộ.','24 gifts: 3,550 PokéCoins + 8 recruitment tickets in total.')
   ];
   if(G.PKMSVVWinterCostumeQA&&G.PKMSVV_WINTER_COSTUME_ART){
@@ -123,6 +123,8 @@
   const entry=tile.querySelector(':scope > button');
   if(!entry)return false;
   const active=unlocked()>0&&G.PKMSVVSeason?.currentSeason?.()?.id==='winter-lights-2026';
+  const expired=Date.now()>=END&&!G.PKMSVVSeason?.currentSeason?.();
+  if(expired!==tile.classList.contains('winter-expired'))tile.classList.toggle('winter-expired',expired);
   const mounted=entry.id===entryId;
   if(!active){
    if(mounted){
@@ -150,7 +152,7 @@
   const heading=entry.querySelector('strong'),label=entry.querySelector('span');
   const n=receipts(G.DB?.save?.[KEY]);
   const title=tr('🎄 Sự kiện Giáng sinh','🎄 Christmas Event');
-  const detail=tr('01/12–06/01 · Quà ','Dec 1–Jan 6 · Gifts ')+(n?Object.keys(n).length+'/24':'—');
+  const detail=tr('01/12–31/12 · Quà ','Dec 1–Dec 31 · Gifts ')+(n?Object.keys(n).length+'/24':'—');
   for(const [el,value] of [[heading,title],[label,detail]]){
    if(el){el.setAttribute('translate','no');if(el.textContent!==value)el.textContent=value;}
   }
@@ -158,6 +160,23 @@
  }
  function install(){
   if(!G.MenuUI||typeof G.MenuUI.open!=='function')return;
+  // Recheck the deadline after sleep or a frozen background tab as well as at midnight.
+  let timer;
+  function deadline(){
+   clearTimeout(timer);
+   const left=END-Date.now();
+   if(left>0){timer=setTimeout(deadline,Math.min(left,86400000));return;}
+   document.removeEventListener('visibilitychange',deadline);
+   window.removeEventListener('pageshow',deadline);
+   close();
+   G.PKMSVVSeason?.attachMenu?.();
+   G.PKMSVVWinterLab?.expire?.();
+  }
+  if(Date.now()<END){
+   document.addEventListener('visibilitychange',deadline);
+   window.addEventListener('pageshow',deadline);
+   deadline();
+  }
   const original=G.MenuUI.open;
   G.MenuUI.open=function(...a){const r=original.apply(this,a);mount();return r;};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
