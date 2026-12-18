@@ -215,6 +215,29 @@ const css=[
 ].join('\n');
 fs.appendFileSync(path.join(game,'css','style.css'),'\n'+css+'\n'+readLan('lan-compact-ui.css')+'\n'+fs.readFileSync(path.join(root,'src/shared/local-shell.css'),'utf8')+'\n'+fs.readFileSync(path.join(root,'src/shared/coop-unified.css'),'utf8')+'\n','utf8');
 require('./patch-lan-ai.cjs');
+if(process.env.PKMSVV_V4_PREVIEW==='1'){
+ const anchor='    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,';
+ once('js/net/coop.js',anchor,`    towerRoster(owner,away){
+      if(!active||!G.V4Tower?.active)return;
+      const changed=hostUid!==owner;
+      hostUid=owner;host=me===owner;local.coopHost=host;
+      if(changed){
+       outEv=[];waiting.clear();holds.clear();levelSeq=Math.max(levelSeq,doneSeq,seenSeq);
+       lastHo='';api.hold?.([]);if(api.inLevelUp?.())api.resume();
+      }
+      stalled=hostAway=false;lastHostAt=performance.now();updateAway();
+      for(const [uid,m] of mates){
+       if(away.includes(uid)){
+        if(m.connected)mateGone(uid);
+        m.q=[];m.state=null;
+       }else if(!m.connected||changed){
+        m.connected=true;m.q=[];m.flushT=0;
+       }
+      }
+    },
+`+anchor);
+ once('js/entities/enemy.js','      e.id = o.id;', '      e.id = o.id; if(G.V4Tower?.active&&Number.isSafeInteger(o.id))nextId=Math.max(nextId,o.id+1);');
+}
 if(process.env.PKMSVV_BIG_UPDATE_QA==='1')
  once('js/net/coop.js','    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,',
   '    resumeFlush(){if(active){if(host)flushAll();else flushClient(true);}},\n    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,');

@@ -280,7 +280,7 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
  const send=(ws,obj)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
  const broadcast=(room,obj)=>{for(const uid of room.members.keys()){const c=connections.get(uid);if(c)send(c.ws,obj);}};
  const snapshot=room=>({id:room.id,mode:room.mode,host:room.host,open:room.open,matchSerial:room.matchSerial||0,finishedSerial:room.finishedSerial||0,
-  visibility:room.visibility,members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,...(room.raidRandom?{raidRandom:true}:{}),raidPlay:room.raidPlay===true,raidLobby:room.raidLobby===true,raidMatch:raidScope(room)||null}: {})});
+  visibility:room.visibility,...(room.towerKeys?{away:[...room.members.keys()].filter(u=>!connections.has(u))}:{}),members:[...room.members.values()],...(room.mode==='raid'?{raid:room.raid,...(room.raidRandom?{raidRandom:true}:{}),raidPlay:room.raidPlay===true,raidLobby:room.raidLobby===true,raidMatch:raidScope(room)||null}: {})});
  function closeRoom(r,reason){
   if(rooms.get(r.id)!==r)return;
   for(const away of r.raidAway?.values()||[])clearTimeout(away.timer);
@@ -299,6 +299,14 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
   }
   const r=rooms.get(c.room);
   if(!r)return;
+  if(r.towerKeys&&!shuttingDown){
+   c.room=null;
+   const alive=[...r.members.keys()].filter(u=>connections.get(u)?.room===r.id);
+   if(!alive.length)return closeRoom(r,'tower-empty');
+   if(r.host===c.uid)r.host=alive[0];
+   broadcast(r,{t:'room',room:snapshot(r)});
+   return;
+  }
   const ticket=r.raidTickets?.get(c.uid);
   // Only real socket loss of an opted-in guest in a locked playable Raid
   // reserves the SAME slot. Explicit leave, Host loss and old clients
@@ -416,6 +424,15 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
   const c={ws,uid:'lan-'+randomBytes(10).toString('hex'),name:'Trainer',room:null,
    member:{dex:25,shiny:false},count:0,limitAt:Date.now()};
   connections.set(c.uid,c);
+  // Drop half-open Wi-Fi sessions so an unreachable peer cannot block a level vote.
+  let live=true;
+  const heartbeat=setInterval(()=>{
+   if(!rooms.get(c.room)?.towerKeys)return;
+   if(!live)return ws.terminate();
+   live=false;ws.ping();
+  },4000);
+  heartbeat.unref?.();
+  ws.on('pong',()=>{live=true;});ws.once('close',()=>clearInterval(heartbeat));
   send(ws,{t:'welcome',uid:c.uid});
   ws.on('message',(buf,isBinary)=>{
    if(isBinary||buf.length>MAX_PACKET){ws.close(1009,'Invalid message');return;}
@@ -426,7 +443,8 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
    if(m.t==='data'){
     const r=rooms.get(c.room);
     if(!r||typeof m.to!=='string'||!r.members.has(m.to)||!connections.has(m.to))return;
-    if(r.mode==='tower'&&(r.open||!(m.data?.k==='f'||c.uid===r.host&&['towerState','towerClear'].includes(m.data?.k))))return;
+    if(r.towerKeys&&r.host===c.uid&&m.data?.k==='towerEnd'){closeRoom(r,'tower-end');return;}
+    if(r.mode==='tower'&&(r.open||!(m.data?.k==='f'||c.uid===r.host&&['towerState','towerClear','towerSync','towerEnd'].includes(m.data?.k))))return;
     if(r.mode==='raid')return; // pilot accepts only validated scoped Raid requests
     if(r.host!==c.uid && m.to!==r.host)return; // star topology, host relays.
     if(JSON.stringify(m.data||null).length>160000)return;
@@ -435,6 +453,18 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
    if(m.t!=='req'||!Number.isInteger(m.rid))return;
    const reply=(result,error)=>send(ws,{t:'response',rid:m.rid,ok:!error,result:result||null,error:error||null});
    const room=()=>rooms.get(c.room);
+   if(m.action==='towerResume'){
+    const r=rooms.get(m.id);
+    if(c.room||!r?.towerKeys||typeof m.key!=='string'||r.towerKeys.get(m.uid)!==m.key){
+     reply(null,'Lượt leo này đã kết thúc.');return;
+    }
+    if(connections.has(m.uid)){reply(null,'Vị trí đang kết nối.');return;}
+    connections.delete(c.uid);c.uid=m.uid;connections.set(c.uid,c);
+    c.room=r.id;c.member=r.members.get(c.uid);c.name=c.member.name;
+    reply({uid:c.uid,room:snapshot(r)});
+    broadcast(r,{t:'room',room:snapshot(r)});
+    return;
+   }
    if(m.action==='hello'){
     const name=String(m.name||'').trim();
     if(NAME_RE.test(name))c.name=name;
@@ -503,7 +533,11 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
      r.members.get(c.uid).ready=m.ready;
     }else if(m.action==='towerStart'&&r.host===c.uid&&r.members.size>=2&&r.members.size<=4&&
       [...r.members.values()].every(p=>p.uid===r.host||p.ready===true)){
-     r.open=false;r.matchSerial=1;
+     r.open=false;r.matchSerial=1;r.towerKeys=new Map();
+     for(const uid of r.members.keys()){
+      const key=randomBytes(32).toString('hex');r.towerKeys.set(uid,key);
+      send(connections.get(uid).ws,{t:'towerTicket',uid,id:r.id,key});
+     }
     }else{reply(null,'Cần 2–4 người sẵn sàng.');return;}
     reply(true);broadcast(r,{t:'room',room:snapshot(r)});return;
    }

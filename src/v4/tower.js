@@ -289,6 +289,8 @@
    if(cp)add('button',L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1),()=>enter(cp+1)).id='tower-resume';
    const start=add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1));
    start.id='tower-start';
+   if(G.V4TowerParty?.ticket())add('button','Trở lại đội Tháp',()=>G.V4TowerParty.rejoin(dialog,
+    cfg=>begin(s,1,choiceOf(r),rules.modes[2],cfg),receive)).id='tower-rejoin';
    if(r.nextEntry>Date.now()){
     const clock=add('p','');clock.id='tower-clock';clock.style.textAlign='center';
     const tick=()=>{
@@ -314,7 +316,7 @@
  function begin(s,n,choice,mode,party){
   if(run||G.Game.state!=='ui'||G.DB.save!==s||!unlocked(s)||G.Coop.active||G.Social?.room)return;
   const r=record(s);
-  if(!rules.valid(r)||r.nextEntry>Date.now()||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
+  if(!rules.valid(r)||(!party?.resuming&&r.nextEntry>Date.now())||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
   leaveExplore();
   run={s,mode,party,lulu:makeLulu(choice),scaled:new WeakSet()};
@@ -333,7 +335,7 @@
  function bind(p){
   try{
    const r=record(run.s),now=Date.now();
-   if(r.nextEntry>now||!save(run.s,{...r,nextEntry:now+rules.COOLDOWN})){
+   if(!run.party?.resuming&&(r.nextEntry>now||!save(run.s,{...r,nextEntry:now+rules.COOLDOWN}))){
     finish(failed());return;
    }
    run.p=p;store.beginTower(p,run.s);
@@ -417,6 +419,7 @@
   const left=Math.ceil(a.mode.seconds-a.time-1e-8);
   if(left<=0){
    const msg=L('Hết giờ · Tầng ','Time up · Floor ')+f.number;
+   if(a.party?.leader)G.Net.broadcast({k:'towerEnd'});
    if(G.Game.quit){G.Game.quit();G.UI.toast(msg);}else finish(msg);
    return true;
   }
@@ -486,9 +489,9 @@
   G.V4TowerMap.minimap(a);
   if(a.party&&(a.time>=a.nextSync||a.ready&&!a.sentReady||b?.hits===2&&!a.sentBell)){
    a.sentReady=a.ready;a.sentBell=b?.hits===2;a.nextSync=a.time+.08;
-   const zone=o=>o&&({wind:o.wind,flash:o.flash,zones:o.zones,damage:o.e?.dmg});
+   const zone=o=>o&&({wind:o.wind,flash:o.flash,zones:o.zones,damage:o.e?.dmg,cool:o.cool,i:o.i,label:o.label,cast:o.cast});
    G.Net.broadcast({k:'towerState',n:f.number,time:a.time,text,clock,ready:a.ready,x:a.map.x,y:a.map.y,
-    bell:b,count:a.count,spell:zone(a.spell),curse:zone(a.curse)});
+    start:a.start,bell:b,count:a.count,spell:zone(a.spell),curse:zone(a.curse)});
   }
   const distance=Math.min(...team.map(u=>Math.hypot(u.x-a.map.x,u.y-a.map.y)));
   if(distance>46)a.leaveFirst=false;
@@ -510,7 +513,7 @@
   }
   if(m.bell?.hits===2&&a.bell?.hits!==2&&!p.dead)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.15));
   if(!p.dead)a.lulu?.tick(Math.min(.25,m.time-a.time),p);
-  a.time=m.time;a.ready=m.ready;a.bell=m.bell;
+  a.count=m.count;a.start=m.start;a.time=m.time;a.ready=m.ready;a.bell=m.bell;
   if(m.ready&&a.f.final)Object.assign(a.map,{chest:true,x:m.x,y:m.y});
   if(a.time>=1.8){a.title?.remove();a.title=null;a.hud.hidden=false;}
   a.counter.textContent=m.text;a.timer.textContent=m.clock;
@@ -523,6 +526,47 @@
   }
   for(const e of G.EnemyMgr.all())if(e.boss&&!e.dead)G.V4Guardians.decorate(a,e,m.count);
   G.V4TowerMap.minimap(a);
+ }
+ function snapshot(){
+  const a=run;
+  return {k:'towerSync',n:a.f.number,time:a.time,start:a.start,count:a.count,ready:a.ready,
+   bell:a.bell,x:a.map.x,y:a.map.y,actors:G.EnemyMgr.all().filter(e=>!e.dead).map(e=>({
+    id:e.id,dex:e.dex,x:e.x,y:e.y,hp:e.maxHp,current:e.hp,dmg:e.dmg,boss:e.boss,shiny:e.shiny,
+    beh:e.behavior,spd:e.spd,xp:e.xp,shotCd:e.def.shotCd,shotDmg:e.def.shotDmg,range:e.def.range}))};
+ }
+ function restore(m,returning){
+  const a=run,p=a.p;
+  if(a.f.number!==m.n){
+   floor(m.n);
+   // A disconnected player skips missed rewards, but can finish the new floor.
+   const r=record(a.s);
+   if(r.highest<m.n-1&&!save(a.s,{...r,highest:m.n-1}))return finish(failed());
+  }
+  Object.assign(a,{time:m.time,start:m.start,count:m.count,ready:m.ready,bell:m.bell});
+  Object.assign(a.map,{x:m.x,y:m.y,chest:a.f.final&&m.ready});
+  G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();
+  for(const o of m.actors){
+   const e=G.EnemyMgr.addRemote(o);e.hp=o.current;e.spd=o.spd;e.xp=o.xp;
+   Object.assign(e.def,{shotCd:o.shotCd,shotDmg:o.shotDmg,range:o.range});
+   if(e.boss)G.V4Guardians.decorate(a,e,m.count);
+  }
+  if(returning&&a.party.resuming){
+   p.hp=Math.max(1,Math.ceil(p.maxHp*.3));a.party.resuming=false;
+  }
+ }
+ function promote(){
+  const a=run;
+  a.nextSync=0;a.target=null;
+  for(const e of G.EnemyMgr.all()){
+   if(e.dead)continue;
+   e.remote=false;e.net=null;a.scaled.add(e);
+   if(e.boss){
+    a.target=e;
+    if(a.spell)a.spell.e=e;
+    else a.spell={e,i:G.V4Guardians.pick(a.f.number,a.count,a.mode)[2],label:e.name,cool:2,cast:0,zones:[],flash:0};
+   }
+  }
+  if(!a.ready&&!a.target&&a.f.kind==='boss'&&a.count===0)a.spell=null;
  }
  function settle(a,b){
   const {s,f,p}=a;
@@ -619,6 +663,6 @@
   statueRow(card,goldenLulu(),title,desc,btn);
   parent.append(card);
  }
- G.V4Tower={get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
+ G.V4Tower={snapshot,restore,promote,get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story||!!G.V4TowerParty?.waiting;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
  setInterval(sync,800);
 })();

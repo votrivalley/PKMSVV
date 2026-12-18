@@ -3,9 +3,56 @@
  'use strict';
  const bus=G.V4TowerBus;
  let session=null;
+ const storage='v4-alpha.tower.reconnect';
+ function ticket(){
+  try{
+   const x=JSON.parse(localStorage.getItem(storage));
+   if(x?.until>Date.now()&&x.until===G.DB.save.pkmsvvV4Tower?.nextEntry)return x;
+  }catch{}
+ }
+ function remember(t){
+  if(!t.key)return;
+  try{localStorage.setItem(storage,JSON.stringify({...t.key,until:G.DB.save.pkmsvvV4Tower.nextEntry}));}catch{}
+ }
+ function restore(t,r){
+  const prev=t.room,changed=r.host!==prev.host;
+  t.room=r;t.leader=r.host===bus.uid;
+  t.cfg.leader=t.leader;t.cfg.host=r.host;
+  G.Net.hostUid=r.host;G.Net.isHost=t.leader;
+  G.Coop.towerRoster(r.host,r.away);
+  if(changed&&t.leader)G.V4Tower.promote();
+  if(t.leader)for(const uid of t.others){
+   if(!r.away.includes(uid)&&(changed||prev.away?.includes(uid)))G.Net.send(uid,G.V4Tower.snapshot());
+  }
+  if(changed)G.UI.toast(t.leader?'Bạn tiếp quản trận Tháp.':'Đội đã đổi chủ phòng.');
+  else if(r.away.length>(prev.away?.length||0))G.UI.toast('Đồng đội mất mạng · Đội tiếp tục leo.');
+  else if(r.away.length<(prev.away?.length||0))G.UI.toast('Đồng đội đã trở lại.');
+ }
+ async function reconnect(t){
+  if(t.busyResume)return;
+  t.busyResume=true;t.waiting=true;
+  G.UI.toast('Đang trở lại Tháp…');
+  while(session===t&&t.waiting){
+   try{
+    const {room}=await bus.request('towerResume',t.key);
+    if(session!==t)return;
+    if(!t.native)launch(t,room,true);
+    else restore(t,room);
+    t.busyResume=false;return;
+   }catch(e){
+    if(session!==t)return;
+    if(e.message.includes('đã kết thúc')){localStorage.removeItem(storage);fail();return;}
+    await new Promise(done=>setTimeout(done,1500));
+   }
+  }
+ }
  function stop(){
   const t=session;if(!t)return;
   session=null;
+  if(t.native&&!t.waiting){
+   if(t.leader&&G.Coop.active&&!G.Coop.players().some(p=>p&&!p.dead))G.Net.broadcast({k:'towerEnd'});
+   localStorage.removeItem(storage);
+  }
   if(t.native){
    G.Coop.end();G.Net=t.native;G.Social.setPlaying(false);
   }
@@ -13,36 +60,42 @@
  }
  function fail(){
   if(!session)return;
-  const msg='Mất kết nối đội Tháp. Lượt leo đã dừng.';
+  const msg='Phòng Tháp đã đóng.';
   if(session.native)G.V4Tower.finish(msg);else{stop();G.UI.toast(msg);}
  }
- function launch(t,r){
+ function launch(t,r,resuming=false){
   const me=bus.uid,host=r.host,leader=me===host;
   const others=r.members.map(m=>m.uid).filter(u=>u!==me);
   const send=(u,m)=>{
-   if(!others.includes(u)||(!leader&&u!==host))return;
+   if(t.waiting||!others.includes(u)||(!t.leader&&u!==t.room.host)||t.room.away?.includes(u))return;
    if(m.k==='f')m.floor=G.V4Tower.number;
-   if(leader&&m.k==='f'){
+   if(t.leader&&m.k==='f'){
+    m.ev=m.ev.filter(ev=>ev[0]!=='ov');
     // Native spawn events are queued before Tower scales enemy stats.
     for(const ev of m.ev||[])if(ev[0]==='ne'){
-     const e=G.EnemyMgr.get(ev[1]);if(e){ev[7]=e.maxHp;ev[8]=e.dmg;}
+     const e=G.EnemyMgr.get(ev[1]);if(e){ev[7]=e.maxHp;ev[8]=e.dmg;ev[10]={spd:e.spd,xp:e.xp,shotCd:e.def.shotCd,shotDmg:e.def.shotDmg,range:e.def.range};}
     }
    }
    bus.send(u,m);
   };
-  t.native=G.Net;t.others=others;t.leader=leader;
+  t.room=r;t.native=G.Net;t.others=others;t.leader=leader;
   G.Net={...t.native,uid:me,hostUid:host,isHost:leader,open_:true,peers:()=>others.slice(),
-   send,toHost:m=>send(host,m),broadcast:m=>others.forEach(u=>send(u,m))};
+   send,toHost:m=>send(t.room.host,m),broadcast:m=>others.forEach(u=>send(u,m))};
   t.view.close();
-  if(!t.begin({mode:'tower',members:r.members,host,seed:Number(r.id),leader}))fail();
+  t.cfg={mode:'tower',members:r.members,host,seed:Number(r.id),leader,resuming};
+  if(!t.begin(t.cfg))return fail();
+  remember(t);
+  if(resuming)G.Coop.towerRoster(host,r.away);
  }
  bus.on(m=>{
   const t=session;if(!t)return;
+  if(m.t==='towerTicket'){t.key={uid:m.uid,id:m.id,key:m.key};return;}
+  if(m.t==='disconnected'&&t.native&&t.key)return reconnect(t);
   if(m.t==='disconnected'||m.t==='room-closed')return fail();
   if(m.t==='room'){
    const r=m.room;
    if(r.mode!=='tower'||!r.members.some(x=>x.uid===bus.uid)||t.room&&t.room.id!==r.id)return fail();
-   if(t.native){if(r.members.length!==t.room.members.length)fail();return;}
+   if(t.native)return restore(t,r);
    t.room=r;
    if(r.open)t.render();
    else if(r.matchSerial===1&&r.members.length>=2&&r.members.length<=4){
@@ -50,7 +103,18 @@
    }else fail();
   }
   if(m.t==='data'&&t.native&&t.others.includes(m.from)){
-   if(m.data?.k==='f'&&m.data.floor===G.V4Tower.number)t.native.towerReceive(m.from,m.data);
+   if(m.from===t.room.host&&m.data?.k==='towerSync'){
+    G.V4Tower.restore(m.data,t.waiting);t.waiting=false;
+    G.UI.toast('Đã đồng bộ lại tầng '+m.data.n);return;
+   }
+   if(t.waiting)return;
+   if(m.data?.k==='f'&&m.data.floor===G.V4Tower.number){
+    t.native.towerReceive(m.from,m.data);
+    if(!t.leader)for(const ev of m.data.ev||[])if(ev[0]==='ne'&&ev[10]){
+     const e=G.EnemyMgr.get(ev[1]);
+     if(e){e.spd=ev[10].spd;e.xp=ev[10].xp;Object.assign(e.def,ev[10]);}
+    }
+   }
    else if(m.from===t.room.host)t.receive(m.data);
   }
  });
@@ -90,7 +154,7 @@
    item('h2','tower-party-title','Nghịch Cảnh · Co-op LAN');
    const r=t.room;
    if(!r){
-    item('p','tower-hint','2–4 người · Từ tầng 1 · Hồi 12 giờ mỗi người khi bắt đầu. Mở game từ cùng máy chủ LAN. Nếu một người rời trận, cả đội dừng leo.');
+    item('p','tower-hint','2–4 người · Từ tầng 1 · Hồi 12 giờ mỗi người khi bắt đầu. Mở game từ cùng máy chủ LAN. Mất mạng? Vào lại đúng máy và trình duyệt để tiếp tục.');
     item('button','tower-create','Tạo phòng',()=>enter());
     const code=item('input','tower-code','');code.inputMode='numeric';code.maxLength=6;code.placeholder='Mã phòng 6 số';
     item('button','tower-join','Tham gia',()=>enter(code.value.trim()));
@@ -108,5 +172,10 @@
   };
   t.render();view.showModal();
  }
- G.V4TowerParty={open,stop};
+ function rejoin(view,begin,receive){
+  const key=ticket();if(!key||session)return;
+  const t=session={view,begin,receive,key};
+  view.close();reconnect(t);
+ }
+ G.V4TowerParty={open,stop,rejoin,ticket,get waiting(){return !!session?.waiting;}};
 })();

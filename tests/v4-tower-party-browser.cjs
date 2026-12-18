@@ -69,8 +69,26 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    }
    assert.deepEqual(errors,[]);console.log('Scripted 50 floors, rewards and reload OK');return;
   }
-  await guests[0].close();
-  await Promise.all([host,...guests.slice(1)].map(p=>p.waitForFunction(()=>!G.Coop.active&&!G.V4Tower.active)));
+  const guest=guests[0];
+  const before=await guest.evaluate(()=>[G.Net.uid,G.DB.save.pkmsvvV4Tower.nextEntry]);
+  await guest.evaluate(()=>G.V4TowerBus.disconnect());
+  await guest.waitForFunction(()=>!G.V4TowerParty.waiting&&G.V4TowerBus.connected&&G.Coop.active);
+  await host.waitForFunction(n=>G.Coop.players().length===n,size);
+  assert.deepEqual(await guest.evaluate(()=>[G.Net.uid,G.DB.save.pkmsvvV4Tower.nextEntry]),before);
+  await host.evaluate(()=>G.V4TowerBus.disconnect());
+  await guest.waitForFunction(()=>G.Coop.isHost);
+  await host.waitForFunction(()=>G.Coop.active&&!G.Coop.isHost&&!G.V4TowerParty.waiting);
+  await guest.waitForFunction(n=>G.Coop.players().length===n,size);
+  await guest.reload();
+  await host.waitForFunction(n=>G.Coop.players().length===n-1&&G.V4Tower.active,size);
+  await guest.waitForFunction(()=>G.DB?.save&&G.V4Tower);
+  await guest.evaluate(()=>{G.UI.hideAll();G.Flow.goMenu();G.V4Tower.sync();});
+  await guest.click('#v4-tower');await guest.click('#tower-rejoin');
+  await guest.waitForFunction(()=>G.Coop.active&&G.V4Tower.number===2&&!G.V4TowerParty.waiting);
+  assert.deepEqual(await guest.evaluate(()=>[G.Net.uid,G.DB.save.pkmsvvV4Tower.nextEntry]),before);
+  await host.waitForFunction(n=>G.Coop.players().length===n,size);
+  await guest.close();
+  await host.waitForFunction(n=>G.Coop.players().length===n-1&&G.V4Tower.active,size);
   await host.reload();await host.waitForFunction(()=>G.DB?.save);
   assert.equal(await host.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),1);
   assert.deepEqual(errors,[]);console.log('Tower LAN, scripted exit, disconnect, reload OK');
