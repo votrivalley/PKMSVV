@@ -39,7 +39,13 @@
  function spawn(a,p){
   const [dex,id,i]=pick(a.f.number,a.count,a.mode),[vi,en,behavior]=roster[i];
   const pool=G.Enemies.BOSSES;
-  const def={...(pool[i]||pool.at(-1)),dex,behavior};
+  // Spell index is cosmetic/dodge geometry, never a native boss tier.
+  // At four players the summit needs roughly 1,300 sustained team DPS.
+  const n=a.f.number,tier=Math.min(4,Math.floor((n-1)/10));
+  const hp=[1350,2050,2850,3700,4550][tier];
+  const def={...(pool[tier]||pool.at(-1)),dex,behavior,
+   hp:n===50?5600:hp,dmg:30+tier*5+(n===50?5:0),shotDmg:15+tier*3,spd:57+tier*6,
+   name:'Shadow '+(id?'Mega ':'')+(G.DEX_BY?.[dex]?.name||dex)};
   G.Sprites.preload([dex]);
   const e=G.Spawner.towerBoss(p,a.f.number*8,def);
   if(!e)return null;

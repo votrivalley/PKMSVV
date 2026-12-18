@@ -435,7 +435,7 @@
     a.summoning=true;
     try{a.target=G.V4Guardians.spawn(a,living[0]||p);}
     finally{a.summoning=false;}
-    if(a.target&&f.kind==='elite')a.target.hp=a.target.maxHp=Math.ceil(a.target.maxHp*.35);
+    if(a.target&&f.kind==='elite')a.target.hp=a.target.maxHp=Math.ceil(a.target.maxHp*.35/Math.sqrt(f.goal));
    }
   }
   for(const e of G.EnemyMgr.all())if(!a.scaled.has(e)&&!e.dead){

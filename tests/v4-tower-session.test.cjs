@@ -229,3 +229,22 @@ test('all fourteen Shadow minis rotate before the mode-specific Mega',()=>{
   assert.equal(pick(50,0,mode)[1],[10901,12014,12012][i]);
  }
 });
+
+test('Shadow base stats rise with the floor, never with the spell index',()=>{
+ const {G,p}=setup(),mode=rules.modes[2];
+ let def;
+ G.Spawner.towerBoss=(_,t,d)=>{def=d;return null;};
+ let last=0;
+ for(let n=1;n<=50;n++){
+  const f=rules.floor(n);
+  if(!['elite','boss'].includes(f.kind))continue;
+  let first;
+  for(let count=0;count<f.goal;count++){
+   G.V4Guardians.spawn({mode,f,count},p);
+   assert.ok(def.hp>=last);
+   if(first)assert.deepEqual([def.hp,def.dmg],[first.hp,first.dmg]);
+   first=def;last=def.hp;
+  }
+ }
+ assert.equal(last,5600);
+});
