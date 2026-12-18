@@ -32,7 +32,12 @@ G.PKMSVVSaveUI=(()=>{
  }
  function validate(text){
    if(typeof text!=='string'||text.length>MAX_BYTES)throw Error('File save quá lớn hoặc không hợp lệ (tối đa 10 MB).');
-   const b=JSON.parse(text.replace(/^\uFEFF/,'')),s=b&&b.save;
+   const b=JSON.parse(text.replace(/^\uFEFF/,''));
+   // Previous Guardian exports wrapped the stored JSON string in a local snapshot.
+   if(b?.source==='pkmsvv-local'&&b.profile==='pkmsvv_offline'&&!('format' in b)&&!('version' in b)&&typeof b.save==='string'){
+     b.save=JSON.parse(b.save);b.format='PKMSVV_SAVE';b.version=1;
+   }
+   const s=b&&b.save;
    if(!b||b.format!=='PKMSVV_SAVE'||b.version!==1||!s||typeof s!=='object'||Array.isArray(s))throw Error('Đây không phải file sao lưu Pokemon Chuyển sinh.');
    if(!s.owned||typeof s.owned!=='object'||!s.stats||typeof s.stats!=='object'||!s.pupg||typeof s.pupg!=='object'||!Number.isFinite(+s.coins))throw Error('File save thiếu dữ liệu hoặc bị hỏng.');
    // Keep only JSON data. No eval, HTML injection, external URL, or code import.
@@ -265,7 +270,7 @@ G.PKMSVVSaveUI=(()=>{
      )+'</p>'+
      '<div class="row wrap" style="gap:8px"><button class="btn gold" id="'+prefix+'-export">'+L('Sao lưu Save (.json)','Export Save (.json)')+'</button>'+
      '<button class="btn" id="'+prefix+'-import">'+L('Khôi phục Save','Restore Save')+'</button></div>'+
-     '<input id="'+prefix+'-file" type="file" accept=".json,application/json" style="display:none">'+
+     '<input id="'+prefix+'-file" type="file" accept=".json,application/json,application/octet-stream,text/plain,text/json" style="display:none">'+
      '<p class="note" id="'+prefix+'-msg">'+L(
        'File sao lưu gồm Pokémon, Shiny, PokéCoins, nâng cấp, nhiệm vụ và Dấu Ấn. Chỉ lưu vào nơi bạn tin cậy.',
        'Backup includes Pokémon, Shiny forms, PokéCoins, upgrades, missions and Pokédex Stamps. Only store it somewhere you trust.'
@@ -287,8 +292,15 @@ G.PKMSVVSaveUI=(()=>{
    file.onchange=async()=>{
      try{
        if(!file.files||!file.files[0])return;
-       const f=file.files[0];
-       if(f.size>MAX_BYTES)throw Error('File quá lớn (tối đa 10 MB).');
+       const selected=file.files[0];
+       if(selected.size>MAX_BYTES)throw Error('File quá lớn (tối đa 10 MB).');
+       // Older Android WebViews can lack Blob.text(). Validate the envelope regardless of MIME.
+       const f=typeof selected.text==='function'?selected:{text:()=>new Promise((resolve,reject)=>{
+         const reader=new FileReader();
+         reader.onload=()=>resolve(reader.result);
+         reader.onerror=reader.onabort=()=>reject(Error(L('Không đọc được file. Hãy lưu vào Tải xuống rồi chọn lại.','Save the file in Downloads and try again.')));
+         reader.readAsText(selected,'UTF-8');
+       })};
        const incoming=validate(await f.text()),key=getKey();
        if(!key||!G.DB.save||G.DB.guest)throw Error(L('Hãy mở hồ sơ chơi offline trước khi nhập save.','Open your offline profile before importing.'));
        // Persist legitimate pending menu migrations before taking the preview.

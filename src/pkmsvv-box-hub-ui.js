@@ -1150,7 +1150,7 @@
     const sale=G.PKMSVVBox2?.settleOverflow?.(s);
     if(sale){
      G.UI?.refreshCoins?.();
-     G.UI?.toast?.(L('Đã đổi ','Converted ')+sale.count+L(' bản dư · +',' extra copies · +')+fmt(sale.coins)+' PokéCoins',3500);
+     G.UI?.toast?.(L('Đã đổi ','Converted ')+sale.count+L(' bản dư · +',' extra copies · +')+sale.coins.toLocaleString(G.I18n?.lang==='vi'?'vi-VN':'en-US')+' PokéCoins',3500);
     }
    }catch(e){G.UI?.toast?.(L('Không thể lưu. Đã giữ nguyên kho.','Save failed. Box unchanged.'));}
   }

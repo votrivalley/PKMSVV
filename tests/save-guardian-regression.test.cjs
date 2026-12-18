@@ -217,3 +217,15 @@ test('Mega compensation is immutable; spending Arena points remains valid',()=>{
  delete spent.pkmsvvMegaCompensationV1;assert.equal(g.regress(JSON.stringify(paid),JSON.stringify(spent)),true);
  assert.ok(g.compare(JSON.stringify(paid),JSON.stringify(spent)).permanent.some(x=>x.name==='Bồi thường Mega'&&x.change==='loss'));
 });
+
+test('old Guardian snapshots and v1 web backups share import validation without accepting unrelated JSON',()=>{
+ const G={};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-save-ui.js'),'utf8'),{G});
+ const original={...save(),pupg:{}};
+ const legacy={source:'pkmsvv-local',profile:'pkmsvv_offline',save:JSON.stringify(original)};
+ const v1={format:'PKMSVV_SAVE',version:1,save:original};
+ const read=obj=>G.PKMSVVSaveUI.validate(JSON.stringify(obj));
+ for(const obj of [legacy,v1])assert.equal(JSON.stringify(read(obj)),JSON.stringify(original));
+ for(const bad of [original,{...legacy,profile:'another'},{...legacy,save:'{}'},{...v1,version:2},{...legacy,version:2}])
+  assert.throws(()=>read(bad));
+});
