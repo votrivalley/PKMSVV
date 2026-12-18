@@ -85,6 +85,32 @@ const ids=[...baseIds,...wave.profiles.map(p=>p.id)].sort();
   assert.deepEqual(errors,[]);const preview={normal,shiny,readOnly:true,actualPokebox:true};
   fs.writeFileSync(path.join(out,'prestige-preview-report.json'),JSON.stringify(preview,null,2));
   console.log('V4_PRESTIGE_PREVIEW_PASS='+JSON.stringify(preview));
+  // New page keeps the read-only PokéBox guard intact. Inspect a real player
+  // before and after the native Explore hook, without fabricating its stats.
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>G.DB?.save&&G.PKMSVVV4PrestigeStore&&G.Game.state==='ui');
+  await page.evaluate(()=>{
+   const raw=JSON.parse(JSON.stringify(G.DB.save));
+   Object.assign(raw,{starter:25,partner:25,partnerShiny:false,owned:{25:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true});
+   const s=G.PKMSVVBox.migrate(raw).save;
+   Object.defineProperty(G.DB,'save',{value:s,writable:true,configurable:true});
+   const it=G.PKMSVVBoxHub.active(s);it.rank=5;
+   if(!G.PKMSVVBoxHub.valid(s))throw Error('Invalid rank fixture');
+   s.pkmsvvV4Prestige={[it.id]:{...G.PKMSVVPrestigeV4.create(it.id),level:100}};
+   const api=G.PKMSVVV4PrestigeStore;
+   const read=p=>[p.maxHp,p.hp,p.atkFor(G.Moves.instance('tackle',1))];
+   G.PKMSVVV4PrestigeStore={...api,beginExplore(save,p){
+    window.initialStats=read(p);api.beginExplore(save,p);window.boostedStats=read(p);
+   }};
+   G.Flow.goMenu();
+   if(!G.PKMSVVQuickRegion.choose(0))throw Error('Explore rejected');
+  });
+  await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
+  await page.waitForFunction(()=>G.Game.state==='playing');
+  const [initial,boosted,hp]=await page.evaluate(()=>[window.initialStats,window.boostedStats,G.Game.player.maxHp]);
+  assert.equal(boosted[0],Math.round(initial[0]*1.2));assert.equal(hp,boosted[0]);
+  assert.ok(initial[2]>0&&Math.abs(boosted[2]/initial[2]-1.2)<.0001);
+  assert.deepEqual(errors,[]);console.log('V4_EXPLORE_STATS_PASS',initial,boosted);
   await context.close();
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

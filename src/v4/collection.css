@@ -4,11 +4,11 @@
  --ink:#20364e;--muted:#485f78;--line:#cfdeed;--paper:#f6f9fd;
  background:#10234299!important;backdrop-filter:blur(5px);align-items:center!important;justify-content:center!important;
 }
-@media(min-width:960px){
+
  #pkmsvv-pokebox-overlay[data-pkmbx-screen]>.pkmbx-hub-panel{width:min(1220px,96vw)!important;height:min(858px,95dvh)!important}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen]>#pkmbx-dex-overlay.pkmbx-dex-inside-pc{width:min(1170px,96vw)!important;height:min(817px,95dvh)!important}
  #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"]>.pkmbx-hub-panel{height:min(760px,95dvh)!important}
- #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"]>#pkmbx-dex-overlay.pkmbx-dex-inside-pc{width:min(1000px,95vw)!important;height:min(425px,94dvh)!important}
+ #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"]>#pkmbx-dex-overlay.pkmbx-dex-inside-pc{width:min(1000px,95vw)!important;height:min(520px,94dvh)!important}
  #pkmsvv-pokebox-overlay #pkmbx-upgrade-overlay.pkmbx-upgrades-inside-pokemon{width:min(900px,95vw)!important;height:auto!important;flex:none!important;max-height:94dvh!important}
  #pkmsvv-pokebox-overlay #pkmbx-upgrade-overlay .pkmbx-upgrade-panel{height:auto!important;min-height:0!important}
  #pkmsvv-pokebox-overlay #pkmbx-grid.pkmbx-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-rows:minmax(126px,1fr)!important;align-content:stretch!important;gap:7px!important}
@@ -16,7 +16,6 @@
  #pkmsvv-pokebox-overlay #pkmbx-profile .pkmbx-hub-hero canvas{width:130px!important;height:130px!important}
  #pkmsvv-pokebox-overlay #pkmbx-dex-details .pkmbx-hub-hero canvas{width:130px!important;height:130px!important}
  #pkmsvv-pokebox-overlay .pkmbx-upgrade-options .pkmbx-upgrade-option{padding:22px!important;gap:12px!important}
-}
 #pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel{
  background:var(--paper)!important;border:2px solid white!important;border-radius:20px!important;color:var(--ink)!important;
  box-shadow:0 18px 60px #061b3638!important;padding:clamp(9px,1.25vw,20px)!important;gap:10px!important;
