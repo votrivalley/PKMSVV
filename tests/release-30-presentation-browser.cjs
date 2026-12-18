@@ -70,9 +70,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.match(version,/\b3\.0\.0\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
    await page.evaluate(()=>{G.SettingsUI.close();G.NewsUI.open();});
    const body=page.locator('#news-body');await body.waitFor({state:'visible'});
-   assert.equal(await body.locator('.news-day').count(),3);
+   assert.equal(await body.locator('.news-day').count(),4);
    const entries=await body.locator('.news-day h3').allTextContents();
-   const headings=['Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
+   const headings=['Pokémon Chuyển Sinh 4.0','Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
    headings.forEach((title,i)=>assert.ok(entries[i].startsWith(title),JSON.stringify(entries)));
    const text=await body.innerText();
    const required=lang==='vi'?['Có gì mới — 3.0 so với 2.0','10 chương','1.025 loài','57 hình thái','Khám phá Solo','Cửa hàng Kecleon','73 kỹ năng']:['What’s New — 3.0 vs 2.0','ten-chapter','1,025 species','57 regional forms','Solo Explore','Kecleon Shop','73 moves'];

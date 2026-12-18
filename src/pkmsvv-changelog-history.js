@@ -4,6 +4,89 @@
  */
 G.CHANGELOG = [
   {
+    "d": "2026-12-18",
+    "title": [
+      "Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư",
+      "Pokémon Chuyển Sinh 4.0 · The Fourth Bell"
+    ],
+    "subtitle": [
+      "Ba tiếng chuông vọng xuống từ đỉnh Tháp Thiên Không. Ai sẽ đáp lại tiếng thứ tư?",
+      "Three bells echo from the top of the Sky Tower. Who will answer the fourth?"
+    ],
+    "labels": {
+      "new": [
+        "1. Bạn đồng hành mới",
+        "1. New companion"
+      ],
+      "chg": [
+        "2. Chuyển Sinh",
+        "2. Prestige"
+      ],
+      "fix": [
+        "3. Kỹ năng và giao diện",
+        "3. Moves and interface"
+      ]
+    },
+    "new": [
+      [
+        "Gặp Lulu ở chân Tháp. Trong Phòng nghiên cứu → Bạn đồng hành, bạn có thể giữ dạng Eevee hoặc chọn một trong tám dạng tiến hóa.",
+        "Meet Lulu at the foot of the Sky Tower. In Lab → Companions, keep Eevee or pick one of eight evolutions."
+      ],
+      [
+        "Lulu bắt đầu trận ở dạng Eevee rồi mới biến hình.",
+        "Lulu starts each battle as Eevee before transforming."
+      ],
+      [
+        "Mỗi dạng có cách tấn công và hỗ trợ riêng. Khi ở gần nguy hiểm, Lulu sẽ lên tiếng nhắc bạn.",
+        "Each form attacks and supports you differently. Lulu warns you when danger is near."
+      ],
+      [
+        "Mở rương tầng 50 lần đầu để đưa Lulu đi Khám phá hoặc cùng Pippi leo Tháp. Mỗi trận chỉ có một bạn đồng hành.",
+        "Open the Floor 50 chest for the first time to unlock Lulu for Exploration or Tower climbs alongside Pippi. Choose one companion per battle."
+      ],
+      [
+        "Tượng Vàng Lulu có giá 9.999 Xu Đồng Đội trong mục Xây dựng. Khi sở hữu tượng, bạn có thể để Lulu tự đổi dạng theo tình huống trong trận.",
+        "The Golden Lulu Statue costs 9,999 Team Coins in Construction. Own it to let Lulu switch forms automatically in battle."
+      ]
+    ],
+    "chg": [
+      [
+        "Sau Chương 10, Pokémon Rank 5 có thể Chuyển Sinh. Hoàn thành ba nhiệm vụ và dùng Điểm Tháp để lên cấp ngay dưới mục Rank trong PokéBox.",
+        "After Chapter 10, Rank 5 Pokémon can Prestige. Complete three quests and spend Tower Points below Rank in PokéBox."
+      ],
+      [
+        "Mỗi cấp cộng 0,2% máu tối đa và sức tấn công khi vào trận. Cấp 100 đạt mức cộng 20%. Pokémon thường và Shiny có tiến độ Chuyển Sinh riêng.",
+        "Each level adds 0.2% to max HP and attack in battle, up to 20% at level 100. Regular and Shiny Pokémon progress separately."
+      ],
+      [
+        "Áp dụng trong Khám phá, Tháp chơi đơn, đấu Arena AI và Raid AI có thưởng. PvP và phòng nhiều người giữ nguyên chỉ số.",
+        "Applies in Exploration, solo Tower, AI Arena and rewarded AI Raids. Stats stay unchanged in PvP and multiplayer rooms."
+      ]
+    ],
+    "fix": [
+      [
+        "Bổ sung 84 chiêu cho chế độ chơi đơn, nâng tổng số từ 281 lên 365. Có thêm lựa chọn cho lối chơi kết liễu, cơ động, kiểm soát địa hình và hỗ trợ.",
+        "84 new solo moves bring the total from 281 to 365, with more finishers, movement, terrain control and support options."
+      ],
+      [
+        "Sửa lỗi một số đòn cận chiến có thể tính trúng cùng mục tiêu hai lần. Fell Stinger chỉ nhân đôi sát thương khi mục tiêu còn dưới 50% máu.",
+        "Fixed some melee attacks hitting the same target twice. Fell Stinger only deals double damage to targets below 50% HP."
+      ],
+      [
+        "Tìm Pokémon theo tên, số Pokédex hoặc hệ ở màn Nâng cấp.",
+        "Search by name, Pokédex number or type on the Upgrade screen."
+      ],
+      [
+        "Trên PC và trình duyệt máy tính màn rộng, PokéBox và Pokédex dùng giao diện sáng, ảnh Pokémon lớn hơn và bảng Nâng cấp gọn hơn.",
+        "On PC and wide desktop browsers, PokéBox and Pokédex have a light theme, larger portraits and a compact Upgrade panel."
+      ],
+      [
+        "Trang chi tiết chỉ còn một khu vực nâng Rank.",
+        "The detail page now has a single Rank upgrade section."
+      ]
+    ]
+  },
+  {
     "d": "2026-12-15",
     "title": [
       "Update 3.2",

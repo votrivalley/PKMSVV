@@ -1,4 +1,4 @@
-name: V4 Alpha runtime catalog and Prestige preview (no deployment)
+name: V4 Alpha runtime catalog and Prestige preview and gated Beta
 'on':
   push:
     branches: [feature/v4-endgame-20261215]
@@ -121,7 +121,7 @@ jobs:
           echo "$WINTER_SOURCE_DIGEST  $RUNNER_TEMP/winter-reviewed.zip" | sha256sum --check
           node scripts/recover-reviewed-winter-art.cjs "$RUNNER_TEMP/winter-reviewed.zip"
           rm -f "$RUNNER_TEMP/winter-reviewed.zip"
-      - name: Compile ONE integrated full-feature local QA game (never deploy)
+      - name: Compile ONE integrated full-feature local QA game (QA first)
         id: native_compile
         run: npm run prepare:lan
       - name: Render all release notes in the prepared bilingual client
@@ -159,3 +159,30 @@ jobs:
           path: dist/v4-audit/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Publish fourth bell to Beta after V4 QA
+        if: github.event_name == 'push' && github.repository == 'votrivalley/PKMSVV' && github.ref == 'refs/heads/feature/v4-endgame-20261215' && startsWith(github.event.head_commit.message, 'Publish approved V4 fourth bell notes to Beta only')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -s dist/lan/game/index.html
+          test -z "$(find dist/lan -iname private-shadow -print -quit)"
+          grep -Fq 'Tiếng chuông thứ tư' dist/lan/game/js/data/changelog.js
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pkmsvv-web" | jq -er '.result.production_branch | select(length>0 and .!="beta")'
+          mkdir beta-site
+          cp -R dist/lan/game dist/lan/index.html beta-site/
+          for file in _headers _redirects ai; do
+            if test -e "dist/lan/$file"; then cp -R "dist/lan/$file" beta-site/; fi
+          done
+          jq -n --arg sha "$GITHUB_SHA" '{qaCommit:$sha,production:false}' > beta-site/build-info.json
+          cp beta-site/build-info.json beta-site/game/
+          npx --yes wrangler@4 pages deploy beta-site --project-name pkmsvv-web --branch beta --commit-hash "$GITHUB_SHA"
+          url=https://beta.pkmsvv-web.pages.dev/game
+          for i in {1..30}; do
+            if curl -fsSL "$url/build-info.json?v=$GITHUB_SHA" | jq -e --arg sha "$GITHUB_SHA" '.qaCommit==$sha' &&
+               curl -fsSL "$url/js/data/changelog.js?v=$GITHUB_SHA" | cmp - beta-site/game/js/data/changelog.js; then exit 0; fi
+            sleep 5
+          done
+          exit 1

@@ -370,7 +370,7 @@ patch('js/ui/news-ui.js',
   "\n      (v.subtitle ? `<p class=\"pkmsvv-news-subtitle\">${esc(text(v.subtitle))}</p>` : '') +");
 patch('js/ui/news-ui.js',
   "        `<div class=\"news-part\"><span class=\"news-tag ${k}\">${text(lbl)}</span><ul>${v[k].map(t => `<li>${esc(text(t))}</li>`).join('')}</ul></div>`).join('') +\n      '</div>').join('');",
-  "        `<div class=\"news-part\"><span class=\"news-tag ${k}\">${esc(text(lbl))}</span><ul>${v[k].map(t => `<li>${esc(text(t))}</li>`).join('')}</ul></div>`).join('') +\n      (v.credit ? `<p class=\"pkmsvv-news-credit\">${esc(text(v.credit))}</p>` : '') +\n      '</div>').join('');");
+  "        `<div class=\"news-part\"><span class=\"news-tag ${k}\">${esc(text(v.labels?.[k] || lbl))}</span><ul>${v[k].map(t => `<li>${esc(text(t))}</li>`).join('')}</ul></div>`).join('') +\n      (v.credit ? `<p class=\"pkmsvv-news-credit\">${esc(text(v.credit))}</p>` : '') +\n      '</div>').join('');");
 
 
 // Loginless PC profile: keep a currently restored local save; if none exists,
