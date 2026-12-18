@@ -67,7 +67,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#tower-pick-135').click();
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
-  assert.equal(await page.locator('#tower-mode-1').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#tower-mode-0').getAttribute('aria-pressed'),'true');
   await page.locator('#tower-mode-2').click();
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();

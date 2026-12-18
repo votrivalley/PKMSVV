@@ -74,6 +74,20 @@
   return Math.abs(y*Math.cos(z.angle)-x*Math.sin(z.angle))<=z.width;
  }
  function tick(a,dt,p){
+  const c=a.curse;
+  if(c){
+   c.flash-=dt;
+   if(c.wind>0){
+    c.wind-=dt;
+    if(c.wind<=0){
+     c.flash=.2;c.cool=7;
+     if(inside(c.zones[0],p))p.hurt(p.maxHp*.12,null,false,'special');
+     if(p.dead||p.hp<=0)return;
+    }
+   }else if((c.cool-=dt)<=0){
+    c.zones=[{x:p.x,y:p.y,r:64,inner:0}];c.wind=1.6;
+   }
+  }
   const s=a.spell;if(!s||s.e.dead||s.e.hp<=0){a.spell=null;return;}
   s.flash-=dt;
   if(s.wind>0){
@@ -88,8 +102,13 @@
   }
  }
  function draw(ctx,a){
-  const s=a?.spell;if(!s||s.e.dead||!(s.wind>0||s.flash>0))return;
+  if(a?.curse)drawZones(ctx,a.curse,true);
+  if(a?.spell&&!a.spell.e.dead)drawZones(ctx,a.spell,false);
+ }
+ function drawZones(ctx,s,curse){
+  if(!(s.wind>0||s.flash>0))return;
   ctx.save();ctx.fillStyle=s.flash>0?'#fff3bb99':'#fe3c773d';ctx.strokeStyle=s.flash>0?'#fff':'#ff93ae';ctx.lineWidth=3;
+  if(curse&&s.wind>0){ctx.fillStyle='#8d39e988';ctx.strokeStyle='#efbaff';}
   for(const z of s.zones){
    ctx.save();ctx.translate(z.x,z.y);ctx.beginPath();
    if(z.r){

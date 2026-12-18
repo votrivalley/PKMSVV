@@ -18,7 +18,7 @@ function setup(){
  const tower=G.V4Tower;tower.sync();
  function lobby(){list.children[0].onclick();return body.children.at(-1).children;}
  lobby().find(e=>e.id==='tower-skip').onclick();
- function start(option='0',resume=false,mode=1){
+ function start(option='0',resume=false,mode=0){
   save.pkmsvvV4Tower.choice=option;
   const buttons=lobby();
   buttons.find(e=>e.id==='tower-modes').children[mode].onclick();
@@ -105,7 +105,7 @@ test('Eevee stays unevolved, guards and slows with a shared attack timer',()=>{
  const e={x:65,y:16,hp:100,maxHp:100,dmg:10,applySlow(f,t){this.slow=[f,t];},hurt(n){this.hp-=n;}};
  G.EnemyMgr.all=()=>[e];p.invuln=0;tower.update(2,p);
  assert.equal(tower.lulu.name,'Eevee');assert.equal(p.invuln,.18);assert.deepEqual(e.slow,[.35,1.2]);
- const hp=e.hp;assert.equal(e.maxHp,160);assert.equal(hp,160-16*1.15);tower.update(.5,p);assert.equal(e.hp,hp);
+ const hp=e.hp;assert.equal(e.maxHp,184);assert.equal(hp,184-16*1.15);tower.update(.5,p);assert.equal(e.hp,hp);
 });
 test('all floor staircases are reachable on randomized bounded maps',()=>{
  const {G}=setup();let seed=1729;
@@ -177,7 +177,7 @@ test('two bells heal once, coins only on exit and no payout on timeout',()=>{
 });
 
 test('all modes: full clears pay scaled rewards and fresh clocks each floor',()=>{
- for(const [i,points,coins,t1,t10] of [[0,140,400,9,0],[1,175,500,8,1],[2,210,600,17,1]]){
+ for(const [i,points,coins,t1,t10] of [[0,175,500,8,1],[1,210,600,17,1],[2,245,700,16,2]]){
   const {save,start,clear,advance}=setup();start('0',false,i);
   for(let n=1;n<=50;n++){clear(n);advance(1000);}
   assert.equal(save.pkmsvvV4Tower.points,points);
@@ -186,7 +186,7 @@ test('all modes: full clears pay scaled rewards and fresh clocks each floor',()=
  }
 });
 test('entry charges even on quitting, timeout beats exit and HP scales only once',()=>{
- for(const [i,seconds,hp] of [[0,300,160],[1,240,184],[2,180,208]]){
+ for(const [i,seconds,hp] of [[0,240,184],[1,180,208],[2,180,240]]){
   const {tower,G,start,p,save,advance}=setup();start('0',false,i);
   assert.equal(save.pkmsvvV4Tower.nextEntry,undefined);
   const enemy={hp:100,maxHp:100,dmg:10};G.EnemyMgr.all=()=>[enemy];
@@ -202,4 +202,15 @@ test('entry charges even on quitting, timeout beats exit and HP scales only once
 test('failed entry write cancels the run and leaves no cooldown',()=>{
  const {G,tower,start,p,save}=setup();start();G.DB.commit=()=>false;tower.update(.1,p);
  assert.equal(tower.active,false);assert.equal(save.pkmsvvV4Tower.nextEntry,undefined);
+});
+
+test('adversity telegraphs are avoidable, do not track and stop on completion',()=>{
+ const {tower,p,start}=setup();start('0',false,2);
+ const hits=[];p.hurt=n=>hits.push(n);
+ tower.update(6,p);p.x+=80;tower.update(1.61,p);
+ assert.deepEqual(hits,[]);
+ tower.update(7,p);tower.update(1.61,p);
+ assert.deepEqual(hits,[12]);
+ p.kills=35;tower.update(.1,p);tower.update(8,p);tower.update(2,p);
+ assert.deepEqual(hits,[12]);
 });

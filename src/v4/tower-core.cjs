@@ -2,9 +2,9 @@
 // Isolated V4 Tower rules. Native combat must authenticate completion.
 const MAX=50,COOLDOWN=12*60*60*1000;
 const modes=Object.freeze([
- Object.freeze({seconds:300,hp:100,percent:80,boss:1,chest:5,ten:0}),
  Object.freeze({seconds:240,hp:115,percent:100,boss:2,chest:0,ten:1}),
- Object.freeze({seconds:180,hp:130,percent:120,boss:3,chest:5,ten:1})
+ Object.freeze({seconds:180,hp:130,percent:120,boss:3,chest:5,ten:1}),
+ Object.freeze({seconds:180,hp:150,percent:140,boss:4,chest:0,ten:2,adversity:true})
 ]);
 // Round cumulative points per ten-floor section, not each small reward.
 function points(n,mode){
@@ -35,7 +35,7 @@ function claim(s,n){
  return {...s,claimed:[...s.claimed,n].sort((a,b)=>a-b)};
 }
 // All rewards are staged on the same commit as stairs/chest progress.
-function loot(s,n,first,bell,mode=modes[1]){
+function loot(s,n,first,bell,mode=modes[0]){
  const extra={},boss=n%10===0;
  const coins=(first?mode.percent:0)+(bell?mode.percent*1.5:0);
  if(coins)extra.coins=s.coins+coins;

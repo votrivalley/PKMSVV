@@ -257,7 +257,7 @@
    const modes=add('div','');modes.id='tower-modes';
    modes.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px';
    let mode;
-   const names=[L('Dễ','Easy'),L('Thường','Normal'),L('Khó','Hard')];
+   const names=[L('Thường','Normal'),L('Khó','Hard'),L('Nghịch Cảnh','Adversity')];
    const info=add('p','');info.style.cssText='font-weight:700;color:#ffe297;text-align:center;margin:10px 0';
    const pick=index=>{
     mode=rules.modes[index];
@@ -265,8 +265,8 @@
      btn.className=i===index?'btn gold':'btn';
      btn.setAttribute('aria-pressed',String(i===index));
     });
-    const chest=[mode.ten&&'1 ×10',mode.chest&&mode.chest+L(' vé đơn',' singles')].filter(Boolean).join(' + ');
-    info.textContent=L('Điểm & xu ','Points & coins ')+mode.percent+'% · Boss: '+mode.boss+L(' vé đơn · Rương: ',' singles · Chest: ')+chest;
+    const chest=[mode.ten&&mode.ten+' ×10',mode.chest&&mode.chest+L(' vé đơn',' singles')].filter(Boolean).join(' + ');
+    info.textContent=L('Điểm & xu ','Points & coins ')+mode.percent+'% · Boss: '+mode.boss+L(' vé đơn · Rương: ',' singles · Chest: ')+chest+(mode.adversity?L(' · Né vòng tím trước khi nó phát nổ!',' · Dodge violet circles before they burst!'):'');
    };
    rules.modes.forEach((m,i)=>{
     const btn=document.createElement('button');btn.type='button';btn.id='tower-mode-'+i;
@@ -274,7 +274,7 @@
     btn.textContent=names[i]+'\n'+m.seconds/60+':00 · HP '+m.hp+'%';
     btn.onclick=()=>pick(i);modes.append(btn);
    });
-   pick(1);
+   pick(0);
    const note=add('p',L('Hồi 12 giờ ngay khi vào trận, kể cả khi thua hoặc thoát. Hết giờ trước khi lên cầu thang hoặc mở rương sẽ kết thúc lượt leo.', '12h cooldown on entry, even on defeat or exit. Reach the stairs or open the chest before time runs out.'));
    note.style.cssText='font-size:.9em;line-height:1.4;color:#d4eee5;margin:8px 0';
    const bells=add('p',L('Tầng 5, 15, 25, 35, 45 · Chạm hai chuông trong 25 giây để hồi 15% HP và nhận thêm xu khi lên tầng.', 'Floors 5, 15, 25, 35, 45 · Touch both bells in 25s to heal 15% HP and earn bonus coins on exit.'));
@@ -342,6 +342,7 @@
   run.map=G.V4TowerMap.generate(n);run.nextMap=0;run.ready=false;
   // Opposite ends of the guaranteed clear central lane. No extra spawns.
   const side=Math.random()<.5?-1:1;
+  run.curse=run.mode.adversity?{cool:6,wind:0,flash:0,zones:[]}:null;
   run.bell=n%10===5?{x:16+side*384,y:16,hits:0}:null;
   G.World.reset(Math.floor(Math.random()*2147483646)+1);
   G.Pickups.clear();
@@ -442,6 +443,7 @@
     a.map.chest=true;a.map.x=p.x>16?-80:112;a.map.y=16;
     G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();a.nextMap=0;
    }
+   a.curse=null;
    a.ready=true;a.leaveFirst=Math.hypot(p.x-a.map.x,p.y-a.map.y)<46;
    G.FX.ring(a.map.x,a.map.y,10,70,'#ffdb5d',.7,4);
   }
@@ -477,7 +479,7 @@
   }
   const singles=f.final?a.mode.chest:a.mode.boss;
   const gifts=[loot.coins&&'+'+((reward?a.mode.percent:0)+(b?.hits===2?a.mode.percent*1.5:0))+' PokéCoins',
-   loot.tickets&&singles&&'+'+singles+L(' vé đơn',' tickets'),f.final&&a.mode.ten&&L('+1 vé ×10','+1 ×10 ticket')].filter(Boolean).join(' · ');
+   loot.tickets&&singles&&'+'+singles+L(' vé đơn',' tickets'),f.final&&a.mode.ten&&'+'+a.mode.ten+L(' vé ×10',' ×10 ticket(s)')].filter(Boolean).join(' · ');
   if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+' · '+gifts);if(reward)lobby(true,false,false,'first');return true;}
   if(gifts)G.UI.toast(gifts);
   floor(f.number+1);if(summit){lobby(true,true,true);return true;}return false;
