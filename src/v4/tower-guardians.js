@@ -1,12 +1,24 @@
 (function(){
  'use strict';
  // Base combat IDs never change. The optional owner-side sheets are visual only.
+ const minis=[399,937,6,526,623,212,24,693,169,149,330,646,213,721];
+ const finals=[[150,10901,2,'Mewtwo Y'],[248,12014,3,'Tyranitar'],[384,12012,4,'Rayquaza']];
+ function pick(n,count,mode){
+  if(n===50)return finals[G.PKMSVVTowerRules.modes.indexOf(mode)];
+  // Count earlier elite waves and decade guardians in spawn order.
+  let index=count;
+  for(let j=3;j<n;j++){
+   const f=G.PKMSVVTowerRules.floor(j);
+   if(f.kind==='boss'||f.kind==='elite')index+=f.goal;
+  }
+  return [minis[index%minis.length],0,index%5];
+ }
  const roster=[
-  [150,10901,'Xung tâm','Pulse','chase'],
-  [248,12014,'Địa chấn','Quake','charger'],
-  [150,10901,'Thập tự tâm linh','Mind Cross','ranged'],
-  [248,12014,'Bẫy đá','Stone Trap','chase'],
-  [384,12012,'Thiên long giáng','Skyfall','charger']
+  ['Xung tâm','Pulse','chase'],
+  ['Địa chấn','Quake','charger'],
+  ['Thập tự tâm linh','Mind Cross','ranged'],
+  ['Bẫy đá','Stone Trap','chase'],
+  ['Thiên long giáng','Skyfall','charger']
  ];
  const local=new Map();
  async function loadPrivate(id){
@@ -25,20 +37,27 @@
   }catch(_){/* The bundled sprite remains available. */}
  }
  function spawn(a,p){
-  const i=a.f.number/10-1,[dex,id,vi,en,behavior]=roster[i];
+  const [dex,id,i]=pick(a.f.number,a.count,a.mode),[vi,en,behavior]=roster[i];
   const pool=G.Enemies.BOSSES;
   const def={...(pool[i]||pool.at(-1)),dex,behavior};
   G.Sprites.preload([dex]);
   const e=G.Spawner.towerBoss(p,a.f.number*8,def);
   if(!e)return null;
   const label=G.I18n?.lang==='vi'?vi:en;
-  e.name='Shadow '+(i>=2?'Mega ':'')+(G.DEX_BY?.[dex]?.name||e.name);
+  decorate(a,e,a.count);
   a.spell={e,i,label,cool:2.4,cast:0,zones:[],flash:0};
-  if(i>=2)loadPrivate(id);
+  return e;
+ }
+ function decorate(a,e,count){
+  if(e.towerShadow)return;
+  const [dex,id,,name]=pick(a.f.number,count,a.mode);
+  e.towerShadow=true;
+  e.name=id?'Shadow Mega '+name:'Shadow '+(G.DEX_BY?.[dex]?.name||dex);
+  if(id)loadPrivate(id);
   if(e.anim){
    const native=e.anim.draw;
    e.anim.draw=function(ctx,x,y,opts){
-    const sheets=i>=2&&local.get(id);
+    const sheets=id&&local.get(id);
     if(sheets&&this.cur!=='Faint'){
      const m=sheets[this.cur]||sheets.Idle;
      const src=G.Sprites.animMeta(dex,this.cur,this.shiny);
@@ -81,11 +100,11 @@
     c.wind-=dt;
     if(c.wind<=0){
      c.flash=.2;c.cool=7;
-     if(inside(c.zones[0],p))p.hurt(p.maxHp*.12,null,false,'special');
-     if(p.dead||p.hp<=0)return;
+     if(!p.dead&&c.zones.some(z=>inside(z,p)))p.hurt(p.maxHp*.12,null,false,'special');
+     if(!a.party&&(p.dead||p.hp<=0))return;
     }
    }else if((c.cool-=dt)<=0){
-    c.zones=[{x:p.x,y:p.y,r:64,inner:0}];c.wind=1.6;
+    c.zones=(a.party?G.Coop.players().filter(u=>!u.dead):[p]).map(u=>({x:u.x,y:u.y,r:64,inner:0}));c.wind=1.6;
    }
   }
   const s=a.spell;if(!s||s.e.dead||s.e.hp<=0){a.spell=null;return;}
@@ -94,11 +113,12 @@
    s.wind-=dt;
    if(s.wind<=0){
     s.flash=.22;
-    if(s.zones.some(z=>inside(z,p)))p.hurt(Math.min(p.maxHp*.3,s.e.dmg*.75),null,false,'special');
+    if(!p.dead&&s.zones.some(z=>inside(z,p)))p.hurt(Math.min(p.maxHp*.3,s.e.dmg*.75),null,false,'special');
     s.cool=s.e.hp<s.e.maxHp*.5?2.8:4;
    }
   }else if((s.cool-=dt)<=0){
-   s.zones=zones(s.i,s.e,p,++s.cast);s.wind=s.i===4?1.65:1.35;
+   const team=a.party?G.Coop.players().filter(u=>!u.dead):[p];
+   s.zones=zones(s.i,s.e,team[s.cast%team.length]||p,++s.cast);s.wind=s.i===4?1.65:1.35;
   }
  }
  function draw(ctx,a){
@@ -119,5 +139,5 @@
   }
   ctx.restore();
  }
- G.V4Guardians={spawn,tick,draw,zones,inside};
+ G.V4Guardians={spawn,tick,draw,zones,inside,pick,decorate};
 })();

@@ -214,3 +214,18 @@ test('adversity telegraphs are avoidable, do not track and stop on completion',(
  p.kills=35;tower.update(.1,p);tower.update(8,p);tower.update(2,p);
  assert.deepEqual(hits,[12]);
 });
+
+test('all fourteen Shadow minis rotate before the mode-specific Mega',()=>{
+ const {G}=setup(),pick=G.V4Guardians.pick;
+ for(const [i,mode] of rules.modes.entries()){
+  const seen=new Set();
+  for(let n=1;n<50;n++){
+   const f=rules.floor(n);
+   if(['elite','boss'].includes(f.kind))for(let j=0;j<f.goal;j++){
+    const [dex,sheet]=pick(n,j,mode);assert.equal(sheet,0);seen.add(dex);
+   }
+  }
+  assert.equal(seen.size,14);
+  assert.equal(pick(50,0,mode)[1],[10901,12014,12012][i]);
+ }
+});

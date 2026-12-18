@@ -13,7 +13,9 @@ function install(game,env=process.env){
  fs.copyFileSync(path.join(root,'src/v4/box-preview.js'),path.join(ui,'pkmsvv-v4-box-preview.js'));
  const read=file=>fs.readFileSync(path.join(root,'src/v4',file),'utf8');
  const rules=read('tower-core.cjs').replace('module.exports=','G.PKMSVVTowerRules=');
- fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),read('tower.js'),
+ fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),
+  read('../lan/lan-bus.js').replace('G.LanBus=', 'G.V4TowerBus=').replace('return {connect,request,send,','return {disconnect(){socket?.close();},connect,request,send,'),
+  read('tower-party.js'),read('tower.js'),
   "if(document.head&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css'))+";document.head.append(sheet);}"].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);

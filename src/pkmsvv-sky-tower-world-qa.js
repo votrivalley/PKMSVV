@@ -25,7 +25,7 @@
  }
  function active(){
   return (G.V4Tower?.active||G.PKMSVVQuickRegion?.selectedRegion===9)&&
-   !G.Coop?.active&&!G.Rift?.inArena&&
+   (!G.Coop?.active||G.V4Tower?.active)&&!G.Rift?.inArena&&
    !G.PKMSVVChampionArena?.active&&!G.PKMSVVArenaSolo?.active;
  }
  function correctBiome(bi){

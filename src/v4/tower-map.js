@@ -133,6 +133,9 @@
   }
   if(m.entrance)arrow(xy(16),xy(16),1,'#91e0ff');
   if(m.stairs)arrow(xy(m.x),xy(m.y),-1,r.ready?'#ffdb5d':'#aab4c6');
+  if(r.party)for(const u of G.Coop.players())if(u!==r.p){
+   ctx.fillStyle=u.dead?'#ff5489':'#a6ccff';ctx.fillRect(xy(u.x)-4,xy(u.y)-4,8,8);
+  }
   ctx.beginPath();ctx.arc(xy(r.p.x),xy(r.p.y),5,0,Math.PI*2);
   ctx.fillStyle='#6affee';ctx.fill();ctx.strokeStyle='#10243a';ctx.lineWidth=2;ctx.stroke();
  }

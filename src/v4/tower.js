@@ -261,12 +261,17 @@
    const info=add('p','');info.style.cssText='font-weight:700;color:#ffe297;text-align:center;margin:10px 0';
    const pick=index=>{
     mode=rules.modes[index];
+    dialog.querySelector?.('#tower-team')?.remove();
+    if(mode.adversity&&G.V4TowerParty&&!(r.nextEntry>Date.now())){
+     add('button','Co-op LAN · 2–4',()=>G.V4TowerParty.open(dialog,s,
+      cfg=>begin(s,1,choiceOf(r),mode,cfg),receive)).id='tower-team';
+    }
     Array.from(modes.children).forEach((btn,i)=>{
      btn.className=i===index?'btn gold':'btn';
      btn.setAttribute('aria-pressed',String(i===index));
     });
     const chest=[mode.ten&&mode.ten+' ×10',mode.chest&&mode.chest+L(' vé đơn',' singles')].filter(Boolean).join(' + ');
-    info.textContent=L('Điểm & xu ','Points & coins ')+mode.percent+'% · Boss: '+mode.boss+L(' vé đơn · Rương: ',' singles · Chest: ')+chest+(mode.adversity?L(' · Né vòng tím trước khi nó phát nổ!',' · Dodge violet circles before they burst!'):'');
+    info.textContent='Shadow Mega '+G.V4Guardians.pick(50,0,mode)[3]+' · '+L('Điểm & xu ','Points & coins ')+mode.percent+'% · Boss: '+mode.boss+L(' vé đơn · Rương: ',' singles · Chest: ')+chest+(mode.adversity?L(' · Né vòng tím trước khi nó phát nổ!',' · Dodge violet circles before they burst!'):'');
    };
    rules.modes.forEach((m,i)=>{
     const btn=document.createElement('button');btn.type='button';btn.id='tower-mode-'+i;
@@ -306,17 +311,24 @@
   }
   dialog.showModal();
  }
- function begin(s,n,choice,mode){
+ function begin(s,n,choice,mode,party){
   if(run||G.Game.state!=='ui'||G.DB.save!==s||!unlocked(s)||G.Coop.active||G.Social?.room)return;
   const r=record(s);
   if(!rules.valid(r)||r.nextEntry>Date.now()||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
   leaveExplore();
-  run={s,mode,lulu:makeLulu(choice),scaled:new WeakSet()};
+  run={s,mode,party,lulu:makeLulu(choice),scaled:new WeakSet()};
   run.first=n;
   // The pre-battle Berry picker defers native start. Bind only on the
   // first simulation tick, after the actual player has been created.
-  try{G.Game.startRun();}catch(e){run=null;throw e;}
+  try{
+   G.Game.startRun(party);
+   if(party){
+    if(!G.Coop.active||!G.Game.player){run=null;return false;}
+    if(!run.p)bind(G.Game.player);
+   }
+   return !!run;
+  }catch(e){finish(failed());throw e;}
  }
  function bind(p){
   try{
@@ -339,30 +351,34 @@
  function floor(n){
   G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();G.Spawner.reset();
   run.lulu?.regroup();
-  run.map=G.V4TowerMap.generate(n);run.nextMap=0;run.ready=false;
+  let seed=(run.party?.seed||0)+n*1000003;
+  const random=run.party?()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296):Math.random;
+  run.map=G.V4TowerMap.generate(n,random);run.nextMap=0;run.ready=false;
   // Opposite ends of the guaranteed clear central lane. No extra spawns.
-  const side=Math.random()<.5?-1:1;
+  const side=random()<.5?-1:1;
   run.curse=run.mode.adversity?{cool:6,wind:0,flash:0,zones:[]}:null;
   run.bell=n%10===5?{x:16+side*384,y:16,hits:0}:null;
-  G.World.reset(Math.floor(Math.random()*2147483646)+1);
+  G.World.reset(Math.floor(random()*2147483646)+1);
   G.Pickups.clear();
   run.p.x=G.Camera.x=16;run.p.y=G.Camera.y=n>1?144:16;
   run.title?.remove();
   const title=document.createElement('div');title.id='tower-floor-title';
   title.style.cssText='position:fixed;top:23%;left:50%;transform:translateX(-50%);pointer-events:none;color:#fff1bc;text-shadow:0 2px 4px #101632,0 0 12px #23325b;font-size:clamp(24px,5vw,42px);font-weight:900;white-space:nowrap';
   title.textContent=L('Tầng ','Floor ')+n;document.body.append(title);run.title=title;run.hud.hidden=true;
-  Object.assign(run,{f:rules.floor(n),time:0,spell:null,start:run.p.kills,target:null,count:0});
+  Object.assign(run,{f:rules.floor(n),time:0,nextSync:0,sentReady:false,sentBell:false,spell:null,start:run.p.kills,target:null,count:0});
  }
  function finish(msg){
   if(!run)return;
   G.PKMSVVRuntimeControlsQA?.setSpeed(false);
   const old=run;old.lulu?.quiet();run=null;old.story?.remove();old.hud?.remove();old.title?.remove();store.cancelTower(old.p);
+  if(old.party)G.V4TowerParty.stop();
   G.UI.hideAll();G.Flow.goMenu();G.UI.toast(msg||L('Đã rời Tháp','Left Sky Tower'));
  }
  // Count dying actors until EnemyMgr removes them and increments kills.
  // This prevents a burst in the same frame from consuming a second slot.
  function acceptEnemy(boss){
   if(!run?.p||!run.f||run.ready||run.story)return false;
+  if(run.party&&!run.party.leader)return true;
   const {f,p,start}=run;
   if(f.kind==='survival')return !boss&&run.time<f.goal;
   if(f.kind!=='kills')return boss&&!!run.summoning;
@@ -375,7 +391,7 @@
   // Place the full 35/50/65 roster on small floors. Later floors use a
   // bounded active group, reserving the rest until slots become free.
   const count=()=>G.EnemyMgr.all().length;
-  const limit=Math.min(65,run.f.goal-(p.kills-run.start));
+  const limit=Math.min(65,run.f.goal-(run.p.kills-run.start));
   const budget=limit-count();
   for(let i=0;i<budget;i++){
    const e=spawn(p,t,(count()*2.39996323)%(2*Math.PI));
@@ -396,7 +412,7 @@
   if(!run)return true;
   const a=run,{s,f}=a;
   if(s!==G.DB.save||!unlocked(s)||a.p!==p){finish(failed());return true;}
-  if(p.dead||p.hp<=0)return false;
+  if(!a.party&&(p.dead||p.hp<=0))return false;
   a.time+=dt;
   const left=Math.ceil(a.mode.seconds-a.time-1e-8);
   if(left<=0){
@@ -410,25 +426,29 @@
   }
   const bound=a.map.radius*32-20;
   p.x=Math.max(16-bound,Math.min(16+bound,p.x));p.y=Math.max(16-bound,Math.min(16+bound,p.y));
-  if(!a.map.chest)G.Spawner.update(dt,[p],Math.min(45,a.time)+Math.min(100,20+f.number*1.6));
+  const living=a.party?G.Coop.players().filter(u=>!u.dead):[p];
+  if(!a.map.chest)G.Spawner.update(dt,[living[0]||p],Math.min(45,a.time)+Math.min(100,20+f.number*1.6));
   if(f.kind==='elite'||f.kind==='boss'){
    if(a.target?.dead&&a.target.hp<=0){a.count++;a.target=null;}
    if(!a.target&&a.count<f.goal){
-    const pool=G.Enemies.BOSSES;
+
     a.summoning=true;
-    try{a.target=f.kind==='boss'?G.V4Guardians.spawn(a,p):G.Spawner.towerBoss(p,f.number*8,pool[(f.number+a.count-1)%pool.length]);}
+    try{a.target=G.V4Guardians.spawn(a,living[0]||p);}
     finally{a.summoning=false;}
     if(a.target&&f.kind==='elite')a.target.hp=a.target.maxHp=Math.ceil(a.target.maxHp*.35);
    }
   }
   for(const e of G.EnemyMgr.all())if(!a.scaled.has(e)&&!e.dead){
    a.scaled.add(e);const scale=f.enemyBasisPoints/10000;
-   const hp=value=>Math.ceil(Math.ceil(value*scale*1.6)*a.mode.hp/100);
+   const size=a.party?.members.length||1;
+   const mult=(e.boss?[0,1,2.1,3.25,4.5]:[0,1,1.85,2.65,3.5])[size];
+   const hp=value=>Math.ceil(Math.ceil(value*scale*1.6)*a.mode.hp*mult/100);
+   e.dmg*=1+.08*(size-1);
    e.maxHp=hp(e.maxHp);e.hp=hp(e.hp);e.dmg*=1.15*Math.sqrt(scale);
   }
   G.V4Guardians.tick(a,dt,p);
-  if(p.dead||p.hp<=0)return false;
-  a.lulu?.tick(dt,p);
+  if(!a.party&&(p.dead||p.hp<=0))return false;
+  if(!p.dead)a.lulu?.tick(dt,p);
   const progress=f.kind==='kills'?p.kills-a.start:f.kind==='survival'?Math.floor(a.time):a.count;
   const label={kills:L('Hạ','Defeat'),survival:L('Sống (giây)','Survive (s)'),boss:'Boss',elite:L('Tinh anh','Elite')}[f.kind];
   if(a.title){
@@ -447,14 +467,15 @@
    a.ready=true;a.leaveFirst=Math.hypot(p.x-a.map.x,p.y-a.map.y)<46;
    G.FX.ring(a.map.x,a.map.y,10,70,'#ffdb5d',.7,4);
   }
+  const team=a.party?G.Coop.players().filter(u=>!u.dead):[p];
   const b=a.bell;
   if(b&&b.hits<2){
    if(a.time>25)a.bell=null;
-   else if(Math.hypot(p.x-b.x,p.y-b.y)<=44){
+   else if(team.some(u=>Math.hypot(u.x-b.x,u.y-b.y)<=44)){
     G.FX.ring(b.x,b.y,10,72,'#7bffea',.6,4);
     b.hits++;b.x=32-b.x;a.nextMap=0;
     if(b.hits===2){
-     p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.15));
+     if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.15));
      G.UI.toast(L('Chuông đôi · Hồi 15% HP · +xu khi lên tầng','Twin bells · Heal 15% HP · Bonus coins on exit'));
     }
    }
@@ -463,13 +484,52 @@
   const text=objective+(a.bell&&b.hits<2?' · '+L('Chuông ','Bells ')+b.hits+'/2 · '+Math.ceil(25-a.time)+'s':'');
   if(a.counter.textContent!==text)a.counter.textContent=text;
   G.V4TowerMap.minimap(a);
-  const distance=Math.hypot(p.x-a.map.x,p.y-a.map.y);
+  if(a.party&&(a.time>=a.nextSync||a.ready&&!a.sentReady||b?.hits===2&&!a.sentBell)){
+   a.sentReady=a.ready;a.sentBell=b?.hits===2;a.nextSync=a.time+.08;
+   const zone=o=>o&&({wind:o.wind,flash:o.flash,zones:o.zones,damage:o.e?.dmg});
+   G.Net.broadcast({k:'towerState',n:f.number,time:a.time,text,clock,ready:a.ready,x:a.map.x,y:a.map.y,
+    bell:b,count:a.count,spell:zone(a.spell),curse:zone(a.curse)});
+  }
+  const distance=Math.min(...team.map(u=>Math.hypot(u.x-a.map.x,u.y-a.map.y)));
   if(distance>46)a.leaveFirst=false;
   if(!a.ready||a.leaveFirst||distance>34)return false;
+  return settle(a,b);
+ }
+ function receive(m){
+  const a=run;
+  if(!a?.party||a.party.leader||!a.f||m?.n!==a.f.number)return;
+  const p=a.p;
+  if(m.k==='towerClear'){
+   if(a.ready)settle(a,a.bell);
+   else finish(failed());
+   return;
+  }
+  if(m.k!=='towerState'||!Number.isFinite(m.time)||m.time<a.time)return;
+  if(m.ready&&!a.ready&&(a.f.final||a.f.kind==='survival')){
+   G.EnemyMgr.clear();G.Hazards.clear();G.Projectiles.clear();
+  }
+  if(m.bell?.hits===2&&a.bell?.hits!==2&&!p.dead)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.15));
+  if(!p.dead)a.lulu?.tick(Math.min(.25,m.time-a.time),p);
+  a.time=m.time;a.ready=m.ready;a.bell=m.bell;
+  if(m.ready&&a.f.final)Object.assign(a.map,{chest:true,x:m.x,y:m.y});
+  if(a.time>=1.8){a.title?.remove();a.title=null;a.hud.hidden=false;}
+  a.counter.textContent=m.text;a.timer.textContent=m.clock;
+  for(const key of ['curse','spell']){
+   const z=m[key];
+   if(z?.flash>0&&!(a[key]?.flash>0)&&!p.dead&&z.zones.some(v=>G.V4Guardians.inside(v,p))){
+    p.hurt(key==='curse'?p.maxHp*.12:Math.min(p.maxHp*.3,z.damage*.75),null,false,'special');
+   }
+   a[key]=z&&{...z,e:{}};
+  }
+  for(const e of G.EnemyMgr.all())if(e.boss&&!e.dead)G.V4Guardians.decorate(a,e,m.count);
+  G.V4TowerMap.minimap(a);
+ }
+ function settle(a,b){
+  const {s,f,p}=a;
   const next=rules.complete(record(s),f.number),reward=rules.claim(next,f.number);
-  const summit=f.number===49&&!next?.summitSeen&&record(s).highest<49;
+  const summit=f.number===49&&!next?.summitSeen;
   if(next){
-   if(summit)next.summitSeen=true;
+   if(summit&&!a.party)next.summitSeen=true;
    const points=(next.points??0)+rules.points(f.number,a.mode);
    (reward||next).points=points;
   }
@@ -477,12 +537,13 @@
   if(!next||!loot||!save(s,reward||next,loot,()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
+  if(a.party?.leader)G.Net.broadcast({k:'towerClear',n:f.number});
   const singles=f.final?a.mode.chest:a.mode.boss;
   const gifts=[loot.coins&&'+'+((reward?a.mode.percent:0)+(b?.hits===2?a.mode.percent*1.5:0))+' PokéCoins',
    loot.tickets&&singles&&'+'+singles+L(' vé đơn',' tickets'),f.final&&a.mode.ten&&'+'+a.mode.ten+L(' vé ×10',' ×10 ticket(s)')].filter(Boolean).join(' · ');
   if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+' · '+gifts);if(reward)lobby(true,false,false,'first');return true;}
   if(gifts)G.UI.toast(gifts);
-  floor(f.number+1);if(summit){lobby(true,true,true);return true;}return false;
+  floor(f.number+1);if(summit&&!a.party){lobby(true,true,true);return true;}return false;
  }
  function sync(){
   const list=document.querySelector('.menu-right .menu-list');
@@ -558,6 +619,6 @@
   statueRow(card,goldenLulu(),title,desc,btn);
   parent.append(card);
  }
- G.V4Tower={acceptEnemy,populate,memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
+ G.V4Tower={get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
  setInterval(sync,800);
 })();

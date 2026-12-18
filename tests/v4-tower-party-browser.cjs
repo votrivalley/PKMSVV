@@ -1,0 +1,78 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+(async()=>{
+ const server=await startServer({towerPilot:true,root:path.resolve(process.env.ALPHA||'dist/lan'),host:'127.0.0.1',port:0});
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
+  const errors=[],size=Number(process.env.TEAM||4);
+  const pages=await Promise.all(Array.from({length:size},async(_,index)=>{
+   const p=await browser.newPage({viewport:{width:900,height:800},serviceWorkers:'block'});
+   p.setDefaultTimeout(15000);
+   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+   p.on('console',msg=>{if(msg.type()==='error'&&!msg.text().includes('resource'))console.error(msg.text().slice(0,250));});
+   await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
+   await p.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'load',timeout:90000});
+   await p.waitForFunction(()=>G.DB?.save&&G.V4Tower);
+   await p.waitForTimeout(1200);
+   await p.evaluate(i=>{
+    const s=G.DB.save;
+    Object.assign(s,{starter:25,partner:25,partnerShiny:false,owned:{25:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true,name:'Test'+i});
+    G.UI.hideAll();G.Flow.goMenu();G.V4Tower.sync();
+   },index);
+   for(const id of ['v4-tower','tower-skip','tower-mode-2','tower-team'])await p.click('#'+id);
+   return p;
+  }));
+  const [host,...guests]=pages;
+  await host.click('#tower-create');
+  const code=await host.innerText('#tower-id');
+  assert.match(code,/^\d{6}$/);
+  for(const g of guests){
+   await g.fill('#tower-code',code);await g.click('#tower-join');await g.waitForSelector('#tower-ready');
+   assert.ok(await host.isDisabled('#tower-launch'));
+   await g.click('#tower-ready');
+  }
+  await host.click('#tower-launch');
+  console.log('room locked',size);
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Coop.active&&G.V4Tower.map&&G.EnemyMgr.all().length===35)));
+  const snapshots=()=>Promise.all(pages.map(p=>p.evaluate(()=>[G.Coop.players().length,G.V4Tower.map.x,G.V4Tower.map.y,G.EnemyMgr.all()[0]?.maxHp,!!G.DB.save.pkmsvvV4Tower.nextEntry])));
+  const states=await snapshots();console.log(states);
+  for(const st of states){assert.equal(st[0],size);assert.deepEqual(st,states[0]);assert.equal(st[4],true);}
+  await host.evaluate(()=>{G.Game.player.kills+=35;G.EnemyMgr.clear();});
+  await guests[0].waitForFunction(()=>G.V4Tower.exitOpen);
+  await guests[0].evaluate(()=>{const m=G.V4Tower.map;Object.assign(G.Game.player,{x:m.x,y:m.y});});
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>G.DB.save.pkmsvvV4Tower.highest===1)));
+  if(process.env.SUMMIT==='1'){
+   const initial=await Promise.all(pages.map(p=>p.evaluate(()=>[G.DB.save.tickets?.t1||0,G.DB.save.tickets?.t10||0])));
+   for(let n=2;n<=50;n++){
+    await host.evaluate(n=>{
+     const t=G.V4Tower,p=G.Game.player,f=G.PKMSVVTowerRules.floor(n);
+     t.update(.01,p);
+     if(f.kind==='kills'){p.kills+=f.goal;G.EnemyMgr.clear();t.update(.01,p);}
+     else if(f.kind==='survival')t.update(f.goal,p);
+     else for(let j=0;j<f.goal;j++){
+      const e=G.EnemyMgr.all().find(e=>e.boss&&!e.dead);
+      if(!e?.towerShadow||n===50&&!e.name.includes('Rayquaza'))throw Error('Missing Shadow '+n);
+      e.hp=0;e.dead=true;t.update(.01,p);
+     }
+     if(!t.exitOpen)throw Error('Locked floor '+n);
+     p.x=t.map.x;p.y=t.map.y;t.update(.01,p);
+    },n);
+    await Promise.all(pages.map(p=>p.waitForFunction(n=>G.DB.save.pkmsvvV4Tower.highest===n,n)));
+    if(n%10===0)console.log('reached',n);
+   }
+   for(const [i,p] of pages.entries()){
+    await p.reload();await p.waitForFunction(()=>G.DB?.save);
+    const result=await p.evaluate(()=>{const s=G.DB.save,r=s.pkmsvvV4Tower;return [r.highest,r.claimed,r.points,s.tickets.t1,s.tickets.t10];});
+    assert.deepEqual(result,[50,[10,20,30,40,50],245,initial[i][0]+16,initial[i][1]+2]);
+   }
+   assert.deepEqual(errors,[]);console.log('Scripted 50 floors, rewards and reload OK');return;
+  }
+  await guests[0].close();
+  await Promise.all([host,...guests.slice(1)].map(p=>p.waitForFunction(()=>!G.Coop.active&&!G.V4Tower.active)));
+  await host.reload();await host.waitForFunction(()=>G.DB?.save);
+  assert.equal(await host.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),1);
+  assert.deepEqual(errors,[]);console.log('Tower LAN, scripted exit, disconnect, reload OK');
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -57,7 +57,8 @@ once('js/game.js','    const mon = G.Mons.monFor('+rosterAnchor,
     const mon = G.Mons.monFor(`+rosterAnchor.replace('save.partner','localDex'));
 once('js/game.js','!!save.partnerShiny && G.DB.ownsShiny(mon.dex)',
  '(!localPick || localPick.shiny && Number(save.partner)===mon.dex) && !!save.partnerShiny && G.DB.ownsShiny(mon.dex)');
-write('js/net/net.js',readLan('net-lan.js'));
+const nativeNet=readLan('net-lan.js');
+write('js/net/net.js',process.env.PKMSVV_V4_PREVIEW==='1'?nativeNet.replace('return {open,close,syncMembers','return {towerReceive:receive,open,close,syncMembers'):nativeNet);
 write('js/net/lan-ai.js',readLan('lan-ai.js'));
 write('js/ui/lan-compact-ui.js',readLan('lan-compact-ui.js'));
 write('js/ui/pkmsvv-local-shell.js',fs.readFileSync(path.join(root,'src/shared/local-shell.js'),'utf8'));
