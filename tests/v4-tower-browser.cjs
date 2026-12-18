@@ -59,7 +59,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(i===3)await page.waitForFunction(()=>document.querySelector('#v4-tower-lobby img[alt=Lulu]')?.naturalWidth>0);
    await page.locator('#tower-next').click();
   }
-  assert.equal(await page.locator('#v4-tower-lobby button').count(),2);
+  assert.equal(await page.locator('#v4-tower-lobby button').count(),5);
   assert.match(await page.locator('#tower-points').innerText(),/0 +\/ +10/);
   await page.locator('#v4-tower-lobby button').last().click();
   await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
@@ -67,6 +67,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#tower-pick-135').click();
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
+  assert.equal(await page.locator('#tower-mode-1').getAttribute('aria-pressed'),'true');
+  await page.locator('#tower-mode-2').click();
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.locator('#tower-floor-title').waitFor();
@@ -74,7 +76,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Eevee');
   await page.waitForFunction(()=>G.V4Tower.active&&G.EnemyMgr.all().length>0&&G.V4Tower.lulu?.name==='Jolteon'&&!document.querySelector('#tower-floor-title'));
   const hud=page.locator('#tower-hud');
-  assert.match(await hud.innerText(),/^[^·]+ \d+\/35$/);
+  assert.match(await page.locator('#tower-timer').innerText(),/^2:5[0-9]$/);
+  assert.deepEqual(await page.locator('#scr-pause .pause-box .row').first().locator('button').evaluateAll(bs=>bs.map(b=>b.id)),['btn-resume','btn-pause-settings','pkmsvv-pause-fusion','btn-quit']);
+  assert.match(await page.locator('#tower-counter').innerText(),/^[^·]+ \d+\/35$/);
   assert.ok((await hud.boundingBox()).x<50);
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
   await page.locator('#tower-lulu-talk img').waitFor();
@@ -93,6 +97,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#tower-pick-pippi').click();
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
+  assert.equal(await page.locator('#tower-start').isDisabled(),true);
+  await page.evaluate(()=>{const now=Date.now,delta=G.DB.save.pkmsvvV4Tower.nextEntry-now()+1;Date.now=()=>now()+delta;});
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.locator('#tower-hud').waitFor();
@@ -129,6 +135,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>G.Game.quit());
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
+  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+43200000;});
   assert.deepEqual(await page.evaluate(()=>[G.DB.save.pkmsvvV4Tower?.met,G.DB.save.pkmsvvV4Tower?.highest]),[true,1]);
   await page.evaluate(()=>{
    const s=G.DB.save;
@@ -170,7 +177,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#v4-tower').click();
   assert.equal(await page.locator('#tower-start').isDisabled(),true);
   assert.match(await page.locator('#tower-clock').innerText(),/(12:00:00|11:5[89]:[0-5][0-9])$/);
-  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+43200000;});
+  await page.evaluate(()=>{const now=Date.now,delta=G.DB.save.pkmsvvV4Tower.nextEntry-now()+1;Date.now=()=>now()+delta;});
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.waitForFunction(()=>G.V4Tower.lulu?.name==='Jolteon');
@@ -206,7 +213,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
-  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+43200000;G.Flow.goMenu();G.PKMSVVStory.memories();});
+  await page.evaluate(()=>{G.Flow.goMenu();G.PKMSVVStory.memories();});
   await page.locator('#tower-ending-replay').click();
   await page.locator('#tower-skip').click();
   await page.locator('.pkmsvv-memory-close').click();
@@ -222,6 +229,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#tower-pick-pippi').click();
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
+  assert.equal(await page.locator('#tower-start').isDisabled(),true);
+  await page.evaluate(()=>{const now=Date.now,delta=G.DB.save.pkmsvvV4Tower.nextEntry-now()+1;Date.now=()=>now()+delta;});
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.locator('#tower-hud').waitFor();

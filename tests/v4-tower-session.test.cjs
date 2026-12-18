@@ -18,16 +18,18 @@ function setup(){
  const tower=G.V4Tower;tower.sync();
  function lobby(){list.children[0].onclick();return body.children.at(-1).children;}
  lobby().find(e=>e.id==='tower-skip').onclick();
- function start(option='0',resume=false){
+ function start(option='0',resume=false,mode=1){
   save.pkmsvvV4Tower.choice=option;
-  lobby().find(e=>e.id===(resume?'tower-resume':'tower-start')).onclick();
+  const buttons=lobby();
+  buttons.find(e=>e.id==='tower-modes').children[mode].onclick();
+  buttons.find(e=>e.id===(resume?'tower-resume':'tower-start')).onclick();
  }
  function clear(n){
   if(tower.reading){
    assert.equal(n,50);assert.equal(save.pkmsvvV4Tower.summitSeen,true);
    body.children.at(-1).children.find(x=>x.id==='tower-skip').onclick();
   }
-  const f=rules.floor(n),before=JSON.stringify(save);tower.update(.01,p);
+  const f=rules.floor(n);tower.update(.01,p);const before=JSON.stringify(save);
   assert.equal(tower.map.entrance,n>1);assert.equal(tower.map.stairs,n<50);assert.equal(tower.map.chest,false);
   if(f.kind==='kills'){p.kills+=f.goal;tower.update(.01,p);}
   else if(f.kind==='survival')tower.update(f.goal,p);
@@ -59,11 +61,11 @@ test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
  assert.equal(save.pkmsvvV4Tower.points,230);
  assert.equal(scenes(),count,'no second ending on replay');
  assert.equal(save.tickets.t10,2);advance(43200000);
- start();const before=JSON.stringify(save);G.DB.commit=()=>false;clear(1);
+ start();tower.update(.01,p);const before=JSON.stringify(save);G.DB.commit=()=>false;clear(1);
  assert.equal(tower.active,false);assert.equal(JSON.stringify(save),before);
 });
 test('statue is atomic, automated form changes share cooldown, no Pippi with Lulu',()=>{
- const {G,tower,p,save,start,lobby}=setup();
+ const {G,tower,p,save,start,lobby,advance}=setup();
  const items={append(card){this.card=card;}};tower.labCard(items,true,()=>{});
  const buy=items.card.children.at(-1);G.DB.commit=()=>false;buy.onclick();
  assert.equal(save.pkmsvvCoopLab.coopCoins,9999);assert.equal(save.pkmsvvV4Tower.legendary,undefined);
@@ -71,7 +73,7 @@ test('statue is atomic, automated form changes share cooldown, no Pippi with Lul
  start('auto');tower.update(.01,p);assert.equal(tower.lulu.name,'Eevee');tower.update(1.6,p);assert.equal(tower.lulu.name,'Jolteon');
  p.hp=20;tower.update(1,p);assert.equal(tower.lulu.name,'Jolteon');
  tower.update(10,p);assert.equal(tower.lulu.name,'Umbreon');tower.finish();
- start();assert.equal(tower.lulu.name,'Eevee');tower.finish();
+ advance(43200000);start();assert.equal(tower.lulu.name,'Eevee');tower.finish();
  Object.assign(save.pkmsvvV4Tower,{highest:50,claimed:[50]});start();assert.equal(tower.lulu,null);
 });
 
@@ -99,7 +101,7 @@ test('standing on locked stairs requires leaving and coming back after unlock',(
  assert.equal(save.pkmsvvV4Tower.points,1);
 });
 test('Eevee stays unevolved, guards and slows with a shared attack timer',()=>{
- const {G,tower,p,start}=setup();start('133');
+ const {G,tower,p,start}=setup();start('133',false,0);
  const e={x:65,y:16,hp:100,maxHp:100,dmg:10,applySlow(f,t){this.slow=[f,t];},hurt(n){this.hp-=n;}};
  G.EnemyMgr.all=()=>[e];p.invuln=0;tower.update(2,p);
  assert.equal(tower.lulu.name,'Eevee');assert.equal(p.invuln,.18);assert.deepEqual(e.slow,[.35,1.2]);
@@ -172,4 +174,32 @@ test('two bells heal once, coins only on exit and no payout on timeout',()=>{
   assert.equal(p.hp,expire?50:65);assert.equal(save.coins,0);
   clear(5);assert.equal(save.coins,expire?0:150);
  }
+});
+
+test('all modes: full clears pay scaled rewards and fresh clocks each floor',()=>{
+ for(const [i,points,coins,t1,t10] of [[0,140,400,9,0],[1,175,500,8,1],[2,210,600,17,1]]){
+  const {save,start,clear,advance}=setup();start('0',false,i);
+  for(let n=1;n<=50;n++){clear(n);advance(1000);}
+  assert.equal(save.pkmsvvV4Tower.points,points);
+  assert.equal(save.coins,coins);assert.deepEqual([save.tickets.t1,save.tickets.t10],[t1,t10]);
+  assert.equal(save.pkmsvvV4Tower.nextEntry,100000+43200000);
+ }
+});
+test('entry charges even on quitting, timeout beats exit and HP scales only once',()=>{
+ for(const [i,seconds,hp] of [[0,300,160],[1,240,184],[2,180,208]]){
+  const {tower,G,start,p,save,advance}=setup();start('0',false,i);
+  assert.equal(save.pkmsvvV4Tower.nextEntry,undefined);
+  const enemy={hp:100,maxHp:100,dmg:10};G.EnemyMgr.all=()=>[enemy];
+  tower.update(.1,p);assert.equal(save.pkmsvvV4Tower.nextEntry,43300000);
+  tower.update(seconds-.2,p);assert.equal(tower.active,true);
+  assert.equal(enemy.maxHp,hp);assert.equal(enemy.hp,hp);assert.equal(enemy.dmg,11.5);
+  p.kills=35;p.x=tower.map.x;p.y=tower.map.y;
+  tower.update(.1,p);assert.equal(tower.active,false);assert.equal(save.pkmsvvV4Tower.highest,0);
+  advance(43199999);start();assert.equal(tower.active,false);
+  advance(1);start();tower.update(.1,p);tower.finish();start();assert.equal(tower.active,false);
+ }
+});
+test('failed entry write cancels the run and leaves no cooldown',()=>{
+ const {G,tower,start,p,save}=setup();start();G.DB.commit=()=>false;tower.update(.1,p);
+ assert.equal(tower.active,false);assert.equal(save.pkmsvvV4Tower.nextEntry,undefined);
 });

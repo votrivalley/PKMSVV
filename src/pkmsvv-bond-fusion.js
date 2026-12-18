@@ -77,7 +77,7 @@ G.PKMSVVFusionPilot=(()=>{
  }
  let action=null;
  function sync(){if(!action)return;const p=G.Game?.player;action.hidden=!pilotEligible(p);const label=states.has(p)?tr('CỘNG HƯỞNG ✓','RESONANCE ✓'):options(p)?tr('CỘNG HƯỞNG SẴN SÀNG','RESONANCE READY'):tr('CỘNG HƯỞNG','RESONANCE');if(action.textContent!==label)action.textContent=label;}
- function mount(){if(action||typeof document==='undefined')return;const row=document.getElementById('scr-pause')?.querySelector('.pause-box .row');if(!row)return;action=document.createElement('button');action.id='pkmsvv-pause-fusion';action.className='btn';action.type='button';action.onclick=()=>showGuide();row.append(action);sync();if(typeof setInterval==='function')setInterval(sync,250);}
+ function mount(){if(action||typeof document==='undefined')return;const row=document.getElementById('scr-pause')?.querySelector('.pause-box .row');if(!row)return;action=document.createElement('button');action.id='pkmsvv-pause-fusion';action.className='btn';action.type='button';action.onclick=()=>showGuide();row.insertBefore(action,row.querySelector('#btn-quit'));sync();if(typeof setInterval==='function')setInterval(sync,250);}
  installSkillHints();if(typeof document!=='undefined'){if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount,{once:true});}
  return {RECIPES,maxPerRun,COOLDOWN,MARK_LIFE,readyMove,damages,pilotEligible,competitive,options,pairFor:options,progress,activate,afterHit,reset,levelFusionCard,installSkillHints,showGuide,openFusion:showGuide,openFromPause:showGuide,mount,sync};
 })();

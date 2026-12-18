@@ -254,10 +254,33 @@
    const cost=core?.towerCost(level);
    const points=add('p',L('Điểm Tháp: ','Tower points: ')+(r.points||0)+(cost?' / '+cost+L(' để Chuyển Sinh',' for Prestige'):L(' · Chuyển Sinh tối đa',' · Max Prestige')));
    points.id='tower-points';points.style.cssText='text-align:center;color:#ffe297;margin:12px 0';
-   const info=add('p',L('Hồi 12 giờ từ khi qua tầng đầu của lượt leo. Tầng 5, 15, 25, 35, 45: chạm hai vòng sáng trong 25 giây để hồi 15% HP và nhận 150 xu khi lên tầng. Boss: 2 vé đơn · Rương tầng 50: 1 vé ×10.', '12h cooldown after the first floor cleared per run. On floors 5, 15, 25, 35, 45 touch both rings in 25s for 15% HP and 150 coins on exit. Boss: 2 tickets · Final chest: one ×10 ticket.'));
-   info.style.cssText='font-size:.9em;line-height:1.45;color:#d4eee5';
+   const modes=add('div','');modes.id='tower-modes';
+   modes.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px';
+   let mode;
+   const names=[L('Dễ','Easy'),L('Thường','Normal'),L('Khó','Hard')];
+   const info=add('p','');info.style.cssText='font-weight:700;color:#ffe297;text-align:center;margin:10px 0';
+   const pick=index=>{
+    mode=rules.modes[index];
+    Array.from(modes.children).forEach((btn,i)=>{
+     btn.className=i===index?'btn gold':'btn';
+     btn.setAttribute('aria-pressed',String(i===index));
+    });
+    const chest=[mode.ten&&'1 ×10',mode.chest&&mode.chest+L(' vé đơn',' singles')].filter(Boolean).join(' + ');
+    info.textContent=L('Điểm & xu ','Points & coins ')+mode.percent+'% · Boss: '+mode.boss+L(' vé đơn · Rương: ',' singles · Chest: ')+chest;
+   };
+   rules.modes.forEach((m,i)=>{
+    const btn=document.createElement('button');btn.type='button';btn.id='tower-mode-'+i;
+    btn.style.cssText='white-space:pre-line;line-height:1.4;padding:6px 2px;font-size:clamp(12px,2vw,16px)';
+    btn.textContent=names[i]+'\n'+m.seconds/60+':00 · HP '+m.hp+'%';
+    btn.onclick=()=>pick(i);modes.append(btn);
+   });
+   pick(1);
+   const note=add('p',L('Hồi 12 giờ ngay khi vào trận, kể cả khi thua hoặc thoát. Hết giờ trước khi lên cầu thang hoặc mở rương sẽ kết thúc lượt leo.', '12h cooldown on entry, even on defeat or exit. Reach the stairs or open the chest before time runs out.'));
+   note.style.cssText='font-size:.9em;line-height:1.4;color:#d4eee5;margin:8px 0';
+   const bells=add('p',L('Tầng 5, 15, 25, 35, 45 · Chạm hai chuông trong 25 giây để hồi 15% HP và nhận thêm xu khi lên tầng.', 'Floors 5, 15, 25, 35, 45 · Touch both bells in 25s to heal 15% HP and earn bonus coins on exit.'));
+   bells.style.cssText=note.style.cssText;
    const cp=rules.checkpoint(r);
-   const enter=n=>{dialog.close();begin(s,n,choiceOf(r));};
+   const enter=n=>{dialog.close();begin(s,n,choiceOf(r),mode);};
    if(cp)add('button',L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1),()=>enter(cp+1)).id='tower-resume';
    const start=add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1));
    start.id='tower-start';
@@ -283,13 +306,13 @@
   }
   dialog.showModal();
  }
- function begin(s,n,choice){
+ function begin(s,n,choice,mode){
   if(run||G.Game.state!=='ui'||G.DB.save!==s||!unlocked(s)||G.Coop.active||G.Social?.room)return;
   const r=record(s);
   if(!rules.valid(r)||r.nextEntry>Date.now()||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
   leaveExplore();
-  run={s,lulu:makeLulu(choice),scaled:new WeakSet()};
+  run={s,mode,lulu:makeLulu(choice),scaled:new WeakSet()};
   run.first=n;
   // The pre-battle Berry picker defers native start. Bind only on the
   // first simulation tick, after the actual player has been created.
@@ -297,13 +320,19 @@
  }
  function bind(p){
   try{
+   const r=record(run.s),now=Date.now();
+   if(r.nextEntry>now||!save(run.s,{...r,nextEntry:now+rules.COOLDOWN})){
+    finish(failed());return;
+   }
    run.p=p;store.beginTower(p,run.s);
    const hud=document.createElement('div');hud.id='tower-hud';
    hud.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + clamp(62px,10vh,95px));left:calc(env(safe-area-inset-left,0px) + 12px);color:#ffea9c;text-shadow:0 2px 2px #0a142a,-1px -1px 1px #0a142a;font-weight:900;pointer-events:none;font-size:clamp(13px,1.7vw,17px)';
    const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
    canvas.style.cssText='display:block;width:clamp(78px,min(18vw,18vh),136px);aspect-ratio:1;border-radius:9px;border:2px solid #93b7d1;margin-bottom:4px;opacity:.93';
    const counter=document.createElement('div');counter.id='tower-counter';
-   hud.append(canvas,counter);document.body.append(hud);Object.assign(run,{hud,canvas,counter});
+   const timer=document.createElement('div');timer.id='tower-timer';
+   timer.style.cssText='font-variant-numeric:tabular-nums;background:#0a193bd9;border-radius:6px;padding:3px 8px;width:fit-content;margin-top:3px';
+   hud.append(canvas,counter,timer);document.body.append(hud);Object.assign(run,{hud,canvas,counter,timer});
    floor(run.first);
   }catch(e){finish(failed());throw e;}
  }
@@ -363,10 +392,21 @@
  function update(dt,p){
   if(run.story)return true;
   if(!run.p)bind(p);
+  if(!run)return true;
   const a=run,{s,f}=a;
   if(s!==G.DB.save||!unlocked(s)||a.p!==p){finish(failed());return true;}
   if(p.dead||p.hp<=0)return false;
   a.time+=dt;
+  const left=Math.ceil(a.mode.seconds-a.time-1e-8);
+  if(left<=0){
+   const msg=L('Hết giờ · Tầng ','Time up · Floor ')+f.number;
+   if(G.Game.quit){G.Game.quit();G.UI.toast(msg);}else finish(msg);
+   return true;
+  }
+  const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(a.timer.textContent!==clock){
+   a.timer.textContent=clock;a.timer.style.color=left<=30?'#ff9999':'#fff';
+  }
   const bound=a.map.radius*32-20;
   p.x=Math.max(16-bound,Math.min(16+bound,p.x));p.y=Math.max(16-bound,Math.min(16+bound,p.y));
   if(!a.map.chest)G.Spawner.update(dt,[p],Math.min(45,a.time)+Math.min(100,20+f.number*1.6));
@@ -382,7 +422,8 @@
   }
   for(const e of G.EnemyMgr.all())if(!a.scaled.has(e)&&!e.dead){
    a.scaled.add(e);const scale=f.enemyBasisPoints/10000;
-   e.maxHp=Math.ceil(e.maxHp*scale*1.6);e.hp=Math.ceil(e.hp*scale*1.6);e.dmg*=1.15*Math.sqrt(scale);
+   const hp=value=>Math.ceil(Math.ceil(value*scale*1.6)*a.mode.hp/100);
+   e.maxHp=hp(e.maxHp);e.hp=hp(e.hp);e.dmg*=1.15*Math.sqrt(scale);
   }
   G.V4Guardians.tick(a,dt,p);
   if(p.dead||p.hp<=0)return false;
@@ -412,7 +453,7 @@
     b.hits++;b.x=32-b.x;a.nextMap=0;
     if(b.hits===2){
      p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.15));
-     G.UI.toast(L('Chuông đôi · Hồi 15% HP · +150 xu khi lên tầng','Twin bells · Heal 15% HP · +150 coins on exit'));
+     G.UI.toast(L('Chuông đôi · Hồi 15% HP · +xu khi lên tầng','Twin bells · Heal 15% HP · Bonus coins on exit'));
     }
    }
   }
@@ -427,15 +468,16 @@
   const summit=f.number===49&&!next?.summitSeen&&record(s).highest<49;
   if(next){
    if(summit)next.summitSeen=true;
-   const points=(next.points??0)+1+Math.floor((f.number-1)/10)+(f.kind==='boss'?5:0);
+   const points=(next.points??0)+rules.points(f.number,a.mode);
    (reward||next).points=points;
-   if(f.number===a.first)(reward||next).nextEntry=Date.now()+rules.COOLDOWN;
   }
-  const loot=rules.loot(s,f.number,!!reward,b?.hits===2);
+  const loot=rules.loot(s,f.number,!!reward,b?.hits===2,a.mode);
   if(!next||!loot||!save(s,reward||next,loot,()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
-  const gifts=[reward&&'+100 PokéCoins',b?.hits===2&&'+150 PokéCoins',loot.tickets&&(f.final?L('+1 vé ×10','+1 ×10 ticket'):L('+2 vé đơn','+2 tickets'))].filter(Boolean).join(' · ');
+  const singles=f.final?a.mode.chest:a.mode.boss;
+  const gifts=[loot.coins&&'+'+((reward?a.mode.percent:0)+(b?.hits===2?a.mode.percent*1.5:0))+' PokéCoins',
+   loot.tickets&&singles&&'+'+singles+L(' vé đơn',' tickets'),f.final&&a.mode.ten&&L('+1 vé ×10','+1 ×10 ticket')].filter(Boolean).join(' · ');
   if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+' · '+gifts);if(reward)lobby(true,false,false,'first');return true;}
   if(gifts)G.UI.toast(gifts);
   floor(f.number+1);if(summit){lobby(true,true,true);return true;}return false;
