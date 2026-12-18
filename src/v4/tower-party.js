@@ -10,10 +10,32 @@
    if(x?.until>Date.now()&&x.until===G.DB.save.pkmsvvV4Tower?.nextEntry)return x;
   }catch{}
  }
+ const stats=['hp','maxHp','atkMul','spdMul','cdMul','dmgReduce','regenFlat','magnet','xpMul','coinMul','areaMul','durationMul','critChance','extraRevives'];
+ function capture(){
+  const p=G.Game.player;
+  return {dex:p.dex,dead:p.dead,active:p.active,stats:Object.fromEntries(stats.map(k=>[k,p[k]])),
+   slots:p.slots.map(group=>group.map(m=>[m.id,m.lvl,!!m.evolved]))};
+ }
+ function recover(row){
+  const p=G.Game.player;
+  if(!row||row.dex!==p.dex)return;
+  const slots=row.slots.map(group=>group.map(([id,lvl,evolved])=>{
+   const def=G.Moves.BY_ID[id];
+   if(!def||!Number.isInteger(lvl)||lvl<1||lvl>1+def.ups.length)throw Error('Invalid move');
+   const m=G.GlobalPower.applyMove(G.Moves.instance(id,lvl),p);
+   if(evolved)G.Moves.evolve(m);
+   m.since=G.Game.st.time;return m;
+  }));
+  p.slots=slots;p.moves=slots.flat();p.setActive(row.active);
+  for(const k of stats)if(Number.isFinite(row.stats[k]))p[k]=row.stats[k];
+  if(row.dead){p.dead=true;p.hp=0;}
+ }
  function remember(t){
   if(!t.key)return;
-  try{localStorage.setItem(storage,JSON.stringify({...t.key,until:G.DB.save.pkmsvvV4Tower.nextEntry}));}catch{}
+  try{localStorage.setItem(storage,JSON.stringify({...t.key,kit:capture(),until:G.DB.save.pkmsvvV4Tower.nextEntry}));}catch{}
  }
+ setInterval(()=>{if(session?.native&&!session.waiting&&G.Coop.active)remember(session);},1000);
+ window.addEventListener('pagehide',()=>{if(session?.native&&!session.waiting)remember(session);});
  function restore(t,r){
   const prev=t.room,changed=r.host!==prev.host;
   t.room=r;t.leader=r.host===bus.uid;
@@ -32,7 +54,9 @@
   if(t.busyResume)return;
   t.busyResume=true;t.waiting=true;
   G.UI.toast('Đang trở lại Tháp…');
+  const deadline=Date.now()+90000;
   while(session===t&&t.waiting){
+   if(Date.now()>deadline){fail();return;}
    try{
     const {room}=await bus.request('towerResume',t.key);
     if(session!==t)return;
@@ -70,6 +94,7 @@
    if(t.waiting||!others.includes(u)||(!t.leader&&u!==t.room.host)||t.room.away?.includes(u))return;
    if(m.k==='f')m.floor=G.V4Tower.number;
    if(t.leader&&m.k==='f'){
+    if(m.ev.some(ev=>ev[0]==='ov'&&ev[1]?.why!=='host')){bus.send(u,{k:'towerEnd'});return;}
     m.ev=m.ev.filter(ev=>ev[0]!=='ov');
     // Native spawn events are queued before Tower scales enemy stats.
     for(const ev of m.ev||[])if(ev[0]==='ne'){
@@ -84,6 +109,7 @@
   t.view.close();
   t.cfg={mode:'tower',members:r.members,host,seed:Number(r.id),leader,resuming};
   if(!t.begin(t.cfg))return fail();
+  if(resuming){try{recover(t.kit);}catch(e){console.warn('Tower kit',e);}}
   remember(t);
   if(resuming)G.Coop.towerRoster(host,r.away);
  }
@@ -174,7 +200,8 @@
  }
  function rejoin(view,begin,receive){
   const key=ticket();if(!key||session)return;
-  const t=session={view,begin,receive,key};
+  const {kit,...auth}=key;
+  const t=session={view,begin,receive,key:auth,kit};
   view.close();reconnect(t);
  }
  G.V4TowerParty={open,stop,rejoin,ticket,get waiting(){return !!session?.waiting;}};

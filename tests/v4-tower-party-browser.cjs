@@ -79,6 +79,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await guest.waitForFunction(()=>G.Coop.isHost);
   await host.waitForFunction(()=>G.Coop.active&&!G.Coop.isHost&&!G.V4TowerParty.waiting);
   await guest.waitForFunction(n=>G.Coop.players().length===n,size);
+  const kit=await guest.evaluate(()=>{
+   const p=G.Game.player;p.addMove('thunderbolt');
+   return p.moves.map(m=>[m.id,m.lvl]);
+  });
   await guest.reload();
   await host.waitForFunction(n=>G.Coop.players().length===n-1&&G.V4Tower.active,size);
   await guest.waitForFunction(()=>G.DB?.save&&G.V4Tower);
@@ -87,6 +91,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await guest.waitForFunction(()=>G.Coop.active&&G.V4Tower.number===2&&!G.V4TowerParty.waiting);
   assert.deepEqual(await guest.evaluate(()=>[G.Net.uid,G.DB.save.pkmsvvV4Tower.nextEntry]),before);
   await host.waitForFunction(n=>G.Coop.players().length===n,size);
+  assert.deepEqual(await guest.evaluate(()=>G.Game.player.moves.map(m=>[m.id,m.lvl])),kit);
   await guest.close();
   await host.waitForFunction(n=>G.Coop.players().length===n-1&&G.V4Tower.active,size);
   await host.reload();await host.waitForFunction(()=>G.DB?.save);

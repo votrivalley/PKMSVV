@@ -550,9 +550,7 @@
    Object.assign(e.def,{shotCd:o.shotCd,shotDmg:o.shotDmg,range:o.range});
    if(e.boss)G.V4Guardians.decorate(a,e,m.count);
   }
-  if(returning&&a.party.resuming){
-   p.hp=Math.max(1,Math.ceil(p.maxHp*.3));a.party.resuming=false;
-  }
+  if(returning)a.party.resuming=false;
  }
  function promote(){
   const a=run;
