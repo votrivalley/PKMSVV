@@ -82,6 +82,15 @@
  function draw(ctx,r){
   if(!r?.map)return;
   const {x,y,entrance,stairs,chest}=r.map;
+  if(r.bell&&r.bell.hits<2){
+   const {x:u,y:v}=r.bell;
+   ctx.save();ctx.translate(u,v);ctx.beginPath();ctx.arc(0,0,44,0,Math.PI*2);
+   ctx.fillStyle='rgba(28,230,201,.28)';ctx.fill();
+   ctx.strokeStyle='#86fff2';ctx.lineWidth=4;ctx.stroke();
+   ctx.translate(0,Math.sin(r.time*5)*4);ctx.fillStyle='#ffda65';
+   ctx.fillRect(-4,-18,8,6);ctx.fillRect(-11,-12,22,21);ctx.fillRect(-16,6,32,6);ctx.fillRect(-4,14,8,4);
+   ctx.fillStyle='#fff9cd';ctx.fillRect(-7,-9,4,11);ctx.restore();
+  }
   if(entrance)stair(ctx,16,16,false,true);
   if(chest){
    ctx.save();ctx.translate(x,y);
@@ -111,6 +120,9 @@
   for(const e of G.EnemyMgr.all())if(!e.dead){
    ctx.fillStyle=e.boss?'#ff6e80':'#ffa48d';
    const d=e.boss?7:3;ctx.fillRect(xy(e.x)-d/2,xy(e.y)-d/2,d,d);
+  }
+  if(r.bell&&r.bell.hits<2){
+   ctx.fillStyle='#62ffec';ctx.fillRect(xy(r.bell.x)-5,xy(r.bell.y)-5,10,10);
   }
   ctx.fillStyle=r.ready?'#ffdb5d':'#b1bfd0';
   if(m.chest)ctx.fillRect(xy(m.x)-6,xy(m.y)-5,12,10);

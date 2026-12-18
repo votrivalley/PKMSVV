@@ -148,7 +148,17 @@
    // Gacha legitimately adds owned/shiny; leave assertion to operation-specific checks.
   }
  }
+ // Missing optional flags already mean off. Only compact a private draft.
+ function compactBoxDefaults(draft){
+  for(const item of draft.pkmsvvBox){
+   if(item.locked===false)delete item.locked;
+   if(item.favorite===false)delete item.favorite;
+   if(item.rankBranch===null)delete item.rankBranch;
+  }
+ }
  function commitDraft(original,draft){
+  if(draft.pkmsvvBox?.length>=8000&&JSON.stringify(draft).length>MAX_SAVE_CHARS*.9)
+   compactBoxDefaults(draft);
   validateMutation(original,draft);
   const old=deep(original);
   const oldKeys=Object.keys(original);
@@ -474,7 +484,7 @@
    else install();
   }
  }
- return {MAX_RANK,MAX_SAVE_CHARS,formatRank,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
+ return {MAX_RANK,MAX_SAVE_CHARS,compactBoxDefaults,formatRank,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
   toFragments,rankCashPlan,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
 });
 if(typeof window!=='undefined'&&window.G)window.G.PKMSVVBox2?.init?.();

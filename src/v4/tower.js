@@ -254,10 +254,25 @@
    const cost=core?.towerCost(level);
    const points=add('p',L('Điểm Tháp: ','Tower points: ')+(r.points||0)+(cost?' / '+cost+L(' để Chuyển Sinh',' for Prestige'):L(' · Chuyển Sinh tối đa',' · Max Prestige')));
    points.id='tower-points';points.style.cssText='text-align:center;color:#ffe297;margin:12px 0';
+   const info=add('p',L('Hồi 12 giờ từ khi qua tầng đầu của lượt leo. Tầng 5, 15, 25, 35, 45: chạm hai vòng sáng trong 25 giây để hồi 15% HP và nhận 150 xu khi lên tầng. Boss: 2 vé đơn · Rương tầng 50: 1 vé ×10.', '12h cooldown after the first floor cleared per run. On floors 5, 15, 25, 35, 45 touch both rings in 25s for 15% HP and 150 coins on exit. Boss: 2 tickets · Final chest: one ×10 ticket.'));
+   info.style.cssText='font-size:.9em;line-height:1.45;color:#d4eee5';
    const cp=rules.checkpoint(r);
    const enter=n=>{dialog.close();begin(s,n,choiceOf(r));};
    if(cp)add('button',L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1),()=>enter(cp+1)).id='tower-resume';
-   add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1)).id='tower-start';
+   const start=add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1));
+   start.id='tower-start';
+   if(r.nextEntry>Date.now()){
+    const clock=add('p','');clock.id='tower-clock';clock.style.textAlign='center';
+    const tick=()=>{
+     const left=Math.max(0,Math.ceil((r.nextEntry-Date.now())/1000));
+     start.disabled=left>0;
+     const resume=dialog.querySelector?.('#tower-resume');
+     if(resume)resume.disabled=start.disabled;
+     clock.textContent=left?L('Lượt tiếp theo sau ','Next run in ')+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(v=>String(v).padStart(2,'0')).join(':'):'';
+     if(left&&dialog.isConnected&&typeof setTimeout==='function')setTimeout(tick,1000);
+    };
+    tick();
+   }
   }
   if(r.met&&!replay)add('button',L('Quay lại','Back'),()=>dialog.close());
   if(r.met&&!replay){
@@ -271,7 +286,7 @@
  function begin(s,n,choice){
   if(run||G.Game.state!=='ui'||G.DB.save!==s||!unlocked(s)||G.Coop.active||G.Social?.room)return;
   const r=record(s);
-  if(!rules.valid(r)||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
+  if(!rules.valid(r)||r.nextEntry>Date.now()||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
   leaveExplore();
   run={s,lulu:makeLulu(choice),scaled:new WeakSet()};
@@ -296,6 +311,9 @@
   G.EnemyMgr.clear();G.Projectiles.clear();G.Hazards.clear();G.Spawner.reset();
   run.lulu?.regroup();
   run.map=G.V4TowerMap.generate(n);run.nextMap=0;run.ready=false;
+  // Opposite ends of the guaranteed clear central lane. No extra spawns.
+  const side=Math.random()<.5?-1:1;
+  run.bell=n%10===5?{x:16+side*384,y:16,hits:0}:null;
   G.World.reset(Math.floor(Math.random()*2147483646)+1);
   G.Pickups.clear();
   run.p.x=G.Camera.x=16;run.p.y=G.Camera.y=n>1?144:16;
@@ -386,7 +404,20 @@
    a.ready=true;a.leaveFirst=Math.hypot(p.x-a.map.x,p.y-a.map.y)<46;
    G.FX.ring(a.map.x,a.map.y,10,70,'#ffdb5d',.7,4);
   }
-  const text=a.ready?(f.final?L('Mở rương','Open chest'):L('↑ Cầu thang','↑ Stairs')):a.spell?.wind>0?'⚠ '+a.spell.label:label+' '+progress+'/'+f.goal;
+  const b=a.bell;
+  if(b&&b.hits<2){
+   if(a.time>25)a.bell=null;
+   else if(Math.hypot(p.x-b.x,p.y-b.y)<=44){
+    G.FX.ring(b.x,b.y,10,72,'#7bffea',.6,4);
+    b.hits++;b.x=32-b.x;a.nextMap=0;
+    if(b.hits===2){
+     p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.15));
+     G.UI.toast(L('Chuông đôi · Hồi 15% HP · +150 xu khi lên tầng','Twin bells · Heal 15% HP · +150 coins on exit'));
+    }
+   }
+  }
+  const objective=a.ready?(f.final?L('Mở rương','Open chest'):L('↑ Cầu thang','↑ Stairs')):a.spell?.wind>0?'⚠ '+a.spell.label:label+' '+progress+'/'+f.goal;
+  const text=objective+(a.bell&&b.hits<2?' · '+L('Chuông ','Bells ')+b.hits+'/2 · '+Math.ceil(25-a.time)+'s':'');
   if(a.counter.textContent!==text)a.counter.textContent=text;
   G.V4TowerMap.minimap(a);
   const distance=Math.hypot(p.x-a.map.x,p.y-a.map.y);
@@ -398,12 +429,15 @@
    if(summit)next.summitSeen=true;
    const points=(next.points??0)+1+Math.floor((f.number-1)/10)+(f.kind==='boss'?5:0);
    (reward||next).points=points;
+   if(f.number===a.first)(reward||next).nextEntry=Date.now()+rules.COOLDOWN;
   }
-  if(!next||!Number.isSafeInteger(s.coins)||!save(s,reward||next,reward?{coins:s.coins+100}:{},()=>store.stageTowerFloor(p,s,f.number))){
+  const loot=rules.loot(s,f.number,!!reward,b?.hits===2);
+  if(!next||!loot||!save(s,reward||next,loot,()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
-  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+(reward?' · +100 PokéCoins':''));if(reward)lobby(true,false,false,'first');return true;}
-  if(reward)G.UI.toast('+100 PokéCoins');
+  const gifts=[reward&&'+100 PokéCoins',b?.hits===2&&'+150 PokéCoins',loot.tickets&&(f.final?L('+1 vé ×10','+1 ×10 ticket'):L('+2 vé đơn','+2 tickets'))].filter(Boolean).join(' · ');
+  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+' · '+gifts);if(reward)lobby(true,false,false,'first');return true;}
+  if(gifts)G.UI.toast(gifts);
   floor(f.number+1);if(summit){lobby(true,true,true);return true;}return false;
  }
  function sync(){

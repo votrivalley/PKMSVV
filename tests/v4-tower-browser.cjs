@@ -168,6 +168,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvCoopLab.coopCoins),0);
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
+  assert.equal(await page.locator('#tower-start').isDisabled(),true);
+  assert.match(await page.locator('#tower-clock').innerText(),/(12:00:00|11:5[89]:[0-5][0-9])$/);
+  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+43200000;});
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.waitForFunction(()=>G.V4Tower.lulu?.name==='Jolteon');
@@ -203,7 +206,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
-  await page.evaluate(()=>{G.Flow.goMenu();G.PKMSVVStory.memories();});
+  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+43200000;G.Flow.goMenu();G.PKMSVVStory.memories();});
   await page.locator('#tower-ending-replay').click();
   await page.locator('#tower-skip').click();
   await page.locator('.pkmsvv-memory-close').click();

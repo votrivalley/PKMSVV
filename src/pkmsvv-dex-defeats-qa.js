@@ -216,6 +216,10 @@
     return res;
    }catch(err){
     console.warn('[Pokédex Gacha gate] refusing unsafe purchase',err);
+    if(/storage guard|Persistence failed|quota/i.test(err?.message)){
+     setTimeout(()=>G.UI?.toast?.(L('Không lưu được PokéBox. Vé vẫn còn. Hãy sao lưu rồi giải phóng dung lượng.','Could not save PokéBox. Tickets kept. Back up and free storage.'),4500),0);
+     return null;
+    }
     G.UI?.toast?.(L('Không thể quay ở nhóm đã mở. Không trừ vé.',
      'No unlocked species in this rarity group. No ticket charged.'),2700);
     return null;

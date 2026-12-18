@@ -13,7 +13,7 @@ function setup(){
   World:{reset(){}},Camera:{},Pickups:{clear(){}},EnemyMgr:{clear(){enemies=[];},all:()=>enemies},Enemies:{BOSSES:[{}]},Hazards:{clear(){}},Projectiles:{clear(){}},
   Spawner:{reset(){},update(){},towerBoss(){const e={hp:100,maxHp:100,x:500,y:500,boss:true};enemies.push(e);return e;}},
   Sprites:{Animator:class{update(){}loop(){}play(){}},preload(){},dirFromAngle:a=>a},FX:{burst(){},ring(){}}};
- const ctx=vm.createContext({G,document,Option:class{},confirm:()=>true,setInterval(){}});
+ let now=100000;const ctx=vm.createContext({Date:{now:()=>now},G,document,Option:class{},confirm:()=>true,setInterval(){}});
  for(const file of ['lulu','tower-map','tower-guardians','tower'])vm.runInContext(fs.readFileSync('src/v4/'+file+'.js','utf8'),ctx);
  const tower=G.V4Tower;tower.sync();
  function lobby(){list.children[0].onclick();return body.children.at(-1).children;}
@@ -38,10 +38,10 @@ function setup(){
   assert.equal(JSON.stringify(save),before,'goal alone must not pay');
   p.x=tower.map.x;p.y=tower.map.y;tower.update(.01,p);
  }
- return {G,tower,p,save,start,clear,lobby,body};
+ return {G,tower,p,save,start,clear,lobby,body,advance:ms=>now+=ms};
 }
 test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
- const {G,tower,p,save,start,clear,body}=setup();
+ const {G,tower,p,save,start,clear,body,advance}=setup();
  start();for(let i=1;i<=50;i++){clear(i);assert.equal(tower.reading,i===49);assert.equal(save.pkmsvvV4Tower.highest,i);}
  assert.equal(tower.active,false);assert.equal(save.coins,500);
  assert.equal(save.pkmsvvV4Tower.points,175);
@@ -50,10 +50,15 @@ test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
  ending.children.find(c=>c.id==='tower-skip').onclick();
  const scenes=()=>body.children.filter(el=>el.children.some(c=>c.id==='tower-next')).length;
  const count=scenes();
+ assert.equal(save.tickets.t1,8);assert.equal(save.tickets.t10,1);
+ assert.equal(save.pkmsvvV4Tower.nextEntry,100000+43200000);
+ advance(43200000-1);start('0',true);assert.equal(tower.active,false);
+ advance(1);
  start('0',true);for(let i=41;i<=50;i++){clear(i);assert.equal(tower.reading,false);}
  assert.equal(save.coins,500);assert.equal(tower.active,false);
  assert.equal(save.pkmsvvV4Tower.points,230);
  assert.equal(scenes(),count,'no second ending on replay');
+ assert.equal(save.tickets.t10,2);advance(43200000);
  start();const before=JSON.stringify(save);G.DB.commit=()=>false;clear(1);
  assert.equal(tower.active,false);assert.equal(JSON.stringify(save),before);
 });
@@ -75,7 +80,7 @@ test('the summit alone, a failed chest save and multiplayer cannot activate Lulu
  Object.assign(save.pkmsvvV4Tower,{highest:49,summitSeen:true,claimed:[10,20,30,40]});
  start('135',true);for(let n=41;n<50;n++)clear(n);
  const before=body.children.filter(el=>el.id==='v4-tower-lobby').length;
- G.DB.commit=()=>false;clear(50);
+ G.DB.commit=()=>false;clear(50);assert.equal(save.tickets,undefined);
  assert.equal(body.children.filter(el=>el.id==='v4-tower-lobby').length,before);
  assert.equal(save.pkmsvvV4Tower.highest,49);
  G.Game.state='playing';G.Game.player=p;G.PKMSVVQuickRegion={active:true};
@@ -156,4 +161,15 @@ test('floor 7 admits exactly 65 enemies, including burst and dying actors',()=>{
  }
  tower.update(.01,p);
  assert.equal(tower.exitOpen,true);assert.equal(spawned,65);assert.equal(all.length,0);
+});
+
+test('two bells heal once, coins only on exit and no payout on timeout',()=>{
+ for(const expire of [true,false]){
+  const {tower,p,save,start,clear}=setup();start();
+  for(let n=1;n<5;n++)clear(n);
+  p.hp=50;tower.update(expire?26:.1,p);
+  for(const x of [400,-368,400,-368]){p.x=x;p.y=16;tower.update(.1,p);}
+  assert.equal(p.hp,expire?50:65);assert.equal(save.coins,0);
+  clear(5);assert.equal(save.coins,expire?0:150);
+ }
 });

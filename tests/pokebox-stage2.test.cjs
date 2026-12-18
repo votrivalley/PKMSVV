@@ -456,3 +456,22 @@ test('old-save bulk cash preview protects originals, Shiny, team, locked, favori
  s.pkmsvvBoxNextId=Number(ordinary[0].id.slice(3));
  const fresh=add(s,25);assert.ok(!Object.hasOwn(s.pkmsvvRankCashSales,fresh.id));
 });
+
+test('large box compresses optional defaults only on successful paid commit',()=>{
+ const h=setup(),s=h.s;
+ for(let i=1;i<=9700;i++)s.pkmsvvBox.push({id:'b2-'+i,dex:25,shiny:false,natureId:'hardy',abilitySlot:0,rank:0,locked:false,favorite:false,rankBranch:null});
+ Object.assign(s.pkmsvvBox.at(-1),{locked:true,favorite:true,rankBranch:'electric',rank:4,shiny:true});
+ s.pkmsvvBoxNextId=9701;
+ const old=JSON.stringify(s);
+ G.Gacha={pull(d,n){d.tickets.t1-=n;return Array.from({length:n},()=>roll(6));}};
+ stage2.wrappedPull(G.Gacha,G.DB);
+ h.fail=true;
+ assert.throws(()=>G.Gacha.pull(s,10,0,'t1'),/Persistence failed/);
+ assert.equal(JSON.stringify(s),old);
+ h.fail=false;assert.equal(G.Gacha.pull(s,10,0,'t1').length,10);
+ const after=JSON.parse(h.persisted),before=JSON.parse(old);
+ assert.equal(after.tickets.t1,95);
+ assert.ok(h.persisted.length<old.length);
+ const flags=x=>({locked:false,favorite:false,rankBranch:null,...x});
+ assert.deepEqual(after.pkmsvvBox.slice(0,-10).map(flags),before.pkmsvvBox.map(flags));
+});
