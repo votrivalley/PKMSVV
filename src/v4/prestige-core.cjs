@@ -1,5 +1,5 @@
 'use strict';
-// 4.0 Alpha: isolated Prestige rules, not yet connected to live saves or combat.
+// 4.0 Alpha: individual Prestige rules for local combat.
 function createPrestigeCore(){
  'use strict';
  const MAX_LEVEL=100,MAX_RECEIPTS=512;
@@ -60,7 +60,7 @@ function createPrestigeCore(){
   if(!integer(level,0,MAX_LEVEL))throw Error('Invalid Prestige level');
   return level*20;
  }
- // Preview calculation only: no combat stat changes are wired in this phase.
+ // Keep multiplayer and unsupported modes neutral.
  function multiplier(level,mode){
   const bp=bonusBasisPoints(level);
   return ['explore','arena-ai','raid-ai','tower-solo'].includes(mode)?1+bp/10000:1;

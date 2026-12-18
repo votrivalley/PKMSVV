@@ -42,6 +42,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     for(let y=-650;y<650&&!spot;y+=40)for(let x=-650;x<650;x+=40)
      if(clearLane(x,y)){spot={x,y};break;}
     if(!spot)throw Error('Missing clear native combat area');
+    // Cells (1,1) and (-1,-1) both fall inside this query.
+    G.EnemyMgr.clear();
+    const probe={x:60,y:60,r:12,dead:false,id:919191};
+    G.EnemyMgr.all().push(probe);G.EnemyMgr.rebuildGrid();
+    if(G.EnemyMgr.queryCircle(22,60,56).filter(e=>e===probe).length!==1)throw Error('Duplicate melee target in mirrored cells');
+    G.EnemyMgr.clear();
     function reset(id,owner=25){
      t+=10;ms+=10000;roll=.99;G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Pickups.clear();G.PKMSVVFusionPilot?.reset(p);
      const m=G.Moves.instance(id,1);

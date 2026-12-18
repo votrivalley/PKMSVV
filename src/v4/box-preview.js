@@ -1,4 +1,4 @@
-/* 4.0 Alpha: read-only per-instance progress panel. No rewards or stat changes. */
+/* 4.0 Alpha: per-instance progression and local combat bonus. */
 (function(){
  'use strict';
  const core=G.PKMSVVPrestigeV4;
@@ -37,7 +37,7 @@
   };
   const heading=L('Chuyển Sinh','Prestige');
   pair(heading,row.level+'/'+core.MAX_LEVEL);gauge(el,heading,row.level,core.MAX_LEVEL);
-  add('small',L('Thưởng dự kiến ','Projected bonus ')+'+'+(row.bonusBP/100).toFixed(1)+'%'+L(' · Tối đa +20%',' · Max +20%'));
+  add('small',L('HP và sát thương ','HP and damage ')+'+'+(row.bonusBP/100).toFixed(1)+'%'+L(' · Tối đa +20%',' · Max +20%'));
   if(!row.eligible)add('small',L('Mở sau Chương 10 và Rank 5.','Unlock after Chapter 10 and Rank 5.')+' · Rank '+row.rank+'/5');
   for(const task of row.tasks){
    const label=L(...labels[task.id]),p=add('div','');p.dataset.v4Task=task.id;

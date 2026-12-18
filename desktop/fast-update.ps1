@@ -48,6 +48,16 @@ try {
  if([IO.File]::ReadAllText($pointer).Trim() -cne $c.oldName){throw 'Current version changed'}
  Assert-App (Join-Path $root $c.oldName) ([long]$c.oldBuild) $c.oldCommit
  if([int]$c.pid -le 0){throw 'Invalid game process'}
+ # The game stays open until this helper owns the installation lock.
+ if($c.handshake){
+  [IO.File]::WriteAllText($Config+'.ready',[string]$c.handshake)
+  $deadline=[DateTime]::UtcNow.AddSeconds(25)
+  while(![IO.File]::Exists($Config+'.ack')){
+   if([DateTime]::UtcNow -gt $deadline){throw 'Game did not acknowledge installer'}
+   Start-Sleep -Milliseconds 100
+  }
+  if([IO.File]::ReadAllText($Config+'.ack') -cne $c.handshake){throw 'Installer acknowledgement mismatch'}
+ }
  try {Wait-Process -Id ([int]$c.pid) -Timeout 60 -ErrorAction SilentlyContinue}catch{}
  if(Get-Process -Id ([int]$c.pid) -ErrorAction SilentlyContinue){throw 'Game still running; update deferred'}
  $candidate=[IO.Path]::GetFullPath([string]$c.candidate);Assert-Plain $candidate $false
@@ -65,7 +75,7 @@ try {
  [void][IO.Directory]::CreateDirectory($stage)
  $prefix=$stage+[IO.Path]::DirectorySeparatorChar
  $seen=[System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
- $total=[long]0;$files=0
+ $total=[long]0;$files=0;$buffer=New-Object byte[] 65536
  foreach($entry in $zip.Entries){
   $raw=$entry.FullName.Replace('\','/');$isDir=$raw.EndsWith('/')
   $name=$raw.TrimEnd('/')
@@ -80,11 +90,11 @@ try {
   }
   if($parts[0] -cne $archiveRoot){throw 'Unexpected ZIP app directory'}
   $rel=($parts[1..($parts.Length-1)] -join '\')
-  $out=[IO.Path]::GetFullPath((Join-Path $stage $rel))
+  $out=[IO.Path]::GetFullPath([IO.Path]::Combine($stage,$rel))
   if(!$out.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)){throw 'ZIP escapes staging'}
   if($isDir){if($entry.Length -ne 0){throw 'Invalid directory entry'};[void][IO.Directory]::CreateDirectory($out);continue}
   [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($out))
-  $inputStream=$entry.Open();try{$output=[IO.File]::Open($out,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$buffer=New-Object byte[] 65536;$written=[long]0;while(($n=$inputStream.Read($buffer,0,$buffer.Length)) -gt 0){$written+=$n;if($written -gt $entry.Length){throw 'ZIP length exceeded'};$output.Write($buffer,0,$n)};if($written -ne $entry.Length){throw 'ZIP length mismatch'}}finally{$output.Dispose()}}finally{$inputStream.Dispose()}
+  $inputStream=$entry.Open();try{$output=[IO.File]::Open($out,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$written=[long]0;while(($n=$inputStream.Read($buffer,0,$buffer.Length)) -gt 0){$written+=$n;if($written -gt $entry.Length){throw 'ZIP length exceeded'};$output.Write($buffer,0,$n)};if($written -ne $entry.Length){throw 'ZIP length mismatch'}}finally{$output.Dispose()}}finally{$inputStream.Dispose()}
   $files++
  }
  if($files -lt 5){throw 'Incomplete Fast Start ZIP'}

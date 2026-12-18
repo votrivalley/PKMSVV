@@ -35,11 +35,23 @@
   }catch(_){return null;}
  }
  function localPlayer(p){return !!(p&&!p.remote&&!p.lanBot&&!G.DB?.guest&&!G.Coop?.active);}
- function eligibleRun(s,p,id){
+ // Snapshot the selected individual once, after the mode has built the fighter.
+ const boosted=new WeakSet();
+ function eligibleRun(s,p,id,mode){
   const box=G.PKMSVVBoxHub,it=box?.item(s,id);
   if(!localPlayer(p)||s!==G.DB?.save||!box?.valid(s)||!it||
      !core.eligible({chapter10Done:s.pkmsvvChapter10Done===true,rank:box.rankOverview(s,it).rank}))return null;
   const row=s[key]?.[id];if(row&&(!core.valid(row)||row.instanceId!==id))return null;
+  if(row?.level&&!boosted.has(p)&&!G.PKMSVVArenaPvp?.active&&!G.Social?.room&&
+     Number.isFinite(p.atkMul)&&p.atkMul>0&&Number.isFinite(p.maxHp)&&p.maxHp>0&&
+     Number.isFinite(p.hp)&&p.hp>0&&!p.dead){
+   const factor=core.multiplier(row.level,mode);
+   if(factor>1){
+    const hp=Math.round(p.maxHp*factor);
+    p.hp=Math.min(hp,Math.round(p.hp*factor));p.maxHp=hp;
+    p.atkMul*=factor;boosted.add(p);
+   }
+  }
   if((row?.level||0)>=core.MAX_LEVEL)return null;
   const receipt=receiptId();if(!receipt)return null;
   return {s,id,targetLevel:(row?.level||0)+1,receipt};
@@ -49,7 +61,7 @@
   exploreRuns.delete(p);
   const it=G.PKMSVVBoxHub?.active?.(s);
   if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
-  const run=eligibleRun(s,p,it.id);if(!run)return false;
+  const run=eligibleRun(s,p,it.id,'explore');if(!run)return false;
   exploreRuns.set(p,run);return true;
  }
  // Called only from native Solo result settlement. Stage the entire batch
@@ -73,7 +85,7 @@
  function beginArena(player,id){
   if(!player)return false;
   arenaRuns.delete(player);
-  const run=eligibleRun(G.DB?.save,player,id);if(!run)return false;
+  const run=eligibleRun(G.DB?.save,player,id,'arena-ai');if(!run)return false;
   arenaRuns.set(player,run);return true;
  }
  function finishArena(player,id,win){
@@ -88,7 +100,7 @@
   raidRuns.delete(p);
   const it=G.PKMSVVBoxHub?.active?.(s);
   if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
-  const run=eligibleRun(s,p,it.id);if(!run)return false;
+  const run=eligibleRun(s,p,it.id,'raid-ai');if(!run)return false;
   raidRuns.set(p,run);return true;
  }
  function takeRaid(p,win){
@@ -118,7 +130,7 @@
   towerRuns.delete(p);
   const it=G.PKMSVVBoxHub?.active?.(s);
   if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
-  const run=eligibleRun(s,p,it.id);if(!run)return false;
+  const run=eligibleRun(s,p,it.id,'tower-solo');if(!run)return false;
   towerRuns.set(p,run);return true;
  }
  function stageTowerFloor(p,s,floor){

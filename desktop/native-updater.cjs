@@ -19,11 +19,32 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  }
  async function armInstaller(script,config,build){
   await fs.promises.writeFile(attemptFile,JSON.stringify({build}));
+  const handshake=fast?require('node:crypto').randomUUID():null;
+  if(handshake){
+   const plan=JSON.parse(await fs.promises.readFile(config,'utf8'));
+   for(const suffix of ['.ready','.ack','.result'])await fs.promises.rm(config+suffix,{force:true});
+   await fs.promises.writeFile(config,JSON.stringify({...plan,handshake}));
+  }
   const child=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script,'-Config',config],
    {cwd:dir,detached:true,windowsHide:true,stdio:'ignore'});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
-  armed=true;
   child.unref();
+  if(handshake){
+   const deadline=Date.now()+15000;
+   while(true){
+    if(child.exitCode!==null||Date.now()>deadline){
+     child.kill();
+     throw Error('Windows installer did not start. Close other game windows and retry.');
+    }
+    try{
+     if((await fs.promises.readFile(config+'.ready','utf8'))===handshake)break;
+    }catch(e){if(e.code!=='ENOENT')throw e;}
+    await new Promise(resolve=>setTimeout(resolve,100));
+   }
+   await fs.promises.writeFile(config+'.ack.tmp',handshake);
+   await fs.promises.rename(config+'.ack.tmp',config+'.ack');
+  }
+  armed=true;
  }
  const manager=createManager({directory:dir,platform:fast?'windowsFast':'windows',prepareInstall:async ready=>{
   if(disabled||armed)throw Error('Update installer unavailable');

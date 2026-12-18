@@ -212,7 +212,6 @@ G.PKMSVVArenaSolo=(()=>{
    G.Sprites?.preload?.([dex],3500,!!p.shiny);
   }
   p.pkmsvvArenaReadyInstanceId=selectedInstanceId; // Exact PokéBox slot; do not mutate lineup
-  G.PKMSVVV4PrestigeStore?.beginArena(p,selectedInstanceId);
   // The isolated offline Arena QA retains real build stats; human PvP never uses this path.
   if(G.PKMSVVCombatTacticsQA?.arenaPreserveFighter){G.PKMSVVCombatTacticsQA.arenaPreserveFighter(p,oldMon,oldDex);return;}
   // Legacy baseline when isolated Arena QA is not loaded.
@@ -225,6 +224,7 @@ G.PKMSVVArenaSolo=(()=>{
   $('pkmsvv-arena-solo-confirm').hidden=true;
   const p=G.Game?.player;if(!p){abort();return;}
   normalize(p);
+  G.PKMSVVV4PrestigeStore?.beginArena(p,selectedInstanceId);
   G.EnemyMgr?.clear?.();G.Pickups?.clear?.();G.Projectiles?.clear?.();G.Hazards?.clear?.();
   duelType=DUEL_TYPES[Math.abs(Number(enemyDex)||0)%DUEL_TYPES.length];
   G.World?.setArena?.({tx:0,ty:0,r:20,type:duelType});

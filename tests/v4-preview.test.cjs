@@ -84,3 +84,21 @@ test('Raid Prestige binds active individual and rejects duplicate, loss, LAN and
  active=items[1];a.equal(api.beginRaid(p,s),false);p.shiny=true;a.equal(api.beginRaid(p,s),true);a.equal(api.finishRaid(p,true),true);
  a.equal(s.pkmsvvV4Prestige[items[1].id].progress[0],1);a.equal(s.pkmsvvV4Prestige[id].progress[0],1);
 });
+
+test('individual combat stats apply once in eligible modes, including max level, never LAN or the other skin',()=>{
+ const {s,items}=fixture(),id=items[0].id;
+ let rank=5;
+ const G={PKMSVVPrestigeV4:core,DB:{save:s},Coop:{active:false},PKMSVVBoxHub:{valid:x=>x===s,item:(x,id)=>x.pkmsvvBox.find(y=>y.id===id),active:()=>items[0],rankOverview:()=>({rank})}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G,crypto:{randomUUID:()=> 'stats'}});
+ const api=G.PKMSVVV4PrestigeStore,actor=()=>({dex:25,shiny:false,hp:500,maxHp:1000,atkMul:1.5});
+ for(const level of [0,1,7,100]){
+  s.pkmsvvV4Prestige={[id]:{...core.create(id),level}};
+  for(const begin of [p=>api.beginArena(p,id),p=>api.beginTower(p,s),p=>api.beginExplore(s,p),p=>api.beginRaid(p,s)]){
+   const p=actor();begin(p);begin(p);
+   a.equal(p.maxHp,1000+level*2);a.equal(p.hp,500+level);a.ok(Math.abs(p.atkMul-1.5*(1+level*.002))<1e-8);
+  }
+ }
+ for(const key of ['remote','lanBot','shiny']){const p=actor();p[key]=true;api.beginTower(p,s);a.equal(p.maxHp,1000);}
+ const p=actor();G.Coop.active=true;api.beginExplore(s,p);G.Coop.active=false;
+ rank=4;api.beginTower(p,s);a.deepEqual(p,actor());
+});

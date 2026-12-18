@@ -13,7 +13,8 @@ function install(game,env=process.env){
  fs.copyFileSync(path.join(root,'src/v4/box-preview.js'),path.join(ui,'pkmsvv-v4-box-preview.js'));
  const read=file=>fs.readFileSync(path.join(root,'src/v4',file),'utf8');
  const rules=read('tower-core.cjs').replace('module.exports=','G.PKMSVVTowerRules=');
- fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),read('tower.js')].join('\n'));
+ fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),read('tower.js'),
+  "if(document.head&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css'))+";document.head.append(sheet);}"].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);
   let src=fs.readFileSync(dest,'utf8');
@@ -48,7 +49,15 @@ function install(game,env=process.env){
   ['return { reset, update, ahead,','return { towerBoss:spawnBoss, reset, update, ahead,'],
   ['if (b && !G.PKMSVVBerryRescue','if (b && !G.V4Tower?.active && !G.PKMSVVBerryRescue']
  ]);
+ patch('ui/ui.js',[
+  ['let k = s.opts.scale || 2;',`let k = s.opts.scale || 2;
+      const portrait=s.opts.hero&&cv.matches('#pkmbx-hero,#pkmbx-dex-hero,[data-regional-hero]')&&getComputedStyle(cv).getPropertyValue('--portrait-large')==='1';
+      if(portrait&&m)k=Math.max(1,Math.floor(Math.min(cv.width/m.w,cv.height*.78/ay,6)));`],
+  [' : cv.height * 0.88;', ' : cv.height * (portrait ? .80 : .88);']
+ ]);
  patch('entities/enemy.js',[
+  // XOR hashes alias opposite cells, causing a second melee hit on one target.
+  ['function key(cx, cy) { return cx * 73856093 ^ cy * 19349663; }',"function key(cx, cy) { return cx + ',' + cy; }"],
   ['function add(e) {','function add(e) { if(G.V4Tower?.active&&!G.V4Tower.acceptEnemy(!!e.boss))return null;'],
   ["if (e.behavior === 'thief' && (e.life -= dt) <= 0)", "if (!G.V4Tower?.active && e.behavior === 'thief' && (e.life -= dt) <= 0)"],
   ['if (!G.Spawner.ahead(e, near))','if (!G.Spawner.ahead(e, near) && !G.V4Tower?.active)'],
