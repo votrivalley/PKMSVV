@@ -6,23 +6,23 @@
   "languages": {
     "fr": {
       "entries": 8394,
-      "sha256": "85966799a57d0d2dc0d4adad171623895d49cce70ce6563e20da084c9bde53e7"
+      "sha256": "d7280ccfe44f1e60b8f6d80b525ffe5feb4dc590f4351d9a277072dbce84b65f"
     },
     "it": {
       "entries": 8394,
-      "sha256": "d910351716f98b42390cac78df151c5b0af5c6e42cb40eac9ed54ad216f9a021"
+      "sha256": "2500209faba8c6a2da450a200e09b6083478e9ef5c051b238e91207de7cadb38"
     },
     "pt-BR": {
       "entries": 8394,
-      "sha256": "51979950a0e05f1155ee31a322e6282ea6bdfd37e7b9573faa9e9367d3fdb069"
+      "sha256": "c1869e4a8a5d66fa4fe09e7706039bf807e0c6424860638dc2a5e5f45f2b3751"
     },
     "zh-Hans": {
       "entries": 8394,
-      "sha256": "83a7ef0fa5d8b39c5e84b57e64656921f4a67d15e00d6e24ce91cd28c9716531"
+      "sha256": "8d74ffc704e3c033f78c7e46958878405ebf1092b9712ee2ee4101eb5435cb19"
     },
     "zh-Hant": {
       "entries": 8394,
-      "sha256": "2b25e5d77740ee01302dcf3868a503a4d9049dba0c0a31c77164cd41534cc712"
+      "sha256": "1668b4183916c5686f2cf21158fe6bf4844f814e40f4b144135aad9de420d5b0"
     }
   }
 }
