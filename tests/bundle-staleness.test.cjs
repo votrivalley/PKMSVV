@@ -16,3 +16,8 @@ test('web, Full LAN and offline are handled safely',()=>{
  assert.match(android,/pkmsvv-bundle-staleness\.js/);
  assert.match(android,/connect-src \\?'self\\?' https:\/\/pkmsvv-web\.pages\.dev/);
 });
+test('mobile touch-target and footer-overlap CSS ships with the modal navigation stylesheet',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8');
+ assert.match(css,/min-height:44px/);
+ assert.match(css,/pkmsvv-v15-nav>\.box\{padding-bottom:64px!important\}/);
+});

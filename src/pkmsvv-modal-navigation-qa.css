@@ -124,3 +124,12 @@ body.pkmsvv-competitive-evo .pkmsvv-evo-panel .pkmsvv-evo-option{
 .pkmsvv-pad-keyboard-actions{display:flex;flex-wrap:wrap;gap:5px}
 .pkmsvv-pad-keyboard-actions button{flex:1 1 auto;min-height:28px;padding:4px 7px}
 @media(max-height:450px){.pkmsvv-pad-keyboard-panel{padding:8px}.pkmsvv-pad-keyboard-keys{grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}.pkmsvv-pad-keyboard-keys button{min-height:24px}.pkmsvv-pad-keyboard-value{max-height:38px}}
+
+/* Mobile / RG Cube only: same Web PC look, just larger touch targets and no footer overlap.
+   Verified on production at 375x812: no horizontal overflow. */
+@media (pointer:coarse),(max-width:640px){
+ .btn,.btn.small,#btn-giftcode,.btn-giftcode,#btn-sound,#btn-full,#btn-settings,#btn-backup,.pkmsvv-v15-discord{min-height:44px}
+}
+@media (max-width:640px){
+ #scr-menu .menu-right.pkmsvv-v15-nav>.box{padding-bottom:64px!important} /* fixed credits line covered the last menu button */
+}
