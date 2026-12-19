@@ -24,7 +24,7 @@ const char* const kHints[kStoryChapters] = {
     "Đọc Chương 5 và hoàn thành cả Sống Sót lẫn Sống Còn",
     "Dùng 5 loại Berry khác nhau (sau Chương 6)",
     "Mở Arena: đọc Chương 7, hoàn thành Sống Sót và Sống Còn",
-    "Hạ Champion đầu tiên và mở một Mega · chưa có trên 3DS",
+    "Có Ấn Chứng đầu tiên, đọc Chương 3 và sở hữu một Đá Mega dùng được (quay ở màn Mega)",
     "Thu thập 10 Ấn Chứng Vương Miện và đánh bại Rayquaza (Giải Champion)"};
 
 struct Chapter { const PKMSVVStoryLine* rows; int n; };
@@ -41,7 +41,7 @@ const Chapter kChapters[] = {
 };
 
 constexpr const char* kHead = "PKMSVV_STORY_V1\n";
-constexpr unsigned kNativeMask = ((1u << kStoryNativeChapters) - 1u) & ~(1u << 8);   // chapter 9 stays shut on 3DS
+constexpr unsigned kNativeMask = (1u << kStoryNativeChapters) - 1u;
 constexpr unsigned kMpMask = MP_COOP | MP_ROYALE | MP_EGGRUSH;
 constexpr unsigned kOrbBits = 0x7Fu;   // the engine has 7 Orb types
 
@@ -64,7 +64,7 @@ bool unlock(StoryState& st, int ch) {   // ch is 1-based
 
 const char* pkmsvv_story_title(int ch) { return ch >= 1 && ch <= kStoryChapters ? kTitles[ch - 1] : ""; }
 const char* pkmsvv_story_hint(int ch) { return ch >= 1 && ch <= kStoryChapters ? kHints[ch - 1] : ""; }
-bool pkmsvv_story_native(int ch) { return ch >= 1 && ch <= kStoryNativeChapters && ch != 9; }
+bool pkmsvv_story_native(int ch) { return ch >= 1 && ch <= kStoryNativeChapters; }
 
 int pkmsvv_story_lines(int ch, const char* const** speakers, const char* const** lines) {
   if (ch < 2 || ch > kStoryNativeChapters) return 0;
@@ -133,6 +133,10 @@ bool pkmsvv_story_refresh(StoryState& st, int berry_types_used) {
   if ((st.seen & 16u) && modes && berry_types_used >= 5 && unlock(st, 7)) changed = true;
   if (pkmsvv_story_arena_open(st) && unlock(st, 8)) changed = true;   // the Arena is open: the Champions chapter can be read
   return changed;
+}
+
+bool pkmsvv_story_mega(StoryState& st, bool first_mega_unlocked) {   // Web onMegaUnlocked: the first playable Mega opens Chapter 9
+  return first_mega_unlocked && unlock(st, 9);
 }
 
 bool pkmsvv_story_sky(StoryState& st, int seals, bool rayquaza_defeated) {

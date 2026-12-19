@@ -24,6 +24,7 @@
 #include "core/pkmsvv_support.h"
 #include "core/pkmsvv_pippi.h"
 #include "core/pkmsvv_champion.h"
+#include "core/pkmsvv_mega.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
 #include "core/game.h"
@@ -498,7 +499,7 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   CHECK(pkmsvv_story_native(4));
   CHECK(pkmsvv_story_native(7));
   CHECK(pkmsvv_story_native(8));
-  CHECK_FALSE(pkmsvv_story_native(9));   // Mega needs the Mega gacha, which 3DS does not have
+  CHECK(pkmsvv_story_native(9));
   CHECK(pkmsvv_story_native(10));
   for (int ch = 2; ch <= kStoryNativeChapters; ++ch) {
     const char* const* sp = nullptr; const char* const* ln = nullptr;
@@ -532,8 +533,8 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   CHECK(back.orbs == st.orbs);
   put(dir + "/story-progress-v1.dat", "PKMSVV_STORY_V1\nU=4294967295 S=4294967295 O=4294967295\n");   // out-of-range bits are clipped
   const StoryState wild = pkmsvv_story_load(dir.c_str());
-  CHECK(wild.unlocked == 0x2FFu);   // chapters 1..10 without 9 (Mega)
-  CHECK(wild.seen == 0x2FFu);
+  CHECK(wild.unlocked == 0x3FFu);   // chapters 1..10
+  CHECK(wild.seen == 0x3FFu);
   put(dir + "/story-progress-v1.dat", "garbage");
   CHECK(pkmsvv_story_load(dir.c_str()).unlocked == 1u);
   CHECK_FALSE(pkmsvv_story_save((dir + "/nowhere").c_str(), st));
@@ -977,9 +978,14 @@ TEST_CASE("PKMSVV100 Memories 8-10: the Arena opens Chapter 8, Mega keeps 9 shut
   CHECK(pkmsvv_story_refresh(st, 5));
   CHECK((st.unlocked & 0x80u) != 0);                                   // Chapter 8 follows the Arena
   CHECK_FALSE(pkmsvv_story_refresh(st, 5));
-  CHECK((st.unlocked & 0x100u) == 0);                            // Chapter 9 needs a Mega: not on 3DS
+  CHECK((st.unlocked & 0x100u) == 0);                            // Chapter 9 needs a playable Mega
   CHECK(pkmsvv_story_native(8));
-  CHECK_FALSE(pkmsvv_story_native(9));
+  CHECK(pkmsvv_story_native(9));
+  CHECK_FALSE(pkmsvv_story_mega(st, false));
+  CHECK(pkmsvv_story_mega(st, true));
+  CHECK_FALSE(pkmsvv_story_mega(st, true));
+  CHECK((st.unlocked & 0x100u) != 0);
+  CHECK(pkmsvv_story_mark_seen(st, 9));
   CHECK(pkmsvv_story_native(10));
   CHECK(pkmsvv_story_mark_seen(st, 8));
   CHECK_FALSE(pkmsvv_story_mark_seen(st, 9));
@@ -1000,6 +1006,68 @@ TEST_CASE("PKMSVV100 Memories 8-10: the Arena opens Chapter 8, Mega keeps 9 shut
   CHECK(champ_sky_open(l));
   l.sky = 1;
   CHECK_FALSE(champ_sky_open(l));
+}
+
+TEST_CASE("PKMSVV100 Mega in the engine: energy, 30 s, 200 s, no stones in the run") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 6; c.seed = 21; c.pkmsvv_mega = true; c.mega_forms = 1; c.mega_up = 5;
+  g->start_run(c);
+  g->debug_immortal = true;
+  Player& p = g->players[0];
+  CHECK(p.mega_pk);
+  CHECK(p.mega_pk_slot == 0);
+  CHECK(p.mega_up == 0);                       // the engine's stone upgrade is off
+  CHECK(p.mega_energy == doctest::Approx(0.0f));
+  CHECK_FALSE(mega_ready(p));
+  for (int i = 0; i < 200; ++i) CHECK(roll_item(*g) < IT_MEGA_A);   // (no stone ever drops)
+  // energy: a hit +1, a kill +2, a boss kill +3 more
+  EnemyDef def; def.dex = 19; def.hp = 5000; def.spd = 10; def.dmg = 1; def.xp = 1;
+  Enemy* e = enemy_spawn(*g, def, p.x + 120, p.y, Scale3(), false);
+  REQUIRE(e);
+  e->hp = e->max_hp = 5000;
+  enemy_hurt(*g, *e, 10, 0xffffff);
+  CHECK(p.mega_energy == doctest::Approx(kPkMegaHit));
+  g->dot_hit = true; enemy_hurt(*g, *e, 10, 0xffffff); g->dot_hit = false;   // a burn tick does not charge it
+  CHECK(p.mega_energy == doctest::Approx(kPkMegaHit));
+  p.mega_energy = 0;
+  e->hp = 1; enemy_hurt(*g, *e, 50, 0xffffff);
+  CHECK(e->dead);
+  CHECK(p.mega_energy == doctest::Approx(kPkMegaHit + kPkMegaKill));
+  // at 100% it is ready; Y starts it: 30 s, the energy resets, HP is not changed, the cooldown is 0.7
+  p.mega_energy = kPkMegaEnergyMax;
+  CHECK(mega_ready(p));
+  const float hp0 = p.max_hp;
+  Input in{}; in.cmd = CMD_MEGA;
+  g->step(&in);
+  CHECK(p.mega >= 0);
+  CHECK(p.mega_t > kPkMegaDuration - 0.5f);
+  CHECK(p.mega_energy == doctest::Approx(0.0f));
+  CHECK(p.max_hp == doctest::Approx(hp0));
+  // it does not charge during Mega
+  mega_energy_add(*g, 10);
+  CHECK(p.mega_energy == doctest::Approx(0.0f));
+  for (int i = 0; i < 60 * 31 && p.mega >= 0 && g->state != ST_OVER; ++i) { Input k{}; g->step(&k); if (g->state == ST_LEVELUP) { Input q{}; q.cmd = CMD_CARD; g->step(&q); } }
+  CHECK(p.mega < 0);
+  CHECK(p.mega_cd > kPkMegaReuse - 3.0f);
+  CHECK(p.max_hp == doctest::Approx(hp0));
+  // it recharges during the cooldown, but cannot be used until the 200 s are over
+  mega_energy_add(*g, 100);
+  CHECK(p.mega_energy == doctest::Approx(kPkMegaEnergyMax));
+  CHECK_FALSE(mega_ready(p));
+  p.mega_cd = 0;
+  CHECK(mega_ready(p));
+  // a species with no playable Mega never gets one
+  std::unique_ptr<Game> h(new Game());
+  RunConfig d; d.dex = 25; d.seed = 22; d.pkmsvv_mega = true; d.mega_forms = 7;
+  h->start_run(d);
+  h->players[0].mega_energy = 100;
+  CHECK(h->players[0].mega_pk_slot == -1);
+  CHECK_FALSE(mega_ready(h->players[0]));
+  // a form that is not unlocked is not playable either
+  std::unique_ptr<Game> k(new Game());
+  RunConfig f; f.dex = 6; f.seed = 23; f.pkmsvv_mega = true; f.mega_forms = 0;
+  k->start_run(f);
+  CHECK(k->players[0].mega_pk_slot == -1);
 }
 
 TEST_CASE("PKMSVV100 Sky Pillar in the engine: Rayquaza, its Mega and the win") {
@@ -1047,6 +1115,101 @@ TEST_CASE("PKMSVV100 Champion Arena: a fall loses the round, a fall in the final
   CHECK(g->state == ST_OVER);
   CHECK(g->champ_finished);                  // out in the first round: not a plain "run over"
   CHECK(g->champ_rank >= 5);
+}
+
+TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") {
+  CHECK(kMegaForms == 96);
+  CHECK(mega_pool_size(false) == 82);                     // ordinary stones in the banner
+  CHECK(mega_pool_size(true) == 10);                      // legendary stones
+  CHECK(mega_battle_dex(0) == 6);
+  CHECK(mega_battle_dex(1) == 530);
+  CHECK(mega_battle_dex(2) == 448);
+  CHECK(mega_battle_bit_for_dex(530) == 1);
+  CHECK(mega_battle_bit_for_dex(25) == -1);
+  CHECK(std::string(mega_form(mega_battle_form(0)).key) == "charizardmegax");
+  CHECK(std::string(mega_form(mega_battle_form(0)).stone) == "Charizardite X");
+
+  // the banner: needs the first Crown Seal and 100 points
+  MegaLedger l;
+  MegaRng rng; rng.s = 12345;
+  l.points = 99;
+  CHECK_FALSE(mega_can_pull(l, true));
+  l.points = 100;
+  CHECK_FALSE(mega_can_pull(l, false));                   // no seal yet
+  CHECK_FALSE(mega_pull(l, false, rng).ok);
+  CHECK(l.points == 100);
+  const MegaPull p1 = mega_pull(l, true, rng);
+  REQUIRE(p1.ok);
+  CHECK_FALSE(p1.duplicate);
+  CHECK(p1.refund == 0);
+  CHECK(l.points == 0);
+  CHECK(l.pulls == 1);
+  CHECK(l.pity == 1);
+  CHECK(mega_owns_stone(l, p1.form));
+  CHECK(mega_stones_owned(l) == 1);
+  // a duplicate refunds 50 points (200 for a legendary stone)
+  for (int i = 0; i < kMegaForms; ++i) if (mega_form(i).stone[0] && !mega_form(i).story) l.stone[i] = 1;
+  l.points = 100; l.pity = 0;
+  const MegaPull p2 = mega_pull(l, true, rng);
+  REQUIRE(p2.ok);
+  CHECK(p2.duplicate);
+  CHECK(p2.refund == 50);
+  CHECK(l.points == 50);
+  // pity: the 30th roll is a legendary stone
+  l.points = 100; l.pity = kMegaLegendPity - 1;
+  const MegaPull p3 = mega_pull(l, true, rng);
+  REQUIRE(p3.ok);
+  CHECK(p3.legendary);
+  CHECK(mega_form(p3.form).story);
+  CHECK(l.pity == 0);
+  // the legendary rate is 1.5%: over many pulls it stays close
+  MegaLedger m; MegaRng r2; r2.s = 777;
+  int legend = 0;
+  for (int i = 0; i < 4000; ++i) { m.points = 100; m.pity = 0; const MegaPull q = mega_pull(m, true, r2); if (q.legendary) ++legend; }
+  CHECK(legend > 30);
+  CHECK(legend < 100);
+
+  // Arena Points
+  MegaLedger a;
+  CHECK(mega_grant_tournament(a, 0, 1) == 40);
+  CHECK(mega_grant_tournament(a, 0, 1) == 20);
+  CHECK(mega_grant_tournament(a, 0, 2) == 10);
+  CHECK(mega_grant_tournament(a, 1, 3) == 5);
+  CHECK(mega_grant_tournament(a, 1, 4) == 0);
+  CHECK(mega_grant_tournament(a, 11, 1) == 0);
+  CHECK(mega_grant_champion(a, 0) == 100);
+  CHECK(mega_grant_champion(a, 0) == 0);
+  CHECK(a.points == 40 + 20 + 10 + 5 + 100);
+
+  // unlock: base owned + stone + Chapter 3 + first seal
+  MegaLedger u;
+  const bool own[kMegaBattleForms] = {true, true, false};
+  CHECK(mega_battle_mask(u, own, true, true) == 0u);
+  u.stone[mega_battle_form(0)] = 1;
+  CHECK(mega_battle_mask(u, own, true, true) == 1u);
+  CHECK(mega_battle_mask(u, own, false, true) == 0u);     // Chapter 3 not read
+  CHECK(mega_battle_mask(u, own, true, false) == 0u);     // no Crown Seal
+  u.stone[mega_battle_form(2)] = 1;
+  CHECK(mega_battle_mask(u, own, true, true) == 1u);      // Lucario's base Pokémon is not owned
+  CHECK(mega_first_unlocked(1u));
+  CHECK_FALSE(mega_first_unlocked(0u));
+
+  // file
+  const std::string dir = fresh_dir();
+  CHECK(mega_load(dir.c_str()).points == 0);
+  l.points = 321; l.pity = 7; l.pulls = 9; l.champion_paid[3] = 1; l.trophy_paid[4] = 1; l.seed = 99;
+  REQUIRE(mega_save(dir.c_str(), l));
+  const MegaLedger back = mega_load(dir.c_str());
+  CHECK(back.points == 321);
+  CHECK(back.pity == 7);
+  CHECK(back.pulls == 9);
+  CHECK(back.champion_paid[3] == 1);
+  CHECK(back.trophy_paid[4] == 1);
+  CHECK(back.seed == 99u);
+  for (int i = 0; i < kMegaForms; ++i) CHECK(back.stone[i] == l.stone[i]);
+  put(dir + "/mega-v1.dat", "garbage");
+  CHECK(mega_load(dir.c_str()).points == 0);
+  CHECK_FALSE(mega_save((dir + "/nowhere").c_str(), l));
 }
 
 TEST_CASE("PKMSVV100 Arena Solo: AI numbers, shrinking arena, ready team and the unlock rule") {

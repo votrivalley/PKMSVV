@@ -18,7 +18,7 @@ enum { MP_COOP = 1, MP_ROYALE = 2, MP_EGGRUSH = 4 };
 
 const char* pkmsvv_story_title(int ch);    // "Chương 2 · Những Mảnh Ký Ức"; "" when out of range
 const char* pkmsvv_story_hint(int ch);     // how to unlock it (Vietnamese, as the Web build says)
-bool pkmsvv_story_native(int ch);          // true when this build can unlock/play it (all but chapter 9)
+bool pkmsvv_story_native(int ch);          // true when this build can unlock/play it (chapters 1..10)
 // Lines of chapter 2..4 (chapter 1 is the intro the app already owns); returns the count, 0 otherwise.
 int pkmsvv_story_lines(int ch, const char* const** speakers, const char* const** lines);   // chapters 2..10
 
@@ -43,6 +43,7 @@ bool pkmsvv_story_refresh(StoryState& st, int berry_types_used);
 bool pkmsvv_story_arena_open(const StoryState& st);
 
 // Chapter 10: ten Crown Seals and Rayquaza defeated (Web tenChampionCompleted + pkmsvvRayquazaDefeated). Returns true if it opened.
+bool pkmsvv_story_mega(StoryState& st, bool first_mega_unlocked);   // chapter 9: the first playable Mega
 bool pkmsvv_story_sky(StoryState& st, int seals, bool rayquaza_defeated);
 
 StoryState pkmsvv_story_load(const char* dir);   // missing/damaged file => only chapter 1
