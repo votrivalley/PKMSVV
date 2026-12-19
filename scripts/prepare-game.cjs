@@ -57,7 +57,7 @@ patch('js/game.js','    const dt = Math.min(1 / 30, real) * speedK;',
  '    if (state === "playing" && battleSpeedK > 1) authorizedExtraTime += baseDt * (battleSpeedK - 1);');
 patch('js/game.js','    debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },',
  '    debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },\n'+
- '    battleSpeed(k) { if (k !== 1 && (k !== 1.5 || (G.PKMSVVRuntimeControlsQA?.canSpeed?.() !== true && G.PKMSVVRuntimeControlsQA?.speedOwnerSafe?.() !== true))) return false; battleSpeedK = k; return true; },\n'+
+ '    battleSpeed(k) { if (k !== 1 && ((k !== 1.5 && k !== 2) || (G.PKMSVVRuntimeControlsQA?.canSpeed?.() !== true && G.PKMSVVRuntimeControlsQA?.speedOwnerSafe?.() !== true))) return false; battleSpeedK = k; return true; },\n'+
  '    get battleSpeedMultiplier() { return battleSpeedK; },\n'+
  '    get battleSpeedExtraTime() { return authorizedExtraTime; },');
 patch('js/entities/player.js', 'this.atkMul = perks.atkMul || 1;', 'this.atkMul = (perks.atkMul || 1) * ' + atk + ';');
@@ -295,6 +295,10 @@ patch('js/game.js',
   "    if (state !== 'playing' || !pl) return;\n" +
   "    if (G.Input.tap(G.PKMSVVDash.inputKey()) || G.Input.tap('pkmsvv-active-skill')) G.Combat.manualDash(pl);\n" +
   "    // PKMSVV: all learned abilities autocast, with no manual switching.");
+patch('js/game.js','recogidas: pl.coins','recogidas: pl.coins + (pl.personalLevelCoins || 0)');
+patch('js/core/gamepad.js',"    if (el.matches('input, select, textarea')) { el.focus(); return; }",
+ "    if(el.id==='pkmsvv-settings-autopick'){el.click();return;}\n    if (el.matches('input, select, textarea')) { el.focus(); return; }");
+patch('js/core/gamepad.js','    prev = now;', '    prev = now; if(G.PKMSVVRuntimeControlsQA?.padPanel?.(hit,p)){vec=[0,0];aimVec=[0,0];return;}');
 patch('js/core/gamepad.js',
   "  return {\n    poll, rumble,",
   "  return {\n    poll, rumble,\n    focusFirst() { const opts = candidates(); if (opts.length) setFocus(firstOf(opts)); },");

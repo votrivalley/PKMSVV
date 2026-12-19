@@ -444,7 +444,7 @@ function startServer({root,towerPilot=false,port=37816,host='0.0.0.0',raidPilot=
     const r=rooms.get(c.room);
     if(!r||typeof m.to!=='string'||!r.members.has(m.to)||!connections.has(m.to))return;
     if(r.towerKeys&&r.host===c.uid&&m.data?.k==='towerEnd'){closeRoom(r,'tower-end');return;}
-    if(r.mode==='tower'&&(r.open||!(m.data?.k==='f'||c.uid===r.host&&['towerState','towerClear','towerSync','towerEnd'].includes(m.data?.k))))return;
+    if(r.mode==='tower'&&(r.open||!(m.data?.k==='f'||m.data?.k==='speed41'||c.uid===r.host&&['towerState','towerClear','towerSync','towerEnd'].includes(m.data?.k))))return;
     if(r.mode==='raid')return; // pilot accepts only validated scoped Raid requests
     if(r.host!==c.uid && m.to!==r.host)return; // star topology, host relays.
     if(JSON.stringify(m.data||null).length>160000)return;

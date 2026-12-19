@@ -129,6 +129,7 @@
    }else fail();
   }
   if(m.t==='data'&&t.native&&t.others.includes(m.from)){
+   if(m.data?.k==='speed41'){t.native.towerReceive(m.from,m.data);return;}
    if(m.from===t.room.host&&m.data?.k==='towerSync'){
     G.V4Tower.restore(m.data,t.waiting);t.waiting=false;
     G.UI.toast('Đã đồng bộ lại tầng '+m.data.n);return;
@@ -225,5 +226,5 @@
   const t=session={view,begin,receive,key:auth,kit};
   view.close();reconnect(t);
  }
- G.V4TowerParty={open,stop,cancelLobby,rejoin,ticket,get waiting(){return !!session?.waiting;}};
+ G.V4TowerParty={open,stop,cancelLobby,rejoin,ticket,get missing(){return !!session?.room?.away?.length;},get waiting(){return !!session?.waiting;}};
 })();

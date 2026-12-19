@@ -48,6 +48,28 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await host.click('#tower-launch');
   console.log('room locked',size);
   await Promise.all(pages.map(p=>p.waitForFunction(()=>G.Coop.active&&G.V4Tower.map&&G.EnemyMgr.all().length===35)));
+  if(process.env.SPEED41==='1'){
+   const rates=()=>Promise.all(pages.map(p=>p.evaluate(()=>G.Game.battleSpeedMultiplier)));
+   const change=p=>p.click('#pkmsvv-speed-button');
+   const accept=async p=>p.click('.pkm41-dialog button:first-of-type');
+   const waitRate=k=>Promise.all(pages.map(p=>p.waitForFunction(k=>G.Game.battleSpeedMultiplier===k,k)));
+   await change(host);
+   await guests[0].waitForSelector('.pkm41-dialog');
+   assert.ok((await rates()).every(k=>k===1));
+   for(const guest of guests)await accept(guest);
+   await waitRate(1.5);
+   await change(guests[0]);await accept(host);
+   for(const guest of guests.slice(1))await accept(guest);
+   await waitRate(2);await change(host);await waitRate(1);
+   for(let i=0;i<3;i++){
+    await change(host);await guests[0].click('.pkm41-dialog button:last-child');
+    await host.waitForTimeout(200);
+   }
+   await change(host);await guests[0].waitForTimeout(350);
+   assert.equal(await guests[0].locator('.pkm41-dialog').count(),0);
+   assert.ok((await rates()).every(k=>k===1));assert.deepEqual(errors,[]);
+   console.log('Speed consensus and refusal limit OK');return;
+  }
   const snapshots=()=>Promise.all(pages.map(p=>p.evaluate(()=>[G.Coop.players().length,G.V4Tower.map.x,G.V4Tower.map.y,G.EnemyMgr.all()[0]?.maxHp,!!G.DB.save.pkmsvvV4Tower.nextEntry])));
   const states=await snapshots();console.log(states);
   for(const st of states){assert.equal(st[0],size);assert.deepEqual(st,states[0]);assert.equal(st[4],true);}

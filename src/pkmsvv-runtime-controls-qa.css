@@ -215,3 +215,9 @@
 html.pkmsvv-square-hud #pkmsvv-speed-button.pkmsvv-speed-button{bottom:var(--pkmsvv-square-speed-bottom)!important;left:var(--pkmsvv-square-speed-left)!important}
 
 html.pkmsvv-square-hud .toast{bottom:calc(var(--pkmsvv-square-speed-bottom) + 76px);max-width:calc(100vw - 24px);box-sizing:border-box}
+
+.pkm41-dialog{width:min(360px,85vw);max-height:82dvh;overflow:auto;padding:18px;background:#f6f9fd;color:#18324e;border:2px solid #c6d7ef;border-radius:18px;text-align:center;font:inherit}
+.pkm41-dialog::backdrop{background:#06162b99}
+.pkm41-dialog h3{color:#18324e;text-shadow:none;margin:0 0 12px}
+.pkm41-dialog button{display:block;width:100%;padding:10px;margin:7px 0;background:white;color:#18324e;font:inherit;font-weight:bold;border-radius:12px;border:1px solid #b4c7df;cursor:pointer}
+.pkm41-dialog button:is(:focus,:hover){background:#fff1c9;outline:3px solid #ba550a}

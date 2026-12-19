@@ -1,5 +1,5 @@
 /* PKMSVV isolated QA: 8-skill auto level picks, 2s F auto active skill,
- * and an explicit 1×/1.5× game-speed toggle. No production/save rewrites. */
+ * and an explicit 1×/1.5×/2× game-speed toggle. No production/save rewrites. */
 (function(){
  'use strict';
  if(typeof G==='undefined'||typeof document==='undefined')return;
@@ -30,7 +30,7 @@
  let padDashHeldSince=null,padDashToggled=false,autoSkillHighlight=null;
  let touchBoundCanvas=null,suppressNativeDashUntil=0;
  function toast(vi,en){G.UI?.toast?.(L(vi,en),2000);}
- // Owner-approved speed for every local AI mode; never alter human PvP/LAN.
+ // Solo and AI use direct switching. Human cooperative rooms require a vote.
  function arenaMatch(){
   return !!(G.PKMSVVArenaSolo?.active||G.PKMSVVChampionArena?.active||
    G.PKMSVVArenaPvp?.active||G.ArenaPvp?.active);
@@ -38,7 +38,168 @@
  const humanPvp=()=>!!(G.PKMSVVArenaPvp?.active||G.ArenaPvp?.active);
  const networkRaid=()=>!!(G.PKMSVVLegendaryRaidCombatQA?.lanActive?.()||G.PKMSVVRaidPartyQA?.groupActive?.());
  function isBot(member){return !!(member&&(member.bot===true||member.lanBot===true||member.isAI===true||member.ai===true));}
+ // 4.1 reward and unanimous speed dialogs share keyboard and controller navigation.
+ let panel=null, padDir=0,offeredTo=null;
+ function closePanel(){
+  if(!panel)return;
+  panel.box.close();panel.box.remove();panel=null;
+ }
+ function ask(kind,title,labels,done){
+  if(panel)return false;
+  const box=document.createElement('dialog');
+  box.className='pkm41-dialog';box.setAttribute('aria-label',title);
+  const h=document.createElement('h3');h.textContent=title;box.append(h);
+  function choose(i){if(panel?.box!==box)return;const same=panel.player===G.Game.player;closePanel();if(same)done(i);}
+  const buttons=labels.map((label,i)=>{
+   const b=document.createElement('button');b.type='button';b.textContent=label;
+   b.onclick=()=>choose(i);box.append(b);return b;
+  });
+  panel={kind,box,buttons,choose,player:G.Game.player};
+  box.oncancel=e=>{e.preventDefault();choose(labels.length-1);};
+  box.onkeydown=e=>{
+   e.stopPropagation();
+   if(/^Arrow/.test(e.key)){e.preventDefault();shiftFocus(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);}
+  };
+  document.body.append(box);box.showModal();buttons[0].focus();return true;
+ }
+ function shiftFocus(step){
+  const b=panel.buttons;b[(b.indexOf(document.activeElement)+step+b.length)%b.length].focus();
+ }
+ function padPanel(hit,p){
+  if(!panel)return false;
+  const map=G.PKMSVVPadOrb?.bindings?.()||{};
+  const axis=p.axes?.slice(0,2).find(v=>Math.abs(v)>.65)||0,dir=Math.sign(axis);
+  if(hit(12)||hit(14))shiftFocus(-1);
+  else if(hit(13)||hit(15))shiftFocus(1);
+  else if(dir&&dir!==padDir)shiftFocus(dir);
+  else if(hit(map.back??1))panel.choose(panel.buttons.length-1);
+  else if(hit(map.confirm??0))panel.choose(Math.max(0,panel.buttons.indexOf(document.activeElement)));
+  padDir=dir;return true;
+ }
+ const strategyKey='pkmsvvMaxReward41';
+ const strategies=['buff','coins','random'];
+ function pickReward(offers,mode,complete){
+  const cards=offers.filter(c=>c&&typeof c.apply==='function');
+  const buffs=cards.filter(c=>c.type==='stat'&&c.key!=='stat:heal');
+  const pool=buffs.length?buffs:cards;
+  const coin=mode==='coins'||(mode==='random'&&Math.random()<.5);
+  const chosen=cards.find(c=>G.PKMSVVSignaturePlusQA?.isEvolutionCard(c))||
+   (coin?{type:'stat',key:'reward:coins',apply:p=>{if(G.V4Tower?.active){
+    const s=G.DB.save;
+    if(!G.DB.guest&&Number.isSafeInteger(s?.coins)){
+     s.coins+=10;
+     if(G.DB.commit(true)===false)s.coins-=10;
+    }
+   }else if(G.Coop?.active)p.personalLevelCoins=(p.personalLevelCoins||0)+10;
+   else p.coins=(p.coins||0)+10;}}:pool[Math.floor(Math.random()*pool.length)]);
+  const player=G.Game.player;
+  setTimeout(()=>{if(G.Game.player===player)complete(chosen);},0);
+ }
+ function chooseStrategy(callback){
+  return ask('reward',L('Đã MAX 8 kỹ năng · Tự chọn mỗi cấp','8 moves MAX · Auto reward per level'),
+   [L('Tăng chỉ số','Stat buff'),L('+10 xu trong trận','+10 run coins'),L('Ngẫu nhiên 50/50','Random 50/50'),L('Chọn tay lần này','Manual this time')],
+   i=>{const mode=strategies[i];if(mode){settings().set(strategyKey,mode);setEnabled(true);}callback(mode);});
+ }
+ let rate=1,approved=1,vote=null,roomKey='',hooked=null,serial=0;
+ const denied=new Map();
+ const tag='speed41';
+ function group(){
+  const n=G.Net;
+  if(G.V4TowerParty?.waiting||G.V4TowerParty?.missing||!runContext()||!G.Coop?.active||humanPvp()||networkRaid()||!n?.open_||!n.uid||!n.hostUid)return null;
+  const room=G.Social?.room;
+  if(!G.V4Tower?.active&&!['coop','survival','berry','berryeasy','fossil_lab','eggrush'].includes(String(room?.mode).toLowerCase()))return null;
+  const ids=G.V4Tower?.active?[n.uid,...n.peers()]:(room?.members||[]).filter(x=>!isBot(x)).map(x=>x.uid);
+  if(ids.length<2||!ids.includes(n.uid)||!ids.includes(n.hostUid)||new Set(ids).size!==ids.length)return null;
+  return {n,ids,key:JSON.stringify([room?.id||'',room?.matchSerial||0,n.hostUid,...ids.sort()])};
+ }
+ function clearVote(){
+  if(panel?.kind==='speed')closePanel();
+  vote=null;
+ }
+ function resetGroup(){
+  clearVote();roomKey='';approved=1;
+  if(speedOwnerScope==='party')setSpeed(false);
+ }
+ function publish(g,msg){
+  for(const id of g.ids)if(id!==g.n.uid)g.n.send(id,{k:tag,...msg});
+ }
+ function finishVote(g,ok,rejected=false){
+  const {id,by,k}=vote;
+  if(rejected)denied.set(by,(denied.get(by)||0)+1);
+  publish(g,{op:'result',id,ok,count:denied.get(by)||0});
+  settle(g,ok,denied.get(by)||0);
+ }
+ function settle(g,ok,count){
+  const {by,k}=vote;clearVote();
+  if(ok){approved=k;setSpeed(k);}
+  else if(by===g.n.uid){
+   denied.set(by,count);
+   toast('Chưa được đồng ý · Từ chối '+count+'/3','Not approved · Refusals '+count+'/3');
+  }
+ }
+ function reply(g,id,uid,yes){
+  if(!vote||vote.id!==id||!vote.pending.has(uid))return;
+  if(!yes)return finishVote(g,false,true);
+  vote.pending.delete(uid);if(!vote.pending.size)finishVote(g,true);
+ }
+ function promptVote(g){
+  const {id,k,by}=vote;
+  if(by===g.n.uid){vote.agreed=true;toast('Đang chờ đồng đội…','Waiting for teammates…');return;}
+  const respond=i=>{
+   if(vote?.id!==id)return;
+   vote.agreed=i===0;
+   if(g.n.isHost)reply(g,id,g.n.uid,i===0);
+   else g.n.toHost({k:tag,op:'reply',id,yes:i===0});
+  };
+  if(panel){vote.deferred=true;return;}
+  vote.deferred=false;
+  ask('speed',L('Cả đội tăng tốc lên ','Speed up the team to ')+k+'×?', [L('Đồng ý','Accept'),L('Từ chối','Decline')],respond);
+ }
+ function propose(g,by,k){
+  if(vote||panel||![1.5,2].includes(k)||k<=approved||(denied.get(by)||0)>=3)return;
+  const id=Date.now()+'-'+(++serial);
+  vote={by,k,id,until:Date.now()+15000,pending:new Set(g.ids.filter(u=>u!==by))};
+  publish(g,{op:'ask',by,id,rate:k});promptVote(g);
+ }
+ function receiveSpeed(from,m){
+  if(m?.k!==tag)return;
+  const g=group();if(!g||from===g.n.uid||!g.ids.includes(from))return;
+  if(g.n.isHost){
+   if(m.op==='request')propose(g,from,m.rate);
+   if(m.op==='reply'&&typeof m.yes==='boolean')reply(g,m.id,from,m.yes);
+   if(m.op==='stop')stopParty(g);
+  }else if(from===g.n.hostUid){
+   if(m.op==='stop')stopParty(g);
+   if(m.op==='ask'&&!vote&&g.ids.includes(m.by)&&[1.5,2].includes(m.rate)){
+    vote={id:m.id,by:m.by,k:m.rate,until:Date.now()+17000};promptVote(g);
+   }
+   if(m.op==='result'&&vote&&vote.id===m.id)settle(g,m.ok===true&&vote.agreed===true,m.count);
+  }
+ }
+ function stopParty(g){
+  if(g.n.isHost)publish(g,{op:'stop'});
+  clearVote();approved=1;setSpeed(false);
+ }
+ function syncParty(){
+  if(panel&&(panel.player!==G.Game?.player||!runContext()))closePanel();
+  if(G.Net?.on&&G.Net.on!==hooked){G.Net.on(receiveSpeed);hooked=G.Net.on;}
+  const g=group();
+  if((!g||roomKey!==g.key)&&(roomKey||vote))resetGroup();
+  if(g)roomKey=g.key;
+  if(g&&vote?.deferred&&!panel)promptVote(g);
+  if(vote&&Date.now()>vote.until){if(g?.n.isHost)finishVote(g,false);else clearVote();}
+ }
+ function cycleSpeed(){
+  const g=group(),k=rate===1?1.5:rate===1.5?2:1;
+  if(!g)return setSpeed(k);
+  if(vote)return;
+  if(k===1||(rate>1&&(denied.get(g.n.uid)||0)>=3))return g.n.isHost?stopParty(g):g.n.toHost({k:tag,op:'stop'});
+  if((denied.get(g.n.uid)||0)>=3)return toast('Đã bị từ chối 3 lần trong trận này','Three refusals this match');
+  if(g.n.isHost)propose(g,g.n.uid,k);
+  else g.n.toHost({k:tag,op:'request',rate:k});
+ }
  function speedScope(){
+  if(approved>1&&group())return 'party';
   if(!runContext()||humanPvp()||networkRaid())return null;
   const room=G.Social?.room,mode=String(room?.mode||'').toLowerCase();
   if(G.Coop?.active){
@@ -90,8 +251,11 @@
   return typeof fn==='function'&&fn.call(G.Game,k)!==false;
  }
  function setSpeed(on){
+  if(on===1)on=false;
   if(on&&!canSpeed())return false;
-  if(!applySpeed(on?1.5:1))return false;
+  const k=on===true?1.5:on===false?1:on;
+  if(![1,1.5,2].includes(k)||(group()&&k!==1&&k!==approved)||!applySpeed(k))return false;
+  rate=k;on=k!==1;
   fast=!!on;speedOwner=fast?G.Game?.player:null;
   speedOwnerScope=fast?speedScope():null;
   lastSpeedRepairTs=0;
@@ -105,9 +269,9 @@
   }
   const cb=byId('pkmsvv-settings-autopick');if(cb)cb.checked=enabled();
   const speed=byId('pkmsvv-speed-button');if(speed){
-   speed.textContent=fast?'⏩ ×1,5':'▶ ×1';
+   speed.textContent=fast?(rate===2?'⏩ ×2':'⏩ ×1,5'):'▶ ×1';
    speed.setAttribute('aria-pressed',String(fast));
-   speed.setAttribute('aria-label',L('Tốc độ trận đấu ','Battle speed ')+(fast?'1,5×':'1×'));
+   speed.setAttribute('aria-label',L('Tốc độ trận đấu ','Battle speed ')+(fast?(rate===2?'2×':'1,5×'):'1×'));
   }
   const tag=byId('pkmsvv-active-auto');if(tag){
    tag.hidden=!autoDash;tag.textContent=L('✓ F/X · TỰ DÙNG','✓ F/X · AUTO');
@@ -118,9 +282,9 @@
   if(body.querySelector('#pkmsvv-support-settings,#pkmsvv-settings-autopick'))return;
   const row=document.createElement('label');row.className='set-row pkmsvv-qa-auto-option';
   const name=document.createElement('span');
-  name.textContent=L('Tự chọn không hiện popup khi cả 8 kỹ năng đã MAX','Auto-pick without popup after all 8 moves reach MAX');
+  name.textContent=L('Tự chọn khi cả 8 kỹ năng đã MAX · Tắt rồi bật để chọn lại','Auto-pick after 8 MAX moves · Toggle off and on to reset');
   const input=document.createElement('input');input.id='pkmsvv-settings-autopick';
-  input.type='checkbox';input.checked=enabled();input.addEventListener('change',()=>setEnabled(input.checked));
+  input.type='checkbox';input.checked=enabled();input.addEventListener('change',()=>{settings().set(strategyKey,'');setEnabled(input.checked);});
   row.append(name,input);body.append(row);
  }
  function ensureLevelup(){
@@ -128,10 +292,10 @@
   let b=byId('pkmsvv-maxskill-autopick');
   if(!b){b=document.createElement('button');b.type='button';b.id='pkmsvv-maxskill-autopick';
    b.className='btn small pkmsvv-maxskill-toggle';
-   b.addEventListener('click',event=>{event.stopPropagation();setEnabled(!enabled());});
+   b.addEventListener('click',event=>{event.stopPropagation();if(!enabled())chooseStrategy(mode=>{if(mode&&b.isConnected)b.hidden=true;});});
    cards.before(b);
   }
-  b.hidden=!full();
+  b.hidden=!full()||enabled();
   const shown=!screen.classList.contains('hidden')&&!screen.hidden;
   if(!shown||!full()){choicePending=false;choiceToken=null;lastChoiceShow=false;return;}
   if(!lastChoiceShow){refreshLabels();lastChoiceShow=true;}
@@ -142,17 +306,18 @@
   const run=G.RunUI,original=run?.showLevelUp;
   if(typeof original!=='function'||original._pkmsvvMaxAutoPick)return false;
   function wrapped(level,offers,complete,...rest){
-   if(!enabled()||!full()||!Array.isArray(offers)||!offers.length||
+   if(!full()||!Array.isArray(offers)||!offers.length||
       typeof complete!=='function')
     return original.call(this,level,offers,complete,...rest);
    const available=offers.filter(card=>card&&typeof card.apply==='function');
    if(!available.length)return original.call(this,level,offers,complete,...rest);
-   // Never auto-skip an offered, ready signature evolution; all other
-   // MAX auto-picks retain the existing random policy.
-   const selected=available.find(card=>G.PKMSVVSignaturePlusQA?.isEvolutionCard(card))||available[Math.floor(Math.random()*available.length)];
-   // Complete the exact native level-up queue, without showing a card UI.
-   // A new task frame avoids reentrancy when several levels are pending.
-   setTimeout(()=>complete(selected),0);
+   const first=settings()?.get?.(KEY)==null&&offeredTo!==G.Game.player;
+   if(!enabled()&&!first)return original.call(this,level,offers,complete,...rest);
+   offeredTo=G.Game.player;
+   const mode=settings().get(strategyKey);
+   const manual=()=>original.call(this,level,offers,complete,...rest);
+   if(enabled()&&strategies.includes(mode))pickReward(available,mode,complete);
+   else if(!chooseStrategy(m=>m?pickReward(available,m,complete):manual()))return manual();
    return undefined;
   }
   wrapped._pkmsvvMaxAutoPick=true;run.showLevelUp=wrapped;return true;
@@ -194,12 +359,12 @@
    button=document.createElement('button');button.id='pkmsvv-speed-button';
    button.className='pkmsvv-speed-button';button.type='button';
    button.addEventListener('pointerdown',e=>e.stopPropagation());
-   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setSpeed(!fast);});
+   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cycleSpeed();});
    document.body.append(button);
   }
   if(!indicator){indicator=document.createElement('span');indicator.id='pkmsvv-active-auto';
    indicator.className='pkmsvv-active-auto';document.body.append(indicator);}
-  const available=canSpeed(),preserved=speedOwnerSafe();
+  syncParty();const available=canSpeed()||!!group(),preserved=speedOwnerSafe();
   // A Rift UI transfer must not clear ×1.5 merely because Explore.active
   // becomes false for one tick. A different player, match scope or human opponent does clear it.
   if(fast&&!preserved)setSpeed(false);
@@ -219,7 +384,7 @@
  // It never modifies kills, rank rewards or a player's save.
  let rankingOpen=false,wasCoop=false,prevPadSpeed=false,prevPadRank=false;
  function canRanking(){
-  if(!runContext()||!G.Coop?.active||arenaMatch()||G.Royale?.active||G.EggRush?.active)return false;
+  if(G.V4TowerParty?.waiting||G.V4TowerParty?.missing||!runContext()||!G.Coop?.active||arenaMatch()||G.Royale?.active||G.EggRush?.active)return false;
   const mode=String(G.Social?.room?.mode||'coop').toLowerCase();
   return ['coop','berry','berryeasy','survival'].includes(mode);
  }
@@ -302,6 +467,7 @@
    target.matches?.('input,textarea,select,[contenteditable="true"]'));
  }
  function pollPadShortcuts(){
+  if(panel)return;
   const pads=typeof navigator!=='undefined'&&navigator.getGamepads?.();
   const pad=pads&&[...pads].find(p=>p?.connected);
   if(!pad){prevPadSpeed=false;prevPadRank=false;padDashHeldSince=null;padDashToggled=false;return;}
@@ -317,7 +483,7 @@
    !level.classList?.contains?.('hidden')&&
    level.getAttribute?.('aria-hidden')!=='true';
   const editing=open||isEditing()||levelShown||!!G.PKMSVVModalNavQA?.active?.(true);
-  if(!editing&&speed&&!prevPadSpeed&&canSpeed())setSpeed(!fast);
+  if(!editing&&speed&&!prevPadSpeed&&(canSpeed()||group()))cycleSpeed();
   if(!editing&&board&&!prevPadRank&&canRanking())toggleRanking();
   // Hold the configured active-skill pad button for 2 seconds. Native quick
   // taps still go to the actual game combat handler.
@@ -348,10 +514,10 @@
   if(heldTimer!==null){clearTimeout(heldTimer);heldTimer=null;}
  }
  document.addEventListener('keydown',e=>{
-  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||!playing()||isEditing())return;
+  if(panel||e.repeat||e.altKey||e.ctrlKey||e.metaKey||!playing()||isEditing())return;
   const code=String(e.code||'').toLowerCase();
-  if(code===actionKey('speed','keyg')&&canSpeed()){
-   e.preventDefault?.();setSpeed(!fast);return;
+  if(code===actionKey('speed','keyg')&&(canSpeed()||group())){
+   e.preventDefault?.();cycleSpeed();return;
   }
   if(code===actionKey('leaderboard','keyl')&&canRanking()){
    e.preventDefault?.();toggleRanking();return;
@@ -516,6 +682,7 @@
   function wrapped(...args){
    const riftTransfer=speedOwnerSafe()&&(riftActive()||riftPassage);
    const autoRiftTransfer=autoDash&&riftSpeedContext()&&(riftActive()||riftPassage);
+   if(!riftTransfer){offeredTo=null;rate=1;resetGroup();denied.clear();closePanel();}
    fast=false;speedOwner=null;speedOwnerScope=null;lastSpeedRepairTs=0;
    autoDash=false;rankingOpen=false;cancelHold();clearTouchHold();nativeDashBox=null;padDashHeldSince=null;padDashToggled=false;refreshAutoSkillHighlight();choiceToken=null;choicePending=false;lastSpeedState=null;lastRiftState=false;riftPassage=false;
    applySpeed(1);
@@ -528,7 +695,7 @@
     // Some Rift implementations reuse startRun() to return to the map.
     // Preserve the choice only for an explicit Rift transfer, never a
     // normal newly started match.
-    fast=true;speedOwner=G.Game.player;speedOwnerScope='explore';applySpeed(1.5);
+    fast=true;speedOwner=G.Game.player;speedOwnerScope='explore';applySpeed(rate);
    }
    return result;
   }
@@ -578,8 +745,8 @@
         ts-lastSpeedRepairTs>=750)){
      // Native Rift transitions may reset speed without changing Game.state.
      // Reassert at most once per 750 ms while the ORIGINAL safe solo battle
-     // is still alive. Never do this in matches with another human.
-     applySpeed(1.5);
+     // is still alive or the same party still has unanimous consent.
+     applySpeed(rate);
      lastSpeedRepairTs=ts;
     }
     if(state==='playing'&&!riftNow&&G.PKMSVVQuickRegion?.active)riftPassage=false;
@@ -596,5 +763,5 @@
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(frame);
  }
  if(typeof requestAnimationFrame==='function')requestAnimationFrame(frame);
- G.PKMSVVRuntimeControlsQA={full,maxLevel,enabled,setEnabled,canSpeed,speedOwnerSafe,speedScope,riftActive,riftSpeedContext,arenaMatch,setSpeed,toggleDash,target,castTowardsNearest,ensureLevelup,installAutoPick,ensureArenaShinyGuard,canRanking,rankingRows,toggleRanking,ensureRanking,pollPadShortcuts,actionKey,ensureSettings,ensureSpeed,installTouchAuto,nativeDashHit,refreshAutoSkillHighlight,installHoverWater};
+ G.PKMSVVRuntimeControlsQA={padPanel,cycleSpeed,full,maxLevel,enabled,setEnabled,canSpeed,speedOwnerSafe,speedScope,riftActive,riftSpeedContext,arenaMatch,setSpeed,toggleDash,target,castTowardsNearest,ensureLevelup,installAutoPick,ensureArenaShinyGuard,canRanking,rankingRows,toggleRanking,ensureRanking,pollPadShortcuts,actionKey,ensureSettings,ensureSpeed,installTouchAuto,nativeDashHit,refreshAutoSkillHighlight,installHoverWater};
 })();

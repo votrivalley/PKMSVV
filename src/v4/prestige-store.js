@@ -74,7 +74,7 @@
   ctx.strokeStyle=a.active?'#fff':a.n===100?'hsl('+Math.floor(a.age*90)%360+',95%,65%)':a.n>=75?'#ff5050':a.n>=50?'#ffcd36':a.n>=25?'#c088ff':'#56cfff';
   ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=5;ctx.lineWidth=1.6;
   ctx.beginPath();ctx.ellipse(0,0,r,r*.44,0,0,Math.PI*2);ctx.stroke();
-  if(a.n===100){
+  if(a.n===100&&!G.DB?.save?.csHideCrown){
    ctx.translate(0,-Math.max(36,r*2.7));ctx.fillStyle='#ffdb42';ctx.strokeStyle='#633c18';
    ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-8,-8);ctx.lineTo(-3,-4);ctx.lineTo(0,-10);
    ctx.lineTo(3,-4);ctx.lineTo(8,-8);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.stroke();

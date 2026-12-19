@@ -206,6 +206,7 @@ test('Auto-pick is offered only when ALL eight moves MAX; after opting in it nev
  const cards=[{id:'one',apply(){picked.push('one')}},{id:'two',apply(){picked.push('two')}},
   {id:'three',apply(){picked.push('three')}}];
  const onPick=c=>c.apply(f.pl);
+ f.api.setEnabled(false);f.vals.set('pkmsvvMaxReward41','buff');
  assert.equal(f.api.full(),true);
  f.G.RunUI.showLevelUp(35,cards,onPick,false);
  assert.equal(opened.length,1,'opt-in never happens automatically');
@@ -307,6 +308,19 @@ test('Native active-skill button itself is tinted in AUTO without blocking touch
  const css=fs.readFileSync(path.resolve(__dirname,'../src/pkmsvv-runtime-controls-qa.css'),'utf8');
  assert.match(css,/#pkmsvv-auto-skill-highlight/);
  assert.match(css,/pointer-events:none/,'skill tint must not steal native touch input');
+});
+test('Max rewards use either a native stat or exactly ten personal coins',()=>{
+ const f=fixture();f.G.RunUI={showLevelUp(){throw Error('Unexpected manual UI')}};
+ f.api.installAutoPick();f.api.setEnabled(true);f.pl.coins=100;
+ let count=0;const cards=[{type:'stat',key:'stat:atk',apply(){count++}}];
+ function pick(mode){
+  f.vals.set('pkmsvvMaxReward41',mode);
+  f.G.RunUI.showLevelUp(50,cards,c=>c.apply(f.pl));f.runTimer(0);
+ }
+ pick('buff');assert.equal(count,1);pick('coins');assert.equal(f.pl.coins,110);
+ pick('random');assert.equal(count+(f.pl.coins-100)/10,3);
+ f.G.Coop={active:true};const old=f.pl.coins;pick('coins');
+ assert.equal(f.pl.coins,old);assert.equal(f.pl.personalLevelCoins,10);
 });
 test('Auto-pick setting is persistent and available in Settings, not written to save',()=>{
  const f=fixture();
@@ -428,6 +442,8 @@ test('G/L keyboard and RB/R3 controller shortcuts toggle the real speed/Co-op ra
   preventDefault(){}});
  press('KeyG');
  assert.equal(f.speeds.at(-1),1.5,'G enables speed in Explore');
+ press('KeyG');
+ assert.equal(f.speeds.at(-1),2,'G advances to double speed');
  press('KeyG');
  assert.equal(f.speeds.at(-1),1,'G switches speed back off');
  const buttons=Array.from({length:12},()=>({pressed:false,value:0}));

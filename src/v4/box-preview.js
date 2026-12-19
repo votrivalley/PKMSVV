@@ -83,6 +83,11 @@
    note(fold(p,(task.progress===task.goal?'✓ ':'')+label+' · '+task.progress.toLocaleString()+'/'+task.goal.toLocaleString()),hints[task.id]);
    gauge(p,label,task.progress,task.goal);
   }
+  if(row.level===100){
+   const crown=add('button','');crown.type='button';crown.className='btn';
+   function label(){crown.textContent=s.csHideCrown?L('Hiện vương miện','Show crown'):L('Ẩn vương miện','Hide crown');}
+   label();crown.onclick=()=>{if(s!==G.DB.save)return;s.csHideCrown=!s.csHideCrown;if(G.DB.commit(true)===false)s.csHideCrown=!s.csHideCrown;label();};
+  }
   const cost=core.towerCost(row.level),points=s.pkmsvvV4Tower?.points??0;
   if(cost)pair(L('Điểm Tháp','Tower Points'),points+' / '+cost).classList.add('tower-cost');
   const store=G.PKMSVVV4PrestigeStore;
