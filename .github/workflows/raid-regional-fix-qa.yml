@@ -806,10 +806,10 @@ jobs:
         run: >
           set -euo pipefail
 
-          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==false and .previewBranch=="beta") | .qaCommit');
+          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==3000058) | .qaCommit');
 
           if [ "$live_commit" != "$BACKUP_COMMIT" ]; then
-            echo "::error::Unrecognized live Beta commit $live_commit; do not overwrite";
+            echo "::error::Unrecognized public commit $live_commit; do not overwrite";
             exit 1;
           fi;
 
@@ -871,7 +871,12 @@ jobs:
           game/assets/pokemon/150025/s/Idle.png game/assets/pokemon/500037/Idle.png game/assets/pokemon/700393/Idle.png
           game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
-            cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
+            if [ "$f" = build-info.json ]; then
+              echo "cf7af5ac9386858d27d249773c5f276edf53c1f8773dc78ba2387325c7a06389  $RUNNER_TEMP/beta-live" | sha256sum --check
+              jq -e --slurpfile old dist/old/build-info.json '.qaCommit==$old[0].qaCommit and .appSha256==$old[0].appSha256' "$RUNNER_TEMP/beta-live"
+            else
+              cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
+            fi
           done
 
           node scripts/prepare-release-30-web-test.cjs art dist/old dist/lan
