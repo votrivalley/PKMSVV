@@ -169,6 +169,25 @@
   }
   kill._pkmsvvDexDefeats=true;progress.kill=kill;return true;
  }
+ // The native Recruitment screen answers ANY null pull with "not enough tickets", which overwrote the
+ // real reason (empty Pokédex generation, storage problem...). Remember our reason and show that instead.
+ function refuse(text,ms){const g=G.Gacha;if(g)g._pkmsvvRefusal={text,at:Date.now()};G.UI?.toast?.(text,ms);}
+ function installTicketToastGuard(){
+  const ui=G.UI;if(!ui||typeof ui.toast!=='function'||ui.toast._pkmsvvTicketGuard)return;
+  const previous=ui.toast;
+  const guard=function(message,...rest){
+   if(typeof message==='string'&&/^(No tienes tickets suficientes|Không đủ vé|Not enough tickets)/.test(message)){
+    const r=G.Gacha?._pkmsvvRefusal;
+    if(r&&Date.now()-r.at<1500)return previous.call(this,r.text,...rest);
+    // Tickets present but Gacha refused: never claim the tickets are missing.
+    const t=G.DB?.save?.tickets;
+    if(G.DB?.guest&&t&&(t.t1>0||t.t10>0))
+     return previous.call(this,L('Chế độ khách không thể Chiêu mộ. Hãy tạo hồ sơ để quay.','Guest mode cannot recruit. Create a profile first.'),...rest);
+   }
+   return previous.call(this,message,...rest);
+  };
+  guard._pkmsvvTicketGuard=true;ui.toast=guard;
+ }
  function installGacha(){
   const gacha=G.Gacha;if(!gacha||typeof gacha.pull!=='function'||gacha.pull._pkmsvvDexDefeats)return false;
   const previous=gacha.pull,previousPool=gacha.pool;
@@ -188,7 +207,7 @@
    if(!available.length){
     const names=['','Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea'];
     const where=names[selectedGen]||'';
-    G.UI?.toast?.(selectedGen?
+    refuse(selectedGen?
      L('Bạn chưa có Pokémon nào thuộc '+where+' trong Pokédex. Hãy hạ gục hoặc tiến hóa để mở khóa!',
        'You have no '+where+' Pokémon unlocked in your Pokédex. Defeat or evolve one first!'):
      L('Chỉ Pokémon đã mở trong Pokédex mới có thể Chiêu mộ. Hãy hạ gục hoặc tiến hóa để mở!',
@@ -196,7 +215,7 @@
     return null;
    }
    if(!allowed.length){
-    G.UI?.toast?.(L('Hãy hạ Pokémon trong Khám phá hoặc tiến hóa để mở Chiêu mộ!','Defeat Pokémon in Explore or evolve to unlock Recruitment!'),2600);
+    refuse(L('Hãy hạ Pokémon trong Khám phá hoặc tiến hóa để mở Chiêu mộ!','Defeat Pokémon in Explore or evolve to unlock Recruitment!'),2600);
     return null;
    }
    // Native Gacha's private rarity pool reads G.DEX synchronously. Temporarily
@@ -211,16 +230,16 @@
     if(res&&(!Array.isArray(res)||res.some(x=>!canRecruit(s,x.dex)||
        (selectedGen&&Number(G.DEX_BY?.[x.dex]?.gen)!==selectedGen))))
      throw Error('Gacha tried to award undiscovered Pokémon');
-    if(!res)G.UI?.toast?.(L('Chưa có Pokémon đủ điều kiện cho lượt quay này; vé được giữ nguyên.',
+    if(!res)refuse(L('Chưa có Pokémon đủ điều kiện cho lượt quay này; vé được giữ nguyên.',
      'No eligible Pokémon for this pull; your ticket was not spent.'),2700);
     return res;
    }catch(err){
     console.warn('[Pokédex Gacha gate] refusing unsafe purchase',err);
     if(/storage guard|Persistence failed|quota/i.test(err?.message)){
-     setTimeout(()=>G.UI?.toast?.(L('Không lưu được PokéBox. Vé vẫn còn. Hãy sao lưu rồi giải phóng dung lượng.','Could not save PokéBox. Tickets kept. Back up and free storage.'),4500),0);
+     setTimeout(()=>refuse(L('Không lưu được PokéBox. Vé vẫn còn. Hãy sao lưu rồi giải phóng dung lượng.','Could not save PokéBox. Tickets kept. Back up and free storage.'),4500),0);
      return null;
     }
-    G.UI?.toast?.(L('Không thể quay ở nhóm đã mở. Không trừ vé.',
+    refuse(L('Không thể quay ở nhóm đã mở. Không trừ vé.',
      'No unlocked species in this rarity group. No ticket charged.'),2700);
     return null;
    }finally{G.DEX=originals;}
@@ -228,7 +247,7 @@
   wrapped._pkmsvvDexDefeats=true;gacha.pull=wrapped;
   return true;
  }
- function install(){const enemy=installEnemy(),gacha=installGacha();installProgress();installEvolution();return enemy&&gacha;}
+ function install(){const enemy=installEnemy(),gacha=installGacha();installTicketToastGuard();installProgress();installEvolution();return enemy&&gacha;}
  install();
  G.PKMSVVDexDefeats={unlocked,canRecruit,markDefeated,markEvolved,observeEvolution,installEvolution,inExplore,isDefeatable,ensureLedger,install,legacyProfile};
 })();
