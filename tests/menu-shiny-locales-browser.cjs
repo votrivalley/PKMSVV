@@ -57,8 +57,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    return {checks:checks.length,language:lang,natures:G.NATURES.length};
   },{lang,vi,names});
   // Text and panel backgrounds remain fully readable at the start and end of opening.
-  const opacity=await p.evaluate(async()=>{G.SettingsUI.open('donate');await new Promise(requestAnimationFrame);const root=document.querySelector('#scr-settings'),panel=root.querySelector('.box'),early=[getComputedStyle(root).opacity,getComputedStyle(panel).opacity];await new Promise(r=>setTimeout(r,350));return {early,settled:[getComputedStyle(root).opacity,getComputedStyle(panel).opacity],background:getComputedStyle(panel).backgroundImage}});
-  assert.deepEqual(opacity.early,['1','1']);assert.deepEqual(opacity.settled,['1','1']);assert.match(opacity.background,/rgb\(/);await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-readable-settings.png'),animations:'disabled'});
+  const opacity=await p.evaluate(async()=>{G.SettingsUI.open('donate');await new Promise(requestAnimationFrame);const root=document.querySelector('#scr-settings'),panel=root.querySelector('.box'),surface=()=>{
+    const style=getComputedStyle(panel);
+    const luminance=color=>color.match(/[\d.]+/g).slice(0,3).reduce((v,n,i)=>v+[.2126,.7152,.0722][i]*(n<=10?n/3294.6:((n/255+.055)/1.055)**2.4),0);
+    const bg=luminance(style.backgroundColor),fg=luminance(style.webkitTextFillColor);
+    return {color:style.backgroundColor,ratio:(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)};
+   },first=surface(),early=[getComputedStyle(root).opacity,getComputedStyle(panel).opacity];await new Promise(r=>setTimeout(r,350));return {first,last:surface(),early,settled:[getComputedStyle(root).opacity,getComputedStyle(panel).opacity],background:getComputedStyle(panel).backgroundImage}});
+  assert.deepEqual(opacity.early,['1','1']);assert.deepEqual(opacity.settled,['1','1']);if(opacity.background==='none'){
+   for(const frame of [opacity.first,opacity.last]){
+    assert.equal(frame.color,'rgb(246, 249, 253)');
+    assert.ok(frame.ratio>=4.5,JSON.stringify(frame));
+   }
+  }else assert.match(opacity.background,/rgb\(/);await p.screenshot({path:path.join(out,(touch?'touch':'desktop')+'-'+lang+'-readable-settings.png'),animations:'disabled'});
   reports.push({touch,lang,...result,selection,opacity});await ctx.close();
  }
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({reports,errors},null,2));console.log('MENU_SHINY_LOCALE_PASS='+JSON.stringify({profiles:reports.length,toggles:reports.reduce((n,r)=>n+r.checks,0),natures:25,languages:7,partnerSelections:reports.reduce((n,r)=>n+r.selection.length,0),saveSafe:true,readablePanels:true}));
