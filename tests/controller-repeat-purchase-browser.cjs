@@ -19,6 +19,8 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await p.waitForFunction(()=>G.DB?.save&&G.PKMSVVModalNavQA&&G.PKMSVVBox2&&G.PKMSVVRecruitmentQA,null,{timeout:40000});
   await p.evaluate(()=>{
    const s=G.DB.save;Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter7Seen:true,coins:1000000});
+   // The real pulls below can auto-rank Pikachu to MAX before the manual repeat test.
+   s.pkmsvvAutoRank=false;
    s.owned={...s.owned,25:{at:1},37:{at:2}};
    s.pkmsvvDefeatedDex={...s.pkmsvvDefeatedDex,25:true,19:true,37:true};s.tickets={t1:21,t10:0};
    // This isolated input/focus fixture has already received its achievement
@@ -91,8 +93,6 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   assert.equal(await p.evaluate(()=>window.__qaPullReceipts.length),2,'no implicit third transaction');
   await p.evaluate(()=>{
    G.Flow.goMenu();G.PKMSVVBox.persistMigration();const s=G.DB.save;
-   // Exercise manual repeat presses without consuming the materials on box open.
-   s.pkmsvvAutoRank=false;
    for(let i=0;i<3;i++)G.PKMSVVBox2.makeOne(s,{dex:25,shiny:false});
    G.DB.commit(true);G.PKMSVVBoxHubUI.openBox('rank');
   });
