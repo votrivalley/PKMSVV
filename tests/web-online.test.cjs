@@ -101,7 +101,7 @@ test('PWA Android launch has root-scope entry, install prompt and valid icons',(
  assert.match(build,/manifest\.id='\/'/);
  assert.match(build,/manifest\.start_url='\/\?source=pwa'/);
  assert.match(build,/manifest\.scope='\/'/);
- assert.match(build,/manifest\.orientation='any'/);
+ assert.match(build,/manifest\.orientation='landscape'/);
  assert.match(build,/game','manifest\.webmanifest/);
  assert.match(build,/register\('\/sw\.js'/);
  assert.match(entry,/beforeinstallprompt/);

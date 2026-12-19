@@ -21,3 +21,7 @@ test('mobile touch-target and footer-overlap CSS ships with the modal navigation
  assert.match(css,/min-height:44px/);
  assert.match(css,/pkmsvv-v15-nav>\.box\{padding-bottom:64px!important\}/);
 });
+test('landscape-only policy: manifest and portrait notice',()=>{
+ assert.match(fs.readFileSync(path.join(__dirname,'../scripts/prepare-web.cjs'),'utf8'),/manifest\.orientation='landscape'/);
+ assert.match(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8'),/orientation:portrait\) and \(pointer:coarse\)[\s\S]*xoay ngang/);
+});
