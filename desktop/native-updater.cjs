@@ -1,8 +1,9 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path');
 const {createManager,shaFile}=require('./update-core.cjs');
 const {resolveFastInstallation,makeFastPlan,installLegacyLauncher}=require('./fast-update.cjs');
 const {startDesktopAutoUpdate}=require('./update-auto.cjs');
+const {launchInstaller,UpdateInstallError,CODES}=require('./installer-launch.cjs');
 function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  const fast=app.isPackaged&&process.platform==='win32'&&!process.env.PORTABLE_EXECUTABLE_FILE?resolveFastInstallation(process.execPath):null;
  // A build 3000008 directory keeps its old update format; create the new
@@ -18,32 +19,18 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
   catch(_){return false;}
  }
  async function armInstaller(script,config,build){
-  await fs.promises.writeFile(attemptFile,JSON.stringify({build}));
+  const note=entry=>{try{fs.appendFileSync(path.join(dir,'updater.log'),new Date().toISOString()+' installer '+JSON.stringify({...entry,build,os:require('node:os').release(),script})+'\n');}catch(_){}};
   const handshake=require('node:crypto').randomUUID();
-  if(handshake){
-   const plan=JSON.parse(await fs.promises.readFile(config,'utf8'));
-   for(const suffix of ['.ready','.ack','.result'])await fs.promises.rm(config+suffix,{force:true});
+  try{
+   await fs.promises.writeFile(attemptFile,JSON.stringify({build}));
+   const plan=JSON.parse((await fs.promises.readFile(config,'utf8')).replace(/^\uFEFF/,''));
+   for(const suffix of ['.ready','.ack','.result','.ack.tmp'])await fs.promises.rm(config+suffix,{force:true});
    await fs.promises.writeFile(config,JSON.stringify({...plan,handshake}));
-  }
-  const child=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script,'-Config',config],
-   {cwd:dir,detached:true,windowsHide:true,stdio:'ignore'});
-  await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
-  child.unref();
-  if(handshake){
-   const deadline=Date.now()+45000;
-   while(true){
-    if(child.exitCode!==null||Date.now()>deadline){
-     child.kill();
-     throw Error('Windows installer did not start. Close other game windows and retry.');
-    }
-    try{
-     if((await fs.promises.readFile(config+'.ready','utf8'))===handshake)break;
-    }catch(e){if(e.code!=='ENOENT')throw e;}
-    await new Promise(resolve=>setTimeout(resolve,100));
-   }
-   await fs.promises.writeFile(config+'.ack.tmp',handshake);
-   await fs.promises.rename(config+'.ack.tmp',config+'.ack');
-  }
+  }catch(error){throw new UpdateInstallError('UPD-W05',...CODES['UPD-W05'],{cause:String(error.code||error.message)});}
+  // Never leave a stale attempt marker behind when the helper could not start:
+  // the player must see the real error, not "Update did not finish".
+  try{await launchInstaller({script,config,handshake,dir,log:note});}
+  catch(error){await fs.promises.rm(attemptFile,{force:true}).catch(()=>{});note({event:'failed',code:error.code,detail:error.detail});throw error;}
   armed=true;
  }
  const manager=createManager({directory:dir,platform:fast?'windowsFast':'windows',prepareInstall:async ready=>{
@@ -62,7 +49,7 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  const logError=error=>{try{fs.mkdirSync(dir,{recursive:true});fs.appendFileSync(path.join(dir,'updater.log'),new Date().toISOString()+' '+String(error?.message||error).slice(0,600)+'\n');}catch(_){}};
  const decorate=async state=>{
   let installError='';
-  try{const result=JSON.parse((await fs.promises.readFile(path.join(dir,fast?'apply-fast-update.json.result':'apply-update.json.result'),'utf8')).replace(/^\uFEFF/,''));if(result.ok===false)installError=String(result.error||'Previous installation failed').slice(0,400);}catch(_){}
+  try{const result=JSON.parse((await fs.promises.readFile(path.join(dir,fast?'apply-fast-update.json.result':'apply-update.json.result'),'utf8')).replace(/^\uFEFF/,''));if(result.ok===false)installError=((result.code?result.code+': ':'')+String(result.error||'Previous installation failed')).slice(0,400);}catch(_){}
   if(!installError&&state.ready&&await attemptMatches(state.latestBuild))installError='Update did not finish. Check the installation or retry manually.';
   return {...state,autoManaged:!disabled,supported:disabled?true:supported,mode,installError,...(!supported&&!disabled?{phase:'error',ready:false,error:'Open Pokemon Chuyen Sinh.exe beside GameData in the fully extracted Fast Start folder.'}:{})};
  };

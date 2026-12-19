@@ -87,6 +87,7 @@ test('native release gates remain strict even when Web deploy fails or is runnin
  assert.match(workflow,/stage_app_update:\s*\n\s*needs: \[native, packages\]/);
  assert.match(workflow,/activate_app_update:\s*\n\s*needs: \[stage_app_update, android_update_install_qa, windows_community_update_qa\]/);
  assert.ok(require('../lan-win.json').files.includes('desktop/update-auto.cjs'),'Automatic scheduler must actually be packaged in Windows ASAR');
+ assert.ok(require('../lan-win.json').files.includes('desktop/installer-launch.cjs'),'Installer launcher must actually be packaged in Windows ASAR');
  assert.match(workflow,/publish_public_web:\s*\n\s*needs: \[native, packages, publish_web_test, activate_app_update\]/);
 });
 

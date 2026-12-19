@@ -111,6 +111,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   report.manualBootstrapRequired=true;report.originalInstallRetained=true;report.freshZipVerified=true;record();
   const nextAsar=path.join(newDir,'resources','app.asar');
   assert.ok(asar.listPackage(nextAsar).some(f=>f.replace(/\\/g,'/').endsWith('/desktop/update-auto.cjs')),'Scheduler missing in real candidate ASAR');
+  assert.ok(asar.listPackage(nextAsar).some(f=>f.replace(/\\/g,'/').endsWith('/desktop/installer-launch.cjs')),'Installer launcher missing in real candidate ASAR');
   p=await boot(path.join(newDir,'PKMSVV.exe'));
   const next=await status(p);assert.equal(next.build,manifest.build);assert.equal(next.autoManaged,true);assert.equal(next.supported,true);
   const saved=await p.evaluate(()=>{G.Progress.checkAch();const s=G.DB.save;return {partner:s.partner,coins:s.coins,name:s.name,owned:s.owned,achievement:s.ach?.own1};});
