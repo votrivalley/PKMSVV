@@ -136,6 +136,75 @@
   const fragments=Math.max(0,plan.cost-materials.length-credits.length);
   return rankUp(plan.target.id,materials,fragments,s,credits);
  }
+
+ // Automatic Rank (owner decision 2026-12-20). Spends already-earned same-species duplicates exactly like the
+ // manual Rank button (same materials/protection rules) and picks a RANDOM Rank-3 branch; the Stage 3 reset
+ // item switches it afterwards. One draft + one atomic commit; per-species views keep the work O(box size).
+ function autoRankAll(s=save(),opts={}){
+  const out={species:0,steps:0,used:0,branches:0};
+  if(typeof G!=='undefined'&&(s!==G.DB?.save||G.DB?.guest||G.Coop?.active||G.Game?.state==='playing'))return out;
+  if(!valid(s)||s.pkmsvvAutoRank===false)return out; // pkmsvvAutoRank:false is a support/QA off-switch
+  const only=opts.dexes instanceof Set?opts.dexes:null;
+  const draft=deep(s),groups=new Map();
+  for(const x of draft.pkmsvvBox){
+   if(only&&!only.has(x.dex))continue;
+   let g=groups.get(x.dex);if(!g)groups.set(x.dex,g=[]);g.push(x);
+  }
+  draft.pkmsvvRankFragments=draft.pkmsvvRankFragments||{};
+  draft.pkmsvvRankClaimedCopies=draft.pkmsvvRankClaimedCopies||{};
+  const removed=new Set();
+  for(const [dex,group] of groups){
+   if(group.length<2&&shards(draft,dex)<1)continue;
+   const view={...draft,pkmsvvBox:group.slice()};let progressed=false;
+   // Only a species that CROSSES Rank 3 in this run gets a random branch; an already-waiting choice stays the player's.
+   const startRank=speciesProgress(view,dex).rank;
+   try{
+    for(let guard=0;guard<12;guard++){
+     const prog=speciesProgress(view,dex);
+     if(prog.rank>=3&&!prog.rankBranch&&startRank<3){
+      const list=branches(dex);applyBranch(view,prog.ownerId,list[Math.floor(Math.random()*list.length)]);
+      out.branches++;progressed=true;continue;
+     }
+     if(prog.rank>=MAX_RANK||!view.pkmsvvBox.length)break;
+     const plan=rankMaterials(view,view.pkmsvvBox[0].id);
+     if(!plan.target||!plan.cost||plan.available<plan.cost)break;
+     const materials=plan.copies.slice(0,plan.cost).map(x=>x.id);
+     const credits=plan.credits.slice(0,plan.cost-materials.length).map(x=>x.id);
+     const fragments=Math.max(0,plan.cost-materials.length-credits.length);
+     applyRankUp(view,plan.target.id,materials,fragments,credits);
+     out.steps++;out.used+=materials.length;progressed=true;
+    }
+   }catch(e){console.warn('[Auto Rank] skipped species',dex,e&&e.message);}
+   if(view.pkmsvvBox.length!==group.length){
+    const keep=new Set(view.pkmsvvBox.map(x=>x.id));
+    for(const x of group)if(!keep.has(x.id))removed.add(x.id);
+   }
+   if(view.pkmsvvBoxLog!==draft.pkmsvvBoxLog)draft.pkmsvvBoxLog=view.pkmsvvBoxLog;
+   if(progressed)out.species++;
+  }
+  if(!out.steps&&!out.branches)return {species:0,steps:0,used:0,branches:0};
+  if(removed.size)draft.pkmsvvBox=draft.pkmsvvBox.filter(x=>!removed.has(x.id));
+  autoRankBackup(out);
+  commitDraft(s,draft);
+  try{
+   const t=(vi,en)=>(typeof G!=='undefined'&&G.PKMSVVLocale?.text?.(vi,en))??(typeof G!=='undefined'&&G.I18n?.lang==='en'?en:vi);
+   G.UI?.toast?.(t('Tự nâng Rank: '+out.species+' loài · dùng '+out.used+' bản trùng'+(out.branches?' · '+out.branches+' nhánh ngẫu nhiên (đổi bằng vật phẩm reset)':''),
+    'Auto Rank: '+out.species+' species · '+out.used+' duplicates used'+(out.branches?' · '+out.branches+' random branches (switch with the reset item)':'')),4200);
+  }catch(_){}
+  return out;
+ }
+ // Best-effort one-time safety copy before a BIG automatic change. Never blocks the change (storage may be full).
+ function autoRankBackup(out){
+  try{
+   if(out.used<30||typeof localStorage==='undefined'||!G.PKMSVVSaveUI?.backup)return;
+   let session=null;try{session=JSON.parse(localStorage.getItem('ps.session')||'null');}catch(_){}
+   if(typeof session!=='string'||!/^[a-z0-9_ñáéíóú-]{2,48}$/i.test(session))return;
+   const key='pkmsvv.preautorank.'+session;if(localStorage.getItem(key))return;
+   let used=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);used+=(k?.length||0)+(localStorage.getItem(k)||'').length;}
+   if(used>3200000)return;
+   localStorage.setItem(key,G.PKMSVVSaveUI.backup());
+  }catch(_){}
+ }
  // Legacy API is still present, but NEVER exposes Shiny as material.
  const shinyCreditList=claimableList;
  function validateMutation(before,after){
@@ -157,8 +226,7 @@
   }
  }
  function commitDraft(original,draft){
-  if(draft.pkmsvvBox?.length>=8000&&JSON.stringify(draft).length>MAX_SAVE_CHARS*.9)
-   compactBoxDefaults(draft);
+  if(draft.pkmsvvBox?.length>=2000)compactBoxDefaults(draft);
   validateMutation(original,draft);
   const old=deep(original);
   const oldKeys=Object.keys(original);
@@ -286,6 +354,8 @@
    if(!migrated)safeguardLegacyGacha(s);
    // Atomic receipt: tickets, pity, owned/shiny, and new individual clones.
    commitDraft(s,draft);
+   // Automatic Rank for the species just pulled; a failure here can never undo the purchase.
+   try{autoRankAll(s,{dexes:new Set(result.map(r=>r.dex))});}catch(err){console.warn('[Auto Rank]',err);}
    // Presentation cannot turn a committed purchase into a false failure.
    try{
     progression?.renderGachaProgress?.();
@@ -374,7 +444,10 @@
   });
  }
  function rankUp(id,materials=[],fragmentQty=0,s=save(),shinyCredits=[]){
-  return mutate(s,draft=>{
+  return mutate(s,draft=>applyRankUp(draft,id,materials,fragmentQty,shinyCredits));
+ }
+ function applyRankUp(draft,id,materials,fragmentQty,shinyCredits){
+  {
    const item=get(draft,id),progress=speciesProgress(draft,item?.dex);
    if(!item||progress.rank>=MAX_RANK)throw Error('Pokémon already Rank 5 or missing');
    if(!Array.isArray(materials)||!number(fragmentQty)||fragmentQty>shards(draft,item.dex)||
@@ -410,7 +483,7 @@
    const receipt={id:item.id,from:oldRank,to:item.rank,consumed:materials.length,fragments:fragmentQty};
    if(shinyCredits.length)receipt.shinyCredits=shinyCredits.length;
    return receipt;
-  });
+  }
  }
  function record(s,kind,dex,id,value){
   const logs=Array.isArray(s.pkmsvvBoxLog)?s.pkmsvvBoxLog:[];
@@ -422,7 +495,10 @@
   return list.length>=2?[...new Set(list)].slice(0,2):['offense','defense'];
  }
  function chooseBranch(id,branch,s=save()){
-  return mutate(s,draft=>{
+  return mutate(s,draft=>applyBranch(draft,id,branch));
+ }
+ function applyBranch(draft,id,branch){
+  {
    const x=get(draft,id);
    const progress=speciesProgress(draft,x?.dex);
    if(!x||progress.rank<3)throw Error('Rank 3 is required');
@@ -430,7 +506,7 @@
    if(!branches(x.dex).includes(branch))throw Error('Invalid branch');
    const owner=get(draft,progress.ownerId)||x;
    owner.rankBranch=branch;record(draft,'branch',x.dex,owner.id,branch);return {id,branch};
-  });
+  }
  }
  function selected(s=save()){
   if(!valid(s))return null;
@@ -510,6 +586,6 @@
   }
  }
  return {MAX_RANK,MAX_SAVE_CHARS,compactBoxDefaults,formatRank,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
-  toFragments,rankCashPlan,settleOverflow,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
+  toFragments,rankCashPlan,settleOverflow,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,autoRankAll,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
 });
 if(typeof window!=='undefined'&&window.G)window.G.PKMSVVBox2?.init?.();

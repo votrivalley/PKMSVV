@@ -1145,6 +1145,7 @@
   boxScroll=prefs.boxScroll&&typeof prefs.boxScroll==='object'?prefs.boxScroll:{};
   boxFilterOpen=prefs.boxFilterOpen===true;
   const s=currentSave();
+  try{G.PKMSVVBox2?.autoRankAll?.(s);}catch(e){console.warn('[Auto Rank]',e);}
   if(G.V4Tower&&getStored()){
    try{
     const sale=G.PKMSVVBox2?.settleOverflow?.(s);

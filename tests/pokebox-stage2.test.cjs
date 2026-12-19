@@ -6,8 +6,9 @@ const stage2=require('../src/pkmsvv-box-stage2.js');
 const mk=()=>({coins:8300,created:444,owned:{6:{at:1},25:{at:2}},shiny:{6:{at:2}},
  partner:6,partnerShiny:false,tickets:{t1:105,t10:10},pity:{0:99},stats:{runs:38},
  pupg:{6:{atk:5}},pkmsvvBerry:{bag:{oran:4}},megaStones:{6:1}});
-const setup=()=>{
+const setup=(auto=false)=>{
  const state=base.migrate(mk()).save;
+ if(!auto)state.pkmsvvAutoRank=false; // these tests pin manual/Gacha rules; Auto Rank has its own tests below
  let writes=0,persisted='',fail=false;
  global.G={PKMSVVBox:base,DEX_BY:{6:{dex:6,rarity:3,types:['fire','flying']},
   25:{dex:25,rarity:2,types:['electric']},150:{dex:150,rarity:5,types:['psychic']}},
@@ -64,7 +65,7 @@ test('100-roll batch does not spend tickets or create partial individuals when c
 });
 
 test('first successful Gacha on legacy profile auto-safeguards and records ordinary clones atomically',()=>{
- const h=setup(),raw=mk(),priorLocal=global.localStorage;
+ const h=setup(),raw=mk(),priorLocal=global.localStorage;raw.pkmsvvAutoRank=false;
  const stored=new Map([['ps.session','"poketrainer"']]);
  global.localStorage={getItem:k=>stored.get(k)??null,setItem(k,v){stored.set(k,v)},removeItem:k=>stored.delete(k)};
  G.DB.save=raw;
@@ -503,4 +504,52 @@ test('old surplus settles once with protected copies, fragments and rollback',()
  assert.equal(stage2.rankMaterials(s,'b1-6-n').available,15);
  assert.equal(stage2.settleOverflow(s),null);
  assert.equal(h.writes,1);
+});
+
+// ---- Automatic Rank (owner decision 2026-12-20) ----
+const mkDup=(s,dex,n)=>{for(let i=0;i<n;i++)add(s,dex);};
+test('Auto Rank spends same-species duplicates like the manual button, in one atomic commit',()=>{
+ const h=setup(true),s=h.s;mkDup(s,25,6);
+ const before=s.pkmsvvBox.filter(x=>x.dex===25).length,writes0=h.writes;
+ const out=stage2.autoRankAll(s);
+ assert.ok(out.steps>=1&&out.used>=1,'ranked something');
+ assert.equal(stage2.speciesProgress(s,25).rank,Math.min(5,out.steps));
+ assert.equal(s.pkmsvvBox.filter(x=>x.dex===25).length,before-out.used);
+ assert.equal(h.writes-writes0,1,'exactly one persisted commit');
+ assert.ok(s.pkmsvvBox.some(x=>x.id==='b1-25-n'),'protected original is never consumed');
+});
+test('Auto Rank picks a random branch only when a species crosses Rank 3, never retroactively',()=>{
+ const h=setup(true),s=h.s;mkDup(s,6,12);
+ const out=stage2.autoRankAll(s);
+ assert.equal(stage2.speciesProgress(s,6).rank>=3,true);
+ assert.ok(['fire','flying'].includes(stage2.speciesProgress(s,6).rankBranch));
+ assert.equal(out.branches,1);
+ // a Rank 5 species that never chose a branch keeps waiting for the player
+ const h2=setup(true),s2=h2.s;const c=s2.pkmsvvBox.find(x=>x.id==='b1-6-n');c.rank=5;c.rankBranch=null;
+ mkDup(s2,6,2);const o2=stage2.autoRankAll(s2);
+ assert.equal(o2.branches,0);assert.equal(stage2.speciesProgress(s2,6).rankBranch,null);
+});
+test('Auto Rank never runs for guests, Co-op, mid-run, foreign saves or when switched off',()=>{
+ for(const mod of [g=>{g.DB.guest=true},g=>{g.Coop.active=true},g=>{g.Game={state:'playing'}},g=>{g.DB.save=JSON.parse(JSON.stringify(g.DB.save))}]){
+  const h=setup(true);mkDup(h.s,25,6);mod(global.G);
+  assert.deepEqual(stage2.autoRankAll(h.s),{species:0,steps:0,used:0,branches:0});
+ }
+ const h=setup(true);mkDup(h.s,25,6);h.s.pkmsvvAutoRank=false;
+ assert.equal(stage2.autoRankAll(h.s).steps,0);
+});
+test('Auto Rank failure rolls back completely and is idempotent when nothing is left',()=>{
+ const h=setup(true),s=h.s;mkDup(s,25,6);const snap=JSON.stringify(s);h.fail=true;
+ assert.throws(()=>stage2.autoRankAll(s),/Persistence failed/);
+ assert.equal(JSON.stringify(s),snap,'save untouched after failed persistence');
+ h.fail=false;stage2.autoRankAll(s);const done=JSON.stringify(s);
+ assert.equal(stage2.autoRankAll(s).steps,0);assert.equal(JSON.stringify(s),done);
+});
+test('Auto Rank stays fast on a realistic 9,700-item box (800 species x ~12 copies)',()=>{
+ const h=setup(true),s=h.s;
+ for(let d=1;d<=800;d++){G.DEX_BY[d]=G.DEX_BY[d]||{dex:d,rarity:3,types:['normal']};G.DEX_ABIL[d]=G.DEX_ABIL[d]||[1,2,3];}
+ for(let d=1;d<=800;d++){if(!s.owned)s.owned={};s.owned[d]=s.owned[d]||{at:1};for(let i=0;i<12;i++)add(s,d,false);}
+ const before=s.pkmsvvBox.length,t=Date.now();const out=stage2.autoRankAll(s);const ms=Date.now()-t;
+ assert.ok(out.species>500,'ranked many species: '+out.species);
+ assert.ok(s.pkmsvvBox.length<before,'box shrank');assert.ok(ms<5000,'took '+ms+'ms');
+ console.log('# auto rank 800 species:',before,'->',s.pkmsvvBox.length,'items in',ms,'ms');
 });
