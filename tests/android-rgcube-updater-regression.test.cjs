@@ -28,3 +28,16 @@ test('Updater UI follows light 4.1 palette without dark legacy panel', () => {
   assert.match(ui, /background:#f7fbff;color:#21394b/);
   assert.doesNotMatch(ui, /background:#174650/);
 });
+
+test('Android install failures carry distinct codes and never uninstall or clear data', () => {
+  for (const code of ['UPD-A01','UPD-A02','UPD-A03','UPD-A04','UPD-A05','UPD-A06','UPD-A07','UPD-A10','UPD-A11']) {
+    assert.ok(java.includes(code), 'Java missing '+code);
+    assert.ok(ui.includes("'"+code+"'"), 'UI missing '+code);
+  }
+  assert.match(java, /Installed app is signed with a different certificate/);
+  assert.match(java, /handleOnResume/);
+  assert.match(java, /installBuild/);
+  assert.doesNotMatch(java, /ACTION_DELETE|ACTION_UNINSTALL_PACKAGE|clearApplicationUserData|deleteDatabase/);
+  assert.match(java, /pending\.json[\s\S]*apk\.delete\(\)/);
+  assert.match(java, /s\.put\("errorCode"/);
+});
