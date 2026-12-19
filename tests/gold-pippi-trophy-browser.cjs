@@ -36,6 +36,10 @@ const key='gold_pippi_statue',integrated=process.env.PKMSVV_DECEMBER_INTEGRATED=
      await page.waitForFunction(()=>!!G.PKMSVVGoldenPippiEconomy?.buy);
     };
     await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await ready();
+    if(integrated&&profile.touch){
+     const hint=await page.evaluate(()=>{const css=getComputedStyle(document.documentElement,'::after');return [css.content,css.pointerEvents];});
+     if(hint[0].includes('Rotate your phone')&&hint[1]!=='none')throw Error('Rotation hint blocks portrait taps');
+    }
     const seed=async(unlocked,coins)=>page.evaluate(([machineUnlocked,coopCoins])=>{
      const s=G.DB.save;if(G.DB.guest)throw Error('Expected disposable persistent profile');
      Object.assign(s,{starter:25,partner:25,partnerShiny:false,pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvCoopLab:{machineUnlocked,coopCoins},pkmsvvResearchRanks:{}});
