@@ -1,0 +1,22 @@
+name: RG Cube updater diagnostics (QA only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  updater-static-qa:
+    if: github.ref == 'refs/heads/feature/v41-mobile-ui-rgcube-updater-20261219'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check updater JS syntax
+        run: node --check src/pkmsvv-app-updates.js
+      - name: RG Cube updater regression tests
+        run: node --test tests/android-rgcube-updater-regression.test.cjs
+      - name: Assert unchanged Android identity
+        run: |
+          node -e 'const a=require("./config/android-release-build.json");const c=require("./config/update-channel.json");if(a.versionCode!==4001000||a.versionName!=="4.1.0"||c.androidApplicationId!=="com.votrivalley.pkmsvv.fulllan")process.exit(1)'
