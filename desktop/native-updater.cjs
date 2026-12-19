@@ -19,7 +19,7 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  }
  async function armInstaller(script,config,build){
   await fs.promises.writeFile(attemptFile,JSON.stringify({build}));
-  const handshake=fast?require('node:crypto').randomUUID():null;
+  const handshake=require('node:crypto').randomUUID();
   if(handshake){
    const plan=JSON.parse(await fs.promises.readFile(config,'utf8'));
    for(const suffix of ['.ready','.ack','.result'])await fs.promises.rm(config+suffix,{force:true});
@@ -30,7 +30,7 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
   child.unref();
   if(handshake){
-   const deadline=Date.now()+15000;
+   const deadline=Date.now()+45000;
    while(true){
     if(child.exitCode!==null||Date.now()>deadline){
      child.kill();

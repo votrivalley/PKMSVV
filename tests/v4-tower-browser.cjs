@@ -98,6 +98,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await speed.click();await page.waitForFunction(()=>G.Game.battleSpeedExtraTime>0);
   assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),1.5);
   await speed.click();
+  assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),2);
+  await speed.click();
   assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),1);
   await speed.click();
   await page.evaluate(()=>{G.Game.quit();G.V4Tower.sync();});

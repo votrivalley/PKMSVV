@@ -12,6 +12,16 @@ $backup=$target+'.pkmsvv-backup'
 $stage=$target+'.pkmsvv-new'
 if([IO.Path]::GetExtension($target) -ne '.exe' -or $target -eq $candidate){throw 'Invalid portable target'}
 if((Get-UpdateHash $candidate) -ne $c.sha256){throw 'Candidate changed'}
+if((Get-UpdateHash $target) -ne $c.oldSha256){throw 'Original executable changed before exit'}
+ if($c.handshake){
+  [IO.File]::WriteAllText($Config+'.ready',[string]$c.handshake)
+  $deadline=[DateTime]::UtcNow.AddSeconds(25)
+  while(![IO.File]::Exists($Config+'.ack')){
+   if([DateTime]::UtcNow -gt $deadline){throw 'Game did not acknowledge installer'}
+   Start-Sleep -Milliseconds 100
+  }
+  if([IO.File]::ReadAllText($Config+'.ack') -cne $c.handshake){throw 'Installer acknowledgement mismatch'}
+ }
 try { Wait-Process -Id ([int]$c.pid) -Timeout 60 -ErrorAction SilentlyContinue } catch {}
 if(Get-Process -Id ([int]$c.pid) -ErrorAction SilentlyContinue){throw 'Game still running; update deferred'}
 if((Get-UpdateHash $target) -ne $c.oldSha256){throw 'Original executable changed'}

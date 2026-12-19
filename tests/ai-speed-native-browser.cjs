@@ -52,6 +52,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     // framerate. A loaded CI renderer can run below real time; check the
     // native value without claiming a hardware FPS benchmark.
     await p.locator('#pkmsvv-speed-button:visible').click();
+    await p.waitForFunction(()=>G.Game.battleSpeedMultiplier===2,null,{timeout:4000});
+    await p.locator('#pkmsvv-speed-button:visible').click();
     await p.waitForFunction(()=>G.Game.battleSpeedMultiplier===1,null,{timeout:4000});
     await p.evaluate(()=>{clearInterval(window.__speedKeep);G.Game.toUI();});
     assert.equal(await p.evaluate(()=>G.Game.battleSpeed(1.5)),false,'cannot accelerate from UI');
