@@ -11,8 +11,6 @@ $candidate=[IO.Path]::GetFullPath($c.candidate)
 $backup=$target+'.pkmsvv-backup'
 $stage=$target+'.pkmsvv-new'
 if([IO.Path]::GetExtension($target) -ne '.exe' -or $target -eq $candidate){throw 'Invalid portable target'}
-if((Get-UpdateHash $candidate) -ne $c.sha256){throw 'Candidate changed'}
-if((Get-UpdateHash $target) -ne $c.oldSha256){throw 'Original executable changed before exit'}
  if($c.handshake){
   [IO.File]::WriteAllText($Config+'.ready',[string]$c.handshake)
   $deadline=[DateTime]::UtcNow.AddSeconds(25)
@@ -22,6 +20,10 @@ if((Get-UpdateHash $target) -ne $c.oldSha256){throw 'Original executable changed
   }
   if([IO.File]::ReadAllText($Config+'.ack') -cne $c.handshake){throw 'Installer acknowledgement mismatch'}
  }
+# Hash verification happens after the handshake: large EXE files must not block installer startup acknowledgement.
+# All hashes remain mandatory before replacing the installed executable.
+if((Get-UpdateHash $candidate) -ne $c.sha256){throw 'Candidate changed'}
+if((Get-UpdateHash $target) -ne $c.oldSha256){throw 'Original executable changed before exit'}
 try { Wait-Process -Id ([int]$c.pid) -Timeout 60 -ErrorAction SilentlyContinue } catch {}
 if(Get-Process -Id ([int]$c.pid) -ErrorAction SilentlyContinue){throw 'Game still running; update deferred'}
 if((Get-UpdateHash $target) -ne $c.oldSha256){throw 'Original executable changed'}
