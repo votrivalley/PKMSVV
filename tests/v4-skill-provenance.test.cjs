@@ -29,3 +29,22 @@ test('V4 Wildbolt Storm follows bfbcb2e302 without changing the prior release',(
  assert.ok(installer.render(true).includes(JSON.stringify(current)));
  assert.equal(old.stats.count,6);assert.ok(installer.render(false).includes(JSON.stringify(old)));
 });
+
+const lock=require('../scripts/v4-skill-lock.cjs');
+test('365 reviewed local skills remain pinned, including the Stealth Rock special category',()=>{
+ const data=lock.inventory();
+ assert.equal(lock.digest(data),require('../data/v4/skill-lock.json').inventorySha256);
+ assert.equal(data.profiles.find(p=>p.id==='stealth-rock').cat,'special');
+});
+test('indirect evidence must be unique and cannot mask a conflicting ID, owner, category or stats',()=>{
+ const p=profiles.find(p=>p.id==='supercell-slam');
+ const page={id:p.id,cells:['Supercell Slam','Electric','Leap','Attackphysical']};
+ const row={id:undefined,type:p.type,kind:p.kind,...p.stats};
+ const check=(rows,guide=[page])=>lock.verifyRows([p],rows,guide);
+ assert.deepEqual(check([row]).indirect,[p.id]);
+ for(const invalid of [{id:'other'},{only:[1]},{only:undefined},{dmg:0},{crit:1},{kind:'cone'},{type:'ice'}])
+  assert.throws(()=>check([{...row,...invalid}]));
+ assert.throws(()=>check([row,{...row}]));
+ assert.throws(()=>check([row,{...row,id:p.id,cd:0}]));
+ assert.throws(()=>check([row],[{...page,cells:['Supercell Slam','Electric','Leap','Sp. Atkspecial']}]));
+});

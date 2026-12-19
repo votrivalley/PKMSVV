@@ -75,7 +75,7 @@
       "name": "Stealth Rock",
       "type": "rock",
       "kind": "terrain",
-      "cat": "physical",
+      "cat": "special",
       "only": null,
       "stats": {
         "cd": 6,

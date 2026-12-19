@@ -140,7 +140,7 @@
    grid.style.cssText='display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));margin:12px 0';
    parent.append(grid);
    function card(id,dex,title,desc,active,fn){
-    const b=document.createElement('button');b.type='button';b.id='tower-pick-'+id;b.onclick=fn;
+    const b=document.createElement('button');b.type='button';b.id='tower-pick-'+id;b.setAttribute('aria-pressed',String(active));b.onclick=fn;
     b.style.cssText='display:grid;grid-template-columns:62px 1fr;align-items:center;text-align:left;gap:8px;min-height:98px;padding:10px;border-radius:12px;cursor:pointer;white-space:normal;color:white;border:2px solid '+(active?'#ffdb68':'#64979c')+';background:'+(active?'#284e62':'#143841');
     const portrait=id==='lulu'||id==='pippi';
     const cv=document.createElement(portrait?'img':'canvas');

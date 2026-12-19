@@ -400,6 +400,12 @@ async function main(){
   else report.blocker=found.candidates.length?'Multiple possible catalogs; manual review required':'No sufficiently complete literal catalog; source format needs review';
   const end=await read(ORIGIN+'/version.json',1024*1024);assert.equal(end.sha256,v.sha256,'Upstream version changed during capture');
   report.stableVersion=true;
+  if(process.env.GITHUB_REF==='refs/heads/feature/v4-endgame-20261215'||process.env.PKMSVV_V4_PREVIEW==='1'){
+   try{
+    report.v4Lock=require('./v4-skill-lock.cjs').check(ast,report,walk,literal);
+    console.log('V4_LOCK='+JSON.stringify(report.v4Lock));
+   }catch(e){report.lockError=e.message;console.error('V4_LOCK_ERROR',e.message);process.exitCode=1;}
+  }
  }catch(e){report.error=String(e.message||e).slice(0,500);report.stableVersion=false;process.exitCode=1;}
  fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n');
  console.log('DECEMBER_CATALOG_AUDIT='+JSON.stringify({version:report.version,bundle:report.bundle,candidates:report.candidates,complete:report.catalogComplete===true,counts:report.comparison&&{moves:report.comparison.count,retained:report.comparison.retained,new:report.comparison.additions.length,byKind:report.comparison.byKind},skins:report.skinReferenceCount,blocker:report.blocker,error:report.error,stableVersion:report.stableVersion,publishAllowed:false}));

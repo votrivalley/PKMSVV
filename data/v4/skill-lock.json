@@ -1,0 +1,16 @@
+{
+  "version": "bfbcb2e302",
+  "bundleSha256": "526fa1ab6f6083ecadfe5eb5377660e7be1952696de34ae93954da5ba2745347",
+  "inventorySha256": "0a35a60fa2d0aa4c8c10a204965d6ab7dad240bb6a4f03b75bdbf28b9b47e22a",
+  "indirect": [
+    "bleakwind-storm",
+    "shadow-punch",
+    "petal-dance",
+    "headlong-rush",
+    "kowtow-cleave",
+    "steel-roller",
+    "supercell-slam",
+    "air-cutter",
+    "wicked-blow"
+  ]
+}
