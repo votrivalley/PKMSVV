@@ -22,8 +22,8 @@ test('APK must contain one pinned signer; debug/old/other-app APKs cannot pass',
 });
 
 test('same game version Android package revision increases and old builds fail verification',()=>{
- const release=require('../config/android-release-build.json');assert.equal(check.releaseCode('4.1.0'),release.versionCode);assert.ok(release.versionCode>release.previousVersionCode);
- for(const n of [4000000,2999999])assert.throws(()=>check.releaseCode('4.1.0',{schema:1,versionName:'4.1.0',versionCode:n,previousVersionCode:4000000}),/increase/);
- const info="package: name='com.votrivalley.pkmsvv.fulllan' versionCode='"+release.versionCode+"' versionName='4.1.0'";
- check.apkInfo(pin,info,'4.1.0');assert.throws(()=>check.apkInfo(pin,info.replace(String(release.versionCode),String(release.previousVersionCode)),'4.1.0'),/identity/);
+ const release=require('../config/android-release-build.json');assert.equal(check.releaseCode('4.1.1'),release.versionCode);assert.ok(release.versionCode>release.previousVersionCode);
+ for(const n of [4001000,4000000,2999999])assert.throws(()=>check.releaseCode('4.1.1',{schema:1,versionName:'4.1.1',versionCode:n,previousVersionCode:4001000}),/increase/);
+ const info="package: name='com.votrivalley.pkmsvv.fulllan' versionCode='"+release.versionCode+"' versionName='4.1.1'";
+ check.apkInfo(pin,info,'4.1.1');assert.throws(()=>check.apkInfo(pin,info.replace(String(release.versionCode),String(release.previousVersionCode)),'4.1.1'),/identity/);
 });

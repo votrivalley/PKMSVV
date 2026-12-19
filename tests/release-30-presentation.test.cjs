@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 function news(file){const G={};vm.runInNewContext(read(file),{G});return JSON.parse(JSON.stringify(G.CHANGELOG));}
 test('4.1.0 candidate version and immutable signing identity; previous QA lock is not release authority',()=>{
  const pkg=require('../package.json');
- assert.equal(pkg.version,'4.1.0');assert.equal(sign.versionCode(pkg.version),4001000);
+ assert.equal(pkg.version,'4.1.1');assert.equal(sign.versionCode(pkg.version),4001001);
  assert.ok(sign.versionCode(pkg.version)>lock.android.qaVersionCode);
  assert.equal(pin.applicationId,lock.android.appId);assert.equal(pin.certificateSha256,lock.android.certificateSha256);assert.equal(pin.keyAlias,'pkmsvv');
  assert.equal(lock.qaOnly,true);assert.equal(lock.approvedForDistribution,false);
@@ -32,7 +32,7 @@ test('compiled presentation uses the real generated content fingerprint, not the
  assert.deepEqual(news(base+'js/data/changelog.js'),news('src/pkmsvv-changelog-history.js'));
  assert.match(read(base+'js/ui/settings-ui.js'),/const VERSION = '4\.0\.0';/);
  const site='dist/lan/game/',v=JSON.parse(read(site+'version.json'));
- assert.match(v.v,/^[a-f0-9]{10}$/);assert.notEqual(v.v,'4.1.0');
+ assert.match(v.v,/^[a-f0-9]{10}$/);assert.notEqual(v.v,'4.1.1');
  const html=read(site+'index.html'),ai=read('dist/lan/ai/game/index.html');
  assert.ok(html.includes('app.min.js?v='+v.v));assert.ok(ai.includes('app.min.js?v='+v.v));
  // The prepared vendor build's content fingerprint includes its CSS.

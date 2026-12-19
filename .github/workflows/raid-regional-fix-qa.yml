@@ -75,7 +75,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Reject mismatched Android and update feed build IDs before release
         if: contains(github.event.head_commit.message || '', '[release-v40]')
-        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4001000);a.equal(require("./config/android-release-build.json").previousVersionCode,4000000);'
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4001001);a.equal(require("./config/android-release-build.json").previousVersionCode,4001000);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -768,12 +768,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '50461739243'
-      BACKUP_ID: '17300425022'
-      BACKUP_COMMIT: 42f47273f9877ab5a14060a71884bbe73c8e4d17
-      BACKUP_DIGEST: sha256:a27518ebe0be3eeba1501027f55824d31d171fdd2527be23fdabc058accc3432
-      BACKUP_PROMOTION_RUN: '50461739243'
-      BACKUP_PROMOTION_SHA: 42f47273f9877ab5a14060a71884bbe73c8e4d17
+      BACKUP_RUN: '50498950152'
+      BACKUP_ID: '17314629414'
+      BACKUP_COMMIT: 0077354d5228afccbf98b174c542a8e83f980250
+      BACKUP_DIGEST: sha256:4614ee849d19e6f522f106decb1bc3a356e237a43cee6b60813fa9a40c21c30f
+      BACKUP_PROMOTION_RUN: '50498950152'
+      BACKUP_PROMOTION_SHA: 0077354d5228afccbf98b174c542a8e83f980250
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -792,21 +792,21 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify 4.0 Beta and public rollback origin
+      - name: Verify 4.1.0 Beta and public rollback origin
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
-          jq -e '.production==false and .qaCommit=="42f47273f9877ab5a14060a71884bbe73c8e4d17"' "$RUNNER_TEMP/preview-info"
+          jq -e '.production==false and .qaCommit=="0077354d5228afccbf98b174c542a8e83f980250"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
-          echo "f0052ba873113193dfbca47480d9c0f4104dbfbc3ed1c7f8721c2d25d2e814b4  $RUNNER_TEMP/preview-app" | sha256sum --check
-      - name: Verify public Build 4000000 and exact rollback archive before promotion
+          echo "7144aebb27b1e76b61c961fff2c915f8c86793fd1006bc3b849a5f2120d2e696  $RUNNER_TEMP/preview-app" | sha256sum --check
+      - name: Verify public Build 4001000 and exact rollback archive before promotion
         env:
           BETA_URL: https://pkmsvv-web.pages.dev
           GH_TOKEN: ${{ github.token }}
         run: >
           set -euo pipefail
 
-          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4000000) | .qaCommit');
+          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4001000) | .qaCommit');
 
           if [ "$live_commit" != "$BACKUP_COMMIT" ]; then
             echo "::error::Unrecognized public commit $live_commit; do not overwrite";
@@ -872,7 +872,7 @@ jobs:
           game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
             if [ "$f" = build-info.json ]; then
-              echo "e560fb72fa43bc6fca15ed7d47a0d803a959a99a11569812177a4e7480271071  $RUNNER_TEMP/beta-live" | sha256sum --check
+              echo "597e215200d725533429384b37ff91d2b158a30afec2db3dc300c6e042dc9577  $RUNNER_TEMP/beta-live" | sha256sum --check
               jq -e --slurpfile old dist/old/build-info.json '.qaCommit==$old[0].qaCommit and .appSha256==$old[0].appSha256' "$RUNNER_TEMP/beta-live"
             else
               cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
@@ -990,7 +990,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.1.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.1.1 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
@@ -1752,7 +1752,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.1.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.1.1 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
