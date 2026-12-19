@@ -16,7 +16,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Native save and fallback | Existing ABI retained | Native .bak fallback and separate-boot fixture write/read |
 | 1025 national species / all forms | Not certified as complete | Existing engine tables/assets retained, not a new full roster port |
 | New independent regional Rank/upgrades | Web branch only | Not implemented in native Alpha09.9 |
-| Configurable Legendary Raid AI lobby | Web branch only | Not implemented in native Alpha09.9 |
+| Legendary Raid (Co-op mode 6) | Partial | Random legend of 27, 5% shiny, 3 phases, 8 min, +200, species/shiny/pity ledger, Chapter-10 gate; engine kit instead of per-species Web hazards, HP calibrated, no Web receipts/Box |
 | Web full story / ten chapters (Ký Ức) | Partial | Chapters 1-4 text is playable (Vietnamese lines from the Web); unlocked by real runs (first finished run, 8 moves in a run, 6 Orb types). Chapters 5-10 are listed as locked with the Web conditions and "not on 3DS". Story art is not ported |
 | Pippi first-time tips | New in Alpha10 | Host test (lines and flag file); emulator screenshot |
 | Pippi companion (Bond, support skills, chat) | Not implemented | Only Pippi's first-time tips exist |

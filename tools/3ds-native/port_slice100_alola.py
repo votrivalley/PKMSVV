@@ -30,7 +30,7 @@ def main():
                          ('pkmsvv_arena.h', 'src/core'), ('pkmsvv_arena.cpp', 'src/core'),
                          ('pkmsvv_support.h', 'src/core'), ('pkmsvv_support.cpp', 'src/core'),
                          ('pkmsvv_pippi.h', 'src/core'), ('pkmsvv_pippi.cpp', 'src/core'),
-                         ('pkmsvv_champion.h', 'src/core'), ('pkmsvv_champion.cpp', 'src/core'), ('pkmsvv_mega.h', 'src/core'), ('pkmsvv_mega.cpp', 'src/core'), ('pkmsvv_eggrush.h', 'src/core'), ('pkmsvv_eggrush.cpp', 'src/core'), ('pkmsvv_expedition.h', 'src/core'), ('pkmsvv_expedition.cpp', 'src/core'), ('pkmsvv_mega_data.h', 'src/core'),
+                         ('pkmsvv_champion.h', 'src/core'), ('pkmsvv_champion.cpp', 'src/core'), ('pkmsvv_mega.h', 'src/core'), ('pkmsvv_mega.cpp', 'src/core'), ('pkmsvv_eggrush.h', 'src/core'), ('pkmsvv_eggrush.cpp', 'src/core'), ('pkmsvv_expedition.h', 'src/core'), ('pkmsvv_expedition.cpp', 'src/core'), ('pkmsvv_raid.h', 'src/core'), ('pkmsvv_raid.cpp', 'src/core'), ('pkmsvv_mega_data.h', 'src/core'),
                          ('pkmsvv_update.h', 'src/core'), ('pkmsvv_update.cpp', 'src/core'), ('pkmsvv_release.h', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)

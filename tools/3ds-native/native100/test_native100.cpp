@@ -27,6 +27,7 @@
 #include "core/pkmsvv_mega.h"
 #include "core/pkmsvv_eggrush.h"
 #include "core/pkmsvv_expedition.h"
+#include "core/pkmsvv_raid.h"
 #include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
@@ -1137,10 +1138,10 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   CHECK_FALSE(er3.eggrush);
 
   // 2. two consoles built from the same room bytes simulate the same match (all four modes, with a Mega in it)
-  for (int mode = 0; mode < 5; ++mode) {
+  for (int mode = 0; mode < 6; ++mode) {
     RunConfig h;
     h.seed = 4242u + unsigned(mode); h.judged = 1; h.nplayers = 2; h.pkmsvv_mega = true;
-    h.royale = mode == 1; h.rescue = mode == 2; h.eggrush = mode == 3; h.fossil = mode == 4;
+    h.royale = mode == 1; h.rescue = mode == 2; h.eggrush = mode == 3; h.fossil = mode == 4; h.raid = mode == 5;
     h.members[0].dex = 6; h.members[0].mega_forms = 1; h.members[0].immortal = true;
     h.members[1].dex = 25; h.members[1].immortal = true;
     h.dex = 6;
@@ -2293,6 +2294,132 @@ TEST_CASE("PKMSVV100 Khai quật in the engine: rocks, Golurk, Rotom, the restor
   CHECK(std::hypot(s.mx, s.my) >= 290.0f);                       // the restorer is away from the start
   CHECK(a->world.is_free(s.mx, s.my, 40));
   CHECK(a->pending_levels >= 0);
+}
+
+TEST_CASE("PKMSVV100 Đấu Boss Huyền thoại: the Web roster and numbers, the shiny roll, the ledger and its file") {
+  CHECK(kRaidCount == 27);
+  for (int i = 0; i < kRaidCount; ++i) {
+    CHECK(raid_index(raid_dex(i)) == i);
+    for (int j = i + 1; j < kRaidCount; ++j) CHECK(raid_dex(i) != raid_dex(j));
+  }
+  CHECK(raid_index(25) == -1);
+  RaidProfile p;
+  REQUIRE(raid_profile(150, false, p));  CHECK(p.hp == 9600.0f); CHECK(p.dmg == 26.0f); CHECK(p.spd == 92.0f); CHECK(p.ranged);
+  REQUIRE(raid_profile(150, true, p));   CHECK(p.hp == 14400.0f); CHECK(p.dmg == 34.0f); CHECK(p.spd == 101.0f);
+  REQUIRE(raid_profile(384, false, p));  CHECK(p.hp == 12000.0f); CHECK(p.dmg == 30.0f); CHECK(p.spd == 104.0f); CHECK_FALSE(p.ranged);
+  REQUIRE(raid_profile(384, true, p));   CHECK(p.hp == 18000.0f); CHECK(p.dmg == 39.0f); CHECK(p.spd == 115.0f);
+  REQUIRE(raid_profile(144, false, p));  CHECK(p.hp == 10000.0f); CHECK(p.dmg == 26.0f); CHECK(p.spd == 96.0f);
+  REQUIRE(raid_profile(144, true, p));   CHECK(p.hp == 15000.0f); CHECK(p.dmg == 34.0f); CHECK(p.spd == 106.0f);   // round(26*1.3), round(96*1.1)
+  REQUIRE(raid_profile(1008, false, p)); CHECK(p.hp == 14000.0f); CHECK_FALSE(p.ranged);
+  CHECK_FALSE(raid_profile(25, false, p));
+  CHECK(raid_hp_scale(150, false) == doctest::Approx(2.0f));
+  CHECK(raid_hp_scale(384, true) > raid_hp_scale(384, false));
+  // the pick is uniform: equal intervals
+  CHECK(raid_pick(0.0f) == 0);
+  CHECK(raid_pick(0.9999f) == kRaidCount - 1);
+  int hist[kRaidCount] = {};
+  for (int i = 0; i < kRaidCount * 100; ++i) hist[raid_pick((float(i) + 0.5f) / float(kRaidCount * 100))]++;
+  for (int i = 0; i < kRaidCount; ++i) CHECK(hist[i] == 100);
+  // the shiny roll: 5%, or surely at pity 14 with the species owned
+  RaidLedger l;
+  CHECK(raid_encounter_shiny(l, 3, 0.049f));
+  CHECK_FALSE(raid_encounter_shiny(l, 3, 0.05f));
+  l.row[3].normal = true; l.row[3].clears = kRaidPityMax - 1;
+  CHECK_FALSE(raid_encounter_shiny(l, 3, 0.9f));
+  l.row[3].clears = kRaidPityMax;
+  CHECK(raid_encounter_shiny(l, 3, 0.9f));
+  CHECK_FALSE(raid_encounter_shiny(l, 4, 0.9f));   // another species: no pity
+  // rewards: the species first (also on a shiny encounter), then the shiny, normal wins build the pity; a defeat pays nothing
+  RaidLedger r;
+  CHECK(raid_settle(r, 5, false, false) == RA_NONE);
+  CHECK_FALSE(r.row[5].normal);
+  CHECK(raid_settle(r, 5, true, true) == RA_NORMAL);
+  CHECK(r.row[5].normal); CHECK_FALSE(r.row[5].shiny);
+  for (int i = 1; i <= kRaidPityMax + 3; ++i) { CHECK(raid_settle(r, 5, false, true) == RA_NONE); CHECK(r.row[5].clears == std::min(i, kRaidPityMax)); }
+  CHECK(raid_settle(r, 5, true, true) == RA_SHINY);
+  CHECK(r.row[5].shiny); CHECK(r.row[5].clears == 0);
+  CHECK(raid_settle(r, 5, true, true) == RA_NONE);   // the shiny is not paid twice
+  CHECK(raid_progress(r) == 1);
+  // the file
+  const char* dir = "/tmp/pkmsvv_raid_test";
+  std::system("mkdir -p /tmp/pkmsvv_raid_test");
+  std::remove("/tmp/pkmsvv_raid_test/raid-v1.dat");
+  r.row[9].normal = true; r.row[9].clears = 7;
+  REQUIRE(pkmsvv_raid_save(dir, r));
+  const RaidLedger back = pkmsvv_raid_load(dir);
+  CHECK(back.row[5].normal); CHECK(back.row[5].shiny); CHECK(back.row[9].normal); CHECK(back.row[9].clears == 7);
+  CHECK_FALSE(back.row[0].normal);
+  CHECK(raid_progress(back) == 2);
+  CHECK(raid_progress(pkmsvv_raid_load("/tmp/pkmsvv_raid_nothing")) == 0);
+}
+
+static uint32_t raid_scripted_match(Game& g, int dex, int shiny, int ending) {   // ending: 0 win, 1 the clock runs out
+  RunConfig c; c.dex = 25; c.seed = 31; c.judged = 1; c.nplayers = 2; c.raid = true; c.raid_dex = int16_t(dex); c.raid_shiny = int8_t(shiny);
+  for (int i = 0; i < 2; ++i) { c.members[i].dex = 25; c.members[i].immortal = true; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
+  g.start_run(c);
+  Input in[kMaxPlayers] = {};
+  int arena_frames = 0;
+  for (int f = 0; f < 60 * 180 && g.state != ST_OVER; ++f) {
+    in[0] = Input(); in[1] = Input();
+    if (g.state == ST_LEVELUP) { in[0].cmd = CMD_CARD; in[1].cmd = CMD_CARD; }
+    if (g.state == ST_CHOICE)
+      for (int i = 0; i < 2; ++i) {
+        const int8_t ch = g.players[i].choice;
+        if (ch == CH_ITEM) { in[i].cmd = CMD_ITEM; in[i].arg = 1; }
+        else if (ch == CH_EVO) { in[i].cmd = CMD_EVO; in[i].arg = -1; }
+        else if (ch == CH_POWER) { in[i].cmd = CMD_POWER; in[i].arg = 0; }
+        else if (ch == CH_BOND) { in[i].cmd = CMD_BOND; in[i].arg = 0; }
+      }
+    if (g.rift.arena && g.state == ST_PLAYING) {
+      ++arena_frames;
+      if (ending == 0 && arena_frames > 120)   // after two seconds of fight, hit the legend hard every frame until it falls
+        for (Enemy& e : g.enemies) if (e.id == g.rift.boss_id && !e.dead) enemy_hurt(g, e, 1e9f, 0xffffff);
+      if (ending == 1 && arena_frames == 300) g.rift.at = kRaidTime + 1.0f;
+    }
+    g.step(in);
+  }
+  return g.state_hash();
+}
+
+TEST_CASE("PKMSVV100 Đấu Boss Huyền thoại in the engine: the same legend on every console, the three-phase fight, win and timeout") {
+  std::unique_ptr<Game> a(new Game()), b(new Game());
+  const uint32_t ha = raid_scripted_match(*a, 0, -1, 0);
+  const uint32_t hb = raid_scripted_match(*b, 0, -1, 0);
+  CHECK(ha == hb);                          // two consoles, same inputs: the same fight
+  CHECK(a->state == ST_OVER);
+  CHECK(a->raid_on); CHECK(a->raid_done); CHECK(a->raid_ok);
+  CHECK(raid_index(a->rift.dex) >= 0);      // a legend of the Web roster
+  CHECK(a->rift.dex == b->rift.dex); CHECK(a->rift.shiny == b->rift.shiny);
+  CHECK(a->rift.type == b->rift.type);
+  CHECK(a->cfg.raid);
+  for (int i = 0; i < 2; ++i) CHECK(a->players[i].bonds == 0);   // the raid pays through the ledger, not with bonds
+  // the app can decide the species and the shiny (AI runs, from its ledger)
+  std::unique_ptr<Game> c(new Game());
+  raid_scripted_match(*c, 150, 1, 0);
+  CHECK(c->rift.dex == 150);
+  CHECK(c->rift.shiny == has_shiny(150));
+  CHECK(c->raid_ok);
+  // the clock: eight minutes, then it is lost and nothing is paid
+  std::unique_ptr<Game> d(new Game());
+  raid_scripted_match(*d, 384, 0, 1);
+  CHECK(d->rift.dex == 384);
+  CHECK(d->state == ST_OVER);
+  CHECK(d->raid_done); CHECK_FALSE(d->raid_ok);
+  CHECK(rift_time_left(*d) == 0.0f);
+  // random in the engine: different seeds draw different legends over a handful of runs
+  int seen[kRaidCount] = {}, kinds = 0;
+  for (int s = 1; s <= 24; ++s) {
+    std::unique_ptr<Game> e(new Game());
+    RunConfig cc; cc.dex = 25; cc.seed = uint32_t(1000 + s * 37); cc.judged = 1; cc.nplayers = 2; cc.raid = true;
+    for (int i = 0; i < 2; ++i) { cc.members[i].dex = 25; cc.members[i].immortal = true; }
+    e->start_run(cc);
+    Input in[kMaxPlayers] = {};
+    for (int f = 0; f < 4 && e->state != ST_OVER; ++f) e->step(in);
+    const int ix = raid_index(e->rift.dex);
+    REQUIRE(ix >= 0);
+    if (!seen[ix]++) ++kinds;
+  }
+  CHECK(kinds >= 8);
 }
 
 TEST_CASE("PKMSVV100 Khai quật: the mode tunes ordinary mobs and EXP, and the AI heads for the rocks") {

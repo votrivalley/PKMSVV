@@ -31,7 +31,7 @@ Bạn là kỹ sư tiếp quản bản **3DS native (C++/libctru/citro2d, KHÔNG
 2. Ảnh chụp lại dải lời thoại Pippi sau chỉnh cuối (che nhãn chiêu) và xác nhận trên giả lập.
 3. Champion Arena + PokéBox (cần cách lưu từng cá thể; Web: `src/pkmsvv-champion-arena.js`), rồi Ký Ức chương 8–10 (cần Arena, Mega, Ấn Chứng).
 4. Dịch nốt ~2000 chuỗi ngắn (tên chiêu, đặc tính, hình dạng) và ~124 đoạn dài; sprite riêng cho Berry/trứng/Pippi.
-5. Các chế độ còn thiếu: Đấu Boss Huyền thoại, nhập save Web, crossplay, mời Wi-Fi.
+5. Các chế độ còn thiếu: boss Raid theo từng loài (hazard riêng của Web), nhập save Web, crossplay, mời Wi-Fi.
 6. Cập nhật tài liệu parity/handoff mỗi lần có thay đổi và nêu bằng chứng thật.
 
 ## Quy trình làm mỗi hạng mục

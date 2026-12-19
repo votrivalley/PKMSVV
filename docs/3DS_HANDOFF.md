@@ -17,7 +17,7 @@ unlocks after the first finished Co-op run with AI; AI Co-op counts as Sống S�
 shared XP and AI-only lobby (the upstream Web royale code is not in the repository).
 
 Next, in rough order of size: Champion Arena and PokéBox (the Web stores individual Pokémon, the 3DS save stores
-species), Legendary Raid (the Web source is on a newer branch, not yet read), Web save import,
+species), Web save import,
 crossplay, and above all real-hardware QA (touch, performance, SD writes, `.cia` install on a spare profile).
 
 ## Native checkpoint
@@ -145,5 +145,24 @@ PC/APK. Physical platforms and the complete game remain unverified.
   - Verified: host tests (rules, a two-console scripted mission with equal hashes, mode tuning and bot goals; the Co-op room test now has
     five modes; 53 cases / 7959 assertions), emulator `fossil100` (10x compressed mission, three markers) and a slow `fossilview` tour
     with screenshots of every phase. Not verified on real consoles.
+
+- Đấu Boss Huyền thoại (Legendary Raid), the sixth Co-op mode (Y on the Co-op chooser; locked until Rayquaza is beaten = Chapter 10, as in the Web;
+  AI run = you + 1-3 AI, rooms = 2-4 consoles):
+  - Rules from `src/pkmsvv-legendary-raid-combat-qa.js`, `-rewards-qa.js` and the docs RELEASE_30_RANDOM_RAID_PLAN / RAID_AWARD_COLLECTION
+    (`votrivalley/PKMSVV` branch `feature/v4-endgame-20261215`): a random legend out of the verified 27 (Mewtwo ... Miraidon, equal chances),
+    a shared 5% shiny encounter, three phases (65% and 30% HP floors, the engine's own legendary arena) and an eight-minute limit.
+    Rewards (own `raid-v1.dat`): +200 xu for a win; the first win gives the species (Pokédex), a shiny win the shiny (after the species),
+    every other normal win adds one to a pity that ends at 14 with a surely-shiny encounter (AI runs; a room leaves the encounter to the
+    engine's random). Defeat, timeout and abandon pay nothing.
+  - Core: `native100/pkmsvv_raid.{h,cpp}` (roster, Web numbers per boss and variant, pick, shiny roll, ledger and file); engine: `raid_update`
+    in `core/rift.cpp` re-uses `rift`/`riftboss` (arena, hazards, 3-phase kit), `cfg.raid`, room protocol bit 64; app: chooser row with the
+    Chapter-10 lock, a small board (boss, shiny, phase, clock), ledger and notices.
+  - 3DS-own deviations (not parity): the boss uses the engine's per-type attack kit, not the Web's per-species signature hazards; its HP is the
+    engine's dps-calibrated legend HP scaled by the Web's relative toughness (Web HP / Mewtwo) x2 instead of the fixed Web HP, damage and speed
+    scale the same way; six free card picks open the fight (the arena has no farm); bonds are not given; no species picker, no QA picker (as the Web
+    owner asked); no Shiny/Normal Box materialisation (the 3DS save is per species) and no Web reward receipts.
+  - Verified: host tests (roster, numbers, shiny roll, ledger and file; a two-console scripted fight with equal hashes, forced species and
+    shiny, the clock, random draws; the Co-op room test now has six modes; 55 cases / 8551 assertions) and emulator `raid100` (win, reward,
+    ledger). Not verified on real consoles.
 
 - Polish after Mega/Co-op: the engine's "Megapiedra" upgrade row is gone from the Pokémon sheet (it had no effect under the Web Mega rules); the Co-op list no longer says Sống Còn/Berry are AI-only; QA screenshot scenarios `megascreen` and `coopscreen`. Not ported and why: **Tranh Trứng** (no source in the repo, only the changelog line "race for ten eggs, final rankings"), **Khai quật hóa thạch** (the Web marks it "Chưa mở" and QA-only: `pkmsvv-fossil-expedition-native.js`, `docs/FOSSIL_EXPEDITION_V2_FLOW_2026-11-18.md`), **Đấu Boss Huyền thoại** (Web branch only, not in the pinned reference).
