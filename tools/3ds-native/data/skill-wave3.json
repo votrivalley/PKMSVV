@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 309,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "echoed-voice",
+      "name": "Echoed Voice",
+      "type": "normal",
+      "kind": "nova",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 8,
+        "speed": 280,
+        "count": 8,
+        "pierce": 1,
+        "life": 0.8,
+        "size": 7,
+        "ramp": 0.25,
+        "rampMax": 4
+      },
+      "vi": "Phóng tám luồng âm thanh tỏa tròn; mỗi lần thi triển liên tiếp tăng 25% sát thương, tối đa bốn lần cộng dồn.",
+      "en": "Release eight sound projectiles in a ring; each consecutive cast adds 25% damage, up to four stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "uproar",
+      "name": "Uproar",
+      "type": "normal",
+      "kind": "aura",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.4,
+        "dmg": 5,
+        "radius": 80,
+        "ramp": 0.15,
+        "rampMax": 5
+      },
+      "vi": "Tạo vùng âm thanh quanh người; mỗi lần thi triển liên tiếp tăng 15% sát thương, tối đa năm lần cộng dồn.",
+      "en": "Damage enemies around the user with sound; consecutive casts add 15% damage, up to five stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "charge-beam",
+      "name": "Charge Beam",
+      "type": "electric",
+      "kind": "beam",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 15,
+        "radius": 230,
+        "width": 20
+      },
+      "vi": "Phóng tia điện theo hướng ngắm, bị chặn bởi địa hình chắn tia.",
+      "en": "Fire a directional Electric beam that stops at blocking terrain.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "overdrive",
+      "name": "Overdrive",
+      "type": "electric",
+      "kind": "aura",
+      "cat": "special",
+      "only": [
+        849
+      ],
+      "stats": {
+        "cd": 0.45,
+        "dmg": 8,
+        "radius": 95
+      },
+      "vi": "Phát xung điện gây sát thương quanh người. Riêng Toxtricity.",
+      "en": "Emit an Electric pulse that damages nearby enemies. Toxtricity only.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "oblivion-wing",
+      "name": "Oblivion Wing",
+      "type": "flying",
+      "kind": "aura",
+      "cat": "special",
+      "only": [
+        717
+      ],
+      "stats": {
+        "cd": 0.5,
+        "dmg": 9,
+        "radius": 100,
+        "drain": 0.6
+      },
+      "vi": "Tỏa năng lượng quanh người và hồi 0,6 HP mỗi đòn trúng. Riêng Yveltal.",
+      "en": "Radiate energy around the user and restore 0.6 HP per landed hit. Yveltal only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "dream-eater",
+      "name": "Dream Eater",
+      "type": "psychic",
+      "kind": "aura",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.1,
+        "dmg": 13,
+        "radius": 92,
+        "drain": 1.3
+      },
+      "vi": "Tỏa năng lượng tâm linh quanh người và hồi 1,3 HP mỗi đòn trúng.",
+      "en": "Radiate Psychic energy and restore 1.3 HP per landed hit.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "struggle-bug",
+      "name": "Struggle Bug",
+      "type": "bug",
+      "kind": "nova",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 8,
+        "speed": 240,
+        "count": 8,
+        "pierce": 0,
+        "life": 1,
+        "size": 6,
+        "slow": 0.4
+      },
+      "vi": "Phóng tám đạn hệ Bọ tỏa tròn và làm chậm mục tiêu 40%.",
+      "en": "Fire eight Bug projectiles in a ring and slow targets by 40%.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "venoshock",
+      "name": "Venoshock",
+      "type": "poison",
+      "kind": "chain",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1,
+        "dmg": 20,
+        "count": 4,
+        "radius": 140,
+        "hex": 2
+      },
+      "vi": "Đánh lan theo chuỗi tối đa bốn mục tiêu; gây gấp đôi sát thương lên mục tiêu đang chịu trạng thái bất lợi.",
+      "en": "Chain attacks across up to four targets; deal double damage to targets with applicable status effects.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "foul-play",
+      "name": "Foul Play",
+      "type": "dark",
+      "kind": "chain",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 34,
+        "count": 3,
+        "radius": 120
+      },
+      "vi": "Đòn đánh hệ Bóng tối lan qua tối đa ba mục tiêu gần nhau theo cơ chế chuỗi SVV.",
+      "en": "Chain a Dark attack across up to three nearby targets using SVV chain mechanics.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "misty-explosion",
+      "name": "Misty Explosion",
+      "type": "fairy",
+      "kind": "tremor",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.2,
+        "dmg": 45,
+        "radius": 165,
+        "knock": 120,
+        "recoil": 0.08
+      },
+      "vi": "Tạo chấn động hệ Tiên quanh người, đẩy lùi địch và tốn 8% HP tối đa; không tự hạ gục.",
+      "en": "Release a Fairy shockwave with knockback and an 8% max HP cost without self-KO.",
+      "sourceUnresolved": [
+        "desc"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "shell-trap",
+      "name": "Shell Trap",
+      "type": "fire",
+      "kind": "mine",
+      "cat": "special",
+      "only": [
+        776
+      ],
+      "stats": {
+        "cd": 1.6,
+        "dmg": 44,
+        "radius": 70,
+        "count": 1,
+        "dur": 8,
+        "burn": 1
+      },
+      "vi": "Đặt bẫy lửa gây sát thương và bỏng khi kẻ địch kích hoạt, hoặc nổ khi hết hạn. Riêng Turtonator.",
+      "en": "Place a burning trap that explodes when triggered by an enemy or on expiry. Turtonator only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "confuse-ray",
+      "name": "Confuse Ray",
+      "type": "ghost",
+      "kind": "bounce",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 16,
+        "speed": 260,
+        "life": 1.8,
+        "size": 8,
+        "bounce": 4,
+        "stun": 0.35
+      },
+      "vi": "Phóng tia ma có thể nảy tối đa bốn lần tới các mục tiêu chưa trúng, gây choáng 0,35 giây mỗi lần trúng.",
+      "en": "Fire a Ghost ray that can rebound up to four times to unhit targets, briefly stunning each for 0.35 seconds.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    }
+  ]
+}

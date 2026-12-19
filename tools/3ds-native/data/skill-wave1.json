@@ -1,0 +1,360 @@
+{
+  "schema": 1,
+  "alphaOnly": true,
+  "baseline": 281,
+  "source": {
+    "run": 49559992658,
+    "version": "3d94873917",
+    "bundleSha256": "d3f70eeacd3d61a41fb73af95765334a4d15b63e605350bb77fb608cc8995203"
+  },
+  "effectParityVerified": false,
+  "profiles": [
+    {
+      "id": "facade",
+      "name": "Facade",
+      "type": "normal",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.85,
+        "dmg": 10,
+        "count": 3,
+        "radius": 58,
+        "arc": 1.1,
+        "lowHp": 2.5
+      },
+      "vi": "Đánh liên tiếp 3 nhịp. Máu càng thấp, sát thương càng cao, tối đa x2,5.",
+      "en": "Strike three times. Lower HP increases damage up to 2.5×.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "jet-punch",
+      "name": "Jet Punch",
+      "type": "water",
+      "kind": "blitz",
+      "cat": "physical",
+      "only": [
+        964
+      ],
+      "stats": {
+        "cd": 0.7,
+        "dmg": 18,
+        "radius": 180,
+        "count": 2
+      },
+      "vi": "Lao đánh mục tiêu bằng hai đòn nước nhanh. Riêng Palafin.",
+      "en": "Strike a target with two rapid water attacks. Palafin only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "bolt-strike",
+      "name": "Bolt Strike",
+      "type": "electric",
+      "kind": "leap",
+      "cat": "physical",
+      "only": [
+        644
+      ],
+      "stats": {
+        "cd": 1.5,
+        "dmg": 60,
+        "radius": 100,
+        "range": 240,
+        "knock": 120
+      },
+      "vi": "Lao tới mục tiêu, gây sát thương điện diện rộng và đẩy lùi. Riêng Zekrom.",
+      "en": "Leap toward a target, dealing area Electric damage and knockback. Zekrom only.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "electro-drift",
+      "name": "Electro Drift",
+      "type": "electric",
+      "kind": "dash",
+      "cat": "special",
+      "only": [
+        1008
+      ],
+      "stats": {
+        "cd": 0.9,
+        "dmg": 34,
+        "radius": 180,
+        "width": 44,
+        "knock": 60,
+        "combo": 3,
+        "comboK": 2
+      },
+      "vi": "Lao dọc đường, mỗi lần thi triển thứ ba trong chuỗi gây gấp đôi sát thương. Riêng Miraidon.",
+      "en": "Dash along the attack path; every third consecutive cast deals double damage. Miraidon only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "icicle-crash",
+      "name": "Icicle Crash",
+      "type": "ice",
+      "kind": "quake",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.3,
+        "dmg": 20,
+        "count": 5,
+        "radius": 30,
+        "knock": 30
+      },
+      "vi": "Tạo năm đợt băng va chạm theo cơ chế chấn động.",
+      "en": "Create five icy impacts using the native quake family.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "mach-punch",
+      "name": "Mach Punch",
+      "type": "fighting",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.55,
+        "dmg": 15,
+        "radius": 85,
+        "width": 30,
+        "knock": 50,
+        "combo": 3,
+        "comboK": 2
+      },
+      "vi": "Lao đánh nhanh; mỗi lần thi triển thứ ba liên tiếp gây gấp đôi sát thương.",
+      "en": "Dash into a rapid strike; every third consecutive cast deals double damage.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "high-jump-kick",
+      "name": "High Jump Kick",
+      "type": "fighting",
+      "kind": "leap",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.4,
+        "dmg": 52,
+        "radius": 74,
+        "range": 240,
+        "knock": 120,
+        "recoil": 0.03
+      },
+      "vi": "Nhảy tới mục tiêu, gây sát thương lan và đẩy lùi; mỗi lần dùng tốn 3% HP tối đa, không tự hạ gục.",
+      "en": "Leap into an area kick with knockback; each cast costs 3% max HP without self-KO.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "expanding-force",
+      "name": "Expanding Force",
+      "type": "psychic",
+      "kind": "tremor",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.5,
+        "dmg": 30,
+        "radius": 180
+      },
+      "vi": "Phát sóng tâm linh gây sát thương trong phạm vi rộng quanh người dùng.",
+      "en": "Release a wide Psychic shockwave around the user.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "luster-purge",
+      "name": "Luster Purge",
+      "type": "psychic",
+      "kind": "charge",
+      "cat": "special",
+      "only": [
+        381
+      ],
+      "stats": {
+        "cd": 2.2,
+        "charge": 0.6,
+        "dmg": 60,
+        "radius": 300,
+        "width": 40
+      },
+      "vi": "Tụ lực rồi phóng tia tâm linh theo hướng ngắm. Riêng Latios.",
+      "en": "Charge and release a directional Psychic beam. Latios only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "fury-cutter",
+      "name": "Fury Cutter",
+      "type": "bug",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.38,
+        "dmg": 8,
+        "radius": 50,
+        "arc": 1.7,
+        "knock": 15,
+        "ramp": 0.3,
+        "rampMax": 4
+      },
+      "vi": "Chém gần; mỗi lần dùng liên tiếp tăng 30% sát thương, tối đa bốn lần cộng dồn.",
+      "en": "Slash nearby enemies; each consecutive cast adds 30% damage, up to four stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "rollout",
+      "name": "Rollout",
+      "type": "rock",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.65,
+        "dmg": 13,
+        "radius": 100,
+        "width": 34,
+        "knock": 40,
+        "ramp": 0.3,
+        "rampMax": 4
+      },
+      "vi": "Lăn lao về trước, sát thương tăng 30% mỗi lần thi triển liên tiếp, tối đa bốn lần cộng dồn.",
+      "en": "Roll forward; each consecutive cast adds 30% damage, up to four stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "accelerock",
+      "name": "Accelerock",
+      "type": "rock",
+      "kind": "dash",
+      "cat": "physical",
+      "only": [
+        745
+      ],
+      "stats": {
+        "cd": 0.6,
+        "dmg": 15,
+        "radius": 100,
+        "width": 32,
+        "knock": 30,
+        "combo": 3,
+        "comboK": 2
+      },
+      "vi": "Lao đánh nhanh, mỗi lần thi triển thứ ba liên tiếp gây gấp đôi sát thương. Riêng Lycanroc.",
+      "en": "Dash into a quick strike; every third consecutive cast deals double damage. Lycanroc only.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "draco-meteor",
+      "name": "Draco Meteor",
+      "type": "dragon",
+      "kind": "meteor",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.2,
+        "dmg": 36,
+        "count": 4,
+        "radius": 48,
+        "knock": 60,
+        "recoil": 0.025
+      },
+      "vi": "Gọi bốn thiên thạch rồng; mỗi lần thi triển tốn 2,5% HP tối đa, không tự hạ gục.",
+      "en": "Call four Dragon meteors; each cast costs 2.5% max HP without self-KO.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "dragon-energy",
+      "name": "Dragon Energy",
+      "type": "dragon",
+      "kind": "cone",
+      "cat": "special",
+      "only": [
+        895
+      ],
+      "stats": {
+        "cd": 0.9,
+        "dmg": 11,
+        "count": 9,
+        "arc": 1.2,
+        "speed": 420,
+        "life": 0.6,
+        "size": 8,
+        "pierce": 3,
+        "fullHp": 0.5
+      },
+      "vi": "Phóng chín tia năng lượng rồng. Ở đầy HP đạt sát thương tối đa; khi gần hết máu giảm đến 50%. Riêng Regidrago.",
+      "en": "Fire nine Dragon-energy shots. Full HP gives maximum damage; very low HP reduces it toward 50%. Regidrago only.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "stored-power",
+      "name": "Stored Power",
+      "type": "psychic",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 13,
+        "speed": 330,
+        "count": 1,
+        "life": 1.5,
+        "size": 8,
+        "pierce": 1,
+        "ramp": 0.25,
+        "rampMax": 5
+      },
+      "vi": "Phóng đạn tâm linh; tăng 25% sát thương mỗi lần thi triển liên tiếp, tối đa năm lần cộng dồn.",
+      "en": "Fire a Psychic projectile; consecutive casts add 25% damage, up to five stacks.",
+      "sourceUnresolved": [
+        "name"
+      ],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    },
+    {
+      "id": "bullet-seed",
+      "name": "Bullet Seed",
+      "type": "grass",
+      "kind": "cone",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.5,
+        "dmg": 6,
+        "count": 5,
+        "arc": 0.5,
+        "speed": 420,
+        "life": 0.5,
+        "size": 5,
+        "pierce": 0,
+        "ramp": 0.15,
+        "rampMax": 4
+      },
+      "vi": "Phóng năm hạt theo hình quạt; tăng 15% sát thương mỗi lần thi triển liên tiếp, tối đa bốn lần cộng dồn.",
+      "en": "Fire five seeds in a cone; consecutive casts add 15% damage, up to four stacks.",
+      "sourceUnresolved": [],
+      "adaptation": "SVV-native-family; exact source behavior not certified"
+    }
+  ]
+}

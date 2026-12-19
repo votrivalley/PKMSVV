@@ -55,6 +55,106 @@ index e67bb708..745ff0a4 100644
      const float m = std::hypot(ax, ay);
      if (m > 1) { ax /= m; ay /= m; }
      in.ax = ax; in.ay = ay;
+diff --git a/src/core/combat.cpp b/src/core/combat.cpp
+index efcaa0ba..a1eff59c 100644
+--- a/src/core/combat.cpp
++++ b/src/core/combat.cpp
+@@ -72,8 +72,10 @@ float arc_k(const Game& g, const Enemy& e) { return e.arceus ? judgment_dmg_k(g)
+ // Bruta los quita, Dicha los dobla) y lo que hace al golpear.
+ void hit(Game& g, Player& p, Enemy& e, float dmg, uint32_t col, float dx, float dy, float knock, const MoveInst& m) {
+   const float k = type_k(g, m.type(), e) * stats_taken(e.mon, m.cat()) * arc_k(g, e) * abil_out(g, p, &m, &e) * power_out_k(p, &m);
+-  const bool crit = is_crit(g, p);
++  const bool crit = is_crit(g, p) || (m.get(MS_CRITUP) > 0 && g.rng.next() < m.get(MS_CRITUP));
+   const float sk = abil_status_k(p);
++  // Web 4.0 finisher: x(finish) against enemies under half HP
++  if (m.get(MS_FINISH) > 1 && e.max_hp > 0 && e.hp < e.max_hp * 0.5f) dmg *= std::fmin(3.0f, m.get(MS_FINISH));
+   dmg *= k * (crit ? crit_mul(p) : 1) * (e.shred_t > 0 ? 1.25f : 1) * hunt_k(p, e);
+   enemy_hurt(g, e, dmg, col, dx, dy, sk > 0 ? knock : 0, crit ? EFF_CRIT : type_label(type_mult(m.type(), e.types)));
+   on_dealt(p, dmg);
+@@ -812,6 +814,30 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
+   }
+ }
+ 
++// Web 4.0 (pkmsvv-december-moves-qa.js recordCast, recoilCost, afterCharge). The factor is stored
++// after the cast and used by the next one, exactly like the Web atkFor patch.
++void dyn_record(Game& g, Player& p, MoveInst& m, float hp) {
++  const float lowhp = m.get(MS_LOWHP), fullhp = m.get(MS_FULLHP), ramp = m.get(MS_RAMP);
++  const int rampmax = m.geti(MS_RAMPMAX), combo = m.geti(MS_COMBO);
++  const float combok = m.get(MS_COMBOK), time = float(g.time);
++  if (lowhp > 0 || fullhp > 0 || ramp > 0 || combo > 1) {
++    const float cd = m.get(MS_CD) * p.cd_mul;
++    const float window = std::fmax(2.0f, 3.0f * (cd > 0 ? cd : 1.0f));
++    const bool chained = m.dyn_last >= 0 && time >= m.dyn_last && time - m.dyn_last <= window + 1e-6f;
++    int streak = chained ? m.dyn_streak + 1 : 1;
++    float f = 1;
++    if (fullhp > 0) f = 1 - fullhp * (1 - hp);
++    else if (lowhp > 1) f = 1 + (lowhp - 1) * (1 - hp);
++    else if (ramp > 0 && rampmax > 0) { streak = std::min(streak, rampmax + 1); f = 1 + ramp * float(streak - 1); }
++    else if (combo > 1 && combok > 1) { if (streak > combo) streak = 1; f = streak == combo ? combok : 1; }
++    m.dyn_f = f; m.dyn_streak = streak; m.dyn_last = time;
++  }
++  const float rate = m.get(MS_RECOIL);
++  if (rate > 0 && rate <= 0.1f && p.hp > 1 && p.max_hp > 0)   // self cost, never lethal
++    p.hp = std::fmax(1.0f, p.hp - std::fmin(p.hp - 1, std::fmax(1.0f, p.max_hp * rate)));
++  if (m.get(MS_TIRED) > 0 && m.get(MS_TIRED) <= 5) p.recover_t = m.get(MS_TIRED) + m.get(MS_CHARGE);
++}
++
+ void tick_move(Game& g, Player& p, int mi, float dt) {
+   MoveInst& m = p.moves[mi];
+   if (m.kind() == K_ORBIT) { orbit(g, p, m, dt, float(g.time)); return; }
+@@ -842,7 +868,9 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
+     player_add_buff(p, BS_SPD, 0.08f, 6, 3);
+     g.fx.dmg_text(p.x, p.y - p.body_h - 8, "¡Ataque y Velocidad suben!", 0xc9d6ff);
+   }
++  const float hp_before = p.max_hp > 0 ? std::fmin(1.0f, std::fmax(0.0f, p.hp / p.max_hp)) : 1.0f;
+   run(g, p, m, mi);
++  dyn_record(g, p, m, hp_before);
+ }
+ }  // namespace
+ 
+@@ -853,6 +881,7 @@ void combat_tick(Game& g, Player& p, float dt) {
+     p.max_moves = 3+int(k>=50)+int(k>=100)+int(k>=200)+int(u>=10)+int(u>=20);
+   }
+   if (p.dead || p.rest_t > 0) return;   // sleeping players never attack
++  if (p.recover_t > 0) { p.recover_t -= dt; return; }   // Web 4.0: Recovering after a heavy charge
+   if (!g.cfg.kanto_only || g.nplayers != 1) {
+     // Upstream/Co-op lockstep: preserve native slot-only combat exactly.
+     const int s = p.active_slot;
+diff --git a/src/core/datapack.cpp b/src/core/datapack.cpp
+index 64e3bbd7..548446e8 100644
+--- a/src/core/datapack.cpp
++++ b/src/core/datapack.cpp
+@@ -113,11 +113,11 @@ void check_data(Check& c, const Json& d) {
+     c.num(p[6], 1, 1000, "defensa"); c.num(p[7], 1, 1000, "defensa especial");
+     c.num(p[8], 1, 5, "rareza"); c.num(p[9], 1, 5000, "total base");
+   }
+-  const Json& mv = c.arr(d["movs"], size_t(kMoveCount), "movimientos");
++  const Json& mv = c.arr(d["movs"], size_t(kBaseMoveCount), "movimientos");   // (Web 3.x packs cover the base moves)
+   for (const Json& m : mv.elems()) {
+     c.arr(m, 5, "movimiento");
+     c.str(m[0], "nombre de movimiento"); c.str(m[1], "descripción de movimiento");
+-    const Json& v = c.arr(m[2], MS_NUM, "números de movimiento");
++    const Json& v = c.arr(m[2], kBaseMoveStats, "números de movimiento");
+     for (const Json& x : v.elems()) if (!x.is_null()) c.num(x, 0, 100000, "número de movimiento");
+     if (!v[MS_CD].is_null()) c.num(v[MS_CD], 0.02, 600, "recarga");
+     c.num(m[3], -1, LS_COUNT - 1, "condición de evolución");
+@@ -225,13 +225,13 @@ bool datapack_apply(const std::string& text, std::string& why) {
+     m.df = float(p[6].as_int()); m.sd = float(p[7].as_int());
+     m.rarity = int8_t(p[8].as_int()); m.bst = int16_t(p[9].as_int());
+   }
+-  for (int i = 0; i < kMoveCount; ++i) {
++  for (int i = 0; i < kBaseMoveCount; ++i) {
+     const Json& j = d["movs"][i];
+     MoveDef& m = kMoves[i];
+     m.name = keep(j[0].as_str());
+     m.desc = keep(j[1].as_str());
+-    m.has = 0;
+-    for (int s = 0; s < MS_NUM; ++s) {
++    m.has &= ~((1ull << kBaseMoveStats) - 1);   // (the Web 4.0 numbers stay as they are)
++    for (int s = 0; s < kBaseMoveStats; ++s) {
+       const Json& v = j[2][s];
+       if (v.is_null()) { m.v[s] = 0; continue; }
+       m.v[s] = float(v.as_num());
 diff --git a/src/core/enemies.cpp b/src/core/enemies.cpp
 index 3b04f168..36f78852 100644
 --- a/src/core/enemies.cpp
@@ -1929,7 +2029,7 @@ index 83eacc0e..6c868d08 100644
    if (cfg.kanto_only && pkmsvv_region_victory && pkmsvv_badge_claimed) {
      say("Đã đánh bại Mewtwo! Kết thúc bản thử Kanto.", 4.0f);
 diff --git a/src/core/game.h b/src/core/game.h
-index 8b6a535d..8c90179c 100644
+index 8b6a535d..12351a39 100644
 --- a/src/core/game.h
 +++ b/src/core/game.h
 @@ -14,6 +14,16 @@
@@ -1949,15 +2049,18 @@ index 8b6a535d..8c90179c 100644
  #include "core/anim.h"
  #include "core/camera.h"
  #include "core/fx.h"
-@@ -91,6 +101,7 @@ struct Player {
+@@ -91,8 +101,10 @@ struct Player {
    float x = 0, y = 0, r = 0, body_h = 0;
  
    float atk_mul = 1, spd_mul = 1, cd_mul = 1, dmg_reduce = 0, regen_flat = 0;
 +  float sup_shield = 0, sup_atk[2] = {}, sup_atk_t[2] = {};   // PKMSVV support: shield pool and attack buffs
    float magnet = 78, xp_mul = 1, coin_mul = 1;
    float max_hp = 100, hp = 100, base_spd = 100, base_atk = 1;
++  float recover_t = 0;   // Web 4.0 'tired': no casting while > 0
    float scale = 1;              // los grandes se dibujan algo más pequeños (player_scale)
-@@ -156,6 +167,9 @@ struct Player {
+ 
+   MoveInst moves[8];
+@@ -156,6 +168,9 @@ struct Player {
    float mega_dhp = 0;           // vida máxima que da la mega (se quita al acabar)
    float mega_regen = 0;         // regeneración que da la mega (se quita al acabar)
    const Mon* mega_prev = nullptr;
@@ -1967,7 +2070,7 @@ index 8b6a535d..8c90179c 100644
    float aim = kPi / 2, move_angle = kPi / 2;
    bool walking = false, in_liquid = false;
    float lava_tick = 0, attack_face = 0;
-@@ -277,6 +291,8 @@ struct Enemy {
+@@ -277,6 +292,8 @@ struct Enemy {
    bool boss = false, legend = false, judge = false, shiny = false, golden = false;
    bool arceus = false;          // el blanco de Arceus en la Sentencia (invisible, le sigue; nunca cae)
    float scale = 1;
@@ -1976,7 +2079,7 @@ index 8b6a535d..8c90179c 100644
    Animator anim;
    float r = 0, body_h = 0;
    float max_hp = 0, hp = 0, spd = 0, dmg = 0, xp = 0;
-@@ -478,6 +494,8 @@ struct RunConfig {
+@@ -478,6 +495,8 @@ struct RunConfig {
    bool shiny = false;
    uint8_t upgrades[UP_COUNT] = {};
    uint8_t mega_up = 0;                   // mejora «Megapiedra» (del port: Save::pmega)
@@ -1985,7 +2088,7 @@ index 8b6a535d..8c90179c 100644
    bool four_up = false;                  // mejora «Más pasivas a niveles altos» (del port: Save::pfour)
    int16_t pbind[4] = {-1, -1, -1, -1};   // movimientos con hueco fijo
    int16_t pban[3] = {-1, -1, -1};
-@@ -494,6 +512,23 @@ struct RunConfig {
+@@ -494,6 +513,23 @@ struct RunConfig {
    // Dificultad (web, 13-11-2026): 0 Normal, 1 Difícil, 2 Pesadilla (core/diff.h). En grupo, la del anfitrión.
    uint8_t diff = 0;
    uint8_t demo_level = 0;
@@ -2009,7 +2112,7 @@ index 8b6a535d..8c90179c 100644
    // Halloween (core/halloween.h): la partida es del evento (mapa de noche, caramelos,
    // el gran Gengar). En grupo lo decide el anfitrión.
    uint8_t hw = 0;
-@@ -519,6 +554,7 @@ struct RunConfig {
+@@ -519,6 +555,7 @@ struct RunConfig {
      uint8_t upgrades[UP_COUNT] = {};
    uint8_t mega_up = 0;                   // mejora «Megapiedra» (del port: Save::pmega)
      bool four_up = false;
@@ -2017,7 +2120,7 @@ index 8b6a535d..8c90179c 100644
      int16_t pbind[4] = {-1, -1, -1, -1};
      int16_t pban[3] = {-1, -1, -1};
      int16_t pstart = -1;
-@@ -585,6 +621,111 @@ struct Game {
+@@ -585,6 +622,111 @@ struct Game {
    // PKMSVV native Region Journey: run-local, reset every exploration run.
    int32_t pkmsvv_badge_boss_id = -1, pkmsvv_final_boss_id = -1;
    bool pkmsvv_badge_claimed = false, pkmsvv_region_victory = false;
@@ -2129,7 +2232,7 @@ index 8b6a535d..8c90179c 100644
    Rng rng, vrng;
    World world;
    Camera camera;
-@@ -613,6 +754,7 @@ struct Game {
+@@ -613,6 +755,7 @@ struct Game {
    RunSummary summary;
    bool over_ready = false;      // el resumen está listo para enseñarse
    float death_t = 0;
@@ -2137,7 +2240,7 @@ index 8b6a535d..8c90179c 100644
    float flash_t = 0, flash_dur = 1;
    uint32_t flash_col = 0xffffff;
    int ncaught = 0;
-@@ -859,6 +1001,7 @@ int levelup_min_passive(const Player& p);
+@@ -859,6 +1002,7 @@ int levelup_min_passive(const Player& p);
  void levelup_apply(Game& g, Player& p, const Card& c);
  // interact.cpp
  void interact_update(Game& g, Player& p, float dt);
@@ -2145,7 +2248,7 @@ index 8b6a535d..8c90179c 100644
  void interact_bigchests(Game& g, float dt);   // (una vez por paso, con todos los jugadores)
  void interact_trap(Game& g, const Prop& p);
  // events.cpp
-@@ -881,8 +1024,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
+@@ -881,8 +1025,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
  void rift_reset(Game& g);
  void rift_update(Game& g, float dt);
  float rift_time_left(const Game& g);
@@ -2169,6 +2272,34 @@ index 8b6a535d..8c90179c 100644
  // riftboss.cpp (el legendario de la grieta pelea de verdad: kit por tipo, 3 fases, ataque definitivo)
  void riftboss_arm(Game& g, Enemy& e, float dmg);
  void riftboss_update(Game& g, Enemy& e, float dt);
+diff --git a/src/core/gamedata.h b/src/core/gamedata.h
+index 366d0122..87cbd169 100644
+--- a/src/core/gamedata.h
++++ b/src/core/gamedata.h
+@@ -147,8 +147,12 @@ enum MoveStat : int8_t {
+   MS_PULL, MS_BOUNCE, MS_STUN, MS_CHARGE,
+   // Gran Actualización: MS_WX = clima que pone (WeatherKind), MS_SHIELD = 0 físico / 1 especial
+   MS_ZAP, MS_SHRED, MS_NOITEM, MS_PUDDLE, MS_PR, MS_SPLASH, MS_BOOST, MS_CRITUP, MS_MINCD, MS_COST, MS_WX, MS_SHIELD,
++  // Web 4.0 (84 new moves): HP-scaled, combo and ramp damage, recoil, tired, finisher, mud
++  MS_LOWHP, MS_COMBO, MS_COMBOK, MS_RECOIL, MS_RAMP, MS_RAMPMAX, MS_FULLHP, MS_TIRED, MS_FINISH, MS_MUD,
+   MS_NUM
+ };
++// The numbers a Web 3.x data pack carries per move (the Web 4.0 ones come after them).
++constexpr int kBaseMoveStats = int(MS_SHIELD) + 1;
+ extern const char* const kMoveStatId[MS_NUM];
+ // Cómo se aplica cada número en las mejoras: 0 = se asigna, 1 = multiplica, 2 = suma.
+ extern const uint8_t kMoveStatOp[MS_NUM];
+@@ -178,7 +182,9 @@ extern const int kMoveCount;
+ // Tope de movimientos del port (los ids caben en int8_t). gen_data comprueba
+ // al compilar que la web no lo pasa; si algún día lo pasa, hay que agrandar
+ // los int8_t de los movimientos (atajos, vetos...).
+-constexpr int kMaxMoves = 255;
++constexpr int kMaxMoves = 320;
++// The Web 3.x table the shared data packs and the golden tests describe; the Web 4.0 moves come after it.
++constexpr int kBaseMoveCount = 176;
+ // Un conjunto de movimientos (bit por id): vetos...
+ struct MoveBits {
+   uint64_t w[4] = {};
 diff --git a/src/core/i18n.cpp b/src/core/i18n.cpp
 index 9289cac8..e8ce3c2d 100644
 --- a/src/core/i18n.cpp
@@ -2264,7 +2395,7 @@ index 230c4df9..fe854dba 100644
    return r.ok;
  }
 diff --git a/src/core/lockstep.h b/src/core/lockstep.h
-index 88fd0498..0f0ca532 100644
+index 88fd0498..7097cefc 100644
 --- a/src/core/lockstep.h
 +++ b/src/core/lockstep.h
 @@ -42,7 +42,7 @@ constexpr int kRing = 256;           // pasos guardados (más que kDelay + kRese
@@ -2272,7 +2403,7 @@ index 88fd0498..0f0ca532 100644
  constexpr int kTimeoutFrames = 60 * 20;   // 20 s sin noticias: se le da por ido
  constexpr int kMaxPacket = 1024;
 -constexpr uint32_t kMagic = 0x50535347;   // 'PSSG' + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
-+constexpr uint32_t kMagic = 0x50535348;   // 'PSSH' (Pokémon CS, protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
++constexpr uint32_t kMagic = 0x50535349;   // 'PSSI' (Pokémon CS, protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
  // Lo que va en cada paquete: la versión del protocolo mezclada con la huella
  // de los datos del juego (gen_data). Dos 3DS con datos distintos (otra versión
  // de la web) se ignoran: si jugaran juntas, sus partidas se separarían.
@@ -2466,6 +2597,19 @@ index 952d3d9c..bc00e653 100644
 +int shop_sell_tm(Save& s, int tm);
 +
  }  // namespace ps
+diff --git a/src/core/moves.h b/src/core/moves.h
+index 459fd962..b012eb2b 100644
+--- a/src/core/moves.h
++++ b/src/core/moves.h
+@@ -16,6 +16,8 @@ struct MoveInst {
+   float t = 0;               // recarga restante
+   float cast_at = -1;        // cuándo se lanzó (destello del icono en el HUD)
+   float since = 0;           // desde cuándo lo tienes (segundos de partida; resumen de la pausa)
++  mutable float dyn_f = 1, dyn_last = -1;   // Web 4.0: factor from the last cast, and when it was
++  mutable int dyn_streak = 0;               // consecutive casts inside the chain window
+   mutable double dealt = 0;  // daño hecho con él (resumen de la pausa; lo apunta combat al golpear)
+ 
+   const MoveDef& d() const { return kMoves[def]; }
 diff --git a/src/core/orbs.cpp b/src/core/orbs.cpp
 index 6d092c2b..3a0b1cc5 100644
 --- a/src/core/orbs.cpp
@@ -2479,7 +2623,7 @@ index 6d092c2b..3a0b1cc5 100644
    if (--p.orb_n[slot] <= 0) { p.orb_id[slot] = -1; p.orb_n[slot] = 0; }
    g.sfx(SFX_CONFIRM);
 diff --git a/src/core/player.cpp b/src/core/player.cpp
-index d016c5d7..0c021b73 100644
+index d016c5d7..b0931c85 100644
 --- a/src/core/player.cpp
 +++ b/src/core/player.cpp
 @@ -2,6 +2,7 @@
@@ -2511,7 +2655,7 @@ index d016c5d7..0c021b73 100644
    const Buff* b = cat == CAT_PHYSICAL ? &p.buffs[BS_PATK] : cat == CAT_SPECIAL ? &p.buffs[BS_SATK] : nullptr;
 -  return player_atk(p) * stats_fit(p.mon, cat) * (b ? 1 + b->n * b->amount : 1) * (player_mono_type(p, m.type()) ? kMonoK : 1) * player_group_k(p, m);
 +  const float sup = (cat == CAT_PHYSICAL || cat == CAT_SPECIAL) && p.sup_atk_t[cat] > 0 ? 1 + p.sup_atk[cat] : 1;
-+  return sup * player_atk(p) * stats_fit(p.mon, cat) * (b ? 1 + b->n * b->amount : 1) * (player_mono_type(p, m.type()) ? kMonoK : 1) * player_group_k(p, m);
++  return sup * player_atk(p) * stats_fit(p.mon, cat) * (b ? 1 + b->n * b->amount : 1) * (player_mono_type(p, m.type()) ? kMonoK : 1) * player_group_k(p, m) * m.dyn_f;
  }
  
  // Vínculos (groupK, web 13-11-2026): los movimientos unidos en un hueco ya no pegan
@@ -2750,6 +2894,42 @@ index 5e73bea5..8c732be6 100644
    return false;
  }
  
+diff --git a/src/gen/gamedata.cpp b/src/gen/gamedata.cpp
+index 34b1b49e..41c0fdca 100644
+--- a/src/gen/gamedata.cpp
++++ b/src/gen/gamedata.cpp
+@@ -2461,8 +2461,8 @@ const SpriteMeta kSkinSpriteMeta[] = {
+ const SkinDef kSkins[] = {{"bruja-gengar", "Gengar bruja", 94, 3900, true}, {"bruja-pikachu", "Pikachu bruja", 25, 3901, true}, {"bruja-umbreon", "Umbreon bruja", 197, 3902, true}, {"hat", "Kecleon bruja", 352, 3903, false}};
+ const int kSkinCount = 4;
+ const char* const kKindId[K_COUNT] = {"projectile", "melee", "beam", "orbit", "nova", "aura", "boomerang", "chain", "mine", "meteor", "turret", "dash", "trail", "cone", "homing", "bounce", "charge", "spin", "quake", "vortex", "shove", "stun", "buff", "tremor", "wave", "cross", "storm", "punch", "scissor", "blitz", "leap", "guard", "rest", "screen", "decoy", "boom", "weather"};
+-const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield"};
+-const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
++const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield", "lowHp", "combo", "comboK", "recoil", "ramp", "rampMax", "fullHp", "tired", "finish", "mud"};
++const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+ MoveDef kMoves[] = {
+   {"tackle", "Placaje", "Embiste en arco a todo lo que tengas delante.", 0, 1, -1, 0, 0xb03ull, {0.5f, 18.13f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 60.0f, 2.13f, 0.0f, 90.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0, "Placaje +", {0, 0, 0}},
+   {"quick-attack", "Ataque Rápido", "Cruzas como un rayo hacia el enemigo y golpeas todo el camino.", 0, 11, -1, 0, 0xd03ull, {0.75f, 14.14f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 110.0f, 0.0f, 34.0f, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Ataque Rápido +", {0, 0, 0}},
+@@ -2640,9 +2640,10 @@ MoveDef kMoves[] = {
+   {"sunsteel-strike", "Meteoimpacto", "Te lanzas envuelto en el poder del sol y arrollas todo a tu paso.", 16, 11, -1, 0, 0xd03ull, {1.0f, 20.33f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 170.0f, 0.0f, 52.0f, 120.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, -1, nullptr, {791, 0, 0}},
+   {"behemoth-blade", "Tajo Supremo", "Un tajo enorme con la espada que golpea en un arco amplio.", 16, 1, -1, 0, 0xb03ull, {0.9f, 24.82f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 88.0f, 3.0f, 0.0f, 120.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, -1, nullptr, {888, 0, 0}},
+   {"sparkling-aria", "Aria Burbuja", "Burbujas cantarinas salen en todas direcciones y atraviesan a varios enemigos.", 2, 4, -1, 1, 0xefull, {1.2f, 15.32f, 280.0f, 14.0f, 0.0f, 2.0f, 1.4f, 9.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, -1, nullptr, {730, 0, 0}},
++#include "core/pkmsvv_moves4_data.h"
+ };
+-const int kMoveCount = 176;
+-static_assert(176 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
++const int kMoveCount = 233;
++static_assert(233 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
+ int move_index(const char* id) { for (int i = 0; i < kMoveCount; ++i) if (!std::strcmp(kMoves[i].id, id)) return i; return -1; }
+ Ladder kLadder[K_COUNT][4] = {
+   {{"+1 proyectil", 2, {{3, 1.0f}, {4, 1.4f}}}, {"+45% daño", 1, {{1, 1.45f}}}, {"-25% recarga", 1, {{0, 0.75f}}}, {"+1 proyectil y +1 perforación", 3, {{3, 1.0f}, {5, 1.0f}, {4, 1.2f}}}},
+@@ -2933,6 +2934,7 @@ const MoveVis kMoveVis[] = {
+   {28, -1, -1, -1, 1, 0, 0, false, false},
+   {5, -1, -1, -1, 16, 0, 3, false, false},
+   {2, -1, -1, -1, 2, 0, 0, false, false},
++#include "core/pkmsvv_moves4_vis.h"
+ };
+ const int8_t kTypeShape[T_COUNT] = {9, 0, 1, 3, 4, 5, 21, 7, 7, 12, 14, 8, 6, 22, 0, 15, 5, 9};
+ LevelStatDef kLevelStats[LS_COUNT] = {{"hp", "heart", "Vigor", "+20 de vida máxima (y la recupera).", 10}, {"atk", "fist", "Potencia", "+8% de daño con todos los movimientos.", 10}, {"spd", "boot", "Carrera", "+5% de velocidad de movimiento.", 6}, {"cd", "clock", "Reflejos", "-5% de recarga en todos los movimientos.", 8}, {"def", "shield", "Coraza", "+5% de reducción de daño recibido.", 10}, {"rgn", "sprout", "Síntesis", "+0,6 de vida regenerada por segundo.", 8}, {"mag", "magnet", "Imán", "+25% de radio de recogida de experiencia.", 6}, {"xp", "book", "Aprendizaje", "+8% de experiencia ganada.", 5}, {"heal", "berry", "Baya Zidra", "Recupera el 45% de tu vida ahora mismo.", 0}, {"crit", "star", "Ojo Crítico", "+2% de probabilidad de golpe crítico.", 20}, {"critd", "punchingglove", "Golpe Brutal", "+5% de daño de los golpes críticos.", 20}, {"hunt", "crown", "Cazador", "+6% de daño a jefes, legendarios y Eternatus.", 5}, {"dodge", "covertcloak", "Esquiva", "+3% de probabilidad de esquivar los golpes y disparos de los enemigos.", 5}, {"pwr", "pmega", "Poder rápido", "-8% de recarga del poder (Mega, Dinamax, Z, Teracristal).", 4}, {"luck", "amuletcoin", "Racha de suerte", "+10% de Pokémonedas en esta partida.", 5}, {"coin", "coin", "Bolsa de monedas", "+60 Pokémonedas.", 0}};
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
 index 9336cf6c..95238779 100644
 --- a/src/platform/3ds/app.cpp
@@ -9215,7 +9395,7 @@ index 02618949..c310c855 100644
  int state();
  int pct();                   // avance de la descarga
 diff --git a/src/platform/3ds/render.cpp b/src/platform/3ds/render.cpp
-index 97353e13..227c12cc 100644
+index 97353e13..f00e2f4a 100644
 --- a/src/platform/3ds/render.cpp
 +++ b/src/platform/3ds/render.cpp
 @@ -10,6 +10,7 @@
@@ -9226,6 +9406,15 @@ index 97353e13..227c12cc 100644
  #include "core/stats.h"
  
  #include <string>
+@@ -113,7 +114,7 @@ bool Renderer::init() {
+         vfx_idx[s][p][f] = vfx.find(name);
+       }
+   for (int t = 0; t < T_COUNT; ++t) { std::snprintf(name, sizeof(name), "type:%s", kTypeId[t]); type_icon[t] = icons.find(name); }
+-  for (int m = 0; m < kMoveCount; ++m) { std::snprintf(name, sizeof(name), "move:%s", kMoves[m].id); move_icon[m] = icons.find(name); }
++  for (int m = 0; m < kMoveCount; ++m) { std::snprintf(name, sizeof(name), "move:%s", kMoves[m].id); move_icon[m] = icons.find(name); if (move_icon[m] < 0) move_icon[m] = type_icon[kMoves[m].type]; }
+   for (int k = 0; k < kMegaMax; ++k) {
+     std::snprintf(name, sizeof(name), "stone:%d", k);
+     stone_icon[k] = int16_t(k < kMegaCount ? icons.find(name) : -1);
 @@ -401,7 +402,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
    y += 20;
    text("Ataque", 14, y, 0.34f, rgb(0x8fa3c4), 0);
@@ -9578,6 +9767,45 @@ index 97353e13..227c12cc 100644
    for (int i = 0; i < IT_COUNT; ++i) {
      chk(fits1(item_name(i, 1), 250 - whow - 6), "objeto", item_name(i, 1));
      chk(fits2(item_desc(i, 1), 250), "objeto", item_desc(i, 1));
+diff --git a/tests/test_golden.cpp b/tests/test_golden.cpp
+index 42b35c46..ea45bd35 100644
+--- a/tests/test_golden.cpp
++++ b/tests/test_golden.cpp
+@@ -207,7 +207,8 @@ TEST_CASE("dorado: Pokédex (personalidad, cuerpo y movimiento inicial)") {
+     CHECK(player_scale(m->dex) == doctest::Approx(r[6].as_num()).epsilon(1e-6));
+     CHECK(player_radius(m->dex) == doctest::Approx(r[7].as_num()).epsilon(1e-5));
+     int16_t ch[kMaxMoves];
+-    const int n = move_start_choices(m->dex, ch, kMaxMoves);
++    int n = move_start_choices(m->dex, ch, kMaxMoves);
++    { int k2 = 0; for (int k = 0; k < n; ++k) if (ch[k] < kBaseMoveCount) ch[k2++] = ch[k]; n = k2; }   // the golden data is the Web 3.x table
+     bool same = size_t(n) == r[8].size();
+     for (int k = 0; same && k < n; ++k) same = ch[k] == r[8][k].as_int();
+     if (!same) { if (bad_choices++ < 5) MESSAGE(m->dex << " " << m->name << ": " << n << " / web " << r[8].size()); }
+@@ -269,7 +270,8 @@ TEST_CASE("dorado: movimientos (5 niveles y evolución)") {
+   for (size_t i = 0; i < pool.size(); ++i) {
+     int8_t types[2] = {int8_t(pool[i][0][0].as_int()), int8_t(pool[i][0].size() > 1 ? pool[i][0][1].as_int() : -1)};
+     int16_t out[kMaxMoves];
+-    const int n = move_pool_for(types, out, kMaxMoves);
++    int n = move_pool_for(types, out, kMaxMoves);
++    { int k2 = 0; for (int k = 0; k < n; ++k) if (out[k] < kBaseMoveCount) out[k2++] = out[k]; n = k2; }   // Web 3.x moves only
+     REQUIRE(size_t(n) == pool[i][1].size());
+     for (int k = 0; k < n; ++k) CHECK(out[k] == pool[i][1][k].as_int());
+   }
+diff --git a/tests/test_moves_extra.cpp b/tests/test_moves_extra.cpp
+index c961474e..1791d0cd 100644
+--- a/tests/test_moves_extra.cpp
++++ b/tests/test_moves_extra.cpp
+@@ -14,8 +14,8 @@ TEST_CASE("movimientos extra: Darkrai aprende más que su tipo; los demás, igua
+   int16_t a[kMaxMoves], b[kMaxMoves];
+   const int nt = move_pool_for(dk->types, a, kMaxMoves);
+   const int nd = move_pool_for_dex(491, dk->types, b, kMaxMoves);
+-  CHECK(nt == 21);   // (16 hasta la Gran Actualización)
+-  CHECK(nd == 29);
++  CHECK(nt == 29);   // (16 hasta la Gran Actualización; 21 con ella; +8 Siniestro de la Web 4.0)
++  CHECK(nd == 37);
+   auto has = [&](const char* id) { for (int i = 0; i < nd; ++i) if (b[i] == move_index(id)) return true; return false; };
+   for (const char* id : {"shadow-ball", "ominous-wind", "psychic", "ice-beam", "thunderbolt", "thunder-wave", "sludge", "toxic", "dark-pulse"})
+     CHECK_MESSAGE(has(id), id);
 diff --git a/tests/test_tienda.cpp b/tests/test_tienda.cpp
 index 7147681c..9bef85e2 100644
 --- a/tests/test_tienda.cpp

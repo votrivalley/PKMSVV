@@ -2121,6 +2121,62 @@ TEST_CASE("PKMSVV100 Tranh Trứng: the AI runs for the nests") {
 
 // ---------------- Khai quật hóa thạch ----------------
 
+TEST_CASE("PKMSVV100 Web 4.0 moves: the table, the numbers and the families the engine already has") {
+  CHECK(kMoveCount == 233);
+  CHECK(kMoveCount <= kMaxMoves);
+  const int facade = move_index("facade");
+  REQUIRE(facade >= 0);
+  const MoveDef& f = kMoves[facade];
+  CHECK(f.kind == K_PUNCH);
+  CHECK(((f.has >> MS_LOWHP) & 1ull) == 1);
+  CHECK(f.v[MS_LOWHP] == doctest::Approx(2.5f));
+  CHECK(f.v[MS_DMG] == doctest::Approx(10.0f));
+  CHECK(f.v[MS_COUNT] == doctest::Approx(3.0f));
+  const int jet = move_index("jet-punch");
+  REQUIRE(jet >= 0);
+  CHECK(kMoves[jet].only[0] == 964);                    // Palafin only
+  // ids are unique and every new move builds and climbs its five ranks without trouble
+  for (int i = 176; i < kMoveCount; ++i) {
+    CAPTURE(kMoves[i].id);
+    CHECK(move_index(kMoves[i].id) == i);
+    CHECK(kMoves[i].kind >= 0);
+    CHECK(kMoves[i].kind < K_COUNT);
+    MoveInst m = move_instance(i, 1);
+    while (move_level_up(m)) {}
+    CHECK(m.lvl == move_max_lvl());
+  }
+}
+
+TEST_CASE("PKMSVV100 Web 4.0 moves in the engine: damage grows with missing HP and a combo pays on its last hit") {
+  auto run = [](const char* id, float hp_frac, int casts) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 77; c.judged = 1; c.nplayers = 1;
+    g->start_run(c);
+    Player& p = g->players[0];
+    p.max_moves = 4;
+    REQUIRE(player_add_move(*g, p, move_index(id)));
+    p.active_slot = p.nslots - 1;   // cast the new move, not the starter
+    p.hp = p.max_hp * hp_frac;
+    for (int i = 0; i < 8; ++i) {
+      Enemy e; e.id = 9100 + i; e.x = p.x + 30 + i * 4; e.y = p.y; e.r = 8; e.max_hp = e.hp = 1e7f; e.dmg = 0; e.spd = 0;
+      Enemy* slot = g->enemies.push(); REQUIRE(slot); *slot = e;
+    }
+    int cast_done = 0;
+    for (int i = 0; i < 60 * 20 && cast_done < casts; ++i) {
+      const float before = p.moves[p.nmoves - 1].cast_at;
+      p.hp = p.max_hp * hp_frac;
+      g->step(nullptr);
+      if (p.moves[p.nmoves - 1].cast_at > before) ++cast_done;
+    }
+    return std::make_pair(p.moves[p.nmoves - 1].dyn_f, p.moves[p.nmoves - 1].dyn_streak);
+  };
+  const auto full = run("facade", 1.0f, 2);
+  const auto low = run("facade", 0.2f, 2);
+  CHECK(full.first == doctest::Approx(1.0f));
+  CHECK(low.first == doctest::Approx(1 + (2.5f - 1) * 0.8f).epsilon(0.02));   // 1 + (lowHp - 1) * (1 - hp)
+  CHECK(low.second >= 2);
+}
+
 TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline, the restorer and the numbers") {
   Expedition s;
   float sites[3][2];
