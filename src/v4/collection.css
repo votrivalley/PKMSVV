@@ -1,4 +1,4 @@
-@media (min-width:1100px) and (hover:hover) and (pointer:fine) {
+@media (min-width:800px) and (hover:hover) and (pointer:fine) {
 /* V4 collection. Keep the game's small-screen grid and keyboard order. */
 #pkmsvv-pokebox-overlay[data-pkmbx-screen]{
  --ink:#20364e;--muted:#485f78;--line:#cfdeed;--paper:#f6f9fd;
@@ -75,4 +75,9 @@
 #pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel .pkmbx-box-frame button.pkmbx-hub-slot span.pkmbx-stack-count{
  color:#fff!important;-webkit-text-fill-color:#fff!important;background:#102640!important;
  border:1px solid #f5c25c!important;font-weight:850!important;opacity:1!important;text-shadow:none!important
+}
+
+@media (min-width:800px) and (max-width:1099px) and (hover:hover) and (pointer:fine){
+ #pkmsvv-pokebox-overlay #pkmbx-grid.pkmbx-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ #pkmsvv-pokebox-overlay #pkmbx-dex-list.pkmbx-dex-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 }

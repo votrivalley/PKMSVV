@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
  const server=await startServer({root:path.resolve(process.env.ALPHA||'dist/lan'),host:'127.0.0.1',port:0});
  const browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
  try{
-  for(const [width,height,mobile] of [[1480,860,false],[1920,1080,false],[720,720,true],[1280,800,true]]){
+  for(const [width,height,mobile] of [[1038,962,false],[1480,860,false],[1920,1080,false],[720,720,true],[1280,800,true]]){
    const p=await browser.newPage({viewport:{width,height},serviceWorkers:'block',...(mobile?{hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'}:{})});
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi')});
@@ -17,6 +17,11 @@ const assert=require('node:assert/strict'),path=require('node:path');
    await p.waitForSelector('.pkmsvv-research-room[data-research-art-mode="approved-v3"]');
    assert.equal(await p.locator('#v4-desktop-collection').count(),mobile?0:1);
    if(!mobile){
+    assert.ok((await p.title()).includes('4.0 Alpha · '+await p.evaluate(()=>G.V4TowerBuild)));
+    for(const w of [800,960,1038,1099,1100,width]){
+     await p.setViewportSize({width:w,height});
+     assert.equal(await p.locator('.pkmsvv-research-panel').evaluate(el=>getComputedStyle(el).getPropertyValue('--pc-ink').trim()),'#20364e');
+    }
     await p.click('.pkmsvv-lab-theme-launch');
     await p.waitForSelector('#pkmsvv-lab-background-picker');
     const measure=selector=>p.evaluate(selector=>{
