@@ -91,6 +91,8 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   assert.equal(await p.evaluate(()=>window.__qaPullReceipts.length),2,'no implicit third transaction');
   await p.evaluate(()=>{
    G.Flow.goMenu();G.PKMSVVBox.persistMigration();const s=G.DB.save;
+   // Exercise manual repeat presses without consuming the materials on box open.
+   s.pkmsvvAutoRank=false;
    for(let i=0;i<3;i++)G.PKMSVVBox2.makeOne(s,{dex:25,shiny:false});
    G.DB.commit(true);G.PKMSVVBoxHubUI.openBox('rank');
   });
@@ -103,7 +105,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await press();await p.waitForFunction(n=>G.PKMSVVBox2.speciesProgress(G.DB.save,25).rank===n,startRank+2);
   assert.equal(await p.evaluate(()=>G.PKMSVVBox2.speciesProgress(G.DB.save,25).rank),startRank+2);
   await p.evaluate(()=>{
-   G.PKMSVVBoxHubUI.closeBox();const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(x=>x.id===500037);
+   G.PKMSVVBoxHubUI.closeBox();delete G.DB.save.pkmsvvAutoRank;const f=G.PKMSVV_REGIONAL_FORMS_QA.forms.find(x=>x.id===500037);
    for(let i=1;i<=4;i++)G.PKMSVVRegionalOwnershipQA.persistFixture({receipt:'regional:repeat-controller:'+i,baseDex:f.baseDex,formId:f.id,shiny:false});
    G.PKMSVVBoxHubUI.openBox('rank');
   });
