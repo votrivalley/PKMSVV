@@ -186,6 +186,8 @@
  }
  #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-learn>button,.pkmsvv-fusion-recipe,.pkmsvv-pc-orb-item,.v4-statue-row),
  #scr-levelup#scr-levelup kbd{background:#eff4fb!important}
+ /* Keep choices readable during the brief input guard, without unlocking input. */
+ #scr-levelup#scr-levelup #cards.guard .card{opacity:1!important;filter:none!important}
  #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-pc-learn>button{padding:9px 12px}
  #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay [id^="tower-pick-"]:is(:hover,[aria-pressed=true]),
  body .pkmsvv-berry-panel .pkmsvv-berry-btn:is(.picked,.primary,:hover),

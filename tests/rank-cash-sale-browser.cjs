@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     s.pkmsvvRankClaimedCopies={25:['b2-4']};delete s.pkmsvvRankShinyCredits;delete s.pkmsvvRankCashSales;
     s.pkmsvvBoxNextId=107;
     if(!G.DB.commit(true))throw Error('Could not persist legacy fixture');
-    G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();
+    G.MenuUI.open();
     // Complete the real Pippi one-time save migration before taking the
     // baseline; its 250ms UI tick otherwise initializes the field mid-test.
     // Never mask Pippi changes in the actual preview/cancel assertions.
@@ -41,12 +41,25 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.equal(before.count,101);assert.equal(before.coins,before.price);
    // Ignore only native autosave timestamp; compare ALL gameplay data,
    // including the full ledger, ownership, rank, receipts and inventory.
+   // A failed automatic commit must leave all 101 copies for the original manual flow.
+   await page.evaluate(()=>{
+    const commit=G.DB.commit;
+    try{
+     G.DB.commit=function(...args){
+      if(G.DB.save.pkmsvvRankCashSales)return false;
+      return commit.apply(this,args);
+     };
+     G.PKMSVVBoxHubUI.openBox();
+    }finally{G.DB.commit=commit;}
+   });
    const snapshot=()=>page.evaluate(()=>{const {updated,...state}=G.DB.save;return state;});
    // Allow normal UI timers to run after initialization; use an event-loop
    // stability assertion, not a whitelist of mutable gameplay fields.
    await page.waitForFunction(()=>G.DB.save.pkmsvvPippi?.refundReviveV1===true);
    const baseline=await snapshot();
    assert.equal(baseline.coins,before.wallet);
+   assert.equal(baseline.pkmsvvBox.length,before.protected.length+101);
+   assert.equal(baseline.pkmsvvRankCashSales,undefined);
    assert.equal(baseline.pkmsvvPippi.refundReviveV1,true);
    console.log('RANK_CASH_FIXTURE_READY='+JSON.stringify({lang,width,height,count:before.count,coins:before.coins,wallet:before.wallet}));
    const btn=page.locator('#pkmbx-rank-cash');await btn.tap();
@@ -68,6 +81,23 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVBox2,null,{timeout:40000});
    assert.deepEqual(await check(),after);assert.deepEqual(errors,[]);
    console.log('RANK_CASH_RELOAD_PASS='+lang);
+   if(await page.evaluate(()=>!!G.V4Tower)){
+    // Recreate the legacy inventory in a separate profile, with normal persistence.
+    const auto=await browser.newPage({viewport:{width,height},hasTouch:true});
+    await auto.addInitScript(lang=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang',lang);},lang);
+    await auto.goto(page.url());await auto.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVBoxHubUI);
+    await auto.evaluate(s=>{
+     Object.assign(G.DB.save,s);
+     if(!G.DB.commit(true))throw Error('legacy fixture failed');
+     G.MenuUI.open();G.PKMSVVBoxHubUI.openBox();
+    },baseline);
+    const verify=()=>auto.evaluate(()=>{const s=G.DB.save;return [s.coins,s.pkmsvvBox.map(x=>x.id),Object.keys(s.pkmsvvRankCashSales||{}).length,G.PKMSVVBox2.rankCashPlan().count]});
+    const expected=[before.wallet+before.price,before.protected,101,0];
+    assert.deepEqual(await verify(),expected);
+    await auto.reload();await auto.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVBox2);
+    await auto.evaluate(()=>G.PKMSVVBoxHubUI.openBox());
+    assert.deepEqual(await verify(),expected);await auto.close();
+   }
    reports.push({lang,width,height,sold:101,coins:before.coins,cancelSafe:true,reloadSafe:true});await context.close();
   }
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(reports,null,2));

@@ -52,7 +52,13 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     const regionalLayout=await layout();
     assert.deepEqual(regionalLayout.actions,['pkmbx-use','pkmbx-star','pkmbx-team']);
     assert.deepEqual(regionalLayout.stats.map(x=>x.key),['hp','damage','speed','cooldown']);
+    if(process.env.PKMSVV_V4_RELEASE==='1'){
+     assert.equal(await profile.locator('[data-box-tab="rank"]').count(),0);
+     assert.equal(await profile.locator('.pkmbx-rank-heading strong').innerText(),'3/5');
+     assert.ok(await profile.locator('#pkmbx-rank-shortcut').isVisible());
+    }else{
     await p.locator('[data-box-tab="rank"]').click();assert.match(await p.locator('#pkmbx-tab-content').innerText(),/Rank 3\/5/);
+    }
     await p.locator('[data-box-tab="mastery"]').click();assert.ok(await p.locator('[data-regional-mastery]').isVisible());
     await p.locator('[data-box-tab="info"]').click();
     // Compare to the existing normal Pokémon format, including actual DOM order.
