@@ -615,6 +615,11 @@ TEST_CASE("PKMSVV100 Research Lab: fossil Pokemon are never in a gacha pool") {
 TEST_CASE("PKMSVV100 Vietnamese: natures, Orbs, plates and in-run texts are translated") {
   CHECK(std::string(pkmsvv_vi_tr("Brave")) == "Can đảm");
   CHECK(std::string(pkmsvv_vi_tr("Slumber Orb")) == "Orb Ngủ Say");
+  // The Web's own Vietnamese overrides (src/vi-overrides.json) for moves, types and menus.
+  CHECK(std::string(pkmsvv_vi_tr("Leaf Storm")) == "Bão Lá");
+  CHECK(std::string(pkmsvv_vi_tr("Thunder Wave")) == "Sóng Điện");
+  CHECK(std::string(pkmsvv_vi_tr("Fairy")) == "Tiên");
+  CHECK(std::string(pkmsvv_vi_tr("Evolution")) == "Tiến hóa");
   CHECK(std::string(pkmsvv_vi_tr("Flame Plate")) == "Tấm Lửa");
   CHECK(std::string(pkmsvv_vi_tr("Lv. 12")) == "Cấp 12");
   CHECK(std::string(pkmsvv_vi_tr("30 tickets")) == "30 vé");
