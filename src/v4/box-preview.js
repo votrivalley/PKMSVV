@@ -65,7 +65,7 @@
    60:L('Thêm 10% tốc độ','Another 10% speed'),70:L('Sát thương chí mạng +25%','Critical damage +25%'),
    75:L('Hào quang đỏ','Red aura'),80:L('Hồi 1% HP mỗi 5 giây','Heal 1% every 5s'),
    90:L('Thêm 15% sát thương trùm','Another 15% boss damage'),
-   100:L('Vương miện và hào quang cầu vồng. Dưới 30% HP, trong 12 giây tăng 80% sát thương, giảm 50% sát thương nhận và miễn làm chậm, choáng và đóng băng. Hồi 90 giây.','Crown and rainbow aura. Below 30% HP gain +80% damage, −50% damage taken and slow, stun and freeze immunity for 12s. Cooldown 90s.')
+   100:L('Hào quang cầu vồng. Dưới 30% HP, trong 12 giây tăng 80% sát thương, giảm 50% sát thương nhận và miễn làm chậm, choáng và đóng băng. Hồi 90 giây.','Rainbow aura. Below 30% HP gain +80% damage, −50% damage taken and slow, stun and freeze immunity for 12s. Cooldown 90s.')
   };
   note(rewards,L('Mỗi cấp +0,5% HP và sát thương. Tổng thưởng theo cấp','Each level adds 0.5% HP and damage. Totals by level'));
   for(let start=1;start<=100;start+=10){
@@ -82,11 +82,6 @@
    const label=L(...labels[task.id]),p=add('div','');p.dataset.v4Task=task.id;
    note(fold(p,(task.progress===task.goal?'✓ ':'')+label+' · '+task.progress.toLocaleString()+'/'+task.goal.toLocaleString()),hints[task.id]);
    gauge(p,label,task.progress,task.goal);
-  }
-  if(row.level===100){
-   const crown=add('button','');crown.type='button';crown.className='btn';
-   function label(){crown.textContent=s.csHideCrown?L('Hiện vương miện','Show crown'):L('Ẩn vương miện','Hide crown');}
-   label();crown.onclick=()=>{if(s!==G.DB.save)return;s.csHideCrown=!s.csHideCrown;if(G.DB.commit(true)===false)s.csHideCrown=!s.csHideCrown;label();};
   }
   const cost=core.towerCost(row.level),points=s.pkmsvvV4Tower?.points??0;
   if(cost)pair(L('Điểm Tháp','Tower Points'),points+' / '+cost).classList.add('tower-cost');

@@ -115,6 +115,11 @@ test('4.1 old CS100 data, local Tower party, awakening timers and one revival',(
   const p={dex:25,hp:100,maxHp:1000,atkMul:1,slowT:2};
   G.Game={player:p};api.beginTower(p,s);api.beginTower(p,s);
   a.equal(p.maxHp,1500);a.equal(p.spdMul,1.15);a.equal(p.critChance,.05);a.equal(p.cdMul,.95);a.equal(p.csCrit,1.25);
+  let saved=0;
+  const ctx={save(){saved++},getTransform(){return {a:2}}};
+  a.equal(api.beginHalo(ctx,p),true);a.match(ctx.shadowColor,/^hsl/);a.ok(ctx.shadowBlur>0);
+  s.csHideFX=true;a.equal(api.beginHalo(ctx,p),false);delete s.csHideFX;
+  a.equal(api.beginHalo(ctx,{...p}),false);a.equal(saved,1);
   api.tick(p,5);a.equal(p.hp,165);a.equal(p.slowT,0);a.equal(api.incoming(p),.46);
   a.equal(api.outgoing(p,{boss:true}),2.25);api.tick(p,12);a.equal(api.incoming(p),.92);
   api.tick(p,77);a.equal(api.outgoing(p,{}),1);api.tick(p,1);a.equal(api.outgoing(p,{}),1.8);

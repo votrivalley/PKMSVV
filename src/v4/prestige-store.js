@@ -67,19 +67,16 @@
   const a=powers.get(p);if(!a||a.revived||a.n<50)return false;
   a.revived=true;p.hp=Math.max(1,Math.round(p.maxHp*.3));p.invuln=Math.max(1,p.invuln||0);return true;
  }
- function draw(ctx,p){
-  const a=powers.get(p);if(!a||a.n<10||p.dead||G.DB?.save?.csHideFX)return;
-  const r=Math.max(14,p.r||0)*(a.age<1?2-a.age:1);
-  ctx.save();ctx.translate(p.x,p.y);
-  ctx.strokeStyle=a.active?'#fff':a.n===100?'hsl('+Math.floor(a.age*90)%360+',95%,65%)':a.n>=75?'#ff5050':a.n>=50?'#ffcd36':a.n>=25?'#c088ff':'#56cfff';
-  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=5;ctx.lineWidth=1.6;
-  ctx.beginPath();ctx.ellipse(0,0,r,r*.44,0,0,Math.PI*2);ctx.stroke();
-  if(a.n===100&&!G.DB?.save?.csHideCrown){
-   ctx.translate(0,-Math.max(36,r*2.7));ctx.fillStyle='#ffdb42';ctx.strokeStyle='#633c18';
-   ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-8,-8);ctx.lineTo(-3,-4);ctx.lineTo(0,-10);
-   ctx.lineTo(3,-4);ctx.lineTo(8,-8);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.stroke();
-  }
-  ctx.restore();
+ // Only the sprite draw inherits this shadow. Buff rings and HUD stay separate.
+ function beginHalo(ctx,p){
+  const a=powers.get(p);
+  if(!a||a.n<10||p.dead||G.DB?.save?.csHideFX)return false;
+  const scale=Math.min(3,Math.max(1,Math.abs(ctx.getTransform?.().a||1)));
+  ctx.save();
+  ctx.shadowOffsetX=ctx.shadowOffsetY=0;
+  ctx.shadowColor=a.active?'#fffbe3':a.n===100?'hsl('+Math.floor(a.age*55)%360+',100%,65%)':a.n>=75?'#ff5050':a.n>=50?'#ffcd36':a.n>=25?'#c088ff':'#56cfff';
+  ctx.shadowBlur=scale*(7+Math.sin(a.age*2)+Math.max(0,1-a.age)*4);
+  return true;
  }
  const boosted=new WeakSet();
  function eligibleRun(s,p,id,mode){
@@ -188,5 +185,5 @@
  }
  function cancelTower(p){if(p)towerRuns.delete(p);}
  function cancelArena(player){if(player)arenaRuns.delete(player);}
- G.PKMSVVV4PrestigeStore=Object.freeze({tick,draw,incoming,outgoing,revive,recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid,beginTower,stageTowerFloor,cancelTower});
+ G.PKMSVVV4PrestigeStore=Object.freeze({tick,beginHalo,incoming,outgoing,revive,recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid,beginTower,stageTowerFloor,cancelTower});
 })();
