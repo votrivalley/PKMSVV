@@ -119,8 +119,11 @@ try {
  [IO.Directory]::Move($stage,$dest);$stage=$null
  if([IO.File]::ReadAllText($pointer).Trim() -cne $c.oldName){throw 'Current version changed during installation'}
  Write-Pointer $newName;$switched=$true
- Write-Result $true '' '' @{build=[long]$c.build;commit=$c.commit;folder=$newName;files=$files}
- if($c.launch -eq $true){try{$launched=Start-Process -FilePath (Join-Path $dest 'PKMSVV.exe') -WorkingDirectory $dest -PassThru}catch{}}
+ if($c.launch -eq $true){
+  $code='UPD-F08'
+  $launched=Start-Process -FilePath (Join-Path $dest 'PKMSVV.exe') -WorkingDirectory $dest -PassThru -ErrorAction Stop
+ }
+ Write-Result $true '' '' @{build=[long]$c.build;commit=$c.commit;folder=$newName;files=$files;launched=($null -ne $launched);pid=$(if($launched){$launched.Id}else{0})}
 } catch {
  $message=$_.Exception.Message
  if($switched){try{Write-Pointer $c.oldName}catch{}}
