@@ -28,6 +28,7 @@
 #include "core/pkmsvv_eggrush.h"
 #include "core/pkmsvv_expedition.h"
 #include "core/pkmsvv_raid.h"
+#include "core/pkmsvv_prestige.h"
 #include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
@@ -2420,6 +2421,89 @@ TEST_CASE("PKMSVV100 Đấu Boss Huyền thoại in the engine: the same legend 
     if (!seen[ix]++) ++kinds;
   }
   CHECK(kinds >= 8);
+}
+
+TEST_CASE("PKMSVV100 Chuyển Sinh: the Web task table, progress, advance, the bonus and the file") {
+  PrestigeGoal g[3];
+  REQUIRE(prestige_tasks(0, g));
+  CHECK(g[0].task == PT_DEFEATS); CHECK(g[0].goal == 500);
+  CHECK(g[1].task == PT_ARENA_WIN); CHECK(g[1].goal == 1);
+  CHECK(g[2].task == PT_EXPLORE_CLEAR); CHECK(g[2].goal == 1);
+  REQUIRE(prestige_tasks(1, g)); CHECK(g[0].goal == 550); CHECK(g[2].task == PT_RIFT_WIN); CHECK(g[2].goal == 1);
+  REQUIRE(prestige_tasks(2, g)); CHECK(g[2].task == PT_RAID_WIN); CHECK(g[2].goal == 1);
+  REQUIRE(prestige_tasks(3, g)); CHECK(g[2].task == PT_CHAMPION_WIN); CHECK(g[2].goal == 1);   // (Web: tower-floor)
+  REQUIRE(prestige_tasks(20, g)); CHECK(g[0].goal == 1500); CHECK(g[1].goal == 2); CHECK(g[2].task == PT_EXPLORE_CLEAR); CHECK(g[2].goal == 2);
+  REQUIRE(prestige_tasks(14, g)); CHECK(g[2].task == PT_RAID_WIN); CHECK(g[2].goal == 1 + 14 / 25);
+  REQUIRE(prestige_tasks(99, g)); CHECK(g[0].goal == 5450); CHECK(g[1].goal == 5); CHECK(g[2].task == PT_CHAMPION_WIN); CHECK(g[2].goal == 4);
+  CHECK_FALSE(prestige_tasks(100, g));
+  CHECK_FALSE(prestige_tasks(-1, g));
+  // the bonus: 0.2% a level, 20% at 100
+  CHECK(prestige_bp(0) == 0); CHECK(prestige_bp(1) == 20); CHECK(prestige_bp(100) == 2000); CHECK(prestige_bp(500) == 2000);
+  CHECK(prestige_mult(100) == doctest::Approx(1.2f));
+  // progress: only the tasks of the current step count, each is capped, nothing is invented
+  PrestigeRow r;
+  CHECK_FALSE(prestige_ready(r));
+  CHECK_FALSE(prestige_record(r, PT_RAID_WIN, 1));            // not a task of level 0
+  CHECK(prestige_record(r, PT_DEFEATS, 300)); CHECK(r.progress[0] == 300);
+  CHECK(prestige_record(r, PT_DEFEATS, 900)); CHECK(r.progress[0] == 500);    // capped at the goal
+  CHECK_FALSE(prestige_record(r, PT_DEFEATS, 1));             // done: no change
+  CHECK_FALSE(prestige_record(r, PT_DEFEATS, 0));
+  CHECK_FALSE(prestige_record(r, PT_DEFEATS, -5));
+  CHECK_FALSE(prestige_ready(r)); CHECK_FALSE(prestige_advance(r)); CHECK(r.level == 0);
+  CHECK(prestige_record(r, PT_ARENA_WIN, 1));
+  CHECK(prestige_record(r, PT_EXPLORE_CLEAR, 1));
+  CHECK(prestige_ready(r));
+  CHECK(prestige_advance(r));
+  CHECK(r.level == 1); CHECK(r.progress[0] == 0); CHECK(r.progress[1] == 0); CHECK(r.progress[2] == 0);
+  CHECK_FALSE(prestige_record(r, PT_EXPLORE_CLEAR, 1));       // level 1 asks for a Rift win instead
+  // the last step and the ceiling
+  PrestigeRow top; top.level = 99;
+  PrestigeGoal gt[3]; REQUIRE(prestige_tasks(99, gt));
+  for (int i = 0; i < 3; ++i) top.progress[i] = uint32_t(gt[i].goal);
+  CHECK(prestige_ready(top)); CHECK(prestige_advance(top)); CHECK(top.level == 100);
+  CHECK_FALSE(prestige_record(top, PT_DEFEATS, 10)); CHECK_FALSE(prestige_ready(top)); CHECK_FALSE(prestige_advance(top));
+  // a forged row is invalid
+  PrestigeRow bad; bad.progress[0] = 501; CHECK_FALSE(prestige_valid(bad));
+  bad = PrestigeRow(); bad.level = 101; CHECK_FALSE(prestige_valid(bad));
+  // the file: the ledger round trips, a forged line is dropped
+  const char* dir = "/tmp/pkmsvv_prestige_test";
+  std::system("mkdir -p /tmp/pkmsvv_prestige_test");
+  std::remove("/tmp/pkmsvv_prestige_test/prestige-v1.dat");
+  std::unique_ptr<PrestigeLedger> l(new PrestigeLedger());
+  l->row[25].level = 7; l->row[25].progress[0] = 120;
+  l->row[150] = top;
+  REQUIRE(pkmsvv_prestige_save(dir, *l));
+  { FILE* f = std::fopen("/tmp/pkmsvv_prestige_test/prestige-v1.dat", "ab"); REQUIRE(f); std::fprintf(f, "6 0 99999 0 0\n9 2 1 1 1\n"); std::fclose(f); }   // dex 6: progress over its goal; dex 9: valid
+  std::unique_ptr<PrestigeLedger> b(pkmsvv_prestige_load(dir));
+  CHECK(b->row[25].level == 7); CHECK(b->row[25].progress[0] == 120);
+  CHECK(b->row[150].level == 100);
+  CHECK(b->row[6].level == 0); CHECK(b->row[6].progress[0] == 0);   // the forged line is ignored
+  CHECK(b->row[9].level == 2);
+  std::unique_ptr<PrestigeLedger> none(pkmsvv_prestige_load("/tmp/pkmsvv_prestige_nothing"));
+  CHECK(none->row[25].level == 0);
+}
+
+TEST_CASE("PKMSVV100 Chuyển Sinh in the engine: +0.2% a level to HP and attack, the same on every console, none for others") {
+  auto make = [](unsigned bp, bool weekly) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 77; c.judged = 1; c.nplayers = 1; c.prestige_bp = uint16_t(bp); c.weekly = weekly ? 1 : 0;
+    g->start_run(c);
+    return g;
+  };
+  auto base = make(0, false), p20 = make(400, false), p100 = make(2000, false);
+  CHECK(p20->players[0].max_hp == doctest::Approx(base->players[0].max_hp * 1.04f).epsilon(0.01));
+  CHECK(p100->players[0].max_hp == doctest::Approx(base->players[0].max_hp * 1.2f).epsilon(0.01));
+  CHECK(p100->players[0].hp == p100->players[0].max_hp);
+  CHECK(p100->players[0].atk_mul == doctest::Approx(base->players[0].atk_mul * 1.2f));
+  auto wk = make(2000, true);
+  CHECK(wk->players[0].atk_mul <= base->players[0].atk_mul * 1.31f);        // the weekly challenge stays neutral (only its own glass cannon at most)
+  // a room: the other trainers are never boosted
+  std::unique_ptr<Game> two(new Game());
+  RunConfig c2; c2.dex = 25; c2.seed = 78; c2.judged = 1; c2.nplayers = 2; c2.prestige_bp = 2000;
+  for (int i = 0; i < 2; ++i) c2.members[i].dex = 25;
+  two->start_run(c2);
+  CHECK(two->players[0].max_hp > two->players[1].max_hp);
+  CHECK(two->players[1].atk_mul == doctest::Approx(1.0f).epsilon(0.5));
 }
 
 TEST_CASE("PKMSVV100 Khai quật: the mode tunes ordinary mobs and EXP, and the AI heads for the rocks") {

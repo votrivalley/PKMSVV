@@ -164,5 +164,15 @@ PC/APK. Physical platforms and the complete game remain unverified.
   - Verified: host tests (roster, numbers, shiny roll, ledger and file; a two-console scripted fight with equal hashes, forced species and
     shiny, the clock, random draws; the Co-op room test now has six modes; 55 cases / 8551 assertions) and emulator `raid100` (win, reward,
     ledger). Not verified on real consoles.
+- Chuyển Sinh (Web 4.0 prestige; Lab screen, press X): every owned Pokémon has its own level 0..100; each step asks three tasks and every level gives
+  +0.2% HP and attack (max +20%) in Explore, Arena Solo and the Raid with AI (never in rooms, the weekly challenge or the Champion Arena).
+  - Rules from `src/v4/prestige-core.cjs` (`votrivalley/PKMSVV` branch `feature/v4-endgame-20261215`): tasks(level) = defeats 500+50(n-1), Arena win
+    1+(n-1)/20, and a rotating third task (Explore clear 1+(n-1)/20, Rift win 1+(n-1)/15, Raid win 1+(n-1)/25, fourth: Champion final 1+(n-1)/25).
+  - 3DS deviations: no PokéBox Rank on the 3DS, so any owned Pokémon is eligible once Chapter 10 is done (Web: Rank 5); the Web's fourth task is the
+    Tower floor, which is not ported, so a Champion Arena final replaces it; the Web counts the Pokémon that played, here it is the starter of the run
+    (or your Arena duel Pokémon); the Web's per-instance Box becomes one ledger per species (`prestige-v1.dat`, a forged line is dropped).
+  - Core: `native100/pkmsvv_prestige.{h,cpp}`; engine: `RunConfig::prestige_bp` boosts player 0 only; app: `prestige_tick` (run end), events from the
+    Champion claim, `SC_PKM_PRESTIGE` list and detail screens; emulator `prestige100`.
+  - Verified: host tests with sanitizers (57 cases, 8634 assertions); ARM build. Emulator `prestige100`: see the changelog entry for the result.
 
 - Polish after Mega/Co-op: the engine's "Megapiedra" upgrade row is gone from the Pokémon sheet (it had no effect under the Web Mega rules); the Co-op list no longer says Sống Còn/Berry are AI-only; QA screenshot scenarios `megascreen` and `coopscreen`. Not ported and why: **Tranh Trứng** (no source in the repo, only the changelog line "race for ten eggs, final rankings"), **Khai quật hóa thạch** (the Web marks it "Chưa mở" and QA-only: `pkmsvv-fossil-expedition-native.js`, `docs/FOSSIL_EXPEDITION_V2_FLOW_2026-11-18.md`), **Đấu Boss Huyền thoại** (Web branch only, not in the pinned reference).
