@@ -174,5 +174,15 @@ PC/APK. Physical platforms and the complete game remain unverified.
   - Core: `native100/pkmsvv_prestige.{h,cpp}`; engine: `RunConfig::prestige_bp` boosts player 0 only; app: `prestige_tick` (run end), events from the
     Champion claim, `SC_PKM_PRESTIGE` list and detail screens; emulator `prestige100`.
   - Verified: host tests with sanitizers (57 cases, 8634 assertions); ARM build. Emulator `prestige100`: lock, events, advance, file and bonus markers all PASS; the Lab → X list and detail screens were captured. Not verified on real consoles.
+- Lulu (Web 4.0 companion; Lab screen, press Y): Eevee or one of its eight evolutions follows you in an Explore run; one companion per run (Pippi or Lulu).
+  - Rules from `src/v4/lulu.js` (`votrivalley/PKMSVV` branch `feature/v4-endgame-20261215`): she starts as Eevee, becomes the chosen form after 1.6 s, then helps
+    every 2.5 s against enemies within 240 of you with damage 10 + 3 x level: Eevee slow + brief guard, Vaporeon heal + slow area, Jolteon chain stun, Flareon
+    burn with a burst every third hit, Espeon mark, Umbreon guard + hinder area, Leafeon mark + heal on the kill, Glaceon freeze area, Sylveon clear slow + area.
+  - 3DS deviations: opens with Chapter 10 (the Web asks the first Sky Tower floor-50 chest; the Tower is not ported); the Golden Lulu statue (automatic form
+    swaps, 9,999 Co-op Coins) is not ported because the 3DS has no Co-op Coins; Espeon's +18% mark bonus uses the engine's own shred status (+25%) for 3 s;
+    her chatter is reduced to one line. Her pick is `lulu-v1.dat`.
+  - Core: `native100/pkmsvv_lulu.{h,cpp}`; engine `lulu_tick` in `core/game.cpp` (`RunConfig::lulu`); app: `SC_PKM_LULU` list, `lulu_overlay`; emulator `lulu100`.
+  - Verified: host tests with sanitizers (59 cases, 8735 assertions, every form casts at least twice); emulator `lulu100` (Eevee turns into Jolteon, casts, one
+    companion per run, file round trip) and a screenshot of her following the player. Not verified on real consoles.
 
 - Polish after Mega/Co-op: the engine's "Megapiedra" upgrade row is gone from the Pokémon sheet (it had no effect under the Web Mega rules); the Co-op list no longer says Sống Còn/Berry are AI-only; QA screenshot scenarios `megascreen` and `coopscreen`. Not ported and why: **Tranh Trứng** (no source in the repo, only the changelog line "race for ten eggs, final rankings"), **Khai quật hóa thạch** (the Web marks it "Chưa mở" and QA-only: `pkmsvv-fossil-expedition-native.js`, `docs/FOSSIL_EXPEDITION_V2_FLOW_2026-11-18.md`), **Đấu Boss Huyền thoại** (Web branch only, not in the pinned reference).

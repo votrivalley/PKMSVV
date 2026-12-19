@@ -18,6 +18,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | New independent regional Rank/upgrades | Web branch only | Not implemented in native Alpha09.9 |
 | Legendary Raid (Co-op mode 6) | Partial | Random legend of 27, 5% shiny, 3 phases, 8 min, +200, species/shiny/pity ledger, Chapter-10 gate; engine kit instead of per-species Web hazards, HP calibrated, no Web receipts/Box |
 | Chuyển Sinh (Web 4.0 prestige) | Partial | Levels 0..100 per species, 3 tasks per step with the Web table, +0.2% HP/attack per level in Explore, Arena Solo and the Raid with AI; no PokéBox Rank (any owned Pokémon once Chapter 10 is done), the Tower task is replaced by a Champion final; rooms, weekly and Champion Arena stay neutral |
+| Lulu companion (Web 4.0) | Partial | Eevee + 8 forms with the Web numbers, 1.6 s evolve, 2.5 s help, one companion per run (Lab Y); opens with Chapter 10 (no Tower), no Golden Lulu statue, no auto form swaps, Espeon bonus via the engine shred status |
 | Web full story / ten chapters (Ký Ức) | Partial | Chapters 1-4 text is playable (Vietnamese lines from the Web); unlocked by real runs (first finished run, 8 moves in a run, 6 Orb types). Chapters 5-10 are listed as locked with the Web conditions and "not on 3DS". Story art is not ported |
 | Pippi first-time tips | New in Alpha10 | Host test (lines and flag file); emulator screenshot |
 | Pippi companion (Bond, support skills, chat) | Not implemented | Only Pippi's first-time tips exist |

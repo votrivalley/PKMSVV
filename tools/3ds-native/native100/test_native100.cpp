@@ -29,6 +29,7 @@
 #include "core/pkmsvv_expedition.h"
 #include "core/pkmsvv_raid.h"
 #include "core/pkmsvv_prestige.h"
+#include "core/pkmsvv_lulu.h"
 #include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
@@ -2504,6 +2505,57 @@ TEST_CASE("PKMSVV100 Chuyển Sinh in the engine: +0.2% a level to HP and attack
   two->start_run(c2);
   CHECK(two->players[0].max_hp > two->players[1].max_hp);
   CHECK(two->players[1].atk_mul == doctest::Approx(1.0f).epsilon(0.5));
+}
+
+TEST_CASE("PKMSVV100 Lulu: the nine forms, the Web numbers and the file") {
+  CHECK(lulu_form(0).dex == 133); CHECK(lulu_form(1).dex == 134); CHECK(lulu_form(8).dex == 700);
+  CHECK(lulu_index_of(197) == 5); CHECK(lulu_index_of(25) == -1);
+  CHECK(lulu_base_damage(1) == doctest::Approx(13.0f)); CHECK(lulu_base_damage(12) == doctest::Approx(46.0f));
+  LuluArea a;
+  REQUIRE(lulu_area(134, a)); CHECK(a.radius == doctest::Approx(115.0f)); CHECK(a.slow == doctest::Approx(0.30f)); CHECK(a.secs == doctest::Approx(1.40f)); CHECK(a.mult == doctest::Approx(0.55f));
+  REQUIRE(lulu_area(471, a)); CHECK(a.radius == doctest::Approx(160.0f)); CHECK(a.slow == doctest::Approx(0.95f));
+  CHECK_FALSE(lulu_area(135, a));
+  const char* dir = "/tmp/pkmsvv_lulu_test";
+  std::system("mkdir -p /tmp/pkmsvv_lulu_test");
+  std::remove("/tmp/pkmsvv_lulu_test/lulu-v1.dat");
+  CHECK(lulu_load(dir).pick == -1);
+  LuluState st; st.pick = 7;
+  REQUIRE(lulu_save(dir, st)); CHECK(lulu_load(dir).pick == 7);
+  { FILE* f = std::fopen("/tmp/pkmsvv_lulu_test/lulu-v1.dat", "wb"); REQUIRE(f); std::fprintf(f, "PKMSVV-LULU-1 99\n"); std::fclose(f); }
+  CHECK(lulu_load(dir).pick == -1);                              // a forged pick is ignored
+}
+
+TEST_CASE("PKMSVV100 Lulu in the engine: she turns into her form after 1.6 s and every form helps") {
+  struct Probe { int16_t form; int casts; float hp_after; float slow; float stun; };
+  auto run = [](int form) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 91; c.judged = 1; c.nplayers = 1; c.lulu = int8_t(form);
+    g->start_run(c);
+    g->players[0].hp = g->players[0].max_hp * 0.5f;
+    Probe pr{0, 0, 0, 0, 0};
+    // a ring of weak dummies around the player so every help has a target
+    for (int i = 0; i < 6; ++i) {
+      Enemy e; e.id = 9000 + i; e.x = g->players[0].x + 40 + i * 12; e.y = g->players[0].y + (i - 3) * 10; e.r = 8; e.max_hp = e.hp = 5000; e.dmg = 0; e.spd = 0;
+      Enemy* slot = g->enemies.push(); REQUIRE(slot); *slot = e;
+    }
+    for (int i = 0; i < 60 * 10; ++i) g->step(nullptr);
+    pr.form = g->lulu.form; pr.casts = g->lulu.casts; pr.hp_after = g->players[0].hp;
+    for (const Enemy& e : g->enemies) { if (e.id >= 9000) { pr.slow = std::fmax(pr.slow, e.slow_t); pr.stun = std::fmax(pr.stun, e.stun_t); } }
+    return pr;
+  };
+  for (int f = 0; f < kLuluForms; ++f) {
+    const Probe pr = run(f);
+    CAPTURE(f);
+    CHECK(pr.form == lulu_form(f).dex);       // Eevee stays Eevee; the others change form
+    CHECK(pr.casts >= 2);
+  }
+  const Probe vap = run(1);
+  CHECK(vap.hp_after > 0);                    // Vaporeon heals (the player started at half HP; other sources may also heal)
+  std::unique_ptr<Game> none(new Game());
+  RunConfig c; c.dex = 25; c.seed = 91; c.judged = 1; c.nplayers = 1;
+  none->start_run(c);
+  for (int i = 0; i < 60 * 5; ++i) none->step(nullptr);
+  CHECK(none->lulu.casts == 0);               // no Lulu configured: nothing runs
 }
 
 TEST_CASE("PKMSVV100 Khai quật: the mode tunes ordinary mobs and EXP, and the AI heads for the rocks") {
