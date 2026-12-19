@@ -81,6 +81,8 @@ if(mode==='prepare'){
   info.limitations[0]='Same-Wi-Fi/LAN Co-op and Legendary Raid use a six-digit directory with Internet needed at pairing time only; no Internet matchmaking or gameplay relay. Manual QR/IP fallback and offline AI remain. Physical mixed-device connectivity is not independently verified.';
  }
  if(build54()){
+  info.tower={floors:50,order:['normal','hard','adversity'],unlock:'previous-summit-chest',cooldownHours:12};
+  info.v4Skills={newMoves:84,registered:365,damageProfiles:184,supportProfiles:5};
   info.decemberSource={pinnedVersion:'84b097fab5',pinnedProfiles:105,newMoves:105,latestReconfirmed:92,latestUnresolved:13,newSkins:0,exactUpstreamEffectParity:false};
   info.limitations.push('105 new moves use reviewed December 11 numeric profiles and SVV effect/rank adaptations; 13 profiles could not be reverified in the later upstream snapshot. New costume catalogue is not imported.');
  }

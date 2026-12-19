@@ -29,6 +29,10 @@ G.CHANGELOG = [
     },
     "new": [
       [
+        "Mở rương tầng 50 theo thứ tự Thường → Khó → Nghịch Cảnh. Mỗi độ khó có truyện và mốc leo riêng. Nghịch Cảnh hỗ trợ Co-op 2–4 người.",
+        "Open floor 50 chests in order: Normal → Hard → Adversity. Each has its own story and checkpoints. Adversity supports 2–4 players."
+      ],
+      [
         "Gặp Lulu ở chân Tháp. Trong Phòng nghiên cứu → Bạn đồng hành, bạn có thể giữ dạng Eevee hoặc chọn một trong tám dạng tiến hóa.",
         "Meet Lulu at the foot of the Sky Tower. In Lab → Companions, keep Eevee or pick one of eight evolutions."
       ],

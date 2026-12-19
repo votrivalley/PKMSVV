@@ -985,7 +985,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 3.0.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.0.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
@@ -1747,7 +1747,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 3.0.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.0.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}

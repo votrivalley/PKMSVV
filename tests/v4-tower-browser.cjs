@@ -59,7 +59,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    if(i===3)await page.waitForFunction(()=>document.querySelector('#v4-tower-lobby img[alt=Lulu]')?.naturalWidth>0);
    await page.locator('#tower-next').click();
   }
-  assert.equal(await page.locator('#v4-tower-lobby button').count(),5);
+  assert.equal(await page.locator('#v4-tower-lobby button:visible').count(),5);
+  assert.equal(await page.locator('#tower-resume').isHidden(),true);
+  assert.equal(await page.locator('#tower-team').count(),0);
   assert.match(await page.locator('#tower-points').innerText(),/0 +\/ +10/);
   await page.locator('#v4-tower-lobby button').last().click();
   await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());

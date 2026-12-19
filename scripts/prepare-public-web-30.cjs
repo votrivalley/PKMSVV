@@ -11,7 +11,7 @@ const info=JSON.parse(fs.readFileSync(path.join(src,'build-info.json'),'utf8'));
 assert.equal(info.qaCommit,e.commit);assert.equal(info.localSave,true);assert.equal(info.appSha256,e.appSha256);
 Object.assign(info,{production:true,releaseType:'public-web',build:cfg.build,productionBranch:'pkmsvv-web',assetPermissionBasis:'maintainer-authorized-public-release; independent third-party permissions not verified'});delete info.previewBranch;
 info.limitations=info.limitations.map(x=>x==='Physical controller and Android install-over tests remain pending.'?'Android install-over tested in emulator; physical Android and controller confirmation pending.':x);
-info.limitations.push('Network-loaded Web 3.0; previous offline PWA caching is not guaranteed.');
+info.limitations.push('Network-loaded Web 4.0; previous offline PWA caching is not guaranteed.');
 for(const f of ['build-info.json','game/build-info.json'])fs.writeFileSync(path.join(out,f),JSON.stringify(info,null,2)+'\n');
 for(const f of ['asset-credits-big-update.txt','game/asset-credits-big-update.txt'])fs.appendFileSync(path.join(out,f),'\nPublic Web promotion authorized by project owner for this build. Original attribution and noncommercial notices retained. Third-party permissions not independently verified.\n');
 assert.ok(!fs.existsSync(path.join(src,'sw.js')));
