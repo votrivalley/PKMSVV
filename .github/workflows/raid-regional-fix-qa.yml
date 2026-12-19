@@ -16,6 +16,8 @@ permissions:
 concurrency:
   group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && 'build56-integration-qa' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
+env:
+  PKMSVV_V4_RELEASE: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
 jobs:
   native:
     outputs:
@@ -44,8 +46,8 @@ jobs:
       PKMSVV_ROSTER_59_QA: '1'
       PKMSVV_ROSTER_SOURCE: vendor/roster-59-source
       PKMSVV_COOP2_RAID_PREVIEW: ${{ github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && '1' || '0' }}
-      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && '1' || '' }}
-      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
+      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '' }}
+      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-v40]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
@@ -72,8 +74,8 @@ jobs:
           npm install --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Reject mismatched Android and update feed build IDs before release
-        if: contains(github.event.head_commit.message || '', '[release-build58]')
-        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),3000058);a.equal(require("./config/android-release-build.json").previousVersionCode,3000057);'
+        if: contains(github.event.head_commit.message || '', '[release-v40]')
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4000000);a.equal(require("./config/android-release-build.json").previousVersionCode,3000058);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -169,6 +171,14 @@ jobs:
           timeout 180s node tests/dynamax-visual-browser.cjs
           timeout 420s node tests/dynamax-hud-browser.cjs
           sha256sum --check dist/december-integrated-qa/app-sha256.txt
+      - name: Validate 4.0 registry, desktop UI and original storage keys
+        if: env.PKMSVV_V4_RELEASE == '1'
+        run: |
+          node --test tests/v4-skill-provenance.test.cjs
+          node --test tests/giftcode.test.cjs tests/v4-tower-session.test.cjs
+          timeout 180s node tests/v4-runtime-browser.cjs
+          timeout 200s node tests/v4-desktop-browser.cjs
+          if grep -F 'v4-alpha.ps.' dist/lan/game/js/app.min.js; then exit 1; fi
       - name: Actual AI-only battle speed in compiled native rooms and solo Arena
         run: timeout 240s node tests/ai-speed-native-browser.cjs
       - name: Fossil Expedition only — 1.5x received team EXP and gentler objective pressure
@@ -455,7 +465,7 @@ jobs:
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Build58 approved room-code pin, Wi-Fi-only ICE and legacy Co-op regression
-        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-build58]') }}
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-v40]') }}
         run: |
           set -euo pipefail
           test "$PKMSVV_COOP2_RAID_PREVIEW" = 0
@@ -542,8 +552,8 @@ jobs:
       PKMSVV_BIG_UPDATE_QA: '1'
       PKMSVV_STANDALONE_AI: '1'
       PKMSVV_TEST_CONTROLLER_AUDIT: '1'
-      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && '1' || '' }}
-      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-build58]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
+      PKMSVV_COOP2_FREE_PLAN_CONFIRMED: ${{ contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '' }}
+      PKMSVV_COOP2_DIRECTORY_URL: ${{ contains(github.event.head_commit.message || '', '[release-v40]') && 'wss://pkmsvv-coop2-directory.ronbuff08-0a9.workers.dev/pair' || '' }}
     steps:
       - name: Preserve cross-platform source fingerprints
         run: git config --global core.autocrlf false
@@ -747,12 +757,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '49220308650'
-      BACKUP_ID: '16721323718'
-      BACKUP_COMMIT: 385444ad22cd1724f96662b5b1d6de3eca49d350
-      BACKUP_DIGEST: sha256:b5512b3041240217f5d75b0b8445c9133d6921dcf58fb80670ed44fc65221add
-      BACKUP_PROMOTION_RUN: '49220308650'
-      BACKUP_PROMOTION_SHA: 385444ad22cd1724f96662b5b1d6de3eca49d350
+      BACKUP_RUN: '49471905558'
+      BACKUP_ID: '16848900820'
+      BACKUP_COMMIT: 6b9b15a07ce4e4031be7c2096d45a559787e8a16
+      BACKUP_DIGEST: sha256:5878da671531517f6cfdc538eb2e8347bf480132de6f86b36f35d287c8c78033
+      BACKUP_PROMOTION_RUN: '49471905558'
+      BACKUP_PROMOTION_SHA: 6b9b15a07ce4e4031be7c2096d45a559787e8a16
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -771,8 +781,16 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify old live Beta and exact rollback archive before promotion
+      - name: Verify isolated V4 preview and public rollback origin
+        run: |
+          set -euo pipefail
+          curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
+          jq -e '.production==false and .qaCommit=="cb0471dd745a9a396e5d5a78b1b1f0dcd87134a9"' "$RUNNER_TEMP/preview-info"
+          curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
+          echo "8e95576482bb7d414833ef6abfc3179489430943477a9877da5461f20924a7c1  $RUNNER_TEMP/preview-app" | sha256sum --check
+      - name: Verify public Build 58 and exact rollback archive before promotion
         env:
+          BETA_URL: https://pkmsvv-web.pages.dev
           GH_TOKEN: ${{ github.token }}
         run: >
           set -euo pipefail
@@ -879,12 +897,12 @@ jobs:
           curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?preflight=$GITHUB_SHA" -o
           "$RUNNER_TEMP/beta-live"
 
-          cmp "$RUNNER_TEMP/beta-live" dist/old/build-info.json
+          cmp "$RUNNER_TEMP/beta-live" "$RUNNER_TEMP/preview-info"
 
           curl -fsSL --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/game/js/app.min.js?preflight=$GITHUB_SHA" -o
           "$RUNNER_TEMP/beta-live"
 
-          cmp "$RUNNER_TEMP/beta-live" dist/old/game/js/app.min.js
+          cmp "$RUNNER_TEMP/beta-live" "$RUNNER_TEMP/preview-app"
 
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
 
@@ -917,7 +935,7 @@ jobs:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 150s node tests/beta-wifi-host-join-browser.cjs
       - name: Live Beta actual Wi-Fi six-digit pairing
-        if: contains(github.event.head_commit.message || '', '[release-build58]')
+        if: contains(github.event.head_commit.message || '', '[release-v40]')
         env:
           PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
         run: timeout 210s node tests/coop2-live-pages-browser.cjs
@@ -1530,8 +1548,16 @@ jobs:
           mv dist/promotion/lan dist/lan
           GITHUB_SHA="$SOURCE_SHA" GITHUB_RUN_ID="$SOURCE_RUN" node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           GITHUB_SHA="$SOURCE_SHA" GITHUB_RUN_ID="$SOURCE_RUN" PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify old live Beta and exact rollback archive before promotion
+      - name: Verify isolated V4 preview and public rollback origin
+        run: |
+          set -euo pipefail
+          curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
+          jq -e '.production==false and .qaCommit=="cb0471dd745a9a396e5d5a78b1b1f0dcd87134a9"' "$RUNNER_TEMP/preview-info"
+          curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
+          echo "8e95576482bb7d414833ef6abfc3179489430943477a9877da5461f20924a7c1  $RUNNER_TEMP/preview-app" | sha256sum --check
+      - name: Verify public Build 58 and exact rollback archive before promotion
         env:
+          BETA_URL: https://pkmsvv-web.pages.dev
           GH_TOKEN: ${{ github.token }}
         run: >
           set -euo pipefail

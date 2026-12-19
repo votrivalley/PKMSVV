@@ -58,7 +58,7 @@ once('js/game.js','    const mon = G.Mons.monFor('+rosterAnchor,
 once('js/game.js','!!save.partnerShiny && G.DB.ownsShiny(mon.dex)',
  '(!localPick || localPick.shiny && Number(save.partner)===mon.dex) && !!save.partnerShiny && G.DB.ownsShiny(mon.dex)');
 const nativeNet=readLan('net-lan.js');
-write('js/net/net.js',process.env.PKMSVV_V4_PREVIEW==='1'?nativeNet.replace('return {open,close,syncMembers','return {towerReceive:receive,open,close,syncMembers'):nativeNet);
+write('js/net/net.js',(process.env.PKMSVV_V4_PREVIEW==='1'||process.env.PKMSVV_V4_RELEASE==='1')?nativeNet.replace('return {open,close,syncMembers','return {towerReceive:receive,open,close,syncMembers'):nativeNet);
 write('js/net/lan-ai.js',readLan('lan-ai.js'));
 write('js/ui/lan-compact-ui.js',readLan('lan-compact-ui.js'));
 write('js/ui/pkmsvv-local-shell.js',fs.readFileSync(path.join(root,'src/shared/local-shell.js'),'utf8'));
@@ -215,7 +215,7 @@ const css=[
 ].join('\n');
 fs.appendFileSync(path.join(game,'css','style.css'),'\n'+css+'\n'+readLan('lan-compact-ui.css')+'\n'+fs.readFileSync(path.join(root,'src/shared/local-shell.css'),'utf8')+'\n'+fs.readFileSync(path.join(root,'src/shared/coop-unified.css'),'utf8')+'\n','utf8');
 require('./patch-lan-ai.cjs');
-if(process.env.PKMSVV_V4_PREVIEW==='1'){
+if((process.env.PKMSVV_V4_PREVIEW==='1'||process.env.PKMSVV_V4_RELEASE==='1')){
  const anchor='    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,';
  once('js/net/coop.js',anchor,`    towerRoster(owner,away){
       if(!active||!G.V4Tower?.active)return;

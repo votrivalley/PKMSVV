@@ -77,7 +77,7 @@
  #scr-menu#scr-menu .menu-list .menu-item:is(.play,:hover,:focus-visible){background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
  #scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news,#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news *,
  #scr-menu#scr-menu .menu-list .menu-item :is(.pkmsvv-menu-label,small){color:var(--pc-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
- #scr-menu#scr-menu .pkmsvv-home-type-chip{color:#20364e!important;background:#ffe5a4!important;text-shadow:none!important}
+ #scr-menu#scr-menu .pkmsvv-home-type-chip{color:#101926!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
  #scr-menu#scr-menu .partner-card canvas{background:radial-gradient(circle at 38% 38%,#eae8ff,#b8baff)!important;border:1px solid #a7a9ed!important}
  body #scr-kecleon#scr-kecleon .pkmk-box :is(.pkmk-tabs,.pkmk-partner,.pkmk-owner,.pkmk-balance,.pkmk-product-tail,.pkmk-held-help){
   background:#edf3fb!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important

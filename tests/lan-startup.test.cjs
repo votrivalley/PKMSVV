@@ -78,6 +78,6 @@ test('Initial empty URL is allowed until trusted navigation commits, and main fr
 test('Normal PC enables verified Raid capability without a QA flag',()=>{
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../desktop/lan-main.cjs'),'utf8');
  assert.match(src,/raidPilot=fs\.readFileSync\(path\.join\(root,'game\/js\/ui\/pkmsvv-raid-local-capability\.js'\),'utf8'\)/);
- assert.match(src,/startServer\(\{\.\.\.options,raidPilot,raidAuto:raidPilot\}\)/);
+ assert.match(src,/startServer\(\{\.\.\.options,towerPilot:true,raidPilot,raidAuto:raidPilot\}\)/);
  assert.doesNotMatch(src,/const raidPilot=process\.argv\.includes/);
 });

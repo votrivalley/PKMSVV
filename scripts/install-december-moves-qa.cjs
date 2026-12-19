@@ -20,6 +20,7 @@ function alphaProfiles(){
  return added;
 }
 function alphaEnabled(env=process.env){
+ if(require('./v4-release.cjs')(env))return true;
  if(env.PKMSVV_V4_PREVIEW!=='1')return false;
  if(env.PKMSVV_LAN_BUILD!=='1'||env.PKMSVV_WEB_TEST_APPROVED==='1'||env.PKMSVV_PUBLIC_WEB_APPROVED==='1'||(env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/feature/v4-endgame-20261215'))throw Error('V4 skills require isolated LAN preview');
  return true;

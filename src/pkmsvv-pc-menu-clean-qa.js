@@ -6,7 +6,11 @@
  const d=document,$=q=>d.querySelector(q),isEn=()=>G.I18n?.lang==='en';
  const L=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(isEn()?en:vi));
  const typeVi={psychic:'Siêu linh',grass:'Cỏ',fire:'Lửa',water:'Nước',bug:'Bọ',normal:'Thường',dragon:'Rồng',flying:'Bay',electric:'Điện',ice:'Băng',poison:'Độc',ground:'Đất',rock:'Đá',steel:'Thép',dark:'Bóng tối',ghost:'Ma',fairy:'Tiên',fighting:'Giác đấu'};
- const typeColors={psychic:'#e7549a',grass:'#49bd64',fire:'#ee794b',water:'#5196d5',bug:'#7db44a',normal:'#9a9b91',dragon:'#7a70ce',flying:'#80acd0',electric:'#e2b23f',ice:'#7acbd0',poison:'#ab65c4',ground:'#bda25d',rock:'#ad8754',steel:'#779ca8',dark:'#696779',ghost:'#745b9d',fairy:'#c581ac',fighting:'#b95e4c'};
+ const typeColors={normal:'#a7a9af',fire:'#ff7c48',water:'#4aabff',
+  electric:'#ffd447',grass:'#64d884',ice:'#7fe5ea',fighting:'#ec876a',
+  poison:'#bf80e8',ground:'#d6af67',flying:'#a6bffb',psychic:'#f982b4',
+  bug:'#aad36d',rock:'#c5ac83',ghost:'#aa90e7',dragon:'#9681ff',
+  dark:'#9e8a9c',steel:'#b0d1da',fairy:'#ffabd7'};
  const dexIcon='<svg class="pkmsvv-pc-gen1-icon" viewBox="0 0 48 48" width="57" height="57" aria-hidden="true"><rect x="6" y="2" width="35" height="44" rx="5" fill="#d72e39" stroke="#631b30" stroke-width="2"/><rect x="10" y="6" width="27" height="4" rx="2" fill="#f57c79"/><circle cx="14" cy="17" r="5" fill="#b9efff" stroke="#31506a" stroke-width="2"/><circle cx="25" cy="15" r="2" fill="#64d8ba"/><circle cx="32" cy="15" r="2" fill="#f6c36b"/><rect x="10" y="23" width="27" height="13" rx="2" fill="#203c4d" stroke="#7bdbcd" stroke-width="2"/><rect x="14" y="26" width="19" height="7" rx="1" fill="#6ed0b6"/><rect x="12" y="39" width="12" height="3" rx="1" fill="#293b4b"/><circle cx="32" cy="40" r="3" fill="#f5d36f" stroke="#5c3040"/></svg>';
  let observerBusy=false,knowledgeObserver=null,observedKnowledge=null;
  function card(id,icon,label,action){
@@ -103,7 +107,7 @@
    const row=d.createElement('div');row.id='pkmsvv-home-types';row.setAttribute('translate','no');row.className='pkmsvv-home-type-row';row.dataset.pkmsvvTypesKey=typesKey;
    for(const t of types){
     const code=String(t).toLowerCase(),chip=d.createElement('span');chip.className='pkmsvv-home-type-chip';
-    chip.style.backgroundColor=typeColors[code]||'#628fa4';
+    chip.style.setProperty('background-color',typeColors[code]||typeColors.normal,'important');
     chip.textContent=L(typeVi[code]||t,code[0].toUpperCase()+code.slice(1));
     row.append(chip);
    }

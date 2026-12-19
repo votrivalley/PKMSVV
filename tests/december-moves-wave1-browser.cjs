@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {render,profiles:baseProfiles,alphaProfiles}=require('../scripts/install-december-moves-qa.cjs');
 const baseline=require('../data/qa/december-skill-baseline.json');
-const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=process.env.PKMSVV_V4_PREVIEW==='1';
+const integrated=process.env.PKMSVV_DECEMBER_INTEGRATED==='1',alpha=(process.env.PKMSVV_V4_PREVIEW==='1'||process.env.PKMSVV_V4_RELEASE==='1');
 if(alpha&&!integrated)throw Error('V4 native combat must be source-compiled');
 const profiles=alpha?{...baseProfiles,profiles:[...baseProfiles.profiles,...alphaProfiles()]}:baseProfiles;
 const total=176+profiles.profiles.length;
@@ -231,7 +231,7 @@ const statusIds=['bitter-blade','brick-break','iron-head','smack-down','salt-cur
   assert.deepEqual(errors,[]);console.log('DECEMBER_NATIVE_STATUS_PASS='+status.length);
   if(integrated){
    const out=path.resolve(alpha?'dist/v4-audit':'dist/december-integrated-qa');fs.mkdirSync(out,{recursive:true});
-   fs.writeFileSync(path.join(out,alpha?'v4-native-combat.json':'all-105-native.json'),JSON.stringify({scope:alpha?'isolated V4 source-compiled Alpha, no overlay':'source-compiled Build54, no overlay',registry:after.report,combat,effects,status,hex},null,2));
+   fs.writeFileSync(path.join(out,alpha?'v4-native-combat.json':'all-105-native.json'),JSON.stringify({scope:process.env.PKMSVV_V4_RELEASE==='1'?'source-compiled V4 release, no overlay':alpha?'isolated V4 source-compiled Alpha, no overlay':'source-compiled Build54, no overlay',registry:after.report,combat,effects,status,hex},null,2));
    console.log(alpha?'V4_NATIVE_COMBAT_PASS='+JSON.stringify({moves:combat.length,newMoves:alphaProfiles().filter(p=>p.support!==true).length,supportMoves:alphaProfiles().filter(p=>p.support===true).length,dynamic:effects.length,status:status.length}):'DECEMBER_INTEGRATED_ALL_105_PASS');
   }
   // Actual network authority, packages, complete learning UI and physical

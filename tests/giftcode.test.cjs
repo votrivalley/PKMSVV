@@ -52,10 +52,17 @@ test('browser redemption uses the actual Shop transaction, storage freshness and
  G.DB.save=s;const p=await G.PKMSVVGiftcode.profile();assert.match(p,/^[a-f0-9]{32}$/);assert.equal(await G.PKMSVVGiftcode.profile(),p);assert.equal(writes,2);
 });
 
-test('ten distinct bundled free gift groups, exact cumulative wallet totals, all claim once',()=>{
+test('4.0 community gift survives export and cannot be claimed twice',()=>{
+ const s=save(),key='c9dcfad606b6ba7c8b2a4a7109048ae70a850a53451f4ef3268fc8dd956ba555';
+ assert.deepEqual(api.award(s,api.bundled,key,now,id(1)).rewards,{coins:40000,t10:4,arena:400,coop:400});
+ const restored=JSON.parse(JSON.stringify(s));
+ assert.equal(api.award(restored,api.bundled,key,now,id(2)).reason,'claimed');
+ assert.deepEqual(restored,s);
+});
+test('eleven distinct bundled free gift groups, exact cumulative wallet totals, all claim once',()=>{
  const s={coins:0,tickets:{t10:0,t1:0},arenaGacha:{points:0},pkmsvvCoopLab:{coopCoins:0},owned:{25:true}};
- assert.equal(api.bundled.entries.length,11);assert.equal(new Set(api.bundled.entries.map(e=>e.group)).size,10);const seen=new Set();for(const [i,e] of api.bundled.entries.entries()){const result=api.award(s,api.bundled,e.digest,now,id(i+1));if(seen.has(e.group))assert.equal(result.reason,'claimed');else{assert.ok(result.ok);seen.add(e.group);}assert.equal(api.award(s,api.bundled,e.digest,now,id(100+i)).reason,'claimed');}
- assert.deepEqual([s.coins,s.tickets.t10,s.arenaGacha.points,s.pkmsvvCoopLab.coopCoins],[135000,24,2550,2420]);assert.deepEqual(s.owned,{25:true});assert.equal(s.pkmsvvCoopLab.machineUnlocked,undefined);
+ assert.equal(api.bundled.entries.length,12);assert.equal(new Set(api.bundled.entries.map(e=>e.group)).size,11);const seen=new Set();for(const [i,e] of api.bundled.entries.entries()){const result=api.award(s,api.bundled,e.digest,now,id(i+1));if(seen.has(e.group))assert.equal(result.reason,'claimed');else{assert.ok(result.ok);seen.add(e.group);}assert.equal(api.award(s,api.bundled,e.digest,now,id(100+i)).reason,'claimed');}
+ assert.deepEqual([s.coins,s.tickets.t10,s.arenaGacha.points,s.pkmsvvCoopLab.coopCoins],[175000,28,2950,2820]);assert.deepEqual(s.owned,{25:true});assert.equal(s.pkmsvvCoopLab.machineUnlocked,undefined);
 });
 
 test('numbered thank-you code and legacy alias share a single reward in either order',()=>{

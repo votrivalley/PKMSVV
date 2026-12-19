@@ -2,9 +2,10 @@
 // Explicit local-only V4 preview. Never included by an ordinary 3.x build.
 const fs=require('node:fs'),path=require('node:path');
 function install(game,env=process.env){
- if(env.PKMSVV_V4_PREVIEW!=='1')return false;
- if(env.PKMSVV_LAN_BUILD!=='1'||env.PKMSVV_WEB_TEST_APPROVED==='1'||env.PKMSVV_PUBLIC_WEB_APPROVED==='1'||
-   (env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/feature/v4-endgame-20261215'))throw Error('V4 preview requires isolated LAN development build');
+ const release=require('./v4-release.cjs')(env);
+ if(!release&&env.PKMSVV_V4_PREVIEW!=='1')return false;
+ if(!release&&(env.PKMSVV_LAN_BUILD!=='1'||env.PKMSVV_WEB_TEST_APPROVED==='1'||env.PKMSVV_PUBLIC_WEB_APPROVED==='1'||
+   (env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/feature/v4-endgame-20261215')))throw Error('V4 preview requires isolated LAN development build');
  const root=path.resolve(__dirname,'..'),ui=path.join(game,'js/ui'),dev=path.join(game,'dev.html');
  const cjs=fs.readFileSync(path.join(root,'src/v4/prestige-core.cjs'),'utf8'),end='module.exports=createPrestigeCore();';
  if(cjs.split(end).length!==2)throw Error('Unexpected Prestige module export');
@@ -16,7 +17,7 @@ function install(game,env=process.env){
  fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),
   read('../lan/lan-bus.js').replace('G.LanBus=', 'G.V4TowerBus=').replace("p.action==='raidResume'","p.action==='towerResume'").replace('return {connect,request,send,','return {disconnect(){socket?.close();},connect,request,send,'),
   read('tower-party.js'),read('tower.js'),
-  "if(document.head&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css')+'\n'+read('desktop.css'))+";document.head.append(sheet);const label='Pokémon Chuyển Sinh · 4.0 Alpha · '+G.V4TowerBuild+(location.port==='45409'?' · LAN':'');const refresh=()=>{if(document.title!==label)document.title=label;};refresh();new MutationObserver(refresh).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});}"].join('\n'));
+  "if(document.head&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css')+'\n'+read('desktop.css'))+";document.head.append(sheet);const label='Pokémon Chuyển Sinh · "+(release?'4.0.0':'4.0 Alpha')+" · '+G.V4TowerBuild+(location.port==='45409'?' · LAN':'');const refresh=()=>{if(document.title!==label)document.title=label;};refresh();new MutationObserver(refresh).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});}"].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);
   let src=fs.readFileSync(dest,'utf8');
@@ -26,7 +27,7 @@ function install(game,env=process.env){
   }
   fs.writeFileSync(dest,src);
  }
- patch('core/db.js',[
+ if(!release)patch('core/db.js',[
   ["K_SAVE = 'ps.save.'","K_SAVE = 'v4-alpha.ps.save.'"],
   ["K_ACC = 'ps.accounts'","K_ACC = 'v4-alpha.ps.accounts'"],
   ["K_SES = 'ps.session'","K_SES = 'v4-alpha.ps.session'"]

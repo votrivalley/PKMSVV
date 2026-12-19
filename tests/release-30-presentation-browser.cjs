@@ -67,7 +67,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const about=page.locator('#scr-settings .about-logo');await about.waitFor({state:'visible'});
    assert.equal(await about.innerText(),'Pokémon Chuyển Sinh');
    const version=await page.locator('#scr-settings .about-logo + p').innerText();
-   assert.match(version,/\b3\.0\.0\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
+   assert.match(version,/\b4\.0\.0\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
    await page.evaluate(()=>{G.SettingsUI.close();G.NewsUI.open();});
    const body=page.locator('#news-body');await body.waitFor({state:'visible'});
    assert.equal(await body.locator('.news-day').count(),4);

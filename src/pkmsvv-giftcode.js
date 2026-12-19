@@ -27,7 +27,8 @@ const PKMSVVGiftcodePolicy=(function giftPolicy(){
   {"digest":"b4bbd68fec67fe57994c999e1e91de29c7bb73547c2c779f3aba7a97e2d361c0","group":"community-2026-06","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":2,"arena":200,"coop":250}},
   {"digest":"3ef95725df17f1756777de3f3dca2ddbbe39c3fd0d34dd95801b8169ad0036b0","group":"community-2026-07","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":10000,"t10":1,"arena":200,"coop":250}},
   {"digest":"8ee6c74377512bc5206f714ac967aab7bcc5dd66247194c5dfc027e793018dea","group":"community-2026-08","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":15000,"t10":3,"arena":300,"coop":300}},
-  {"digest":"751db4f1d8c24e8d4997eaa39d1ce4ede44877207512ce8fcfc3efc532a764c5","group":"community-2026-09","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":20000,"t10":3,"arena":500,"coop":350}}
+  {"digest":"751db4f1d8c24e8d4997eaa39d1ce4ede44877207512ce8fcfc3efc532a764c5","group":"community-2026-09","from":1796688000000,"until":null,"profile":null,"rewards":{"coins":20000,"t10":3,"arena":500,"coop":350}},
+  {"digest": "c9dcfad606b6ba7c8b2a4a7109048ae70a850a53451f4ef3268fc8dd956ba555", "group": "community-v40", "from": 0, "until": null, "profile": null, "rewards": {"coins": 40000, "t10": 4, "arena": 400, "coop": 400}}
  ]};
  function receipts(raw){
   if(raw===undefined)return {};

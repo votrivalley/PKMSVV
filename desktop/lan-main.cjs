@@ -53,7 +53,7 @@ if(!lock){
    let raidPilot=false;
    try{raidPilot=fs.readFileSync(path.join(root,'game/js/ui/pkmsvv-raid-local-capability.js'),'utf8')==='window.PKMSVVRaidHostCapability=null;\n';}catch(_){}
    if(requireRaidQA&&!raidPilot)throw Error('Raid QA requires a compatible game build');
-   selected=await startOnAvailablePort(options=>startServer({...options,raidPilot,raidAuto:raidPilot}),{root,host:'0.0.0.0',ports:[37816,37817,37818,37819]});
+   selected=await startOnAvailablePort(options=>startServer({...options,towerPilot:true,raidPilot,raidAuto:raidPilot}),{root,host:'0.0.0.0',ports:[37816,37817,37818,37819]});
    server=selected.server;
    discovery=startDiscovery({port:server.port,logger:log});
    log('Host listening port '+server.port+' at '+JSON.stringify(server.addresses));
