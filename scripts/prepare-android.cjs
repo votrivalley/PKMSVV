@@ -19,10 +19,12 @@ for(const file of ['index.html','favicon.ico','manifest.webmanifest','version.js
 const idx=path.join(dest,'index.html');
 let html=fs.readFileSync(idx,'utf8');
 if(!/<\/head>/i.test(html))throw Error('Missing </head> in game');
-const csp='<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'; object-src \'none\'; base-uri \'self\'">\n';
+const csp='<meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://pkmsvv-web.pages.dev; object-src \'none\'; base-uri \'self\'">\n';
 const css='<style>html,body{overscroll-behavior:none;touch-action:manipulation}</style>\n';
 html=html.replace(/<html lang="[^"]*">/,'<html lang="vi">');
+fs.copyFileSync(path.join(project,'src','pkmsvv-bundle-staleness.js'),path.join(dest,'js','pkmsvv-bundle-staleness.js'));
 html=html.replace(/<\/head>/i,csp+css+'</head>');
+html=/<\/body>/i.test(html)?html.replace(/<\/body>/i,'<script src="js/pkmsvv-bundle-staleness.js"></script>\n</body>'):html+'\n<script src="js/pkmsvv-bundle-staleness.js"></script>\n';
 fs.writeFileSync(idx,html,'utf8');
 const manifest=path.join(dest,'manifest.webmanifest');
 if(fs.existsSync(manifest)){

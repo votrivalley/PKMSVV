@@ -1,0 +1,18 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const m=require('../src/pkmsvv-bundle-staleness.js');
+const page=v=>'<link rel="stylesheet" href="css/pkmsvv-box-stage1.css?v='+v+'">';
+test('stale only when both builds expose different tokens',()=>{
+ assert.equal(m.isStale(page('aaaaaaaaaaaa'),page('bbbbbbbbbbbb')),true);
+ assert.equal(m.isStale(page('aaaaaaaaaaaa'),page('AAAAAAAAAAAA')),false);
+ assert.equal(m.isStale('<html></html>',page('bbbbbbbbbbbb')),false,'no token in bundle: stay silent');
+ assert.equal(m.isStale(page('aaaaaaaaaaaa'),''),false);
+});
+test('web, Full LAN and offline are handled safely',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-bundle-staleness.js'),'utf8');
+ assert.match(src,/PKMSVVUpdater/);
+ assert.doesNotMatch(src,/DB\.save|localStorage\.setItem\('ps\./);
+ const android=fs.readFileSync(path.join(__dirname,'../scripts/prepare-android.cjs'),'utf8');
+ assert.match(android,/pkmsvv-bundle-staleness\.js/);
+ assert.match(android,/connect-src \\?'self\\?' https:\/\/pkmsvv-web\.pages\.dev/);
+});
