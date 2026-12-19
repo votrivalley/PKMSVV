@@ -12,7 +12,7 @@ const char* const kTitles[kStoryChapters] = {
     "Chương 1 · Thức Tỉnh",          "Chương 2 · Những Mảnh Ký Ức", "Chương 3 · Tiếng Vọng Thứ Tám",
     "Chương 4 · Mầm Sống Bị Lãng Quên", "Chương 5 · Đồng Hành",       "Chương 6 · Bí Mật Berry",
     "Chương 7 · Đấu Trường Vương Miện", "Chương 8 · Bí Mật Champion", "Chương 9 · Sức Mạnh Mega",
-    "Chương 10 · Hồi Kết Chuyển Sinh"};
+    "Chương 10 · Bầu Trời Hắc Hóa"};
 
 // The unlock conditions are the Web ones (chapterUnlockHints in src/pkmsvv-story.js).
 const char* const kHints[kStoryChapters] = {
@@ -23,9 +23,9 @@ const char* const kHints[kStoryChapters] = {
     "Đọc xong Chương 4",
     "Đọc Chương 5 và hoàn thành cả Sống Sót lẫn Sống Còn",
     "Dùng 5 loại Berry khác nhau (sau Chương 6)",
-    "Hoàn thành Chương 7 mở Arena · chưa có trên 3DS",
+    "Mở Arena: đọc Chương 7, hoàn thành Sống Sót và Sống Còn",
     "Hạ Champion đầu tiên và mở một Mega · chưa có trên 3DS",
-    "Thu thập 10 Ấn Chứng Vương Miện · chưa có trên 3DS"};
+    "Thu thập 10 Ấn Chứng Vương Miện và đánh bại Rayquaza (Giải Champion)"};
 
 struct Chapter { const PKMSVVStoryLine* rows; int n; };
 const Chapter kChapters[] = {
@@ -35,10 +35,13 @@ const Chapter kChapters[] = {
     {kPKMSVVChapter5, kPKMSVVChapter5Count},
     {kPKMSVVChapter6, kPKMSVVChapter6Count},
     {kPKMSVVChapter7, kPKMSVVChapter7Count},
+    {kPKMSVVChapter8, kPKMSVVChapter8Count},
+    {kPKMSVVChapter9, kPKMSVVChapter9Count},
+    {kPKMSVVChapter10, kPKMSVVChapter10Count},
 };
 
 constexpr const char* kHead = "PKMSVV_STORY_V1\n";
-constexpr unsigned kNativeMask = (1u << kStoryNativeChapters) - 1u;
+constexpr unsigned kNativeMask = ((1u << kStoryNativeChapters) - 1u) & ~(1u << 8);   // chapter 9 stays shut on 3DS
 constexpr unsigned kMpMask = MP_COOP | MP_ROYALE | MP_EGGRUSH;
 constexpr unsigned kOrbBits = 0x7Fu;   // the engine has 7 Orb types
 
@@ -61,13 +64,13 @@ bool unlock(StoryState& st, int ch) {   // ch is 1-based
 
 const char* pkmsvv_story_title(int ch) { return ch >= 1 && ch <= kStoryChapters ? kTitles[ch - 1] : ""; }
 const char* pkmsvv_story_hint(int ch) { return ch >= 1 && ch <= kStoryChapters ? kHints[ch - 1] : ""; }
-bool pkmsvv_story_native(int ch) { return ch >= 1 && ch <= kStoryNativeChapters; }
+bool pkmsvv_story_native(int ch) { return ch >= 1 && ch <= kStoryNativeChapters && ch != 9; }
 
 int pkmsvv_story_lines(int ch, const char* const** speakers, const char* const** lines) {
   if (ch < 2 || ch > kStoryNativeChapters) return 0;
   // The rows are {speaker, line} pairs; expose them as two parallel views without copying text.
-  static const char* sp[6][24];
-  static const char* ln[6][24];
+  static const char* sp[9][24];
+  static const char* ln[9][24];
   const Chapter& c = kChapters[ch - 2];
   if (c.n > 24) return 0;
   for (int i = 0; i < c.n; ++i) { sp[ch - 2][i] = c.rows[i].speaker; ln[ch - 2][i] = c.rows[i].line; }
@@ -90,7 +93,7 @@ bool pkmsvv_story_orbs(StoryState& st, unsigned used_mask) {
 }
 
 bool pkmsvv_story_mark_seen(StoryState& st, int ch) {
-  if (ch < 1 || ch > kStoryNativeChapters || !(st.unlocked & (1u << (ch - 1)))) return false;
+  if (!pkmsvv_story_native(ch) || !(st.unlocked & (1u << (ch - 1)))) return false;
   const unsigned bit = 1u << (ch - 1);
   if (st.seen & bit) return false;
   st.seen |= bit;
@@ -106,7 +109,8 @@ const char* pkmsvv_story_art(int ch, int i) {
 namespace {
 const char* const kArtNames[] = {"eyes", "gate", "reveal", "chapter1-echo", "chapter1-fragments", "chapter2-orbs",
                                  "chapter2-shadow", "chapter3-nest", "chapter3-hatch", "chapter5-gate", "chapter5-trials",
-                                 "chapter6-arena", "chapter6-champion", "chapter6-berry-grove", "chapter6-berry-rescue"};
+                                 "chapter6-arena", "chapter6-champion", "chapter6-berry-grove", "chapter6-berry-rescue",
+                                 "chapter7-seal", "chapter7-mega", "chapter10-darkening", "chapter10-shadow-sky"};
 }
 int pkmsvv_story_art_count() { return int(sizeof(kArtNames) / sizeof(kArtNames[0])); }
 const char* pkmsvv_story_art_name(int i) { return i >= 0 && i < pkmsvv_story_art_count() ? kArtNames[i] : ""; }
@@ -127,7 +131,12 @@ bool pkmsvv_story_refresh(StoryState& st, int berry_types_used) {
   const bool modes = pkmsvv_story_mp_required(st) == 2;
   if ((st.seen & 16u) && modes && unlock(st, 6)) changed = true;
   if ((st.seen & 16u) && modes && berry_types_used >= 5 && unlock(st, 7)) changed = true;
+  if (pkmsvv_story_arena_open(st) && unlock(st, 8)) changed = true;   // the Arena is open: the Champions chapter can be read
   return changed;
+}
+
+bool pkmsvv_story_sky(StoryState& st, int seals, bool rayquaza_defeated) {
+  return seals >= 10 && rayquaza_defeated && unlock(st, 10);
 }
 
 StoryState pkmsvv_story_load(const char* dir) {

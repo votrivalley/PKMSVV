@@ -96,3 +96,34 @@ static const PKMSVVStoryLine kPKMSVVChapter7[] = {
   {"Pippi", "Đấu trường phải do ní tự đánh. Tui với em họ chỉ hỗ trợ trong Khám phá thôi. Ra sân cho đàng hoàng nghen, tui cổ vũ từ ngoài!", "chapter6-champion"},
 };
 constexpr int kPKMSVVChapter7Count = 9;
+
+static const PKMSVVStoryLine kPKMSVVChapter8[] = {
+  {"Tôi", "Những người giữ vương miện... hóa ra đó là các Champion!", "chapter6-arena"},
+  {"Giọng nói bí ẩn", "Chương 8: Bí Mật Champion. Có mười vùng đất, mỗi vùng có một Champion chờ ngươi thách đấu.", "chapter6-champion"},
+  {"Giọng nói bí ẩn", "Hãy đánh bại Champion đầu tiên. Sức mạnh Mega sẽ xuất hiện trong Máy quay Mega Stone.", "chapter6-champion"},
+  {"Tôi", "Mình sẽ tìm hiểu bí mật của những vương miện này!", "chapter6-champion"},
+};
+constexpr int kPKMSVVChapter8Count = 4;
+
+static const PKMSVVStoryLine kPKMSVVChapter9[] = {
+  {"Tôi", "Mega đầu tiên... cuối cùng mình đã có thể sử dụng sức mạnh này!", "chapter7-seal"},
+  {"Giọng nói bí ẩn", "Ngươi đã mở khóa một dạng Mega. Chương 9: Sức Mạnh Mega đã hoàn thành.", "chapter7-seal"},
+  {"Tôi", "Mega... là dạng tiến hóa mới sao?", "chapter7-seal"},
+  {"Giọng nói bí ẩn", "Đó là sức mạnh bùng lên trong một trận chiến, không phải một dạng tiến hóa vĩnh viễn.", "chapter7-mega"},
+  {"Giọng nói bí ẩn", "Muốn biến hình, ngươi còn cần Pokémon phù hợp, Mega Stone tương ứng hoặc điều kiện đặc biệt của dạng đó.", "chapter7-mega"},
+  {"Tôi", "Mình có thể dùng sức mạnh ấy mãi sao?", "chapter7-mega"},
+  {"Giọng nói bí ẩn", "Trong các trận solo, Mega kéo dài ba mươi giây, tăng chỉ số và giảm thời gian hồi chiêu ba mươi phần trăm.", "chapter7-mega"},
+  {"Giọng nói bí ẩn", "Mở cửa Mega không có nghĩa mọi dạng đều được tặng. Những bóng đen ??? sẽ hiện nguyên hình khi ngươi thật sự sở hữu chúng.", "chapter7-mega"},
+  {"Tôi", "Vậy đây mới chỉ là khởi đầu... mình sẽ tìm đủ những mảnh sức mạnh ấy!", "chapter7-mega"},
+};
+constexpr int kPKMSVVChapter9Count = 9;
+
+static const PKMSVVStoryLine kPKMSVVChapter10[] = {
+  {"Tôi", "Mười Ấn Chứng Vương Miện đã hội tụ. Bầu trời bất ngờ tối sầm...", "chapter10-darkening"},
+  {"Giọng nói bí ẩn", "Ngươi đã vượt qua thử thách Rayquaza. Nhưng đây không phải kết thúc.", "chapter10-darkening"},
+  {"Tôi", "Rayquaza... Mega Rayquaza đang hắc hóa! Năng lượng đen kia đang nuốt chửng nó!", "chapter10-shadow-sky"},
+  {"Giọng nói bí ẩn", "Mega Rayquaza đã hắc hóa và bay về phía chân trời. Bóng tối bắt đầu tràn vào thế giới Pokémon.", "chapter10-shadow-sky"},
+  {"Tôi", "Một vùng phụ bản mới đang hình thành. Mình phải chuẩn bị để giải cứu Pokémon bị hắc hóa!", "chapter10-shadow-sky"},
+  {"Giọng nói bí ẩn", "Nhưng đây chưa phải hồi kết... Câu chuyện của chúng ta vẫn còn tiếp diễn.", "chapter10-shadow-sky"},
+};
+constexpr int kPKMSVVChapter10Count = 6;

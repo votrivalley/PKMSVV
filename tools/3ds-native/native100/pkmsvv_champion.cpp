@@ -115,6 +115,7 @@ int champ_seal_count(const ChampLedger& l) {
   for (int i = 0; i < kChampRegions; ++i) n += l.seal[i] ? 1 : 0;
   return n;
 }
+bool champ_sky_open(const ChampLedger& l) { return champ_seal_count(l) == kChampRegions && !l.sky; }
 bool champ_story_completed(const ChampLedger& l) { return champ_seal_count(l) == kChampRegions; }
 int champ_next_story_region(const ChampLedger& l) {
   for (int i = 0; i < kChampRegions; ++i)
@@ -298,6 +299,11 @@ ChampLedger champ_load(const char* dir) {
   if (!digits("SEAL=", t.seal, kChampRegions, 1) || !digits("CUP=", t.trophy, kChampRegions, 1) ||
       !digits("RANK=", t.reward_rank, kChampRegions, 9) || !digits("TICK=", t.reward_tickets, kChampRegions, 10))
     return ChampLedger();
+  if (std::strncmp(p, "SKY=", 4) == 0) {   // (older files have no such line)
+    t.sky = std::atoi(p + 4) ? 1 : 0;
+    while (*p && *p != '\n') ++p;
+    if (*p) ++p;
+  }
   int hn = 0;
   if (std::sscanf(p, "HIST=%d", &hn) != 1) return ChampLedger();
   hn = clampi(hn, 0, kChampHistory);
@@ -331,6 +337,7 @@ bool champ_save(const char* dir, const ChampLedger& l) {
   line("CUP=", l.trophy);
   line("RANK=", l.reward_rank);
   line("TICK=", l.reward_tickets);
+  ok = ok && std::fprintf(f, "SKY=%d\n", int(l.sky)) > 0;
   ok = ok && std::fprintf(f, "HIST=%d\n", l.hist_n) > 0;
   for (int i = 0; i < l.hist_n; ++i)
     ok = ok && std::fprintf(f, "H=%d,%d,%d\n", int(l.hist[i].region), int(l.hist[i].dex), int(l.hist[i].rank)) > 0;

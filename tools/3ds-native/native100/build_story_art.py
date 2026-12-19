@@ -12,7 +12,7 @@ import tempfile
 from PIL import Image
 
 W, H = 400, 240
-KEYS = ['eyes', 'gate', 'reveal', 'chapter1-echo', 'chapter1-fragments', 'chapter2-orbs', 'chapter2-shadow', 'chapter3-nest', 'chapter3-hatch', 'chapter5-gate', 'chapter5-trials', 'chapter6-arena', 'chapter6-champion', 'chapter6-berry-grove', 'chapter6-berry-rescue']
+KEYS = ['eyes', 'gate', 'reveal', 'chapter1-echo', 'chapter1-fragments', 'chapter2-orbs', 'chapter2-shadow', 'chapter3-nest', 'chapter3-hatch', 'chapter5-gate', 'chapter5-trials', 'chapter6-arena', 'chapter6-champion', 'chapter6-berry-grove', 'chapter6-berry-rescue', 'chapter7-seal', 'chapter7-mega', 'chapter10-darkening', 'chapter10-shadow-sky']
 
 
 def main():

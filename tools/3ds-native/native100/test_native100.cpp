@@ -497,15 +497,17 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   CHECK(std::string(pkmsvv_story_title(11)) == "");
   CHECK(pkmsvv_story_native(4));
   CHECK(pkmsvv_story_native(7));
-  CHECK_FALSE(pkmsvv_story_native(8));
+  CHECK(pkmsvv_story_native(8));
+  CHECK_FALSE(pkmsvv_story_native(9));   // Mega needs the Mega gacha, which 3DS does not have
+  CHECK(pkmsvv_story_native(10));
   for (int ch = 2; ch <= kStoryNativeChapters; ++ch) {
     const char* const* sp = nullptr; const char* const* ln = nullptr;
     const int n = pkmsvv_story_lines(ch, &sp, &ln);
-    REQUIRE(n >= 8);
+    REQUIRE(n >= 4);
     for (int i = 0; i < n; ++i) { CHECK(std::string(sp[i]).size() > 1); CHECK(std::string(ln[i]).size() > 20); }
   }
   CHECK(pkmsvv_story_lines(1, nullptr, nullptr) == 0);
-  CHECK(pkmsvv_story_lines(8, nullptr, nullptr) == 0);
+  CHECK(pkmsvv_story_lines(11, nullptr, nullptr) == 0);
   // Order matters: eight moves before any finished run opens nothing.
   CHECK_FALSE(pkmsvv_story_moves(st, 8));
   CHECK_FALSE(pkmsvv_story_orbs(st, 0x03));   // the Orbs are remembered even while the chapter is still locked
@@ -530,8 +532,8 @@ TEST_CASE("PKMSVV100 Memories: chapters 2-4 unlock in order and are saved apart 
   CHECK(back.orbs == st.orbs);
   put(dir + "/story-progress-v1.dat", "PKMSVV_STORY_V1\nU=4294967295 S=4294967295 O=4294967295\n");   // out-of-range bits are clipped
   const StoryState wild = pkmsvv_story_load(dir.c_str());
-  CHECK(wild.unlocked == 0x7Fu);
-  CHECK(wild.seen == 0x7Fu);
+  CHECK(wild.unlocked == 0x2FFu);   // chapters 1..10 without 9 (Mega)
+  CHECK(wild.seen == 0x2FFu);
   put(dir + "/story-progress-v1.dat", "garbage");
   CHECK(pkmsvv_story_load(dir.c_str()).unlocked == 1u);
   CHECK_FALSE(pkmsvv_story_save((dir + "/nowhere").c_str(), st));
@@ -942,8 +944,8 @@ TEST_CASE("PKMSVV100 Giải Cứu Berry: reward odds, the guaranteed Berry, tree
   }
 }
 
-TEST_CASE("PKMSVV100 Memories: every story line has one of the 15 illustrations") {
-  CHECK(pkmsvv_story_art_count() == 15);
+TEST_CASE("PKMSVV100 Memories: every story line has one of the 19 illustrations") {
+  CHECK(pkmsvv_story_art_count() == 19);
   int lines = 0;
   for (int ch = 2; ch <= kStoryNativeChapters; ++ch) {
     const char* const* sp = nullptr; const char* const* ln = nullptr;
@@ -959,8 +961,92 @@ TEST_CASE("PKMSVV100 Memories: every story line has one of the 15 illustrations"
   CHECK(lines > 70);
   CHECK(std::string(pkmsvv_story_art(2, 0)) == "chapter1-echo");
   CHECK(std::string(pkmsvv_story_art(7, 8)) == "chapter6-champion");
-  CHECK(std::string(pkmsvv_story_art(9, 0)) == "");
+  CHECK(std::string(pkmsvv_story_art(8, 0)) == "chapter6-arena");
+  CHECK(std::string(pkmsvv_story_art(10, 0)) == "chapter10-darkening");
+  CHECK(std::string(pkmsvv_story_art(11, 0)) == "");
   CHECK(std::string(pkmsvv_story_art(2, 99)) == "");
+}
+
+TEST_CASE("PKMSVV100 Memories 8-10: the Arena opens Chapter 8, Mega keeps 9 shut, Rayquaza opens Chapter 10") {
+  StoryState a;
+  a.unlocked = 0x7Fu; a.seen = 0x3Fu; a.mp = MP_COOP | MP_ROYALE;      // Chapter 7 not read yet: the Arena is still shut
+  CHECK_FALSE(pkmsvv_story_refresh(a, 5));
+  CHECK((a.unlocked & 0x80u) == 0);
+  StoryState st;
+  st.unlocked = 0x7Fu; st.seen = 0x7Fu; st.mp = MP_COOP | MP_ROYALE;
+  CHECK(pkmsvv_story_refresh(st, 5));
+  CHECK((st.unlocked & 0x80u) != 0);                                   // Chapter 8 follows the Arena
+  CHECK_FALSE(pkmsvv_story_refresh(st, 5));
+  CHECK((st.unlocked & 0x100u) == 0);                            // Chapter 9 needs a Mega: not on 3DS
+  CHECK(pkmsvv_story_native(8));
+  CHECK_FALSE(pkmsvv_story_native(9));
+  CHECK(pkmsvv_story_native(10));
+  CHECK(pkmsvv_story_mark_seen(st, 8));
+  CHECK_FALSE(pkmsvv_story_mark_seen(st, 9));
+  CHECK_FALSE(pkmsvv_story_sky(st, 9, true));                          // nine seals are not enough
+  CHECK_FALSE(pkmsvv_story_sky(st, 10, false));                        // nor ten seals without Rayquaza
+  CHECK(pkmsvv_story_sky(st, 10, true));
+  CHECK_FALSE(pkmsvv_story_sky(st, 10, true));
+  CHECK((st.unlocked & 0x200u) != 0);
+  CHECK(pkmsvv_story_mark_seen(st, 10));
+  const char* const* sp = nullptr; const char* const* ln = nullptr;
+  CHECK(pkmsvv_story_lines(8, &sp, &ln) == 4);
+  CHECK(pkmsvv_story_lines(9, &sp, &ln) == 9);
+  CHECK(pkmsvv_story_lines(10, &sp, &ln) == 6);
+  CHECK(std::string(pkmsvv_story_title(10)) == "Chương 10 · Bầu Trời Hắc Hóa");
+  ChampLedger l;
+  CHECK_FALSE(champ_sky_open(l));
+  for (int i = 0; i < kChampRegions; ++i) l.seal[i] = 1;
+  CHECK(champ_sky_open(l));
+  l.sky = 1;
+  CHECK_FALSE(champ_sky_open(l));
+}
+
+TEST_CASE("PKMSVV100 Sky Pillar in the engine: Rayquaza, its Mega and the win") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 9; c.judged = 1; c.arena = true; c.champion = kChampSky; c.champion_qa = true;
+  g->start_run(c);
+  g->debug_immortal = true;
+  auto run = [&](float secs) { for (int i = 0; i < int(secs * 60) && g->state != ST_OVER; ++i) { Input in{}; g->step(&in); if (g->state == ST_LEVELUP) { Input k{}; k.cmd = CMD_CARD; g->step(&k); } } };
+  run(0.5f);
+  Enemy* e = g->enemy_by_id(g->champ_target);
+  REQUIRE(e);
+  CHECK(e->dex == 384);
+  CHECK(e->max_hp == doctest::Approx(400.0f));
+  CHECK(g->champ_stage == CS_FIGHT);
+  const float full = e->max_hp;
+  e->hp = full * 0.4f;
+  run(0.1f);
+  CHECK(g->champ_stage == CS_MEGA);
+  run(1.3f);
+  CHECK(g->champ_mega);
+  e = g->enemy_by_id(g->champ_target);
+  REQUIRE(e);
+  CHECK(e->max_hp == doctest::Approx(full * 2));
+  e->hp = 0; e->dead = true;
+  run(0.5f);
+  CHECK(g->state == ST_OVER);
+  CHECK(g->champ_finished);
+  CHECK(g->champ_rank == 1);
+  std::unique_ptr<Game> h(new Game());
+  h->start_run(c);
+  h->players[0].dead = true;
+  for (int i = 0; i < 120 && h->state != ST_OVER; ++i) { Input in{}; h->step(&in); }
+  CHECK(h->state == ST_OVER);
+  CHECK(h->champ_rank == 9);
+  CHECK_FALSE(h->champ_cup);
+}
+
+TEST_CASE("PKMSVV100 Champion Arena: a fall loses the round, a fall in the final ends the cup") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 4; c.judged = 1; c.arena = true; c.champion = 1; c.champion_qa = true;
+  g->start_run(c);
+  for (int i = 0; i < 30; ++i) { Input in{}; g->step(&in); }
+  g->players[0].dead = true;
+  for (int i = 0; i < 240 && g->state != ST_OVER; ++i) { Input in{}; g->step(&in); }
+  CHECK(g->state == ST_OVER);
+  CHECK(g->champ_finished);                  // out in the first round: not a plain "run over"
+  CHECK(g->champ_rank >= 5);
 }
 
 TEST_CASE("PKMSVV100 Arena Solo: AI numbers, shrinking arena, ready team and the unlock rule") {

@@ -270,7 +270,7 @@ index 4f563bc8..88acab19 100644
  }
  
 diff --git a/src/core/game.cpp b/src/core/game.cpp
-index 83eacc0e..aafd2133 100644
+index 83eacc0e..c2981c0f 100644
 --- a/src/core/game.cpp
 +++ b/src/core/game.cpp
 @@ -1,5 +1,9 @@
@@ -304,7 +304,7 @@ index 83eacc0e..aafd2133 100644
 +  champ_stage = CS_PREP; champ_t = champ_len = champ_hp0 = 0; champ_ratio = 1; champ_target = -1; champ_opp = 0;
 +  champ_rank = champ_bosses = champ_won = 0; champ_mega = champ_boost = champ_finished = champ_cup = champ_warned = champ_previewed = false;
 +  champ_snap = ChampSnap();
-+  if (cfg.champion) {
++  if (cfg.champion && cfg.champion <= kChampRegions) {
 +    champ_rng.s = (cfg.seed ? cfg.seed : 1u) * 2654435761u | 1u;
 +    champ_bracket_make(champ_b, champ_rng, cfg.champion - 1, false, cfg.dex);
 +  }
@@ -332,7 +332,7 @@ index 83eacc0e..aafd2133 100644
      p.picked = false;
      levelup_offer(g, p);
    }
-@@ -714,6 +741,901 @@ static void coop_tick(Game& g, float dt) {
+@@ -714,6 +741,967 @@ static void coop_tick(Game& g, float dt) {
    if (g.death_t > 1.6f) { g.death_t = 0; game_end_run(g, true); }
  }
  
@@ -818,7 +818,73 @@ index 83eacc0e..aafd2133 100644
 +  }
 +}
 +
++// The Sky Pillar (Web startSky, Chapter 10): one fight against Rayquaza with your own run's stats. Rayquaza 4200 HP, 90 speed,
++// 28 damage, a shot every 1.55 s; at 50% HP it goes Mega (HP x2, damage x2). No timer, no rewards: the win opens Chapter 10.
++static void sky_finish(Game& g, bool won) {
++  g.champ_finished = true;
++  g.champ_rank = int8_t(won ? 1 : 9);
++  g.champ_cup = won;
++  g.champ_stage = CS_DONE;
++  g.arena_stage = AR_DONE;
++  g.arena_won = won;
++  g.say(won ? "RAYQUAZA ĐÃ BỊ ĐÁNH BẠI!" : "Rayquaza vẫn thống trị bầu trời.", 4);
++  game_end_run(g, !won);
++}
++
++static void sky_tick(Game& g, float dt) {
++  Player& p = g.players[0];
++  if (g.champ_stage == CS_DONE) return;
++  g.arena_stage = AR_FIGHT;
++  if (p.dead) { sky_finish(g, false); return; }
++  if (g.champ_len <= 0) {   // the first tick: Rayquaza arrives
++    g.champ_len = 1;
++    const int dex = mon_by_dex(384) ? 384 : 6;
++    EnemyDef d;
++    d.dex = int16_t(dex);
++    d.behavior = BH_RANGED;
++    d.hp = g.cfg.champion_qa ? 400.0f : 4200.0f; d.spd = 90; d.dmg = 28; d.xp = 0;
++    d.shot_dmg = d.dmg; d.shot_cd = 1.55f; d.range = 220;
++    Enemy* e = enemy_spawn(g, d, p.x + 225, p.y - 115, Scale3(), true);
++    if (!e) { sky_finish(g, false); return; }
++    e->max_hp = e->hp = d.hp;
++    e->scale = player_scale(dex);
++    e->anim.init(dex, e->scale, false);
++    e->r = player_radius(dex);
++    e->body_h = body_height(dex, e->scale);
++    g.champ_target = e->id;
++    g.champ_opp = int16_t(dex);
++    g.champ_stage = CS_FIGHT; g.champ_t = 0;
++    g.say("Chương 10: Đánh bại Rayquaza trên bầu trời!", 4);
++    return;
++  }
++  g.champ_t += dt;
++  Enemy* target = g.enemy_by_id(g.champ_target);
++  if (!target || target->dead) { sky_finish(g, true); return; }
++  if (g.champ_stage == CS_MEGA) {
++    if (target->hp < 1) target->hp = 1;
++    if (g.champ_t >= kChampMegaTransition) {
++      g.champ_hp0 = target->max_hp;
++      target->max_hp *= 2;
++      target->hp = target->max_hp;
++      target->dmg *= 2;
++      g.champ_mega = true;
++      g.champ_stage = CS_FIGHT; g.champ_t = 0;
++      g.say("Rayquaza vào PHA MEGA! HP x2, sát thương x2", 4);
++    }
++    return;
++  }
++  if (!g.champ_mega && target->hp <= target->max_hp * 0.5f) {
++    if (target->hp < 1) target->hp = 1;
++    g.champ_stage = CS_MEGA; g.champ_t = 0;
++    p.invuln = std::fmax(p.invuln, kChampMegaTransition + 0.2f);
++    g.projectiles.clear();
++    g.hazards.clear();
++    g.say("TIẾN HÓA MEGA!", 2);
++  }
++}
++
 +static void arena_tick(Game& g, float dt) {
++  if (g.cfg.champion == kChampSky) { sky_tick(g, dt); return; }
 +  if (g.cfg.champion) { champ_tick(g, dt); return; }
 +  Player& p = g.players[0];
 +  if (g.arena_stage == AR_DONE) return;
@@ -1234,7 +1300,16 @@ index 83eacc0e..aafd2133 100644
  // ---------------- paso ----------------
  
  void Game::step(const Input* inputs) {
-@@ -766,7 +1688,7 @@ void Game::step(const Input* inputs) {
+@@ -755,7 +1743,7 @@ void Game::step(const Input* inputs) {
+   // Tras caer, deja que se vea la animación de Faint antes del resumen.
+   // (En la arena de la grieta no: allí caer sólo te echa de vuelta. En grupo
+   // tampoco: un compañero te puede levantar.)
+-  if (!coop && p.dead && !rift.arena) {
++  if (!coop && p.dead && !rift.arena && !cfg.champion) {   // (the Champion Arena decides what a fall means: champ_tick)
+     death_t += dt;
+     player_update(*this, p, in_of(0), dt);
+     enemies_update(*this, dt * 0.3f);
+@@ -766,7 +1754,7 @@ void Game::step(const Input* inputs) {
    }
    time += dt;
  
@@ -1243,7 +1318,7 @@ index 83eacc0e..aafd2133 100644
    if (b != biome && !in_arena(*this) && !judgment_active(*this)) {
      biome = b;
      world.set_biome(run_biome(b));
-@@ -798,19 +1720,23 @@ void Game::step(const Input* inputs) {
+@@ -798,19 +1786,23 @@ void Game::step(const Input* inputs) {
    hazards_update(*this, dt);
    for (int i = 0; i < nplayers; ++i) if (players[i].active) interact_update(*this, players[i], dt);
    interact_bigchests(*this, dt);
@@ -4340,7 +4415,7 @@ index 9336cf6c..763bc0d1 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..79b84d44 100644
+index 08ec7f1a..e97072ea 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -14,6 +14,8 @@
@@ -4438,7 +4513,7 @@ index 08ec7f1a..79b84d44 100644
    // Autotest «ficha»: la ficha de su compañero, pestaña a pestaña (capturas).
    void start_ficha_demo();
    void ficha_demo_step(float dt);
-@@ -245,13 +285,107 @@ class App {
+@@ -245,13 +285,111 @@ class App {
    // Region and story UI are native-only state; never mutate Web seals/save.
    int region_selected_ = -1;
    int pk_story_pos_ = 0;
@@ -4478,6 +4553,10 @@ index 08ec7f1a..79b84d44 100644
 +  void champ_claim_tick();
 + public:
 +  void champ_qa_start();             // QA: the whole Kanto tournament on short clocks
++  void champ_sky_start();            // the Sky Pillar: Rayquaza (needs ten seals); its win opens Chapter 10
++  void champ_sky_qa_start();         // QA: ten seals on the ledger, then the Rayquaza fight on short clocks
++  bool champ_sky_file_ok();          // QA: the ledger file records the Rayquaza win
++  unsigned story_unlocked() const { return story_.unlocked; }
 +  void start_champ_demo();           // QA: the region list with three seals
 +  bool champ_file_ok();              // QA: the ledger file holds the seal that was just earned
 +  const ChampLedger& champ_ledger() const { return champ_; }
@@ -4554,10 +4633,10 @@ index 08ec7f1a..79b84d44 100644
    TraitScores scores_;
 diff --git a/src/platform/3ds/app_champion.cpp b/src/platform/3ds/app_champion.cpp
 new file mode 100644
-index 00000000..2cc66593
+index 00000000..e537aa2e
 --- /dev/null
 +++ b/src/platform/3ds/app_champion.cpp
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,221 @@
 +// app_champion.cpp — Champion Arena (Crown Journey, core/pkmsvv_champion.h): the region list that opens from the Arena
 +// screen, the top-screen banner during the tournament, and the payout at the end (coins, tickets, Crown Seal, ledger file).
 +#include <3ds.h>
@@ -4588,6 +4667,33 @@ index 00000000..2cc66593
 +  champ_pending_ = false;
 +}
 +
++void App::champ_sky_start() {
++  if (!pkmsvv_story_arena_open(story_) || !champ_sky_open(champ_)) return;
++  champ_region_ = kChampRegions;   // start_run turns this into cfg.champion = kChampSky
++  champ_pending_ = true;
++  champ_claimed_ = false;
++  champ_msg_[0] = 0;
++  region_selected_ = -1;
++  weekly_run_ = false;
++  start_run();
++  champ_pending_ = false;
++}
++
++void App::champ_sky_qa_start() {
++  if (!s_->partner) { if (!s_->owns(25)) s_->owned_at[25] = now_ms(); s_->partner = 25; }
++  story_.unlocked = 0xFFu; story_.seen = 0x7Fu; story_.mp = MP_COOP | MP_ROYALE;
++  champ_ = ChampLedger();
++  for (int i = 0; i < kChampRegions; ++i) champ_.seal[i] = champ_.trophy[i] = 1;
++  champ_qa_ = true;
++  champ_sky_start();
++  champ_qa_ = false;
++}
++
++bool App::champ_sky_file_ok() {
++  const ChampLedger l = champ_load(dir_);
++  return l.sky == 1 && champ_seal_count(l) == kChampRegions;
++}
++
 +void App::champ_qa_start() {
 +  if (!s_->partner) { if (!s_->owns(25)) s_->owned_at[25] = now_ms(); s_->partner = 25; }
 +  story_.unlocked = 0x7Fu; story_.seen = 0x7Fu; story_.mp = MP_COOP | MP_ROYALE;
@@ -4614,6 +4720,7 @@ index 00000000..2cc66593
 +void App::in_pkm_champ(const UiIn& in) {
 +  if (in.down & KEY_B) { go(SC_PKM_ARENA); return; }
 +  if (!pkmsvv_story_arena_open(story_)) return;
++  if ((in.down & KEY_X) && champ_sky_open(champ_)) { audio::play("confirm"); champ_sky_start(); return; }
 +  if (in.rep & KEY_DUP) champ_sel_ = (champ_sel_ + kChampRegions - 1) % kChampRegions;
 +  if (in.rep & KEY_DDOWN) champ_sel_ = (champ_sel_ + 1) % kChampRegions;
 +  bool act = (in.down & (KEY_A | KEY_START)) != 0;
@@ -4647,9 +4754,10 @@ index 00000000..2cc66593
 +    r_->text_fit(b, 18, y + 2, 190, 0.36f, open ? C_TEXT : C_MUTED, false, 0);
 +    r_->text(sealed ? "Ấn Chứng" : open ? "Mở" : "Khóa", 303, y + 3, 0.32f, sealed ? C_GOLD : open ? rgb(0x7fd1b9) : C_MUTED, 2);
 +  }
-+  r_->text("D-pad: chọn vùng · A/START: vào giải · B: về Arena", 160, 214, 0.30f, C_MUTED, 1);
-+  char b[64];
-+  std::snprintf(b, sizeof(b), "Ấn Chứng %d/10", champ_seal_count(champ_));
++  char b[96];
++  if (champ_sky_open(champ_)) r_->text("X: THỬ THÁCH RAYQUAZA · Tháp Thiên Không (mở Chương 10)", 160, 214, 0.32f, rgb(0xc282ff), 1);
++  else r_->text("D-pad: chọn vùng · A/START: vào giải · B: về Arena", 160, 214, 0.30f, C_MUTED, 1);
++  std::snprintf(b, sizeof(b), champ_.sky ? "Ấn Chứng %d/10 · đã đánh bại Rayquaza" : "Ấn Chứng %d/10", champ_seal_count(champ_));
 +  r_->text(b, 160, 226, 0.30f, C_GOLD, 1);
 +}
 +
@@ -4683,9 +4791,17 @@ index 00000000..2cc66593
 +  char b[128];
 +  if (g.state == ST_OVER) {
 +    C2D_DrawRectSolid(30, 196, 0, 340, 22, C2D_Color32(0, 0, 0, 190));
-+    if (g.champ_rank == 1) r_->text("ĐĂNG QUANG CHAMPION!", 200, 198, 0.44f, C_GOLD, 1);
++    if (g.cfg.champion == kChampSky) r_->text(g.champ_rank == 1 ? "RAYQUAZA ĐÃ BỊ ĐÁNH BẠI!" : "Rayquaza vẫn thống trị bầu trời", 200, 198, 0.44f, g.champ_rank == 1 ? C_GOLD : C_TEXT, 1);
++    else if (g.champ_rank == 1) r_->text("ĐĂNG QUANG CHAMPION!", 200, 198, 0.44f, C_GOLD, 1);
 +    else { std::snprintf(b, sizeof(b), "Giải kết thúc · Hạng #%d", int(g.champ_rank)); r_->text(b, 200, 198, 0.42f, C_TEXT, 1); }
 +    if (champ_msg_[0]) r_->text_fit(champ_msg_, 200, 209, 330, 0.28f, C_MUTED, false, 1);
++    return;
++  }
++  if (g.cfg.champion == kChampSky) {
++    if (g.champ_stage == CS_MEGA) r_->text("TIẾN HÓA MEGA!", 200, 90, 0.9f, rgb(0xc282ff), 1);
++    std::snprintf(b, sizeof(b), "THÁP THIÊN KHÔNG · Rayquaza%s", g.champ_mega ? " MEGA" : "");
++    C2D_DrawRectSolid(30, 2, 0, 340, 13, C2D_Color32(0, 0, 0, 160));
++    r_->text_fit(b, 200, 3, 332, 0.32f, C_TEXT, false, 1);
 +    return;
 +  }
 +  const int region = g.cfg.champion - 1, round = g.champ_b.round;
@@ -4713,6 +4829,17 @@ index 00000000..2cc66593
 +  const Game& g = *g_;
 +  if (champ_claimed_ || !g.cfg.champion || g.state != ST_OVER || !g.champ_finished) return;
 +  champ_claimed_ = true;
++  if (g.cfg.champion == kChampSky) {   // the Rayquaza fight: no coins or tickets, the win opens Chapter 10
++    if (g.champ_rank == 1) {
++      champ_.sky = 1;
++      champ_save(dir_, champ_);
++      const unsigned before = story_.unlocked;
++      if (pkmsvv_story_sky(story_, champ_seal_count(champ_), true)) pkmsvv_story_save(dir_, story_);
++      if (story_.unlocked != before) g_notices.push("Ký Ức mới · Chương 10", "Mở menu Ký Ức để xem", -1);
++      std::snprintf(champ_msg_, sizeof(champ_msg_), "Chương 10 đã mở trong Ký Ức");
++    } else std::snprintf(champ_msg_, sizeof(champ_msg_), "Thử lại bất cứ lúc nào từ màn Champion (phím X)");
++    return;
++  }
 +  const int region = g.cfg.champion - 1, rank = g.champ_rank;
 +  const ChampSettle st = champ_settle(champ_, region, rank, rank == 1, false);
 +  if (st.coins > 0) s_->coins += st.coins;
@@ -6524,7 +6651,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..14a256ef 100644
+index dfd8f709..0aad69ae 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -6536,7 +6663,7 @@ index dfd8f709..14a256ef 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +115,15 @@ struct Autotest {
+@@ -113,6 +115,16 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
@@ -6544,6 +6671,7 @@ index dfd8f709..14a256ef 100644
 +  int pk_region_idx = -1;   // Galar 7, Paldea 8, Sky Pillar 9
 +  bool shop100 = false, cover100 = false, aicoop100 = false, story100 = false, memory_demo = false, lab100 = false, lab_demo = false, berry100 = false, berry_demo = false, royale100 = false, r_k1 = false, r_k2 = false;
 +  int r_wait = 0;
++  bool sky100 = false, sky_mega_ok = false; int sky_hit = -1;
 +  bool champ_demo = false, champion100 = false, champ_mega_ok = false; unsigned champ_seen = 0; int champ_hit = -1;
 +  bool royale_vis = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false, pippi100 = false, pippi_demo = false, pi_heal = false, pi_buff = false, pi_slow = false, pi_rev = false, pi_rev_ok = false, pi_low = false;
 +  float pi_hp0 = 0;
@@ -6552,7 +6680,7 @@ index dfd8f709..14a256ef 100644
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -155,6 +166,14 @@ void read_autotest(Autotest& a) {
+@@ -155,6 +167,14 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "menu")) a.menu = true;
    else if (!std::strcmp(first, "mejoras")) a.upgrades = true;
    else if (!std::strcmp(first, "region")) a.pk_region_demo = true;
@@ -6567,7 +6695,7 @@ index dfd8f709..14a256ef 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +185,31 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +186,32 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
@@ -6590,6 +6718,7 @@ index dfd8f709..14a256ef 100644
 +  else if (!std::strcmp(first, "eggs100")) { a.eggs100 = true; a.seconds = 32; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "pippi100")) { a.pippi100 = true; a.seconds = 24; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "champion")) { a.champ_demo = true; a.dex = 25; }
++  else if (!std::strcmp(first, "sky100")) { a.sky100 = true; a.seconds = 120; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "champion100")) { a.champion100 = true; a.seconds = 200; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "arena100")) { a.arena100 = true; a.seconds = 90; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "rescue100")) { a.rescue100 = true; a.seconds = 90; a.dex = 25; a.immortal = true; }
@@ -6599,7 +6728,7 @@ index dfd8f709..14a256ef 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -300,11 +344,11 @@ void show_install(const char* msg, int pct) {
+@@ -300,11 +346,11 @@ void show_install(const char* msg, int pct) {
    C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_top);
    C2D_TextBufClear(g_show_r->tbuf);
@@ -6613,7 +6742,7 @@ index dfd8f709..14a256ef 100644
    C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_bottom);
    C3D_FrameEnd(0);
-@@ -312,6 +356,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +358,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -6621,7 +6750,7 @@ index dfd8f709..14a256ef 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +459,11 @@ int main(int argc, char** argv) {
+@@ -414,6 +461,11 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -6633,7 +6762,7 @@ index dfd8f709..14a256ef 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +673,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +675,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -6644,7 +6773,7 @@ index dfd8f709..14a256ef 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +697,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +699,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -6656,7 +6785,7 @@ index dfd8f709..14a256ef 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +712,53 @@ int main(int argc, char** argv) {
+@@ -663,6 +714,59 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -6669,6 +6798,12 @@ index dfd8f709..14a256ef 100644
 +    app.auto_mode=0; app.auto_diff=0;
 +    app.set_autotest(25,true);
 +    app.support_qa_start();
++    at.next_log=10;
++  } else if (at.on && at.sky100) {
++    app.auto_mode=0; app.auto_diff=0;
++    app.set_autotest(25,true);
++    app.auto_hold_over = true;
++    app.champ_sky_qa_start();
 +    at.next_log=10;
 +  } else if (at.on && at.champion100) {
 +    app.auto_mode=0; app.auto_diff=0;
@@ -6710,7 +6845,7 @@ index dfd8f709..14a256ef 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +950,45 @@ int main(int argc, char** argv) {
+@@ -854,6 +958,45 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -6756,7 +6891,7 @@ index dfd8f709..14a256ef 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1211,98 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1219,115 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -6773,6 +6908,16 @@ index dfd8f709..14a256ef 100644
 +      if (!at.pi_slow && g->time >= 15.0f && g->pip.haste_t > 0) at.pi_slow = true;
 +      if (!at.pi_rev && g->time >= 19.0f) { at.pi_rev = true; g->debug_immortal = false; pp.hp = 1; pp.invuln = 0; player_hurt(*g, pp, 5000.0f); }
 +      if (at.pi_rev && !at.pi_rev_ok && g->time >= 19.5f) at.pi_rev_ok = !pp.dead && pp.hp > 0 && g->pip.revived;
++    }
++    if (at.on && at.sky100) {   // QA: Rayquaza goes Mega below half, then falls
++      if ((g->champ_stage == CS_FIGHT || g->champ_stage == CS_MEGA) && g->champ_t > 1.5f && at.sky_hit != int(g->champ_mega)) {
++        if (Enemy* e = g->enemy_by_id(g->champ_target)) {
++          if (!g->champ_mega) e->hp = e->max_hp * 0.4f;
++          else { at.sky_mega_ok = e->max_hp > g->champ_hp0 * 1.9f && e->max_hp < g->champ_hp0 * 2.1f; e->hp = 0; e->dead = true; }
++        }
++        at.sky_hit = int(g->champ_mega);
++      }
++      if (g->state == ST_OVER && ++at.r_wait > 120) break;
 +    }
 +    if (at.on && at.champion100) {   // QA: the real flow on short clocks; each round's opponent is felled 2 s into the duel
 +      if (g->champ_stage == CS_FIGHT || g->champ_stage == CS_MEGA) at.champ_seen |= 1u << g->champ_b.round;
@@ -6818,6 +6963,13 @@ index dfd8f709..14a256ef 100644
 +    std::fprintf(at.log, "PKMSVV_PIPPI100_REVIVE_%s revived=%d hp=%d\n", at.pi_rev_ok ? "PASS" : "FAIL", int(g->pip.revived), int(g->players[0].hp));
 +    std::fprintf(at.log, "PKMSVV_PIPPI100_FILE_%s\n", app.pippi_file_ok() ? "PASS" : "FAIL");
 +  }
++  if (at.log && at.sky100) {
++    const bool flow = g->cfg.champion == kChampSky && g->state == ST_OVER && g->champ_finished && g->champ_rank == 1;
++    std::fprintf(at.log, "PKMSVV_SKY100_FLOW_%s rank=%d mega=%d\n", flow ? "PASS" : "FAIL", int(g->champ_rank), int(g->champ_mega));
++    std::fprintf(at.log, "PKMSVV_SKY100_MEGA_%s hp0=%d\n", at.sky_mega_ok && g->champ_mega ? "PASS" : "FAIL", int(g->champ_hp0));
++    std::fprintf(at.log, "PKMSVV_SKY100_STORY_%s unlocked=0x%x\n", (app.story_unlocked() & 0x200u) ? "PASS" : "FAIL", app.story_unlocked());
++    std::fprintf(at.log, "PKMSVV_SKY100_FILE_%s\n", app.champ_sky_file_ok() ? "PASS" : "FAIL");
++  }
 +  if (at.log && at.champion100) {
 +    const bool flow = g->cfg.champion && g->state == ST_OVER && g->champ_finished && g->champ_rank == 1 && (at.champ_seen & 0xFu) == 0xFu;
 +    std::fprintf(at.log, "PKMSVV_CHAMPION100_FLOW_%s rounds=0x%x rank=%d won=%d\n", flow ? "PASS" : "FAIL", at.champ_seen, int(g->champ_rank), int(g->champ_won));
@@ -6855,7 +7007,7 @@ index dfd8f709..14a256ef 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1324,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1349,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -6870,7 +7022,7 @@ index dfd8f709..14a256ef 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1340,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1365,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -6902,7 +7054,7 @@ index dfd8f709..14a256ef 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1443,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1468,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }

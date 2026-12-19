@@ -11,6 +11,7 @@ constexpr int kChampRegions = 10;
 constexpr int kChampSeats = 16;
 constexpr int kChampRounds = 5;            // 16 -> 8 -> 4 -> final, plus the third-place match
 constexpr int kChampHistory = 75;
+constexpr int kChampSky = kChampRegions + 1;   // cfg.champion value of the Rayquaza challenge (Chapter 10), after the ten regions
 
 // Round indexes: 0 preliminary (16), 1 quarter, 2 semi, 3 final, 4 third place.
 constexpr float kChampFirstPrep = 240.0f, kChampPrep = 90.0f, kChampFight = 120.0f, kChampFinalPhase = 180.0f;
@@ -59,6 +60,7 @@ struct ChampLedger {
   uint8_t trophy[kChampRegions] = {};         // won a final in that region
   uint8_t reward_rank[kChampRegions] = {};    // best rank already paid (0 = none)
   uint8_t reward_tickets[kChampRegions] = {};
+  uint8_t sky = 0;                            // Rayquaza was defeated (opens Chapter 10)
   int hist_n = 0;
   ChampHistory hist[kChampHistory];
 };
@@ -66,6 +68,8 @@ bool champ_region_unlocked(const ChampLedger& l, int region);   // region 0, a h
 bool champ_story_completed(const ChampLedger& l);                // all ten seals
 int champ_next_story_region(const ChampLedger& l);
 int champ_seal_count(const ChampLedger& l);
+// The Rayquaza challenge (Web startSky): all ten seals and not defeated yet. One real fight, no rewards but Chapter 10.
+bool champ_sky_open(const ChampLedger& l);
 
 struct ChampSettle { int tickets; int coins; bool paid; bool new_cup; };
 int champ_tickets_for_rank(int rank);            // 1: 10, 2: 6, 3: 3, else 0
