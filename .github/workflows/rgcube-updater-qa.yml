@@ -1,5 +1,8 @@
 name: RG Cube updater diagnostics (QA only)
 on:
+  push:
+    branches:
+      - feature/v41-mobile-ui-rgcube-updater-20261219
   workflow_dispatch:
 permissions:
   contents: read
