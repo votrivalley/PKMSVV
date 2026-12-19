@@ -89,3 +89,8 @@ test('rescue folder ships the exact current fast-update.ps1',()=>{
  const norm=f=>fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n');
  assert.equal(norm(path.join(__dirname,'..','tools','windows-rescue-4.1','fast-update.ps1')),norm(path.join(__dirname,'..','desktop','fast-update.ps1')));
 });
+test('Portable EXE no longer self-updates: only Fast Start is a supported Windows updater mode',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../desktop/native-updater.cjs'),'utf8');
+ require('node:assert/strict').match(src,/const supported=!!fast;/);
+ require('node:assert/strict').doesNotMatch(src,/const supported=!!fast\|\|/);
+});

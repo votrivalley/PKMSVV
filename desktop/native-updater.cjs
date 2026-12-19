@@ -11,7 +11,9 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
  if(fast&&!disabled)try{installLegacyLauncher(fast);}catch(error){
   try{fs.appendFileSync(path.join(app.getPath('userData'),'fast-launcher.log'),String(error.message)+'\n');}catch(_){}
  }
- const supported=!!fast||!!process.env.PORTABLE_EXECUTABLE_FILE;
+ // Owner decision 2026-12-20: Portable no longer auto-updates; only Fast Start does. A Portable EXE reports
+ // 'unsupported' and the UI tells the player to switch to the Fast Start ZIP (saves are untouched).
+ const supported=!!fast;
  const dir=path.join(app.getPath('userData'),fast?'updates-fast':'updates');let armed=false,restartAfterApply=false,applying=false;
  const attemptFile=path.join(dir,'install-attempt.json');
  async function attemptMatches(build){
