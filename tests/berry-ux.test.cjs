@@ -5,7 +5,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 function harness(lang='vi',failStart=false){
  const all=[],byId=new Map(),timers=new Map();let seq=0,started=0,menuOpens=0,commits=0;
  function node(tag){
-  const el={tagName:tag,children:[],textContent:'',className:'',style:{},hidden:false,removed:false,
+  const el={tagName:tag,dataset:{},children:[],textContent:'',className:'',style:{},hidden:false,removed:false,
    setAttribute(k,v){this[k]=v},append(...items){this.children.push(...items)},
    replaceChildren(...items){this.children=[...items]},
    remove(){this.removed=true},onclick:null,

@@ -19,7 +19,7 @@ test('Standalone PC/Android AI transport preserves BOTH Berry difficulties',asyn
   await G.LanBus.request('leave');
  }
  const script=read('src/lan/solo-ai-bus.js');
- assert.match(script,/\['coop','royale','eggrush','berry','berryeasy','arena'\]/);
+ assert.match(script,/\['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena'\]/);
  assert.match(read('scripts/patch-berry-coop.cjs'),/PKMSVVBerryRescue\.begin\(\{mode:G\.Social\?\.room\?\.mode\}\)/);
 });
 
@@ -48,7 +48,7 @@ test('Berry and Berry Easy labels are based on the actual room mode in every lob
  assert.match(coop,/const requestedMode=mode/);
  assert.match(coop,/createRoom\(requestedMode,role==='ai'\?'private':'public'\)/);
  assert.match(coop,/G\.Social\.room\?\.mode!==requestedMode/);
- assert.match(coop,/const opponents=requestedMode==='coop'\?1:3/);
+ assert.match(coop,/const opponents=\['coop','fossil_lab'\]\.includes\(requestedMode\)\?1:3/);
 });
 
 test('LAN Social and standalone AI preserve chosen Berry difficulty end-to-end',async()=>{

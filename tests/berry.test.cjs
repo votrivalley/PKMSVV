@@ -53,7 +53,7 @@ function interactiveHarness(){
  const elements=[],byId=new Map(),intervals=new Map();
  let id=0,starts=0;
  function node(tag){
-  const e={tagName:tag,children:[],textContent:'',className:'',style:{},hidden:false,disabled:false,
+  const e={tagName:tag,dataset:{},children:[],textContent:'',className:'',style:{},hidden:false,disabled:false,
    classList:{add(v){e.className+=' '+v},remove(v){e.className=e.className.replace(v,'')}},
    append(...children){e.children.push(...children)},replaceChildren(...children){e.children=[...children]},
    setAttribute(){},remove(){e.removed=true},onclick:null,innerHTML:''};
@@ -70,7 +70,7 @@ function interactiveHarness(){
  return {G,berry:G.PKMSVVBerry,elements,byId,intervals,get starts(){return starts},
   pulse(){for(const fn of [...intervals.values()])fn()}};
 }
-test('Solo Berry choice occurs before enemy spawning, lasts 4 seconds, consumes once and applies to new player',()=>{
+test('Solo Berry choice occurs before enemy spawning, lasts 10 seconds, consumes once and applies to new player',()=>{
  const h=interactiveHarness(),b=h.berry;
  b.grant('liechi',1);b.grant('oran',1);
  h.G.Game.startRun(null);
@@ -78,7 +78,7 @@ test('Solo Berry choice occurs before enemy spawning, lasts 4 seconds, consumes 
  const options=h.elements.filter(e=>e.tagName==='button'&&e.textContent.includes('Liechi'));
  assert.equal(options.length,1);
  options[0].onclick();
- for(let i=0;i<3;i++)h.pulse();
+ for(let i=0;i<9;i++){h.pulse();assert.equal(h.starts,0);}
  assert.equal(h.starts,0);
  h.pulse();
  assert.equal(h.starts,1);
@@ -86,7 +86,7 @@ test('Solo Berry choice occurs before enemy spawning, lasts 4 seconds, consumes 
  assert.deepEqual([...h.G.Game.player._pkmsvvBerry.ids],['liechi']);
  assert.equal(b.chapterProgress(),1);
 });
-test('Deferred script registers the four-second pre-match wrapper after Game is initialized',()=>{
+test('Deferred script registers the ten-second pre-match wrapper after Game is initialized',()=>{
  const save={coins:1000},callbacks={};
  const G={DB:{save,commit(){}},I18n:{lang:'vi'},UI:{toast(){}},Game:undefined};
  const document={readyState:'interactive',getElementById(){return null},
@@ -99,13 +99,13 @@ test('Deferred script registers the four-second pre-match wrapper after Game is 
  callbacks.DOMContentLoaded();
  assert.equal(G.Game._pkmsvvBerryStartWrapped,true);
 });
-test('Four-second Berry countdown also runs with an empty bag before starting the fight',()=>{
+test('Ten-second Berry countdown also runs with an empty bag before starting the fight',()=>{
  const h=interactiveHarness();
  h.G.Game.startRun(null);
- assert.equal(h.starts,0,'no monsters before the four-second selection');
+ assert.equal(h.starts,0,'no monsters before the ten-second selection');
  assert.equal(h.berry.choosing,true);
- assert.ok(h.elements.some(e=>e.tagName==='strong'&&e.textContent==='04s'));
- for(let i=0;i<3;i++)h.pulse();
+ assert.ok(h.elements.some(e=>e.tagName==='strong'&&e.textContent==='10s'));
+ for(let i=0;i<9;i++){h.pulse();assert.equal(h.starts,0);}
  assert.equal(h.starts,0);
  h.pulse();
  assert.equal(h.starts,1);assert.equal(h.berry.choosing,false);
@@ -115,7 +115,7 @@ test('Both transport room services preserve Berry and Berry Easy rather than sil
  const wifi=fs.readFileSync(path.join(root,'src/lan/wifi-bus.js'),'utf8');
  const server=fs.readFileSync(path.join(root,'lan-server/server.cjs'),'utf8');
  for(const code of [wifi,server]){
-  assert.match(code,/\['coop','royale','eggrush','berry','berryeasy','arena','champion'\]/);
+  assert.match(code,/\['coop','royale','eggrush','berry','berryeasy','fossil_lab','arena','champion'\]/);
  }
  const ai=fs.readFileSync(path.join(root,'src/lan/lan-ai.js'),'utf8');
  assert.ok(ai.includes("'berryeasy'")&&ai.includes("'berry'"));

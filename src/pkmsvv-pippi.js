@@ -288,7 +288,7 @@
  function eligible(G){
   const room=String(G?.Social?.room?.mode||'').toLowerCase();
   return G?.Game?.state==='playing'&&!!G.Game.player&&!G.Game.player.dead&&
-   (G.PKMSVVQuickRegion?.active===true||G.V4Tower?.active)&&!G.V4Tower?.lulu&&!G.Coop?.active&&!G.Royale?.active&&
+   (G.PKMSVVQuickRegion?.active===true||G.V4Tower?.active===true)&&!G.V4Tower?.lulu&&!G.Coop?.active&&!G.Royale?.active&&
    !G.EggRush?.active&&!G.PKMSVVArenaSolo?.active&&
    !G.PKMSVVChampionArena?.active&&!G.PKMSVVArenaPvp?.active&&
    !['arena','pvp','royale','eggrush','coop','survival'].includes(room);
@@ -1356,7 +1356,7 @@
     // revert buffs and re-create its DOM/dialogue right after pressing 1/2/3.
     // Keep the run and installed hurt hook until the player genuinely exits.
     const phase=String(G.Game?.state||'');
-    if(run&&run.player===pl&&(G.PKMSVVQuickRegion?.active===true||G.V4Tower?.active)&&
+    if(run&&run.player===pl&&(G.PKMSVVQuickRegion?.active===true||G.V4Tower?.active===true)&&
        ['levelup','choice','held','pause','paused'].includes(phase)){
      concealVisuals();
      return;
