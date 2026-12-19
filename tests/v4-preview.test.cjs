@@ -127,3 +127,11 @@ test('4.1 old CS100 data, local Tower party, awakening timers and one revival',(
   a.equal(JSON.stringify(s),snapshot);
  }
 });
+test('Prestige card is collapsed by default: only header, level bar and bonus stay outside the details block',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../src/v4/box-preview.js'),'utf8');
+ a.match(src,/className='v4-more'/);
+ a.match(src,/host=more/);
+ const head=src.slice(src.indexOf("const heading="),src.indexOf("const more="));
+ a.doesNotMatch(head,/fold\(/,'guide/rewards must not be built before the collapsed block');
+ a.doesNotMatch(src,/fold\(el,/);
+});

@@ -24,10 +24,10 @@
  }
  function mount(profile,it,s,rank){
   const row=status(s,it,rank);if(!row||!profile)return false;
-  const doc=profile.ownerDocument||document,el=doc.createElement('section');
+  const doc=profile.ownerDocument||document,el=doc.createElement('section');let host=el;
   el.dataset.v4Prestige=row.instanceId;el.dataset.v4Eligible=String(row.eligible);el.setAttribute('translate','no');
-  const add=(tag,txt)=>{const n=doc.createElement(tag);n.textContent=txt;el.append(n);return n;};
-  const pair=(label,value,parent=el)=>{
+  const add=(tag,txt)=>{const n=doc.createElement(tag);n.textContent=txt;host.append(n);return n;};
+  const pair=(label,value,parent=host)=>{
    const line=doc.createElement('div'),count=doc.createElement('b');
    line.className='v4-row';line.textContent=label;count.textContent=value;
    line.append(count);parent.append(line);return line;
@@ -39,6 +39,9 @@
   pair(heading,row.level+'/'+core.MAX_LEVEL);gauge(el,heading,row.level,core.MAX_LEVEL);
   add('small',L('HP và sát thương ','HP and damage ')+'+'+(row.bonusBP/100).toFixed(1)+'%'+L(' · Tối đa +50%',' · Max +50%'));
   if(!row.eligible)add('small',L('Mở sau Chương 10 và Rank 5.','Unlock after Chapter 10 and Rank 5.')+' · Rank '+row.rank+'/5');
+  // Collapsed by default: header, level bar and bonus stay visible; the long guide/tasks open on demand.
+  const more=doc.createElement('details'),moreTitle=doc.createElement('summary');
+  more.className='v4-more';moreTitle.textContent=L('Xem chi tiết','Show details');more.append(moreTitle);el.append(more);host=more;
   const hints={
    defeats:L('Khám phá Solo · Cộng số quái hạ khi kết toán, kể cả trận thua. Thắng Raid AI cộng 1.','Solo Explore · Kills accumulate at settlement even on defeat. AI raid wins add one.'),
    'arena-win':L('Arena → Đấu AI · Chọn đúng cá thể này và hạ đối thủ.','Arena → AI · Select this individual and defeat the opponent.'),
@@ -52,11 +55,11 @@
    t.textContent=title;d.append(t);parent.append(d);return d;
   }
   function note(parent,text){const n=doc.createElement('div');n.textContent=text;parent.append(n);}
-  const guide=fold(el,L('Hướng dẫn Chuyển Sinh','Prestige guide'));
+  const guide=fold(host,L('Hướng dẫn Chuyển Sinh','Prestige guide'));
   note(guide,L('Hoàn thành Chương 10 và nâng cá thể này lên 5 sao trước khi làm nhiệm vụ. Chọn từng dòng bên dưới để xem nơi thực hiện.','Finish Chapter 10 and reach Rank 5 first. Select each task for directions.'));
   note(guide,L('Điểm Tháp dùng chung, kiếm khi vượt tầng. Đủ 3 nhiệm vụ và điểm thì bấm Chuyển Sinh. Cấp mới đặt lại 3 nhiệm vụ, giữ mọi thưởng đã mở.','Earn shared points by clearing floors. Complete all tasks and spend points to advance. Tasks reset and bonuses stack.'));
   note(guide,L('Thưởng áp dụng trong Khám phá Solo, Arena AI, Raid AI và Tháp. PvP giữ nguyên.','Bonuses apply to Solo Explore, AI Arena, AI Raids and Tower. PvP stays unchanged.'));
-  const rewards=fold(el,L('Xem thưởng 100 cấp','Preview 100 levels'));
+  const rewards=fold(host,L('Xem thưởng 100 cấp','Preview 100 levels'));
   const perks={
    5:L('Tốc độ +5%','Speed +5%'),10:L('Chí mạng +5 điểm % · Hào quang lam','Crit +5 pp · Blue aura'),
    20:L('Hồi chiêu giảm 5%','Cooldown −5%'),25:L('Hào quang tím','Purple aura'),
