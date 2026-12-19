@@ -362,7 +362,9 @@ async function main(){
   const corroborated=leads.filter(r=>pageIds.has(r.id)||declaredIds.has(r.id));
   report.review={literalNew:leads.length,corroborated:corroborated.length,pageCount:movePage?.rows.length||0,ids:movePage?.rows.map(r=>r.id)||[],candidateRows:leads,corroboratedIds:corroborated.map(r=>r.id),publishAllowed:false};
   if(movePage?.rows.length===442){
-   const wave=require('./install-december-moves-qa.cjs').profiles;
+   const installer=require('./install-december-moves-qa.cjs');
+   const wave=process.env.GITHUB_REF==='refs/heads/feature/v4-endgame-20261215'||process.env.PKMSVV_V4_PREVIEW==='1'
+    ?{profiles:installer.v4BaseProfiles()}:installer.profiles;
    const byId=new Map(movePage.rows.map(r=>[r.id,r]));
    report.wave1=wave.profiles.map(p=>{const r=leads.find(q=>q.id===p.id),v=byId.get(p.id);const cat=v?.cells?.[3]?.toLowerCase()||'';return {id:p.id,listed:!!v,name:v?.cells?.[0],type:v?.cells?.[1],kind:v?.cells?.[2],category:cat,sourceRow:!!r,sourceKind:r?.kind??null,stagedKind:p.kind,profileMatches:!!r&&!r.ownerUnresolved&&r.type===p.type&&r.kind===p.kind&&sameNumericStats(r.numericStats,p.stats)&&JSON.stringify(r.ownerIds)===JSON.stringify(p.only),categoryMatches:cat.endsWith(p.cat)};});
    console.log('DECEMBER_WAVE1_SOURCE_COMPARE='+JSON.stringify(report.wave1.slice(0,15)));

@@ -146,4 +146,34 @@
  #scr-pause .pause-box :is(table,tr,td,th){border-color:var(--pc-line)!important}
  #scr-pause .pause-box tr:nth-child(even){background:#edf3fb}
 
+ /* Lab scenery remains intact. Only its surrounding controls use the menu palette. */
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-research-room,.pkmsvv-lab-art-stage,.pkmsvv-build-stage){
+  background-color:#eef2f9!important;border-color:var(--pc-line)!important;box-shadow:none!important
+ }
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode] .pkmsvv-research-hotspot-tag{
+  background:#fff9eb!important;color:#273952!important;border:1px solid #d29b46!important;
+  text-shadow:none!important;box-shadow:0 2px 5px #482e222b!important;border-radius:9px!important
+ }
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room .pkmsvv-research-tag-copy{
+  color:#273952!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+ }
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-build-wallet,.pkmsvv-coop-shop-wallet,.pkmsvv-pippi-skill-rank,.pkmsvv-pc-guide,.pkmsvv-pc-learn,.pkmsvv-lab-theme-launch){
+  background:#fff2d8!important;border:1px solid #e6c48b!important;color:#773810!important;box-shadow:none!important;text-shadow:none!important
+ }
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-coop-shop-wallet,.pkmsvv-pc-guide,.pkmsvv-pc-learn) :is(span,small,strong,b,p,li,h3){color:#273952!important;text-shadow:none!important}
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-guide,.pkmsvv-pc-learn){background:white!important;border-color:var(--pc-line)!important;color:var(--pc-ink)!important}
+ #pkmsvv-lab-background-picker{background:#18233e70!important;backdrop-filter:blur(6px)}
+ #pkmsvv-lab-background-picker>section{
+  background:var(--pc-paper)!important;color:var(--pc-ink)!important;border:1px solid white!important;border-radius:20px;
+  padding:20px;width:min(780px,94vw)
+ }
+ #pkmsvv-lab-background-picker :is(h3,strong,p,small){color:var(--pc-ink)!important;text-shadow:none!important}
+ #pkmsvv-lab-background-picker h3{font-size:22px}
+ #pkmsvv-lab-background-picker :is(small,p){font-size:14px!important;color:var(--pc-muted)!important}
+ #pkmsvv-lab-background-picker button{background:white!important;border:1px solid var(--pc-line)!important;border-radius:12px;color:var(--pc-ink)!important;padding:10px}
+ #pkmsvv-lab-background-picker button:is([aria-pressed=true],:hover:not(:disabled)){background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
+ #pkmsvv-lab-background-picker button:disabled{background:#eaf0f7!important;opacity:1!important}
+ #pkmsvv-lab-background-picker .pkmsvv-lab-background-thumb{border-radius:8px}
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay button:disabled:not(.pkmsvv-build-spot,.pkmsvv-research-hotspot){opacity:1!important;background:#e9eff5!important;color:#445773!important;text-shadow:none!important}
+
 }

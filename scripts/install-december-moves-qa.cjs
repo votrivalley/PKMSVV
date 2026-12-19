@@ -24,9 +24,16 @@ function alphaEnabled(env=process.env){
  if(env.PKMSVV_LAN_BUILD!=='1'||env.PKMSVV_WEB_TEST_APPROVED==='1'||env.PKMSVV_PUBLIC_WEB_APPROVED==='1'||(env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/feature/v4-endgame-20261215'))throw Error('V4 skills require isolated LAN preview');
  return true;
 }
+// Metadata-only comparison, public bundle bfbcb2e302 (run 50419424911, job 155565713512).
+// Keep the 3.x profile immutable. The V4 audit and installer share this revision.
+function v4BaseProfiles(){
+ return profiles.profiles.map(p=>p.id==='wildbolt-storm'?{
+  ...p,stats:{...p.stats,count:5},vi:'Giáng năm tia điện xuống các mục tiêu.',en:'Rain five lightning strikes onto enemies.'
+ }:p);
+}
 function render(v4=false){
  const extra=v4?alphaProfiles():[];
- const payload=v4?{...profiles,v4Preview:true,v4Count:extra.length,profiles:[...profiles.profiles,...extra]}:profiles;
+ const payload=v4?{...profiles,v4Preview:true,v4Count:extra.length,profiles:[...v4BaseProfiles(),...extra]}:profiles;
  const s=fs.readFileSync(path.join(ROOT,'src/pkmsvv-december-moves-qa.js'),'utf8'),marker='/*PKMSVV_DECEMBER_PROFILE_DATA*/null';
  assert.equal(s.split(marker).length,2);return s.replace(marker,()=>JSON.stringify(payload));
 }
@@ -97,5 +104,5 @@ function install(game){
  fs.writeFileSync(dev,html.replace(anchor,anchor+'\n<script defer src="'+rel+'"></script>'+tags),'utf8');
  console.log('DECEMBER_WAVES_SOURCE_INSTALL='+(profiles.profiles.length+(v4?alphaProfiles().length:0))+' QA only');
 }
-module.exports={render,install,profiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource,patchAlphaCombatSource,patchAlphaFinisherSource,patchAlphaHammerSource};
+module.exports={render,install,profiles,v4BaseProfiles,alphaProfiles,alphaEnabled,patchNative,patchCombatSource,patchAlphaCombatSource,patchAlphaFinisherSource,patchAlphaHammerSource};
 if(require.main===module)install(path.resolve(process.argv[2]||'vendor/pokesurvivor'));
