@@ -137,6 +137,9 @@ body.pkmsvv-competitive-evo .pkmsvv-evo-panel .pkmsvv-evo-option{
 /* Phones in portrait: the game is landscape-only. A browser tab cannot be locked, so ask to rotate. */
 @media (orientation:portrait) and (pointer:coarse) and (max-width:600px){
  html::after{content:"\21BB  Hãy xoay ngang điện thoại để chơi\A Rotate your phone to landscape";white-space:pre-wrap;
-  position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;text-align:center;
-  padding:24px;font:700 18px/1.5 system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,#235f67,#173f4b)}
+  position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  z-index:2147483000;pointer-events:none;width:max-content;max-width:90vw;text-align:center;
+  padding:6px 12px;border-radius:12px;font:700 14px/1.4 system-ui,sans-serif;color:#173f4b;background:#fff3c9;
+  animation:pkmsvv-rotate-hint 5s forwards}
+ @keyframes pkmsvv-rotate-hint{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 }

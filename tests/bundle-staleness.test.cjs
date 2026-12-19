@@ -30,3 +30,8 @@ test('old-save PokéBox banner out-ranks the generic dark-text rule',()=>{
  assert.match(css,/#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay \.pkmbx-panel \.pkmbx-legacy-migration>strong\{color:#ffe6a2!important\}/);
  assert.match(css,/\.pkmbx-legacy-migration>span\{color:#f5faf8!important\}/);
 });
+test('phone rotation hint leaves touch targets accessible and fades out',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8');
+ assert.match(css,/html::after\{[^}]*Rotate your phone[^}]*pointer-events:none[^}]*animation:pkmsvv-rotate-hint/);
+ assert.match(css,/@keyframes pkmsvv-rotate-hint[^@]*visibility:hidden/);
+});
