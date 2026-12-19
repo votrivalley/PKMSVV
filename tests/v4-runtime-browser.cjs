@@ -108,8 +108,8 @@ const ids=[...baseIds,...wave.profiles.map(p=>p.id)].sort();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.waitForFunction(()=>G.Game.state==='playing');
   const [initial,boosted,hp]=await page.evaluate(()=>[window.initialStats,window.boostedStats,G.Game.player.maxHp]);
-  assert.equal(boosted[0],Math.round(initial[0]*1.2));assert.equal(hp,boosted[0]);
-  assert.ok(initial[2]>0&&Math.abs(boosted[2]/initial[2]-1.2)<.0001);
+  assert.equal(boosted[0],Math.round(initial[0]*1.5));assert.equal(hp,boosted[0]);
+  assert.ok(initial[2]>0&&Math.abs(boosted[2]/initial[2]-1.5)<.0001);
   assert.deepEqual(errors,[]);console.log('V4_EXPLORE_STATS_PASS',initial,boosted);
   await context.close();
  }finally{await browser?.close();await server.close();}

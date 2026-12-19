@@ -34,15 +34,60 @@
    return c?.randomUUID?.()||Array.from(c.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
   }catch(_){return null;}
  }
- function localPlayer(p){return !!(p&&!p.remote&&!p.lanBot&&!G.DB?.guest&&!G.Coop?.active);}
+ function localPlayer(p,tower=false){return !!(p&&!p.remote&&!p.lanBot&&!G.DB?.guest&&(!G.Coop?.active||(tower&&G.V4Tower?.active&&p===G.Game?.player)));}
  // Snapshot the selected individual once, after the mode has built the fighter.
+ const powers=new WeakMap();
+ function awaken(p,n){
+  const state={n,age:0,regen:0,active:0,cd:0,revived:false};
+  powers.set(p,state);
+  if(n>=5)p.spdMul=(p.spdMul??1)*(n>=60?1.15:1.05);
+  if(n>=10)p.critChance=(p.critChance||0)+.05;
+  if(n>=20)p.cdMul=(p.cdMul??1)*.95;
+  if(n>=70)p.csCrit=1.25;
+ }
+ function tick(p,dt){
+  const a=powers.get(p);if(!a||p.dead||!(dt>0))return;
+  a.age+=dt;a.cd=Math.max(0,a.cd-dt);a.active=Math.max(0,a.active-dt);
+  if(a.n===100&&!a.cd&&p.hp>0&&p.hp<p.maxHp*.3){a.active=12;a.cd=90;}
+  if(a.active){p.slowT=0;p.stunT=0;p.freezeT=0;}
+  if(a.n>=80&&p.hp>0){
+   a.regen+=dt;
+   while(a.regen>=5){a.regen-=5;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*.01)));}
+  }
+ }
+ function incoming(p){
+  const a=powers.get(p);
+  return (a?.n>=40 ? .92 : 1)*(a?.active ? .5 : 1);
+ }
+ function outgoing(p,e){
+  const a=powers.get(p);
+  return (e.boss&&a?.n>=30?(a.n>=90?1.25:1.1):1)*(a?.active?1.8:1);
+ }
+ function revive(p){
+  const a=powers.get(p);if(!a||a.revived||a.n<50)return false;
+  a.revived=true;p.hp=Math.max(1,Math.round(p.maxHp*.3));p.invuln=Math.max(1,p.invuln||0);return true;
+ }
+ function draw(ctx,p){
+  const a=powers.get(p);if(!a||a.n<10||p.dead||G.DB?.save?.csHideFX)return;
+  const r=Math.max(14,p.r||0)*(a.age<1?2-a.age:1);
+  ctx.save();ctx.translate(p.x,p.y);
+  ctx.strokeStyle=a.active?'#fff':a.n===100?'hsl('+Math.floor(a.age*90)%360+',95%,65%)':a.n>=75?'#ff5050':a.n>=50?'#ffcd36':a.n>=25?'#c088ff':'#56cfff';
+  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=5;ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(0,0,r,r*.44,0,0,Math.PI*2);ctx.stroke();
+  if(a.n===100){
+   ctx.translate(0,-Math.max(36,r*2.7));ctx.fillStyle='#ffdb42';ctx.strokeStyle='#633c18';
+   ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-8,-8);ctx.lineTo(-3,-4);ctx.lineTo(0,-10);
+   ctx.lineTo(3,-4);ctx.lineTo(8,-8);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
+ }
  const boosted=new WeakSet();
  function eligibleRun(s,p,id,mode){
   const box=G.PKMSVVBoxHub,it=box?.item(s,id);
-  if(!localPlayer(p)||s!==G.DB?.save||!box?.valid(s)||!it||
+  if(!localPlayer(p,mode==="tower-solo")||s!==G.DB?.save||!box?.valid(s)||!it||
      !core.eligible({chapter10Done:s.pkmsvvChapter10Done===true,rank:box.rankOverview(s,it).rank}))return null;
   const row=s[key]?.[id];if(row&&(!core.valid(row)||row.instanceId!==id))return null;
-  if(row?.level&&!boosted.has(p)&&!G.PKMSVVArenaPvp?.active&&!G.Social?.room&&
+  if(row?.level&&!boosted.has(p)&&!G.PKMSVVArenaPvp?.active&&(!G.Social?.room||mode==="tower-solo")&&
      Number.isFinite(p.atkMul)&&p.atkMul>0&&Number.isFinite(p.maxHp)&&p.maxHp>0&&
      Number.isFinite(p.hp)&&p.hp>0&&!p.dead){
    const factor=core.multiplier(row.level,mode);
@@ -50,6 +95,7 @@
     const hp=Math.round(p.maxHp*factor);
     p.hp=Math.min(hp,Math.round(p.hp*factor));p.maxHp=hp;
     p.atkMul*=factor;boosted.add(p);
+    awaken(p,row.level);
    }
   }
   if((row?.level||0)>=core.MAX_LEVEL)return null;
@@ -126,7 +172,7 @@
  // Native Tower controller must call only after verified floor completion.
  const towerRuns=new WeakMap();
  function beginTower(p,s){
-  if(!localPlayer(p))return false;
+  if(!localPlayer(p,true))return false;
   towerRuns.delete(p);
   const it=G.PKMSVVBoxHub?.active?.(s);
   if(!it||Number(it.dex)!==Number(p.dex)||!!it.shiny!==!!p.shiny)return false;
@@ -142,5 +188,5 @@
  }
  function cancelTower(p){if(p)towerRuns.delete(p);}
  function cancelArena(player){if(player)arenaRuns.delete(player);}
- G.PKMSVVV4PrestigeStore=Object.freeze({recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid,beginTower,stageTowerFloor,cancelTower});
+ G.PKMSVVV4PrestigeStore=Object.freeze({tick,draw,incoming,outgoing,revive,recordLocalRun,advance,beginArena,finishArena,cancelArena,beginExplore,finishExplore,beginRaid,finishRaid,takeRaid,beginTower,stageTowerFloor,cancelTower});
 })();

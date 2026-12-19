@@ -14,7 +14,7 @@ test('Preview binds individual identity and real Rank, without creating or mutat
  a.equal(JSON.stringify(s),before);
  s.pkmsvvV4Prestige={'b1-25-n':{...core.create('b1-25-n'),level:7}};
  const saved=JSON.stringify(s);
- a.equal(api.status(s,items[0],5).bonusBP,140);a.equal(api.status(s,items[1],5).bonusBP,0);
+ a.equal(api.status(s,items[0],5).bonusBP,350);a.equal(api.status(s,items[1],5).bonusBP,0);
  a.equal(JSON.stringify(s),saved);
 });
 test('Malformed or mismatched records and unmigrated profiles fail closed',()=>{
@@ -95,10 +95,30 @@ test('individual combat stats apply once in eligible modes, including max level,
   s.pkmsvvV4Prestige={[id]:{...core.create(id),level}};
   for(const begin of [p=>api.beginArena(p,id),p=>api.beginTower(p,s),p=>api.beginExplore(s,p),p=>api.beginRaid(p,s)]){
    const p=actor();begin(p);begin(p);
-   a.equal(p.maxHp,1000+level*2);a.equal(p.hp,500+level);a.ok(Math.abs(p.atkMul-1.5*(1+level*.002))<1e-8);
+   a.equal(p.maxHp,1000+level*5);a.equal(p.hp,Math.round(500*(1+level*.005)));a.ok(Math.abs(p.atkMul-1.5*(1+level*.005))<1e-8);
   }
  }
  for(const key of ['remote','lanBot','shiny']){const p=actor();p[key]=true;api.beginTower(p,s);a.equal(p.maxHp,1000);}
  const p=actor();G.Coop.active=true;api.beginExplore(s,p);G.Coop.active=false;
  rank=4;api.beginTower(p,s);a.deepEqual(p,actor());
+});
+
+test('4.1 old CS100 data, local Tower party, awakening timers and one revival',()=>{
+ const {s,items}=fixture(),it=items[0];
+ s.pkmsvvV4Prestige={[it.id]:{...core.create(it.id),level:100}};
+ const snapshot=JSON.stringify(s);
+ const G={DB:{save:s},PKMSVVPrestigeV4:core,Coop:{active:true},V4Tower:{active:true},Social:{room:{}},
+  PKMSVVBoxHub:{valid:()=>true,item:()=>it,active:()=>it,rankOverview:()=>({rank:5})}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/v4/prestige-store.js'),'utf8'),{G});
+ const api=G.PKMSVVV4PrestigeStore;
+ for(let i=0;i<2;i++){
+  const p={dex:25,hp:100,maxHp:1000,atkMul:1,slowT:2};
+  G.Game={player:p};api.beginTower(p,s);api.beginTower(p,s);
+  a.equal(p.maxHp,1500);a.equal(p.spdMul,1.15);a.equal(p.critChance,.05);a.equal(p.cdMul,.95);a.equal(p.csCrit,1.25);
+  api.tick(p,5);a.equal(p.hp,165);a.equal(p.slowT,0);a.equal(api.incoming(p),.46);
+  a.equal(api.outgoing(p,{boss:true}),2.25);api.tick(p,12);a.equal(api.incoming(p),.92);
+  api.tick(p,77);a.equal(api.outgoing(p,{}),1);api.tick(p,1);a.equal(api.outgoing(p,{}),1.8);
+  p.hp=0;a.ok(api.revive(p));a.equal(p.hp,450);p.hp=0;a.equal(api.revive(p),false);
+  a.equal(JSON.stringify(s),snapshot);
+ }
 });

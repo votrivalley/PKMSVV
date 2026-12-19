@@ -6,7 +6,7 @@ const profile={chapter10Done:true,rank:5};
 const e=(task,mode,amount,id,targetLevel=1,instanceId='b1-25-n')=>({task,mode,amount,id,targetLevel,instanceId});
 test('all 100 levels have three distinct tasks and capped 0.2% progression',()=>{
  for(let i=0;i<100;i++){const tasks=p.tasks(i);a.equal(tasks.length,3);a.equal(new Set(tasks.map(t=>t.id)).size,3);a.ok(tasks.every(t=>Number.isSafeInteger(t.goal)&&t.goal>0));}
- a.equal(p.bonusBasisPoints(100),2000);a.equal(p.multiplier(100,'tower-solo'),1.2);
+ a.equal(p.bonusBasisPoints(100),5000);a.equal(p.multiplier(100,'tower-solo'),1.5);
  a.equal(p.multiplier(100,'pvp'),1);a.throws(()=>p.bonusBasisPoints(101));
 });
 test('progress is immutable and wrong individual, mode, stale level and duplicate receipts are rejected',()=>{

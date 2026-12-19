@@ -223,7 +223,7 @@ patch('js/systems/combat.js',
  "  const isCrit = pl => !ghost && pl.critChance > 0 && Math.random() < pl.critChance;",
  String.raw`  const isCrit = pl => !ghost && pl.critChance > 0 && Math.random() < pl.critChance;
   const abilityK=(pl,m,e)=>pl.abil&&pl.abil.out&&m?pl.abil.out(pl,m,e):1;
-  const critK=pl=>pl.abil&&pl.abil.critMul||CRIT_MUL;
+  const critK=pl=>(pl.abil&&pl.abil.critMul||CRIT_MUL)*(pl.csCrit||1);
   const statusK=pl=>!pl.abil?1:pl.abil.sheer?0:pl.abil.serene?2:1;`);
 patch('js/systems/combat.js',
  "const k = typeK(m.type, e) * G.Stats.taken(e.mon, m.cat);",

@@ -58,7 +58,7 @@ function createPrestigeCore(){
  }
  function bonusBasisPoints(level){
   if(!integer(level,0,MAX_LEVEL))throw Error('Invalid Prestige level');
-  return level*20;
+  return level*50;
  }
  // Keep multiplayer and unsupported modes neutral.
  function multiplier(level,mode){

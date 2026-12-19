@@ -58,13 +58,18 @@ function install(game,env=process.env){
       if(portrait&&m)k=Math.max(1,Math.floor(Math.min(cv.width/m.w,cv.height*.78/ay,6)));`],
   [' : cv.height * 0.88;', ' : cv.height * (portrait ? .80 : .88);']
  ]);
+ patch('entities/player.js',[
+  ['hurt(amount, type = null, pure = false, cat = null) {','hurt(amount, type = null, pure = false, cat = null) { amount*=G.PKMSVVV4PrestigeStore.incoming(this);'],
+  ['this.hp = 0; this.dead = true;', 'if(G.PKMSVVV4PrestigeStore.revive(this))return; this.hp = 0; this.dead = true;'],
+  ['  update(dt) {','  update(dt) { G.PKMSVVV4PrestigeStore.tick(this,dt);']
+ ]);
  patch('entities/enemy.js',[
   // XOR hashes alias opposite cells, causing a second melee hit on one target.
   ['function key(cx, cy) { return cx * 73856093 ^ cy * 19349663; }',"function key(cx, cy) { return cx + ',' + cy; }"],
   ['function add(e) {','function add(e) { if(G.V4Tower?.active&&!G.V4Tower.acceptEnemy(!!e.boss))return null;'],
   ["if (e.behavior === 'thief' && (e.life -= dt) <= 0)", "if (!G.V4Tower?.active && e.behavior === 'thief' && (e.life -= dt) <= 0)"],
   ['if (!G.Spawner.ahead(e, near))','if (!G.Spawner.ahead(e, near) && !G.V4Tower?.active)'],
-  ["knock = 0, eff = null) {","knock = 0, eff = null) { if(G.V4Tower?.lulu)amount*=G.V4Tower.lulu.multiplier(this);"]
+  ["knock = 0, eff = null) {","knock = 0, eff = null) { amount*=G.PKMSVVV4PrestigeStore.outgoing(G.Game?.player,this); if(G.V4Tower?.lulu)amount*=G.V4Tower.lulu.multiplier(this);"]
  ]);
  patch('game.js',[
   ['function update(dt) {','function update(dt) { if(G.V4Tower?.reading)return;'],
@@ -72,7 +77,7 @@ function install(game,env=process.env){
   ['function endRun(dead = true) {','function endRun(dead = true) { G.V4Tower?.leaveExplore();if(G.V4Tower?.active){openItem=null;laterItems.length=0;++pkmsvvItemEpoch;G.V4Tower.finish();return;}'],
   ['G.Spawner.update(dt, all, time);','if(G.V4Tower?.active){if(G.V4Tower.update(dt,pl))return;}else {G.Spawner.update(dt, all, time);G.V4Tower?.lulu?.tick(dt,pl);}'],
   ...['G.Rift.update(dt, pl, time);','G.Judgment.update(dt, pl, time);','G.Events.update(dt, all, time);','G.PKMSVV14.update(time,all);','G.Path.update(dt, all);',"G.Ranking.runStarted(coop ? 'g' : 's');"].map(x=>[x,'if(!G.V4Tower?.active)'+x]),
-  ['G.Projectiles.draw(ctx);','G.V4Tower?.lulu?.draw(ctx); G.Projectiles.draw(ctx);']
+  ['G.Projectiles.draw(ctx);','G.PKMSVVV4PrestigeStore.draw(ctx,G.Game.player); G.V4Tower?.lulu?.draw(ctx); G.Projectiles.draw(ctx);']
  ]);
  const html=fs.readFileSync(dev,'utf8'),anchor='<script defer src="js/ui/pkmsvv-dynamax-visual.js"></script>';
  if(html.split(anchor).length!==2||html.includes('pkmsvv-v4-box-preview.js'))throw Error('Unexpected V4 preview script anchor');

@@ -208,3 +208,13 @@
  #pkmsvv-wiki-overlay .pkmsvv-pc-learn{scroll-margin-top:96px}
  #pkmsvv-wiki-overlay .pkmsvv-research-panel>.pkmsvv-pc-header{top:0!important;box-shadow:0 -32px var(--pc-paper)}
 }
+
+[data-v4-prestige] details {background:#fff;color:#213850;border:1px solid #c8d9ec;border-radius:10px;padding:7px;margin:4px 0;overflow-wrap:anywhere}
+[data-v4-prestige] summary {cursor:pointer;color:#174a76!important;font-weight:700}
+[data-v4-prestige] details div {padding:5px;color:#243951!important}
+[data-v4-prestige] details button {background:#fff0c7!important;color:#783400!important;border:1px solid #c07626;border-radius:8px;padding:8px}
+@media (min-width:800px) and (hover:hover) and (pointer:fine){
+ #scr-item#scr-item .pkmsvv-held-choices .pkmsvv-held-lead.pkmsvv-held-lead {color:#804000!important;text-shadow:none!important}
+ #scr-over #over-stats#over-stats > * {background:#eaf1fb!important;border:1px solid #c6d7ec}
+ #scr-over #over-stats#over-stats :is(*,small,strong) {color:#203853!important;opacity:1!important;text-shadow:none!important}
+}
