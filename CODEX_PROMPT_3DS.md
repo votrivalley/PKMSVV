@@ -24,14 +24,14 @@ Bạn là kỹ sư tiếp quản bản **3DS native (C++/libctru/citro2d, KHÔNG
 - Lỗi thường gặp: đừng chạy `git add -A` từ WSL trên checkout Windows (đổi line ending hàng loạt); stage đúng file. Script `.sh` viết bằng Windows có CRLF, cần `tr -d '\r'`.
 
 ## Đã làm (đừng làm lại)
-10 vùng Khám phá, Kecleon shop (tab Berry), Pikachu mặc định, bỏ login web, Co-op với AI (thiết kế riêng 3DS), Sống Còn (royale với AI), Giải Cứu Berry, Tranh Trứng (luật từ code Web nhánh feature/v4-endgame-20261215), Arena Solo (đội 6 theo loài), Berry, Phòng nghiên cứu (hóa thạch), trứng hỗ trợ, Ký Ức chương 1–7 (ảnh trên, lời dưới), Pippi, đổi tên Pokémon CS + icon/banner, popup "Có gì mới" tạm ẩn (`kNewsEnabled=false` trong `app_news.cpp`; nội dung cũ, phải cập nhật trước khi bật lại), tự cập nhật qua GitHub Releases (báo + tự tải + tự cài khi bấm A, SHA-256, từ chối `.cia` sai Title ID), chữ Việt mở rộng (~1395 chuỗi).
+10 vùng Khám phá, Kecleon shop (tab Berry), Pikachu mặc định, bỏ login web, Co-op với AI (thiết kế riêng 3DS), Sống Còn (royale với AI), Giải Cứu Berry, Tranh Trứng, Khai quật hóa thạch (luật từ code Web nhánh feature/v4-endgame-20261215), Arena Solo (đội 6 theo loài), Berry, Phòng nghiên cứu (hóa thạch), trứng hỗ trợ, Ký Ức chương 1–7 (ảnh trên, lời dưới), Pippi, đổi tên Pokémon CS + icon/banner, popup "Có gì mới" tạm ẩn (`kNewsEnabled=false` trong `app_news.cpp`; nội dung cũ, phải cập nhật trước khi bật lại), tự cập nhật qua GitHub Releases (báo + tự tải + tự cài khi bấm A, SHA-256, từ chối `.cia` sai Title ID), chữ Việt mở rộng (~1395 chuỗi).
 
 ## Việc cần làm tiếp (theo thứ tự đề nghị)
 1. **Auto-update song song với PC/Android:** các release PC/Android tên dạng `pkmsvv-beta-3000xxx-<sha>` (prerelease). Cần tìm workflow/script nào đăng chúng (tôi chưa tìm ra), rồi thêm đúng một bước gọi `build-3ds-pipeline100.yml` (đã có `workflow_call` với input `release_tag`, job `attach` đính `.cia`/`.3dsx` vào đúng release). Workflow dùng chung phải cùng nhánh với workflow đăng release. **Hỏi tôi trước khi sửa workflow của PC/Android hoặc chạm nhánh nào ngoài nhánh 3DS.**
 2. Ảnh chụp lại dải lời thoại Pippi sau chỉnh cuối (che nhãn chiêu) và xác nhận trên giả lập.
 3. Champion Arena + PokéBox (cần cách lưu từng cá thể; Web: `src/pkmsvv-champion-arena.js`), rồi Ký Ức chương 8–10 (cần Arena, Mega, Ấn Chứng).
 4. Dịch nốt ~2000 chuỗi ngắn (tên chiêu, đặc tính, hình dạng) và ~124 đoạn dài; sprite riêng cho Berry/trứng/Pippi.
-5. Các chế độ còn thiếu: Khai quật hóa thạch Co-op, Đấu Boss Huyền thoại, nhập save Web, crossplay, mời Wi-Fi.
+5. Các chế độ còn thiếu: Đấu Boss Huyền thoại, nhập save Web, crossplay, mời Wi-Fi.
 6. Cập nhật tài liệu parity/handoff mỗi lần có thay đổi và nêu bằng chứng thật.
 
 ## Quy trình làm mỗi hạng mục

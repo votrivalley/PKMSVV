@@ -17,7 +17,7 @@ unlocks after the first finished Co-op run with AI; AI Co-op counts as Sống S�
 shared XP and AI-only lobby (the upstream Web royale code is not in the repository).
 
 Next, in rough order of size: Champion Arena and PokéBox (the Web stores individual Pokémon, the 3DS save stores
-species), Fossil Expedition and Legendary Raid (Web sources are on newer branches, not yet read), Web save import,
+species), Legendary Raid (the Web source is on a newer branch, not yet read), Web save import,
 crossplay, and above all real-hardware QA (touch, performance, SD writes, `.cia` install on a spare profile).
 
 ## Native checkpoint
@@ -124,5 +124,26 @@ PC/APK. Physical platforms and the complete game remain unverified.
     prizes (coins and bond only), the shiny flag is not persisted, Jirachi's egg is not ported.
   - Verified: host tests (3 engine/rule tests + the Co-op room test now covers the fourth mode, 50 cases / 7562 assertions), emulator
     `egg100` (20x compressed match, all three markers) with screenshots of play, reveal and the chooser. Not verified on real consoles.
+
+- Khai quật hóa thạch (Fossil Expedition), the fifth Co-op mode (Y on the Co-op chooser; AI run = you + 1-3 AI, rooms = 2-4 consoles):
+  - Rules from `src/pkmsvv-fossil-expedition-core.cjs` + `FOSSIL_EXPEDITION_V2_FLOW`, `FOSSIL_BALANCE_20261210` and the stage-1 reward doc
+    (`votrivalley/PKMSVV` branch `feature/v4-endgame-20261215`): three rocks far from the restorer and each other (3 strikes within 85 px,
+    cadence 0.55 s), Golurk (1350 HP, 12 dmg, stands at Rotom) must be beaten and Rotom freed before 4:00 (Rotom's HP falls over those
+    240 s; failing = lost at once), Rotom follows its rescuer at 165 px/s without teleporting, merges with the restorer within 110 px,
+    then defend (waves of two every 18 s, 80% of the enemies go for the restorer, it loses 0.85 HP/s per enemy near it, max 8) until 8:00.
+    Mob tuning by party level (spawn/HP/damage 0.56/0.60/0.72 up to level 10, 0.70/0.75/0.85 from 25), x1.5 EXP, enemy speed +13.3% per
+    two minutes (max +40%). Supplies at the first and third rock. Rewards: first clear 200 xu, replay 120, +20 per optional goal
+    (restorer >= 60%, Rotom >= 50% when freed); first clear also gives Kabuto's Dome Fossil and unlocks the lab machine (`expedition-v1.dat`
+    counts the clears; `fossil-v1.dat` takes the machine and the fossil).
+  - Core: `native100/pkmsvv_expedition.{h,cpp}`; engine: `fossil_tick` in `game.cpp` (placement, digging, boss, escort, waves), enemy targeting,
+    spawn/HP/EXP tuning, bots (rocks, Rotom, restorer), room protocol bit 32; app: rocks with a durability bar, Rotom SOS/orb, restorer,
+    arrows, small board, notices.
+  - 3DS-own deviations (not parity): digging and freeing Rotom are automatic when a trainer stands within range (no action button);
+    the supply of a milestone is one extra level-up card pick for everybody (the Web grants a random run-only item), no evolution offer after
+    the second rock; Rotom flies straight to its rescuer (no path-finding detours); XP/level stay shared; the Web's Rift stays off;
+    online remote humans are not part of the Web reward either, here a room pays every console.
+  - Verified: host tests (rules, a two-console scripted mission with equal hashes, mode tuning and bot goals; the Co-op room test now has
+    five modes; 53 cases / 7959 assertions), emulator `fossil100` (10x compressed mission, three markers) and a slow `fossilview` tour
+    with screenshots of every phase. Not verified on real consoles.
 
 - Polish after Mega/Co-op: the engine's "Megapiedra" upgrade row is gone from the Pokémon sheet (it had no effect under the Web Mega rules); the Co-op list no longer says Sống Còn/Berry are AI-only; QA screenshot scenarios `megascreen` and `coopscreen`. Not ported and why: **Tranh Trứng** (no source in the repo, only the changelog line "race for ten eggs, final rankings"), **Khai quật hóa thạch** (the Web marks it "Chưa mở" and QA-only: `pkmsvv-fossil-expedition-native.js`, `docs/FOSSIL_EXPEDITION_V2_FLOW_2026-11-18.md`), **Đấu Boss Huyền thoại** (Web branch only, not in the pinned reference).

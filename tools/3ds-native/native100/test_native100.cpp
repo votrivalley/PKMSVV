@@ -26,6 +26,7 @@
 #include "core/pkmsvv_champion.h"
 #include "core/pkmsvv_mega.h"
 #include "core/pkmsvv_eggrush.h"
+#include "core/pkmsvv_expedition.h"
 #include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
@@ -1116,6 +1117,12 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   RunConfig er;
   REQUIRE(net::read_config(buf, we, er));
   CHECK(er.eggrush); CHECK_FALSE(er.royale); CHECK_FALSE(er.rescue); CHECK(er.nplayers == 4);
+  RunConfig fo = eg; fo.eggrush = false; fo.fossil = true; fo.nplayers = 3;
+  we = net::write_config(fo, buf, sizeof(buf));
+  REQUIRE(we > 0);
+  RunConfig fr;
+  REQUIRE(net::read_config(buf, we, fr));
+  CHECK(fr.fossil); CHECK_FALSE(fr.eggrush); CHECK_FALSE(fr.royale); CHECK_FALSE(fr.rescue);
   eg.royale = true;
   we = net::write_config(eg, buf, sizeof(buf));
   REQUIRE(we > 0);
@@ -1130,10 +1137,10 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   CHECK_FALSE(er3.eggrush);
 
   // 2. two consoles built from the same room bytes simulate the same match (all four modes, with a Mega in it)
-  for (int mode = 0; mode < 4; ++mode) {
+  for (int mode = 0; mode < 5; ++mode) {
     RunConfig h;
     h.seed = 4242u + unsigned(mode); h.judged = 1; h.nplayers = 2; h.pkmsvv_mega = true;
-    h.royale = mode == 1; h.rescue = mode == 2; h.eggrush = mode == 3;
+    h.royale = mode == 1; h.rescue = mode == 2; h.eggrush = mode == 3; h.fossil = mode == 4;
     h.members[0].dex = 6; h.members[0].mega_forms = 1; h.members[0].immortal = true;
     h.members[1].dex = 25; h.members[1].immortal = true;
     h.dex = 6;
@@ -2108,3 +2115,220 @@ TEST_CASE("PKMSVV100 Tranh Trứng: the AI runs for the nests") {
   const float d = std::hypot(gx - p.x, gy - p.y) + 1;
   CHECK(in[1].ax * (gx - p.x) / d + in[1].ay * (gy - p.y) / d > 0.4f);   // heading for the nest
 }
+
+// ---------------- Khai quật hóa thạch ----------------
+
+TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline, the restorer and the numbers") {
+  Expedition s;
+  float sites[3][2];
+  for (int i = 0; i < 3; ++i) { sites[i][0] = 100 + kExSiteOffset[i][0]; sites[i][1] = 50 + kExSiteOffset[i][1]; }
+  const float rx = 100 + kExRotomOffset[0], ry = 50 + kExRotomOffset[1];
+  REQUIRE(ex_begin(s, 100, 50, sites, rx, ry));
+  // too close together or too near the restorer: refused, as in the Web
+  float bad[3][2] = {{sites[0][0], sites[0][1]}, {sites[0][0] + 300, sites[0][1]}, {sites[2][0], sites[2][1]}};
+  Expedition t;
+  CHECK_FALSE(ex_begin(t, 100, 50, bad, rx, ry));
+  CHECK_FALSE(ex_layout_ok(100, 50, sites, 120, 80));
+  // a rock needs three strikes, from within 85 px, and the nearest one takes them
+  CHECK(ex_dig(s, 0, 0) == EXD_NONE);
+  int hit = -1;
+  CHECK(ex_dig(s, sites[1][0] + 40, sites[1][1], &hit) == EXD_HIT);
+  CHECK(hit == 1);
+  CHECK(ex_rock_ratio(s.site[1].hits) > 0.66f);
+  CHECK(ex_dig(s, sites[1][0], sites[1][1]) == EXD_HIT);
+  CHECK(ex_dig(s, sites[1][0], sites[1][1]) == EXD_DONE);
+  CHECK(s.collected == 1);
+  CHECK(ex_dig(s, sites[1][0], sites[1][1]) == EXD_NONE);   // (a finished rock gives nothing more)
+  CHECK(ex_supply_ready(s, 1));
+  CHECK_FALSE(ex_supply_ready(s, 3));
+  ex_supply_claim(s, 1);
+  CHECK_FALSE(ex_supply_ready(s, 1));                       // once
+  for (int k : {0, 2}) for (int h = 0; h < 3; ++h) ex_dig(s, sites[k][0], sites[k][1]);
+  CHECK(s.collected == 3);
+  CHECK(s.phase == EX_RESCUE);
+  CHECK(ex_supply_ready(s, 3));
+  CHECK_FALSE(ex_rescue(s, rx, ry));                        // Golurk has not even been seen
+  CHECK_FALSE(ex_tick(s, 1.0f, 0, false));
+  CHECK(s.boss_spawned);
+  CHECK_FALSE(ex_rescue(s, rx, ry));                        // ... and is still standing
+  CHECK_FALSE(ex_tick(s, 1.0f, 0, true));
+  CHECK(s.boss_defeated);
+  CHECK_FALSE(ex_rescue(s, rx + 400, ry));                  // too far
+  CHECK(ex_rescue(s, rx + 100, ry));
+  CHECK(s.phase == EX_ESCORT);
+  // Rotom walks, it does not teleport: 165 px/s, and stays 45 px short of its leader
+  const float x0 = s.rx, y0 = s.ry;
+  ex_move_rotom(s, 100, 50, 1.0f);
+  CHECK(std::hypot(s.rx - x0, s.ry - y0) == doctest::Approx(165.0f).epsilon(0.01));
+  ex_move_rotom(s, s.rx + 30, s.ry, 1.0f);                  // leader already next to it
+  CHECK(std::hypot(s.rx - x0, s.ry - y0) < 200.0f);
+  s.rx = 100 + 80; s.ry = 50;                               // right by the restorer
+  CHECK_FALSE(ex_tick(s, 0.1f, 0, true));
+  CHECK(s.phase == EX_DEFEND);
+  CHECK(s.online);
+  // the restorer loses 0.85 HP/s for each enemy near it (at most 8)
+  const float before = s.mhp;
+  ex_tick(s, 2.0f, 20, true);
+  CHECK(before - s.mhp == doctest::Approx(8 * 0.85f * 2.0f).epsilon(0.001));
+  // surviving to 8:00 clears it, and the two optional goals count
+  while (!s.done) ex_tick(s, 1.0f, 0, true);
+  CHECK(s.cleared);
+  CHECK(s.phase == EX_CLEARED);
+  CHECK(s.elapsed >= float(kExTime));
+  CHECK(s.optional == 2);
+
+  // Rotom not freed before 4:00 = lost at once
+  Expedition u;
+  REQUIRE(ex_begin(u, 100, 50, sites, rx, ry));
+  for (int i = 0; i < 239; ++i) CHECK_FALSE(ex_tick(u, 1.0f, 0, false));
+  CHECK(u.rhp < 1.0f);
+  CHECK(ex_tick(u, 1.0f, 0, false));
+  CHECK(u.fail == EXF_ROTOM);
+  CHECK_FALSE(u.cleared);
+  // the restorer destroyed
+  Expedition m;
+  REQUIRE(ex_begin(m, 100, 50, sites, rx, ry));
+  m.freed = true; m.online = m.merged = true; m.phase = EX_DEFEND; m.mhp = 3.0f;
+  CHECK(ex_tick(m, 1.0f, 8, true));
+  CHECK(m.fail == EXF_MACHINE);
+
+  // the numbers of FOSSIL_BALANCE: speed stages, level-based tuning, rewards
+  CHECK(ex_speed_factor(0) == doctest::Approx(1.0f));
+  CHECK(ex_speed_factor(119) == doctest::Approx(1.0f));
+  CHECK(ex_speed_factor(120) == doctest::Approx(1.1333f).epsilon(0.001));
+  CHECK(ex_speed_factor(360) == doctest::Approx(1.4f).epsilon(0.001));
+  CHECK(ex_speed_factor(5000) == doctest::Approx(1.4f).epsilon(0.001));
+  float sp, hp, dm;
+  ex_difficulty(5, sp, hp, dm);
+  CHECK(sp == doctest::Approx(0.56f)); CHECK(hp == doctest::Approx(0.60f)); CHECK(dm == doctest::Approx(0.72f));
+  ex_difficulty(17.5f, sp, hp, dm);
+  CHECK(sp == doctest::Approx(0.63f)); CHECK(hp == doctest::Approx(0.675f)); CHECK(dm == doctest::Approx(0.785f));
+  ex_difficulty(40, sp, hp, dm);
+  CHECK(sp == doctest::Approx(0.70f)); CHECK(hp == doctest::Approx(0.75f)); CHECK(dm == doctest::Approx(0.85f));
+  CHECK(ex_coins(true, 0) == 200);
+  CHECK(ex_coins(true, 2) == 240);
+  CHECK(ex_coins(false, 1) == 140);
+  CHECK(ex_rock_ratio(0) == doctest::Approx(1.0f));
+  CHECK(ex_rock_ratio(3) == doctest::Approx(0.0f));
+  // the own file
+  char dir[64], file[96];
+  std::snprintf(dir, sizeof(dir), "/tmp/pkmsvv_ex_test");
+  ::mkdir(dir, 0777);
+  std::snprintf(file, sizeof(file), "%s/expedition-v1.dat", dir);
+  std::remove(file);
+  CHECK(pkmsvv_expedition_load(dir) == 0);
+  CHECK(pkmsvv_expedition_save(dir, 3));
+  CHECK(pkmsvv_expedition_load(dir) == 3);
+}
+
+static uint32_t fossil_scripted_match(Game& g, bool check) {
+  RunConfig c; c.dex = 25; c.seed = 21; c.judged = 1; c.nplayers = 2; c.fossil = true;
+  for (int i = 0; i < 2; ++i) { c.members[i].dex = 25; c.members[i].immortal = true; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
+  g.start_run(c);
+  g.ex_scale = 0.05f;   // 24 s of game time = the 8 minutes
+  Input in[kMaxPlayers] = {};
+  bool boss_seen = false, checked = false;
+  for (int f = 0; f < 60 * 120 && g.state != ST_OVER; ++f) {
+    for (int i = 0; i < 2; ++i) if (!g.players[i].dead) g.players[i].hp = g.players[i].max_hp;
+    in[0] = Input(); in[1] = Input();
+    if (g.state == ST_LEVELUP) { in[0].cmd = CMD_CARD; in[1].cmd = CMD_CARD; }
+    if (g.state == ST_CHOICE)
+      for (int i = 0; i < 2; ++i) {   // an item, an evolution or a power offer: answer it the same way on every console
+        const int8_t ch = g.players[i].choice;
+        if (ch == CH_ITEM) { in[i].cmd = CMD_ITEM; in[i].arg = 1; }
+        else if (ch == CH_EVO) { in[i].cmd = CMD_EVO; in[i].arg = -1; }
+        else if (ch == CH_POWER) { in[i].cmd = CMD_POWER; in[i].arg = 0; }
+        else if (ch == CH_BOND) { in[i].cmd = CMD_BOND; in[i].arg = 0; }
+      }
+    if (g.ex_on) {
+      Expedition& s = g.ex;
+      if (check && !checked) {   // the layout is spread out and on free ground
+        checked = true;
+        float st[3][2];
+        for (int k = 0; k < 3; ++k) { st[k][0] = s.site[k].x; st[k][1] = s.site[k].y; CHECK(g.world.is_free(st[k][0], st[k][1], 40)); }
+        CHECK(ex_layout_ok(s.mx, s.my, st, s.rx, s.ry));
+        CHECK(g.world.is_free(s.rx, s.ry, 40));
+      }
+      if (s.phase == EX_EXCAVATE) {
+        for (int k = 0; k < 3; ++k) if (!s.site[k].done) { g.players[0].x = s.site[k].x; g.players[0].y = s.site[k].y; break; }
+        g.players[1].x = s.mx + 150; g.players[1].y = s.my;
+      } else if (s.phase == EX_RESCUE) {
+        if (g.ex_boss_id >= 0) {
+          boss_seen = true;
+          for (Enemy& e : g.enemies) if (e.id == g.ex_boss_id && !e.dead) { g.players[0].x = s.rx + 200; g.players[0].y = s.ry; enemy_hurt(g, e, 1e9f, 0xffffff); }
+        }
+        if (s.boss_defeated || boss_seen) { g.players[0].x = s.rx + 100; g.players[0].y = s.ry; }
+      } else if (s.phase == EX_ESCORT) {
+        g.players[0].x = s.mx + 60; g.players[0].y = s.my - 80;
+      } else if (s.phase == EX_DEFEND) {
+        g.enemies.clear();   // (the clock is compressed 20 times, the enemies are not: the defenders keep the restorer clear)
+        g.players[0].x = s.mx + 100; g.players[0].y = s.my;
+        g.players[1].x = s.mx - 100; g.players[1].y = s.my;
+      }
+    }
+    g.step(in);
+  }
+  return g.state_hash();
+}
+
+TEST_CASE("PKMSVV100 Khai quật in the engine: rocks, Golurk, Rotom, the restorer and the finish, the same on every console") {
+  std::unique_ptr<Game> a(new Game()), b(new Game());
+  const uint32_t ha = fossil_scripted_match(*a, true);
+  const uint32_t hb = fossil_scripted_match(*b, false);
+  CHECK(ha == hb);                       // two consoles, same inputs: the same mission
+  CHECK(a->state == ST_OVER);
+  REQUIRE(a->ex_on);
+  const Expedition& s = a->ex;
+  CHECK(s.done);
+  CHECK(s.cleared);
+  CHECK(s.collected == 3);
+  CHECK(s.freed);
+  CHECK(s.merged);
+  CHECK(s.online);
+  CHECK(s.boss_defeated);
+  CHECK(s.elapsed >= float(kExTime));
+  CHECK(s.mhp > 0.0f);
+  float sites[3][2];
+  for (int i = 0; i < 3; ++i) { sites[i][0] = s.site[i].x; sites[i][1] = s.site[i].y; CHECK(s.site[i].done); CHECK(s.site[i].hits == kExRockHits); }
+  CHECK(std::hypot(s.mx, s.my) >= 290.0f);                       // the restorer is away from the start
+  CHECK(a->world.is_free(s.mx, s.my, 40));
+  CHECK(a->pending_levels >= 0);
+}
+
+TEST_CASE("PKMSVV100 Khai quật: the mode tunes ordinary mobs and EXP, and the AI heads for the rocks") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 33; c.judged = 1; c.nplayers = 2; c.fossil = true;
+  for (int i = 0; i < 2; ++i) { c.members[i].dex = 25; c.members[i].immortal = true; }
+  g->start_run(c);
+  Input in[kMaxPlayers] = {};
+  g->step(in);
+  REQUIRE(g->ex_on);
+  CHECK(game_xp_factor(*g) > 0.0f);
+  // the same run without the mode earns one and a half times less
+  std::unique_ptr<Game> n(new Game());
+  RunConfig d = c; d.fossil = false;
+  n->start_run(d);
+  CHECK(game_xp_factor(*g) == doctest::Approx(game_xp_factor(*n) * kExXp).epsilon(0.001));
+  CHECK(fossil_spawn_mult(*g) < 0.71f);
+  // the bots walk to the rocks, one each
+  std::unique_ptr<Game> w(new Game());
+  w->start_run(c);
+  w->step(in);
+  float gx0 = 0, gy0 = 0, gx1 = 0, gy1 = 0;
+  REQUIRE(fossil_goal(*w, w->players[0], 0, gx0, gy0));
+  REQUIRE(fossil_goal(*w, w->players[1], 1, gx1, gy1));
+  CHECK((gx0 != gx1 || gy0 != gy1));
+  bool is_site = false;
+  for (int i = 0; i < 3; ++i) if (gx0 == w->ex.site[i].x && gy0 == w->ex.site[i].y) is_site = true;
+  CHECK(is_site);
+  // an ordinary enemy of the mode is tuned once at birth
+  const float lvl = float(w->players[0].level);
+  float sp, hp, dm;
+  ex_difficulty(lvl, sp, hp, dm);
+  EnemyDef def; def.dex = 19; def.hp = 100; def.spd = 50; def.dmg = 10; def.xp = 1;
+  Enemy* e = enemy_spawn(*w, def, 500, 500, Scale3(), false);
+  REQUIRE(e);
+  CHECK(e->max_hp == doctest::Approx(100.0f * hp).epsilon(0.02));
+  CHECK(e->dmg == doctest::Approx(10.0f * dm).epsilon(0.02));
+}
+
