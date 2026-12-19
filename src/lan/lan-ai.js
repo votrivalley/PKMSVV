@@ -317,6 +317,57 @@ G.LanAI=(()=>{
   }
   return best;
  }
+ // ---- Fossil Co-op AI policy (host-side bots only; humans and other modes are untouched) ----
+ // Pure decision function: no damage/HP/reward numbers are changed. It only picks WHERE the bot
+ // stands and WHO it fights, so every hit still goes through the native combat engine.
+ const FOSSIL=Object.freeze({engage:520,guard:260,surround:150,surroundCount:4,lowSelf:.35,lowAlly:.45,reviveClear:130,digClear:210});
+ function threat(e,pl,anchor){
+  const boss=e.pkmsvvFossilRotomBoss||e.boss||e.isBoss?1:0;
+  const big=Math.min(1,(e.maxHp||e.hp||1)/(pl.maxHp||100)/6);
+  const near=1-Math.min(1,Math.sqrt(sq(e,anchor))/300);
+  return boss*3+big+near*1.5+(1-Math.min(1,Math.sqrt(sq(e,pl))/FOSSIL.engage));
+ }
+ function fossilDecision(pl,ctx){
+  const {enemies,humans,mates,machine,phase,assigned,ranged,hazards}=ctx,hp=pl.hp/(pl.maxHp||1);
+  const live=enemies.filter(e=>e&&!e.dead);
+  const close=live.filter(e=>sq(e,pl)<FOSSIL.engage**2);
+  const standoff=ranged?125:63;
+  const at=(t,d)=>{const L=Math.sqrt(sq(pl,t))||1;return {x:t.x+(pl.x-t.x)/L*d,y:t.y+(pl.y-t.y)/L*d};};
+  // 1. Surrounded or hurt: break out toward the healthiest friend / the machine, away from the pack.
+  const packed=live.filter(e=>sq(e,pl)<FOSSIL.surround**2);
+  if(packed.length>=FOSSIL.surroundCount||(hp<FOSSIL.lowSelf&&packed.length>0)){
+   const cx=packed.reduce((a,e)=>a+e.x,0)/packed.length,cy=packed.reduce((a,e)=>a+e.y,0)/packed.length;
+   const L=Math.hypot(pl.x-cx,pl.y-cy)||1,ally=mates.filter(m=>!m.dead).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]||machine;
+   let goal={x:pl.x+(pl.x-cx)/L*200,y:pl.y+(pl.y-cy)/L*200};
+   if(ally&&sq(ally,pl)>FOSSIL.surround**2){const toA=Math.hypot(ally.x-pl.x,ally.y-pl.y)||1;goal={x:(goal.x+pl.x+(ally.x-pl.x)/toA*160)/2,y:(goal.y+pl.y+(ally.y-pl.y)/toA*160)/2};}
+   return {role:'breakout',goal,target:null};
+  }
+  // 2. Protect a weak human: revive if the area is clear, otherwise stand between them and the nearest threat.
+  const weak=humans.filter(h=>h.maxHp&&h.hp/h.maxHp<FOSSIL.lowAlly&&sq(h,pl)<(FOSSIL.guard*2.2)**2).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+  const downed=mates.filter(m=>m.dead&&sq(m,pl)<420**2).sort((a,b)=>sq(a,pl)-sq(b,pl))[0];
+  if(downed&&!live.some(e=>sq(e,downed)<FOSSIL.reviveClear**2))return {role:'revive',goal:{x:downed.x,y:downed.y},target:null};
+  if(weak){
+   const menace=live.filter(e=>sq(e,weak)<FOSSIL.guard**2).sort((a,b)=>threat(b,pl,weak)-threat(a,pl,weak))[0];
+   if(menace){const L=Math.hypot(menace.x-weak.x,menace.y-weak.y)||1;
+    return {role:'guard',goal:{x:weak.x+(menace.x-weak.x)/L*(ranged?60:36),y:weak.y+(menace.y-weak.y)/L*(ranged?60:36)},target:menace};}
+  }
+  // 3. Phase objectives: boss/guardian first, then the most dangerous enemy by threat, never just the nearest.
+  const anchor=machine||pl;
+  const boss=live.find(e=>e.pkmsvvFossilRotomBoss&&sq(e,pl)<(FOSSIL.engage*1.5)**2);
+  let target=boss||null;
+  if(!target&&(phase==='defend'||phase==='rescue'||close.length)){
+   const pool=phase==='defend'&&machine?live.filter(e=>sq(e,machine)<380**2):close;
+   target=pool.reduce((best,e)=>!best||threat(e,pl,anchor)>threat(best,pl,anchor)?e:best,null);
+  }
+  if(target&&hp<FOSSIL.lowSelf){ // hurt: fight from the far side of the engagement range
+   return {role:'kite',goal:at(target,ranged?230:190),target};
+  }
+  // Keep digging only while nothing is on top of the bot; otherwise defend yourself and the dig crew.
+  if(target&&(assigned==null||close.some(e=>sq(e,pl)<FOSSIL.digClear**2)||phase==='defend'||phase==='rescue'||boss))
+   return {role:boss?'boss':'fight',goal:at(target,standoff),target};
+  return {role:'objective',goal:assigned||null,target:null};
+ }
+
  function update(dt,time){
   if(!G.Coop?.isHost)return;
   const mode=G.Social.room?.mode,host=G.Coop.local;
@@ -395,16 +446,11 @@ G.LanAI=(()=>{
     if(fossil){
      const assigned=fossilApi.botGoal?.(pl,Math.max(0,slot));
      if(assigned)goal=assigned;
-     const defending=fossil.phase==='defend',rescuing=fossil.phase==='rescue';
-     const attackTarget=defending?enemies.filter(e=>sq(e,fossil.machine)<380*380)
-      .reduce((best,e)=>!best||sq(pl,e)<sq(pl,best)?e:best,null):
-      rescuing?enemies.find(e=>e.pkmsvvFossilRotomBoss&&!e.dead):null;
-     if(attackTarget){
-      const d=Math.sqrt(sq(pl,attackTarget))||1;
-      const ranged=pl.moves.some(m=>['projectile','beam','homing','chain','turret','meteor','boomerang'].includes(m.kind));
-      goal={x:attackTarget.x+(pl.x-attackTarget.x)/d*(ranged?125:63),
-       y:attackTarget.y+(pl.y-attackTarget.y)/d*(ranged?125:63)};
-     }
+     const ranged=pl.moves.some(m=>['projectile','beam','homing','chain','turret','meteor','boomerang'].includes(m.kind));
+     const decision=fossilDecision(pl,{enemies,humans:G.Coop.players().filter(p=>p!==pl&&!p.lanBot),
+      mates:G.Coop.players().filter(p=>p!==pl),machine:fossil.machine,phase:fossil.phase,assigned,ranged,hazards});
+     if(decision.goal)goal=decision.goal;
+     s.fossilRole=decision.role;s.fossilTarget=decision.target||null;
      // If free movement has stalled against a river or rock for >2 seconds,
      // sidestep locally for a short time; never invoke expensive full-world A*
      // 3 times per second for every bot under heavy waves.
@@ -450,7 +496,7 @@ G.LanAI=(()=>{
     }
     s.think=evade ? .10:s.personality.think*(.9+Math.random()*.2);
     const dash=G.PKMSVVDash?.preview(pl);
-    if(!rescue&&!evade&&mode!=='berry'&&mode!=='berryeasy'&&mode!=='fossil_lab'&&dash?.ready&&Math.random()<s.personality.dash&&Math.hypot(...s.axis)>.5&&
+    if(!rescue&&!evade&&mode!=='berry'&&mode!=='berryeasy'&&(mode!=='fossil_lab'||s.fossilRole==='breakout')&&dash?.ready&&Math.random()<s.personality.dash&&Math.hypot(...s.axis)>.5&&
       danger(pl,pl,enemies,shots,hazards)>65){
      const length=(dash.move.radius||120)*(G.PKMSVVDash.profile(dash.move).range||1);
      const end={x:pl.x+s.axis[0]*length,y:pl.y+s.axis[1]*length};
@@ -466,5 +512,5 @@ G.LanAI=(()=>{
   }
  }
  function near(x,y,r=520){return G.Coop.isHost&&G.Coop.puppets().some(p=>p.lanBot&&!p.dead&&(p.x-x)**2+(p.y-y)**2<r*r);}
- return {activeBots,owns,begin,normalizeMatch,frame,levelUp,update,scoreCard,pickCard,tiersFor,route,chooseAxis,near,strength,humanBaseline,raiseToHuman,coopDifficulty,tacticalState(uid){const s=states.get(uid);return s?{role:s.role||null,rescue:s.rescue?.uid||null,evading:!!s.evading,axis:s.axis.slice()}:null;},stop(){states.clear();}};
+ return {fossilDecision,activeBots,owns,begin,normalizeMatch,frame,levelUp,update,scoreCard,pickCard,tiersFor,route,chooseAxis,near,strength,humanBaseline,raiseToHuman,coopDifficulty,tacticalState(uid){const s=states.get(uid);return s?{role:s.role||null,rescue:s.rescue?.uid||null,evading:!!s.evading,axis:s.axis.slice()}:null;},stop(){states.clear();}};
 })();
