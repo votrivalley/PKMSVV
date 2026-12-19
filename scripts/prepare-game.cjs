@@ -298,7 +298,6 @@ patch('js/game.js',
 patch('js/game.js','recogidas: pl.coins','recogidas: pl.coins + (pl.personalLevelCoins || 0)');
 patch('js/core/gamepad.js',"    if (el.matches('input, select, textarea')) { el.focus(); return; }",
  "    if(el.id==='pkmsvv-settings-autopick'){el.click();return;}\n    if (el.matches('input, select, textarea')) { el.focus(); return; }");
-patch('js/core/gamepad.js','    prev = now;', '    prev = now; if(G.PKMSVVRuntimeControlsQA?.padPanel?.(hit,p)){vec=[0,0];aimVec=[0,0];return;}');
 patch('js/core/gamepad.js',
   "  return {\n    poll, rumble,",
   "  return {\n    poll, rumble,\n    focusFirst() { const opts = candidates(); if (opts.length) setFocus(firstOf(opts)); },");
@@ -577,6 +576,7 @@ execFileSync(process.execPath,[path.join(project,'scripts','patch-save-guardian-
 execFileSync(process.execPath,[path.join(project,'scripts','patch-controller.cjs')],{cwd:project,stdio:'inherit'});
 // v0.9.2: restore WebAudio music after focus/sleep and gamepad-only input.
 execFileSync(process.execPath,[path.join(project,'scripts','patch-music.cjs')],{cwd:project,stdio:'inherit'});
+patch('js/core/gamepad.js','    prev = now;', '    prev = now; if(G.PKMSVVRuntimeControlsQA?.padPanel?.(hit,p)){vec=[0,0];aimVec=[0,0];return;}');
 // Pause village OGG and synthesized BGM when backgrounded; restore on return.
 execFileSync(process.execPath,[path.join(project,'scripts','patch-background-audio.cjs')],{cwd:project,stdio:'inherit'});
 // v0.9.4: move Pokémon partner action, expose quick Save, repair fullscreen.
