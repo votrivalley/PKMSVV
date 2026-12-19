@@ -2034,7 +2034,7 @@ index 5e73bea5..8c732be6 100644
  }
  
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..a0fb9c43 100644
+index 9336cf6c..e5f2b065 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -23,6 +23,14 @@
@@ -2766,10 +2766,10 @@ index 9336cf6c..a0fb9c43 100644
 +struct CoopMode { const char* name; const char* size; const char* note; bool ready; };
 +const CoopMode kCoopModes[6] = {
 +    {"Sống Sót", "2–4 người", "Cùng đồng đội đánh quái, sống sót lâu nhất", true},
-+    {"Sống Còn", "2–4 người · AI", "Vòng an toàn thu nhỏ, người cuối thắng", true},
++    {"Sống Còn", "2–4 người", "Vòng an toàn thu nhỏ, người cuối thắng", true},
 +    {"Tranh Trứng", "4 người", "Thu thập 10 quả trứng, nhiều điểm nhất thắng", false},
-+    {"Giải Cứu Berry", "2–4 người · AI · 8 phút", "Bảo vệ ba cây Berry, nhận Berry hiếm", true},
-+    {"Khai quật hóa thạch", "2–4 người · 8 phút", "Nhiệm vụ ở Phòng nghiên cứu", false},
++    {"Giải Cứu Berry", "2–4 người · 8 phút", "Bảo vệ ba cây Berry, nhận Berry hiếm", true},
++    {"Khai quật hóa thạch", "2–4 người · 8 phút", "Bản Web chưa mở (đang QA)", false},
 +    {"Đấu Boss Huyền thoại", "2–4 người", "Mở sau Chương 10", false}};
 +constexpr const char* kCoopRows[4] = {"Tạo phòng / Tham gia", "Chơi với 1 AI · 2 người", "Chơi với 2 AI · 3 người", "Chơi với 3 AI · 4 người"};
 +constexpr const char* kCoopRowNote[4] = {"cùng Wi-Fi", "", "", ""};
@@ -4079,6 +4079,15 @@ index 9336cf6c..a0fb9c43 100644
  }
  
  void App::fit_text(const char* s, float x, float y, float maxw, float size, u32 color, bool shadow) {
+@@ -2020,7 +2881,7 @@ void App::fit_text(const char* s, float x, float y, float maxw, float size, u32
+   r_->text((t + "…").c_str(), x, y + (size - sz) * 18, sz, color, 0, shadow);
+ }
+ 
+-int App::four_row() const { return UP_COUNT + (has_mega(up_dex_) ? 1 : 0); }   // «Más pasivas a niveles altos» (del port)
++int App::four_row() const { return UP_COUNT; }   // (no "Megapiedra" row: the Mega rules are the Web's, stones come from the Arena Points banner)   // «Más pasivas a niveles altos» (del port)
+ int App::atajos_row() const { return four_row() + 1; }
+ 
+ float App::y_hint_w() {
 @@ -2058,7 +2919,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
      // X: cambiar de disfraz (si tiene alguno comprado).
      bool any = false;
@@ -4599,15 +4608,18 @@ index 9336cf6c..a0fb9c43 100644
          // Halloween: cuenta atrás (desde dos semanas antes, cuánto falta; durante, cuánto queda).
          {
            bool on; int64_t ms;
-@@ -3311,7 +4181,7 @@ void App::draw_top(float eye) {
+@@ -3311,9 +4181,9 @@ void App::draw_top(float eye) {
          }
          if (scene == SC_UPGRADES && cur_ < UP_COUNT) r_->text_wrap(kUpgrades[cur_].unit, 200, 44, 0.42f, C_GOLD, 340, 1);
          else if (scene == SC_UPGRADES && cur_ == four_row())
 -          r_->text_wrap("Desde el nivel 25 (o con 8 movimientos), al menos 2 de las 4 cartas son pasivas: poder, velocidad, defensa, recarga… Desde el 40, al menos 3.",
 +          r_->text_wrap("Từ cấp 25 (hoặc khi có 8 chiêu), ít nhất 2 trong 4 thẻ là bị động: sức mạnh, tốc độ, phòng thủ, hồi chiêu... Từ cấp 40: ít nhất 3.",
                          200, 40, 0.38f, C_GOLD, 360, 1);
-         else if (scene == SC_UPGRADES && cur_ == UP_COUNT && has_mega(up_dex_)) {
+-        else if (scene == SC_UPGRADES && cur_ == UP_COUNT && has_mega(up_dex_)) {
++        else if (scene == SC_UPGRADES && cur_ == UP_COUNT && false) {   // (the Megapiedra row is gone)
            // (sus megas: con dos, X e Y o normal y Z)
+           std::string ms;
+           for (int k = 0; k < 2; ++k) {
 @@ -3323,7 +4193,7 @@ void App::draw_top(float eye) {
              ms += kMegas[mi].mon.name;
              ms += " (" + std::to_string(int(mega_boost(mi).time)) + " s)";
@@ -4671,7 +4683,7 @@ index 9336cf6c..a0fb9c43 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..24a60971 100644
+index 08ec7f1a..f977b2ca 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -14,6 +14,9 @@
@@ -4771,7 +4783,7 @@ index 08ec7f1a..24a60971 100644
    // Autotest «ficha»: la ficha de su compañero, pestaña a pestaña (capturas).
    void start_ficha_demo();
    void ficha_demo_step(float dt);
-@@ -245,13 +287,129 @@ class App {
+@@ -245,13 +287,131 @@ class App {
    // Region and story UI are native-only state; never mutate Web seals/save.
    int region_selected_ = -1;
    int pk_story_pos_ = 0;
@@ -4812,6 +4824,8 @@ index 08ec7f1a..24a60971 100644
 +  void bottom_pkm_mega();
 +  void top_pkm_mega();
 + public:
++  void start_mega_demo();            // QA screenshots: the Mega Stone screen with points, one real pull and two stones
++  void start_coop_demo();            // QA screenshots: the Co-op chooser
 +  void mega_qa_start();              // QA: seal + 100 points -> one real pull -> Charizard X playable -> Explore run
 +  bool mega_file_ok();
 +  bool mega_qa_pull_ok() const { return mega_qa_pull_ok_; }
@@ -5612,10 +5626,10 @@ index fa66cadd..b2044c4c 100644
  }  // namespace ps
 diff --git a/src/platform/3ds/app_mega.cpp b/src/platform/3ds/app_mega.cpp
 new file mode 100644
-index 00000000..5d7c2d19
+index 00000000..b4ba5732
 --- /dev/null
 +++ b/src/platform/3ds/app_mega.cpp
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,168 @@
 +// app_mega.cpp — PKMSVV Mega (core/pkmsvv_mega.h): the Arena Points banner for Mega Stones, the points paid by the
 +// Champion Arena, and the rule that opens Memories Chapter 9. In a run the Mega itself is the engine's (Mega Energy, 30 s,
 +// 200 s). State lives in mega-v1.dat, never in the game save.
@@ -5685,6 +5699,25 @@ index 00000000..5d7c2d19
 +  }
 +  mega_refresh_story();
 +}
++
++void App::start_mega_demo() {
++  if (!s_->owns(6)) s_->owned_at[6] = now_ms();
++  if (!s_->owns(530)) s_->owned_at[530] = now_ms();
++  if (!s_->partner) s_->partner = 6;
++  story_.unlocked = 0x7Fu; story_.seen = 0x7Fu; story_.mp = MP_COOP | MP_ROYALE;
++  champ_ = ChampLedger();
++  champ_.seal[0] = champ_.seal[1] = 1;
++  mega_ = MegaLedger();
++  mega_.points = 390;
++  mega_.seed = 9091u;
++  mega_.stone[mega_battle_form(0)] = 1;
++  mega_pull_once();
++  mega_pull_once();
++  mega_pull_once();
++  go(SC_PKM_MEGA);
++}
++
++void App::start_coop_demo() { coop_mode_ = 1; cur_ = 0; go(SC_PKM_COOP); }
 +
 +void App::mega_qa_start() {
 +  if (!s_->owns(6)) s_->owned_at[6] = now_ms();
@@ -7126,7 +7159,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..b748d67c 100644
+index dfd8f709..31752945 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -7138,7 +7171,7 @@ index dfd8f709..b748d67c 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +115,17 @@ struct Autotest {
+@@ -113,6 +115,18 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
@@ -7147,6 +7180,7 @@ index dfd8f709..b748d67c 100644
 +  bool shop100 = false, cover100 = false, aicoop100 = false, story100 = false, memory_demo = false, lab100 = false, lab_demo = false, berry100 = false, berry_demo = false, royale100 = false, r_k1 = false, r_k2 = false;
 +  int r_wait = 0;
 +  bool sky100 = false, sky_mega_ok = false; int sky_hit = -1;
++  bool mega_demo = false, coop_demo = false;
 +  bool mega100 = false, mega_on = false, mega_on_ok = false, mega_cd_ok = false, mega_e_ok = false;
 +  bool champ_demo = false, champion100 = false, champ_mega_ok = false; unsigned champ_seen = 0; int champ_hit = -1;
 +  bool royale_vis = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false, pippi100 = false, pippi_demo = false, pi_heal = false, pi_buff = false, pi_slow = false, pi_rev = false, pi_rev_ok = false, pi_low = false;
@@ -7156,7 +7190,7 @@ index dfd8f709..b748d67c 100644
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -155,6 +168,14 @@ void read_autotest(Autotest& a) {
+@@ -155,6 +169,14 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "menu")) a.menu = true;
    else if (!std::strcmp(first, "mejoras")) a.upgrades = true;
    else if (!std::strcmp(first, "region")) a.pk_region_demo = true;
@@ -7171,7 +7205,7 @@ index dfd8f709..b748d67c 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +187,33 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +188,35 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
@@ -7194,6 +7228,8 @@ index dfd8f709..b748d67c 100644
 +  else if (!std::strcmp(first, "eggs100")) { a.eggs100 = true; a.seconds = 32; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "pippi100")) { a.pippi100 = true; a.seconds = 24; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "champion")) { a.champ_demo = true; a.dex = 25; }
++  else if (!std::strcmp(first, "megascreen")) { a.mega_demo = true; a.dex = 6; }
++  else if (!std::strcmp(first, "coopscreen")) { a.coop_demo = true; a.dex = 25; }
 +  else if (!std::strcmp(first, "mega100")) { a.mega100 = true; a.seconds = 42; a.dex = 6; a.immortal = true; }
 +  else if (!std::strcmp(first, "sky100")) { a.sky100 = true; a.seconds = 120; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "champion100")) { a.champion100 = true; a.seconds = 200; a.dex = 25; a.immortal = true; }
@@ -7205,7 +7241,7 @@ index dfd8f709..b748d67c 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -300,11 +348,11 @@ void show_install(const char* msg, int pct) {
+@@ -300,11 +351,11 @@ void show_install(const char* msg, int pct) {
    C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_top);
    C2D_TextBufClear(g_show_r->tbuf);
@@ -7219,7 +7255,7 @@ index dfd8f709..b748d67c 100644
    C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_bottom);
    C3D_FrameEnd(0);
-@@ -312,6 +360,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +363,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -7227,19 +7263,21 @@ index dfd8f709..b748d67c 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +463,11 @@ int main(int argc, char** argv) {
+@@ -414,6 +466,13 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
 +  if (at.berry_demo) { app.start_pkm_berry_demo(); at.on = false; }
 +  if (at.pippi_demo) { app.start_pippi_demo(); at.on = false; }
 +  if (at.champ_demo) { app.start_champ_demo(); at.on = false; }
++  if (at.mega_demo) { app.start_mega_demo(); at.on = false; }
++  if (at.coop_demo) { app.start_coop_demo(); at.on = false; }
 +  if (at.lab_demo) { app.start_pkm_lab_demo(at.dex); at.on = false; }
 +  if (at.memory_demo) { app.start_pkm_memory_demo(at.dex); at.on = false; }
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +677,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +682,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -7250,7 +7288,7 @@ index dfd8f709..b748d67c 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +701,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +706,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -7262,7 +7300,7 @@ index dfd8f709..b748d67c 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +716,64 @@ int main(int argc, char** argv) {
+@@ -663,6 +721,64 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -7327,7 +7365,7 @@ index dfd8f709..b748d67c 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +965,45 @@ int main(int argc, char** argv) {
+@@ -854,6 +970,45 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -7373,7 +7411,7 @@ index dfd8f709..b748d67c 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1226,129 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1231,129 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -7503,7 +7541,7 @@ index dfd8f709..b748d67c 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1370,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1375,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -7518,7 +7556,7 @@ index dfd8f709..b748d67c 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1386,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1391,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -7550,7 +7588,7 @@ index dfd8f709..b748d67c 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1489,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1494,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
