@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const rules=require('../src/v4/tower-core.cjs');
-function setup(){
+function setup(unlockedMode=0){
  const save={pkmsvvChapter10Done:true,coins:0,pkmsvvCoopLab:{coopCoins:9999}},list=node(),body=node();
  function node(){return {dataset:{},isConnected:true,style:{},getContext(){return {fillRect(){},beginPath(){},arc(){},fill(){},stroke(){}};},children:[],prepend(c){this.children.unshift(c);},append(c){this.children.push(c);},insertBefore(c){this.append(c);},add(c){this.append(c);},replaceChildren(...items){this.children=items;},setAttribute(){},showModal(){},remove(){},close(){this.onclose();}};}
  const document={body,createElement:node,querySelector:()=>list,getElementById:()=>list.children[0]};
@@ -18,6 +18,9 @@ function setup(){
  const tower=G.V4Tower;tower.sync();
  function lobby(){list.children[0].onclick();return body.children.at(-1).children;}
  lobby().find(e=>e.id==='tower-skip').onclick();
+ const summit=()=>({schema:1,highest:50,claimed:[10,20,30,40,50],summitSeen:true});
+ if(unlockedMode)Object.assign(save.pkmsvvV4Tower,summit());
+ if(unlockedMode===2)save.pkmsvvV4Tower.hard=summit();
  function start(option='0',resume=false,mode=0){
   save.pkmsvvV4Tower.choice=option;
   const buttons=lobby();
@@ -42,6 +45,26 @@ function setup(){
  }
  return {G,tower,p,save,start,clear,lobby,body,advance:ms=>now+=ms};
 }
+test('chest grants only the next route, including after save reload',()=>{
+ const {save,start,clear,lobby,advance,tower}=setup();
+ const locks=()=>lobby().find(e=>e.id==='tower-modes').children.map(b=>b.disabled);
+ assert.deepEqual(locks(),[false,true,true]);assert.equal(tower.partyUnlocked,false);
+ for(let i=0;i<3;i++){
+  const r=save.pkmsvvV4Tower;
+  assert.equal(rules.checkpoint(rules.lane(r,i)),0);
+  start('133',false,i);
+  for(let n=1;n<=49;n++)clear(n);
+  assert.equal(tower.partyUnlocked,i===2);
+  clear(50);
+  save.pkmsvvV4Tower=JSON.parse(JSON.stringify(save.pkmsvvV4Tower));
+  assert.equal(rules.lane(save.pkmsvvV4Tower,i).highest,50);
+  assert.deepEqual(locks(),[false,false,i===0]);assert.equal(tower.partyUnlocked,i>=1);
+  advance(rules.COOLDOWN+1);
+ }
+ assert.equal(save.pkmsvvV4Tower.points,630);
+ assert.equal(rules.canEnter({...rules.create(),highest:50},1),false);
+ assert.equal(rules.valid({...rules.create(),hard:rules.create()}),false);
+});
 test('simulated 50 floors, exact checkpoints, repeat rewards and rollback',()=>{
  const {G,tower,p,save,start,clear,body,advance}=setup();
  start();for(let i=1;i<=50;i++){clear(i);assert.equal(tower.reading,i===49);assert.equal(save.pkmsvvV4Tower.highest,i);}
@@ -178,7 +201,7 @@ test('two bells heal once, coins only on exit and no payout on timeout',()=>{
 
 test('all modes: full clears pay scaled rewards and fresh clocks each floor',()=>{
  for(const [i,points,coins,t1,t10] of [[0,175,500,8,1],[1,210,600,17,1],[2,245,700,16,2]]){
-  const {save,start,clear,advance}=setup();start('0',false,i);
+  const {save,start,clear,advance}=setup(i);start('0',false,i);
   for(let n=1;n<=50;n++){clear(n);advance(1000);}
   assert.equal(save.pkmsvvV4Tower.points,points);
   assert.equal(save.coins,coins);assert.deepEqual([save.tickets.t1,save.tickets.t10],[t1,t10]);
@@ -187,14 +210,14 @@ test('all modes: full clears pay scaled rewards and fresh clocks each floor',()=
 });
 test('entry charges even on quitting, timeout beats exit and HP scales only once',()=>{
  for(const [i,seconds,hp] of [[0,240,184],[1,180,208],[2,180,240]]){
-  const {tower,G,start,p,save,advance}=setup();start('0',false,i);
+  const {tower,G,start,p,save,advance}=setup(i);start('0',false,i);
   assert.equal(save.pkmsvvV4Tower.nextEntry,undefined);
   const enemy={hp:100,maxHp:100,dmg:10};G.EnemyMgr.all=()=>[enemy];
   tower.update(.1,p);assert.equal(save.pkmsvvV4Tower.nextEntry,43300000);
   tower.update(seconds-.2,p);assert.equal(tower.active,true);
   assert.equal(enemy.maxHp,hp);assert.equal(enemy.hp,hp);assert.equal(enemy.dmg,11.5);
   p.kills=35;p.x=tower.map.x;p.y=tower.map.y;
-  tower.update(.1,p);assert.equal(tower.active,false);assert.equal(save.pkmsvvV4Tower.highest,0);
+  tower.update(.1,p);assert.equal(tower.active,false);assert.equal(rules.lane(save.pkmsvvV4Tower,i).highest,0);
   advance(43199999);start();assert.equal(tower.active,false);
   advance(1);start();tower.update(.1,p);tower.finish();start();assert.equal(tower.active,false);
  }
@@ -205,7 +228,7 @@ test('failed entry write cancels the run and leaves no cooldown',()=>{
 });
 
 test('adversity telegraphs are avoidable, do not track and stop on completion',()=>{
- const {tower,p,start}=setup();start('0',false,2);
+ const {tower,p,start}=setup(2);start('0',false,2);
  const hits=[];p.hurt=n=>hits.push(n);
  tower.update(6,p);p.x+=80;tower.update(1.61,p);
  assert.deepEqual(hits,[]);

@@ -178,6 +178,9 @@ jobs:
           node --test tests/giftcode.test.cjs tests/v4-tower-session.test.cjs
           timeout 180s node tests/v4-runtime-browser.cjs
           timeout 200s node tests/v4-desktop-browser.cjs
+          timeout 180s node tests/v4-tower-browser.cjs
+          TEAM=2 timeout 180s node tests/v4-tower-party-browser.cjs
+          TEAM=4 timeout 180s node tests/v4-tower-party-browser.cjs
           if grep -F 'v4-alpha.ps.' dist/lan/game/js/app.min.js; then exit 1; fi
       - name: Actual AI-only battle speed in compiled native rooms and solo Arena
         run: timeout 240s node tests/ai-speed-native-browser.cjs

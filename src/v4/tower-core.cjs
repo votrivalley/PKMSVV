@@ -20,7 +20,17 @@ function floor(n){
  goal:boss?1:kind==='kills'?30+5*n:kind==='survival'?45+2*n:1+Math.floor(n/10)});
 }
 function create(){return {schema:1,highest:0,claimed:[]};}
+// Original schema-1 saves describe Normal. Each additional route owns its checkpoints.
+function lane(s,i){return i===0?s:s?.[i===1?'hard':'adversity']??create();}
+function won(s){return s.highest===MAX&&s.claimed.includes(MAX);}
+function canEnter(s,i){return valid(s)&&integer(i,0,2)&&(i===0||won(s)&&(i===1||won(lane(s,1))));}
+function mergeLane(s,i,progress){return i===0?progress:{...s,[i===1?'hard':'adversity']:progress};}
 function valid(s){
+ if(!validLane(s))return false;
+ if(s.hard!==undefined&&(!won(s)||!validLane(s.hard)))return false;
+ return s.adversity===undefined||(s.hard!==undefined&&won(s.hard)&&validLane(s.adversity));
+}
+function validLane(s){
  return !!s&&(s.nextEntry===undefined||integer(s.nextEntry,0,8640000000000000))&&(s.points===undefined||integer(s.points,0,Number.MAX_SAFE_INTEGER))&&s.schema===1&&integer(s.highest,0,MAX)&&Array.isArray(s.claimed)&&s.claimed.length<=5&&
  s.claimed.every((n,i)=>integer(n,10,s.highest)&&n%10===0&&(i===0||n>s.claimed[i-1]));
 }
@@ -46,4 +56,4 @@ function loot(s,n,first,bell,mode=modes[0]){
  }
  return integer(s.coins,0,Number.MAX_SAFE_INTEGER-coins)?extra:null;
 }
-module.exports=Object.freeze({MAX,COOLDOWN,modes,points,loot,floor,create,valid,checkpoint,complete,claim});
+module.exports=Object.freeze({MAX,COOLDOWN,modes,lane,canEnter,mergeLane,points,loot,floor,create,valid,checkpoint,complete,claim});

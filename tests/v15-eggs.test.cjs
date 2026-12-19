@@ -348,11 +348,11 @@ test('real pixel egg/nest sprites are bundled for solo and Web Egg Rush',()=>{
  assert.match(license,/MIT License/);
 });
 
-test('3.0 release identity and completed legacy egg gameplay are both packaged',()=>{
+test('4.0 release identity and completed legacy egg gameplay are both packaged',()=>{
  const pkg=JSON.parse(read('package.json'));
- assert.equal(pkg.version,'3.0.0');
+ assert.equal(pkg.version,'4.0.0');
  const channel=JSON.parse(read('config/update-channel.json'));
- assert.ok(Number.isSafeInteger(channel.build)&&channel.build>=3000000,'monotonic 3.0 update build');
+ assert.ok(Number.isSafeInteger(channel.build)&&channel.build>=4000000,'monotonic 4.0 update build');
  assert.equal(pkg.build.productName,'Pokemon Chuyển sinh');
  assert.ok(read('scripts/prepare-game.cjs').includes('patch-v15-eggs.cjs'));
  assert.ok(read('scripts/prepare-web.cjs').includes('patch-v15-egg-rush-web.cjs'));

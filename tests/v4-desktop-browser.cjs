@@ -13,6 +13,10 @@ const assert=require('node:assert/strict'),path=require('node:path');
    await p.waitForFunction(()=>window.G?.DB?.save&&G.V4Tower);
    await p.evaluate(()=>{Object.assign(G.DB.save,{partner:25,starter:25,owned:{25:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:true});
     G.UI.hideAll();G.Flow.goMenu();G.V4Tower.sync()});
+   if(!mobile){
+    await p.waitForSelector('.pkmsvv-home-type-chip');
+    assert.equal(await p.locator('.pkmsvv-home-type-chip').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 212, 71)');
+   }
    await p.click('#pkmsvv-menu-wiki');
    await p.waitForSelector('.pkmsvv-research-room[data-research-art-mode="approved-v3"]');
    assert.equal(await p.locator('#v4-desktop-collection').count(),mobile?0:1);
@@ -66,7 +70,11 @@ const assert=require('node:assert/strict'),path=require('node:path');
     };
     await p.keyboard.press('Escape');
     await p.evaluate(()=>{document.querySelector('#pkmsvv-wiki-overlay')?.remove();G.UI.hideAll();G.Flow.goMenu()});
-    await p.click('#pkmsvv-menu-wiki');
+    if(!mobile){
+    await p.waitForSelector('.pkmsvv-home-type-chip');
+    assert.equal(await p.locator('.pkmsvv-home-type-chip').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 212, 71)');
+   }
+   await p.click('#pkmsvv-menu-wiki');
     await p.locator('.pkmsvv-pc-panel button').filter({hasText:'Kiến thức'}).first().click();
     await p.evaluate(()=>document.querySelectorAll('.pkmsvv-pc-learn>button[aria-expanded=false]').forEach(b=>b.click()));
     await p.locator('.pkmsvv-pc-orb-item').first().scrollIntoViewIfNeeded();
@@ -84,6 +92,9 @@ const assert=require('node:assert/strict'),path=require('node:path');
     await p.waitForSelector('.v4-statue-row');
     await shot('gold4');
     await p.evaluate(()=>{document.querySelector('#pkmsvv-wiki-overlay')?.remove();G.UI.hideAll();G.Flow.goMenu();document.querySelector('#scr-menu [data-go=shop]').click()});
+    await p.waitForSelector('.pkmk-tag-cat',{state:'attached'});
+    const categories=await measure('.pkmk-tag-cat');
+    assert.ok(categories.length&&categories.every(row=>row.ratio>=4.5),JSON.stringify(categories));
     await p.click('#pkmk-tab-berry');
     await p.waitForSelector('.pkmsvv-berry-store-card');
     await p.locator('.pkmsvv-berry-store-card').last().scrollIntoViewIfNeeded();

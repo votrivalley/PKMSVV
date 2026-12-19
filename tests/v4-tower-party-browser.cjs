@@ -24,7 +24,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await p.evaluate(()=>window.PKMSVVCoop.open());
    assert.equal(await p.locator('#pkmsvv-coop-modes [data-mode=tower]').count(),0);
    await p.click('#pkmsvv-coop-close');
-   for(const id of ['v4-tower','tower-skip','tower-mode-2','tower-team'])await p.click('#'+id);
+   await p.evaluate(()=>{const clear=()=>({schema:1,highest:50,claimed:[10,20,30,40,50]});G.DB.save.pkmsvvV4Tower={...clear(),hard:clear(),met:true};});
+   for(const id of ['v4-tower','tower-mode-2','tower-team'])await p.click('#'+id);
    assert.deepEqual(await p.locator('#pkmsvv-coop-modes [data-mode]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mode)),['tower']);
    const span=await p.locator('#pkmsvv-coop-modes .tower').evaluate(b=>b.getBoundingClientRect().width/b.parentElement.getBoundingClientRect().width);
    assert.ok(span>0.98&&span<=1.01,'Tower must fill the selector width');
@@ -53,7 +54,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await host.evaluate(()=>{G.Game.player.kills+=35;G.EnemyMgr.clear();});
   await guests[0].waitForFunction(()=>G.V4Tower.exitOpen);
   await guests[0].evaluate(()=>{const m=G.V4Tower.map;Object.assign(G.Game.player,{x:m.x,y:m.y});});
-  await Promise.all(pages.map(p=>p.waitForFunction(()=>G.DB.save.pkmsvvV4Tower.highest===1)));
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>G.DB.save.pkmsvvV4Tower.adversity?.highest===1)));
   if(process.env.SUMMIT==='1'){
    const initial=await Promise.all(pages.map(p=>p.evaluate(()=>[G.DB.save.tickets?.t1||0,G.DB.save.tickets?.t10||0])));
    for(let n=2;n<=50;n++){
@@ -70,12 +71,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      if(!t.exitOpen)throw Error('Locked floor '+n);
      p.x=t.map.x;p.y=t.map.y;t.update(.01,p);
     },n);
-    await Promise.all(pages.map(p=>p.waitForFunction(n=>G.DB.save.pkmsvvV4Tower.highest===n,n)));
+    await Promise.all(pages.map(p=>p.waitForFunction(n=>G.DB.save.pkmsvvV4Tower.adversity?.highest===n,n)));
     if(n%10===0)console.log('reached',n);
    }
    for(const [i,p] of pages.entries()){
     await p.reload();await p.waitForFunction(()=>G.DB?.save);
-    const result=await p.evaluate(()=>{const s=G.DB.save,r=s.pkmsvvV4Tower;return [r.highest,r.claimed,r.points,s.tickets.t1,s.tickets.t10];});
+    const result=await p.evaluate(()=>{const s=G.DB.save,r=s.pkmsvvV4Tower;return [r.adversity.highest,r.adversity.claimed,r.points,s.tickets.t1,s.tickets.t10];});
     assert.deepEqual(result,[50,[10,20,30,40,50],245,initial[i][0]+16,initial[i][1]+2]);
    }
    assert.deepEqual(errors,[]);console.log('Scripted 50 floors, rewards and reload OK');return;
@@ -106,7 +107,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await guest.close();
   await host.waitForFunction(n=>G.Coop.players().length===n-1&&G.V4Tower.active,size);
   await host.reload();await host.waitForFunction(()=>G.DB?.save);
-  assert.equal(await host.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),1);
+  assert.equal(await host.evaluate(()=>G.DB.save.pkmsvvV4Tower.adversity?.highest),1);
   assert.deepEqual(errors,[]);console.log('Tower LAN, scripted exit, disconnect, reload OK');
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

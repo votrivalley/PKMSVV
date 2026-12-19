@@ -68,7 +68,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();
   assert.equal(await page.locator('#tower-mode-0').getAttribute('aria-pressed'),'true');
+  for(const i of [1,2])assert.equal(await page.locator('#tower-mode-'+i).isDisabled(),true);
+  assert.equal(await page.evaluate(()=>G.V4Tower.partyUnlocked),false);
+  await page.evaluate(()=>{
+   const r=G.DB.save.pkmsvvV4Tower,clear=()=>({schema:1,highest:50,claimed:[10,20,30,40,50]});
+   Object.assign(r,clear(),{hard:clear()});document.querySelector('#v4-tower-lobby').close();
+  });
+  await page.click('#v4-tower');
   await page.locator('#tower-mode-2').click();
+  assert.equal(await page.locator('#tower-resume').isVisible(),false);
   await page.locator('#tower-start').click();
   await page.locator('.pkmsvv-berry-clock').locator('..').locator('[data-back]').click();
   await page.locator('#tower-floor-title').waitFor();
@@ -92,8 +100,8 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await speed.click();
   await page.evaluate(()=>{G.Game.quit();G.V4Tower.sync();});
   assert.equal(await page.evaluate(()=>G.Game.battleSpeedMultiplier),1);
-  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.highest),0);
-  await page.evaluate(()=>G.PKMSVVWiki.pippiCorner());
+  assert.equal(await page.evaluate(()=>G.DB.save.pkmsvvV4Tower.adversity?.highest??0),0);
+  await page.evaluate(()=>{const r=G.DB.save.pkmsvvV4Tower;delete r.hard;r.highest=0;r.claimed=[];G.PKMSVVWiki.pippiCorner();});
   await page.locator('#tower-pick-pippi').click();
   await page.evaluate(()=>G.PKMSVVWiki.close());
   await page.locator('#v4-tower').click();

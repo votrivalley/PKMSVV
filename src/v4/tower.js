@@ -76,6 +76,18 @@
  const rules=G.PKMSVVTowerRules,store=G.PKMSVVV4PrestigeStore;
  const L=(vi,en)=>G.I18n?.lang==='vi'?vi:en;
  const name=()=>L('Tháp Thiên Không','Sky Tower');
+ const tales=()=>[
+  L('Thường · Tiếng chuông lạc nhịp','Normal · The missing chime'),
+  L('Khó · Dấu chân dưới đá','Hard · Footprints in stone'),
+  L('Nghịch Cảnh · Những người ở lại','Adversity · Those left behind')
+ ];
+ function tale(i){
+  return [
+   L('Lulu áp tai vào bậc đá. “Ba tiếng… rồi im. Mewtwo Y giữ mất tiếng cuối. Lần trước cậu lên đây, cậu đã hứa sẽ quay về đón tớ.”','Lulu listens at the steps. “Three chimes… then silence. Mewtwo Y kept the last one. You promised to come back for me.”'),
+   L('Pippi tìm thấy dấu chân Lulu hóa đá, hướng ngược lên đỉnh. “Ní coi kỹ đi, đôi chân kia là của ní đó!” Mỗi lần Tyranitar giậm chân, một ký ức về lần leo đầu lại vỡ.','Pippi finds Lulu’s footprints in stone, leading back uphill. “Look! Those other tracks are yours!” Each stomp of Tyranitar shatters a memory of your first ascent.'),
+   L('Sau lớp đá là những chiếc chuông mang tên cậu. Mỗi lần Chuyển Sinh, một người bạn đã ở lại giữ cửa. Lulu ngẩng nhìn Rayquaza giữa tâm bão. “Lần này, mình đưa tất cả về nhà.”','Behind the stone lie bells bearing your name. Each rebirth left a friend guarding the door. Lulu looks up at Rayquaza in the storm. “This time we bring everyone home.”')
+  ][i];
+ }
  const unlocked=s=>s?.pkmsvvChapter10Done===true&&!G.DB.guest;
  const record=s=>s.pkmsvvV4Tower===undefined?rules.create():s.pkmsvvV4Tower;
  const failed=()=>L('Không lưu được tiến độ Tháp.','Could not save Tower progress.');
@@ -259,7 +271,21 @@
    let mode;
    const names=[L('Thường','Normal'),L('Khó','Hard'),L('Nghịch Cảnh','Adversity')];
    const info=add('p','');info.style.cssText='font-weight:700;color:#ffe297;text-align:center;margin:10px 0';
+   const chapter=add('div','');chapter.className='tower-chapter';
+   const chapterTitle=document.createElement('strong'),story=document.createElement('p');
+   chapter.append(chapterTitle);chapter.append(story);
+   chapter.style.cssText='margin:8px 0;padding:10px 12px;background:#edf4ff;border-radius:12px;color:#20364e;line-height:1.45';
+   story.style.cssText='margin:4px 0 0;color:#20364e';
+   let cp=0;
    const pick=index=>{
+    if(!rules.canEnter(r,index))return;
+    const route=rules.lane(r,index);
+    title.textContent=name()+' · '+route.highest+'/50';
+    chapterTitle.textContent=tales()[index];story.textContent=tale(index);
+    cp=rules.checkpoint(route);
+    resume.hidden=!cp;resume.style.display=cp?'block':'none';
+    resume.textContent=L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1);
+    start.textContent=cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower');
     mode=rules.modes[index];
     dialog.querySelector?.('#tower-team')?.remove();
     if(mode.adversity&&G.V4TowerParty&&!(r.nextEntry>Date.now())){
@@ -276,19 +302,22 @@
     const btn=document.createElement('button');btn.type='button';btn.id='tower-mode-'+i;
     btn.style.cssText='white-space:pre-line;line-height:1.4;padding:6px 2px;font-size:clamp(12px,2vw,16px)';
     btn.textContent=names[i]+'\n'+m.seconds/60+':00 · HP '+m.hp+'%';
+    btn.disabled=!rules.canEnter(r,i);
+    if(btn.disabled)btn.textContent='🔒 '+names[i]+'\n'+L('Qua tầng 50 · ','Clear floor 50 · ')+names[i-1];
     btn.onclick=()=>pick(i);modes.append(btn);
    });
-   pick(0);
+
    const note=add('p',L('Hồi 12 giờ ngay khi vào trận, kể cả khi thua hoặc thoát. Hết giờ trước khi lên cầu thang hoặc mở rương sẽ kết thúc lượt leo.', '12h cooldown on entry, even on defeat or exit. Reach the stairs or open the chest before time runs out.'));
    note.style.cssText='font-size:.9em;line-height:1.4;color:#d4eee5;margin:8px 0';
    const bells=add('p',L('Tầng 5, 15, 25, 35, 45 · Chạm hai chuông trong 25 giây để hồi 15% HP và nhận thêm xu khi lên tầng.', 'Floors 5, 15, 25, 35, 45 · Touch both bells in 25s to heal 15% HP and earn bonus coins on exit.'));
    bells.style.cssText=note.style.cssText;
-   const cp=rules.checkpoint(r);
+
    const enter=n=>{dialog.close();begin(s,n,choiceOf(r),mode);};
-   if(cp)add('button',L('Vào Tháp · Tầng ','Enter Tower · Floor ')+(cp+1),()=>enter(cp+1)).id='tower-resume';
+   const resume=add('button','',()=>{if(cp)enter(cp+1);});resume.id='tower-resume';
    const start=add('button',cp?L('Chơi lại từ tầng 1','Restart at floor 1'):L('Vào Tháp','Enter Tower'),()=>enter(1));
    start.id='tower-start';
-   if(G.V4TowerParty?.ticket())add('button','Trở lại đội Tháp',()=>G.V4TowerParty.rejoin(dialog,
+   pick(0);
+   if(rules.canEnter(r,2)&&G.V4TowerParty?.ticket())add('button','Trở lại đội Tháp',()=>G.V4TowerParty.rejoin(dialog,
     cfg=>begin(s,1,choiceOf(r),rules.modes[2],cfg),receive)).id='tower-rejoin';
    if(r.nextEntry>Date.now()){
     const clock=add('p','');clock.id='tower-clock';clock.style.textAlign='center';
@@ -315,7 +344,8 @@
  function begin(s,n,choice,mode,party){
   if(run||G.Game.state!=='ui'||G.DB.save!==s||!unlocked(s)||G.Coop.active||G.Social?.room)return;
   const r=record(s);
-  if(!rules.valid(r)||(!party?.resuming&&r.nextEntry>Date.now())||!r.met||![1,rules.checkpoint(r)+1].includes(n))return;
+  const index=rules.modes.indexOf(mode);
+  if(!rules.canEnter(r,index)||(party&&index!==2)||(!party?.resuming&&r.nextEntry>Date.now())||!r.met||![1,rules.checkpoint(rules.lane(r,index))+1].includes(n))return;
   if(choice==='auto'?!r.legendary:choice!=='0'&&!G.V4Lulu.forms.some(f=>String(f[0])===choice))return;
   leaveExplore();
   run={s,mode,party,lulu:makeLulu(choice),scaled:new WeakSet()};
@@ -539,7 +569,8 @@
    floor(m.n);
    // A disconnected player skips missed rewards, but can finish the new floor.
    const r=record(a.s);
-   if(r.highest<m.n-1&&!save(a.s,{...r,highest:m.n-1}))return finish(failed());
+   const route=rules.lane(r,2);
+   if(route.highest<m.n-1&&!save(a.s,rules.mergeLane(r,2,{...route,highest:m.n-1})))return finish(failed());
   }
   Object.assign(a,{time:m.time,start:m.start,count:m.count,ready:m.ready,bell:m.bell});
   Object.assign(a.map,{x:m.x,y:m.y,chest:a.f.final&&m.ready});
@@ -567,22 +598,27 @@
  }
  function settle(a,b){
   const {s,f,p}=a;
-  const next=rules.complete(record(s),f.number),reward=rules.claim(next,f.number);
-  const summit=f.number===49&&!next?.summitSeen;
+  const index=rules.modes.indexOf(a.mode),root=record(s);
+  const next=rules.complete(rules.lane(root,index),f.number),reward=rules.claim(next,f.number);
+  const progress=rules.mergeLane(root,index,reward||next);
+  const summit=index===0&&f.number===49&&!next?.summitSeen;
   if(next){
    if(summit&&!a.party)next.summitSeen=true;
-   const points=(next.points??0)+rules.points(f.number,a.mode);
-   (reward||next).points=points;
+   const points=(root.points??0)+rules.points(f.number,a.mode);
+   progress.points=points;
   }
   const loot=rules.loot(s,f.number,!!reward,b?.hits===2,a.mode);
-  if(!next||!loot||!save(s,reward||next,loot,()=>store.stageTowerFloor(p,s,f.number))){
+  if(!next||!loot||!save(s,progress,loot,()=>store.stageTowerFloor(p,s,f.number))){
    finish(failed());return true;
   }
   if(a.party?.leader)G.Net.broadcast({k:'towerClear',n:f.number});
   const singles=f.final?a.mode.chest:a.mode.boss;
   const gifts=[loot.coins&&'+'+((reward?a.mode.percent:0)+(b?.hits===2?a.mode.percent*1.5:0))+' PokéCoins',
    loot.tickets&&singles&&'+'+singles+L(' vé đơn',' tickets'),f.final&&a.mode.ten&&'+'+a.mode.ten+L(' vé ×10',' ×10 ticket(s)')].filter(Boolean).join(' · ');
-  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+' · '+gifts);if(reward)lobby(true,false,false,'first');return true;}
+  if(f.final){G.FX.burst(a.map.x,a.map.y,'#ffdc7a',18,95);finish((reward?L('Tiếng chuông thứ tư vang lên. Lulu đã về nhà.','The fourth chime rings. Lulu is home.')+' · ':name()+' ' )+'50/50'+' · '+gifts);if(reward&&index===0)lobby(true,false,false,'first');
+   if(reward&&index===1)G.UI.toast(L('Đá vỡ. Từ dưới chân Tháp, hàng trăm tiếng chuông đáp lại. Đã mở Nghịch Cảnh và Co-op!','Stone breaks. Hundreds of bells answer. Adversity and Co-op unlocked!'));
+   if(reward&&index===2)G.UI.toast(L('Bão tan. Lần đầu tiên, cả đoàn cùng bước xuống. Trên đỉnh không còn ai phải chờ.','The storm lifts. For once everyone walks down together. No one is left waiting.'));
+   return true;}
   if(gifts)G.UI.toast(gifts);
   floor(f.number+1);if(summit&&!a.party){lobby(true,true,true);return true;}return false;
  }
@@ -662,7 +698,7 @@
  }
  function partyAction(role,detail,close){
   const s=G.DB.save,r=record(s);
-  if(!unlocked(s)||!rules.valid(r)||run)return;
+  if(!unlocked(s)||!rules.canEnter(r,2)||run)return;
   if(!r.met){close();lobby();return;}
   const start=cfg=>begin(s,1,choiceOf(r),rules.modes[2],cfg);
   if(G.V4TowerParty.ticket())return G.V4TowerParty.rejoin({close},start,receive);
@@ -671,6 +707,6 @@
   }
   G.V4TowerParty.open(detail,s,start,receive,role,close);
  }
- G.V4Tower={partyAction,get partyUnlocked(){return unlocked(G.DB?.save);},snapshot,restore,promote,get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story||!!G.V4TowerParty?.waiting;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
+ G.V4Tower={partyAction,get partyUnlocked(){return unlocked(G.DB?.save)&&rules.canEnter(record(G.DB.save),2);},snapshot,restore,promote,get number(){return run?.f?.number;},acceptEnemy,populate,memories,get reading(){return !!run?.story||!!G.V4TowerParty?.waiting;},get map(){return run?.map;},get exitOpen(){return !!run?.ready;},drawExit(ctx){G.V4TowerMap.draw(ctx,run);G.V4Guardians.draw(ctx,run);},cards,labCard,statueRow,goldenLulu,get active(){return !!run;},leaveExplore,get lulu(){return run?run.lulu:exploreLulu();},sync,update,finish};
  setInterval(sync,800);
 })();
