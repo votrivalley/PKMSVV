@@ -19,19 +19,26 @@ const assert=require('node:assert/strict'),path=require('node:path');
    if(!mobile){
     await p.click('.pkmsvv-lab-theme-launch');
     await p.waitForSelector('#pkmsvv-lab-background-picker');
-    const results=await p.evaluate(()=>{
+    const measure=selector=>p.evaluate(selector=>{
      function lum(value){
       const rgb=value.match(/[\d.]+/g).slice(0,3).map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
       return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
      }
-     return Array.from(document.querySelectorAll('.pkmsvv-research-tag-copy,#pkmsvv-lab-background-picker :is(strong,small,h3,p)'),e=>{
+     return Array.from(document.querySelectorAll(selector),e=>{
       let parent=e;
       while(parent&&getComputedStyle(parent).backgroundColor==='rgba(0, 0, 0, 0)')parent=parent.parentElement;
       const bg=lum(getComputedStyle(parent).backgroundColor),fg=lum(getComputedStyle(e).webkitTextFillColor);
       return {label:e.textContent,ratio:(bg+.05)/(fg+.05),overflow:e.scrollWidth>e.clientWidth+2&&e.clientWidth>0};
      });
-    });
+    },selector);
+    const results=await measure('.pkmsvv-research-tag-copy,#pkmsvv-lab-background-picker :is(strong,small,h3,p)');
     assert.ok(results.length>=11);
+    await p.click('#pkmsvv-lab-background-picker [data-back]');
+    await p.locator('.pkmsvv-pc-panel button').filter({hasText:'Xây dựng'}).first().click();
+    await p.waitForSelector('.pkmsvv-build-wallet strong');
+    const balance=await measure('.pkmsvv-build-wallet strong');
+    assert.ok(balance.length);
+    results.push(...balance);
     for(const item of results)assert.ok(item.ratio>=4.5&&!item.overflow,JSON.stringify(item));
     console.log(width,results.length,'labels, minimum contrast',Math.min(...results.map(r=>r.ratio)).toFixed(2));
    }
