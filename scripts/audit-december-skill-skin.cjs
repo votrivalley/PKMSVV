@@ -382,6 +382,13 @@ async function main(){
     process.exitCode=1;
    }
   }else{report.profileAuditBlocker='Public Moves page did not expose a unique 442-row catalogue';process.exitCode=1;}
+  if(report.wave1?.length===105){
+   const archive=require('./v4-skill-provenance.cjs');
+   archive.verify(require('../data/v4/skill-provenance.json'));
+   report.pinnedEvidence=archive.review(report);
+   console.log('DECEMBER_PINNED_EVIDENCE='+JSON.stringify(report.pinnedEvidence));
+   if(report.pinnedEvidence.pageConflicts.length)process.exitCode=1;
+  }
   console.log('DECEMBER_REVIEW_COUNTS='+JSON.stringify({literalNew:leads.length,corroborated:corroborated.length,pageCount:report.review.pageCount,byKind:Object.fromEntries([...new Set(leads.map(r=>r.kind))].sort().map(k=>[k,leads.filter(r=>r.kind===k).length]))}));
   // Emit facts, not prose, in bounded chunks for the next review.
   for(let i=0;i<leads.length;i+=24)console.log('DECEMBER_MOVE_CANDIDATES_'+(i/24+1)+'='+JSON.stringify(leads.slice(i,i+24).map(r=>({id:r.id,type:r.type,kind:r.kind,cat:r.category,only:r.ownerIds,ownerUnresolved:r.ownerUnresolved,stats:r.numericStats,unresolved:r.unresolvedFields,fields:r.fieldKeys,publicPage:pageIds.has(r.id),declared442:declaredIds.has(r.id)}))));

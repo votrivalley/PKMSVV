@@ -95,9 +95,13 @@
   viewArena=requestedArena;
   previousFocus=document.activeElement;
   view=document.createElement('div');view.id='pkmsvv-unified-coop';
+  if(towerOnly){
+   view.classList.add('tower-only');
+   view.style.setProperty('--tower-scene','url("images/regions/10-sky-tower.webp")');
+  }
   view.setAttribute('translate','no'); // preserve explicit locale strings from the global fragment translator
   view.innerHTML='<section class="pkmsvv-coop-panel" role="dialog" aria-modal="true" aria-label="Co-op">'+
-    '<header><h2>'+(viewArena?(mode==='champion'?'🏆 Arena · Champion':'⚔ Arena · Solo'):'🤝 Co-op')+'</h2><button type="button" id="pkmsvv-coop-close">✕</button></header>'+ 
+    '<header><h2>'+(towerOnly?L('Tháp Thiên Không · Co-op','Sky Tower · Co-op'):viewArena?(mode==='champion'?'🏆 Arena · Champion':'⚔ Arena · Solo'):'🤝 Co-op')+'</h2><button type="button" id="pkmsvv-coop-close">✕</button></header>'+
     '<b>'+L('Chọn chế độ','Choose mode')+'</b><div id="pkmsvv-coop-modes"></div>'+
     '<div class="pkmsvv-coop-action-block"><b>'+L('Chọn cách chơi','How to play')+'</b><div id="pkmsvv-coop-actions">'+
     '<button data-role="host">'+L('🏠 Tạo phòng','🏠 Host')+'</button><button data-role="join">'+L('🤝 Tham gia','🤝 Join')+'</button>'+

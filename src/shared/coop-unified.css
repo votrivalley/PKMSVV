@@ -100,3 +100,28 @@
 #pkmsvv-arena-pvp-pick button{min-height:42px;flex:none;overflow-wrap:anywhere}
 #pkmsvv-arena-pvp-pick button:focus-visible{outline:3px solid #ffdb67;outline-offset:2px}
 #pkmsvv-arena-pvp-pick .pkmsvv-arena-ready-art{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}
+
+/* A single Tower choice occupies the whole selector, even when actions
+   are moved into the mode grid by keyboard/resize navigation. */
+#pkmsvv-unified-coop.tower-only .pkmsvv-coop-panel>header+b{display:none}
+#pkmsvv-unified-coop.tower-only #pkmsvv-coop-modes{grid-template-columns:minmax(0,1fr)}
+#pkmsvv-unified-coop.tower-only #pkmsvv-coop-modes .pkmsvv-mode-card.tower{
+ grid-column:1/-1;display:flex;flex-direction:row;align-items:center;
+ min-height:0;gap:clamp(12px,2.5vw,28px);padding:clamp(10px,2vw,24px);
+ text-align:left;background:linear-gradient(110deg,#dce6ff,#f3f5ff 65%,#fff4d6);
+ color:#20364e;border:1px solid #aabde0;border-radius:16px;box-shadow:none
+}
+#pkmsvv-unified-coop.tower-only .tower .pkmsvv-mode-art{
+ width:clamp(78px,16vw,168px);height:auto;aspect-ratio:1;overflow:hidden;
+ border:1px solid #b2c4e5;border-radius:14px;
+ background:linear-gradient(#eef5ff22,#16265677),var(--tower-scene) center/cover
+}
+#pkmsvv-unified-coop.tower-only .tower canvas{width:100%;height:auto;filter:drop-shadow(0 2px 3px #14214077)}
+#pkmsvv-unified-coop.tower-only .tower .pkmsvv-mode-copy{align-items:start;gap:6px;min-width:0}
+#pkmsvv-unified-coop.tower-only .tower .pkmsvv-mode-copy strong{font-size:clamp(18px,2vw,27px)}
+#pkmsvv-unified-coop.tower-only .tower .pkmsvv-mode-cap{color:#314d82;background:#fff9;border-radius:10px;padding:3px 9px}
+#pkmsvv-unified-coop.tower-only .tower .pkmsvv-mode-description{color:#354a66;line-height:1.45}
+@media(max-height:520px){
+ #pkmsvv-unified-coop.tower-only .tower .pkmsvv-mode-art{width:84px}
+ #pkmsvv-unified-coop.tower-only #pkmsvv-coop-modes .pkmsvv-mode-card.tower{padding:8px}
+}
