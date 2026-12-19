@@ -23,6 +23,7 @@
 #include "core/pkmsvv_arena.h"
 #include "core/pkmsvv_support.h"
 #include "core/pkmsvv_pippi.h"
+#include "core/pkmsvv_champion.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
 #include "core/game.h"
@@ -1330,4 +1331,181 @@ TEST_CASE("PKMSVV100 Pippi in the engine: heal, buff, slow, XP marks and the one
   for (int i = 0; i < 12 * 60; ++i) { Input in{}; off->step(&in); if (off->state == ST_LEVELUP) { Input card{}; card.cmd = CMD_CARD; off->step(&card); } }
   CHECK(off->pip.n_moments == 0);
   CHECK(off->pip.say_ev == -1);
+}
+
+TEST_CASE("PKMSVV100 Champion Arena (stage 1): tables, unlocks, bracket, ranks, rewards and the ledger file") {
+  // Tables of the Web.
+  CHECK(std::string(champ_region_name(0)) == "Kanto");
+  CHECK(std::string(champ_region_name(9)) == "Tháp Thiên Không");
+  CHECK(champ_region_dex(9) == 149);
+  CHECK(champ_map_effect(7).atk == doctest::Approx(1.10f));
+  CHECK(champ_map_effect(2).ground_only);
+  CHECK_FALSE(champ_map_effect(1).ground_only);
+  CHECK(champ_balance(9).hp == doctest::Approx(1.15f));
+  CHECK(champ_balance(9).tempo == doctest::Approx(0.84f));
+  float lo = 0, hi = 0;
+  champ_round_range(3, &lo, &hi);
+  CHECK(lo == doctest::Approx(1.10f));
+  CHECK(hi == doctest::Approx(1.25f));
+  CHECK(champ_round_ratio(0, 0.0f) == doctest::Approx(0.90f));
+  CHECK(champ_round_ratio(0, 1.0f) == doctest::Approx(1.10f));
+  CHECK(champ_round_ratio(0, 9.0f) == doctest::Approx(1.10f));   // clamped
+  CHECK(std::string(champ_round_name(3)) == "Chung kết");
+  CHECK(champ_champion(0).dex == 6);
+  CHECK_FALSE(champ_champion(0).temporary);
+  CHECK(champ_champion(1).dex == 248);
+  CHECK(champ_champion(1).temporary);
+  CHECK(champ_champion(4).dex == 530);
+  const int sizes[kChampRegions] = {13, 13, 12, 15, 16, 14, 15, 15, 15, 12};
+  for (int r = 0; r < kChampRegions; ++r) {
+    const int* pool = nullptr;
+    CHECK(champ_pool(r, &pool) == sizes[r]);
+  }
+  CHECK(champ_prep_secs(0) == 240.0f);
+  CHECK(champ_prep_secs(1) == 90.0f);
+  CHECK(champ_preview_secs(0) == 60.0f);
+  CHECK(champ_fight_secs(2) == 120.0f);
+  CHECK(champ_fight_secs(3) == 180.0f);
+  CHECK(champ_mega_speed(0) == doctest::Approx(1.16f));
+  CHECK(champ_mega_speed(9) == doctest::Approx(1.32f));
+
+  // Unlocks: region 0, a held seal, or every earlier seal.
+  ChampLedger l;
+  CHECK(champ_region_unlocked(l, 0));
+  CHECK_FALSE(champ_region_unlocked(l, 1));
+  CHECK(champ_next_story_region(l) == 0);
+  l.seal[0] = 1;
+  CHECK(champ_region_unlocked(l, 1));
+  CHECK_FALSE(champ_region_unlocked(l, 2));
+  CHECK(champ_next_story_region(l) == 1);
+  CHECK_FALSE(champ_region_unlocked(l, 10));
+  CHECK_FALSE(champ_region_unlocked(l, -1));
+  CHECK_FALSE(champ_story_completed(l));
+  for (int i = 0; i < kChampRegions; ++i) l.seal[i] = 1;
+  CHECK(champ_story_completed(l));
+  CHECK(champ_seal_count(l) == 10);
+
+  // Bracket: 16 seats, one player, species from the pool, deterministic.
+  ChampRng rng;
+  rng.s = 12345u;
+  ChampBracket b;
+  champ_bracket_make(b, rng, 3, false, 25);
+  CHECK(b.n == 16);
+  int you = 0, elite = 0;
+  bool seen[16] = {};
+  const int* pool = nullptr;
+  const int np = champ_pool(3, &pool);
+  for (int i = 0; i < 16; ++i) {
+    if (b.seat[i].id == 0) { ++you; CHECK(b.seat[i].dex == 25); CHECK(b.seat[i].tier == CT_HUMAN); }
+    else {
+      bool in_pool = false;
+      for (int k = 0; k < np; ++k) in_pool = in_pool || pool[k] == b.seat[i].dex;
+      CHECK(in_pool);
+      if (b.seat[i].tier == CT_ELITE) ++elite;
+    }
+    REQUIRE(b.seat[i].id >= 0);
+    REQUIRE(b.seat[i].id < 16);
+    CHECK_FALSE(seen[b.seat[i].id]);
+    seen[b.seat[i].id] = true;
+  }
+  CHECK(you == 1);
+  CHECK(elite >= 3);
+  ChampBracket b2;
+  ChampRng rng2;
+  rng2.s = 12345u;
+  champ_bracket_make(b2, rng2, 3, false, 25);
+  for (int i = 0; i < 16; ++i) { CHECK(b.seat[i].id == b2.seat[i].id); CHECK(b.seat[i].dex == b2.seat[i].dex); }
+  ChampRng rng3;
+  rng3.s = 777u;
+  ChampBracket lg;
+  champ_bracket_make(lg, rng3, 3, true, 25);
+  int lg_elite = 0;
+  for (int i = 0; i < 16; ++i) lg_elite += lg.seat[i].tier == CT_ELITE ? 1 : 0;
+  CHECK(lg_elite == 15);                                   // the post-game league: every AI is elite
+
+  // Playing through: win every round.
+  ChampBracket w = b;
+  CHECK(champ_player_opponent(w).id > 0);
+  champ_bracket_advance(w, rng, true);
+  CHECK(w.n == 8);
+  CHECK(w.round == 1);
+  champ_bracket_advance(w, rng, true);
+  CHECK(w.n == 4);
+  champ_bracket_advance(w, rng, true);
+  CHECK(w.n == 2);
+  CHECK(w.round == 3);
+  CHECK(w.n_semi == 2);
+  const ChampSeat fin = champ_next_opponent(w, 3);          // the Champion of the region, elite
+  CHECK(fin.dex == champ_champion(3).dex);
+  CHECK(fin.tier == CT_ELITE);
+  // A semi final loss plays the third-place match against the other semi final loser.
+  ChampBracket s = b;
+  champ_bracket_advance(s, rng, true);
+  champ_bracket_advance(s, rng, true);
+  champ_bracket_advance(s, rng, false);
+  CHECK(s.round == 4);
+  CHECK(s.n_semi == 2);
+  const ChampSeat third = champ_next_opponent(s, 3);
+  CHECK(third.id > 0);
+  CHECK((third.id == s.semi_loser[0].id || third.id == s.semi_loser[1].id));
+  // AI odds: an elite beats a novice more often than not.
+  ChampRng r4;
+  r4.s = 99u;
+  int elite_wins = 0;
+  const ChampSeat e{1, 6, CT_ELITE}, n{2, 6, CT_NOVICE};
+  for (int i = 0; i < 2000; ++i) elite_wins += champ_ai_beats(e, n, r4) ? 1 : 0;
+  CHECK(elite_wins > 1200);
+  CHECK(elite_wins < 1500);                                   // .68 / (.68 + .35) = .66
+  CHECK(champ_rank_on_loss(0) == 9);
+  CHECK(champ_rank_on_loss(1) == 5);
+  CHECK(champ_rank_on_loss(3) == 2);
+  CHECK(champ_rank_on_loss(4) == 4);
+  CHECK(champ_rank_on_third_place(true) == 3);
+  CHECK(champ_rank_on_third_place(false) == 4);
+
+  // Rewards: each better rank pays once; sealed regions and the league pay nothing.
+  ChampLedger g;
+  ChampSettle a = champ_settle(g, 2, 3, false, false);
+  CHECK(a.paid);
+  CHECK(a.tickets == 3);
+  CHECK(a.coins == 200);
+  CHECK_FALSE(a.new_cup);
+  a = champ_settle(g, 2, 3, false, false);                   // the same rank again
+  CHECK_FALSE(a.paid);
+  CHECK(a.coins == 0);
+  a = champ_settle(g, 2, 1, true, false);                    // better: only the ticket difference
+  CHECK(a.tickets == 7);
+  CHECK(a.coins == 500);
+  CHECK(a.new_cup);
+  CHECK(g.trophy[2] == 1);
+  CHECK(champ_settle(g, 2, 1, true, false).coins == 0);
+  CHECK(champ_settle(g, 5, 1, true, true).coins == 0);        // league
+  CHECK(g.trophy[5] == 0);
+  CHECK(champ_settle(g, 6, 9, false, false).coins == 120);    // even a first-round exit pays coins once
+  CHECK(champ_settle(g, 6, 9, false, false).coins == 0);
+  CHECK_FALSE(champ_claim_seal(g, 4, true));                  // no cup, no seal
+  CHECK_FALSE(champ_claim_seal(g, 2, false));                 // only the Crown Journey mints seals
+  CHECK(champ_claim_seal(g, 2, true));
+  CHECK_FALSE(champ_claim_seal(g, 2, true));                  // once per region
+  CHECK(champ_settle(g, 2, 1, true, false).coins == 0);       // sealed: no replay pay
+  for (int i = 0; i < 80; ++i) champ_history_add(g, i % 10, 25, 1);
+  CHECK(g.hist_n == kChampHistory);
+
+  // The ledger file.
+  const std::string dir = fresh_dir();
+  CHECK(champ_load(dir.c_str()).hist_n == 0);
+  REQUIRE(champ_save(dir.c_str(), g));
+  const ChampLedger h = champ_load(dir.c_str());
+  CHECK(h.seal[2] == 1);
+  CHECK(h.trophy[2] == 1);
+  CHECK(h.reward_rank[2] == 1);
+  CHECK(h.reward_tickets[2] == 10);
+  CHECK(h.hist_n == kChampHistory);
+  CHECK(h.hist[0].dex == 25);
+  put(dir + "/champion-v1.dat", "garbage");
+  CHECK(champ_load(dir.c_str()).seal[2] == 0);
+  put(dir + "/champion-v1.dat", "PKMSVV_CHAMP_V1\nSEAL=0,0,1,0,0,0,0,0,0,0\nCUP=0,0,0,0,0,0,0,0,0,0\nRANK=0,0,0,0,0,0,0,0,0,0\nTICK=0,0,0,0,0,0,0,0,0,0\nHIST=0\n");
+  CHECK(champ_load(dir.c_str()).trophy[2] == 1);              // a seal without a cup is repaired
+  put(dir + "/champion-v1.dat", "PKMSVV_CHAMP_V1\nSEAL=0,0,1\n");
+  CHECK(champ_load(dir.c_str()).seal[2] == 0);                // truncated files are ignored
 }

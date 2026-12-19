@@ -30,6 +30,7 @@ def main():
                          ('pkmsvv_arena.h', 'src/core'), ('pkmsvv_arena.cpp', 'src/core'),
                          ('pkmsvv_support.h', 'src/core'), ('pkmsvv_support.cpp', 'src/core'),
                          ('pkmsvv_pippi.h', 'src/core'), ('pkmsvv_pippi.cpp', 'src/core'),
+                         ('pkmsvv_champion.h', 'src/core'), ('pkmsvv_champion.cpp', 'src/core'),
                          ('pkmsvv_update.h', 'src/core'), ('pkmsvv_update.cpp', 'src/core'), ('pkmsvv_release.h', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)

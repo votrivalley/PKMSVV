@@ -83,3 +83,10 @@ PC/APK. Physical platforms and the complete game remain unverified.
 - Menu entry "Pippi" (15th, before Credits) opens bond, points and training. State lives in `pippi-v1.dat`, never in the save.
 - Tests: host `PKMSVV100 Pippi ...` (2 cases) and the emulator scenario `pippi100` (CAST, REVIVE, FILE).
 - Also in this build: the game is named "Pokémon CS" (icon, banner and SMDH from the Web art), the "Có gì mới" popup is hidden (`kNewsEnabled` in `app_news.cpp`; its entries are stale, update them before re-enabling), and 467 more Vietnamese strings.
+
+## Champion Arena (Crown Journey): staged port
+
+- Source: `src/pkmsvv-champion-arena.js` (Web). Stage 1 is done: `native100/pkmsvv_champion.{h,cpp}` holds the rules with no engine or screen code. Ten regions and their pools, map effects, balance, round stat ranges, timings, the regional Champion stand-ins (no Mega art on 3DS: Kanto and Unova use their own species), the 16-entrant bracket (AI results simulated, a semi final loss plays the third-place match), ranks, rewards (tickets and coins once per improved rank, nothing on a sealed replay), Crown Seals, history, and the file `champion-v1.dat`. Covered by the host test "Champion Arena (stage 1)".
+- Not ported: Arena Points (the Web's MegaGacha), the 1v1 invite and Wi-Fi modes, the post-game league map picker UI, and Mega art for the Champion.
+- Stage 2 (next): the duel flow in the engine and app. Reuse `AR_*` of Arena Solo: opener of 240 s with bosses at 90 s and 180 s, then 90 s preps, a 3 s countdown, 120 s fights (180 s per phase for the final), the Mega phase at 50% HP (HP x2, damage x2, speed x`champ_mega_speed`, cooldowns x.75), map effect applied to both fighters, AI stats from `champ_round_ratio`. Menu: Arena opens a Solo / Champion choice; the region tiles show seals.
+- Stage 3: rewards on screen, Seal bookkeeping into the Memories ledger, Chapters 8-10 (Chapter 8 after the first seal, Chapter 10 after ten seals and the Rayquaza fight).
