@@ -159,6 +159,14 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Retain exact 4.0 candidate for independent browser verification
+        if: env.PKMSVV_V4_RELEASE == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKMSVV-V40-QA-only
+          path: dist/lan/
+          retention-days: 2
+          if-no-files-found: error
       - name: Build54 exact source-compiled native new-feature gate
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: |
@@ -181,7 +189,7 @@ jobs:
           timeout 180s node tests/v4-tower-browser.cjs
           TEAM=2 timeout 180s node tests/v4-tower-party-browser.cjs
           TEAM=4 timeout 180s node tests/v4-tower-party-browser.cjs
-          if grep -F 'v4-alpha.ps.' dist/lan/game/js/app.min.js; then exit 1; fi
+          if grep -Fq 'v4-alpha.ps.' dist/lan/game/js/app.min.js; then exit 1; fi
       - name: Actual AI-only battle speed in compiled native rooms and solo Arena
         run: timeout 240s node tests/ai-speed-native-browser.cjs
       - name: Fossil Expedition only — 1.5x received team EXP and gentler objective pressure

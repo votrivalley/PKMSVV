@@ -192,8 +192,18 @@
    btn.append(title,hint);
    btn.onclick=()=>{close();lobby(true,summit,false,ending?'replay':false);};scroll.append(btn);
   }
+  for(const i of [1,2]){
+   if(!rules.canEnter(r,i))continue;
+   const btn=document.createElement('button');btn.type='button';
+   btn.className='btn pkmsvv-memory-chapter gold is-open';
+   btn.id='tower-route-memory-'+i;
+   const label=document.createElement('span'),hint=document.createElement('small');
+   label.className='pkmsvv-memory-name';label.textContent=tales()[i];
+   hint.className='pkmsvv-memory-requirement';hint.textContent=L('Xem lại câu chuyện của Tháp','Replay this Tower story');
+   btn.append(label,hint);btn.onclick=()=>{close();lobby(false,false,false,false,i);};scroll.append(btn);
+  }
  }
- function lobby(replay=false,summit=false,live=false,ending=false){
+ function lobby(replay=false,summit=false,live=false,ending=false,routeIndex=0){
   const s=G.DB.save;
   if(!unlocked(s)||(!live&&(run||G.Game.state!=='ui'))||G.Coop.active||G.Social?.room)return;
   const r=record(s);if(!rules.valid(r))return G.UI.toast(failed());
@@ -210,6 +220,12 @@
   banner.className='tower-art';banner.style.cssText='height:clamp(82px,26dvh,230px);border-radius:10px;display:flex;align-items:end;padding:12px;background:linear-gradient(transparent 45%,#09192be6),url("images/regions/10-sky-tower.webp") center 35% / cover';
   const actions=document.createElement('div');actions.className='tower-actions';
   const title=document.createElement('strong');title.textContent=name()+(r.met&&!replay?' · '+r.highest+'/50':'');title.style.cssText='font-size:clamp(18px,3vw,26px);color:#fff3bc;text-shadow:0 2px 4px #13283e';banner.append(title);
+  if(routeIndex&&rules.canEnter(r,routeIndex)){
+   title.textContent=tales()[routeIndex];
+   add('p',tale(routeIndex));
+   add('button',L('Về Ký ức','Back to Memories'),()=>{dialog.close();G.PKMSVVStory?.memories();});
+   dialog.showModal();return;
+  }
   if(!r.met||replay===true){
    title.textContent=ending?L('Chuyển Sinh · Tiếng chuông thứ tư','Rebirth · The fourth chime'):summit?L('Tháp Thiên Không · Tầng 50','Sky Tower · Floor 50'):L('Chương · Chuyển Sinh','Chapter · Rebirth');
    const beats=ending?[

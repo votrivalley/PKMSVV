@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   await page.locator('#scr-pkmsvv-save-quick input[type=file]').first().setInputFiles({name:'alpha.json',mimeType:'application/json',buffer:Buffer.from(backup)});
   await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#pkmsvv-save-restore-preview button.gold').click()]);
   await page.waitForFunction(()=>G.DB?.save&&G.V4Tower);
-  assert.deepEqual(await page.evaluate(()=>[G.DB.save.coins,localStorage.getItem('ps.save.pkmsvv_offline'),!!localStorage.getItem('v4-alpha.ps.save.pkmsvv_offline')]),[125678,null,true]);
+  assert.deepEqual(await page.evaluate(()=>[G.DB.save.coins,!!localStorage.getItem('ps.save.pkmsvv_offline'),!!localStorage.getItem('v4-alpha.ps.save.pkmsvv_offline')]),process.env.PKMSVV_V4_RELEASE==='1'?[125678,true,false]:[125678,false,true]);
   await page.evaluate(()=>{
    const s=G.DB.save;
    Object.assign(s,{starter:25,partner:25,partnerShiny:false,owned:{25:{at:1},6:{at:1}},pkmsvvStorySeen:true,pkmsvvNameChosen:true,pkmsvvChapter10Done:false});
