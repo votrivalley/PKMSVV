@@ -796,6 +796,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
+          echo "597e215200d725533429384b37ff91d2b158a30afec2db3dc300c6e042dc9577  $RUNNER_TEMP/preview-info" | sha256sum --check
           jq -e '.production==false and .qaCommit=="0077354d5228afccbf98b174c542a8e83f980250"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
           echo "7144aebb27b1e76b61c961fff2c915f8c86793fd1006bc3b849a5f2120d2e696  $RUNNER_TEMP/preview-app" | sha256sum --check
@@ -872,7 +873,7 @@ jobs:
           game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
             if [ "$f" = build-info.json ]; then
-              echo "597e215200d725533429384b37ff91d2b158a30afec2db3dc300c6e042dc9577  $RUNNER_TEMP/beta-live" | sha256sum --check
+              echo "9e1324e094cce2f83abacb5d3d046e06f8eb404b0604775c71d059e7f4292ba0  $RUNNER_TEMP/beta-live" | sha256sum --check
               jq -e --slurpfile old dist/old/build-info.json '.qaCommit==$old[0].qaCommit and .appSha256==$old[0].appSha256' "$RUNNER_TEMP/beta-live"
             else
               cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
