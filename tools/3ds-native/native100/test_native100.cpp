@@ -25,6 +25,7 @@
 #include "core/pkmsvv_pippi.h"
 #include "core/pkmsvv_champion.h"
 #include "core/pkmsvv_mega.h"
+#include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
 #include "core/game.h"
@@ -1068,6 +1069,81 @@ TEST_CASE("PKMSVV100 Mega in the engine: energy, 30 s, 200 s, no stones in the r
   RunConfig f; f.dex = 6; f.seed = 23; f.pkmsvv_mega = true; f.mega_forms = 0;
   k->start_run(f);
   CHECK(k->players[0].mega_pk_slot == -1);
+}
+
+TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two consoles stay in step") {
+  // 1. the room protocol carries what the host decides, and each player's Mega forms
+  RunConfig c;
+  c.seed = 77; c.judged = 1; c.nplayers = 3;
+  c.pkmsvv_mega = true; c.royale = true; c.pkmsvv_region_index = 4; c.pkmsvv_region_gen = 5; c.pkmsvv_total_kills = 1234; c.pkmsvv_upgrade_total = 21;
+  c.members[0].dex = 6; c.members[0].mega_forms = 1;
+  c.members[1].dex = 530; c.members[1].mega_forms = 2;
+  c.members[2].dex = 448; c.members[2].mega_forms = 7;
+  uint8_t buf[1024];
+  const int n = net::write_config(c, buf, sizeof(buf));
+  REQUIRE(n > 0);
+  RunConfig d;
+  REQUIRE(net::read_config(buf, n, d));
+  CHECK(d.pkmsvv_mega);
+  CHECK(d.royale);
+  CHECK_FALSE(d.rescue);
+  CHECK(d.pkmsvv_region_index == 4);
+  CHECK(d.pkmsvv_region_gen == 5);
+  CHECK(d.pkmsvv_total_kills == 1234);
+  CHECK(d.pkmsvv_upgrade_total == 21);
+  CHECK(d.members[0].mega_forms == 1);
+  CHECK(d.members[1].mega_forms == 2);
+  CHECK(d.members[2].mega_forms == 7);
+  // a hostile packet cannot ask for royale and rescue together, or for them with one player
+  c.rescue = true;
+  REQUIRE(net::write_config(c, buf, sizeof(buf)) > 0);
+  RunConfig e;
+  REQUIRE(net::read_config(buf, net::write_config(c, buf, sizeof(buf)), e));
+  CHECK((e.royale ? 1 : 0) + (e.rescue ? 1 : 0) == 1);
+  RunConfig solo; solo.nplayers = 1; solo.royale = true;
+  RunConfig f;
+  const int ns = net::write_config(solo, buf, sizeof(buf));
+  REQUIRE(ns > 0);
+  REQUIRE(net::read_config(buf, ns, f));
+  CHECK_FALSE(f.royale);
+  CHECK(net::wire_magic() != (0x50535347u ^ kDataHash));   // not the original game's protocol
+
+  // 2. two consoles built from the same room bytes simulate the same match (all three modes, with a Mega in it)
+  for (int mode = 0; mode < 3; ++mode) {
+    RunConfig h;
+    h.seed = 4242u + unsigned(mode); h.judged = 1; h.nplayers = 2; h.pkmsvv_mega = true;
+    h.royale = mode == 1; h.rescue = mode == 2;
+    h.members[0].dex = 6; h.members[0].mega_forms = 1; h.members[0].immortal = true;
+    h.members[1].dex = 25; h.members[1].immortal = true;
+    h.dex = 6;
+    const int w = net::write_config(h, buf, sizeof(buf));
+    REQUIRE(w > 0);
+    RunConfig a, b;
+    REQUIRE(net::read_config(buf, w, a));
+    REQUIRE(net::read_config(buf, w, b));
+    std::unique_ptr<Game> g1(new Game()), g2(new Game());
+    g1->local = 0; g2->local = 1;
+    g1->start_run(a); g2->start_run(b);
+    CHECK(g1->players[0].mega_pk_slot == 0);
+    CHECK(g2->players[0].mega_pk_slot == 0);
+    CHECK(g1->players[1].mega_pk_slot == -1);   // Pikachu has no playable Mega
+    bool mega_seen = false;
+    for (int i = 0; i < 60 * 40 && g1->state != ST_OVER; ++i) {
+      Input in[2];
+      const float ang = float(i) * 0.013f;
+      in[0].ax = std::cos(ang); in[0].ay = std::sin(ang);
+      in[1].ax = std::sin(ang * 0.7f); in[1].ay = -std::cos(ang * 0.7f);
+      if (g1->state == ST_LEVELUP) { in[0].cmd = CMD_CARD; in[1].cmd = CMD_CARD; }
+      else if (i == 600) { g1->players[0].mega_energy = 100; g2->players[0].mega_energy = 100; }
+      else if (i == 660) in[0].cmd = CMD_MEGA;
+      g1->step(in); g2->step(in);
+      if (g1->players[0].mega >= 0) mega_seen = true;
+      if (i % 60 == 59) REQUIRE(g1->state_hash() == g2->state_hash());
+    }
+    CHECK(g1->state_hash() == g2->state_hash());
+    CHECK(mega_seen);
+    CHECK(g2->players[0].mega_cd >= 0);
+  }
 }
 
 TEST_CASE("PKMSVV100 Sky Pillar in the engine: Rayquaza, its Mega and the win") {
