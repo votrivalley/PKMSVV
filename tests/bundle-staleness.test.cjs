@@ -25,3 +25,8 @@ test('landscape-only policy: manifest and portrait notice',()=>{
  assert.match(fs.readFileSync(path.join(__dirname,'../scripts/prepare-web.cjs'),'utf8'),/manifest\.orientation='landscape'/);
  assert.match(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8'),/orientation:portrait\) and \(pointer:coarse\)[\s\S]*xoay ngang/);
 });
+test('old-save PokéBox banner out-ranks the generic dark-text rule',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-box-hub.css'),'utf8');
+ assert.match(css,/#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay \.pkmbx-panel \.pkmbx-legacy-migration>strong\{color:#ffe6a2!important\}/);
+ assert.match(css,/\.pkmbx-legacy-migration>span\{color:#f5faf8!important\}/);
+});

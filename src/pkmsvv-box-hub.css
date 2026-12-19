@@ -1504,3 +1504,11 @@
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="list"] .pkmbx-box-sidebar #pkmbx-box-filter-fields{
  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;
 }
+
+/* Old-save banner: the generic ".pkmbx-panel :is(...){color:inherit!important}" rule turned its text dark navy
+   on the dark teal box (contrast 1.22). Out-rank it (2 IDs + 2 classes) so it is readable again (>= 8:1). */
+#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel .pkmbx-legacy-migration,
+#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel .pkmbx-legacy-migration>span{color:#f5faf8!important}
+#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel .pkmbx-legacy-migration>strong{color:#ffe6a2!important}
+#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay .pkmbx-panel .pkmbx-legacy-migration>button{
+ background:#ffdf8b!important;color:#153746!important;border:2px solid #eac365!important}
