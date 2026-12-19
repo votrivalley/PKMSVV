@@ -1049,6 +1049,99 @@ TEST_CASE("PKMSVV100 Arena Solo in the engine: farm, choose, swap species, duel 
   CHECK(h->arena_won);
 }
 
+TEST_CASE("PKMSVV100 Champion Arena in the engine: farm, duel, rounds, third place, Mega and the finish") {
+  auto mk = []() {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 21; c.judged = 1; c.arena = true; c.champion = 1; c.champion_qa = true;   // Kanto, short clocks
+    g->start_run(c);
+    g->debug_immortal = true;
+    return g;
+  };
+  auto run = [](Game& g, float secs) { for (int i = 0; i < int(secs * 60) && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } } };
+  auto to_fight = [&](Game& g) { for (int i = 0; i < 60 * 60 && g.champ_stage != CS_FIGHT && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } } };
+  auto fell = [&](Game& g) { Enemy* e = g.enemy_by_id(g.champ_target); REQUIRE(e); e->hp = 0; e->dead = true; run(g, 0.5f); };
+  auto g = mk();
+  Player& p = g->players[0];
+  const float xp0 = p.xp_mul, hp0 = p.max_hp;
+  run(*g, 1);
+  CHECK(g->champ_stage == CS_PREP);
+  CHECK(g->champ_len == doctest::Approx(8.0f));
+  CHECK(p.xp_mul == doctest::Approx(xp0 * 2));                // farm: EXP x2
+  CHECK(g->champ_b.n == 16);
+  run(*g, 7.4f);
+  CHECK(g->champ_stage == CS_COUNT);
+  CHECK(p.max_hp == doctest::Approx(320.0f));                 // the duel baseline
+  CHECK(p.xp_mul == doctest::Approx(xp0));
+  run(*g, 3.2f);
+  CHECK(g->champ_stage == CS_FIGHT);
+  Enemy* e = g->enemy_by_id(g->champ_target);
+  REQUIRE(e);
+  CHECK(e->max_hp >= 288.0f);                                 // Kanto balance is 1.00: 90..110% of 320
+  CHECK(e->max_hp <= 352.0f);
+  fell(*g);
+  CHECK(g->champ_stage == CS_PREP);
+  CHECK(g->champ_b.round == 1);
+  CHECK(g->champ_b.n == 8);
+  CHECK(p.max_hp == doctest::Approx(hp0));                    // your own stats are back for the farm
+  CHECK(p.xp_mul == doctest::Approx(xp0 * 2));
+  CHECK(g->state != ST_OVER);
+  to_fight(*g); fell(*g);
+  CHECK(g->champ_b.round == 2);
+  to_fight(*g); fell(*g);
+  CHECK(g->champ_b.round == 3);                               // the final
+  to_fight(*g);
+  e = g->enemy_by_id(g->champ_target);
+  REQUIRE(e);
+  CHECK(e->dex == 6);                                         // Kanto's Champion
+  const float full = e->max_hp;
+  e->hp = full * 0.4f;                                        // below half: the transition starts
+  run(*g, 0.1f);
+  CHECK(g->champ_stage == CS_MEGA);
+  CHECK(p.invuln > 0);
+  run(*g, 1.3f);
+  CHECK(g->champ_stage == CS_FIGHT);
+  CHECK(g->champ_mega);
+  e = g->enemy_by_id(g->champ_target);
+  REQUIRE(e);
+  CHECK(e->max_hp == doctest::Approx(full * 2));
+  CHECK(e->hp == doctest::Approx(full * 2));
+  fell(*g);
+  CHECK(g->state == ST_OVER);
+  CHECK(g->champ_finished);
+  CHECK(g->champ_rank == 1);
+  CHECK(g->champ_cup);
+
+  auto h = mk();                                              // out in the first round: the time limit goes to the higher HP
+  to_fight(*h);
+  Enemy* r = h->enemy_by_id(h->champ_target);
+  REQUIRE(r);
+  r->hp = r->max_hp;
+  h->players[0].hp = h->players[0].max_hp * 0.5f;
+  h->champ_t = h->champ_len - 0.05f;
+  run(*h, 0.5f);
+  CHECK(h->state == ST_OVER);
+  CHECK(h->champ_rank == 9);
+  CHECK_FALSE(h->champ_cup);
+
+  auto k = mk();                                              // a semi final loss plays for third place
+  to_fight(*k); fell(*k);
+  to_fight(*k); fell(*k);
+  REQUIRE(k->champ_b.round == 2);
+  to_fight(*k);
+  r = k->enemy_by_id(k->champ_target);
+  REQUIRE(r);
+  r->hp = r->max_hp;
+  k->players[0].hp = k->players[0].max_hp * 0.5f;
+  k->champ_t = k->champ_len - 0.05f;
+  run(*k, 0.5f);
+  CHECK(k->state != ST_OVER);
+  CHECK(k->champ_b.round == 4);
+  CHECK(k->champ_stage == CS_PREP);
+  to_fight(*k); fell(*k);
+  CHECK(k->state == ST_OVER);
+  CHECK(k->champ_rank == 3);
+}
+
 TEST_CASE("PKMSVV100 support eggs: odds, bond, hatch clock and the bond file") {
   SupportBond b;
   CHECK(pkmsvv_support_roll(b, 0.0f) == 8);            // Ditto 8%
@@ -1368,6 +1461,16 @@ TEST_CASE("PKMSVV100 Champion Arena (stage 1): tables, unlocks, bracket, ranks, 
   CHECK(champ_fight_secs(3) == 180.0f);
   CHECK(champ_mega_speed(0) == doctest::Approx(1.16f));
   CHECK(champ_mega_speed(9) == doctest::Approx(1.32f));
+  const ChampAi a0 = champ_ai(1.0f, 0, 0);               // Kanto, preliminary: exactly the Solo baseline
+  CHECK(a0.hp == doctest::Approx(320.0f));
+  CHECK(a0.spd == doctest::Approx(112.0f));
+  CHECK(a0.dmg == doctest::Approx(11.0f));
+  CHECK(a0.shot_cd == doctest::Approx(2.5f));
+  const ChampAi a9 = champ_ai(1.25f, 9, 3);              // Sky Pillar final: 125%, balance 1.15 / 1.07, 10% quicker
+  CHECK(a9.hp == doctest::Approx(400.0f * 1.15f));
+  CHECK(a9.dmg == doctest::Approx(13.8f * 1.07f).epsilon(0.01));
+  CHECK(a9.shot_cd == doctest::Approx(2.0f * 0.84f * 0.90f).epsilon(0.01));
+  CHECK(champ_ai(9.0f, 0, 0).hp == doctest::Approx(512.0f));   // the ratio is clamped to 1.6
 
   // Unlocks: region 0, a held seal, or every earlier seal.
   ChampLedger l;
