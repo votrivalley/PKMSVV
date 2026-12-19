@@ -17,7 +17,7 @@ unlocks after the first finished Co-op run with AI; AI Co-op counts as Sống S�
 shared XP and AI-only lobby (the upstream Web royale code is not in the repository).
 
 Next, in rough order of size: Champion Arena and PokéBox (the Web stores individual Pokémon, the 3DS save stores
-species), Ký Ức chapter 9 (needs Megas), Egg Rush (rules absent from the repo), Web save import,
+species), Fossil Expedition and Legendary Raid (Web sources are on newer branches, not yet read), Web save import,
 crossplay, and above all real-hardware QA (touch, performance, SD writes, `.cia` install on a spare profile).
 
 ## Native checkpoint
@@ -110,5 +110,19 @@ PC/APK. Physical platforms and the complete game remain unverified.
   - The mode picked with Y on the Co-op screen (Sống Sót / Sống Còn / Giải Cứu Berry) is now valid for rooms: the host's choice is what everyone plays (royale and rescue need 2..4 players; a packet asking for both, or for one with a single player, is normalised). `my_member()` sends the console's playable Mega forms; Mega Energy, the 30 s / 200 s rules and the Berry rescue reward then run the same on every console. The AI Co-op now also uses the Web Mega rules.
   - The "internet" tab (the original game's relay server) is hidden in the build, and the Co-op row forces the nearby tab.
   - Verified by host tests only: `real Co-op: the room carries the Pokemon CS rules and two consoles stay in step` (the wire round trip including hostile packets, and two `Game` instances built from the same room bytes with identical inputs keep equal `state_hash()` for 40 s in Sống Sót, Sống Còn and Giải Cứu Berry, with a Mega in it) plus the upstream `test_lockstep` suite (11/11). **Nothing here has run over a real UDS link: the emulator scenarios are single-console, so room discovery, joining and a match between two 3DS are untested until someone tries it on two consoles.**
+
+- Tranh Trứng (Egg Rush), a fourth Co-op mode (Y on the Co-op chooser; AI run = you + 3 AI, rooms = 2-4 consoles):
+  - Rules come from the Web source `src/web/pkmsvv-egg-rush.js` on `votrivalley/PKMSVV` branch `feature/v4-endgame-20261215`
+    (newer than the pinned Web ref, used as design reference; the older doc `PKMSVV_V15_EGGS_AND_EGG_RUSH.md` disagrees with that code,
+    the code wins): 12 minutes, one nest every 30 s placed outside every camera, ten eggs end the match, nearest living player within
+    38 px takes it, sealed species rolled at pickup, points x2 for shiny, ranking by points / eggs / earlier last pickup, non-PvP,
+    respawn after 2 s at 50% HP, coins 120/90/60/40.
+  - Core: `native100/pkmsvv_eggrush.{h,cpp}` (pure rules) + engine hooks in `game.cpp` (`egg_tick`, state hash, bots walk to nests) +
+    room protocol bit 16. App: nests, trailing eggs, edge arrow, small board, the reveal screen, coins and +1 support bond per egg.
+  - 3DS-own deviations (not parity): the Web requires exactly 4 racers with bots filling, rooms here take 2-4 consoles; XP and level stay
+    shared; the species is derived from the room seed on every console (a modified client could read it); no incubator or recruitment-egg
+    prizes (coins and bond only), the shiny flag is not persisted, Jirachi's egg is not ported.
+  - Verified: host tests (3 engine/rule tests + the Co-op room test now covers the fourth mode, 50 cases / 7562 assertions), emulator
+    `egg100` (20x compressed match, all three markers) with screenshots of play, reveal and the chooser. Not verified on real consoles.
 
 - Polish after Mega/Co-op: the engine's "Megapiedra" upgrade row is gone from the Pokémon sheet (it had no effect under the Web Mega rules); the Co-op list no longer says Sống Còn/Berry are AI-only; QA screenshot scenarios `megascreen` and `coopscreen`. Not ported and why: **Tranh Trứng** (no source in the repo, only the changelog line "race for ten eggs, final rankings"), **Khai quật hóa thạch** (the Web marks it "Chưa mở" and QA-only: `pkmsvv-fossil-expedition-native.js`, `docs/FOSSIL_EXPEDITION_V2_FLOW_2026-11-18.md`), **Đấu Boss Huyền thoại** (Web branch only, not in the pinned reference).

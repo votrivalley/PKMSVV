@@ -25,6 +25,7 @@
 #include "core/pkmsvv_pippi.h"
 #include "core/pkmsvv_champion.h"
 #include "core/pkmsvv_mega.h"
+#include "core/pkmsvv_eggrush.h"
 #include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
@@ -1107,12 +1108,32 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   REQUIRE(net::read_config(buf, ns, f));
   CHECK_FALSE(f.royale);
   CHECK(net::wire_magic() != (0x50535347u ^ kDataHash));   // not the original game's protocol
+  // Tranh Trứng travels in the same trailer; royale / rescue win over it, and a lone player cannot ask for it
+  RunConfig eg; eg.seed = 9; eg.judged = 1; eg.nplayers = 4; eg.eggrush = true;
+  for (int i = 0; i < 4; ++i) eg.members[i].dex = 25;
+  int we = net::write_config(eg, buf, sizeof(buf));
+  REQUIRE(we > 0);
+  RunConfig er;
+  REQUIRE(net::read_config(buf, we, er));
+  CHECK(er.eggrush); CHECK_FALSE(er.royale); CHECK_FALSE(er.rescue); CHECK(er.nplayers == 4);
+  eg.royale = true;
+  we = net::write_config(eg, buf, sizeof(buf));
+  REQUIRE(we > 0);
+  RunConfig er2;
+  REQUIRE(net::read_config(buf, we, er2));
+  CHECK(er2.royale); CHECK_FALSE(er2.eggrush);
+  eg.royale = false; eg.nplayers = 1;
+  we = net::write_config(eg, buf, sizeof(buf));
+  REQUIRE(we > 0);
+  RunConfig er3;
+  REQUIRE(net::read_config(buf, we, er3));
+  CHECK_FALSE(er3.eggrush);
 
-  // 2. two consoles built from the same room bytes simulate the same match (all three modes, with a Mega in it)
-  for (int mode = 0; mode < 3; ++mode) {
+  // 2. two consoles built from the same room bytes simulate the same match (all four modes, with a Mega in it)
+  for (int mode = 0; mode < 4; ++mode) {
     RunConfig h;
     h.seed = 4242u + unsigned(mode); h.judged = 1; h.nplayers = 2; h.pkmsvv_mega = true;
-    h.royale = mode == 1; h.rescue = mode == 2;
+    h.royale = mode == 1; h.rescue = mode == 2; h.eggrush = mode == 3;
     h.members[0].dex = 6; h.members[0].mega_forms = 1; h.members[0].immortal = true;
     h.members[1].dex = 25; h.members[1].immortal = true;
     h.dex = 6;
@@ -1936,4 +1957,154 @@ TEST_CASE("PKMSVV100 Champion Arena (stage 1): tables, unlocks, bracket, ranks, 
   CHECK(champ_load(dir.c_str()).trophy[2] == 1);              // a seal without a cup is repaired
   put(dir + "/champion-v1.dat", "PKMSVV_CHAMP_V1\nSEAL=0,0,1\n");
   CHECK(champ_load(dir.c_str()).seal[2] == 0);                // truncated files are ignored
+}
+
+TEST_CASE("PKMSVV100 Tranh Trứng: the Web's hash random, corners, egg values, the sealed roll and the ranking") {
+  for (int k = 0; k < 200; ++k) { const float r = pkmsvv_egg_rand(77u, k); CHECK(r >= 0.0f); CHECK(r < 1.0f); }
+  CHECK(pkmsvv_egg_rand(77u, 5) == pkmsvv_egg_rand(77u, 5));
+  CHECK(pkmsvv_egg_rand(77u, 5) != pkmsvv_egg_rand(78u, 5));
+  float x, y;
+  pkmsvv_egg_start(8, 0, x, y); CHECK(x == -300.0f); CHECK(y == -225.0f);     // seed % 4 == 0
+  pkmsvv_egg_start(8, 1, x, y); CHECK(x == 300.0f); CHECK(y == 225.0f);
+  pkmsvv_egg_start(1, 0, x, y); CHECK(x == 300.0f); CHECK(y == 225.0f);       // turned by one
+  pkmsvv_egg_start(1, 3, x, y); CHECK(x == -300.0f); CHECK(y == -225.0f);
+  pkmsvv_egg_start(2, 0, x, y); CHECK(x == -300.0f); CHECK(y == 225.0f);
+  CHECK(pkmsvv_egg_value(151) == 20);
+  CHECK(pkmsvv_egg_value(385) == 20);
+  CHECK(pkmsvv_egg_value(132) == 10);
+  CHECK(pkmsvv_egg_value(172) == 5);
+  CHECK(pkmsvv_egg_shiny_chance(151) == doctest::Approx(0.10f));
+  CHECK(pkmsvv_egg_shiny_chance(172) == doctest::Approx(0.03f));
+  CHECK(pkmsvv_egg_kind(0.0f) == 9);        // Mew below 4%
+  CHECK(pkmsvv_egg_kind(0.039f) == 9);
+  CHECK(pkmsvv_egg_kind(0.04f) == 8);       // Ditto below 12%
+  CHECK(pkmsvv_egg_kind(0.119f) == 8);
+  CHECK(pkmsvv_egg_kind(0.12f) == 0);       // then the 8 ordinary ones in the Web order
+  CHECK(pkmsvv_egg_kind(0.5f) == 3);
+  CHECK(pkmsvv_egg_kind(0.9999f) == 7);
+  int mew = 0, ditto = 0, per[8] = {};
+  for (int k = 0; k < 20000; ++k) {
+    const int kind = pkmsvv_egg_kind(pkmsvv_egg_rand(12345u, k));
+    if (kind == 9) ++mew; else if (kind == 8) ++ditto; else ++per[kind];
+  }
+  CHECK(mew > 600); CHECK(mew < 1000);            // ~4%
+  CHECK(ditto > 1400); CHECK(ditto < 1800);       // ~8%
+  for (int k = 0; k < 8; ++k) CHECK(per[k] > 1700);   // ~11% each
+  // Nest attempts always start farther than the camera diagonal plus 80, and widen with the tries.
+  const float screen = 933.0f;
+  for (int n = 1; n <= 10; ++n)
+    for (int tries = 0; tries < 96; tries += 7) {
+      float dx, dy;
+      pkmsvv_egg_try(5u, n, tries, screen, dx, dy);
+      CHECK(std::hypot(dx, dy) >= screen + 80.0f - 1.5f);
+    }
+  // Ranking: points, then eggs, then who got an egg first (never = last), then the slot.
+  int pts[4] = {10, 20, 20, 5}, eg[4] = {2, 3, 2, 1}, ord[4];
+  float at[4] = {50, 60, 40, 0};
+  CHECK(pkmsvv_egg_rank(4, pts, eg, at, ord) == 4);
+  CHECK(ord[0] == 1); CHECK(ord[1] == 2); CHECK(ord[2] == 0); CHECK(ord[3] == 3);   // 20/3 eggs beats 20/2 eggs
+  eg[1] = 2;                                                                       // same eggs: the earlier one wins
+  pkmsvv_egg_rank(4, pts, eg, at, ord);
+  CHECK(ord[0] == 2); CHECK(ord[1] == 1);
+  at[1] = 40;                                                                      // same time: the lower slot
+  pkmsvv_egg_rank(4, pts, eg, at, ord);
+  CHECK(ord[0] == 1); CHECK(ord[1] == 2);
+  CHECK(pkmsvv_egg_coins(1) == 120); CHECK(pkmsvv_egg_coins(2) == 90);
+  CHECK(pkmsvv_egg_coins(3) == 60);  CHECK(pkmsvv_egg_coins(4) == 40);
+  CHECK(pkmsvv_egg_coins(0) == 0);   CHECK(pkmsvv_egg_coins(5) == 0);
+}
+
+// One scripted Tranh Trứng match on `g`, the same actions on every call (`check` only turns the CHECKs on): trainers 0 and
+// 3 walk onto each nest as it appears, trainer 2 stands dead on the first one, trainer 1 falls and must get up.
+static uint32_t egg_scripted_match(Game& g, bool check) {
+  RunConfig c; c.dex = 25; c.seed = 8; c.judged = 1; c.nplayers = 4; c.eggrush = true;
+  for (int i = 0; i < 4; ++i) { c.members[i].dex = 25; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
+  g.start_run(c);
+  g.egg_scale = 0.1f;   // 72 s of game time = the 12 minutes
+  Input in[kMaxPlayers] = {};
+  for (int i = 0; i < 4; ++i) {
+    float x, y;
+    pkmsvv_egg_start(8, i, x, y);
+    if (check) { CHECK(g.players[i].x == x); CHECK(g.players[i].y == y); }
+  }
+  bool first = false;
+  int fell = -1;
+  for (int f = 0; f < 60 * 80 && g.state != ST_OVER; ++f) {
+    g.enemies.clear();
+    for (int i = 0; i < 4; ++i) if (!g.players[i].dead) g.players[i].hp = g.players[i].max_hp;
+    if (!first && g.egg_nnests > 0) {
+      first = true;
+      const float need = std::hypot(800.0f, 480.0f) + 80.0f;   // out of every camera, on free ground
+      for (int i = 0; i < 4; ++i) {
+        const float d = std::hypot(g.players[i].x - g.egg_nest[0].x, g.players[i].y - g.egg_nest[0].y);
+        if (check) CHECK(d >= need);
+      }
+      if (check) { CHECK(g.world.is_free(g.egg_nest[0].x, g.egg_nest[0].y, 20)); CHECK(g.egg_total == 0); }
+      Player& d = g.players[2];                                // a fallen trainer picks nothing up
+      d.x = g.egg_nest[0].x; d.y = g.egg_nest[0].y; d.dead = true; d.hp = 0;
+      g.step(in);
+      if (check) { CHECK(!g.egg_nest[0].taken); CHECK(g.egg_dead_t[2] > 0.0f); }
+      d.dead = false; d.hp = d.max_hp; d.x = 4000; d.y = 4000;
+      Player& q = g.players[1];
+      q.hp = 0; q.dead = true; fell = f;
+    }
+    int s = -1;
+    for (int k = 0; k < g.egg_nnests; ++k) if (!g.egg_nest[k].taken) { s = k; break; }
+    if (s >= 0 && g.egg_total < kEggMax) {
+      const int who = (s % 2) ? 3 : 0;
+      g.players[who].x = g.egg_nest[s].x; g.players[who].y = g.egg_nest[s].y;
+    }
+    g.step(in);
+    if (check && fell >= 0 && f == fell + 150) CHECK(!g.players[1].dead);   // 2 s = 120 steps
+  }
+  return g.state_hash();
+}
+
+TEST_CASE("PKMSVV100 Tranh Trứng in the engine: nests out of sight, sealed eggs, the fall and the finish, the same on every console") {
+  std::unique_ptr<Game> a(new Game()), b(new Game());
+  const uint32_t ha = egg_scripted_match(*a, true);
+  const uint32_t hb = egg_scripted_match(*b, false);
+  CHECK(ha == hb);                                   // two consoles, same inputs: the same match
+  CHECK(a->state == ST_OVER);
+  CHECK(a->egg_done);
+  CHECK(a->egg_total == kEggMax);
+  CHECK(a->egg_npets == kEggMax);
+  int sum = 0, ranks = 0;
+  for (int i = 0; i < 4; ++i) { sum += a->egg_score[i]; ranks += a->egg_rank[i]; }
+  CHECK(sum == kEggMax);
+  CHECK(ranks == 1 + 2 + 3 + 4);                     // a permutation of 1..4
+  // The board is what the sealed eggs add up to.
+  int pts[4] = {};
+  for (int k = 0; k < a->egg_npets; ++k) {
+    const Game::EggPet& e = a->egg_pet[k];
+    CHECK(e.kind >= 0); CHECK(e.kind <= 9);
+    pts[e.owner] += pkmsvv_egg_value(pkmsvv_support_def(e.kind).dex) * (e.shiny ? 2 : 1);
+  }
+  int best = 0;
+  for (int i = 0; i < 4; ++i) { CHECK(a->egg_points[i] == pts[i]); if (pts[i] > best) best = pts[i]; }
+  for (int i = 0; i < 4; ++i) if (a->egg_rank[i] == 1) CHECK(a->egg_points[i] == best);
+  for (int i = 0; i < 4; ++i) CHECK(a->egg_points[i] >= 5 * a->egg_score[i]);   // five points an egg at the least
+  CHECK(a->egg_points[0] + a->egg_points[1] + a->egg_points[2] + a->egg_points[3] >= 50);
+  // Nobody can hurt anybody and falling never ends the match by itself: the Co-op rules are not in play.
+  CHECK(!a->summary.dead);
+}
+
+TEST_CASE("PKMSVV100 Tranh Trứng: the AI runs for the nests") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 3; c.judged = 1; c.nplayers = 4; c.eggrush = true;
+  for (int i = 0; i < 4; ++i) { c.members[i].dex = 25; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
+  g->start_run(c);
+  g->egg_scale = 0.1f;
+  Bot bots[4];
+  for (int i = 0; i < 4; ++i) bots[i].init(100u + uint32_t(i));
+  Input in[kMaxPlayers] = {};
+  for (int f = 0; f < 60 * 10 && g->egg_nnests == 0; ++f) { g->enemies.clear(); g->step(in); }
+  REQUIRE(g->egg_nnests >= 1);
+  Player& p = g->players[1];
+  float gx = 0, gy = 0;
+  REQUIRE(egg_goal(*g, p, gx, gy));
+  g->enemies.clear();
+  for (int i = 1; i < 4; ++i) bots[i].decide(*g, in[i], i);
+  const float d = std::hypot(gx - p.x, gy - p.y) + 1;
+  CHECK(in[1].ax * (gx - p.x) / d + in[1].ay * (gy - p.y) / d > 0.4f);   // heading for the nest
 }

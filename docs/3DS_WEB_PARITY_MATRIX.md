@@ -27,6 +27,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Support Pokémon (egg nests) | Partial | Nests, hatching, ten helpers, bond file; no enemy aggro on helpers, no Ditto move copying, simple egg drawing |
 | Berry items | Partial | Ten Berries, Web prices and effects, shop tab, pre-run picker (max 2), consumption, `berry-v1.dat`. Starf and Enigma come from Giải Cứu Berry only, no Berry sprites |
 | Giải Cứu Berry (Co-op mode) | Partial | Rules, numbers and rewards from the Web source; AI teammates only, normal difficulty only, simple trees, no Wi-Fi rooms |
+| Tranh Trứng (Co-op mode) | Partial | Rules from the Web code (nests, sealed eggs, ranking, coins, bond); AI run = you + 3 AI, rooms 2-4 consoles, no incubator prizes, species derived from the room seed |
 | Research lab (fossils) | Partial | 15 materials, 15 recipes, Web drop rates and region pools; breaking a rock in Explore can drop a fossil; the lab revives the fossil Pokémon; fossils are removed from gacha and wild spawns. The Web unlocks the machine with the first Co-op lab mission, which the 3DS lacks: the 3DS unlocks it with the first finished Co-op run with AI teammates (a stand-in, not the Web rule). No lab art, no Pippi lab lines, no dex-defeat ledger entry |
 | Region cover art | Ported (10 images) | Native `cover100` scenario and screenshots; other Web art not ported |
 | Main menu, Kecleon shop, Bag | Partly aligned in Alpha10 | See `3DS_WEB_MENU_AUDIT.md`; Co-op, Berry, TM Trống, Kẹo Tái Huấn Luyện open |
