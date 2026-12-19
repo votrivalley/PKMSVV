@@ -173,6 +173,6 @@ PC/APK. Physical platforms and the complete game remain unverified.
     (or your Arena duel Pokémon); the Web's per-instance Box becomes one ledger per species (`prestige-v1.dat`, a forged line is dropped).
   - Core: `native100/pkmsvv_prestige.{h,cpp}`; engine: `RunConfig::prestige_bp` boosts player 0 only; app: `prestige_tick` (run end), events from the
     Champion claim, `SC_PKM_PRESTIGE` list and detail screens; emulator `prestige100`.
-  - Verified: host tests with sanitizers (57 cases, 8634 assertions); ARM build. Emulator `prestige100`: see the changelog entry for the result.
+  - Verified: host tests with sanitizers (57 cases, 8634 assertions); ARM build. Emulator `prestige100`: lock, events, advance, file and bonus markers all PASS; the Lab → X list and detail screens were captured. Not verified on real consoles.
 
 - Polish after Mega/Co-op: the engine's "Megapiedra" upgrade row is gone from the Pokémon sheet (it had no effect under the Web Mega rules); the Co-op list no longer says Sống Còn/Berry are AI-only; QA screenshot scenarios `megascreen` and `coopscreen`. Not ported and why: **Tranh Trứng** (no source in the repo, only the changelog line "race for ten eggs, final rankings"), **Khai quật hóa thạch** (the Web marks it "Chưa mở" and QA-only: `pkmsvv-fossil-expedition-native.js`, `docs/FOSSIL_EXPEDITION_V2_FLOW_2026-11-18.md`), **Đấu Boss Huyền thoại** (Web branch only, not in the pinned reference).
