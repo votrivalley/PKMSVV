@@ -2122,7 +2122,7 @@ TEST_CASE("PKMSVV100 Tranh Trứng: the AI runs for the nests") {
 // ---------------- Khai quật hóa thạch ----------------
 
 TEST_CASE("PKMSVV100 Web 4.0 moves: the table, the numbers and the families the engine already has") {
-  CHECK(kMoveCount == 233);
+  CHECK(kMoveCount == 260);
   CHECK(kMoveCount <= kMaxMoves);
   const int facade = move_index("facade");
   REQUIRE(facade >= 0);
@@ -2175,6 +2175,96 @@ TEST_CASE("PKMSVV100 Web 4.0 moves in the engine: damage grows with missing HP a
   CHECK(full.first == doctest::Approx(1.0f));
   CHECK(low.first == doctest::Approx(1 + (2.5f - 1) * 0.8f).epsilon(0.02));   // 1 + (lowHp - 1) * (1 - hp)
   CHECK(low.second >= 2);
+}
+
+TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: hammer, terrain, geyser, hit-and-run and dive really act") {
+  // One enemy to the right of the player, the new move in its own slot; run until it has cast and landed.
+  struct Out { float dmg, moved, hp, guard; bool cast; };
+  auto trial = [](const char* id, float dist_x, float hp_frac, int frames) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 91; c.judged = 1; c.nplayers = 1;
+    g->start_run(c);
+    Player& p = g->players[0];
+    p.max_moves = 4;
+    REQUIRE(player_add_move(*g, p, move_index(id)));
+    p.active_slot = p.nslots - 1;
+    p.hp = p.max_hp * hp_frac;
+    const float x0 = p.x, y0 = p.y;
+    Enemy e; e.id = 9300; e.x = p.x + dist_x; e.y = p.y; e.r = 8; e.max_hp = e.hp = 1e7f; e.dmg = 0; e.spd = 0;
+    Enemy* slot = g->enemies.push(); REQUIRE(slot); *slot = e;
+    float guard = 0; bool cast = false;
+    for (int i = 0; i < frames; ++i) {
+      const float before = p.moves[p.nmoves - 1].cast_at;
+      g->step(nullptr);
+      if (p.moves[p.nmoves - 1].cast_at > before) cast = true;
+      guard = std::fmax(guard, p.guard_t);
+      Enemy* t = g->enemy_by_id(9300);
+      if (t) { t->x = x0 + dist_x; t->y = y0; }   // the dummy never moves, so every run measures the same thing
+    }
+    Enemy* t = g->enemy_by_id(9300);
+    return Out{t ? 1e7f - t->hp : 0.0f, std::hypot(p.x - x0, p.y - y0), p.hp / p.max_hp, guard, cast};
+  };
+  // the families exist and the Trail move Torment is filed with terrain
+  CHECK(kMoves[move_index("crabhammer")].kind == K_HAMMER);
+  CHECK(kMoves[move_index("fire-pledge")].kind == K_TERRAIN);
+  CHECK(kMoves[move_index("water-spout")].kind == K_GEYSER);
+  CHECK(kMoves[move_index("volt-switch")].kind == K_HITRUN);
+  CHECK(kMoves[move_index("dive")].kind == K_DIVE);
+  CHECK(kMoves[move_index("torment")].kind == K_TERRAIN);
+  CHECK(kMoveCount == 260);
+  // hammer: the telegraph first, then one blow within range; it hurts and leaves the player where he stood
+  const Out hm = trial("crabhammer", 40, 1.0f, 60 * 4);
+  CHECK(hm.cast);
+  CHECK(hm.dmg > 0);
+  CHECK(hm.moved < 30);
+  // an enemy far beyond range + radius is never struck
+  CHECK(trial("crabhammer", 400, 1.0f, 60 * 4).dmg == doctest::Approx(0));
+  // terrain and geyser strike in pulses, so a long fight deals many times one pulse
+  const Out te = trial("fire-pledge", 60, 1.0f, 60 * 8);
+  CHECK(te.dmg > 0);
+  const Out gy = trial("water-spout", 60, 1.0f, 60 * 8);
+  CHECK(gy.dmg > 0);
+  // the trail comes out of the player and burns whoever stands on it
+  CHECK(trial("torment", 12, 1.0f, 60 * 6).dmg > 0);
+  // hit-and-run: strikes the enemy next to him, then backs off from it
+  const Out hr = trial("volt-switch", 40, 1.0f, 60 * 4);
+  CHECK(hr.dmg > 0);
+  CHECK(hr.moved > 20);
+  // dive: lands next to a far enemy (within its range) and hits it
+  const Out dv = trial("dive", 160, 1.0f, 60 * 6);
+  CHECK(dv.dmg > 0);
+  CHECK(dv.moved > 60);
+}
+
+TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: the five support moves keep the Web conditions") {
+  struct Out { float guard, hp, buff_t; bool cast; };
+  auto trial = [](const char* id, float hp_frac) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 92; c.judged = 1; c.nplayers = 1;
+    g->start_run(c);
+    Player& p = g->players[0];
+    p.max_moves = 4;
+    REQUIRE(player_add_move(*g, p, move_index(id)));
+    p.active_slot = p.nslots - 1;
+    p.hp = p.max_hp * hp_frac;
+    const float hp0 = p.hp;
+    float guard = 0; bool cast = false;
+    for (int i = 0; i < 60 * 2; ++i) {
+      const float before = p.moves[p.nmoves - 1].cast_at;
+      g->step(nullptr);
+      if (p.moves[p.nmoves - 1].cast_at > before) cast = true;
+      guard = std::fmax(guard, p.guard_t);
+    }
+    return Out{guard, p.hp - hp0, 0, cast};
+  };
+  CHECK(trial("detect", 1.0f).guard > 0);   // Detect protects
+  CHECK(trial("shore-up", 0.3f).hp > 0);    // heals when hurt (under 40%)
+  CHECK(trial("shore-up", 0.8f).hp <= 0);   // and does nothing above that
+  CHECK(trial("roost", 0.3f).hp > 0);
+  CHECK(trial("roost", 0.8f).hp <= 0);
+  CHECK(trial("synthesis", 0.5f).hp > 0);   // regeneration over time, only when hurt
+  CHECK(trial("synthesis", 1.0f).hp <= 0);
+  CHECK(trial("jungle-healing", 0.5f).hp > 0);
 }
 
 TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline, the restorer and the numbers") {

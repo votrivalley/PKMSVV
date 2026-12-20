@@ -56,10 +56,30 @@ index e67bb708..745ff0a4 100644
      if (m > 1) { ax /= m; ay /= m; }
      in.ax = ax; in.ay = ay;
 diff --git a/src/core/combat.cpp b/src/core/combat.cpp
-index efcaa0ba..a1eff59c 100644
+index efcaa0ba..ca9f40c8 100644
 --- a/src/core/combat.cpp
 +++ b/src/core/combat.cpp
-@@ -72,8 +72,10 @@ float arc_k(const Game& g, const Enemy& e) { return e.arceus ? judgment_dmg_k(g)
+@@ -23,7 +23,7 @@ bool needs_target(int kind) {
+   switch (kind) {
+     case K_MELEE: case K_BEAM: case K_PROJECTILE: case K_BOOMERANG: case K_CHAIN: case K_METEOR: case K_DASH: case K_CONE:
+     case K_HOMING: case K_BOUNCE: case K_CHARGE: case K_SPIN: case K_QUAKE: case K_VORTEX: case K_SHOVE: case K_STUN:
+-    case K_TREMOR: case K_WAVE: case K_CROSS: case K_STORM: case K_PUNCH: case K_SCISSOR: case K_BLITZ: case K_LEAP: case K_BOOM: return true;
++    case K_TREMOR: case K_WAVE: case K_CROSS: case K_STORM: case K_PUNCH: case K_SCISSOR: case K_BLITZ: case K_LEAP: case K_BOOM: case K_HAMMER: case K_TERRAIN: case K_GEYSER: case K_HITRUN: case K_DIVE: return true;
+     default: return false;
+   }
+ }
+@@ -43,6 +43,10 @@ float reach(const MoveInst& m) {
+     case K_TREMOR: return m.get(MS_RADIUS);
+     case K_WAVE: return m.get(MS_RADIUS) * 0.8f;
+     case K_STORM: return 460;
++    case K_HAMMER: return m.get(MS_RANGE) + m.get(MS_RADIUS) + 20;
++    case K_HITRUN: return m.get(MS_RADIUS) + 20;
++    case K_DIVE: return m.get(MS_RANGE);
++    case K_TERRAIN: case K_GEYSER: return 280;
+     case K_PUNCH: case K_SCISSOR: return m.get(MS_RADIUS) + 30;
+     case K_BLITZ: return m.get(MS_RADIUS);
+     case K_LEAP: return m.get(MS_RANGE) > 0 ? m.get(MS_RANGE) : 220;
+@@ -72,8 +76,10 @@ float arc_k(const Game& g, const Enemy& e) { return e.arceus ? judgment_dmg_k(g)
  // Bruta los quita, Dicha los dobla) y lo que hace al golpear.
  void hit(Game& g, Player& p, Enemy& e, float dmg, uint32_t col, float dx, float dy, float knock, const MoveInst& m) {
    const float k = type_k(g, m.type(), e) * stats_taken(e.mon, m.cat()) * arc_k(g, e) * abil_out(g, p, &m, &e) * power_out_k(p, &m);
@@ -71,7 +91,169 @@ index efcaa0ba..a1eff59c 100644
    dmg *= k * (crit ? crit_mul(p) : 1) * (e.shred_t > 0 ? 1.25f : 1) * hunt_k(p, e);
    enemy_hurt(g, e, dmg, col, dx, dy, sk > 0 ? knock : 0, crit ? EFF_CRIT : type_label(type_mult(m.type(), e.types)));
    on_dealt(p, dmg);
-@@ -812,6 +814,30 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
+@@ -691,6 +697,129 @@ void leap(Game& g, Player& p, const MoveInst& m, int mi) {
+   p.invuln = std::fmax(p.invuln, 0.45f);
+ }
+ 
++// ---------------- Web 4.0 families (src/v4/hammer-combat.js, terrain-combat.js, movement-combat.js) ----------------
++float clampf(float v, float lo, float hi) { return std::fmax(lo, std::fmin(hi, v)); }
++// The Web helpers return the lower bound for a missing number unless a default is given.
++float pickf(const MoveInst& m, int stat, float lo, float hi, float dflt) { return m.has_(stat) ? clampf(m.get(stat), lo, hi) : dflt; }
++bool id_is(const MoveInst& m, const char* id) {
++  const char* a = m.d().id;
++  while (*a && *id && *a == *id) { ++a; ++id; }
++  return *a == *id;
++}
++
++// Walls between two points (the Web `clear`/`ray`): false when blocked or too far.
++bool ray_clear(Game& g, float x, float y, float tx, float ty, float step) {
++  const float d = std::hypot(tx - x, ty - y);
++  if (!(d <= 650)) return false;
++  const int n = std::max(1, int(std::ceil(d / step)));
++  for (int i = 1; i <= n; ++i)
++    if (g.world.is_wall(x + (tx - x) * i / n, y + (ty - y) * i / n)) return false;
++  return true;
++}
++
++struct Sweep { float x, y; bool complete; };
++// Walk the player's body from (x,y) towards (tx,ty) in 5 px steps and stop at the first blocked one.
++Sweep sweep_free(Game& g, const Player& p, float x, float y, float tx, float ty) {
++  const float dx = tx - x, dy = ty - y, d = std::hypot(dx, dy), rr = clampf(p.r, 6, 40) * 0.8f;
++  if (!(d <= 400) || !g.world.is_free(x, y, rr, false)) return {x, y, false};
++  if (d < 0.001f) return {x, y, true};
++  Sweep last{x, y, false};
++  for (float s = std::fmin(5.0f, d);; s = std::fmin(d, s + 5)) {
++    const float a = x + dx * s / d, b = y + dy * s / d;
++    if (!g.world.is_free(a, b, rr, false)) return last;
++    last = {a, b, s >= d - 1e-6f};
++    if (last.complete) return last;
++  }
++}
++
++// Martillo: aviso fijo y un golpe en el sitio (hammer-combat.js). false = no se pudo (no gasta recarga).
++bool hammer(Game& g, Player& p, const MoveInst& m, int mi) {
++  Enemy* e = spot_for(g, p, m);
++  if (!e || m.get(MS_DMG) * player_atk_for(p, m) <= 0) return false;
++  int live = 0;
++  for (const Field& f : g.fields) if (f.kind == FK_HAMMER && !f.gone) ++live;
++  if (g.fields.n >= 250 || live >= 24) return false;
++  const float range = pickf(m, MS_RANGE, 8, 160, 8), r = pickf(m, MS_RADIUS, 8, 180, 8);
++  const float dx = e->x - p.x, dy = e->y - p.y, len = std::hypot(dx, dy);
++  if (len > range + r + std::fmin(20.0f, e->r) || !ray_clear(g, p.x, p.y, e->x, e->y, 6)) return false;
++  const float a = len > 0.001f ? std::atan2(dy, dx) : p.aim, d = std::fmin(range, len);
++  const float x = p.x + std::cos(a) * d, y = p.y + std::sin(a) * d;
++  if (!ray_clear(g, p.x, p.y, x, y, 6)) return false;
++  const float delay = pickf(m, MS_CHARGE, 0.1f, 3, 0.1f);
++  Field* f = new_field(g, FK_HAMMER, p, m, mi);
++  if (!f) return false;
++  f->x = x; f->y = y; f->r = r; f->sx = p.x; f->sy = p.y; f->at = delay; f->life = delay + 0.25f;
++  g.fx.ring(x, y, 4, r, f->col, delay, 2);
++  return true;
++}
++
++// Terreno, géiser y rastro (terrain-combat.js): una zona que golpea a pulsos. El rastro (Torment) y
++// Mud Sport salen de ti; los demás, del enemigo marcado.
++bool terrain(Game& g, Player& p, const MoveInst& m, int mi) {
++  const bool geyser = m.kind() == K_GEYSER, trail = id_is(m, "torment"), self = trail || id_is(m, "mud-sport");
++  const float r = pickf(m, MS_RADIUS, 8, 200, 8), life = pickf(m, MS_DUR, 0.5f, 12, 0.5f);
++  const float interval = geyser ? pickf(m, MS_RATE, 0.2f, 3, 0.7f) : 0.5f;
++  float x = p.x, y = p.y;
++  if (!self) {
++    Enemy* e = spot_for(g, p, m);
++    if (e && dist(p.x, p.y, e->x, e->y) <= 280 && ray_clear(g, p.x, p.y, e->x, e->y, 8)) { x = e->x; y = e->y; }
++  }
++  if (g.world.is_wall(x, y) || g.fields.n >= 250) return false;
++  const int owner = pl_index(g, p);
++  auto live = [&](const Field& f) { return f.kind == FK_TERRAIN && f.owner == owner && !f.gone && f.t < f.life; };
++  if (trail)   // parado no apila otra encima
++    for (const Field& f : g.fields) if (live(f) && f.pl_move == mi && f.t < 1 && dist2(f.x, f.y, x, y) < (r * 0.9f) * (r * 0.9f)) return true;
++  if (m.get(MS_DMG) * player_atk_for(p, m) <= 0) return false;
++  int same = 0;
++  for (const Field& f : g.fields) if (live(f) && f.pl_move == mi) ++same;
++  const int cap = trail ? 12 : 2;
++  for (Field& f : g.fields) if (same >= cap && live(f) && f.pl_move == mi) { f.gone = true; --same; }
++  int rest = 0;
++  for (const Field& f : g.fields) if (live(f)) ++rest;
++  for (Field& f : g.fields) if (rest > 15 && live(f)) { f.gone = true; --rest; }
++  Field* f = new_field(g, FK_TERRAIN, p, m, mi);
++  if (!f) return false;
++  f->x = x; f->y = y; f->r = r; f->life = life; f->delay = interval; f->next = interval;
++  g.fx.ring(x, y, 4, r, f->col, 0.35f, 2);
++  return true;
++}
++
++// Golpe y huida (movement-combat.js): pega en abanico y, si acertó, retrocede por donde se puede.
++bool hitrun(Game& g, Player& p, const MoveInst& m, int mi) {
++  if (judgment_pinned(g)) return false;
++  for (const Field& f : g.fields) if (f.kind == FK_HITRUN && !f.gone && f.owner == pl_index(g, p)) return false;
++  Enemy* e = spot_for(g, p, m);
++  if (!e || m.get(MS_DMG) * player_atk_for(p, m) <= 0) return false;
++  const float dx = e->x - p.x, dy = e->y - p.y, d = std::hypot(dx, dy), radius = pickf(m, MS_RADIUS, 8, 200, 8);
++  if (!ray_clear(g, p.x, p.y, e->x, e->y, 6) || d > radius + std::fmin(20.0f, e->r)) return false;
++  Field* f = new_field(g, FK_HITRUN, p, m, mi);
++  if (!f) return false;
++  f->x = p.x; f->y = p.y; f->a = d > 0.001f ? std::atan2(dy, dx) : p.aim; f->r = radius;
++  f->d = pickf(m, MS_RANGE, 8, 280, 8); f->at = 0.08f; f->life = 0.33f;
++  g.fx.ring(f->x, f->y, 4, radius, f->col, f->at, 2);
++  return true;
++}
++
++// Picado (movement-combat.js): marca dónde caes, y al cabo de `dur` te lleva allí y golpea.
++bool dive(Game& g, Player& p, const MoveInst& m, int mi) {
++  if (judgment_pinned(g)) return false;
++  for (const Field& f : g.fields) if (f.kind == FK_DIVE && !f.gone && f.owner == pl_index(g, p)) return false;
++  Enemy* e = spot_for(g, p, m);
++  if (!e || m.get(MS_DMG) * player_atk_for(p, m) <= 0) return false;
++  const float dx = e->x - p.x, dy = e->y - p.y, d = std::hypot(dx, dy), range = pickf(m, MS_RANGE, 8, 280, 8);
++  if (!ray_clear(g, p.x, p.y, e->x, e->y, 6) || d > range) return false;
++  const float a = d > 0.001f ? std::atan2(dy, dx) : p.aim;
++  const float step = std::fmax(0.0f, d - clampf(p.r, 6, 40) - clampf(e->r, 6, 30) - 4);
++  const float x = p.x + std::cos(a) * step, y = p.y + std::sin(a) * step;
++  if (!sweep_free(g, p, p.x, p.y, x, y).complete) return false;
++  const float delay = pickf(m, MS_DUR, 0.1f, 2, 0.8f), radius = pickf(m, MS_RADIUS, 8, 200, 8);
++  Field* f = new_field(g, FK_DIVE, p, m, mi);
++  if (!f) return false;
++  f->x = x; f->y = y; f->a = a; f->r = radius; f->d = range; f->at = delay; f->life = delay + 0.25f;
++  g.fx.ring(x, y, 4, radius, f->col, delay, 2);
++  return true;
++}
++
+ // Protección: un momento en que nada te toca.
+ void guard(Game& g, Player& p, const MoveInst& m) {
+   g.fx.ring(p.x, p.y - kLift * 0.5f, p.r * 3, p.r * 1.2f, 0x9ae6ff, 0.3f, 3);
+@@ -700,7 +829,7 @@ void guard(Game& g, Player& p, const MoveInst& m) {
+ 
+ // Descanso: recuperas mucha vida y te quedas dormido un momento. → false si no hacía falta.
+ bool rest(Game& g, Player& p, const MoveInst& m) {
+-  if (p.hp >= p.max_hp * 0.98f) return false;
++  if (p.hp >= p.max_hp * (m.def >= kBaseMoveCount ? 0.4f : 0.98f)) return false;   // (Web 4.0: Shore Up and Roost only under 40%)
+   player_heal(g, p, p.max_hp * m.get(MS_AMOUNT));
+   p.rest_t = m.get(MS_DUR);
+   g.fx.ring(p.x, p.y, 6, 60, 0xc9a6ff, 0.5f, 3);
+@@ -777,7 +906,7 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
+     case K_BEAM: beam(g, p, m); break;
+     case K_NOVA: nova(g, p, m); break;
+     case K_AURA: aura(g, p, m); break;
+-    case K_BUFF: buff(g, p, m); break;
++    case K_BUFF: if (m.def >= kBaseMoveCount && p.hp >= p.max_hp) { m.t = 1; break; } buff(g, p, m); break;   // (Web 4.0 heals only when hurt)
+     case K_BOOMERANG: boomerang(g, p, m); break;
+     case K_CHAIN: chain(g, p, m); break;
+     case K_MINE: mines(g, p, m, mi); break;
+@@ -803,15 +932,43 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
+     case K_SCISSOR: scissor(g, p, m); break;
+     case K_BLITZ: blitz(g, p, m, mi); break;
+     case K_LEAP: leap(g, p, m, mi); break;
+-    case K_GUARD: guard(g, p, m); break;
++    case K_GUARD: if (m.def >= kBaseMoveCount && p.guard_t > 0) { m.t = 1; break; } guard(g, p, m); break;
+     case K_REST: if (!rest(g, p, m)) m.t = 1; break;   // (con la vida llena no se gasta: vuelve a mirar en 1 s)
+     case K_SCREEN: screen(g, p, m); break;
+     case K_DECOY: decoy(g, p, m, mi); break;
+     case K_BOOM: boom(g, p, m); break;
++    case K_HAMMER: if (!hammer(g, p, m, mi)) m.t = 0.2f; break;
++    case K_TERRAIN: case K_GEYSER: if (!terrain(g, p, m, mi)) m.t = 0.2f; break;
++    case K_HITRUN: if (!hitrun(g, p, m, mi)) m.t = 0.2f; break;
++    case K_DIVE: if (!dive(g, p, m, mi)) m.t = 0.2f; break;
+     default: break;
    }
  }
  
@@ -102,7 +284,7 @@ index efcaa0ba..a1eff59c 100644
  void tick_move(Game& g, Player& p, int mi, float dt) {
    MoveInst& m = p.moves[mi];
    if (m.kind() == K_ORBIT) { orbit(g, p, m, dt, float(g.time)); return; }
-@@ -842,7 +868,9 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
+@@ -842,7 +999,9 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
      player_add_buff(p, BS_SPD, 0.08f, 6, 3);
      g.fx.dmg_text(p.x, p.y - p.body_h - 8, "¡Ataque y Velocidad suben!", 0xc9d6ff);
    }
@@ -112,7 +294,7 @@ index efcaa0ba..a1eff59c 100644
  }
  }  // namespace
  
-@@ -853,6 +881,7 @@ void combat_tick(Game& g, Player& p, float dt) {
+@@ -853,6 +1012,7 @@ void combat_tick(Game& g, Player& p, float dt) {
      p.max_moves = 3+int(k>=50)+int(k>=100)+int(k>=200)+int(u>=10)+int(u>=20);
    }
    if (p.dead || p.rest_t > 0) return;   // sleeping players never attack
@@ -120,11 +302,92 @@ index efcaa0ba..a1eff59c 100644
    if (!g.cfg.kanto_only || g.nplayers != 1) {
      // Upstream/Co-op lockstep: preserve native slot-only combat exactly.
      const int s = p.active_slot;
+@@ -1081,6 +1241,80 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
+     g.fx.slash(tx, ty - kLift * 0.5f, a, 30, 2, f.col, &vis_of(m));
+     return ++f.i >= f.n;
+   }
++  if (f.kind == FK_HAMMER) {
++    if (f.t < f.at) return false;
++    if (f.ghost || p.dead || !ray_clear(g, f.sx, f.sy, f.x, f.y, 6)) return true;
++    if (g.camera.sees(f.x, f.y, f.r)) {
++      g.fx.ring(f.x, f.y, 4, f.r, f.col, 0.35f, 4);
++      g.fx.burst(f.x, f.y - 6, f.col, 12, 140);
++      g.camera.kick(0.12f);
++    }
++    Enemy* list[kMaxEnemies];
++    const int n = g.query_circle(f.x, f.y, f.r + 20, list, kMaxEnemies);
++    int32_t ids[kMaxEnemies];
++    for (int i = 0; i < n; ++i) ids[i] = list[i]->id;
++    for (int i = 0; i < n; ++i) {
++      Enemy* e = g.enemy_by_id(ids[i]);
++      if (!e || e->dead || dist(e->x, e->y, f.x, f.y) > f.r + std::fmin(20.0f, e->r)) continue;
++      if (!ray_clear(g, f.x, f.y, e->x, e->y, 6) || !ray_clear(g, f.sx, f.sy, e->x, e->y, 6)) continue;
++      hit(g, p, *e, f.dmg, f.col, e->x - f.x, e->y - f.y, clampf(m.get(MS_KNOCK), 0, 400), m);
++    }
++    Prop* props[64];
++    const int np = g.world.props_in_circle(f.x, f.y, f.r, props, 64);
++    for (int i = 0; i < np; ++i) if (!props[i]->gone && ray_clear(g, f.sx, f.sy, props[i]->x, props[i]->y, 6)) g.world.damage_prop(props[i], f.dmg, f.col);
++    return true;
++  }
++  if (f.kind == FK_TERRAIN) {
++    if (f.gone || f.ghost || p.dead || judgment_pinned(g)) return true;
++    const float until = std::fmin(f.t, f.life);
++    for (int steps = 0; f.next <= until + 1e-6f && steps < 3; ++steps) {
++      f.next += f.delay;
++      if (g.camera.sees(f.x, f.y, f.r)) g.fx.ring(f.x, f.y, 4, f.r, f.col, 0.28f, 2);
++      Enemy* list[kMaxEnemies];
++      const int n = g.query_circle(f.x, f.y, f.r + 20, list, kMaxEnemies);
++      int32_t ids[kMaxEnemies];
++      for (int i = 0; i < n; ++i) ids[i] = list[i]->id;
++      for (int i = 0; i < n; ++i) {
++        Enemy* e = g.enemy_by_id(ids[i]);
++        if (!e || e->dead || dist(e->x, e->y, f.x, f.y) > f.r + std::fmin(20.0f, e->r) || !ray_clear(g, f.x, f.y, e->x, e->y, 8)) continue;
++        hit(g, p, *e, f.dmg, f.col, e->x - f.x, e->y - f.y, clampf(m.get(MS_KNOCK), 0, 160), m);
++      }
++    }
++    return f.t >= f.life - 1e-6f;
++  }
++  if (f.kind == FK_HITRUN || f.kind == FK_DIVE) {
++    if (f.t < f.at) return false;
++    const bool is_dive = f.kind == FK_DIVE;
++    if (f.ghost || p.dead || judgment_pinned(g)) return true;
++    float x = p.x, y = p.y;
++    if (is_dive) {
++      if (dist(f.x, f.y, x, y) > f.d || !sweep_free(g, p, x, y, f.x, f.y).complete) return true;
++      p.x = f.x; p.y = f.y; g.world.collide(p.x, p.y, p.r); x = p.x; y = p.y;
++    }
++    const float arc = m.get(MS_ARC) > 0 ? clampf(m.get(MS_ARC), 0.2f, 6.2832f) : 1.5f;
++    Enemy* list[kMaxEnemies];
++    const int n = g.query_circle(x, y, f.r + 20, list, kMaxEnemies);
++    int32_t ids[kMaxEnemies];
++    for (int i = 0; i < n; ++i) ids[i] = list[i]->id;
++    int victims = 0;
++    for (int i = 0; i < n; ++i) {
++      Enemy* e = g.enemy_by_id(ids[i]);
++      if (!e || e->dead || dist(e->x, e->y, x, y) > f.r + std::fmin(20.0f, e->r) || !ray_clear(g, x, y, e->x, e->y, 6)) continue;
++      if (!is_dive) {
++        float da = std::atan2(e->y - y, e->x - x) - f.a;
++        da = std::atan2(std::sin(da), std::cos(da));
++        if (std::fabs(da) > arc * 0.5f) continue;
++      }
++      ++victims;
++      hit(g, p, *e, f.dmg, f.col, e->x - x, e->y - y, clampf(m.get(MS_KNOCK), 0, 300), m);
++    }
++    g.fx.ring(x, y, 4, f.r, f.col, 0.25f, 3);
++    if (!is_dive && victims > 0) {
++      const Sweep back = sweep_free(g, p, x, y, x - std::cos(f.a) * f.d, y - std::sin(f.a) * f.d);
++      p.x = back.x; p.y = back.y; g.world.collide(p.x, p.y, p.r);
++    }
++    return true;
++  }
+   if (f.kind == FK_LEAP) {
+     if (f.t < f.at) return false;
+     if (f.ghost || p.dead || judgment_pinned(g) || !g.world.is_free(f.x, f.y, p.r * 0.8f, true)) { /* no cabe: golpea desde donde está */ }
 diff --git a/src/core/datapack.cpp b/src/core/datapack.cpp
-index 64e3bbd7..548446e8 100644
+index 64e3bbd7..95e3fa8f 100644
 --- a/src/core/datapack.cpp
 +++ b/src/core/datapack.cpp
-@@ -113,11 +113,11 @@ void check_data(Check& c, const Json& d) {
+@@ -113,19 +113,19 @@ void check_data(Check& c, const Json& d) {
      c.num(p[6], 1, 1000, "defensa"); c.num(p[7], 1, 1000, "defensa especial");
      c.num(p[8], 1, 5, "rareza"); c.num(p[9], 1, 5000, "total base");
    }
@@ -138,6 +401,16 @@ index 64e3bbd7..548446e8 100644
      for (const Json& x : v.elems()) if (!x.is_null()) c.num(x, 0, 100000, "número de movimiento");
      if (!v[MS_CD].is_null()) c.num(v[MS_CD], 0.02, 600, "recarga");
      c.num(m[3], -1, LS_COUNT - 1, "condición de evolución");
+     c.str(m[4], "nombre de la evolución", true);
+   }
+-  const Json& es = c.arr(d["escaleras"], K_COUNT, "escaleras");
++  const Json& es = c.arr(d["escaleras"], kBaseKindCount, "escaleras");
+   for (const Json& k : es.elems()) { c.arr(k, 4, "escalera de una familia"); for (const Json& l : k.elems()) check_ladder(c, l); }
+-  const Json& ev = c.arr(d["evos"], K_COUNT, "evoluciones");
++  const Json& ev = c.arr(d["evos"], kBaseKindCount, "evoluciones");
+   for (const Json& l : ev.elems()) if (!l.is_null()) check_ladder(c, l);
+   const Json& tb = c.arr(d["tabla"], T_COUNT, "tabla de tipos");
+   for (const Json& r : tb.elems()) { c.arr(r, T_COUNT, "fila de la tabla de tipos"); for (const Json& x : r.elems()) c.num(x, 0, 10, "tabla de tipos"); }
 @@ -225,13 +225,13 @@ bool datapack_apply(const std::string& text, std::string& why) {
      m.df = float(p[6].as_int()); m.sd = float(p[7].as_int());
      m.rarity = int8_t(p[8].as_int()); m.bst = int16_t(p[9].as_int());
@@ -155,6 +428,15 @@ index 64e3bbd7..548446e8 100644
        const Json& v = j[2][s];
        if (v.is_null()) { m.v[s] = 0; continue; }
        m.v[s] = float(v.as_num());
+@@ -240,7 +240,7 @@ bool datapack_apply(const std::string& text, std::string& why) {
+     m.evo_need = int8_t(j[3].as_int());
+     m.evo_name = j[4].is_null() ? nullptr : keep(j[4].as_str());
+   }
+-  for (int k = 0; k < K_COUNT; ++k) {
++  for (int k = 0; k < kBaseKindCount; ++k) {
+     for (int l = 0; l < 4; ++l) put_ladder(kLadder[k][l], d["escaleras"][k][l]);
+     if (d["evos"][k].is_null()) kEvoMods[k] = Ladder{nullptr, 0, {}};
+     else put_ladder(kEvoMods[k], d["evos"][k]);
 diff --git a/src/core/enemies.cpp b/src/core/enemies.cpp
 index 3b04f168..36f78852 100644
 --- a/src/core/enemies.cpp
@@ -2029,7 +2311,7 @@ index 83eacc0e..6c868d08 100644
    if (cfg.kanto_only && pkmsvv_region_victory && pkmsvv_badge_claimed) {
      say("Đã đánh bại Mewtwo! Kết thúc bản thử Kanto.", 4.0f);
 diff --git a/src/core/game.h b/src/core/game.h
-index 8b6a535d..12351a39 100644
+index 8b6a535d..145d5ea4 100644
 --- a/src/core/game.h
 +++ b/src/core/game.h
 @@ -14,6 +14,16 @@
@@ -2079,7 +2361,18 @@ index 8b6a535d..12351a39 100644
    Animator anim;
    float r = 0, body_h = 0;
    float max_hp = 0, hp = 0, spd = 0, dmg = 0, xp = 0;
-@@ -478,6 +495,8 @@ struct RunConfig {
+@@ -381,7 +398,9 @@ enum FieldKind : int8_t { FK_MINE, FK_METEOR, FK_TURRET, FK_PATCH,
+                           // familias nuevas (2026-10-19)
+                           FK_CHARGE, FK_SPIN, FK_QUAKE, FK_VORTEX, FK_STUNZONE,
+                           // Gran Actualización (13-11-2026)
+-                          FK_TREMOR, FK_WAVE, FK_CROSS, FK_BOLT, FK_PUNCH, FK_BLITZ, FK_LEAP, FK_DECOY };
++                          FK_TREMOR, FK_WAVE, FK_CROSS, FK_BOLT, FK_PUNCH, FK_BLITZ, FK_LEAP, FK_DECOY,
++                          // Web 4.0
++                          FK_HAMMER, FK_TERRAIN, FK_HITRUN, FK_DIVE };
+ struct Field {
+   int8_t kind = FK_MINE;
+   int8_t owner = 0;
+@@ -478,6 +497,8 @@ struct RunConfig {
    bool shiny = false;
    uint8_t upgrades[UP_COUNT] = {};
    uint8_t mega_up = 0;                   // mejora «Megapiedra» (del port: Save::pmega)
@@ -2088,7 +2381,7 @@ index 8b6a535d..12351a39 100644
    bool four_up = false;                  // mejora «Más pasivas a niveles altos» (del port: Save::pfour)
    int16_t pbind[4] = {-1, -1, -1, -1};   // movimientos con hueco fijo
    int16_t pban[3] = {-1, -1, -1};
-@@ -494,6 +513,23 @@ struct RunConfig {
+@@ -494,6 +515,23 @@ struct RunConfig {
    // Dificultad (web, 13-11-2026): 0 Normal, 1 Difícil, 2 Pesadilla (core/diff.h). En grupo, la del anfitrión.
    uint8_t diff = 0;
    uint8_t demo_level = 0;
@@ -2112,7 +2405,7 @@ index 8b6a535d..12351a39 100644
    // Halloween (core/halloween.h): la partida es del evento (mapa de noche, caramelos,
    // el gran Gengar). En grupo lo decide el anfitrión.
    uint8_t hw = 0;
-@@ -519,6 +555,7 @@ struct RunConfig {
+@@ -519,6 +557,7 @@ struct RunConfig {
      uint8_t upgrades[UP_COUNT] = {};
    uint8_t mega_up = 0;                   // mejora «Megapiedra» (del port: Save::pmega)
      bool four_up = false;
@@ -2120,7 +2413,7 @@ index 8b6a535d..12351a39 100644
      int16_t pbind[4] = {-1, -1, -1, -1};
      int16_t pban[3] = {-1, -1, -1};
      int16_t pstart = -1;
-@@ -585,6 +622,111 @@ struct Game {
+@@ -585,6 +624,111 @@ struct Game {
    // PKMSVV native Region Journey: run-local, reset every exploration run.
    int32_t pkmsvv_badge_boss_id = -1, pkmsvv_final_boss_id = -1;
    bool pkmsvv_badge_claimed = false, pkmsvv_region_victory = false;
@@ -2232,7 +2525,7 @@ index 8b6a535d..12351a39 100644
    Rng rng, vrng;
    World world;
    Camera camera;
-@@ -613,6 +755,7 @@ struct Game {
+@@ -613,6 +757,7 @@ struct Game {
    RunSummary summary;
    bool over_ready = false;      // el resumen está listo para enseñarse
    float death_t = 0;
@@ -2240,7 +2533,7 @@ index 8b6a535d..12351a39 100644
    float flash_t = 0, flash_dur = 1;
    uint32_t flash_col = 0xffffff;
    int ncaught = 0;
-@@ -859,6 +1002,7 @@ int levelup_min_passive(const Player& p);
+@@ -859,6 +1004,7 @@ int levelup_min_passive(const Player& p);
  void levelup_apply(Game& g, Player& p, const Card& c);
  // interact.cpp
  void interact_update(Game& g, Player& p, float dt);
@@ -2248,7 +2541,7 @@ index 8b6a535d..12351a39 100644
  void interact_bigchests(Game& g, float dt);   // (una vez por paso, con todos los jugadores)
  void interact_trap(Game& g, const Prop& p);
  // events.cpp
-@@ -881,8 +1025,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
+@@ -881,8 +1027,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
  void rift_reset(Game& g);
  void rift_update(Game& g, float dt);
  float rift_time_left(const Game& g);
@@ -2273,10 +2566,24 @@ index 8b6a535d..12351a39 100644
  void riftboss_arm(Game& g, Enemy& e, float dmg);
  void riftboss_update(Game& g, Enemy& e, float dt);
 diff --git a/src/core/gamedata.h b/src/core/gamedata.h
-index 366d0122..87cbd169 100644
+index 366d0122..8ec8a9a6 100644
 --- a/src/core/gamedata.h
 +++ b/src/core/gamedata.h
-@@ -147,8 +147,12 @@ enum MoveStat : int8_t {
+@@ -132,8 +132,12 @@ enum Kind : int8_t {
+   K_BUFF,
+   // Gran Actualización (web, 13-11-2026)
+   K_TREMOR, K_WAVE, K_CROSS, K_STORM, K_PUNCH, K_SCISSOR, K_BLITZ, K_LEAP,
+-  K_GUARD, K_REST, K_SCREEN, K_DECOY, K_BOOM, K_WEATHER, K_COUNT
++  K_GUARD, K_REST, K_SCREEN, K_DECOY, K_BOOM, K_WEATHER,
++  // Web 4.0 (hammer, terrain, geyser, hitrun, dive)
++  K_HAMMER, K_TERRAIN, K_GEYSER, K_HITRUN, K_DIVE, K_COUNT
+ };
++// The families a Web 3.x data pack describes.
++constexpr int kBaseKindCount = int(K_WEATHER) + 1;
+ // Los que no pegan (Moves.isStatus de la web): potenciadores, climas, Protección…
+ inline bool kind_is_status(int k) { return k == K_BUFF || k == K_WEATHER || k == K_GUARD || k == K_REST || k == K_SCREEN || k == K_DECOY; }
+ extern const char* const kKindId[K_COUNT];
+@@ -147,8 +151,12 @@ enum MoveStat : int8_t {
    MS_PULL, MS_BOUNCE, MS_STUN, MS_CHARGE,
    // Gran Actualización: MS_WX = clima que pone (WeatherKind), MS_SHIELD = 0 físico / 1 especial
    MS_ZAP, MS_SHRED, MS_NOITEM, MS_PUDDLE, MS_PR, MS_SPLASH, MS_BOOST, MS_CRITUP, MS_MINCD, MS_COST, MS_WX, MS_SHIELD,
@@ -2289,7 +2596,7 @@ index 366d0122..87cbd169 100644
  extern const char* const kMoveStatId[MS_NUM];
  // Cómo se aplica cada número en las mejoras: 0 = se asigna, 1 = multiplica, 2 = suma.
  extern const uint8_t kMoveStatOp[MS_NUM];
-@@ -178,7 +182,9 @@ extern const int kMoveCount;
+@@ -178,7 +186,9 @@ extern const int kMoveCount;
  // Tope de movimientos del port (los ids caben en int8_t). gen_data comprueba
  // al compilar que la web no lo pasa; si algún día lo pasa, hay que agrandar
  // los int8_t de los movimientos (atajos, vetos...).
@@ -2895,15 +3202,17 @@ index 5e73bea5..8c732be6 100644
  }
  
 diff --git a/src/gen/gamedata.cpp b/src/gen/gamedata.cpp
-index 34b1b49e..41c0fdca 100644
+index 34b1b49e..26a59ffb 100644
 --- a/src/gen/gamedata.cpp
 +++ b/src/gen/gamedata.cpp
-@@ -2461,8 +2461,8 @@ const SpriteMeta kSkinSpriteMeta[] = {
+@@ -2460,9 +2460,9 @@ const SpriteMeta kSkinSpriteMeta[] = {
+ };
  const SkinDef kSkins[] = {{"bruja-gengar", "Gengar bruja", 94, 3900, true}, {"bruja-pikachu", "Pikachu bruja", 25, 3901, true}, {"bruja-umbreon", "Umbreon bruja", 197, 3902, true}, {"hat", "Kecleon bruja", 352, 3903, false}};
  const int kSkinCount = 4;
- const char* const kKindId[K_COUNT] = {"projectile", "melee", "beam", "orbit", "nova", "aura", "boomerang", "chain", "mine", "meteor", "turret", "dash", "trail", "cone", "homing", "bounce", "charge", "spin", "quake", "vortex", "shove", "stun", "buff", "tremor", "wave", "cross", "storm", "punch", "scissor", "blitz", "leap", "guard", "rest", "screen", "decoy", "boom", "weather"};
+-const char* const kKindId[K_COUNT] = {"projectile", "melee", "beam", "orbit", "nova", "aura", "boomerang", "chain", "mine", "meteor", "turret", "dash", "trail", "cone", "homing", "bounce", "charge", "spin", "quake", "vortex", "shove", "stun", "buff", "tremor", "wave", "cross", "storm", "punch", "scissor", "blitz", "leap", "guard", "rest", "screen", "decoy", "boom", "weather"};
 -const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield"};
 -const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
++const char* const kKindId[K_COUNT] = {"projectile", "melee", "beam", "orbit", "nova", "aura", "boomerang", "chain", "mine", "meteor", "turret", "dash", "trail", "cone", "homing", "bounce", "charge", "spin", "quake", "vortex", "shove", "stun", "buff", "tremor", "wave", "cross", "storm", "punch", "scissor", "blitz", "leap", "guard", "rest", "screen", "decoy", "boom", "weather", "hammer", "terrain", "geyser", "hitrun", "dive"};
 +const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield", "lowHp", "combo", "comboK", "recoil", "ramp", "rampMax", "fullHp", "tired", "finish", "mud"};
 +const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
  MoveDef kMoves[] = {
@@ -2917,12 +3226,40 @@ index 34b1b49e..41c0fdca 100644
  };
 -const int kMoveCount = 176;
 -static_assert(176 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
-+const int kMoveCount = 233;
-+static_assert(233 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
++const int kMoveCount = 260;
++static_assert(260 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
  int move_index(const char* id) { for (int i = 0; i < kMoveCount; ++i) if (!std::strcmp(kMoves[i].id, id)) return i; return -1; }
  Ladder kLadder[K_COUNT][4] = {
    {{"+1 proyectil", 2, {{3, 1.0f}, {4, 1.4f}}}, {"+45% daño", 1, {{1, 1.45f}}}, {"-25% recarga", 1, {{0, 0.75f}}}, {"+1 proyectil y +1 perforación", 3, {{3, 1.0f}, {5, 1.0f}, {4, 1.2f}}}},
-@@ -2933,6 +2934,7 @@ const MoveVis kMoveVis[] = {
+@@ -2682,6 +2683,11 @@ Ladder kLadder[K_COUNT][4] = {
+   {{"+30% duración", 1, {{17, 1.3f}}}, {"+1 copia", 1, {{3, 1.0f}}}, {"-15% recarga", 1, {{0, 0.85f}}}, {"Atrae desde un 30% más lejos", 1, {{8, 1.3f}}}},
+   {{"+40% daño", 1, {{1, 1.4f}}}, {"+25% radio", 1, {{8, 1.25f}}}, {"-25% recarga", 1, {{0, 0.75f}}}, {"+50% daño", 1, {{1, 1.5f}}}},
+   {{"+35% duración", 1, {{17, 1.35f}}}, {"+35% duración", 1, {{17, 1.35f}}}, {"+35% duración", 1, {{17, 1.35f}}}, {"+50% duración", 1, {{17, 1.5f}}}},
++  {{"+40% sát thương", 1, {{1, 1.4f}}}, {"+25% phạm vi", 1, {{8, 1.25f}}}, {"-30% tụ lực và -20% hồi chiêu", 2, {{26, 0.7f}, {0, 0.8f}}}, {"+50% sát thương và +30% tầm", 2, {{1, 1.5f}, {20, 1.3f}}}},
++  {{"+40% sát thương", 1, {{1, 1.4f}}}, {"+20% phạm vi", 1, {{8, 1.2f}}}, {"+30% thời gian tồn tại", 1, {{17, 1.3f}}}, {"+40% sát thương và -20% hồi chiêu", 2, {{1, 1.4f}, {0, 0.8f}}}},
++  {{"+40% sát thương", 1, {{1, 1.4f}}}, {"+25% phạm vi", 1, {{8, 1.25f}}}, {"+25% thời gian, phun nhanh hơn", 2, {{17, 1.25f}, {19, 0.8f}}}, {"+50% sát thương và -20% hồi chiêu", 2, {{1, 1.5f}, {0, 0.8f}}}},
++  {{"+40% sát thương", 1, {{1, 1.4f}}}, {"+20% phạm vi", 1, {{8, 1.2f}}}, {"-25% hồi chiêu", 1, {{0, 0.75f}}}, {"+30% sát thương và +20% khoảng lùi", 2, {{1, 1.3f}, {20, 1.2f}}}},
++  {{"+40% sát thương", 1, {{1, 1.4f}}}, {"+25% phạm vi", 1, {{8, 1.25f}}}, {"-20% tụ lực và -20% hồi chiêu", 2, {{17, 0.8f}, {0, 0.8f}}}, {"+40% sát thương và +20% tầm", 2, {{1, 1.4f}, {20, 1.2f}}}},
+ };
+ Ladder kEvoMods[K_COUNT] = {
+   {"×1,8 daño, +2 proyectiles, +2 perforación y más grandes", 5, {{1, 1.8f}, {3, 2.0f}, {5, 2.0f}, {7, 1.3f}, {4, 1.1f}}},
+@@ -2721,9 +2727,14 @@ Ladder kEvoMods[K_COUNT] = {
+   {nullptr, 0, {}},
+   {"×1,8 daño y un 30% más de radio", 2, {{1, 1.8f}, {8, 1.3f}}},
+   {nullptr, 0, {}},
++  {nullptr, 0, {}},
++  {nullptr, 0, {}},
++  {nullptr, 0, {}},
++  {nullptr, 0, {}},
++  {nullptr, 0, {}},
+ };
+ float kMoveK2[] = {1.04f, 1.006f, 0.0f, 0.0f, 0.0f, 0.0f, 1.165f, 1.116f, 0.978f, 1.077f, 1.218f, 0.864f, 0.869f, 0.0f, 1.008f, 0.909f, 1.021f, 0.97f, 1.052f, 1.024f, 0.998f, 0.864f, 1.278f, 1.013f, 1.149f, 0.991f, 0.943f, 0.975f, 0.959f, 1.039f, 1.168f, 0.952f, 0.999f, 1.012f, 0.809f, 1.027f, 1.024f, 0.957f, 1.141f, 0.964f, 1.063f, 0.858f, 0.93f, 0.91f, 1.093f, 0.0f, 0.793f, 0.986f, 0.988f, 0.954f, 1.052f, 0.97f, 0.992f, 0.821f, 1.309f, 0.525f, 0.598f, 0.945f, 0.949f, 0.949f, 1.244f, 1.035f, 1.009f, 1.011f, 0.997f, 1.144f, 0.989f, 0.928f, 0.941f, 1.062f, 1.002f, 1.128f, 0.993f, 0.0f, 1.166f, 0.0f, 1.024f, 1.003f, 1.038f, 1.154f, 1.148f, 1.044f, 0.946f, 0.982f, 1.913f, 1.02f, 1.015f, 1.018f, 1.062f, 0.854f, 0.985f, 0.988f, 1.066f, 0.777f, 0.997f, 1.007f, 0.0f, 0.938f, 0.983f, 1.035f, 0.961f, 0.985f, 1.023f, 0.994f, 0.818f, 1.038f, 0.997f, 1.03f, 0.0f, 0.0f, 0.0f, 0.958f, 0.96f, 1.025f, 1.122f, 1.089f, 1.029f, 0.893f, 0.975f, 0.998f, 0.992f, 1.246f, 1.465f, 1.214f, 0.986f, 1.703f, 1.101f, 0.883f, 1.062f, 0.807f, 0.886f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+-float kFamK[K_COUNT] = {0.592f, 1.024f, 0.837f, 1.355f, 0.881f, 1.166f, 1.175f, 1.2f, 1.201f, 1.108f, 0.808f, 1.028f, 0.771f, 0.786f, 0.737f, 0.852f, 0.88f, 1.102f, 0.939f, 1.215f, 1.43f, 1.18f, 0.0f, 1.221f, 1.074f, 1.148f, 0.84f, 0.841f, 1.12f, 1.017f, 1.239f, 0.0f, 0.0f, 0.0f, 0.0f, 1.081f, 0.0f};
++float kFamK[K_COUNT] = {0.592f, 1.024f, 0.837f, 1.355f, 0.881f, 1.166f, 1.175f, 1.2f, 1.201f, 1.108f, 0.808f, 1.028f, 0.771f, 0.786f, 0.737f, 0.852f, 0.88f, 1.102f, 0.939f, 1.215f, 1.43f, 1.18f, 0.0f, 1.221f, 1.074f, 1.148f, 0.84f, 0.841f, 1.12f, 1.017f, 1.239f, 0.0f, 0.0f, 0.0f, 0.0f, 1.081f, 0.0f, 0, 0, 0, 0, 0};
+ const int kOnlyLvl = 10;   // nivel desde el que sale la carta del ataque exclusivo
+ const int16_t kStartMove[T_COUNT] = {0, 6, 10, 14, 18, 38, 40, 24, 25, 26, 21, 33, 36, 43, 44, 50, 48, 46};
+ const NatureDef kNatures[kNatureCount] = {{"hardy", "Fuerte", "Hardy", -1, -1}, {"bold", "Osada", "Bold", 2, 0}, {"modest", "Modesta", "Modest", 1, 0}, {"calm", "Serena", "Calm", 3, 0}, {"timid", "Miedosa", "Timid", 4, 0}, {"lonely", "Huraña", "Lonely", 0, 2}, {"docile", "Dócil", "Docile", -1, -1}, {"mild", "Afable", "Mild", 1, 2}, {"gentle", "Amable", "Gentle", 3, 2}, {"hasty", "Activa", "Hasty", 4, 2}, {"adamant", "Firme", "Adamant", 0, 1}, {"impish", "Agitada", "Impish", 2, 1}, {"bashful", "Tímida", "Bashful", -1, -1}, {"careful", "Cauta", "Careful", 3, 1}, {"rash", "Alocada", "Rash", 1, 3}, {"jolly", "Alegre", "Jolly", 4, 1}, {"naughty", "Pícara", "Naughty", 0, 3}, {"lax", "Floja", "Lax", 2, 3}, {"quirky", "Rara", "Quirky", -1, -1}, {"naive", "Ingenua", "Naive", 4, 3}, {"brave", "Audaz", "Brave", 0, 4}, {"relaxed", "Plácida", "Relaxed", 2, 4}, {"quiet", "Mansa", "Quiet", 1, 4}, {"sassy", "Grosera", "Sassy", 3, 4}, {"serious", "Seria", "Serious", -1, -1}};
+@@ -2933,6 +2944,7 @@ const MoveVis kMoveVis[] = {
    {28, -1, -1, -1, 1, 0, 0, false, false},
    {5, -1, -1, -1, 16, 0, 3, false, false},
    {2, -1, -1, -1, 2, 0, 0, false, false},
@@ -9395,7 +9732,7 @@ index 02618949..c310c855 100644
  int state();
  int pct();                   // avance de la descarga
 diff --git a/src/platform/3ds/render.cpp b/src/platform/3ds/render.cpp
-index 97353e13..f00e2f4a 100644
+index 97353e13..844971fb 100644
 --- a/src/platform/3ds/render.cpp
 +++ b/src/platform/3ds/render.cpp
 @@ -10,6 +10,7 @@
@@ -9442,7 +9779,23 @@ index 97353e13..f00e2f4a 100644
    }
  }
  
-@@ -1362,8 +1363,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -762,6 +763,15 @@ void Renderer::draw_top(Game& g, float eye) {
+       const float k = clamp(f.t / f.at, 0.0f, 1.0f);
+       ellipse(v.sx(f.sx + (f.x - f.sx) * k), v.sy(f.sy + (f.y - f.sy) * k), 7, 3, C2D_Color32(0, 0, 0, 90));
+       dot_ring(x, y, r * k, r * 0.6f * k, 1, rgbf(f.col, 0.5f));
++    } else if ((f.kind == FK_HAMMER || f.kind == FK_DIVE) && f.t < f.at) {
++      // Martillo y picado: el círculo se llena hasta el golpe.
++      const float k = clamp(f.t / f.at, 0.0f, 1.0f);
++      ellipse(x, y, r * k, r * k * 0.6f, rgbf(f.col, 0.15f + 0.25f * k));
++      dot_ring(x, y, r, r * 0.6f, 1, rgbf(f.col, 0.8f));
++    } else if (f.kind == FK_TERRAIN) {
++      const float a = std::fmin(1.0f, std::fmin((f.life - f.t) * 2, f.t * 6));
++      ellipse(x, y, r, r * 0.62f, rgbf(f.col, 0.28f * a));
++      dot_ring(x, y, r * 0.85f, r * 0.53f, 1, rgbf(f.col, 0.55f * a));
+     } else if (f.kind == FK_CROSS && f.t < f.delay) {
+       // Llamarada: la cruz se dibuja en el suelo antes de estallar.
+       const float k = clamp(f.t / f.delay, 0.0f, 1.0f), w = f.w * 0.5f;
+@@ -1362,8 +1372,8 @@ void Renderer::draw_top(Game& g, float eye) {
        C2D_DrawRectSolid(48, 3, 0, 304, 13, C2D_Color32(20, 14, 4, 220));
        C2D_DrawRectSolid(50, 5, 0, 300 * k, 9, rgb(kTypeColor[g.judg.plate]));
        C2D_DrawRectSolid(50, 5, 0, 300 * k, 3, C2D_Color32(255, 255, 255, 70));
@@ -9453,7 +9806,7 @@ index 97353e13..f00e2f4a 100644
      }
      char b[96];
      float info_y = boss ? 16 : (g.judg.phase == 2 && g.judg.open && g.judg.ahp_max > 0) ? 19 : 6;
-@@ -1371,7 +1372,7 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1371,7 +1381,7 @@ void Renderer::draw_top(Game& g, float eye) {
        const auto& es = g.eterna;
        const Enemy* eb = g.enemy_by_id(es.boss_id);
        static const char* const PH[4] = {"", "DESPERTAR", "ESCUDO DINAMAX", "ETERNAMAX FURIOSO"};
@@ -9462,7 +9815,7 @@ index 97353e13..f00e2f4a 100644
        char t[16]; mmss(es.ft, t, sizeof(t));
        std::snprintf(b, sizeof(b), "FASE %d · %s · %s", int(es.phase), tr(st), t);
        text_fit(b, 200, info_y, 380, 0.38f, rgb(es.enraged ? 0xff5a5a : 0xffd6e0), true, 1); info_y += 12;
-@@ -1383,7 +1384,7 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1383,7 +1393,7 @@ void Renderer::draw_top(Game& g, float eye) {
        else std::snprintf(b, sizeof(b), "GRIETA · %s", t);
        text(b, 200, info_y, 0.4f, rgb(0xd9c2ff), 1); info_y += 12;
        if (g.rboss.on && g.rboss.cast_name[0]) { text(tr(g.rboss.cast_name), 200, info_y, 0.34f, rgb(kTypeColor[g.rboss.type]), 1); info_y += 11; }
@@ -9471,7 +9824,7 @@ index 97353e13..f00e2f4a 100644
      }
      if (g.events.cur == EVN_HORDE || g.events.cur == EVN_GOLD) {
        const int left = std::max(0, int(std::ceil(g.events.cur_dur - g.events.cur_t)));
-@@ -1400,12 +1401,12 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1400,12 +1410,12 @@ void Renderer::draw_top(Game& g, float eye) {
        // Su Tabla (tipo) y el daño que le lleváis (modo rápido: legendarios que quedan).
        const char* pn = gg ? "Gengar bruja" : plate_name(g.judg.plate);
        if (g.judg.can_win && !g.judg.open)
@@ -9487,7 +9840,7 @@ index 97353e13..f00e2f4a 100644
                           int(jsround(float(g.judg.dealt))), g.judg.shielded ? " · le protegen" : "");
        text_fit(b, 200, info_y, 380, 0.34f, rgb(kTypeColor[g.judg.plate]), true, 1);
      }
-@@ -1464,8 +1465,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1464,8 +1474,8 @@ void Renderer::draw_top(Game& g, float eye) {
      if (g.rift.open && g.rift.t < 4.5f) {
        const float a = std::fmin(1.0f, std::fmin(g.rift.t * 4, (4.5f - g.rift.t) * 2));
        C2D_DrawRectSolid(30, 40, 0, 340, 34, C2D_Color32(26, 11, 51, uint8_t(224 * a)));
@@ -9498,7 +9851,7 @@ index 97353e13..f00e2f4a 100644
      }
      if (g.banner_t > 0 && g.banner[0]) {
        // Aviso del centro: en una línea si cabe; si no, partido en líneas y, si
-@@ -1514,9 +1515,9 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1514,9 +1524,9 @@ void Renderer::draw_top(Game& g, float eye) {
        big.cur = A_IDLE; big.frame = 0; big.dir = 0; big.scale = 2;
        draw_sprite(big, 200, 120, 1, a * 0.85f);
        // (Halloween: «LA NOCHE DE GENGAR», judgment.js de la web)
@@ -9511,7 +9864,7 @@ index 97353e13..f00e2f4a 100644
                           rgbf(J.gengar ? 0xffd9a8 : 0xf3e2b0, a * clamp((t - 2.9f) / 0.6f, 0.0f, 1.0f)), 1);
      }
      if (t > 5.1f) {
-@@ -1527,8 +1528,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1527,8 +1537,8 @@ void Renderer::draw_top(Game& g, float eye) {
      }
      const float bb = clamp((t - 7.9f - 0.15f) / 0.3f, 0.0f, 1.0f) * clamp((10.1f - t) / 0.5f, 0.0f, 1.0f);
      if (bb > 0) {
@@ -9522,7 +9875,7 @@ index 97353e13..f00e2f4a 100644
      }
      if (J.can_skip && t < 9.1f) text("A: saltar", 392, 224, 0.36f, rgbf(0xf3e2b0, 0.55f + std::sin(t * 4) * 0.2f), 2);
    } else if (g.judg.phase == 2) {
-@@ -1639,12 +1640,12 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1639,12 +1649,12 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          std::strncat(names, g.cfg.members[i].name, sizeof(names) - std::strlen(names) - 1);
        }
      }
@@ -9538,7 +9891,7 @@ index 97353e13..f00e2f4a 100644
      text_fit(b, 160, four ? 56 : 74, 300, four ? 0.44f : 0.5f, rgb(0xffcb3d), true, 1);
      const float ch = card_h(p.ncards);
      for (int i = 0; i < p.ncards; ++i) {
-@@ -1663,7 +1664,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1663,7 +1673,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          // Tipo · Físico/Especial, y si es de su lado flojo, cuánto rinde (stats.h).
          std::snprintf(tag, sizeof(tag), "%s%s", kTypeName[d.type], d.cat == CAT_PHYSICAL ? " · Físico" : d.cat == CAT_SPECIAL ? " · Especial" : "");
          const float f = stats_fit(p.mon, d.cat);
@@ -9547,7 +9900,7 @@ index 97353e13..f00e2f4a 100644
        }
        else if (c.type == CT_UP) { const MoveInst& m = p.moves[c.move]; title = m.name(); desc = move_next_up_text(m); std::snprintf(tag, sizeof(tag), "Nv.%d > %d", m.lvl, m.lvl + 1); ic = move_icon[m.def]; col = kTypeColor[m.type()]; }
        else if (c.type == CT_EVO) {
-@@ -1704,7 +1705,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1704,7 +1714,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      std::snprintf(b, sizeof(b), "A: elegir · Y: cambiar cartas (%d)", left > 0 ? left : 0);
      text(b, 160, 226, 0.34f, rgb(0x8fa3c4), 1);
    } else if (g.state == ST_CHOICE && p.choice == CH_ITEM) {
@@ -9556,7 +9909,7 @@ index 97353e13..f00e2f4a 100644
      for (int i = 0; i < 2; ++i) {
        const int it = i == 0 ? p.item_cur : p.item_next;
        const float y = 96 + i * 54;
-@@ -1712,20 +1713,20 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1712,20 +1722,20 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        C2D_DrawRectSolid(10, y, 0, 300, 48, sel ? C2D_Color32(52, 70, 110, 255) : C2D_Color32(30, 40, 62, 255));
        if (it < 0) {   // (no llevas ninguno: dejarlo)
          text("Dejarlo", 54, y + 4, 0.46f, C2D_Color32(240, 244, 255, 255), 0);
@@ -9582,7 +9935,7 @@ index 97353e13..f00e2f4a 100644
      const int nc = p.npower_opts;
      const float ch = power_card_h(nc);
      for (int i = 0; i < nc; ++i) {
-@@ -1751,7 +1752,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1751,7 +1761,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      text(tr("A: elegir"), 160, 226, 0.34f, rgb(0x8fa3c4), 1);
    } else if (g.state == ST_CHOICE && p.choice == CH_EVO) {
      // ¿Evolucionar? Cada opción con su sprite y sus tipos; la última, mantener su aspecto.
@@ -9591,7 +9944,7 @@ index 97353e13..f00e2f4a 100644
      text_fit(b, 160, 40, 300, 0.5f, rgb(0xffe14d), true, 1);
      text_fit(tr("Si evoluciona, tiene sus stats base, su aspecto y sus tipos."), 160, 56, 300, 0.32f, rgb(0xb7c4dc), false, 1);
      const int nc = p.evo_nopts + 1;
-@@ -1780,7 +1781,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1780,7 +1790,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          text(tn, tx + w / 2, y + 19, 0.3f, C2D_Color32(255, 255, 255, 255), 1, false);
          tx += w + 3;
        }
@@ -9600,7 +9953,7 @@ index 97353e13..f00e2f4a 100644
        else if (ch >= 46) {
          std::snprintf(b, sizeof(b), "Vida %d · Ataque %d · Velocidad %d", int(m.hp), int(std::lround(m.atk * 100)), int(m.spd));
          text_fit(tr(b), 64, y + 31, 240, 0.3f, rgb(0xb7c4dc));
-@@ -1790,7 +1791,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1790,7 +1800,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
    } else if (g.state == ST_CHOICE && p.choice == CH_BOND) {
      int8_t loose[8]; int nl, grow;
      const int mode = player_bond_options(p, loose, nl, grow);
@@ -9609,7 +9962,7 @@ index 97353e13..f00e2f4a 100644
      // Show only four Fusion options per page. No sprites/text below footer.
      const int page_start = (clamp(card_cursor, 0, std::max(0, nl - 1)) / 4) * 4;
      for (int i = page_start; i < std::min(nl, page_start + 4); ++i) {
-@@ -1816,8 +1817,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1816,8 +1826,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        text(page, 224, 226, 0.34f, rgb(0xffd23f), 1);
        text("> / R", 289, 226, 0.34f, rgb(0x9ae6ff), 1);
      } else if (mode == 1) text("A: elegir", 160, 226, 0.34f, rgb(0x8fa3c4), 1);
@@ -9620,7 +9973,7 @@ index 97353e13..f00e2f4a 100644
    } else if (g.state == ST_PAUSED) {
      // Resumen de la partida (pauseSummary de run-ui.js): ataques con su
      // categoría, daño hecho y daño por segundo, y las estadísticas.
-@@ -1836,7 +1837,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1836,7 +1846,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const float y0 = ab ? 74 : 64, dy = ab ? 12 : 13;
      text("Ataque", 12, y0, 0.32f, rgb(0x8fa3c4), 0);
      text("Daño", 236, y0, 0.32f, rgb(0x8fa3c4), 2);
@@ -9629,7 +9982,7 @@ index 97353e13..f00e2f4a 100644
      for (int i = 0; i < p.nmoves && i < 8; ++i) {
        const MoveInst& m = p.moves[i];
        const float y = y0 + 14 + i * dy;
-@@ -1866,16 +1867,16 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1866,16 +1876,16 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      }
      std::snprintf(b, sizeof(b), "Velocidad %d · Reducción %d %% · Regeneración %.1f/s", int(jsround(player_spd(g, p))), int(jsround(player_reduction(p) * 100)), player_regen(p));
      text_fit(b, 160, 199, 304, 0.3f, rgb(0xb7c4dc), true, 1);
@@ -9649,7 +10002,7 @@ index 97353e13..f00e2f4a 100644
      mmss(s.time, t, sizeof(t));
      std::snprintf(b, sizeof(b), "Tiempo %s · Nivel %d · %d derrotados · %d jefes", t, s.level, s.kills, s.bosses);
      text_fit(b, 160, 88, 304, 0.38f, rgb(0xeaf2ff), false, 1);
-@@ -1894,7 +1895,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1894,7 +1904,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      };
      if (s.judge_time >= 0) {
        mmss(s.judge_time, t, sizeof(t));
@@ -9658,7 +10011,7 @@ index 97353e13..f00e2f4a 100644
                      int(jsround(float(s.judge_dmg))));
        line(b, 0.36f, 0xffd25e, false);
      }
-@@ -1903,30 +1904,30 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1903,30 +1913,30 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        const Mon* mm = mon_by_dex(s.m_dex);
        const int nx = mastery_next(s.m_after);
        char nm[64];
@@ -9697,7 +10050,7 @@ index 97353e13..f00e2f4a 100644
      if (s.ncaught) {
        char sh[96] = "Shinies:";
        for (int i = 0; i < s.ncaught && i < 4; ++i) {
-@@ -1936,8 +1937,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1936,8 +1946,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        }
        line(sh, 0.36f, 0x9ae6ff, true);
      }
@@ -9708,7 +10061,7 @@ index 97353e13..f00e2f4a 100644
    } else {
      // --- minimapa (con franjas de información encima) ---
      const float MX = 8, MY = 44, MW = 304, MH = kMapH;
-@@ -1949,9 +1950,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1949,9 +1959,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const u32 strip = C2D_Color32(8, 12, 22, 170);
      C2D_DrawRectangle(MX, MY, 0, MW, 11, C2D_Color32(6, 10, 20, 215), C2D_Color32(6, 10, 20, 215), C2D_Color32(6, 10, 20, 140), C2D_Color32(6, 10, 20, 140));
      // (en las arenas de Eternatus y de la Sentencia, su nombre: el bioma de debajo es el de la grieta)
@@ -9720,7 +10073,7 @@ index 97353e13..f00e2f4a 100644
      else {
        if (g.hw) std::snprintf(b, sizeof(b), "%d derrotados · %d monedas · %d caramelos", p.kills, p.coins, p.candy);
        else std::snprintf(b, sizeof(b), "%d derrotados · %d monedas", p.kills, p.coins);
-@@ -2005,11 +2006,36 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2005,11 +2015,36 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
              text(b, MX + MW / 2, ly + 1, 0.32f, rgb(0xc9bde8), 1, false);
            } else {
              const float pulse = 0.6f + 0.4f * std::sin(float(g.time) * 6);
@@ -9758,7 +10111,7 @@ index 97353e13..f00e2f4a 100644
        // El poder de Eternatus (core/power.h): listo (Y), en marcha o en recarga.
        if (p.epower >= 0) {
          const PowerInfo& pi = kPowerInfo[p.epower];
-@@ -2229,7 +2255,7 @@ int Renderer::check_texts(FILE* log) {
+@@ -2229,7 +2264,7 @@ int Renderer::check_texts(FILE* log) {
      chk(fits1(d.name, 150), "atajos", d.name);
    }
    for (int i = 0; i < LS_COUNT; ++i) chk(fits2(kLevelStats[i].desc, 254), "carta", kLevelStats[i].desc);
@@ -9791,8 +10144,21 @@ index 42b35c46..ea45bd35 100644
      REQUIRE(size_t(n) == pool[i][1].size());
      for (int k = 0; k < n; ++k) CHECK(out[k] == pool[i][1][k].as_int());
    }
+diff --git a/tests/test_lockstep.cpp b/tests/test_lockstep.cpp
+index 0deb4405..fb26d374 100644
+--- a/tests/test_lockstep.cpp
++++ b/tests/test_lockstep.cpp
+@@ -288,7 +288,7 @@ TEST_CASE("sala: lo que llega de otro jugador se limita a lo que puede ser (jueg
+   m.dex = 6;
+   for (int u = 0; u < UP_COUNT; ++u) m.upgrades[u] = 250;
+   m.mega_up = 99;
+-  m.pbind[0] = 250; m.pban[1] = -50; m.pstart = 255; m.pmove2 = 3;
++  m.pbind[0] = 400; m.pban[1] = -50; m.pstart = 500; m.pmove2 = 3;   // (the table has 260 moves, so 400 and 500 are out of range)
+   uint8_t b[128];
+   const int n = net::write_member(m, b, sizeof(b));
+   REQUIRE(n > 0);
 diff --git a/tests/test_moves_extra.cpp b/tests/test_moves_extra.cpp
-index c961474e..1791d0cd 100644
+index c961474e..2210c4d6 100644
 --- a/tests/test_moves_extra.cpp
 +++ b/tests/test_moves_extra.cpp
 @@ -14,8 +14,8 @@ TEST_CASE("movimientos extra: Darkrai aprende más que su tipo; los demás, igua
@@ -9801,8 +10167,8 @@ index c961474e..1791d0cd 100644
    const int nd = move_pool_for_dex(491, dk->types, b, kMaxMoves);
 -  CHECK(nt == 21);   // (16 hasta la Gran Actualización)
 -  CHECK(nd == 29);
-+  CHECK(nt == 29);   // (16 hasta la Gran Actualización; 21 con ella; +8 Siniestro de la Web 4.0)
-+  CHECK(nd == 37);
++  CHECK(nt == 31);   // (16 hasta la Gran Actualización; 21 con ella; +8 Siniestro de la Web 4.0; +2 de los de martillo y terreno)
++  CHECK(nd == 39);
    auto has = [&](const char* id) { for (int i = 0; i < nd; ++i) if (b[i] == move_index(id)) return true; return false; };
    for (const char* id : {"shadow-ball", "ominous-wind", "psychic", "ice-beam", "thunderbolt", "thunder-wave", "sludge", "toxic", "dark-pulse"})
      CHECK_MESSAGE(has(id), id);
