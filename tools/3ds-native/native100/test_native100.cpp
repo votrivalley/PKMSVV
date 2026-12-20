@@ -30,6 +30,7 @@
 #include "core/pkmsvv_raid.h"
 #include "core/pkmsvv_prestige.h"
 #include "core/pkmsvv_lulu.h"
+#include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_webimport.h"
 #include "core/websave.h"
 #include "core/lockstep.h"
@@ -2267,6 +2268,45 @@ TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: the five support moves keep the Web
   CHECK(trial("synthesis", 0.5f).hp > 0);   // regeneration over time, only when hurt
   CHECK(trial("synthesis", 1.0f).hp <= 0);
   CHECK(trial("jungle-healing", 0.5f).hp > 0);
+}
+
+namespace fa = ps::fossilai;
+static fa::Pt fa_pt(float x, float y, float hp = 60, float mhp = 60) { fa::Pt p; p.x = x; p.y = y; p.hp = hp; p.max_hp = mhp; return p; }
+static fa::Ctx fa_ctx(const fa::Pt* en, int ne) {
+  fa::Ctx c; c.enemies = en; c.ne = ne; c.has_machine = true; c.mx = -300; c.my = 0;
+  c.has_assigned = true; c.ax = -250; c.ay = 40; c.ranged = true; return c;
+}
+TEST_CASE("PKMSVV100 Khai quat AI (Web 4.1): it digs, defends, focuses the Boss and picks the real threat") {
+  const fa::Pt me = fa_pt(0, 0, 100, 100);
+  { fa::Ctx c = fa_ctx(nullptr, 0); const fa::Decision d = fa::decide(me, c);   // nothing near: keep digging
+    CHECK(d.role == fa::R_OBJECTIVE); CHECK(d.has_goal); CHECK(d.gx == doctest::Approx(-250)); }
+  { fa::Pt e[1] = {fa_pt(90, 0)}; fa::Ctx c = fa_ctx(e, 1); const fa::Decision d = fa::decide(me, c);   // a monster on top of the bot
+    CHECK(d.role == fa::R_FIGHT); CHECK(d.target == 0); }
+  { fa::Pt e[2] = {fa_pt(60, 0), fa_pt(300, 0, 900, 900)}; e[1].boss = true; fa::Ctx c = fa_ctx(e, 2); c.rescue = true;
+    const fa::Decision d = fa::decide(me, c); CHECK(d.role == fa::R_BOSS); CHECK(d.target == 1); }
+  { fa::Pt e[2] = {fa_pt(70, 0), fa_pt(200, 0, 600, 600)}; fa::Ctx c = fa_ctx(e, 2); c.defend = true; c.mx = 150; c.my = 0;
+    const fa::Decision d = fa::decide(me, c); CHECK(d.target == 1); }   // the big one, not the nearest
+}
+TEST_CASE("PKMSVV100 Khai quat AI (Web 4.1): guard a weak human, revive when clear, break out, kite when hurt") {
+  const fa::Pt me = fa_pt(100, 0, 100, 100);
+  { fa::Pt h = fa_pt(-40, 0, 20, 100), e = fa_pt(-190, 0);   // a weak human with a monster coming
+    fa::Ctx c = fa_ctx(&e, 1); c.humans = &h; c.nh = 1; c.mates = &h; c.nm = 1;
+    const fa::Decision d = fa::decide(me, c);
+    CHECK(d.role == fa::R_GUARD);
+    CHECK(std::hypot(d.gx - e.x, d.gy - e.y) < std::hypot(h.x - e.x, h.y - e.y)); }   // between them and the threat
+  { fa::Pt down = fa_pt(-100, 0, 0, 100); down.dead = true;
+    fa::Ctx c = fa_ctx(nullptr, 0); c.humans = &down; c.nh = 1; c.mates = &down; c.nm = 1;
+    CHECK(fa::decide(me, c).role == fa::R_REVIVE);
+    fa::Pt e = fa_pt(-110, 0); c.enemies = &e; c.ne = 1;   // not while a monster stands on them
+    CHECK(fa::decide(me, c).role != fa::R_REVIVE); }
+  { fa::Pt ring[5]; for (int i = 0; i < 5; ++i) ring[i] = fa_pt(70.0f + float(i) * 6, float(i - 2) * 30);
+    fa::Ctx c = fa_ctx(ring, 5); const fa::Decision d = fa::decide(fa_pt(0, 0, 100, 100), c);
+    CHECK(d.role == fa::R_BREAKOUT); CHECK(d.gx < 0); }   // away from the pack, which is to the east
+  { fa::Pt e = fa_pt(200, 0); fa::Ctx c = fa_ctx(&e, 1); const fa::Decision d = fa::decide(fa_pt(0, 0, 25, 100), c);
+    CHECK(d.role == fa::R_KITE); CHECK(std::hypot(d.gx - e.x, d.gy - e.y) >= 190 - 0.01f); }
+  // humans are not driven by it and no number is changed: decide() takes everything by const
+  { fa::Pt e = fa_pt(90, 0); fa::Ctx c = fa_ctx(&e, 1); const fa::Pt before = e; fa::decide(me, c);
+    CHECK(e.hp == before.hp); CHECK(e.x == before.x); }
 }
 
 TEST_CASE("PKMSVV100 Vietnamese: a species name inside a sentence, and the Orb texts") {

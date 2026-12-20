@@ -14,15 +14,89 @@ index 40499512..da7a4989 100644
  ICON		:=	assets-src/icon-48.png
  
 diff --git a/src/core/bot.h b/src/core/bot.h
-index e67bb708..745ff0a4 100644
+index e67bb708..58aad740 100644
 --- a/src/core/bot.h
 +++ b/src/core/bot.h
-@@ -99,12 +99,36 @@ struct Bot {
+@@ -7,6 +7,7 @@
+ #include "core/game.h"
+ #include "core/mega.h"
+ #include "core/power.h"
++#include "core/pkmsvv_fossilai.h"
+ 
+ namespace ps {
+ 
+@@ -15,6 +16,7 @@ struct Bot {
+   int t = 0;
+   float wander = 0;
+   int cards = 0;
++  int humans = 1;          // (Khai quat) the first `humans` players are people: the AI guards them, it never drives them
+   bool suicidal = false;   // (autotest) va a por los enemigos sin huir ni curarse
+ 
+   void init(uint32_t seed) { rng.reseed(seed * 7919u + 13); t = 0; wander = rng.next() * kTau; cards = 0; }
+@@ -74,6 +76,45 @@ struct Bot {
+     return true;
+   }
+ 
++  // Khai quat: the Web 4.1 teammate decision (core/pkmsvv_fossilai.h). Only where to stand and whom to
++  // fight is chosen; HP, damage, speed, rewards and the boss are not touched.
++  // (autotest) how many decisions of each role the bots took in Khai quat
++  static int* fossil_roles() { static int r[8] = {0, 0, 0, 0, 0, 0, 0, 0}; return r; }
++  bool fossil_decide(const Game& g, const Player& p, int who, fossilai::Decision& out) const {
++    if (!g.cfg.fossil || !g.ex_on || g.ex.done) return false;
++    using fossilai::Pt;
++    Pt en[96]; int ne = 0;
++    const float mx = g.ex.mx, my = g.ex.my;
++    for (const Enemy& e : g.enemies) {
++      if (e.dead || ne >= 96) continue;
++      if (dist2(p.x, p.y, e.x, e.y) >= 700.0f * 700.0f && dist2(mx, my, e.x, e.y) >= 380.0f * 380.0f) continue;
++      Pt& q = en[ne++]; q.x = e.x; q.y = e.y; q.hp = e.hp; q.max_hp = e.max_hp; q.boss = e.boss;
++    }
++    Pt mates[kMaxPlayers], hum[kMaxPlayers]; int nm = 0, nh = 0;
++    for (int k = 0; k < g.nplayers && k < kMaxPlayers; ++k) {
++      const Player& o = g.players[k];
++      if (k == who || !o.active) continue;
++      Pt q; q.x = o.x; q.y = o.y; q.hp = o.hp; q.max_hp = o.max_hp; q.dead = o.dead;
++      mates[nm++] = q;
++      if (k < humans) hum[nh++] = q;
++    }
++    fossilai::Ctx c;
++    c.enemies = en; c.ne = ne; c.humans = hum; c.nh = nh; c.mates = mates; c.nm = nm;
++    c.has_machine = true; c.mx = mx; c.my = my;
++    c.defend = g.ex.phase == EX_DEFEND; c.rescue = g.ex.phase == EX_RESCUE;
++    c.has_assigned = fossil_goal(g, p, who, c.ax, c.ay);
++    for (int k = 0; k < p.nslots; ++k) {
++      switch (p.moves[p.slots[k][0]].kind()) {
++        case K_PROJECTILE: case K_BEAM: case K_HOMING: case K_CHAIN: case K_TURRET: case K_METEOR: case K_BOOMERANG: c.ranged = true; break;
++        default: break;
++      }
++    }
++    Pt me; me.x = p.x; me.y = p.y; me.hp = p.hp; me.max_hp = p.max_hp;
++    out = fossilai::decide(me, c);
++    ++fossil_roles()[int(out.role)];
++    return true;
++  }
++
+   // Movimiento: huye de los enemigos, va a lo del suelo, a la grieta y a
+   // levantar al compañero caído; cada 2 s, el hueco con el mejor ataque.
+   void move(const Game& g, Input& in, const Player& me) {
+@@ -89,7 +130,11 @@ struct Bot {
+     const Player& p = me;
+     float ax = std::cos(wander) * 0.6f, ay = std::sin(wander) * 0.6f;
+     if (t % 240 == 0) wander += rng.range(-1.5f, 1.5f);
++    fossilai::Decision fd;
++    const bool fdec = fossil_decide(g, p, who, fd);
++    const bool stand = fdec && (fd.role == fossilai::R_FIGHT || fd.role == fossilai::R_BOSS || fd.role == fossilai::R_GUARD || fd.role == fossilai::R_REVIVE);
+     for (const Enemy& e : g.enemies) {
++      if (stand) break;   // (fighting, guarding or reviving: stay close, do not run from the enemies)
+       const float d = dist2(p.x, p.y, e.x, e.y);
+       if (d < 160 * 160 && d > 1) { ax -= (e.x - p.x) / std::sqrt(d) * 1.2f; ay -= (e.y - p.y) / std::sqrt(d) * 1.2f; }
+     }
+@@ -99,12 +144,41 @@ struct Bot {
      if (tgt) { const float d = std::sqrt(pb) + 1; ax += (tgt->x - p.x) / d; ay += (tgt->y - p.y) / d; }
      if (g.rift.open) { const float d = dist(p.x, p.y, g.rift.x, g.rift.y) + 1; ax += (g.rift.x - p.x) / d * 2; ay += (g.rift.y - p.y) / d * 2; }
      // En grupo: a levantar al compañero caído.
 -    for (int k = 0; k < g.nplayers; ++k) {
-+    for (int k = 0; k < g.nplayers && !g.cfg.royale && !g.cfg.eggrush; ++k) {
++    for (int k = 0; k < g.nplayers && !g.cfg.royale && !g.cfg.eggrush && !g.cfg.fossil; ++k) {
        const Player& o = g.players[k];
        if (k == who || !o.active || !o.dead) continue;
        const float d = dist(p.x, p.y, o.x, o.y) + 1;
@@ -37,9 +111,14 @@ index e67bb708..745ff0a4 100644
 +    }
 +    if (g.cfg.fossil) {   // Khai quật: rocks, then Rotom, then the restorer
 +      float gx = 0, gy = 0;
-+      if (fossil_goal(g, p, who, gx, gy)) {
++      bool have = false;
++      if (fdec) { have = fd.has_goal; gx = fd.gx; gy = fd.gy; }   // (Web 4.1: threat, guard, break out, revive when clear, kite)
++      else have = fossil_goal(g, p, who, gx, gy);
++      if (have) {
 +        const float d = dist(p.x, p.y, gx, gy);
-+        if (d > 24) { const float w = g.ex.phase == EX_DEFEND ? 2.0f : 4.0f; ax += (gx - p.x) / d * w; ay += (gy - p.y) / d * w; }
++        float w = g.ex.phase == EX_DEFEND && !(fdec && fd.role != fossilai::R_OBJECTIVE) ? 2.0f : 4.0f;
++        if (fdec && fd.role == fossilai::R_BREAKOUT) w = 6.0f;
++        if (d > 24) { ax += (gx - p.x) / d * w; ay += (gy - p.y) / d * w; }
 +      }
 +    }
 +    if (g.cfg.rescue) {   // Giải Cứu Berry: patrol the trees (Web defendGoal)
@@ -9169,7 +9248,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..669e9b83 100644
+index dfd8f709..bab4ea91 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -9469,7 +9548,7 @@ index dfd8f709..669e9b83 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1272,211 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1272,217 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -9642,6 +9721,12 @@ index dfd8f709..669e9b83 100644
 +    const Expedition& e = g->ex;
 +    const bool ok = g->cfg.fossil && g->state == ST_OVER && e.done && e.cleared && e.collected == 3 && e.freed && e.merged && e.boss_defeated && e.elapsed >= float(kExTime) && e.mhp > 0;
 +    std::fprintf(at.log, "PKMSVV_FOSSIL100_END_%s phase=%d collected=%d elapsed=%.0f mhp=%.0f optional=%d waves=%d\n", ok ? "PASS" : "FAIL", e.phase, e.collected, e.elapsed, e.mhp, e.optional, g->ex_wave);
++    {   // the Web 4.1 teammate decision ran for the bots, and fought as well as dug
++      const int* r = ps::Bot::fossil_roles();
++      const int acts = r[ps::fossilai::R_FIGHT] + r[ps::fossilai::R_BOSS] + r[ps::fossilai::R_GUARD] + r[ps::fossilai::R_KITE] + r[ps::fossilai::R_BREAKOUT] + r[ps::fossilai::R_REVIVE];
++      std::fprintf(at.log, "PKMSVV_FOSSIL100_AI_%s objective=%d fight=%d boss=%d guard=%d revive=%d breakout=%d kite=%d\n", (r[ps::fossilai::R_OBJECTIVE] > 0 && acts > 0) ? "PASS" : "FAIL",
++                   r[ps::fossilai::R_OBJECTIVE], r[ps::fossilai::R_FIGHT], r[ps::fossilai::R_BOSS], r[ps::fossilai::R_GUARD], r[ps::fossilai::R_REVIVE], r[ps::fossilai::R_BREAKOUT], r[ps::fossilai::R_KITE]);
++    }
 +    const bool paid = app.ex_claimed() && app.ex_coins() == ps::ex_coins(app.ex_first(), e.optional) && app.ex_clears() >= 1;
 +    std::fprintf(at.log, "PKMSVV_FOSSIL100_REWARD_%s claimed=%d coins=%d first=%d clears=%d\n", paid ? "PASS" : "FAIL", int(app.ex_claimed()), app.ex_coins(), int(app.ex_first()), app.ex_clears());
 +    const FossilState back = pkmsvv_fossil_load(app.state_dir());
@@ -9681,7 +9766,7 @@ index dfd8f709..669e9b83 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1498,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1504,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -9696,7 +9781,7 @@ index dfd8f709..669e9b83 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1514,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1520,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -9728,7 +9813,7 @@ index dfd8f709..669e9b83 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1617,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1623,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
