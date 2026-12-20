@@ -31,6 +31,7 @@
 #include "core/pkmsvv_prestige.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
+#include "core/pkmsvv_tower.h"
 #include "core/pkmsvv_webimport.h"
 #include "core/websave.h"
 #include "core/lockstep.h"
@@ -2268,6 +2269,47 @@ TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: the five support moves keep the Web
   CHECK(trial("synthesis", 0.5f).hp > 0);   // regeneration over time, only when hurt
   CHECK(trial("synthesis", 1.0f).hp <= 0);
   CHECK(trial("jungle-healing", 0.5f).hp > 0);
+}
+
+namespace tw = ps::tower;
+TEST_CASE("PKMSVV100 Sky Tower rules (Web 4.0): floors, points, checkpoints, claims and loot") {
+  tw::Floor f;
+  CHECK(!tw::floor_info(0, f)); CHECK(!tw::floor_info(51, f));
+  REQUIRE(tw::floor_info(1, f));  CHECK(f.kind == tw::FK_KILLS); CHECK(f.goal == 35); CHECK(f.enemy_bp == 10000);
+  REQUIRE(tw::floor_info(2, f));  CHECK(f.kind == tw::FK_SURVIVAL); CHECK(f.goal == 49); CHECK(f.enemy_bp == 10300);
+  REQUIRE(tw::floor_info(3, f));  CHECK(f.kind == tw::FK_ELITE); CHECK(f.goal == 1);
+  REQUIRE(tw::floor_info(10, f)); CHECK(f.kind == tw::FK_BOSS); CHECK(f.goal == 1); CHECK(f.checkpoint); CHECK(!f.final_floor);
+  REQUIRE(tw::floor_info(50, f)); CHECK(f.kind == tw::FK_BOSS); CHECK(!f.checkpoint); CHECK(f.final_floor);
+  REQUIRE(tw::floor_info(34, f)); CHECK(f.kind == tw::FK_KILLS); CHECK(f.goal == 30 + 5 * 34);
+  REQUIRE(tw::floor_info(33, f)); CHECK(f.kind == tw::FK_ELITE); CHECK(f.goal == 1 + 33 / 10);
+  // points are rounded per ten-floor section: the ten floors add up exactly to the rounded section total
+  for (const tw::Mode& m : tw::kModes) {
+    for (int sec = 0; sec < 5; ++sec) {
+      int sum = 0;
+      for (int k = 1; k <= 10; ++k) sum += tw::points(sec * 10 + k, m);
+      const int base = sec + 1, total = int(double(9 * base + base + 5) * m.percent / 100.0 + 0.5) - 0;
+      (void)total;
+      CHECK(sum == int(double(10 * base + 5) * m.percent / 100.0 + 0.5));
+    }
+  }
+  // the record: only the next floor can be cleared, claims are once each and in order
+  tw::Record r; CHECK(tw::valid(r)); CHECK(tw::checkpoint(r) == 0);
+  CHECK(!tw::complete(r, 2)); CHECK(tw::complete(r, 1)); CHECK(r.highest == 1);
+  for (int n = 2; n <= 12; ++n) CHECK(tw::complete(r, n));
+  CHECK(r.highest == 12); CHECK(tw::checkpoint(r) == 10);
+  CHECK(!tw::claim(r, 20)); CHECK(!tw::claim(r, 15)); CHECK(tw::claim(r, 10)); CHECK(!tw::claim(r, 10));
+  for (int n = 13; n <= 50; ++n) CHECK(tw::complete(r, n));
+  CHECK(tw::checkpoint(r) == 40);   // never resume above floor 41
+  CHECK(tw::claim(r, 30)); CHECK(tw::claim(r, 20)); CHECK(r.claimed[0] == 10); CHECK(r.claimed[1] == 20); CHECK(r.claimed[2] == 30);
+  tw::Record bad = r; bad.claimed[1] = 5; CHECK(!tw::valid(bad));
+  // loot: boss floors pay tickets, the top floor pays the chest, first clears pay coins
+  const tw::Loot l1 = tw::loot(10, true, false, tw::kModes[0]);   CHECK(l1.coins == 100); CHECK(l1.single == 2); CHECK(l1.ten == 0);
+  const tw::Loot l2 = tw::loot(50, true, true, tw::kModes[1]);    CHECK(l2.coins == 120 + 180); CHECK(l2.single == 5); CHECK(l2.ten == 1);
+  const tw::Loot l3 = tw::loot(7, false, false, tw::kModes[2]);   CHECK(l3.coins == 0); CHECK(l3.single == 0);
+  CHECK(tw::seconds_left(tw::kModes[0], 0) == 240); CHECK(tw::seconds_left(tw::kModes[0], 239.5) == 1); CHECK(tw::seconds_left(tw::kModes[0], 241) == 0);
+  // the record survives its own text, and junk is refused
+  tw::Record back; CHECK(tw::parse(tw::serialize(r), back)); CHECK(back.highest == r.highest); CHECK(back.nclaimed == r.nclaimed);
+  CHECK(!tw::parse("v1 99 0 0 0", back)); CHECK(!tw::parse("nonsense", back)); CHECK(!tw::parse("v1 5 0 0 1 10", back));
 }
 
 namespace fa = ps::fossilai;
