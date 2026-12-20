@@ -128,21 +128,15 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
     assert.equal(bag.find(x=>x.id==='psycho-cut').type,'Siêu linh');
    }
    await page.setViewportSize({width:390,height:844});
-   // Same policy as support-dex-mobile-browser.cjs: the shipping mobile
-   // game deliberately requests landscape. Assert that policy first, then
-   // inspect the actual underlying portrait layout using a temporary QA-only
-   // stylesheet. Never change the shipping orientation policy.
-   await page.locator('#rotate').waitFor({state:'visible',timeout:10000});
-   const layoutOnly=await page.addStyleTag({content:'#rotate{display:none!important}'});
+   await page.locator('#rotate').waitFor({state:'hidden',timeout:10000});
    await cards('bag',fixture.ids);await verifyProductLayout('bag portrait');
    await page.locator('#pkmk-tab-shop').click();await cards('shop',fixture.daily);await verifyProductLayout('shop portrait');await verifyBanner();
    await page.setViewportSize({width:844,height:390});
-   await layoutOnly.evaluate(el=>el.remove());
    await page.locator('#rotate').waitFor({state:'hidden',timeout:10000});
-   // Native controls must still work on landscape after restoring the gate.
+   // Native controls must still work on landscape after rotation.
    await page.locator('#pkmk-tab-bag').click();await cards('bag',fixture.ids);
    assert.deepEqual(errors,[]);
-   reports.push({lang,shopCount:shop.length,bagCount:bag.length,itemCards,berryCards,bagCards,banner,actualNativePurchase:true,landscapeInteraction:true,portraitLayoutOnly:true,shippingRotateGateVerified:true,samples:bag.filter(m=>['spikes','psycho-cut','substitute','mud-shot','disarming-voice'].includes(m.id)).map(m=>({id:m.id,effect:m.actual,type:m.type}))});
+   reports.push({lang,shopCount:shop.length,bagCount:bag.length,itemCards,berryCards,bagCards,banner,actualNativePurchase:true,landscapeInteraction:true,portraitInteraction:true,rotationPromptHidden:true,samples:bag.filter(m=>['spikes','psycho-cut','substitute','mud-shot','disarming-voice'].includes(m.id)).map(m=>({id:m.id,effect:m.actual,type:m.type}))});
    await ctx.close();
   }
   fs.mkdirSync('dist/tm-effect-qa',{recursive:true});fs.writeFileSync('dist/tm-effect-qa/report.json',JSON.stringify(reports,null,2));
