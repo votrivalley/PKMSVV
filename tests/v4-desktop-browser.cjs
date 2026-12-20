@@ -23,7 +23,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
    assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--pc-paper').trim()),'#f6f9fd');
    assert.equal(await p.locator('#rotate').isVisible(),false);
    if(!mobile){
-    assert.ok((await p.title()).includes((process.env.PKMSVV_V4_RELEASE==='1'?'4.1 · ':'4.0 Alpha · ')+await p.evaluate(()=>G.V4TowerBuild)));
+    assert.ok((await p.title()).includes((process.env.PKMSVV_V4_RELEASE==='1'?'4.2 · ':'4.0 Alpha · ')+await p.evaluate(()=>G.V4TowerBuild)));
     for(const w of [800,960,1038,1099,1100,width]){
      await p.setViewportSize({width:w,height});
      assert.equal(await p.locator('.pkmsvv-research-panel').evaluate(el=>getComputedStyle(el).getPropertyValue('--pc-ink').trim()),'#20364e');

@@ -67,12 +67,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const about=page.locator('#scr-settings .about-logo');await about.waitFor({state:'visible'});
    assert.equal(await about.innerText(),'Pokémon Chuyển Sinh');
    const version=await page.locator('#scr-settings .about-logo + p').innerText();
-   assert.match(version,/\b4\.1(?:\.1)?\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
+   assert.match(version,/\b4\.2(?:\.0)?\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
    await page.evaluate(()=>{G.SettingsUI.close();G.NewsUI.open();});
    const body=page.locator('#news-body');await body.waitFor({state:'visible'});
-   assert.equal(await body.locator('.news-day').count(),5);
+   assert.equal(await body.locator('.news-day').count(),6);
    const entries=await body.locator('.news-day h3').allTextContents();
-   const headings=['🌈 Pokémon Chuyển Sinh 4.1','Pokémon Chuyển Sinh 4.0','Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
+   const headings=['📱 Pokémon Chuyển Sinh 4.2','🌈 Pokémon Chuyển Sinh 4.1','Pokémon Chuyển Sinh 4.0','Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
    headings.forEach((title,i)=>assert.ok(entries[i].startsWith(title),JSON.stringify(entries)));
    const text=await body.innerText();
    const required=lang==='vi'?['Có gì mới — 3.0 so với 2.0','10 chương','1.025 loài','57 hình thái','Khám phá Solo','Cửa hàng Kecleon','73 kỹ năng']:['What’s New — 3.0 vs 2.0','ten-chapter','1,025 species','57 regional forms','Solo Explore','Kecleon Shop','73 moves'];

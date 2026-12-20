@@ -13,8 +13,8 @@ const preparedMode=process.env.PKMSVV_TEST_PREPARED_30;
 const prepared=preparedMode==='1'||(preparedMode!=='0'&&fs.existsSync(path.join(vendorDir,'js/data/pkmsvv-ui-en-coverage.js')));
 test('What’s New retains distinct bilingual version entries in newest-first order',()=>{
  const items=getHistory();
- assert.equal(items.length,5,'retain all version entries');
- assert.deepEqual(Array.from(items,e=>e.title[0]),['🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
+ assert.equal(items.length,6,'retain all version entries');
+ assert.deepEqual(Array.from(items,e=>e.title[0]),['📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
  const baseline=items.at(-1);
  assert.equal(baseline.title[0],'Pokémon Chuyển Sinh');
  assert.equal(baseline.title[1],'Pokémon Chuyển Sinh');
@@ -104,7 +104,7 @@ test('Prepared source actually contains the shared dictionary and consolidated c
  let G={};
  vm.runInNewContext(news,{G});
  assert.equal(G.CHANGELOG.at(-1).title[0],'Pokémon Chuyển Sinh');
- assert.equal(G.CHANGELOG.length,5);
+ assert.equal(G.CHANGELOG.length,6);
 });
 test('The rendered What’s New dialog never translates an English entry through Vietnamese or vice versa',{skip:!prepared},()=>{
  const vendor=path.join(root,'vendor','pokesurvivor/js/ui/news-ui.js');
@@ -118,7 +118,7 @@ test('The rendered What’s New dialog never translates an English entry through
   vm.runInNewContext(newsJs,{G,Date,localStorage:{getItem(){return null},setItem(){}}});
   G.NewsUI.init();G.NewsUI.open();
   const html=controls['news-body'].innerHTML;
-  assert.equal((html.match(/class="news-day"/g)||[]).length,5);
+  assert.equal((html.match(/class="news-day"/g)||[]).length,6);
   assert.match(html,/Pokémon Chuyển Sinh 4\.0/);
   assert.ok(html.includes(lang==='vi'?'1. Bạn đồng hành mới':'1. New companion'));
   assert.match(html,/Update 3\.1/);

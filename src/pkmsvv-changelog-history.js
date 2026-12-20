@@ -6,6 +6,53 @@ G.CHANGELOG = [
   {
     "d": "2026-12-20",
     "title": [
+      "📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang",
+      "📱 Pokémon Chuyển Sinh 4.2 — Play in Portrait or Landscape"
+    ],
+    "labels": {
+      "new": [
+        "📱 Chơi theo chiều bạn thích",
+        "📱 Play your way"
+      ],
+      "chg": [
+        "⚡ Giao diện & hiệu năng",
+        "⚡ Interface and performance"
+      ],
+      "fix": [
+        "🛠️ Sửa lỗi",
+        "🛠️ Fixes"
+      ]
+    },
+    "new": [
+      [
+        "Chơi dọc hoặc ngang trên điện thoại ở tất cả chế độ. Xoay máy khi đang chơi không còn tự tạm dừng trận.",
+        "Play all modes in portrait or landscape. Rotating your phone no longer pauses the battle."
+      ]
+    ],
+    "chg": [
+      [
+        "Android dùng chung giao diện sáng với web. Thanh máu, kỹ năng và các nút điều khiển được sắp xếp lại trên màn dọc.",
+        "Android now shares the light web theme. Health, skills and controls adapt to portrait screens."
+      ],
+      [
+        "Mở lại PokéBox nhanh hơn với kho lớn nhờ giảm số lần kiểm tra Rank.",
+        "Large PokéBoxes reopen faster with fewer repeated Rank checks."
+      ]
+    ],
+    "fix": [
+      [
+        "Số lượng Pokémon trùng không còn che sao Rank trên điện thoại.",
+        "Duplicate counts no longer cover Rank stars on phones."
+      ],
+      [
+        "Họa tiết sàn Tháp Thiên Không không còn đè lên cột trụ.",
+        "Sky Tower floor patterns now appear beneath pillars."
+      ]
+    ]
+  },
+  {
+    "d": "2026-12-20",
+    "title": [
       "🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh",
       "🌈 Pokémon Chuyển Sinh 4.1 — Awakening"
     ],
