@@ -350,7 +350,7 @@ test('real pixel egg/nest sprites are bundled for solo and Web Egg Rush',()=>{
 
 test('4.2 release identity and completed legacy egg gameplay are both packaged',()=>{
  const pkg=JSON.parse(read('package.json'));
- assert.equal(pkg.version,'4.2.0');
+ assert.equal(pkg.version,'4.2.1');
  const channel=JSON.parse(read('config/update-channel.json'));
  assert.ok(Number.isSafeInteger(channel.build)&&channel.build>=4000000,'monotonic 4.0 update build');
  assert.equal(pkg.build.productName,'Pokemon Chuyển sinh');

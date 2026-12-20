@@ -75,7 +75,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Reject mismatched Android and update feed build IDs before release
         if: contains(github.event.head_commit.message || '', '[release-v40]')
-        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4002000);a.equal(require("./config/android-release-build.json").previousVersionCode,4001001);'
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4002001);a.equal(require("./config/android-release-build.json").previousVersionCode,4002000);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -768,12 +768,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '50567684540'
-      BACKUP_ID: '17342891703'
-      BACKUP_COMMIT: 52de9d061fc020669c4af38979108f5994388b73
-      BACKUP_DIGEST: sha256:76a3ab28e27f80b147c8adf93223a27ffe55a954e41735ce2f95167da64e9caf
-      BACKUP_PROMOTION_RUN: '50567684540'
-      BACKUP_PROMOTION_SHA: 52de9d061fc020669c4af38979108f5994388b73
+      BACKUP_RUN: '50644525564'
+      BACKUP_ID: '17375110157'
+      BACKUP_COMMIT: aa41af03f920b19af0d8a6b3a3c4c227e415e2c9
+      BACKUP_DIGEST: sha256:8bd41ee9e4c51f5e2eec6ff31c18fe50d6c893ae686ab0a697ded7316f5ef464
+      BACKUP_PROMOTION_RUN: '50644525564'
+      BACKUP_PROMOTION_SHA: aa41af03f920b19af0d8a6b3a3c4c227e415e2c9
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -792,22 +792,22 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify 4.1.1 Beta and public rollback origin
+      - name: Verify 4.2.0 Beta and public rollback origin
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
-          echo "ccc2895f1459f0f6945912d08e83f85a9afa0d046fe5b73b39eebfbd2c5cca9c  $RUNNER_TEMP/preview-info" | sha256sum --check
-          jq -e '.production==false and .qaCommit=="52de9d061fc020669c4af38979108f5994388b73"' "$RUNNER_TEMP/preview-info"
+          echo "32c451b9357257ed94392e39fb631aad427780ea7da24a26ee5cd276519c3f29  $RUNNER_TEMP/preview-info" | sha256sum --check
+          jq -e '.production==false and .qaCommit=="aa41af03f920b19af0d8a6b3a3c4c227e415e2c9"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
-          echo "0e719af8f6fccbf8e4fa82d48d26b50b1a2bac3bfa4ac1fb0f3287dffb335402  $RUNNER_TEMP/preview-app" | sha256sum --check
-      - name: Verify public Build 4001001 and exact rollback archive before promotion
+          echo "c30f23c41f9590afa87013b87f9fd318743b28bafdde9eecde72f2a52b9d293f  $RUNNER_TEMP/preview-app" | sha256sum --check
+      - name: Verify public Build 4002000 and exact rollback archive before promotion
         env:
           BETA_URL: https://pkmsvv-web.pages.dev
           GH_TOKEN: ${{ github.token }}
         run: >
           set -euo pipefail
 
-          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4001001) | .qaCommit');
+          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4002000) | .qaCommit');
 
           if [ "$live_commit" != "$BACKUP_COMMIT" ]; then
             echo "::error::Unrecognized public commit $live_commit; do not overwrite";
@@ -873,7 +873,7 @@ jobs:
           game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
             if [ "$f" = build-info.json ]; then
-              echo "0f20b7f94b254b8fed4f28e83e0105aba77a57ad0b9d37a500820b766857896f  $RUNNER_TEMP/beta-live" | sha256sum --check
+              echo "bf01676923abdf293ca38a3b38bd68ae234c6d760b7ccafa2d492c248b749196  $RUNNER_TEMP/beta-live" | sha256sum --check
               jq -e --slurpfile old dist/old/build-info.json '.qaCommit==$old[0].qaCommit and .appSha256==$old[0].appSha256' "$RUNNER_TEMP/beta-live"
             else
               cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
@@ -991,7 +991,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.2.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.2.1 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
@@ -1221,7 +1221,21 @@ jobs:
           set -euo pipefail
           node - <<'NODE'
           const assert=require('node:assert/strict'),cfg=require('./config/update-channel.json'),{verifyEnvelope}=require('./desktop/update-core.cjs');
-          (async()=>{const r=await fetch(cfg.feedUrl+'?public-web='+process.env.GITHUB_SHA,{headers:{'Cache-Control':'no-cache'}});assert.ok(r.ok);const p=verifyEnvelope(await r.json(),cfg);assert.equal(p.build,cfg.build);assert.equal(p.commit,process.env.GITHUB_SHA);assert.ok(p.platforms.windows&&p.platforms.windowsFast&&p.platforms.android);console.log('SIGNED_NATIVE_RELEASE_VERIFIED='+p.build);})().catch(e=>{console.error(e);process.exitCode=1;});
+          (async()=>{
+            // Raw GitHub may briefly serve the preceding signed build after activation.
+            for(let attempt=0; ;attempt++){
+              const r=await fetch(cfg.feedUrl+'?public-web='+process.env.GITHUB_SHA+'&attempt='+attempt,{headers:{'Cache-Control':'no-cache'}});
+              assert.ok(r.ok);
+              const p=verifyEnvelope(await r.json(),cfg);
+              if(p.build===require('./config/android-release-build.json').previousVersionCode&&attempt<16){
+                await new Promise(resolve=>setTimeout(resolve,20000));
+                continue;
+              }
+              assert.equal(p.build,cfg.build);assert.equal(p.commit,process.env.GITHUB_SHA);
+              assert.ok(p.platforms.windows&&p.platforms.windowsFast&&p.platforms.android);
+              console.log('SIGNED_NATIVE_RELEASE_VERIFIED='+p.build);break;
+            }
+          })().catch(e=>{console.error(e);process.exitCode=1;});
           NODE
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
@@ -1753,7 +1767,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.2.0 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.2.1 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
