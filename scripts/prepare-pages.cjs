@@ -40,7 +40,7 @@ write(path.join(dest,'index.html'),[
 for(const name of ['manifest.webmanifest','game/manifest.webmanifest']){
  const filename=path.join(dest,name),m=JSON.parse(read(filename));
  Object.assign(m,{id:prefix,start_url:prefix,scope:prefix,display:'standalone',
- name:'Pokémon Chuyển Sinh',short_name:'Pokémon Chuyển Sinh',orientation:'landscape'});
+ name:'Pokémon Chuyển Sinh',short_name:'Pokémon Chuyển Sinh',orientation:'any'});
  m.icons=(m.icons||[]).map(icon=>({...icon,src:icon.src.startsWith('/')?
   prefix+icon.src.replace(/^\/+/,''):prefix+'game/'+icon.src.replace(/^\.?\//,'')}));
  write(filename,JSON.stringify(m,null,2)+'\n');

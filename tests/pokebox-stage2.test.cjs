@@ -553,3 +553,17 @@ test('Auto Rank stays fast on a realistic 9,700-item box (800 species x ~12 copi
  assert.ok(s.pkmsvvBox.length<before,'box shrank');assert.ok(ms<5000,'took '+ms+'ms');
  console.log('# auto rank 800 species:',before,'->',s.pkmsvvBox.length,'items in',ms,'ms');
 });
+
+test('Rank reader agrees with normal plans and a fresh render rejects invalid data',()=>{
+ const {s}=setup(true);
+ mkDup(s,25,4);
+ const read=stage2.rankReader(s);
+ for(const item of s.pkmsvvBox){
+  const row=read(item);
+  assert.deepEqual(row.species,stage2.speciesProgress(s,item.dex));
+  if(row.species.rank<5)assert.deepEqual(row.plan,stage2.rankMaterials(s,item.id));
+ }
+ s.pkmsvvRankClaimedCopies={25:['bad','bad']};
+ assert.equal(stage2.rankReader(s),null);
+ assert.equal(stage2.autoRankAll(s).steps,0);
+});

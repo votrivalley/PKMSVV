@@ -44,7 +44,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await evaluate(()=>{window.__pkmsvvPippiGuideQABypass=true;window.__orientationSave=G.DB.save;G.PKMSVVBoxHubUI.openBox();});
   await p.waitForFunction(async()=>G.PKMSVVBoxHubUI.screen()==='list'&&(await Capacitor.Plugins.PKMSVVScreen.state()).requestedOrientation===4,null,{timeout:20000});
   await evaluate(()=>G.PKMSVVBoxHubUI.closeBox());
-  await p.waitForFunction(async()=>!G.PKMSVVBoxHubUI.screen()&&(await Capacitor.Plugins.PKMSVVScreen.state()).requestedOrientation===6,null,{timeout:20000});
+  await p.waitForFunction(async()=>!G.PKMSVVBoxHubUI.screen()&&(await Capacitor.Plugins.PKMSVVScreen.state()).requestedOrientation===4,null,{timeout:20000});
   assert.equal(await evaluate(()=>window.__orientationSave===G.DB.save),true,'Orientation ownership must not recreate WebView');
   await evaluate(()=>{delete window.__orientationSave;});
   pokemonOrientationPolicy=true;console.log('ANDROID_POKEMON_ORIENTATION_POLICY_PASS');

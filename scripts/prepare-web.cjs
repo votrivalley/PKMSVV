@@ -252,7 +252,7 @@ manifest.id='/';
 manifest.start_url='/?source=pwa';
 manifest.scope='/';
 manifest.display='standalone'; // Android home-screen launch; login remains optional.
-manifest.orientation='landscape'; // Owner decision 2026-12-19: installed PWA stays landscape.
+manifest.orientation='any';
 manifest.icons=(manifest.icons||[]).map(icon=>({...icon,src:'/game/'+icon.src.replace(/^\.?\//,'')}));
 fs.writeFileSync(path.join(dest,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 // Previous installs from /game/ also get the fixed absolute launch URL.

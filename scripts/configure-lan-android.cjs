@@ -5,7 +5,7 @@ const manifestFile=path.join(root,'android','app','src','main','AndroidManifest.
 let xml=fs.readFileSync(manifestFile,'utf8');
 if(!xml.includes('android:name=".MainActivity"'))throw Error('Cannot find Android LAN MainActivity');
 xml=xml.replace('<application','<application android:usesCleartextTraffic="true"');
-xml=xml.replace('android:name=".MainActivity"','android:name=".MainActivity" android:screenOrientation="sensorLandscape"');
+xml=xml.replace('android:name=".MainActivity"','android:name=".MainActivity" android:screenOrientation="sensor"');
 fs.writeFileSync(manifestFile,xml);
 const javaRoot=path.join(root,'android','app','src','main','java');
 function seek(dir){

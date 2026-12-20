@@ -75,9 +75,9 @@ G.PKMSVVFullRestore=(()=>{
     if(!enter)throw Error(L('Hãy mở game từ biểu tượng đã cài trên màn hình chính.','Try launching from the installed home-screen app.'));
     await Promise.resolve(enter.call(root));
    }
-   // Lock landscape only where supported; fullscreen success must not depend on it.
-   if(screen.orientation&&screen.orientation.lock)
-    Promise.resolve().then(()=>screen.orientation.lock('landscape')).catch(()=>{});
+   // Allow rotation where supported; fullscreen success must not depend on it.
+   if(screen.orientation&&screen.orientation.unlock)
+    Promise.resolve().then(()=>screen.orientation.unlock()).catch(()=>{});
    actualFullscreen=true;draw();
    window.dispatchEvent(new Event('resize'));
    sync();

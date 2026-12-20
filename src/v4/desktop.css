@@ -1,50 +1,36 @@
-/* Pokédex palette for pointer-driven desktop menus. Loaded only by the
-   desktop V4 installer. Never target the gameplay canvas, art or HUD. */
-@media (min-width:800px) and (hover:hover) and (pointer:fine){
- :root{--pc-ink:#20364e;--pc-muted:#485f78;--pc-line:#cfdeed;--pc-paper:#f6f9fd;--pc-warm:#fff0cf;--pc-accent:#bc570d}
- body :is(.scr.dim,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,#pkmsvv-unified-coop,#pkmsvv-winter-calendar):not(#scr-menu,#scr-pkmsvv-story){
-  background-color:#10234299!important;backdrop-filter:blur(5px)
+/* Shared palette. Desktop dimensions stay inside pointer media queries. */
+:root{--pc-ink:#20364e;--pc-muted:#485f78;--pc-line:#cfdeed;--pc-paper:#f6f9fd;--pc-warm:#fff0cf;--pc-accent:#bc570d}
+body :is(.scr.dim,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,#pkmsvv-unified-coop,#pkmsvv-winter-calendar):not(#scr-menu,#scr-pkmsvv-story){
+  background-color:#10234299!important
  }
- body :is(.scr,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,#pkmsvv-unified-coop,#pkmsvv-winter-calendar,#scr-menu) :is(.box,.pkmsvv-pc-panel,.pkmsvv-memory-inner,.pkmsvv-quick-region-panel,.pkmsvv-wifi-panel,.pkmsvv-coop-panel,.pkmsvv-winter-panel,.partner-card,.menu-right),
+body :is(.scr,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,#pkmsvv-unified-coop,#pkmsvv-winter-calendar,#scr-menu) :is(.box,.pkmsvv-pc-panel,.pkmsvv-memory-inner,.pkmsvv-quick-region-panel,.pkmsvv-wifi-panel,.pkmsvv-coop-panel,.pkmsvv-winter-panel,.partner-card,.menu-right),
  body :is(#v4-tower-lobby,.pkmsvv-arena-hub-panel,.pkmsvv-berry-panel,.pkmsvv-raid-panel,.pkmsvv-champion-panel,.pkmsvv-mega-gacha-panel,.pkmsvv-native-choice-panel,.pkmsvv-coop-shop-panel,.pkmsvv-fossil-panel,.pkmsvv-build-panel){
   background:var(--pc-paper)!important;color:var(--pc-ink)!important;box-shadow:0 18px 50px #10234230!important;
   border:1px solid #ffffff!important;border-radius:22px!important;text-shadow:none!important;
   scrollbar-color:#bacde0 transparent;color-scheme:light
  }
- #scr-menu .menu-right{padding:12px!important}
- #scr-menu .partner-card{border-radius:20px!important}
- #scr-menu .partner-card :is(h2,h3,.sub),#scr-menu .menu-item small{color:var(--pc-muted)!important;text-shadow:none!important}
- #scr-menu .menu-item,#scr-menu #btn-news,#scr-menu .pkmsvv-v15-event,#scr-menu .pkmsvv-v15-event>button,#scr-menu .pkmsvv-save-banner{
+#scr-menu .partner-card{border-radius:20px!important}
+#scr-menu .partner-card :is(h2,h3,.sub),#scr-menu .menu-item small{color:var(--pc-muted)!important;text-shadow:none!important}
+#scr-menu .menu-item,#scr-menu #btn-news,#scr-menu .pkmsvv-v15-event,#scr-menu .pkmsvv-v15-event>button,#scr-menu .pkmsvv-save-banner{
   color:var(--pc-ink)!important;background:#fff!important;border:1px solid var(--pc-line)!important;
   border-radius:13px!important;box-shadow:none!important;text-shadow:none!important
  }
- #scr-menu .menu-item.play,#scr-menu .menu-item:hover{background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
- #scr-menu #btn-news *,#scr-menu .pkmsvv-v15-event :is(span,strong){color:var(--pc-ink)!important;-webkit-text-fill-color:var(--pc-ink)!important;text-shadow:none!important}
- #scr-menu .partner-card :is(.stat,.row-stat,.partner-stat){background:white!important;border:1px solid var(--pc-line)!important}
- #scr-menu .partner-card canvas{border-radius:15px!important}
- #pkmsvv-unified-coop,#pkmsvv-winter-calendar{background:#10234299!important}
- #pkmsvv-unified-coop .pkmsvv-coop-panel{width:min(1080px,96vw);padding:22px}
- #pkmsvv-unified-coop.tower-only .pkmsvv-coop-panel{width:min(840px,94vw)}
- #pkmsvv-unified-coop #pkmsvv-coop-detail:empty{display:none}
- #pkmsvv-unified-coop #pkmsvv-coop-modes .pkmsvv-mode-card:not(.tower){min-height:0;padding:14px;gap:7px}
- #pkmsvv-unified-coop:not(.tower-only) .pkmsvv-mode-art{width:88px;height:88px;border:0;border-radius:16px}
- #pkmsvv-unified-coop:not(.tower-only) .pkmsvv-mode-art canvas{width:88px;height:88px}
- #pkmsvv-unified-coop .pkmsvv-mode-copy strong{font-size:19px}
- #pkmsvv-unified-coop .pkmsvv-mode-description{font-size:14px;font-weight:500}
- #pkmsvv-unified-coop .pkmsvv-mode-cap{font-size:14px}
- #pkmsvv-unified-coop .pkmsvv-coop-panel>header,
+#scr-menu .menu-item.play,#scr-menu .menu-item:hover{background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
+#scr-menu #btn-news *,#scr-menu .pkmsvv-v15-event :is(span,strong){color:var(--pc-ink)!important;text-shadow:none!important}
+#scr-menu .partner-card :is(.stat,.row-stat,.partner-stat){background:white!important;border:1px solid var(--pc-line)!important}
+#scr-menu .partner-card canvas{border-radius:15px!important}
+#pkmsvv-unified-coop,#pkmsvv-winter-calendar{background:#10234299!important}
+#pkmsvv-unified-coop:not(.tower-only) .pkmsvv-mode-art{border:0;border-radius:16px}
+#pkmsvv-unified-coop .pkmsvv-coop-panel>header,
  body .pkmsvv-memory-chooser .pkmsvv-memory-head,
  body .pkmsvv-pc-overlay .pkmsvv-pc-header,
  body .scr.dim .box>.row.between:first-child{
-  background:var(--pc-paper)!important;border-bottom:1px solid var(--pc-line)!important;padding-bottom:12px
+  background:var(--pc-paper)!important;border-bottom:1px solid var(--pc-line)!important
  }
- body .scr.dim:not(#scr-levelup,#scr-item,#scr-bond,#scr-pkmsvv-story)>.box.wide{max-width:min(1120px,95vw)!important;max-height:94dvh!important}
- body .scr.dim:is(#scr-settings,#scr-goals,#scr-news,#scr-profile)>.box{width:min(880px,94vw)!important}
- body .scr.dim#scr-pause>.box{max-width:min(840px,94vw)!important}
- #v4-tower-lobby::backdrop{background:#10234299;backdrop-filter:blur(5px)}
- #v4-tower-lobby :is(small,p,#tower-points,.tower-line){color:var(--pc-ink)!important}
- #v4-tower-lobby .tower-line{background:#fff!important;border:1px solid var(--pc-line)!important;border-radius:14px}
- body :is(.scr.dim:not(#scr-pkmsvv-story),.pkmsvv-power-dialog,.pkmsvv-support-overlay,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,.pkmsvv-arena-hub-panel,.pkmsvv-berry-panel,.pkmsvv-raid-panel,.pkmsvv-champion-panel,.pkmsvv-coop-shop-panel,.pkmsvv-fossil-panel,.pkmsvv-build-panel,#v4-tower-lobby,#pkmsvv-unified-coop,#pkmsvv-winter-calendar){
+#v4-tower-lobby::backdrop{background:#10234299}
+#v4-tower-lobby :is(small,p,#tower-points,.tower-line){color:var(--pc-ink)!important}
+#v4-tower-lobby .tower-line{background:#fff!important;border:1px solid var(--pc-line)!important;border-radius:14px}
+body :is(.scr.dim:not(#scr-pkmsvv-story),.pkmsvv-power-dialog,.pkmsvv-support-overlay,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,.pkmsvv-arena-hub-panel,.pkmsvv-berry-panel,.pkmsvv-raid-panel,.pkmsvv-champion-panel,.pkmsvv-coop-shop-panel,.pkmsvv-fossil-panel,.pkmsvv-build-panel,#v4-tower-lobby,#pkmsvv-unified-coop,#pkmsvv-winter-calendar){
  & :is(h1,h2,h3,h4,legend,.set-h,.pkmk-heading,.pkmk-group-title,.pkmsvv-memory-name,.pkmsvv-pc-header,.region-heading,.pkmsvv-pc-hint,.pkmsvv-memory-requirement,.pkmsvv-memory-summary,.pkmsvv-mode-cap,.pkmsvv-mode-description,.pkmsvv-coop-pokemon,.m-txt,.m-rw,.pkmsvv-research-pippi-line,.pkmsvv-research-pippi-head,.pkmsvv-research-machine-state,.pkmk-product-copy,.pkmk-product-tail,.tickets-line,.pkmsvv-winter-summary,.pkmsvv-gacha-header-hint,.goals-h,.pkmsvv-gacha-header-hint *,#pkmsvv-coop-detail [role=status]){
   color:var(--pc-ink)!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important
  }
@@ -68,153 +54,204 @@
  & :is(.btn,.tab,.gen-tab) :is(span,small,strong){color:inherit!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important}
  & :is(.pkmsvv-winter-panel header,.pkmsvv-pc-header,.pkmsvv-memory-head,.pkmsvv-memory-footer,.pkmsvv-research-toolbar,.pkmsvv-pc-hint,.pkmsvv-quick-region-panel .region-heading,.pkmk-inner,.pkmk-scroll,.pkmk-list,.set-body,.goals-body,.pkmsvv-memory-scroll){background:var(--pc-paper)!important;color:var(--pc-ink)!important}
 }
- #scr-menu#scr-menu .menu-list .menu-item,#scr-menu#scr-menu .menu-list,#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news,
+#scr-menu#scr-menu .menu-list .menu-item,#scr-menu#scr-menu .menu-list,#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news,
  #scr-menu#scr-menu .partner-card,#scr-menu#scr-menu .menu-left .partner-card{
   background:var(--pc-paper)!important;color:var(--pc-ink)!important;border:1px solid var(--pc-line)!important;box-shadow:none!important
  }
- #scr-menu#scr-menu .menu-list{padding:10px;border-radius:18px}
- #scr-menu#scr-menu .menu-list .menu-item{background:#fff!important}
- #scr-menu#scr-menu .menu-list .menu-item:is(.play,:hover,:focus-visible){background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
- #scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news,#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news *,
- #scr-menu#scr-menu .menu-list .menu-item :is(.pkmsvv-menu-label,small){color:var(--pc-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
- #scr-menu#scr-menu .pkmsvv-home-type-chip{color:#101926!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
- #scr-menu#scr-menu .partner-card canvas{background:radial-gradient(circle at 38% 38%,#eae8ff,#b8baff)!important;border:1px solid #a7a9ed!important}
- body #scr-kecleon#scr-kecleon .pkmk-box :is(.pkmk-tabs,.pkmk-partner,.pkmk-owner,.pkmk-balance,.pkmk-product-tail,.pkmk-held-help){
+#scr-menu#scr-menu .menu-list{border-radius:18px}
+#scr-menu#scr-menu .menu-list .menu-item{background:#fff!important}
+#scr-menu#scr-menu .menu-list .menu-item:is(.play,:hover,:focus-visible){background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
+#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news,#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news *,
+ #scr-menu#scr-menu .menu-list .menu-item :is(.pkmsvv-menu-label,small){color:var(--pc-ink)!important;text-shadow:none!important}
+#scr-menu#scr-menu .pkmsvv-home-type-chip{color:#101926!important;text-shadow:none!important}
+#scr-menu#scr-menu .partner-card canvas{background:radial-gradient(circle at 38% 38%,#eae8ff,#b8baff)!important;border:1px solid #a7a9ed!important}
+body #scr-kecleon#scr-kecleon .pkmk-box :is(.pkmk-tabs,.pkmk-partner,.pkmk-owner,.pkmk-balance,.pkmk-product-tail,.pkmk-held-help){
   background:#edf3fb!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important
  }
- body #scr-kecleon#scr-kecleon .pkmk-box :is(.pkmk-lead,.pkmk-stock,.pkmk-empty p,.pkmk-partner span,.pkmk-product-tail span),
+body #scr-kecleon#scr-kecleon .pkmk-box :is(.pkmk-lead,.pkmk-stock,.pkmk-empty p,.pkmk-partner span,.pkmk-product-tail span),
  #scr-goals .mission .m-txt small,#scr-settings .set-row :is(small,p,span),#scr-goals .pkm-stamp-grid span,
  #pkmsvv-quick-region .region-heading p,#pkmsvv-wiki-overlay .pkmsvv-research-pippi :is(strong,small,p),
  #scr-gacha .panel.rates span,#scr-gacha .gen-tab b,#scr-gacha .gen-tab small{
-  color:var(--pc-muted)!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important
+  color:var(--pc-muted)!important;text-shadow:none!important
  }
- #scr-gacha#scr-gacha .banner :is(.banner-title,.banner-desc,.sub,.feat,.note,.banner-desc *){
-  color:white!important;text-shadow:0 1px 3px #081a38!important;-webkit-text-fill-color:currentColor!important
+#scr-gacha#scr-gacha .banner :is(.banner-title,.banner-desc,.sub,.feat,.note,.banner-desc *){
+  color:white!important;text-shadow:0 1px 3px #081a38!important
  }
- #scr-gacha .banner{border-radius:16px;box-shadow:inset 0 80px 90px #101b3b75}
- #scr-goals .mission .bar{background:#e2eaf4!important}
- #pkmsvv-quick-region#pkmsvv-quick-region :is(.region-card-info,.pkmsvv-quick-region-card,.pkmsvv-quick-region-close){
+#scr-gacha .banner{border-radius:16px;box-shadow:inset 0 80px 90px #101b3b75}
+#scr-goals .mission .bar{background:#e2eaf4!important}
+#pkmsvv-quick-region#pkmsvv-quick-region :is(.region-card-info,.pkmsvv-quick-region-card,.pkmsvv-quick-region-close){
   background:white!important;border-color:var(--pc-line)!important;box-shadow:none!important;color:var(--pc-ink)!important
  }
- #pkmsvv-quick-region#pkmsvv-quick-region .region-card-info :is(strong,small,.region-status){color:var(--pc-ink)!important;text-shadow:none!important}
- #pkmsvv-quick-region#pkmsvv-quick-region .locked .region-card-info{background:#eef2f8!important}
- #pkmsvv-quick-region#pkmsvv-quick-region .region-card-info .region-status{color:#924309!important}
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-hero,
+#pkmsvv-quick-region#pkmsvv-quick-region .region-card-info :is(strong,small,.region-status){color:var(--pc-ink)!important;text-shadow:none!important}
+#pkmsvv-quick-region#pkmsvv-quick-region .locked .region-card-info{background:#eef2f8!important}
+#pkmsvv-quick-region#pkmsvv-quick-region .region-card-info .region-status{color:#924309!important}
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-hero,
  #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-header,.pkmsvv-research-pippi,.pkmsvv-research-toolbar,.pkmsvv-fossil-combination){
   background:var(--pc-paper)!important;border-color:var(--pc-line)!important;color:var(--pc-ink)!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-hero>p{color:var(--pc-muted)!important}
- #scr-settings .set-row input[type=checkbox]{accent-color:#2869ae;outline:1px solid #7892ae}
- #scr-settings .set-row .grow>div,#scr-settings .set-row .grow>small{color:var(--pc-muted)!important}
-
- #scr-gacha #banner-title,#scr-gacha #banner-desc{color:white!important;text-shadow:0 1px 3px #081a38!important}
- #scr-kecleon#scr-kecleon .pkmk-tabs b,#scr-kecleon#scr-kecleon .pkmk-partner small,
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-hero>p{color:var(--pc-muted)!important}
+#scr-settings .set-row input[type=checkbox]{outline:1px solid #7892ae}
+#scr-settings .set-row .grow>div,#scr-settings .set-row .grow>small{color:var(--pc-muted)!important}
+#scr-gacha #banner-title,#scr-gacha #banner-desc{color:white!important;text-shadow:0 1px 3px #081a38!important}
+#scr-kecleon#scr-kecleon .pkmk-tabs b,#scr-kecleon#scr-kecleon .pkmk-partner small,
  #scr-news .news-box :is(small,.pkmsvv-news-subtitle,.pkmsvv-news-credit),
  #pkmsvv-winter-calendar#pkmsvv-winter-calendar .pkmsvv-winter-panel>p,
  #pkmsvv-wiki-overlay .pkmsvv-fossil-tools label,#pkmsvv-wiki-overlay .pkmsvv-fossil-list>p,
  #pkmsvv-wiki-overlay .pkmsvv-fossil-collection-hint{color:var(--pc-muted)!important;text-shadow:none!important}
- #pkmsvv-winter-calendar .pkmsvv-winter-panel>p[style]{background:#fff!important}
- #pkmsvv-winter-calendar .pkmsvv-winter-panel .is-claimed{background:#e2f5eb!important;color:#21533c!important}
- body :is(.pkmsvv-support-modal,.pkmsvv-power-panel,.pkmsvv-support-modal-head,.pkmsvv-power-header,.pkmsvv-power-body,.pkmsvv-support-layout,.pkmsvv-support-stage){
+#pkmsvv-winter-calendar .pkmsvv-winter-panel>p[style]{background:#fff!important}
+#pkmsvv-winter-calendar .pkmsvv-winter-panel .is-claimed{background:#e2f5eb!important;color:#21533c!important}
+body :is(.pkmsvv-support-modal,.pkmsvv-power-panel,.pkmsvv-support-modal-head,.pkmsvv-power-header,.pkmsvv-power-body,.pkmsvv-support-layout,.pkmsvv-support-stage){
   background:var(--pc-paper)!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important;text-shadow:none!important
  }
- body .pkmsvv-power-dialog .pkmsvv-power-panel{width:min(1170px,95vw)!important;border-radius:20px!important}
- body .pkmsvv-power-dialog .pkmsvv-power-wiki-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
- body :is(.pkmsvv-pc-overlay,.pkmsvv-power-dialog,.pkmsvv-support-overlay,#pkmsvv-wiki-overlay,#scr-pkmsvv-save-quick,#scr-pkmsvv-giftcode) :is(
+body .pkmsvv-power-dialog .pkmsvv-power-panel{border-radius:20px!important}
+body :is(.pkmsvv-pc-overlay,.pkmsvv-power-dialog,.pkmsvv-support-overlay,#pkmsvv-wiki-overlay,#scr-pkmsvv-save-quick,#scr-pkmsvv-giftcode) :is(
  .pkmsvv-fossil-row,.pkmsvv-pc-berry-row,.pkmsvv-power-card,.pkmsvv-support-cell,
  .pkmsvv-pippi-training-row,.pkmsvv-pippi-training-hero,.pkmsvv-build-info,.pkmsvv-build-item,.pkmsvv-build-unlock,
  .pkmsvv-coop-shop-item,.pkmsvv-coop-shop-talk,.pkmsvv-coop-shop-exchange,.pkm-backup){
   background:white!important;border:1px solid var(--pc-line)!important;color:var(--pc-ink)!important;
   border-radius:14px!important;text-shadow:none!important;box-shadow:none!important
  }
- body :is(.pkmsvv-pc-overlay,.pkmsvv-power-dialog,.pkmsvv-support-overlay,#pkmsvv-wiki-overlay,#scr-pkmsvv-save-quick,#scr-pkmsvv-giftcode) :is(
+body :is(.pkmsvv-pc-overlay,.pkmsvv-power-dialog,.pkmsvv-support-overlay,#pkmsvv-wiki-overlay,#scr-pkmsvv-save-quick,#scr-pkmsvv-giftcode) :is(
  .pkmsvv-build-info,.pkmsvv-build-unlock,.pkmsvv-pc-berry-row,.pkmsvv-pippi-training,.pkmsvv-fossil-detail,.pkmsvv-fossil-rocks,.pkmsvv-power-card,.pkmsvv-support-cell,.pkmsvv-support-modal-head,
  .pkmsvv-power-body,.pkmsvv-coop-shop-item,.pkmsvv-coop-shop-talk,.pkm-backup) :is(h2,h3,strong,b,p,small,span,label,.note,.pkmsvv-pippi-train-status,.pkmsvv-power-requirement){
-  color:var(--pc-ink)!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important
+  color:var(--pc-ink)!important;text-shadow:none!important
  }
- body #pkmsvv-wiki-overlay .pkmsvv-pippi-training-hero{background:linear-gradient(115deg,#efeaff,#fff0f5)!important}
- body #pkmsvv-wiki-overlay .pkmsvv-pippi-training-row .pkmsvv-pippi-train-btn:disabled{background:#eef2f7!important;color:var(--pc-muted)!important}
- body .pkmsvv-support-overlay .pkmsvv-support-cell.selected{border-color:var(--pc-accent)!important;background:var(--pc-warm)!important}
- body .pkmsvv-support-overlay .pkmsvv-support-modal>p{color:var(--pc-muted)!important}
- body .pkmsvv-support-overlay .pkmsvv-support-modal-head,body .pkmsvv-power-dialog .pkmsvv-power-header{border-bottom:1px solid var(--pc-line)!important}
-
- body #pkmsvv-wiki-overlay .pkmsvv-fossil-panel :is(.pkmsvv-fossil-ingredient,.pkmsvv-fossil-medal){background:#edf3fb!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important}
- body #pkmsvv-wiki-overlay .pkmsvv-fossil-panel .pkmsvv-fossil-list{color:var(--pc-ink)!important}
- body :is(.pkmsvv-arena-hub-panel,.pkmsvv-arena-solo-card,.pkmsvv-champion-panel,.pkmsvv-raid-panel,.pkmsvv-berry-panel,.pkmsvv-berry-team-panel,.pkmsvv-mega-gacha-panel) :is(h2,h3,h4,p,label,small,.sub,.note,.pkmsvv-pc-hint){color:var(--pc-ink)!important;text-shadow:none!important}
- body :is(.pkmsvv-arena-hub-panel,.pkmsvv-arena-solo-card,.pkmsvv-champion-panel,.pkmsvv-raid-panel,.pkmsvv-berry-panel,.pkmsvv-berry-team-panel,.pkmsvv-mega-gacha-panel) :is(header,.pkmsvv-berry-team-row,.pkmsvv-champion-entry-card,.pkmsvv-arena-solo-pick,.pkmsvv-berry-tile){background:#fff!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important}
- #scr-pause .pause-box :is(h2,h3,td,th,small,label,.sub),#scr-over .box :is(h2,h3,.sub){color:var(--pc-ink)!important;text-shadow:none!important}
- #scr-pause .pause-box :is(table,tr,td,th){border-color:var(--pc-line)!important}
- #scr-pause .pause-box tr:nth-child(even){background:#edf3fb}
-
- /* Lab scenery remains intact. Only its surrounding controls use the menu palette. */
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-research-room,.pkmsvv-lab-art-stage,.pkmsvv-build-stage){
+body #pkmsvv-wiki-overlay .pkmsvv-pippi-training-hero{background:linear-gradient(115deg,#efeaff,#fff0f5)!important}
+body #pkmsvv-wiki-overlay .pkmsvv-pippi-training-row .pkmsvv-pippi-train-btn:disabled{background:#eef2f7!important;color:var(--pc-muted)!important}
+body .pkmsvv-support-overlay .pkmsvv-support-cell.selected{border-color:var(--pc-accent)!important;background:var(--pc-warm)!important}
+body .pkmsvv-support-overlay .pkmsvv-support-modal>p{color:var(--pc-muted)!important}
+body .pkmsvv-support-overlay .pkmsvv-support-modal-head,body .pkmsvv-power-dialog .pkmsvv-power-header{border-bottom:1px solid var(--pc-line)!important}
+body #pkmsvv-wiki-overlay .pkmsvv-fossil-panel :is(.pkmsvv-fossil-ingredient,.pkmsvv-fossil-medal){background:#edf3fb!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important}
+body #pkmsvv-wiki-overlay .pkmsvv-fossil-panel .pkmsvv-fossil-list{color:var(--pc-ink)!important}
+body :is(.pkmsvv-arena-hub-panel,.pkmsvv-arena-solo-card,.pkmsvv-champion-panel,.pkmsvv-raid-panel,.pkmsvv-berry-panel,.pkmsvv-berry-team-panel,.pkmsvv-mega-gacha-panel) :is(h2,h3,h4,p,label,small,.sub,.note,.pkmsvv-pc-hint){color:var(--pc-ink)!important;text-shadow:none!important}
+body :is(.pkmsvv-arena-hub-panel,.pkmsvv-arena-solo-card,.pkmsvv-champion-panel,.pkmsvv-raid-panel,.pkmsvv-berry-panel,.pkmsvv-berry-team-panel,.pkmsvv-mega-gacha-panel) :is(header,.pkmsvv-berry-team-row,.pkmsvv-champion-entry-card,.pkmsvv-arena-solo-pick,.pkmsvv-berry-tile){background:#fff!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important}
+#scr-pause .pause-box :is(h2,h3,td,th,small,label,.sub),#scr-over .box :is(h2,h3,.sub){color:var(--pc-ink)!important;text-shadow:none!important}
+#scr-pause .pause-box :is(table,tr,td,th){border-color:var(--pc-line)!important}
+#scr-pause .pause-box tr:nth-child(even){background:#edf3fb}
+/* Lab scenery remains intact. Only its surrounding controls use the menu palette. */
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-research-room,.pkmsvv-lab-art-stage,.pkmsvv-build-stage){
   background-color:#eef2f9!important;border-color:var(--pc-line)!important;box-shadow:none!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode] .pkmsvv-research-hotspot-tag{
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room[data-research-art-mode] .pkmsvv-research-hotspot-tag{
   background:#fff9eb!important;color:#273952!important;border:1px solid #d29b46!important;
   text-shadow:none!important;box-shadow:0 2px 5px #482e222b!important;border-radius:9px!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room .pkmsvv-research-tag-copy{
-  color:#273952!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room .pkmsvv-research-tag-copy{
+  color:#273952!important;text-shadow:none!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-build-wallet,.pkmsvv-coop-shop-wallet,.pkmsvv-pippi-skill-rank,.pkmsvv-pc-guide,.pkmsvv-pc-learn,.pkmsvv-lab-theme-launch){
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-build-wallet,.pkmsvv-coop-shop-wallet,.pkmsvv-pippi-skill-rank,.pkmsvv-pc-guide,.pkmsvv-pc-learn,.pkmsvv-lab-theme-launch){
   background:#fff2d8!important;border:1px solid #e6c48b!important;color:#773810!important;box-shadow:none!important;text-shadow:none!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-build-wallet,.pkmsvv-coop-shop-wallet,.pkmsvv-pc-guide,.pkmsvv-pc-learn) :is(span,small,strong,b,p,li,h3){color:#273952!important;text-shadow:none!important}
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-guide,.pkmsvv-pc-learn){background:white!important;border-color:var(--pc-line)!important;color:var(--pc-ink)!important}
- #pkmsvv-lab-background-picker{background:#18233e70!important;backdrop-filter:blur(6px)}
- #pkmsvv-lab-background-picker>section{
-  background:var(--pc-paper)!important;color:var(--pc-ink)!important;border:1px solid white!important;border-radius:20px;
-  padding:20px;width:min(780px,94vw)
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-build-wallet,.pkmsvv-coop-shop-wallet,.pkmsvv-pc-guide,.pkmsvv-pc-learn) :is(span,small,strong,b,p,li,h3){color:#273952!important;text-shadow:none!important}
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-guide,.pkmsvv-pc-learn){background:white!important;border-color:var(--pc-line)!important;color:var(--pc-ink)!important}
+#pkmsvv-lab-background-picker{background:#18233e70!important}
+#pkmsvv-lab-background-picker>section{
+  background:var(--pc-paper)!important;color:var(--pc-ink)!important;border:1px solid white!important;border-radius:20px
  }
- #pkmsvv-lab-background-picker :is(h3,strong,p,small){color:var(--pc-ink)!important;text-shadow:none!important}
- #pkmsvv-lab-background-picker h3{font-size:22px}
- #pkmsvv-lab-background-picker :is(small,p){font-size:14px!important;color:var(--pc-muted)!important}
- #pkmsvv-lab-background-picker button{background:white!important;border:1px solid var(--pc-line)!important;border-radius:12px;color:var(--pc-ink)!important;padding:10px}
- #pkmsvv-lab-background-picker button:is([aria-pressed=true],:hover:not(:disabled)){background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
- #pkmsvv-lab-background-picker button:disabled{background:#eaf0f7!important;opacity:1!important}
- #pkmsvv-lab-background-picker .pkmsvv-lab-background-thumb{border-radius:8px}
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay button:disabled:not(.pkmsvv-build-spot,.pkmsvv-research-hotspot){opacity:1!important;background:#e9eff5!important;color:#445773!important;text-shadow:none!important}
-
- /* Set each card's foreground and surface together, including legacy inline text. */
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-learn>button,.pkmsvv-fusion-recipe,.pkmsvv-pc-orb-item),
+#pkmsvv-lab-background-picker :is(h3,strong,p,small){color:var(--pc-ink)!important;text-shadow:none!important}
+#pkmsvv-lab-background-picker :is(small,p){color:var(--pc-muted)!important}
+#pkmsvv-lab-background-picker button{background:white!important;border:1px solid var(--pc-line)!important;border-radius:12px;color:var(--pc-ink)!important}
+#pkmsvv-lab-background-picker button:is([aria-pressed=true],:hover:not(:disabled)){background:var(--pc-warm)!important;border-color:var(--pc-accent)!important}
+#pkmsvv-lab-background-picker button:disabled{background:#eaf0f7!important;opacity:1!important}
+#pkmsvv-lab-background-picker .pkmsvv-lab-background-thumb{border-radius:8px}
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay button:disabled:not(.pkmsvv-build-spot,.pkmsvv-research-hotspot){opacity:1!important;background:#e9eff5!important;color:#445773!important;text-shadow:none!important}
+/* Set each card's foreground and surface together, including legacy inline text. */
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-learn>button,.pkmsvv-fusion-recipe,.pkmsvv-pc-orb-item),
  #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.v4-statue-row,[id^="tower-pick-"]),
  body .pkmsvv-berry-panel .pkmsvv-berry-btn,
  #scr-levelup#scr-levelup #cards>*,#scr-levelup#scr-levelup kbd{
   background:white!important;color:var(--pc-ink)!important;border:1px solid #c6d7e9!important;
   border-radius:12px;text-shadow:none!important;box-shadow:none!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-learn>button,.pkmsvv-fusion-recipe,.pkmsvv-pc-orb-item,.v4-statue-row),
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.pkmsvv-pc-learn>button,.pkmsvv-fusion-recipe,.pkmsvv-pc-orb-item,.v4-statue-row),
  #scr-levelup#scr-levelup kbd{background:#eff4fb!important}
- /* Keep choices readable during the brief input guard, without unlocking input. */
- #scr-levelup#scr-levelup #cards.guard .card{opacity:1!important;filter:none!important}
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-pc-learn>button{padding:9px 12px}
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay [id^="tower-pick-"]:is(:hover,[aria-pressed=true]),
+/* Keep choices readable during the brief input guard, without unlocking input. */
+#scr-levelup#scr-levelup #cards.guard .card{opacity:1!important;filter:none!important}
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay [id^="tower-pick-"]:is(:hover,[aria-pressed=true]),
  body .pkmsvv-berry-panel .pkmsvv-berry-btn:is(.picked,.primary,:hover),
  #scr-levelup#scr-levelup #cards>*:is(:hover,:focus-visible,.selected,.evo){
   background:var(--pc-warm)!important;border-color:var(--pc-accent)!important;box-shadow:inset 0 0 0 1px var(--pc-accent)!important
  }
- #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.v4-statue-row>div,[id^="tower-pick-"],.pkmsvv-pc-orb-details) *,
+#pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.v4-statue-row>div,[id^="tower-pick-"],.pkmsvv-pc-orb-details) *,
  body .pkmsvv-berry-panel .pkmsvv-berry-btn *,
  #scr-kecleon #pkmk-list .pkmk-card :is(.pkmk-product-copy,.pkmk-product-desc,.pkmk-product-copy *,.pkmk-product-desc *),
  #scr-levelup#scr-levelup #cards :is(.txt,.nm,.ds,.ds *,.key),#scr-levelup#scr-levelup kbd{
-  color:var(--pc-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:none!important
+  color:var(--pc-ink)!important;opacity:1!important;text-shadow:none!important
  }
- #scr-levelup#scr-levelup #cards .tag-chip{background:#e0ecfa!important;color:#183550!important;text-shadow:none!important}
- #scr-levelup#scr-levelup #cards .ds :is(small,span,div),body .pkmsvv-berry-panel .pkmsvv-berry-clock{
-  color:#8b3905!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+#scr-levelup#scr-levelup #cards .tag-chip{background:#e0ecfa!important;color:#183550!important;text-shadow:none!important}
+#scr-levelup#scr-levelup #cards .ds :is(small,span,div),body .pkmsvv-berry-panel .pkmsvv-berry-clock{
+  color:#8b3905!important;text-shadow:none!important
  }
- #scr-levelup#scr-levelup #cards .key{background:#e7effa!important;border-color:#afc5df!important}
+#scr-levelup#scr-levelup #cards .key{background:#e7effa!important;border-color:#afc5df!important}
+#pkmsvv-wiki-overlay .pkmsvv-research-panel>.pkmsvv-pc-header{box-shadow:0 -32px var(--pc-paper)}
+@media (min-width:800px) and (hover:hover) and (pointer:fine){
+ body :is(.scr.dim,.pkmsvv-pc-overlay,.pkmsvv-memory-chooser,.pkmsvv-quick-region-overlay,.pkmsvv-wifi-overlay,#pkmsvv-unified-coop,#pkmsvv-winter-calendar):not(#scr-menu,#scr-pkmsvv-story){backdrop-filter:blur(5px)
+ }
+ #scr-menu .menu-right{padding:12px!important}
+ #scr-menu #btn-news *,#scr-menu .pkmsvv-v15-event :is(span,strong){-webkit-text-fill-color:var(--pc-ink)!important}
+ #pkmsvv-unified-coop .pkmsvv-coop-panel{width:min(1080px,96vw);padding:22px}
+ #pkmsvv-unified-coop.tower-only .pkmsvv-coop-panel{width:min(840px,94vw)}
+ #pkmsvv-unified-coop #pkmsvv-coop-detail:empty{display:none}
+ #pkmsvv-unified-coop #pkmsvv-coop-modes .pkmsvv-mode-card:not(.tower){min-height:0;padding:14px;gap:7px}
+ #pkmsvv-unified-coop:not(.tower-only) .pkmsvv-mode-art{width:88px;height:88px}
+ #pkmsvv-unified-coop:not(.tower-only) .pkmsvv-mode-art canvas{width:88px;height:88px}
+ #pkmsvv-unified-coop .pkmsvv-mode-copy strong{font-size:19px}
+ #pkmsvv-unified-coop .pkmsvv-mode-description{font-size:14px;font-weight:500}
+ #pkmsvv-unified-coop .pkmsvv-mode-cap{font-size:14px}
+ #pkmsvv-unified-coop .pkmsvv-coop-panel>header,
+ body .pkmsvv-memory-chooser .pkmsvv-memory-head,
+ body .pkmsvv-pc-overlay .pkmsvv-pc-header,
+ body .scr.dim .box>.row.between:first-child{padding-bottom:12px
+ }
+ body .scr.dim:not(#scr-levelup,#scr-item,#scr-bond,#scr-pkmsvv-story)>.box.wide{max-width:min(1120px,95vw)!important;max-height:94dvh!important}
+ body .scr.dim:is(#scr-settings,#scr-goals,#scr-news,#scr-profile)>.box{width:min(880px,94vw)!important}
+ body .scr.dim#scr-pause>.box{max-width:min(840px,94vw)!important}
+ #v4-tower-lobby::backdrop{backdrop-filter:blur(5px)}
+ #scr-menu#scr-menu .menu-list{padding:10px}
+ #scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news,#scr-menu#scr-menu .pkmsvv-v15-bottom #btn-news *,
+ #scr-menu#scr-menu .menu-list .menu-item :is(.pkmsvv-menu-label,small){-webkit-text-fill-color:currentColor!important}
+ #scr-menu#scr-menu .pkmsvv-home-type-chip{-webkit-text-fill-color:currentColor!important}
+ body #scr-kecleon#scr-kecleon .pkmk-box :is(.pkmk-lead,.pkmk-stock,.pkmk-empty p,.pkmk-partner span,.pkmk-product-tail span),
+ #scr-goals .mission .m-txt small,#scr-settings .set-row :is(small,p,span),#scr-goals .pkm-stamp-grid span,
+ #pkmsvv-quick-region .region-heading p,#pkmsvv-wiki-overlay .pkmsvv-research-pippi :is(strong,small,p),
+ #scr-gacha .panel.rates span,#scr-gacha .gen-tab b,#scr-gacha .gen-tab small{-webkit-text-fill-color:currentColor!important
+ }
+ #scr-gacha#scr-gacha .banner :is(.banner-title,.banner-desc,.sub,.feat,.note,.banner-desc *){-webkit-text-fill-color:currentColor!important
+ }
+ #scr-settings .set-row input[type=checkbox]{accent-color:#2869ae}
+ body .pkmsvv-power-dialog .pkmsvv-power-panel{width:min(1170px,95vw)!important}
+ body .pkmsvv-power-dialog .pkmsvv-power-wiki-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ body :is(.pkmsvv-pc-overlay,.pkmsvv-power-dialog,.pkmsvv-support-overlay,#pkmsvv-wiki-overlay,#scr-pkmsvv-save-quick,#scr-pkmsvv-giftcode) :is(
+ .pkmsvv-build-info,.pkmsvv-build-unlock,.pkmsvv-pc-berry-row,.pkmsvv-pippi-training,.pkmsvv-fossil-detail,.pkmsvv-fossil-rocks,.pkmsvv-power-card,.pkmsvv-support-cell,.pkmsvv-support-modal-head,
+ .pkmsvv-power-body,.pkmsvv-coop-shop-item,.pkmsvv-coop-shop-talk,.pkm-backup) :is(h2,h3,strong,b,p,small,span,label,.note,.pkmsvv-pippi-train-status,.pkmsvv-power-requirement){-webkit-text-fill-color:currentColor!important
+ }
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-research-room .pkmsvv-research-tag-copy{-webkit-text-fill-color:currentColor!important
+ }
+ #pkmsvv-lab-background-picker{backdrop-filter:blur(6px)}
+ #pkmsvv-lab-background-picker>section{
+  padding:20px;width:min(780px,94vw)
+ }
+ #pkmsvv-lab-background-picker h3{font-size:22px}
+ #pkmsvv-lab-background-picker :is(small,p){font-size:14px!important}
+ #pkmsvv-lab-background-picker button{padding:10px}
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay .pkmsvv-pc-learn>button{padding:9px 12px}
+ #pkmsvv-wiki-overlay#pkmsvv-wiki-overlay :is(.v4-statue-row>div,[id^="tower-pick-"],.pkmsvv-pc-orb-details) *,
+ body .pkmsvv-berry-panel .pkmsvv-berry-btn *,
+ #scr-kecleon #pkmk-list .pkmk-card :is(.pkmk-product-copy,.pkmk-product-desc,.pkmk-product-copy *,.pkmk-product-desc *),
+ #scr-levelup#scr-levelup #cards :is(.txt,.nm,.ds,.ds *,.key),#scr-levelup#scr-levelup kbd{-webkit-text-fill-color:currentColor!important
+ }
+ #scr-levelup#scr-levelup #cards .ds :is(small,span,div),body .pkmsvv-berry-panel .pkmsvv-berry-clock{-webkit-text-fill-color:currentColor!important
+ }
  #pkmsvv-wiki-overlay .pkmsvv-pc-learn{scroll-margin-top:96px}
- #pkmsvv-wiki-overlay .pkmsvv-research-panel>.pkmsvv-pc-header{top:0!important;box-shadow:0 -32px var(--pc-paper)}
+ #pkmsvv-wiki-overlay .pkmsvv-research-panel>.pkmsvv-pc-header{top:0!important}
 }
 
 [data-v4-prestige] details {background:#fff;color:#213850;border:1px solid #c8d9ec;border-radius:10px;padding:7px;margin:4px 0;overflow-wrap:anywhere}
 [data-v4-prestige] summary {cursor:pointer;color:#174a76!important;font-weight:700}
 [data-v4-prestige] details div {padding:5px;color:#243951!important}
 [data-v4-prestige] details button {background:#fff0c7!important;color:#783400!important;border:1px solid #c07626;border-radius:8px;padding:8px}
+#scr-item#scr-item .pkmsvv-held-choices .pkmsvv-held-lead.pkmsvv-held-lead {color:#804000!important;text-shadow:none!important}
+#scr-over #over-stats#over-stats > * {background:#eaf1fb!important;border:1px solid #c6d7ec}
+#scr-over #over-stats#over-stats :is(*,small,strong) {color:#203853!important;opacity:1!important;text-shadow:none!important}
 @media (min-width:800px) and (hover:hover) and (pointer:fine){
- #scr-item#scr-item .pkmsvv-held-choices .pkmsvv-held-lead.pkmsvv-held-lead {color:#804000!important;text-shadow:none!important}
- #scr-over #over-stats#over-stats > * {background:#eaf1fb!important;border:1px solid #c6d7ec}
- #scr-over #over-stats#over-stats :is(*,small,strong) {color:#203853!important;opacity:1!important;text-shadow:none!important}
 }

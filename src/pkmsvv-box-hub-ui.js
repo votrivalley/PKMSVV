@@ -54,23 +54,8 @@
  const BOX_SCROLL=['.pkmbx-hub-panel','.pkmbx-hub-left','.pkmbx-box-sidebar','.pkmbx-box-frame','#pkmbx-grid','#pkmbx-profile'];
  let boxViewKey=null,boxViewSave=null,boxViewMemory=null,boxScroll={},boxFilterOpen=false;
  let detailView=false,detailOrigin=null,dexListScroll=0;
- // Native Android keeps its landscape policy outside this menu. Browser
- // fullscreen can release its orientation lock here on supported devices.
- let orientationQueue=Promise.resolve(),webOrientationReleased=false;
- function pokemonOrientation(open){
-  const cap=window.Capacitor,plugin=cap?.Plugins?.PKMSVVScreen;
-  if(cap?.isNativePlatform?.()&&cap.getPlatform?.()==='android'){
-   orientationQueue=orientationQueue.catch(()=>{}).then(()=>plugin?.pokemonOrientation?.({allowPortrait:open})).catch(()=>{});
-   return;
-  }
-  if(!window.matchMedia?.('(pointer:coarse)').matches)return;
-  const orientation=window.screen?.orientation;
-  if(open&&document.fullscreenElement&&orientation?.unlock){
-   try{orientation.unlock();webOrientationReleased=true;}catch(_){}
-  }else if(!open&&webOrientationReleased){
-   webOrientationReleased=false;
-   if(document.fullscreenElement&&orientation?.lock)Promise.resolve(orientation.lock('landscape')).catch(()=>{});
-  }
+ function pokemonOrientation(){
+  try{window.screen?.orientation?.unlock?.();}catch(_){}
  }
  function detailBackLabel(tab){
   return L('❮ Về ','❮ Back to ')+(tab==='dex'?'Pokédex':'PokéBox');
@@ -926,9 +911,10 @@
   const regional=regionalGroups(s);
   for(const records of regional.values())for(const r of records)groups.set(r.formId,[{id:'regional:'+r.formId,dex:r.formId,baseDex:r.baseDex,regionalOnly:true,favorite:G.PKMSVVRegionalSelectionQA?.favorites(s).includes(r.formId),shiny:r.shiny,record:r}]);
   const ranks=new Map();
+  const readRank=G.PKMSVVBox2?.rankReader?.(s);
   const rankFor=x=>{
    if(x.regionalOnly)return G.PKMSVVRegionalProgressionQA?.rankState(s,x.dex)||null;
-   if(!ranks.has(x.dex))ranks.set(x.dex,Hub.rankOverview(s,x));
+   if(!ranks.has(x.dex))ranks.set(x.dex,Hub.rankOverview(s,x,readRank));
    return ranks.get(x.dex);
   };
   const shown=[...groups.values()].filter(group=>{

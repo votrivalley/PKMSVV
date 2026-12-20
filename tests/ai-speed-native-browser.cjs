@@ -3,13 +3,14 @@
 // Disposable profiles; test timing/toggle, not rewards or win rates.
 const {chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs'),assert=require('node:assert/strict'),path=require('node:path');
 (async()=>{
+ const portrait=process.env.PKMSVV_PORTRAIT_QA==='1';
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const rows=[];
   for(const mode of ['explore','arena','champion','coop','berry','berryeasy','fossil_lab','royale','eggrush','raid']){
-   const context=await browser.newContext({viewport:{width:844,height:480}}),p=await context.newPage(),errors=[];
+   const context=await browser.newContext(portrait?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:844,height:480}}),p=await context.newPage(),errors=[];
    p.on('pageerror',e=>errors.push(String(e)));
    try{
     await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
@@ -36,6 +37,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
      await hub.locator('[data-raid-practice]:not([disabled])').click();
     }else if(!['explore','arena','champion'].includes(mode))await p.locator('#lobby-start').click();
     await p.waitForFunction(()=>G.Game.state==='playing'&&!G.PKMSVVBerry?.choosing&&G.PKMSVVRuntimeControlsQA.canSpeed(),null,{timeout:28000});
+    if(portrait)assert.equal(await p.locator('#rotate').isVisible(),false,mode);
     const before=await p.evaluate(()=>({speed:G.Game.battleSpeedMultiplier,scope:G.PKMSVVRuntimeControlsQA.speedScope()}));
     assert.equal(before.speed,1,mode);
     // The native HUD toggle must be visible and drive the authorized clock.

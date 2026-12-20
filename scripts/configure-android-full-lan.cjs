@@ -10,7 +10,7 @@ let xml=fs.readFileSync(manifestPath,'utf8');
 if(!xml.includes('android:name=".MainActivity"'))throw Error('Capacitor template changed');
 if(!xml.includes('android:usesCleartextTraffic'))xml=xml.replace('<application','<application android:usesCleartextTraffic="true"');
 if(!xml.includes('LANRoomActivity'))xml=xml.replace('</application>',
- '    <activity android:name=".LANRoomActivity" android:exported="false" android:screenOrientation="sensorLandscape" />\n    </application>');
+ '    <activity android:name=".LANRoomActivity" android:exported="false" android:screenOrientation="sensor" />\n    </application>');
 fs.writeFileSync(manifestPath,xml);
 const javaRoot=path.join(root,'android','app','src','main','java');
 function seek(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){

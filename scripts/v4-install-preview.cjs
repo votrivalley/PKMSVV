@@ -17,7 +17,7 @@ function install(game,env=process.env){
  fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),
   read('../lan/lan-bus.js').replace('G.LanBus=', 'G.V4TowerBus=').replace("p.action==='raidResume'","p.action==='towerResume'").replace('return {connect,request,send,','return {disconnect(){socket?.close();},connect,request,send,'),
   read('tower-party.js'),read('tower.js'),
-  "if(document.head&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css')+'\n'+read('desktop.css'))+";document.head.append(sheet);const label='Pokémon Chuyển Sinh · "+(release?'4.1':'4.0 Alpha')+" · '+G.V4TowerBuild+(location.port==='45409'?' · LAN':'');const refresh=()=>{if(document.title!==label)document.title=label;};refresh();new MutationObserver(refresh).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});}"].join('\n'));
+  "if(document.head){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css')+'\n'+read('desktop.css')+'\n'+read('portrait.css'))+";document.head.append(sheet);const label='Pokémon Chuyển Sinh · "+(release?'4.1':'4.0 Alpha')+" · '+G.V4TowerBuild+(location.port==='45409'?' · LAN':'');const refresh=()=>{if(document.title!==label)document.title=label;};refresh();new MutationObserver(refresh).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});}"].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);
   let src=fs.readFileSync(dest,'utf8');
@@ -39,6 +39,16 @@ function install(game,env=process.env){
   ['function placeProps(c) {','function placeProps(c) { if(G.V4Tower?.map)return;']
  ]);
  patch('ui/hud.js',[
+  // Leave the upper right free for pause and fullscreen on narrow phones.
+  ["ctx.fillStyle='#84445044';ctx.fillRect(px+48,py+17,168,11);",
+   "const narrow=w<h&&w<520,hpWidth=narrow?Math.max(60,Math.min(168,w-px-sa.right-226)):168;ctx.fillStyle='#84445044';ctx.fillRect(px+48,py+17,hpWidth,11);"],
+  ['168*G.U.clamp(pl.hp/pl.maxHp','hpWidth*G.U.clamp(pl.hp/pl.maxHp'],
+  ['px + 48 + 84, py + 26);','px + 48 + hpWidth/2, py + 26,hpWidth);'],
+  ['ctx.fillText(G.U.mmss(st.time), w / 2, 42);',
+   "if(narrow)ctx.font=F(800,18);ctx.fillText(G.U.mmss(st.time),narrow?w-sa.right-132:w/2,narrow?py+23:42);"],
+  ['y0 = 14 + sa.top;', 'y0 = (narrow?68:14) + sa.top;'],
+  ["G.T(m.name, 'move'), x + S / 2, y - 7);","G.T(m.name, 'move'), x + S / 2, y - 7,narrow?S+3:500);"],
+  ["ctx.fillText('AUTO', x + 3, y + 10);","ctx.fillText('AUTO', x + 3, y + 10,S-6);"],
   ['ctx.fillText(G.World.biomeName().toUpperCase()', 'if(!G.V4Tower?.active)ctx.fillText(G.World.biomeName().toUpperCase()'],
   ['const ban = G.Spawner.banner();','const ban = G.V4Tower?.active?null:G.Spawner.banner();']
  ]);

@@ -305,17 +305,18 @@
   return true;
  }
  // Read-only status from Stage 2's existing rules; never alter or consume save.
- function rankOverview(s,x){
+ function rankOverview(s,x,read){
+  const cached=x&&read?.(x);
   const max=5,api=typeof G!=='undefined'?G.PKMSVVBox2:null;
-  const species=x&&api?.speciesProgress?.(s,x.dex);
+  const species=cached?cached.species:x&&api?.speciesProgress?.(s,x.dex);
   const rank=Math.max(0,Math.min(max,species?.rank??(Number.isInteger(x?.rank)?x.rank:0)));
   // Rank step N requires N matching copies (1, 2, 3, 4, then 5).
   const cost=rank===max?0:rank+1;
-  const enabled=!!(x&&valid(s)&&api?.valid?.(s)&&
+  const enabled=!!cached||!!(x&&valid(s)&&api?.valid?.(s)&&
    typeof api.candidateList==='function'&&typeof api.shards==='function');
   // All source counts come from the SAME deterministic automatic upgrade
   // plan, so Box ×N and the Rank button never disagree about eligibility.
-  const plan=enabled&&cost?api.rankMaterials?.(s,x.id):null;
+  const plan=cached?cached.plan:enabled&&cost?api.rankMaterials?.(s,x.id):null;
   const copies=plan?.copies?.length||0,fragments=plan?.fragments||0;
   const protectedForms=plan?.credits?.length||0;
   const available=enabled?Math.min(cost,copies+fragments+protectedForms):0;

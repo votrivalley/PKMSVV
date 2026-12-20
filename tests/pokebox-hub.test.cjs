@@ -366,7 +366,7 @@ test('PokéBox V2 QA UI provides visible five-star rank, material bar and sortin
   assert.ok(src.includes(key),'missing PokéBox V2 widget '+key);
   assert.ok(css.includes(key),'missing PokéBox V2 style '+key);
  }
- assert.match(src,/Hub\.rankOverview\(s,x\)/);
+ assert.match(src,/Hub\.rankOverview\(s,x,readRank\)/);
  assert.match(src,/rank===3\?' · '/);
  assert.match(src,/shown\.sort\(/);
  assert.match(src,/rankStars\(progress\?\.rank\?\?it\.rank\)/);

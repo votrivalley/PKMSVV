@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
       Promise.resolve(action.call(owner)).then(()=>{
         updateFull();
         fullStatus.textContent=isFull()?'Đã bật toàn màn hình.':'Đã thoát toàn màn hình.';
-        if(!exiting){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
+        if(!exiting){try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}}
         else {try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}}
       }).catch(()=>{
         updateFull();

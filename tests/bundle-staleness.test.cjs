@@ -21,17 +21,15 @@ test('mobile touch-target and footer-overlap CSS ships with the modal navigation
  assert.match(css,/min-height:44px/);
  assert.match(css,/pkmsvv-v15-nav>\.box\{padding-bottom:64px!important\}/);
 });
-test('landscape-only policy: manifest and portrait notice',()=>{
- assert.match(fs.readFileSync(path.join(__dirname,'../scripts/prepare-web.cjs'),'utf8'),/manifest\.orientation='landscape'/);
- assert.match(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8'),/orientation:portrait\) and \(pointer:coarse\)[\s\S]*xoay ngang/);
+test('portrait supported in web and Android',()=>{
+ assert.match(fs.readFileSync(path.join(__dirname,'../scripts/prepare-web.cjs'),'utf8'),/manifest\.orientation='any'/);
+ assert.match(fs.readFileSync(path.join(__dirname,'../scripts/configure-android.cjs'),'utf8'),/screenOrientation="sensor"/);
 });
 test('old-save PokéBox banner out-ranks the generic dark-text rule',()=>{
  const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-box-hub.css'),'utf8');
  assert.match(css,/#pkmsvv-pokebox-overlay#pkmsvv-pokebox-overlay \.pkmbx-panel \.pkmbx-legacy-migration>strong\{color:#ffe6a2!important\}/);
  assert.match(css,/\.pkmbx-legacy-migration>span\{color:#f5faf8!important\}/);
 });
-test('phone rotation hint leaves touch targets accessible and fades out',()=>{
- const css=fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8');
- assert.match(css,/html::after\{[^}]*Rotate your phone[^}]*pointer-events:none[^}]*animation:pkmsvv-rotate-hint/);
- assert.match(css,/@keyframes pkmsvv-rotate-hint[^@]*visibility:hidden/);
+test('no rotation prompt obscures portrait controls',()=>{
+ assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../src/pkmsvv-modal-navigation-qa.css'),'utf8'),/pkmsvv-rotate-hint/);
 });

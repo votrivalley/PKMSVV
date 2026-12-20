@@ -1,7 +1,7 @@
-/* Near-square screens reserve the bottom row for eight passive skill slots. */
+/* Portrait and near-square screens reserve the bottom row for eight passive skill slots. */
 G.PKMSVVSquareHUD = (() => {
   function layout(w,h,sa={}) {
-    if(w/h<.8||w/h>1.3)return null;
+    if(w/h>1.3)return null;
     const left=sa.left||0,right=sa.right||0,bottom=sa.bottom||0,gap=6;
     const size=Math.min(54,Math.floor((w-left-right-24-7*gap)/8));
     const width=8*size+7*gap,x=left+(w-left-right-width)/2,y=h-bottom-size-12;

@@ -32,7 +32,7 @@ if(fs.existsSync(manifest)){
  data.name='Pokemon Chuyển sinh — Votri Valley';
  data.short_name='Chuyển sinh';
  data.lang='vi';
- data.orientation='landscape';
+ data.orientation='any';
  data.display='fullscreen';
  fs.writeFileSync(manifest,JSON.stringify(data,null,2)+'\n','utf8');
 }

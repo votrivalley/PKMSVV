@@ -136,15 +136,18 @@
   canvas.width=n*T;canvas.height=n*T;
   if(!ctx)return nativePaint.apply(this,arguments);
   ctx.imageSmoothingEnabled=false;
+  const columns=[];
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    const tx=cx*n+i,ty=cy*n+j,x=i*T,y=j*T;
    const kind=at(tx,ty);
+   if(kind==='wall'&&G.V4Tower?.active){columns.push([x,y,tx,ty]);continue;}
    if(kind==='liquid')mist(ctx,x,y,tx,ty);
    else if(kind==='wall')column(ctx,x,y,tx,ty);
    else if(G.V4Tower?.active)observatory(ctx,x,y,tx,ty);
    else marble(ctx,x,y,tx,ty);
   }
   if(G.V4Tower?.active)inlay(ctx,cx,cy,n);
+  for(const tile of columns)column(ctx,...tile);
   return canvas;
  }
  function paintChunk(cx,cy,n,at,dirtField,bi,seed){

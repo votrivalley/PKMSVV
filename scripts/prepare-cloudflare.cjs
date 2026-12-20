@@ -65,7 +65,7 @@ if(!bootScript.includes("    vi: ['Game sinh tồn Pokémon — chơi ngay trên
 
 for(const name of ['manifest.webmanifest','game/manifest.webmanifest']){
  const file=path.join(dest,name),m=JSON.parse(fs.readFileSync(file,'utf8'));
- Object.assign(m,{id:'/',start_url:'/',scope:'/',display:'standalone',orientation:'landscape',
+ Object.assign(m,{id:'/',start_url:'/',scope:'/',display:'standalone',orientation:'any',
  name:'Pokémon Chuyển Sinh',short_name:'Pokémon Chuyển Sinh'});
  for(const icon of m.icons||[])if(!icon.src.startsWith('/game/'))
   throw Error('Broken PWA icon path: '+icon.src);

@@ -27,7 +27,26 @@
   if(s.pkmsvvBox?.some(x=>has(rows,x.id)))return null;
   return rows;
  }
+ // Only internal species views of a validated save may reuse the check.
+ // Never cache validation on a live save or across menu renders.
+ const speciesViews=new WeakSet();
+ function rankReader(s){
+  if(!valid(s))return null;
+  const groups=new Map();
+  for(const x of s.pkmsvvBox){
+   if(!groups.has(x.dex))groups.set(x.dex,[]);
+   groups.get(x.dex).push(x);
+  }
+  const view=Object.create(s);
+  speciesViews.add(view);
+  return x=>{
+   view.pkmsvvBox=groups.get(x.dex)||[];
+   const species=speciesProgress(view,x.dex);
+   return {species,plan:species.rank<MAX_RANK?rankMaterials(view,x.id):null};
+  };
+ }
  function valid(s){
+  if(speciesViews.has(s))return true;
   if(!stage1()?.validBox?.(s)||!cashSales(s))return false;
   if(s.pkmsvvBoxNextId!==undefined&&!number(s.pkmsvvBoxNextId))return false;
   if(s.pkmsvvRankFragments!==undefined&&!obj(s.pkmsvvRankFragments))return false;
@@ -154,8 +173,11 @@
   draft.pkmsvvRankClaimedCopies=draft.pkmsvvRankClaimedCopies||{};
   const removed=new Set();
   for(const [dex,group] of groups){
-   if(group.length<2&&shards(draft,dex)<1)continue;
-   const view={...draft,pkmsvvBox:group.slice()};let progressed=false;
+   // Even protected credits need an extra normal copy. Skip impossible upgrades.
+   const rank=group.reduce((r,x)=>Math.max(r,x.rank||0),0);
+   const extras=Math.max(0,group.reduce((n,x)=>n+Number(!x.shiny),0)-1);
+   if(rank>=MAX_RANK||extras+shards(draft,dex)<rank+1)continue;
+   const view={...draft,pkmsvvBox:group.slice()};speciesViews.add(view);let progressed=false;
    // Only a species that CROSSES Rank 3 in this run gets a random branch; an already-waiting choice stays the player's.
    const startRank=speciesProgress(view,dex).rank;
    try{
@@ -585,7 +607,7 @@
    else install();
   }
  }
- return {MAX_RANK,MAX_SAVE_CHARS,compactBoxDefaults,formatRank,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
+ return {MAX_RANK,MAX_SAVE_CHARS,compactBoxDefaults,formatRank,rankReader,valid,get,shards,eligible,candidateList,makeOne,applyRolls,wrappedPull,
   toFragments,rankCashPlan,settleOverflow,cashOutRankMax,rankUp,rankCarrier,rankMaterials,rankUpAuto,autoRankAll,claimableList,shinyCreditList,branches,chooseBranch,speciesProgress,skinTraits,selected,statBonus,hookIndividualTraits,withIndividualNature,hookPveStats,init};
 });
 if(typeof window!=='undefined'&&window.G)window.G.PKMSVVBox2?.init?.();

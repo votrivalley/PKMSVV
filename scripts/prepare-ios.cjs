@@ -39,7 +39,7 @@ gameHTML=gameHTML.replace('</body>',
 fs.writeFileSync(gameIndex,gameHTML,'utf8');
 const manifest=JSON.parse(fs.readFileSync(path.join(ios,'manifest.webmanifest'),'utf8'));
 Object.assign(manifest,{id:'/',start_url:'/?source=ios-home',scope:'/',display:'standalone',
- name:'Pokémon Chuyển Sinh',short_name:'Pokémon Chuyển Sinh',orientation:'landscape'});
+ name:'Pokémon Chuyển Sinh',short_name:'Pokémon Chuyển Sinh',orientation:'any'});
 fs.writeFileSync(path.join(ios,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 fs.writeFileSync(path.join(ios,'game','manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 // Preserve actual save storage keys; installed PWA and Safari may have separate storage.
