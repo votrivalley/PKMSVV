@@ -2608,16 +2608,21 @@ index 366d0122..8ec8a9a6 100644
  struct MoveBits {
    uint64_t w[4] = {};
 diff --git a/src/core/i18n.cpp b/src/core/i18n.cpp
-index 9289cac8..e8ce3c2d 100644
+index 9289cac8..f384d610 100644
 --- a/src/core/i18n.cpp
 +++ b/src/core/i18n.cpp
-@@ -1,4 +1,5 @@
+@@ -1,8 +1,10 @@
  // i18n.cpp — ver i18n.h (core() de i18n.js, sin expresiones regulares).
 +#include "core/pkmsvv_vi.h"
  #include "core/i18n.h"
  
  #include <algorithm>
-@@ -211,8 +212,22 @@ std::string core(const std::string& s, TrKind* kind) {
+ #include <cstring>
++#include <set>
+ #include <string>
+ #include <unordered_map>
+ #include <unordered_set>
+@@ -211,8 +213,34 @@ std::string core(const std::string& s, TrKind* kind) {
  void i18n_set(Lang l) { g_lang = l; dict().cache.clear(); }
  void i18n_set_table(const Tr* t, int n) { g_tr = t ? t : kLangEn; g_ntr = t ? n : kLangEnCount; dict() = Dict(); }
  Lang i18n_lang() { return g_lang; }
@@ -2627,12 +2632,24 @@ index 9289cac8..e8ce3c2d 100644
  
 +static const char* tr_en(const char* s);
 +
++// QA: English strings that reached the screen with Vietnamese on but had no Vietnamese entry.
++static bool g_vi_rec = false;
++static std::set<std::string>& vi_miss() { static std::set<std::string> m; return m; }
++void i18n_vi_record(bool on) { g_vi_rec = on; }
++void i18n_vi_misses(void (*each)(const char*, void*), void* user) { for (const std::string& m : vi_miss()) each(m.c_str(), user); }
++
 +// With Vietnamese on, every engine string that has an English translation is shown in
 +// Vietnamese; the rest stays English (or Vietnamese already, for strings written so).
  const char* tr(const char* s) {
 +  const char* en = tr_en(s);
 +  if (!g_vi || !en || !*en) return en;
 +  const char* vi = pkmsvv_vi_tr(en);
++  if (!vi && g_vi_rec && vi_miss().size() < 4000) {
++    int ascii_letters = 0;
++    bool wide = false;
++    for (const char* p = en; *p; ++p) { if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z')) ++ascii_letters; if (uint8_t(*p) >= 0x80) wide = true; }
++    if (ascii_letters >= 3 && !wide) vi_miss().insert(en);   // (text already written in Vietnamese has accents)
++  }
 +  return vi ? vi : en;
 +}
 +
@@ -2641,14 +2658,16 @@ index 9289cac8..e8ce3c2d 100644
    const std::string key(s);
    if (!has_letter(key)) return s;
 diff --git a/src/core/i18n.h b/src/core/i18n.h
-index 60381567..cad16c63 100644
+index 60381567..a1b41711 100644
 --- a/src/core/i18n.h
 +++ b/src/core/i18n.h
-@@ -14,6 +14,8 @@ namespace ps {
+@@ -14,6 +14,10 @@ namespace ps {
  
  enum Lang { LANG_ES, LANG_EN };
  void i18n_set(Lang l);
-+void i18n_set_vi(bool on);   // PKMSVV: Vietnamese on top of the English translation
++void i18n_set_vi(bool on);
++void i18n_vi_record(bool on);                                              // QA: remember the English text that has no Vietnamese
++void i18n_vi_misses(void (*each)(const char*, void*), void* user);   // PKMSVV: Vietnamese on top of the English translation
 +bool i18n_vi();
  // Otra tabla de traducciones (la de un paquete de datos; null: la de fábrica).
  struct Tr;
@@ -9150,7 +9169,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..b1549b28 100644
+index dfd8f709..669e9b83 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -20,6 +20,8 @@
@@ -9242,7 +9261,15 @@ index dfd8f709..b1549b28 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -300,11 +361,11 @@ void show_install(const char* msg, int pct) {
+@@ -284,6 +345,7 @@ void read_autotest(Autotest& a) {
+   std::fclose(f);
+   std::snprintf(path, sizeof(path), "%s/autotest.log", kDir);
+   a.log = std::fopen(path, "w");
++  if (a.log) i18n_vi_record(true);   // (QA: remember the English text that reaches the screen)
+ }
+ 
+ u32 mem_free() { return osGetMemRegionFree(MEMREGION_APPLICATION); }
+@@ -300,11 +362,11 @@ void show_install(const char* msg, int pct) {
    C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_top);
    C2D_TextBufClear(g_show_r->tbuf);
@@ -9256,7 +9283,7 @@ index dfd8f709..b1549b28 100644
    C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_bottom);
    C3D_FrameEnd(0);
-@@ -312,6 +373,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +374,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -9264,7 +9291,7 @@ index dfd8f709..b1549b28 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +476,14 @@ int main(int argc, char** argv) {
+@@ -414,6 +477,14 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -9279,7 +9306,7 @@ index dfd8f709..b1549b28 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +693,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +694,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -9290,7 +9317,7 @@ index dfd8f709..b1549b28 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +717,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +718,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -9302,7 +9329,7 @@ index dfd8f709..b1549b28 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +732,92 @@ int main(int argc, char** argv) {
+@@ -663,6 +733,92 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -9395,7 +9422,7 @@ index dfd8f709..b1549b28 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +1009,46 @@ int main(int argc, char** argv) {
+@@ -854,6 +1010,46 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -9442,7 +9469,7 @@ index dfd8f709..b1549b28 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1271,207 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1272,211 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -9547,6 +9574,10 @@ index dfd8f709..b1549b28 100644
 +    std::fprintf(at.log, "PKMSVV_EGGS100_HATCH_%s used=%d hatched=%d kind=%d\n", hatched ? "PASS" : "FAIL", int(g->sup[0].used), int(g->sup[0].hatched), int(g->sup[0].kind));
 +    std::fprintf(at.log, "PKMSVV_EGGS100_BOND_%s total=%d\n", app.support_bond_total() >= 1 ? "PASS" : "FAIL", app.support_bond_total());
 +  }
++  if (at.log) {
++    i18n_vi_misses([](const char* m, void* f) { std::fprintf(static_cast<FILE*>(f), "PKMSVV_VIMISS\t%s\n", m); }, at.log);
++    std::fflush(at.log);
++  }
 +  if (at.log && at.moves4100) {
 +    const Player& p = g->players[0];
 +    static const char* const ids[5] = {"crabhammer", "fire-pledge", "water-spout", "volt-switch", "dive"};
@@ -9650,7 +9681,7 @@ index dfd8f709..b1549b28 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1493,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1498,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -9665,7 +9696,7 @@ index dfd8f709..b1549b28 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1509,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1514,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -9697,7 +9728,7 @@ index dfd8f709..b1549b28 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1612,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1617,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
@@ -9834,7 +9865,7 @@ index 02618949..c310c855 100644
  int state();
  int pct();                   // avance de la descarga
 diff --git a/src/platform/3ds/render.cpp b/src/platform/3ds/render.cpp
-index 97353e13..844971fb 100644
+index 97353e13..ca0ac1c5 100644
 --- a/src/platform/3ds/render.cpp
 +++ b/src/platform/3ds/render.cpp
 @@ -10,6 +10,7 @@
@@ -9863,6 +9894,15 @@ index 97353e13..844971fb 100644
    y += 14;
    double total = 0;
    const float now = float(g.time);
+@@ -411,7 +412,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
+     if (i % 2 == 0) C2D_DrawRectSolid(8, ry - 1, 0, 384, 16, C2D_Color32(255, 255, 255, 14));
+     const int ic = move_icon[m.def];
+     if (ic >= 0) C2D_DrawImageAt(icons.image(ic), 12, ry, 0, nullptr, 0.9f, 0.9f);
+-    std::snprintf(b, sizeof(b), "%s%s Nv.%d", m.name(), m.evolved ? " +" : "", m.lvl);
++    std::snprintf(b, sizeof(b), "%s%s Nv.%d", tr(m.name()), m.evolved ? " +" : "", m.lvl);
+     text_fit(b, 30, ry + 1, 170, 0.38f, rgb(0xeaf2ff), true);
+     const int cat = m.cat();
+     text(cat == CAT_PHYSICAL ? "Físico" : cat == CAT_SPECIAL ? "Especial" : "Mejora", 222, ry + 2, 0.32f, rgb(cat < 0 ? 0x8fa3c4 : kTypeColor[m.type()]), 1);
 @@ -431,7 +432,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
    C2D_DrawRectSolid(8, y, 0, 384, 1, C2D_Color32(80, 95, 130, 255));
    y += 4;
@@ -10064,6 +10104,15 @@ index 97353e13..844971fb 100644
      // Show only four Fusion options per page. No sprites/text below footer.
      const int page_start = (clamp(card_cursor, 0, std::max(0, nl - 1)) / 4) * 4;
      for (int i = page_start; i < std::min(nl, page_start + 4); ++i) {
+@@ -1801,7 +1811,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+       if (first) C2D_DrawRectSolid(8, y - 2, 0, 304, 32, rgb(0xff8ad8));
+       C2D_DrawRectSolid(10, y, 0, 300, 28, sel ? C2D_Color32(80, 52, 90, 255) : first ? C2D_Color32(64, 40, 74, 255) : C2D_Color32(30, 40, 62, 255));
+       if (move_icon[m.def] >= 0) C2D_DrawImageAt(icons.image(move_icon[m.def]), 16, y + 4, 0, nullptr, 1.25f, 1.25f);
+-      std::snprintf(b, sizeof(b), "%s  Nv.%d", m.name(), m.lvl);
++      std::snprintf(b, sizeof(b), "%s  Nv.%d", tr(m.name()), m.lvl);
+       text_fit(b, 44, y + 6, first ? 172 : 260, 0.42f, C2D_Color32(240, 244, 255, 255), true);
+       if (first) {
+         C2D_DrawRectSolid(226, y + 5, 0, 80, 18, rgb(0xff8ad8));
 @@ -1816,8 +1826,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        text(page, 224, 226, 0.34f, rgb(0xffd23f), 1);
        text("> / R", 289, 226, 0.34f, rgb(0x9ae6ff), 1);
@@ -10075,7 +10124,7 @@ index 97353e13..844971fb 100644
    } else if (g.state == ST_PAUSED) {
      // Resumen de la partida (pauseSummary de run-ui.js): ataques con su
      // categoría, daño hecho y daño por segundo, y las estadísticas.
-@@ -1836,7 +1846,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1836,13 +1846,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const float y0 = ab ? 74 : 64, dy = ab ? 12 : 13;
      text("Ataque", 12, y0, 0.32f, rgb(0x8fa3c4), 0);
      text("Daño", 236, y0, 0.32f, rgb(0x8fa3c4), 2);
@@ -10084,6 +10133,13 @@ index 97353e13..844971fb 100644
      for (int i = 0; i < p.nmoves && i < 8; ++i) {
        const MoveInst& m = p.moves[i];
        const float y = y0 + 14 + i * dy;
+       const int ic = move_icon[m.def];
+       if (ic >= 0) C2D_DrawImageAt(icons.image(ic), 10, y, 0, nullptr, 0.75f, 0.75f);
+-      std::snprintf(b, sizeof(b), "%s Nv.%d", m.name(), m.lvl);
++      std::snprintf(b, sizeof(b), "%s Nv.%d", tr(m.name()), m.lvl);
+       text_fit(b, 24, y, 118, 0.32f, rgb(0xeaf2ff), true);
+       const int cat = m.cat();
+       text(cat == CAT_PHYSICAL ? "Físico" : cat == CAT_SPECIAL ? "Especial" : "Mejora", 168, y, 0.3f, rgb(cat < 0 ? 0x8fa3c4 : kTypeColor[m.type()]), 1);
 @@ -1866,16 +1876,16 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      }
      std::snprintf(b, sizeof(b), "Velocidad %d · Reducción %d %% · Regeneración %.1f/s", int(jsround(player_spd(g, p))), int(jsround(player_reduction(p) * 100)), player_regen(p));

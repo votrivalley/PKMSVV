@@ -2269,6 +2269,21 @@ TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: the five support moves keep the Web
   CHECK(trial("jungle-healing", 0.5f).hp > 0);
 }
 
+TEST_CASE("PKMSVV100 Vietnamese: a species name inside a sentence, and the Orb texts") {
+  const char* a = pkmsvv_vi_tr("Kyurem is enraged!");
+  REQUIRE(a);
+  CHECK(std::string(a) == "Kyurem đang nổi cơn thịnh nộ!");
+  const char* b = pkmsvv_vi_tr("A shiny Mr. Mime was waiting in the rift!");
+  REQUIRE(b);   // (a two word name works too)
+  CHECK(std::string(b) == "Một Mr. Mime shiny đang chờ trong khe nứt!");
+  const char* c = pkmsvv_vi_tr("A shiny Lugia was waiting in the rift!");
+  REQUIRE(c);
+  CHECK(std::string(c) == "Một Lugia shiny đang chờ trong khe nứt!");
+  CHECK(pkmsvv_vi_tr("zzz nothing here") == nullptr);
+  CHECK(pkmsvv_vi_lookup("Heal Orb") != nullptr);
+  CHECK(pkmsvv_vi_lookup("Coin pouch") != nullptr);
+}
+
 TEST_CASE("PKMSVV100 Web save import: both sides are kept, junk is refused, nothing is lost") {
   const int64_t now = 1800000000000;
   // the console save: Pikachu and 700 coins

@@ -2092,6 +2092,12 @@ const ViEntry kViDict[] = {
     {"Folagor, Sekiam, PokeAlex: room for one more?", "Folagor, Sekiam, PokeAlex: cho tôi tham gia với!"},
     {"Surf", "Lướt Sóng"},
     {"Vigor", "Sinh Lực"},
+    {"+1 hop", "+1 lần nảy"},
+    {"Coin pouch", "Túi xu"},
+    {"Focus Orb from a teammate! +25% critical chance for 15 s", "Orb Tập Trung từ đồng đội! +25% tỉ lệ chí mạng trong 15 giây"},
+    {"Heal Orb (A to use it, B to switch orbs): Restores 30% HP to the whole team, wherever they are.", "Orb Hồi Máu (A để dùng, B để đổi orb): hồi 30% máu cho cả đội, dù ở đâu."},
+    {"Heal Orb from a teammate! The whole team recovers 30% HP", "Orb Hồi Máu từ đồng đội! Cả đội hồi 30% máu"},
+    {"Heal Orb! The whole team recovers 30% HP", "Orb Hồi Máu! Cả đội hồi 30% máu"},
     {"Defeat {x} Pokémon", "Hạ {x} Pokémon"},
     {"Defeat {x} Pokémon.", "Hạ {x} Pokémon."},
     {"Defeat {x} bosses", "Hạ {x} boss"},
@@ -2284,6 +2290,6 @@ const ViEntry kViDict[] = {
     {"{x} will also start with {x}", "{x} cũng sẽ bắt đầu với {x}"},
     {"{x} (A to use it, B to switch orbs): {x}", "{x} (A để dùng, B để đổi orb): {x}"},
 };
-const int kViDictCount = 2280;
+const int kViDictCount = 2286;
 
 }  // namespace ps
