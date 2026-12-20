@@ -95,6 +95,11 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   assert.ok((await hud.boundingBox()).x<50);
   assert.equal(await page.evaluate(()=>G.V4Tower.lulu.name),'Jolteon');
   await page.locator('#tower-lulu-talk img').waitFor();
+  if(portrait){
+   const talk=await page.locator('#tower-lulu-talk').boundingBox();
+   const map=await page.locator('#tower-hud canvas').boundingBox();
+   assert.ok(talk.height<=84&&talk.x>map.x+map.width&&talk.y+talk.height<844*.35);
+  }
   assert.equal(await page.locator('#tower-lulu-talk strong').innerText(),'Lulu');
   const speed=page.locator('#pkmsvv-speed-button');
   assert.equal(await page.evaluate(()=>G.PKMSVVRuntimeControlsQA.speedScope()),'sky-tower');

@@ -31,6 +31,10 @@ G.CHANGELOG = [
     ],
     "chg": [
       [
+        "Khi chơi dọc, camera gần hơn và lời thoại Pippi, Lulu gọn hơn. Thông báo dài tự xuống dòng để bạn đọc đủ nội dung.",
+        "In portrait, the camera moves closer, Pippi and Lulu use compact speech bubbles, and long battle messages wrap to fit."
+      ],
+      [
         "Android dùng chung giao diện sáng với web. Thanh máu, kỹ năng và các nút điều khiển được sắp xếp lại trên màn dọc.",
         "Android now shares the light web theme. Health, skills and controls adapt to portrait screens."
       ],

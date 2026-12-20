@@ -27,6 +27,11 @@ function install(game,env=process.env){
   }
   fs.writeFileSync(dest,src);
  }
+ // Zoom the world only. Keep HUD pixels, DPR and Vision Orb modifiers independent.
+ patch('core/camera.js',[
+  ['this.scale = Math.min(cssW / this.VIEW_W, cssH / this.MIN_VIEW_H);',
+   'const portraitZoom = 1 + Math.min(.4, Math.max(0, .8 - cssW / cssH) * 1.2);\n    this.scale = Math.min(cssW / this.VIEW_W, cssH / this.MIN_VIEW_H) * portraitZoom;']
+ ]);
  if(!release)patch('core/db.js',[
   ["K_SAVE = 'ps.save.'","K_SAVE = 'v4-alpha.ps.save.'"],
   ["K_ACC = 'ps.accounts'","K_ACC = 'v4-alpha.ps.accounts'"],
@@ -49,6 +54,9 @@ function install(game,env=process.env){
   ['y0 = 14 + sa.top;', 'y0 = (narrow?68:14) + sa.top;'],
   ["G.T(m.name, 'move'), x + S / 2, y - 7);","G.T(m.name, 'move'), x + S / 2, y - 7,narrow?S+3:500);"],
   ["ctx.fillText('AUTO', x + 3, y + 10);","ctx.fillText('AUTO', x + 3, y + 10,S-6);"],
+  ['ctx.strokeText(ban.text, w / 2, h * 0.3);',
+   'if(w<h)G.PKMSVVSquareHUD.drawBanner(ctx,ban.text,w,h,sa,F);else ctx.strokeText(ban.text, w / 2, h * 0.3);'],
+  ['ctx.fillText(ban.text, w / 2, h * 0.3);','if(w>=h)ctx.fillText(ban.text, w / 2, h * 0.3);'],
   ['ctx.fillText(G.World.biomeName().toUpperCase()', 'if(!G.V4Tower?.active)ctx.fillText(G.World.biomeName().toUpperCase()'],
   ['const ban = G.Spawner.banner();','const ban = G.V4Tower?.active?null:G.Spawner.banner();']
  ]);

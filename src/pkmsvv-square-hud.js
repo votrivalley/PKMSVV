@@ -20,5 +20,38 @@ G.PKMSVVSquareHUD = (() => {
     style.setProperty('--pkmsvv-square-speed-bottom',(innerHeight-rect.bottom+box.speed.bottom*scaleY)+'px');
     style.setProperty('--pkmsvv-square-speed-left',(rect.left+box.speed.x*scaleX)+'px');
   }
-  return {layout,sync};
+  // Measure once per message, not once per frame. Also wrap text without spaces.
+  let cached;
+  function drawBanner(ctx,text,w,h,sa,font) {
+    const left=sa.left||0,right=sa.right||0;
+    const width=Math.max(1,w-left-right-28),x=left+width/2+14;
+    const size=Math.min(22,Math.max(14,Math.round(w/24)));
+    ctx.font=font(800,size);
+    if(!cached||cached.text!==text||cached.width!==width||cached.font!==ctx.font){
+      const lines=[];
+      let line='';
+      const wrapOrb=ctx.measureText(text).width>width;
+      for(const word of String(text).trim().split(/\s+/u)){
+        if(wrapOrb&&/\)[:：]$/u.test(line)){lines.push(line);line='';}
+        const next=line?line+' '+word:word;
+        if(ctx.measureText(next).width<=width){line=next;continue;}
+        if(line)lines.push(line);
+        line='';
+        for(const ch of word){
+          if(line&&ctx.measureText(line+ch).width>width){lines.push(line);line='';}
+          line+=ch;
+        }
+      }
+      if(line)lines.push(line);
+      cached={text,width,font:ctx.font,lines};
+    }
+    const step=size+4,lines=cached.lines;
+    const start=Math.max(h*.3-(lines.length-1)*step/2,Math.min(218,h*.36));
+    ctx.lineJoin='round';
+    lines.forEach((line,i)=>{
+      ctx.strokeText(line,x,start+i*step,width);
+      ctx.fillText(line,x,start+i*step,width);
+    });
+  }
+  return {layout,sync,drawBanner};
 })();

@@ -41,3 +41,35 @@
  }
  #credits-line a {color:#204b83!important}
 }
+
+/* Short horizontal speech below the ally counter, clear of the player and touch controls. */
+@media (orientation:portrait) and (max-aspect-ratio:4/5) {
+ #ach-pop.ach-pop {
+  top:auto;bottom:32%;width:max-content;max-width:88vw;box-sizing:border-box;
+  pointer-events:none;padding:5px 8px;gap:6px;font-size:12px;line-height:1.25;
+ }
+ #pkmsvv-pippi, #tower-lulu-talk {
+  top:calc(env(safe-area-inset-top,0px) + max(134px,16dvh))!important;
+  right:max(10px,env(safe-area-inset-right,0px))!important;
+  width:fit-content!important;max-width:min(300px,74vw)!important;
+  align-items:center!important;gap:7px!important;padding:5px 8px!important;
+  border-width:1px;border-radius:10px!important;font:600 12px/1.25 "Segoe UI",system-ui,sans-serif;
+  pointer-events:none;
+ }
+ #tower-lulu-talk,body:has(#tower-hud) #pkmsvv-pippi {
+  max-width:min(300px,calc(100vw - 124px))!important;
+ }
+ #pkmsvv-pippi .pippi-portrait,#tower-lulu-talk img {
+  flex:0 0 28px!important;width:28px!important;height:28px!important;
+  box-sizing:border-box;align-self:center;
+ }
+ #pkmsvv-pippi .pippi-chat-emote {width:14px;height:14px;top:-5px;right:-5px}
+ #pkmsvv-pippi .pippi-message,#tower-lulu-talk>div {
+  display:block;width:auto!important;min-width:0;overflow-wrap:anywhere;
+ }
+ #pkmsvv-pippi .pippi-message b,#tower-lulu-talk strong {
+  display:inline;font-size:inherit;margin-right:5px;
+ }
+ #pkmsvv-pippi .pippi-line {display:inline!important;font:inherit!important}
+ #pkmsvv-pippi .pippi-bond:not([hidden]) {display:block}
+}
