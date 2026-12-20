@@ -574,7 +574,7 @@ test('Paldea receives the late fire battlefield while old Champion Seals remain 
  assert.equal(q.choose(8),true);
  const wild={dex:915,maxHp:1000,hp:1000,dmg:20};
  assert.equal(q.balanceExploreEnemy(wild,0),true);
- assert.equal(wild.maxHp,875);
+ assert.equal(wild.maxHp,961);
  assert.equal(h.G.World.biome,1,'fire now belongs to late-gen Paldea');
  h.G.Game.toUI();
  assert.equal(q.unlocked(9),false,'Sky needs all nine Seals');
@@ -721,7 +721,7 @@ test('Legendary wild Pokémon cannot bypass the 15-minute Region Boss, even afte
  }
  h.G.EnemyMgr.update(.016);
  assert.equal(q.regionalBoss?.dex,150,'the explicit timed boss still uses its legendary identity');
- assert.equal(q.regionalBoss.hp,3780,'Kanto timed mascot boss uses 30% of previous HP');
+ assert.equal(q.regionalBoss.hp,8820,'Kanto timed mascot boss uses 70% of previous HP');
 });
 
 test('15-minute legend only, 30-minute Judgment only, no 10/20-minute or 5-second spam',()=>{
@@ -890,16 +890,16 @@ test('Explore difficulty eases Kanto across the full run and increases continuou
  const h=harness(),q=h.G.PKMSVVQuickRegion;
  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
  assert.equal(q.choose(0),true);
- const factor=Array.from({length:10},(_,i)=>Math.pow(.3,1-i/9));
+ const factor=Array.from({length:10},(_,i)=>Math.pow(.7,1-i/9));
  const intro={dex:12,maxHp:1000,hp:500,dmg:20,xp:9,spd:100};
  assert.equal(q.balanceKantoEnemy(intro,0),true);
- assert.equal(intro.maxHp,137);assert.equal(intro.hp,69);close(intro.dmg,2.31);
+ assert.equal(intro.maxHp,319);assert.equal(intro.hp,160);close(intro.dmg,5.39);
  assert.equal(intro.xp,9);assert.equal(intro.spd,100);
  assert.equal(q.balanceKantoEnemy(intro,0),false,'no repeated multiplication');
  const late={dex:12,maxHp:1000,hp:1000,dmg:20};
- assert.equal(q.balanceKantoEnemy(late,1800),true);assert.equal(late.maxHp,172);close(late.dmg,3.276);
+ assert.equal(q.balanceKantoEnemy(late,1800),true);assert.equal(late.maxHp,402);close(late.dmg,7.644);
  const mini={dex:12,maxHp:1000,hp:1000,dmg:20,boss:true};
- assert.equal(q.balanceKantoEnemy(mini,0),true);assert.equal(mini.maxHp,151);close(mini.dmg,2.772);
+ assert.equal(q.balanceKantoEnemy(mini,0),true);assert.equal(mini.maxHp,353);close(mini.dmg,6.468);
  for(const field of ['pkmsvvExploreBoss','pkmsvvStoryBoss','pkmsvvRiftBoss','pkmsvvBossGuard','remote','friendly','dead','legend','isSupport','judge']){
   const e={dex:12,maxHp:1000,hp:1000,dmg:20,[field]:true};assert.equal(q.balanceExploreEnemy(e,0),false,field);assert.equal(e.maxHp,1000);
  }
@@ -926,9 +926,9 @@ test('Explore difficulty eases Kanto across the full run and increases continuou
    assert.ok(b.hp<=previous[i],'no region is harder than previous build');
    const oldDamage=Math.max(1,Math.round(Math.max((final?43:24)+i*4,20)*(i>=8?1:.75+.25*i/8)));
    assert.equal(b.dmg,Math.max(1,Math.round(Math.round(oldDamage*(i>=8?1:(70+30*i/8)/100))*factor[i])));
-   if(i){const a=q.timedBossDifficulty(i-1,final,20);assert.ok(b.hp>a.hp&&b.dmg>=a.dmg);assert.ok(b.hp/a.hp<=(final?1.43:1.47));}
+   if(i){const a=q.timedBossDifficulty(i-1,final,20);assert.ok(b.hp>a.hp&&b.dmg>=a.dmg);assert.ok(b.hp/a.hp<=(final?1.31:1.34));}
   }
-  assert.equal(q.timedBossDifficulty(0,final,20).hp,final?8820:3780);
+  assert.equal(q.timedBossDifficulty(0,final,20).hp,final?20580:8820);
   const i=9;
   for(const sourceDamage of [0,20,100]){
    const b=q.timedBossDifficulty(i,final,sourceDamage);
@@ -1041,5 +1041,5 @@ test('regional timed boss rotation records only a real final death, retries reje
  assert.equal(h.save.pkmsvvExploreFinals,undefined);assert.equal(q.active,true,'save failure must not consume the clear');
  options.failCommit=false;q.updateRegionBoss();assert.equal(h.save.pkmsvvExploreFinals.Kanto,true);assert.equal(q.active,false);
  start();G.Game.st.time=1800;q.updateRegionBoss();assert.equal(q.finalBoss.dex,144,'repeat gets the missing same-Gen legendary');
- assert.equal(q.finalBoss.hp,8820,'Kanto final boss has 30% of previous HP');
+ assert.equal(q.finalBoss.hp,20580,'Kanto final boss has 70% of previous HP');
 });

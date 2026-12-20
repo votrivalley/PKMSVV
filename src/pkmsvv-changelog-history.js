@@ -31,8 +31,8 @@ G.CHANGELOG = [
     ],
     "chg": [
       [
-        "Khám phá dễ hơn ở các vùng đầu. Quái và boss Kanto giảm khoảng 70% HP và sát thương. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.",
-        "Explore starts easier. Kanto enemies and bosses have about 70% less HP and damage. Difficulty rises gradually to Sky, which stays unchanged."
+        "Khám phá dễ hơn ở các vùng đầu. Quái và boss Kanto giảm khoảng 30% HP và sát thương. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.",
+        "Explore starts easier. Kanto enemies and bosses have about 30% less HP and damage. Difficulty rises gradually to Sky, which stays unchanged."
       ],
       [
         "Khi chơi dọc, camera gần hơn và lời thoại Pippi, Lulu gọn hơn. Thông báo dài tự xuống dòng để bạn đọc đủ nội dung.",

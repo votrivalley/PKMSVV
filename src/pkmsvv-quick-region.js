@@ -26,7 +26,7 @@
  // Relative to shipped 4.2 stats, recover the same percentage per region.
  // Index 9 is Sky. Its original modifiers and boss stats are untouched.
  const SKY=REGION_COUNT-1;
- const regionFactor=Object.freeze(Array.from({length:REGION_COUNT},(_,i)=>.30**((SKY-i)/SKY)));
+ const regionFactor=Object.freeze(Array.from({length:REGION_COUNT},(_,i)=>.70**((SKY-i)/SKY)));
  const BADGE_HP=Object.freeze([18000,22000,27000,33000,41000,50000,61000,75000,92000,100000]);
  const FINAL_HP=Object.freeze([42000,50000,60000,72000,86000,100000,118000,144000,174000,188000]);
  const openingScale=index=>index>=8?1:(70+30*index/8)/100;
@@ -743,7 +743,7 @@
   const {hp:hpFactor,dmg:dmgFactor}=exploreDifficulty(index,elapsed,!!mini);
   exploreBalanced.add(enemy);
   const ratio=Math.max(0,Math.min(1,enemy.hp/enemy.maxHp));
-  enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*hpFactor));
+  enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*hpFactor+1e-9));
   enemy.hp=Math.max(1,Math.round(enemy.maxHp*ratio));
   enemy.dmg=Math.max(.1,enemy.dmg*dmgFactor);
   return true;
