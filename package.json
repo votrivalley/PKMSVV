@@ -8,7 +8,7 @@
   "scripts": {
     "prepare:game": "node scripts/prepare-game.cjs",
     "test:evolution": "node --test tests/evolution.test.cjs",
-    "build:win": "electron-builder --win portable --x64 --publish never",
+    "build:win": "electron-builder --win dir --x64 --publish never",
     "test:i18n": "node --test tests/i18n.test.cjs",
     "test:autocast": "node --test tests/autocast.test.cjs",
     "prepare:android": "node scripts/prepare-android.cjs",
@@ -35,7 +35,7 @@
     "test:web": "node --test tests/pokebox-stage1.test.cjs tests/pokebox-stage2.test.cjs tests/pokebox-stage3.test.cjs tests/pokebox-stage4.test.cjs tests/pokebox-hub.test.cjs tests/story-intro.test.cjs tests/web-*.test.cjs tests/v15-eggs.test.cjs tests/v15-gacha-save-isolation.test.cjs tests/chapter-purple-rewards.test.cjs tests/competitive-nonblocking.test.cjs tests/royale-spectator.test.cjs tests/save-guardian-regression.test.cjs tests/region-story-map.test.cjs tests/story-progression.test.cjs tests/arena-pvp.test.cjs tests/quick-region.test.cjs tests/dex-defeats-qa.test.cjs tests/runtime-controls-qa.test.cjs tests/encounter-rarity-qa.test.cjs tests/champion-round-support-qa.test.cjs tests/pkmsvv-v20.test.cjs tests/big-update-progression.test.cjs tests/legendary-raid-rewards-qa.test.cjs",
     "test:v15": "node --test tests/story-intro.test.cjs tests/v15-eggs.test.cjs tests/v15-gacha-save-isolation.test.cjs tests/dex-header-actions.test.cjs tests/lan-hud-layout.test.cjs tests/lan-mode-rules.test.cjs tests/arena-v1529.test.cjs tests/lan-ai-modes.test.cjs tests/lan-support-animation.test.cjs tests/egg-rush-hidden-score.test.cjs tests/egg-rush-shiny.test.cjs tests/chapter-purple-rewards.test.cjs tests/competitive-nonblocking.test.cjs tests/royale-spectator.test.cjs",
     "prepare:lan": "node scripts/prepare-lan.cjs",
-    "build:lan:win": "electron-builder --win portable --x64 --publish never --config lan-win.json",
+    "build:lan:win": "electron-builder --win dir --x64 --publish never --config lan-win.json",
     "test:lan": "node --test tests/lan-server.test.cjs tests/lan-mode-rules.test.cjs tests/arena-v1529.test.cjs tests/lan-ai-modes.test.cjs tests/v15-eggs.test.cjs tests/lan-support-animation.test.cjs tests/egg-rush-hidden-score.test.cjs tests/egg-rush-shiny.test.cjs tests/chapter-purple-rewards.test.cjs tests/competitive-nonblocking.test.cjs tests/royale-spectator.test.cjs",
     "test:lan:runtime": "node tests/lan-ui-smoke.cjs",
     "test:lan:pc": "node tests/lan-electron-smoke.cjs",
@@ -119,7 +119,7 @@
     ],
     "win": {
       "target": [
-        "portable"
+        "dir"
       ],
       "artifactName": "PKMSVV-${version}-Windows-x64.${ext}",
       "icon": "build/icon.ico"

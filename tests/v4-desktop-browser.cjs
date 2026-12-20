@@ -21,7 +21,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
    await p.waitForSelector('.pkmsvv-research-room[data-research-art-mode="approved-v3"]');
    assert.equal(await p.locator('#v4-desktop-collection').count(),mobile?0:1);
    if(!mobile){
-    assert.ok((await p.title()).includes((process.env.PKMSVV_V4_RELEASE==='1'?'4.1.1 · ':'4.0 Alpha · ')+await p.evaluate(()=>G.V4TowerBuild)));
+    assert.ok((await p.title()).includes((process.env.PKMSVV_V4_RELEASE==='1'?'4.1 · ':'4.0 Alpha · ')+await p.evaluate(()=>G.V4TowerBuild)));
     for(const w of [800,960,1038,1099,1100,width]){
      await p.setViewportSize({width:w,height});
      assert.equal(await p.locator('.pkmsvv-research-panel').evaluate(el=>getComputedStyle(el).getPropertyValue('--pc-ink').trim()),'#20364e');

@@ -50,6 +50,13 @@ function pack(dir,dest,format){
 }
 report.fastStart=pack(root,zip,'fast-start-v1');
 report.fastStartFresh=pack(fresh,installZip,'fast-start-install-v1');
+// Keep the EXE slot compatible with pre-4.1 Fast Start feed readers.
+const setup=path.join(out,basename+'-Setup.exe'),stamp=path.resolve('dist/fast.sha');
+fs.writeFileSync(stamp,report.fastStartFresh.sha256);
+execFileSync(compiler,['/nologo','/target:winexe','/optimize+','/platform:x64','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll','/reference:System.Windows.Forms.dll','/win32icon:'+path.resolve('build/icon.ico'),'/resource:'+installZip+',fast.zip','/resource:'+stamp+',fast.sha','/out:'+setup,path.resolve('desktop/FastSetup.cs')],{stdio:'inherit',windowsHide:true,timeout:120000});
+execFileSync(setup,['--verify'],{windowsHide:true,timeout:120000});
+report.exe={name:path.basename(setup),bytes:fs.statSync(setup).size,sha256:crypto.createHash('sha256').update(fs.readFileSync(setup)).digest('hex'),embeddedZip:report.fastStartFresh.sha256};
+assert.ok(report.exe.bytes<=cfg.maxBytes);
 report.fastLauncher={name:'Pokemon Chuyen Sinh.exe',bytes:pe.length,sha256:crypto.createHash('sha256').update(pe).digest('hex'),guiSubsystem:true,icon:'build/icon.ico',commit};
 fs.writeFileSync(reportFile,JSON.stringify(report,null,2)+'\n');
 console.log('FAST_START_PACKAGE='+JSON.stringify({update:report.fastStart,fresh:report.fastStartFresh,launcher:report.fastLauncher}));

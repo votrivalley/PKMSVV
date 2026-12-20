@@ -43,10 +43,9 @@ if(mode==='web'){
 }else if(mode==='windows'){
  const out=path.join(root,'dist/lan-windows'),resources=path.join(out,'win-unpacked/resources/lan-site');
  const executables=fs.readdirSync(out).filter(n=>n.endsWith('.exe'));
- assert.equal(executables.length,1,'Expected one portable executable');
- const exe=file(out,executables[0]);
+ assert.equal(executables.length,0,'Fast Start uses only the unpacked app');
  const count=sameTree(site,resources);
- Object.assign(report,{verifiedResourceFiles:count,exe:{name:executables[0],bytes:fs.statSync(exe).size,sha256:digest(exe)},nativeSmoke:'separate workflow step, required'});
+ Object.assign(report,{verifiedResourceFiles:count,nativeSmoke:'separate workflow step, required'});
 }else if(mode==='android'||mode==='android-signed'){
  const web=path.join(root,'mobile/www'),cfg=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json'),'utf8'));
  assert.equal(cfg.appId,'com.votrivalley.pkmsvv.fulllan');

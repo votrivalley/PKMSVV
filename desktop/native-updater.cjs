@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {createManager,shaFile}=require('./update-core.cjs');
+const {createManager}=require('./update-core.cjs');
 const {resolveFastInstallation,makeFastPlan,installLegacyLauncher}=require('./fast-update.cjs');
 const {startDesktopAutoUpdate}=require('./update-auto.cjs');
 const {launchInstaller,UpdateInstallError,CODES}=require('./installer-launch.cjs');
@@ -35,19 +35,16 @@ function installDesktopUpdater({app,ipcMain,win,ownOrigin,disabled=false}){
   catch(error){await fs.promises.rm(attemptFile,{force:true}).catch(()=>{});note({event:'failed',code:error.code,detail:error.detail});throw error;}
   armed=true;
  }
- const manager=createManager({directory:dir,platform:fast?'windowsFast':'windows',prepareInstall:async ready=>{
+ const manager=createManager({directory:dir,platform:'windowsFast',prepareInstall:async ready=>{
   if(disabled||armed)throw Error('Update installer unavailable');
   if(fast){
    const plan=await makeFastPlan({installation:fast,ready,directory:dir,launch:restartAfterApply,pid:process.pid});
    await armInstaller(plan.script,plan.config,ready.manifest.build);
    return;
   }
-  const target=process.env.PORTABLE_EXECUTABLE_FILE;if(disabled||!app.isPackaged||process.platform!=='win32'||!target||!path.isAbsolute(target)||path.extname(target).toLowerCase()!=='.exe')throw Error('Use the installed portable Windows build to apply updates');
-  if((await fs.promises.lstat(target)).isSymbolicLink())throw Error('Portable EXE cannot be a link');await fs.promises.access(path.dirname(target),fs.constants.W_OK);
-  const script=path.join(dir,'apply-update.ps1'),config=path.join(dir,'apply-update.json');await fs.promises.writeFile(script,await fs.promises.readFile(path.join(__dirname,'portable-update.ps1')));await fs.promises.writeFile(config,JSON.stringify({target,candidate:ready.file,sha256:ready.sha256,oldSha256:await shaFile(target),pid:process.pid,build:ready.manifest.build,launch:restartAfterApply}));
-  await armInstaller(script,config,ready.manifest.build);
+  throw Error('Fast Start installation required');
  }});
- const mode=fast?'fast-start':supported?'portable':'unsupported';
+ const mode=fast?'fast-start':'unsupported';
  const logError=error=>{try{fs.mkdirSync(dir,{recursive:true});fs.appendFileSync(path.join(dir,'updater.log'),new Date().toISOString()+' '+String(error?.message||error).slice(0,600)+'\n');}catch(_){}};
  const decorate=async state=>{
   let installError='';

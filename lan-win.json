@@ -22,14 +22,13 @@
     "desktop/native-updater.cjs",
     "desktop/update-auto.cjs",
     "desktop/installer-launch.cjs",
-    "desktop/portable-update.ps1",
     "config/update-channel.json",
     "desktop/fast-update.cjs",
     "desktop/fast-update.ps1"
   ],
   "win": {
     "target": [
-      "portable"
+      "dir"
     ],
     "artifactName": "PKMSVV-LAN-${version}-Windows-x64.${ext}",
     "icon": "build/icon.ico"

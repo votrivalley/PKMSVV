@@ -67,12 +67,12 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const about=page.locator('#scr-settings .about-logo');await about.waitFor({state:'visible'});
    assert.equal(await about.innerText(),'Pokémon Chuyển Sinh');
    const version=await page.locator('#scr-settings .about-logo + p').innerText();
-   assert.match(version,/\b4\.0\.0\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
+   assert.match(version,/\b4\.1(?:\.1)?\b/);assert.doesNotMatch(version,/\b1\.5\.93\b/);
    await page.evaluate(()=>{G.SettingsUI.close();G.NewsUI.open();});
    const body=page.locator('#news-body');await body.waitFor({state:'visible'});
-   assert.equal(await body.locator('.news-day').count(),4);
+   assert.equal(await body.locator('.news-day').count(),5);
    const entries=await body.locator('.news-day h3').allTextContents();
-   const headings=['Pokémon Chuyển Sinh 4.0','Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
+   const headings=['🌈 Pokémon Chuyển Sinh 4.1','Pokémon Chuyển Sinh 4.0','Update 3.2','Update 3.1','Pokémon Chuyển Sinh'];
    headings.forEach((title,i)=>assert.ok(entries[i].startsWith(title),JSON.stringify(entries)));
    const text=await body.innerText();
    const required=lang==='vi'?['Có gì mới — 3.0 so với 2.0','10 chương','1.025 loài','57 hình thái','Khám phá Solo','Cửa hàng Kecleon','73 kỹ năng']:['What’s New — 3.0 vs 2.0','ten-chapter','1,025 species','57 regional forms','Solo Explore','Kecleon Shop','73 moves'];
@@ -84,7 +84,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const bounds=await body.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
    assert.ok(bounds.width>0&&bounds.height>0&&bounds.scrollWidth<=bounds.width+2,'News overflows horizontally');
    assert.ok(bounds.scrollHeight>=bounds.height);
-   assert.deepEqual(errors,[]);results.push({lang,version,historyEntries:3,eventLabel,eventBounds,oneOriginalEventTile:true,narrowMenu:true,focusRestored:true,dateTransitions:dates,seasonalNewsExcluded:true,mobile:bounds});
+   assert.deepEqual(errors,[]);results.push({lang,version,historyEntries:5,eventLabel,eventBounds,oneOriginalEventTile:true,narrowMenu:true,focusRestored:true,dateTransitions:dates,seasonalNewsExcluded:true,mobile:bounds});
    await context.close();
   }
   fs.mkdirSync('dist/release-30-qa',{recursive:true});

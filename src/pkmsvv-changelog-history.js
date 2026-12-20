@@ -4,6 +4,97 @@
  */
 G.CHANGELOG = [
   {
+    "d": "2026-12-20",
+    "title": [
+      "🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh",
+      "🌈 Pokémon Chuyển Sinh 4.1 — Awakening"
+    ],
+    "labels": {
+      "new": [
+        "✨ Nâng cấp hệ thống Chuyển Sinh",
+        "✨ Prestige upgrades"
+      ],
+      "chg": [
+        "⚡ Cải thiện trải nghiệm",
+        "⚡ Gameplay improvements"
+      ],
+      "fix": [
+        "🎨 Giao diện & sửa lỗi",
+        "🎨 Interface and fixes"
+      ]
+    },
+    "new": [
+      [
+        "Tăng thưởng HP và sát thương tối đa từ 20% lên 50%.",
+        "Maximum HP and damage bonuses rise from 20% to 50%."
+      ],
+      [
+        "Bổ sung đặc quyền theo từng mốc CS như chí mạng, hồi máu, giảm hồi chiêu, hồi sinh và tăng sát thương Boss.",
+        "Prestige milestones grant critical hits, healing, shorter cooldowns, revival and extra boss damage."
+      ],
+      [
+        "Hào quang đổi màu theo cấp Chuyển Sinh.",
+        "Your aura changes color as you gain Prestige."
+      ],
+      [
+        "CS 100 mở khóa hào quang cầu vồng và sức mạnh đặc biệt khi thấp máu.",
+        "Prestige 100 unlocks a rainbow aura and special powers at low HP."
+      ],
+      [
+        "Xem trước phần thưởng và hướng dẫn từng nhiệm vụ CS.",
+        "Preview rewards and see how to complete each Prestige task."
+      ],
+      [
+        "Save cũ tự động nhận quyền lợi tương ứng.",
+        "Existing saves automatically receive the rewards they qualify for."
+      ]
+    ],
+    "chg": [
+      [
+        "Bổ sung tốc độ ×2.",
+        "Play at ×2 speed."
+      ],
+      [
+        "Co-op có thể tăng tốc khi cả đội đồng ý.",
+        "Speed up Co-op when everyone agrees."
+      ],
+      [
+        "Tự động chọn Buff, nhận tiền hoặc ngẫu nhiên sau khi MAX kỹ năng.",
+        "After maxing out skills, automatically take a buff, coins or a random choice between the two."
+      ],
+      [
+        "Tự động nâng Rank bằng Pokémon trùng và tối ưu dung lượng PokéBox.",
+        "Duplicate Pokémon now raise Rank automatically. PokéBox uses less storage."
+      ],
+      [
+        "AI đồng đội trong Co-op Hóa Thạch thông minh hơn.",
+        "Smarter AI teammates in Fossil Co-op."
+      ]
+    ],
+    "fix": [
+      [
+        "Tối ưu giao diện điện thoại và màn hình vuông, cải thiện độ tương phản chữ.",
+        "Improved layouts on phones and square screens, with higher text contrast."
+      ],
+      [
+        "Thu gọn bảng Chuyển Sinh, cải thiện thao tác tay cầm.",
+        "A more compact Prestige panel and better controller navigation."
+      ],
+      [
+        "Sửa thông báo hết vé Gacha sai nguyên nhân.",
+        "Fixed misleading out-of-ticket messages in Gacha."
+      ],
+      [
+        "Cải thiện hệ thống cập nhật tự động trên Windows và Android.",
+        "Improved automatic updates on Windows and Android."
+      ],
+      [
+        "Tối ưu xử lý save dung lượng lớn.",
+        "Improved handling of large saves."
+      ]
+    ]
+  },
+  {
     "d": "2026-12-18",
     "title": [
       "Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư",
