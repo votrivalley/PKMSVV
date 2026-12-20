@@ -30,6 +30,8 @@
 #include "core/pkmsvv_raid.h"
 #include "core/pkmsvv_prestige.h"
 #include "core/pkmsvv_lulu.h"
+#include "core/pkmsvv_webimport.h"
+#include "core/websave.h"
 #include "core/lockstep.h"
 #include "core/pkmsvv_update.h"
 #include "core/gacha.h"
@@ -2265,6 +2267,40 @@ TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: the five support moves keep the Web
   CHECK(trial("synthesis", 0.5f).hp > 0);   // regeneration over time, only when hurt
   CHECK(trial("synthesis", 1.0f).hp <= 0);
   CHECK(trial("jungle-healing", 0.5f).hp > 0);
+}
+
+TEST_CASE("PKMSVV100 Web save import: both sides are kept, junk is refused, nothing is lost") {
+  const int64_t now = 1800000000000;
+  // the console save: Pikachu and 700 coins
+  Json mine = web::new_save("Console", now);
+  mine.set("coins", Json::num(700));
+  mine.ref("owned").set("25", Json::num(now - 5000));
+  // the Web save: Charmander and Eevee, 1500 coins, wrapped in the export envelope the Web writes
+  Json theirs = web::new_save("Web", now - 100000);
+  theirs.set("coins", Json::num(1500));
+  theirs.ref("owned").set("4", Json::num(now - 90000));
+  theirs.ref("owned").set("133", Json::num(now - 80000));
+  Json env = Json::object();
+  env.set("format", Json::str("PKMSVV_SAVE"));
+  env.set("version", Json::num(1));
+  env.set("save", theirs);
+  Json merged; std::string why;
+  REQUIRE(webimport_merge(env.dump(), mine, now, merged, why));
+  CHECK(merged["owned"].has("25"));    // the console Pokemon stays
+  CHECK(merged["owned"].has("4"));     // the Web ones arrive
+  CHECK(merged["owned"].has("133"));
+  CHECK(merged["coins"].as_num() >= 1500);
+  // the bare save, without the envelope, is accepted as well
+  Json merged2;
+  REQUIRE(webimport_merge(theirs.dump(), mine, now, merged2, why));
+  CHECK(merged2["owned"].has("4"));
+  // junk is refused with a reason and changes nothing
+  Json none;
+  CHECK_FALSE(webimport_merge("", mine, now, none, why));
+  CHECK_FALSE(webimport_merge("not json", mine, now, none, why));
+  CHECK_FALSE(webimport_merge("{\"hello\": 1}", mine, now, none, why));
+  CHECK_FALSE(why.empty());
+  CHECK(none.is_null());
 }
 
 TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline, the restorer and the numbers") {

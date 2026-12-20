@@ -36,7 +36,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Region cover art | Ported (10 images) | Native `cover100` scenario and screenshots; other Web art not ported |
 | Main menu, Kecleon shop, Bag | Partly aligned in Alpha10 | See `3DS_WEB_MENU_AUDIT.md`; Co-op, Berry, TM Trống, Kẹo Tái Huấn Luyện open |
 | All items/evolutions/Fusion combinations | Partial inherited implementation | Full table-by-table and gameplay audit remains |
-| Web save import into native | Not implemented | Do not copy Web saves into native save directory |
+| Web save import into native | Partial | Put the Web export (.json, the envelope or a bare save) at `sdmc:/3ds/pkmsvv-kanto01/import/web-save.json`; on the next start it is merged with the console save (both sides kept, Web wins only where the 3DS has nothing), the console save is first copied to `save.antes-de-importar.json`, the merge is refused if it would lose anything, and the file is renamed `web-save.da-nhap.json` (or `.loi.json` with a notice). Host-tested; not yet tried with a real Web export on a console. |
 | Co-op chooser and AI teammates | New in Alpha10 | Host test with three bots, Azahar `aicoop100`; room play between consoles not tested |
 | Three-mode cross-platform multiplayer | Not certified here | No PC/Web/APK/3DS crossplay claim |
 | Old 3DS / New 3DS hardware performance | Unverified | New3DS-mode Azahar only, hardware QA still required |
