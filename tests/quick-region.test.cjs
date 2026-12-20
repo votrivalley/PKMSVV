@@ -572,6 +572,9 @@ test('Paldea receives the late fire battlefield while old Champion Seals remain 
  const all=['Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar'];
  for(const name of all)h.save.arenas.pkmChampion.seals[name]=true;
  assert.equal(q.choose(8),true);
+ const wild={dex:915,maxHp:1000,hp:1000,dmg:20};
+ assert.equal(q.balanceExploreEnemy(wild,0),true);
+ assert.equal(wild.maxHp,875);
  assert.equal(h.G.World.biome,1,'fire now belongs to late-gen Paldea');
  h.G.Game.toUI();
  assert.equal(q.unlocked(9),false,'Sky needs all nine Seals');
@@ -718,7 +721,7 @@ test('Legendary wild Pokémon cannot bypass the 15-minute Region Boss, even afte
  }
  h.G.EnemyMgr.update(.016);
  assert.equal(q.regionalBoss?.dex,150,'the explicit timed boss still uses its legendary identity');
- assert.equal(q.regionalBoss.hp,12600,'Kanto timed mascot boss uses 70% of previous HP');
+ assert.equal(q.regionalBoss.hp,3780,'Kanto timed mascot boss uses 30% of previous HP');
 });
 
 test('15-minute legend only, 30-minute Judgment only, no 10/20-minute or 5-second spam',()=>{
@@ -781,6 +784,9 @@ test('Sky Pillar is also completed only after its 30-minute Rayquaza falls',()=>
   Unova:true,Kalos:true,Alola:true,Galar:true,Paldea:true};
  h.G.DEX_BY[384]={dex:384,name:'Rayquaza',rarity:5,leg:true};
  assert.equal(q.choose(9),true,'all nine region badges unlock Sky');
+ const wild={dex:25,maxHp:1000,hp:999,dmg:20};
+ assert.equal(q.balanceExploreEnemy(wild,0),false);
+ assert.deepEqual(wild,{dex:25,maxHp:1000,hp:999,dmg:20});
  h.G.Game.st.time=900;h.G.EnemyMgr.update(.016);
  const badgeBoss=q.regionalBoss;
  assert.ok(badgeBoss,'Sky gets the 15-minute checkpoint boss');
@@ -884,19 +890,20 @@ test('Explore difficulty eases Kanto across the full run and increases continuou
  const h=harness(),q=h.G.PKMSVVQuickRegion;
  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
  assert.equal(q.choose(0),true);
+ const factor=Array.from({length:10},(_,i)=>Math.pow(.3,1-i/9));
  const intro={dex:12,maxHp:1000,hp:500,dmg:20,xp:9,spd:100};
  assert.equal(q.balanceKantoEnemy(intro,0),true);
- assert.equal(intro.maxHp,455);assert.equal(intro.hp,228);close(intro.dmg,7.7);
+ assert.equal(intro.maxHp,137);assert.equal(intro.hp,69);close(intro.dmg,2.31);
  assert.equal(intro.xp,9);assert.equal(intro.spd,100);
  assert.equal(q.balanceKantoEnemy(intro,0),false,'no repeated multiplication');
  const late={dex:12,maxHp:1000,hp:1000,dmg:20};
- assert.equal(q.balanceKantoEnemy(late,1800),true);assert.equal(late.maxHp,574);close(late.dmg,10.92);
+ assert.equal(q.balanceKantoEnemy(late,1800),true);assert.equal(late.maxHp,172);close(late.dmg,3.276);
  const mini={dex:12,maxHp:1000,hp:1000,dmg:20,boss:true};
- assert.equal(q.balanceKantoEnemy(mini,0),true);assert.equal(mini.maxHp,504);close(mini.dmg,9.24);
+ assert.equal(q.balanceKantoEnemy(mini,0),true);assert.equal(mini.maxHp,151);close(mini.dmg,2.772);
  for(const field of ['pkmsvvExploreBoss','pkmsvvStoryBoss','pkmsvvRiftBoss','pkmsvvBossGuard','remote','friendly','dead','legend','isSupport','judge']){
   const e={dex:12,maxHp:1000,hp:1000,dmg:20,[field]:true};assert.equal(q.balanceExploreEnemy(e,0),false,field);assert.equal(e.maxHp,1000);
  }
- for(const mode of ['Coop','Arena','Royale','EggRush','Judgment','PKMSVVChampionArena','PKMSVVBerryRescue']){
+ for(const mode of ['Coop','Arena','Royale','EggRush','Judgment','PKMSVVChampionArena','PKMSVVBerryRescue','V4Tower']){
   const old=h.G[mode];h.G[mode]={...old,active:true};assert.equal(q.balanceExploreEnemy({dex:12,maxHp:1000,hp:1000,dmg:20},0),false,mode);h.G[mode]=old;
  }
  h.G.Rift={inArena:true};assert.equal(q.balanceExploreEnemy({dex:12,maxHp:1000,hp:1000,dmg:20},0),false);
@@ -906,11 +913,11 @@ test('Explore difficulty eases Kanto across the full run and increases continuou
   const oldHp=mini?.72+.08*p+.04*late:.65+.10*p+.07*late;
   const oldDmg=mini?.66+.08*p+.06*late:.55+.10*p+.13*late;
   for(let i=0;i<10;i++){
-   const b=q.exploreDifficulty(i,t,mini),r=Math.min(1,i/8),scale=(70+30*r)/100;
+   const b=q.exploreDifficulty(i,t,mini),r=Math.min(1,i/8),scale=(70+30*r)/100*factor[i];
    close(b.hp,(oldHp+(1-oldHp)*r)*scale);close(b.dmg,(oldDmg+(1-oldDmg)*r)*scale);
-   if(i&&i<9){const a=q.exploreDifficulty(i-1,t,mini);assert.ok(b.hp>a.hp&&b.dmg>a.dmg,'region '+i);}
+   if(i){const a=q.exploreDifficulty(i-1,t,mini);assert.ok(b.hp>a.hp&&b.dmg>a.dmg,'region '+i);}
   }
-  for(let i=0;i<8;i++){const a=q.exploreDifficulty(i,t,mini),b=q.exploreDifficulty(i,t+1,mini);assert.ok(b.hp>=a.hp&&b.dmg>=a.dmg&&b.hp-a.hp<.001&&b.dmg-a.dmg<.001);}
+  for(let i=0;i<9;i++){const a=q.exploreDifficulty(i,t,mini),b=q.exploreDifficulty(i,t+1,mini);assert.ok(b.hp>=a.hp&&b.dmg>=a.dmg&&b.hp-a.hp<.001&&b.dmg-a.dmg<.001);}
  }
  for(const final of [false,true]){
   const previous=final?[42000,50000,60000,72000,86000,100000,118000,144000,174000,188000]:[18000,22000,27000,33000,41000,50000,61000,75000,92000,100000];
@@ -918,16 +925,17 @@ test('Explore difficulty eases Kanto across the full run and increases continuou
    const b=q.timedBossDifficulty(i,final,20);
    assert.ok(b.hp<=previous[i],'no region is harder than previous build');
    const oldDamage=Math.max(1,Math.round(Math.max((final?43:24)+i*4,20)*(i>=8?1:.75+.25*i/8)));
-   assert.equal(b.dmg,Math.max(1,Math.round(oldDamage*(i>=8?1:(70+30*i/8)/100))));
-   if(i){const a=q.timedBossDifficulty(i-1,final,20);assert.ok(b.hp>a.hp&&b.dmg>=a.dmg);assert.ok(b.hp/a.hp<=(final?1.25:1.283));}
+   assert.equal(b.dmg,Math.max(1,Math.round(Math.round(oldDamage*(i>=8?1:(70+30*i/8)/100))*factor[i])));
+   if(i){const a=q.timedBossDifficulty(i-1,final,20);assert.ok(b.hp>a.hp&&b.dmg>=a.dmg);assert.ok(b.hp/a.hp<=(final?1.43:1.47));}
   }
-  assert.equal(q.timedBossDifficulty(0,final,20).hp,final?29400:12600);
-  for(const i of [8,9])for(const sourceDamage of [0,20,100]){
+  assert.equal(q.timedBossDifficulty(0,final,20).hp,final?8820:3780);
+  const i=9;
+  for(const sourceDamage of [0,20,100]){
    const b=q.timedBossDifficulty(i,final,sourceDamage);
    assert.equal(b.hp,(final?62000:28000)+i*(final?14000:8000),'late regions retain original full HP');
    assert.equal(b.dmg,Math.max((final?43:24)+i*4,sourceDamage),'late regions retain original full damage');
   }
-  for(const mini of [false,true])for(const i of [8,9])for(const t of [0,720,1800]){
+  for(const mini of [false,true])for(const t of [0,720,1800]){
    const c=q.exploreDifficulty(i,t,mini);assert.equal(c.hp,1);assert.equal(c.dmg,1);
   }
  }
@@ -1033,5 +1041,5 @@ test('regional timed boss rotation records only a real final death, retries reje
  assert.equal(h.save.pkmsvvExploreFinals,undefined);assert.equal(q.active,true,'save failure must not consume the clear');
  options.failCommit=false;q.updateRegionBoss();assert.equal(h.save.pkmsvvExploreFinals.Kanto,true);assert.equal(q.active,false);
  start();G.Game.st.time=1800;q.updateRegionBoss();assert.equal(q.finalBoss.dex,144,'repeat gets the missing same-Gen legendary');
- assert.equal(q.finalBoss.hp,29400,'Kanto final boss has 70% of previous HP');
+ assert.equal(q.finalBoss.hp,8820,'Kanto final boss has 30% of previous HP');
 });

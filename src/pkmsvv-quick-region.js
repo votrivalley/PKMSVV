@@ -23,34 +23,37 @@
  const REGION_MASCOTS=Object.freeze([150,249,385,488,646,718,800,890,1024,384]);
  // Explore-only first-run accessibility, with smooth regional and time ramps.
  // No changes to native spawn rate/cap, rewards, species, player or save data.
- // Owner 2026-12-13: 70% of the existing Kanto balance, not 70% of native.
- // Remove the additional reduction gradually and keep both Paldea and Sky
- // exactly as before. Preserve the existing within-run timing curve.
+ // Relative to shipped 4.2 stats, recover the same percentage per region.
+ // Index 9 is Sky. Its original modifiers and boss stats are untouched.
+ const SKY=REGION_COUNT-1;
+ const regionFactor=Object.freeze(Array.from({length:REGION_COUNT},(_,i)=>.30**((SKY-i)/SKY)));
  const BADGE_HP=Object.freeze([18000,22000,27000,33000,41000,50000,61000,75000,92000,100000]);
  const FINAL_HP=Object.freeze([42000,50000,60000,72000,86000,100000,118000,144000,174000,188000]);
  const openingScale=index=>index>=8?1:(70+30*index/8)/100;
  // An even geometric HP ramp avoids a disproportionate middle/late boss
- // jump after lowering Kanto. Explicitly return the old endpoints.
+ // jump after lowering Kanto. Keep the original boss curve as the baseline before applying regionFactor.
  function easedBossHp(table,index){
   if(index>=8)return table[index];
   const start=table[0]*.7;
   return Math.min(table[index],Math.round(start*(table[8]/start)**(index/8)));
  }
  function exploreDifficulty(index,seconds=0,mini=false){
-  if(!Number.isInteger(index)||index<0||index>=9)return {hp:1,dmg:1};
+  if(!Number.isInteger(index)||index<0||index>=SKY)return {hp:1,dmg:1};
   const t=Math.max(0,Math.min(1800,Number(seconds)||0));
   const progress=Math.min(1,t/720),late=Math.max(0,t-720)/1080;
   const hp=mini?.72+.08*progress+.04*late:.65+.10*progress+.07*late;
   const dmg=mini?.66+.08*progress+.06*late:.55+.10*progress+.13*late;
   const region=index/8;
-  const scale=openingScale(index);
+  const scale=openingScale(index)*regionFactor[index];
   return {hp:(hp+(1-hp)*region)*scale,dmg:(dmg+(1-dmg)*region)*scale};
  }
  function timedBossDifficulty(index,final=false,sourceDamage=0){
   if(!Number.isInteger(index)||index<0||index>=REGION_COUNT)return null;
   const oldDmg=Math.max((final?43:24)+index*4,Number(sourceDamage)||0);
   const previousDamage=Math.max(1,Math.round(oldDmg*(index>=8?1:.75+.25*index/8)));
-  return {hp:easedBossHp(final?FINAL_HP:BADGE_HP,index),dmg:Math.max(1,Math.round(previousDamage*openingScale(index)))};
+  const baseHp=easedBossHp(final?FINAL_HP:BADGE_HP,index);
+  const baseDmg=Math.round(previousDamage*openingScale(index));
+  return {hp:Math.round(baseHp*regionFactor[index]),dmg:Math.max(1,Math.round(baseDmg*regionFactor[index]))};
  }
 
  // No gameplay badge: the selected place and Gen are already clear in chooser.
@@ -725,7 +728,7 @@
  function balanceExploreEnemy(enemy,elapsed=encounterSeconds()){
   const index=regionIndex(),def=enemy?.def;
   if(!enemy||typeof enemy!=='object'||exploreBalanced.has(enemy)||
-   index<0||index>=8||G.Coop?.active||getChampion()?.active||
+   index<0||index>=SKY||G.V4Tower?.active||G.Coop?.active||getChampion()?.active||
    G.Arena?.active||G.Royale?.active||G.EggRush?.active||G.Judgment?.active||G.Rift?.inArena||
    G.PKMSVVArenaSolo?.active||G.PKMSVVArenaPvp?.active||G.PKMSVVBerryRescue?.active||G.PKMSVVFossilExpedition?.session||
    enemy.dead||enemy.remote||enemy.legend||enemy.judge||enemy.arceus||
