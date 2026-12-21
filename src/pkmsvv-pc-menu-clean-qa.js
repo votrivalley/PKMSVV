@@ -343,7 +343,12 @@
   // visual coordinates into an oversized/undersized CSS padding.
   const scale=rect.height/Math.max(1,home.offsetHeight);
   const bottom=Math.max(header.bottom,...Array.from(bar.children,e=>e.getBoundingClientRect().bottom));
-  const value=Math.max(0,Math.ceil((bottom-rect.top+6)/scale))+'px';
+  // Only measure the bar itself on mobile. CSS tracks late inset changes
+  // for both the bar and the rails, even after the last resize callback.
+  const liveTop=getComputedStyle(home).getPropertyValue('--pkmsvv-menu-top');
+  const value=liveTop?
+   'calc(var(--pkmsvv-menu-top) + '+Math.ceil((bottom-header.top+6)/scale)+'px)':
+   Math.max(0,Math.ceil((bottom-rect.top+6)/scale))+'px';
   if(home.style.getPropertyValue('--pkmsvv-home-header-space')!==value)
    home.style.setProperty('--pkmsvv-home-header-space',value);
  }

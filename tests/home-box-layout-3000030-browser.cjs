@@ -1,5 +1,48 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright'),{startServer}=require('../lan-server/server.cjs');
+// A WebView may publish its portrait inset after landscape layout is stable.
+// A position-only change does not fire ResizeObserver on the toolbar.
+async function rotateHome(p,ctx,fixture){
+ const cdp=await ctx.newCDPSession(p);
+ const inset=top=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,left:0,right:0,bottom:0}});
+ const settle=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+ const original=await p.evaluate(()=>G.Settings.get('pkmsvvTheme')||'light');
+ try{
+  for(const theme of ['light','dark']){
+   await p.evaluate(t=>G.Settings.set('pkmsvvTheme',t),theme);
+   for(const immersive of [false,true]){
+    await p.evaluate(native=>{
+     for(const name of ['pkmsvv-native-android','pkmsvv-native-immersive'])
+      document.documentElement.classList.toggle(name,native);
+    },immersive);
+    await p.setViewportSize({width:432,height:960});await settle();await inset(32);await settle();
+    await inset(0);await p.setViewportSize({width:960,height:432});await settle();
+    for(const late of [54,0]){
+     await inset(late);await settle();
+     const state=await p.evaluate(()=>{
+      const rect=s=>document.querySelector(s).getBoundingClientRect();
+      const bar=rect('#topbar'),left=rect('#scr-menu .menu-left'),right=rect('#scr-menu .menu-right');
+      const first=document.querySelector('#scr-menu .menu-right .menu-list button:not([hidden])');
+      const r=first.getBoundingClientRect();
+      return {top:bar.top,bottom:bar.bottom,left:left.top,right:right.top,logo:rect('#scr-menu .logo').top,
+       first:r.top,clickable:first.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+     });
+     const detail=JSON.stringify({theme,immersive,late,state});
+     assert.ok(Math.abs(state.top-(7+(immersive?0:late)))<=1,detail);
+     for(const key of ['left','right','logo','first'])assert.ok(state[key]>=state.bottom,detail);
+     assert.ok(state.left-state.bottom<=8&&state.right-state.bottom<=8&&state.clickable,detail);
+    }
+   }
+  }
+ }finally{
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});await cdp.detach();
+  await p.evaluate(t=>{
+   document.documentElement.classList.remove('pkmsvv-native-android','pkmsvv-native-immersive');
+   G.Settings.set('pkmsvvTheme',t);
+  },original);
+  await p.setViewportSize({width:fixture.width,height:fixture.height});await settle();
+ }
+}
 (async()=>{
  const server=await startServer({root:path.resolve('dist/lan'),host:'127.0.0.1',port:0});
  let browser;const report=[];
@@ -17,6 +60,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     if(!G.PKMSVVBox.validBox(s))G.PKMSVVBox.persistMigration();G.DB.commit(true);G.Flow.goMenu();
    });
    await p.waitForFunction(()=>{const h=document.getElementById('scr-menu'),b=document.getElementById('topbar'),l=h.querySelector('.menu-left'),r=h.querySelector('.menu-right');return h.style.getPropertyValue('--pkmsvv-home-header-space')&&l.getBoundingClientRect().top>=b.getBoundingClientRect().bottom-1&&r.getBoundingClientRect().top>=b.getBoundingClientRect().bottom-1;},null,{timeout:8000});
+   if(fixture.lang==='vi'&&fixture.width===926)await rotateHome(p,ctx,fixture);
    const initial=await p.evaluate(()=>{
     const h=document.getElementById('scr-menu'),l=h.querySelector('.menu-left'),r=h.querySelector('.menu-right'),b=document.getElementById('topbar');
     l.scrollTop=0;r.scrollTop=0;const logo=l.querySelector('.logo .t1').getBoundingClientRect();
@@ -58,6 +102,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    assert.deepEqual(errors,[]);report.push({...fixture,home:initial,box:before});await ctx.close();
   }
   fs.mkdirSync('dist/home-box-layout-qa',{recursive:true});fs.writeFileSync('dist/home-box-layout-qa/report.json',JSON.stringify(report,null,2));
-  console.log('HOME_BOX_LAYOUT_3000030_PASS='+JSON.stringify({profiles:report.length,realVariantClicks:true,headerSeparated:true,teamSix:true,filterInFlow:true}));
+  console.log('HOME_BOX_LAYOUT_3000030_PASS='+JSON.stringify({profiles:report.length,realVariantClicks:true,headerSeparated:true,lateRotationInset:true,teamSix:true,filterInFlow:true}));
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
