@@ -2,9 +2,9 @@
  * Never skip hitbox/projectile/collision/cast, Enemy.hurt, statuses, XP,
  * drops or telegraph rings. Touches ONLY cosmetic FX.burst and numeric
  * FX.dmgText plus explicitly labelled allied Fusion alpha.
- * One passive rAF FPS sampler, no combat-loop DOM scans or observers.
+ * Native frames feed the sampler. Standalone clients use one passive rAF.
  */
-G.PKMSVVHordePerformance=(()=>{
+G.PKMSVVHordePerformance=G.PKMSVVHordePerformance||(()=>{
  'use strict';
  const MIN_ENEMIES=8,HEAVY_ENEMIES=24,WINDOW_MS=100;
  const LIMIT=Object.freeze({burst:10,dmgText:14});
@@ -70,8 +70,10 @@ G.PKMSVVHordePerformance=(()=>{
   return tier;
  }
  function frame(t){
-  if(typeof requestAnimationFrame==='function')
-   requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
+  sampleFrame(t);
+ }
+ function sampleFrame(t){
   // Hidden/background tabs and pause/menus should not be classified as slow.
   const visible=typeof document==='undefined'||document.hidden!==true;
   if(!visible||G.Game?.state!=='playing'){
@@ -198,9 +200,22 @@ G.PKMSVVHordePerformance=(()=>{
     Promise.resolve().then(ensureSettings);
   },true);
  }
- loadMode();
- install();startSampler();installSettings();
- return {install,setEnabled,setMode,recordFPS,allyAlpha,ensureSettings,
+ // Follow the game's existing graphics setting without writing another
+ // preference or adding a duplicate dropdown to every Settings tab.
+ function syncGraphics(){
+  const quality=G.Settings.get('quality');
+  mode=({high:'quality',mid:'balanced',low:'performance'})[quality]||'auto';
+  tier=mode==='performance'?'low':mode==='balanced'?'medium':'high';
+  strongWindows=weakWindows=frameStart=frameCount=0;
+ }
+ install();
+ if(G.Settings?.DEF?.quality && typeof G.Settings.on==='function'){
+  syncGraphics();
+  G.Settings.on(k=>{if(k==='quality')syncGraphics();});
+ }else{
+  loadMode();startSampler();installSettings();
+ }
+ return {install,setEnabled,setMode,sampleFrame,recordFPS,allyAlpha,ensureSettings,
   get enabled(){return enabled;},get mode(){return mode;},
   get tier(){return tier;},get fps(){return fps;},
   get stats(){return {threshold:MIN_ENEMIES,heavyThreshold:HEAVY_ENEMIES,

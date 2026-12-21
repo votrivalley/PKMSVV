@@ -178,3 +178,15 @@ test('memory pressure trims decoration even in Quality, never warnings or status
  G.FX.burst(0,0,'white',50);
  assert.equal(v.lastBurst[3],50);
 });
+
+test('native graphics tracks simulation frames without a second RAF or an extra preference',()=>{
+ let quality='auto',notify;
+ const G={Settings:{DEF:{quality:'auto'},get:()=>quality,on:f=>notify=f},Game:{state:'playing'},FX:{burst(){},dmgText(){}}};
+ vm.runInNewContext(code,{G,requestAnimationFrame(){throw Error('unexpected second RAF')}});
+ const api=G.PKMSVVHordePerformance;
+ for(let t=1;t<=2601;t+=100)api.sampleFrame(t);
+ assert.equal(api.fps,10);assert.equal(api.tier,'low');
+ for(const [value,tier] of [['high','high'],['mid','medium'],['low','low']]){
+  quality=value;notify('quality');api.recordFPS(10);assert.equal(api.tier,tier);
+ }
+});

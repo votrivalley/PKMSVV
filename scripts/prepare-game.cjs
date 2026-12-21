@@ -1200,6 +1200,12 @@ patch('tools/build.js',
  "execFileSync(npx, ['--yes', 'terser@5', tmp, '--compress', 'passes=1', '--mangle', '--comments', 'false', '--ecma', '2020', '-o', outJs],\n  { stdio: 'inherit', shell });",
  "execFileSync(process.execPath, [require.resolve('terser/bin/terser'), tmp, '--compress', 'passes=1', '--mangle', '--comments', 'false', '--ecma', '2020', '-o', outJs],\n  { stdio: 'inherit' });");
 require('./patch-frame-performance.cjs')(patch);
+// Load once after FX exists. The native Graphics selector owns this mode.
+fs.copyFileSync(path.join(project,'src/pkmsvv-horde-performance.js'),path.join(game,'js/entities/pkmsvv-horde-performance.js'));
+patch('dev.html','<script defer src="js/entities/fx.js"></script>',
+ '<script defer src="js/entities/fx.js"></script>\n<script defer src="js/entities/pkmsvv-horde-performance.js"></script>');
+patch('js/game.js',"    if (state === 'playing') G.Settings.sample(real);",
+ "    if (state === 'playing') G.Settings.sample(real);\n    G.PKMSVVHordePerformance.sampleFrame(ts);");
 // December resource/graphics pilot remains isolated until matching native QA.
 if(process.env.PKMSVV_ENGINE_P0_QA==='1')
  execFileSync(process.execPath,[path.join(project,'scripts','patch-engine-p0.cjs'),game],{cwd:project,stdio:'inherit'});
