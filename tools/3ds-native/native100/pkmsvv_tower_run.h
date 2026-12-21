@@ -19,6 +19,14 @@ struct TowerRun {
   int kills0 = 0;           // the player's kills when the floor began
   int target_id = -1;       // the elite or guardian that has to fall
   int32_t scaled_from = 0;  // enemies with an id at or above this one still need the floor scaling
+  // the goal is met: walk to the stairs (floor 50: the top chest) to clear the floor
+  int8_t ready = 0, leave_first = 0;
+  float sx = 0, sy = 0;
+  // twin bells (floors 5, 15, ...): touch both within 25 s, +15% HP and bonus coins
+  int8_t bell = 0, bell_hits = 0;
+  float bell_cx = 0, bx = 0, by = 0;
+  uint64_t belled = 0;      // bit n-1: both bells were rung on floor n
+  float curse_cool = 0;     // Adversity: purple circles
 };
 
 void tower_tick(Game& g, float dt);

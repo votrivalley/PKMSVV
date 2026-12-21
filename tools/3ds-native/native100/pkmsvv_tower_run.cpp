@@ -1,7 +1,7 @@
 // Thap Thien Khong: one climb on the 3DS engine. A 3DS slice of the Web 4.0 tower (src/v4/tower.js):
-// the floors, goals, enemy strength, the single clock and the checkpoints follow the Web rules; the
-// arena, the guardians (the Web's Shadow Mega ones), the bells and the adversity circles do not exist
-// here: the floors are fought on the normal map and the guardians are legendary stand-ins.
+// the floors, goals, enemy strength, the single clock, the checkpoints, the stairs and top chest, the
+// twin bells and the Adversity circles follow the Web rules; the arena and the guardians (the Web's
+// Shadow Mega ones) do not exist here: the floors are fought on the normal map with legendary stand-ins.
 #include "core/pkmsvv_tower_run.h"
 
 #include <cmath>
@@ -31,6 +31,58 @@ void clear_floor_actors(Game& g) {
   g.hazards.clear();
 }
 
+// the straight walk from the player to (x, y) is clear (no water or rocks on the way)
+bool lane(Game& g, float x, float y) {
+  const Player& p = g.players[0];
+  const float d = std::hypot(x - p.x, y - p.y);
+  const int steps = int(d / 8.0f) + 1;
+  for (int i = 1; i <= steps; ++i) {
+    const float k = float(i) / float(steps);
+    if (!g.world.is_free(p.x + (x - p.x) * k, p.y + (y - p.y) * k, 10)) return false;
+  }
+  return true;
+}
+
+// a reachable spot, about `d` pixels from the player if there is one, else nearer
+void spot(Game& g, float d, float& x, float& y) {
+  const Player& p = g.players[0];
+  for (float k = 1.0f; k > 0.2f; k -= 0.2f)
+    for (int i = 0; i < 16; ++i) {
+      const float a = 6.2831853f * float(i) / 16.0f;
+      x = p.x + std::cos(a) * d * k;
+      y = p.y + std::sin(a) * d * k;
+      if (lane(g, x, y)) return;
+    }
+  x = p.x + 40;
+  y = p.y;
+}
+
+// the first of the two bells: both it and its mirror on the other side must be reachable
+void bell_spot(Game& g, float& x, float& y) {
+  const Player& p = g.players[0];
+  static const float kRise[7] = {0, -40, 40, -90, 90, -150, 150};
+  for (float d = 300; d >= 80; d -= 40)
+    for (int i = 0; i < 7; ++i) {
+      x = p.x + d;
+      y = p.y + kRise[i];
+      if (lane(g, x, y) && lane(g, p.x - d, y)) return;
+    }
+  spot(g, 80, x, y);
+}
+
+void add_curse(Game& g) {
+  const Player& p = g.players[0];
+  Hazard* h = hazard_add(g);
+  if (!h) return;
+  h->x = p.x;
+  h->y = p.y;
+  h->r = 64;
+  h->delay = 1.6f;
+  h->pct = 0.12f;
+  h->pure = true;
+  h->color = 0x8d39e9;
+}
+
 void start_floor(Game& g, int n) {
   tower::Floor f;
   if (!tower::floor_info(n, f)) return;
@@ -44,6 +96,14 @@ void start_floor(Game& g, int n) {
   t.kills0 = g.players[0].kills;
   t.target_id = -1;
   t.scaled_from = g.next_enemy_id;
+  t.ready = 0;
+  t.curse_cool = 6;
+  t.bell = n % 10 == 5 ? 1 : 0;
+  t.bell_hits = 0;
+  if (t.bell) {
+    t.bell_cx = g.players[0].x;
+    bell_spot(g, t.bx, t.by);
+  }
   char b[96];
   static const char* kWhat[4] = {"Hạ quái", "Trụ vững", "Quái tinh anh", "Thủ lĩnh"};
   std::snprintf(b, sizeof(b), "Tầng %d - %s: %d%s", n, kWhat[f.kind], f.goal, f.kind == tower::FK_SURVIVAL ? "s" : "");
@@ -68,8 +128,19 @@ void spawn_target(Game& g, const tower::Floor& f) {
   if (e) g.tw.target_id = e->id;
 }
 
+// the goal is met: the stairs (or the top chest) appear
+void floor_done(Game& g) {
+  TowerRun& t = g.tw;
+  t.ready = 1;
+  clear_floor_actors(g);
+  spot(g, 150, t.sx, t.sy);
+  t.leave_first = 0;
+  g.say(t.floor >= tower::kMaxFloor ? "Đến mở rương!" : "Đến cầu thang!", 2.0f);
+}
+
 void floor_cleared(Game& g) {
   TowerRun& t = g.tw;
+  t.ready = 0;
   t.cleared = t.floor;
   clear_floor_actors(g);
   char b[64];
@@ -108,6 +179,7 @@ void tower_tick(Game& g, float dt) {
   }
   if (t.pause > 0) {
     t.pause -= dt;
+    clear_floor_actors(g);
     if (t.pause <= 0) start_floor(g, t.floor + 1);
     return;
   }
@@ -115,6 +187,30 @@ void tower_tick(Game& g, float dt) {
 
   tower::Floor f;
   if (!tower::floor_info(t.floor, f)) return;
+  Player& p = g.players[0];
+  if (t.bell && t.bell_hits < 2) {
+    if (t.floor_t > 25) t.bell = 0;
+    else if (std::hypot(p.x - t.bx, p.y - t.by) <= 44) {
+      ++t.bell_hits;
+      t.bx = 2 * t.bell_cx - t.bx;   // the second bell hangs on the other side
+      if (t.bell_hits == 2) {
+        p.hp = std::fmin(p.max_hp, p.hp + std::ceil(p.max_hp * 0.15f));
+        t.belled |= uint64_t(1) << (t.floor - 1);
+        t.bell = 0;
+        g.say("Chuông đôi! Hồi 15% HP, thêm xu", 2.5f);
+      }
+    }
+  }
+  if (t.ready) {   // no more enemies: only the walk is left, and the clock keeps running
+    g.enemies.clear();
+    g.projectiles.clear();
+    if (std::hypot(p.x - t.sx, p.y - t.sy) <= 34) floor_cleared(g);
+    return;
+  }
+  if (mode.adversity && (t.curse_cool -= dt) <= 0) {
+    add_curse(g);
+    t.curse_cool = 1.6f + 7.0f;
+  }
 
   // the floor's strength, applied once to every new enemy
   const float scale = float(f.enemy_bp) / 10000.0f;
@@ -138,7 +234,7 @@ void tower_tick(Game& g, float dt) {
       t.scaled_from = g.next_enemy_id;   // (the target has its own numbers, already set for the floor)
     }
   }
-  if (t.progress >= t.goal) floor_cleared(g);
+  if (t.progress >= t.goal) floor_done(g);
 }
 
 }  // namespace ps

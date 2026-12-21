@@ -2280,19 +2280,38 @@ TEST_CASE("PKMSVV100 Sky Tower climb: floors advance on their goals, the clock e
   auto keep_alive = [&]() { Player& p = g->players[0]; p.hp = p.max_hp; p.invuln = 3; if (g->state == ST_LEVELUP) { in[0] = Input(); in[0].cmd = CMD_CARD; } else if (g->state == ST_CHOICE) { in[0] = Input(); in[0].cmd = CMD_EVO; } else in[0] = Input(); };
   keep_alive(); g->step(in);
   CHECK(g->tw.floor == 1); CHECK(g->tw.kind == ps::tower::FK_KILLS); CHECK(g->tw.goal == 35);
+  auto climb = [&]() { g->players[0].x = g->tw.sx; g->players[0].y = g->tw.sy; };   // walk onto the stairs
   g->players[0].kills += 35;   // floor 1: enough kills
+  for (int i = 0; i < 400 && !g->tw.ready; ++i) { keep_alive(); g->step(in); }
+  REQUIRE(g->tw.ready == 1); CHECK(g->tw.cleared == 0); CHECK(g->tw.floor == 1);   // not cleared until the stairs
+  climb();
   for (int i = 0; i < 400 && g->tw.floor == 1; ++i) { keep_alive(); g->step(in); }
   CHECK(g->tw.cleared == 1); CHECK(g->tw.floor == 2); CHECK(g->tw.kind == ps::tower::FK_SURVIVAL); CHECK(g->tw.goal == 49);
-  for (int i = 0; i < 60 * 80 && g->tw.floor == 2; ++i) { keep_alive(); g->step(in); }
+  for (int i = 0; i < 60 * 80 && g->tw.floor == 2; ++i) { keep_alive(); if (g->tw.ready) climb(); g->step(in); }
   CHECK(g->tw.floor == 3); CHECK(g->tw.kind == ps::tower::FK_ELITE);
   for (int i = 0; i < 60 * 20 && g->tw.target_id < 0; ++i) { keep_alive(); g->step(in); }
   REQUIRE(g->tw.target_id >= 0);
   for (Enemy& e : g->enemies) if (e.id == g->tw.target_id) enemy_hurt(*g, e, 1e9f, 0xffffff);
-  for (int i = 0; i < 600 && g->tw.floor == 3; ++i) { keep_alive(); g->step(in); }
+  for (int i = 0; i < 600 && g->tw.floor == 3; ++i) { keep_alive(); if (g->tw.ready) climb(); g->step(in); }
   CHECK(g->tw.cleared == 3); CHECK(g->tw.floor == 4);
   for (int i = 0; i < 60 * 300 && g->state != ST_OVER; ++i) { keep_alive(); g->step(in); }
   CHECK(g->state == ST_OVER); CHECK(g->tw.done == 2);
   CHECK(ps::tower_time_left(*g) == 0);
+}
+
+TEST_CASE("PKMSVV100 Sky Tower: twin bells on floor 5 and Adversity circles") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 11; c.judged = 1; c.tower = 2; c.tower_floor = 5;
+  g->start_run(c);
+  Input in[kMaxPlayers] = {};
+  auto step = [&]() { Player& p = g->players[0]; p.hp = p.max_hp * 0.5f; p.invuln = 3; in[0] = Input(); if (g->state == ST_LEVELUP) in[0].cmd = CMD_CARD; else if (g->state == ST_CHOICE) in[0].cmd = CMD_EVO; g->step(in); };
+  step();
+  REQUIRE(g->tw.floor == 5); REQUIRE(g->tw.bell == 1);
+  for (int k = 0; k < 2; ++k) { g->players[0].x = g->tw.bx; g->players[0].y = g->tw.by; const int hits = g->tw.bell_hits; for (int i = 0; i < 30 && g->tw.bell_hits == hits; ++i) step(); }
+  CHECK(g->tw.bell_hits == 2); CHECK(g->tw.belled == (uint64_t(1) << 4));
+  bool circle = false;
+  for (int i = 0; i < 60 * 8 && !circle; ++i) { step(); for (const Hazard& h : g->hazards) circle = circle || (h.r == 64 && h.pct > 0.11f); }
+  CHECK(circle);
 }
 
 TEST_CASE("PKMSVV100 Rank per species (Web 4.1): 1+2+3+4+5 duplicates, +6% a level, cooldown from 4") {
