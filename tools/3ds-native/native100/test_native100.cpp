@@ -2323,6 +2323,13 @@ TEST_CASE("PKMSVV100 Rank per species (Web 4.1): 1+2+3+4+5 duplicates, +6% a lev
   CHECK(b->players[0].cd_mul == doctest::Approx(a->players[0].cd_mul * 0.95f));
 }
 
+TEST_CASE("PKMSVV100 Vietnamese fills type names into templates (ability text)") {
+  const char* v = ps::pkmsvv_vi_tr("Electric-type attacks deal no damage: they heal it a little.");
+  REQUIRE(v);
+  CHECK(std::string(v).find("Điện") != std::string::npos);
+  CHECK(ps::pkmsvv_vi_tr("Zzz qqq nothing matches this sentence") == nullptr);
+}
+
 namespace tw = ps::tower;
 TEST_CASE("PKMSVV100 Sky Tower rules (Web 4.0): floors, points, checkpoints, claims and loot") {
   tw::Floor f;
