@@ -18,7 +18,7 @@ concurrency:
   group: ${{ github.ref == 'refs/heads/develop/post-4.2-20261221' && 'post-42-beta-qa' || github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && 'build56-integration-qa' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
 env:
-  PKMSVV_V4_RELEASE: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
+  PKMSVV_V4_RELEASE: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
 jobs:
   native:
     outputs:
@@ -479,7 +479,7 @@ jobs:
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Build58 approved room-code pin, Wi-Fi-only ICE and legacy Co-op regression
-        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') }}
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') }}
         run: |
           set -euo pipefail
           test "$PKMSVV_COOP2_RAID_PREVIEW" = 0
@@ -501,8 +501,8 @@ jobs:
           if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
         if: >-
-          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
-          contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
+          (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')))) }}
         env:
           PKMSVV_WEB_TEST_APPROVED: '1'
           PKMSVV_FINAL_NATIVE_SHA: ${{ steps.final_identity.outputs.app_sha }}
@@ -512,8 +512,8 @@ jobs:
           node scripts/verify-release-30-package-qa.cjs web
       - name: Retain the exact green Web test payload and full-tree evidence
         if: >-
-          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
-          contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
+          (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')))) }}
         uses: actions/upload-artifact@v4
         with:
           name: PKMSVV-3.0-Web-Test-Verified-Beta
@@ -544,9 +544,9 @@ jobs:
   packages:
     needs: native
     if: >-
-      ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
+      ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
       contains(github.event.head_commit.message || '', '[package-controller]') &&
-      contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
+      (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -1084,7 +1084,7 @@ jobs:
   # Public Web still requires its own verified Beta and signed native feed.
   stage_app_update:
     needs: [native, packages]
-    if: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && success() && contains(github.event.head_commit.message || '', '[app-update]') }}
+    if: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.event_name == 'push' && github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[native-4002002-only]') && !contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) && success() && contains(github.event.head_commit.message || '', '[app-update]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
