@@ -1,0 +1,60 @@
+/* Retain the original teal panels under the optional light layer. */
+#scr-settings #pkmsvv-theme{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scr-settings #pkmsvv-theme .chip{min-height:42px;min-width:72px;padding:7px 14px;border:2px solid #7891aa!important;border-radius:12px;color:#193552!important;background:#fff!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important}
+#scr-settings #pkmsvv-theme .chip.on{background:#ffedbd!important;border-color:#985000!important;color:#783400!important}
+#scr-settings #pkmsvv-theme .chip:is(:focus-visible,.pad-focus){outline:3px solid #287bd7!important;outline-offset:2px}
+
+html[data-pkmsvv-theme=dark]{
+ --pc-paper:#153d48;--pc-ink:#f4fffc;--pc-muted:#d2ece9;--pc-line:#609b9c;
+ --pc-warm:#634717;--pc-accent:#ffe177;
+ & #scr-menu#scr-menu .menu-right .menu-list>.menu-item{
+  --pkmsvv-ui-text:var(--pc-ink);--pkmsvv-ui-muted:var(--pc-muted);
+  background:#1c4b56!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important;
+  & :is(.pkmsvv-menu-copy,.pkmsvv-menu-label,small,strong){color:var(--pc-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+  &:is(.play,:hover,.pad-focus,:focus-visible){background:#285c5e!important;border-color:#ffdb6d!important;box-shadow:inset 0 0 0 2px #ffdb6d!important}
+ }
+ & #scr-menu#scr-menu{
+  & .menu-right.pkmsvv-v15-nav>.box,& .partner-card,& .pkmsvv-v15-event,& .pkmsvv-v15-bottom>#btn-news{
+   background:var(--pc-paper)!important;border-color:var(--pc-line)!important;color:var(--pc-ink)!important;box-shadow:none!important
+  }
+  & :is(#menu-partner-info,#menu-stats,.pkmsvv-save-banner){background:#1c4b56!important;border-color:var(--pc-line)!important}
+  & :is(#menu-partner-name,#menu-partner-info,#menu-stats,#menu-stats *,.pkmsvv-v15-details,.pkmsvv-v15-details *,.pkmsvv-save-banner,.pkmsvv-save-banner *,.pkmsvv-v15-event span,#btn-news *,#menu-shiny button:not(.on)){
+   color:var(--pc-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+  }
+  & .pkmsvv-v15-details .pkmsvv-v15-positive{color:#85f2c1!important}
+  & .pkmsvv-v15-details .pkmsvv-v15-negative{color:#ffb6b0!important}
+ }
+ & #credits-line a{color:#ffe177!important}
+ & :is(#scr-menu .menu-right,#scr-menu .menu-list,#scr-menu .partner-card,#scr-settings .box,#scr-lobby .box,
+  #scr-upgrades .box,#scr-global-powerups .box,#pkmsvv-unified-coop .pkmsvv-coop-panel,.pkmsvv-wifi-panel,
+  #v4-tower-lobby,#pkmsvv-pokebox-overlay .pkmbx-panel){
+  color-scheme:dark;background:var(--pc-paper)!important;color:var(--pc-ink)!important;border-color:var(--pc-line)!important;text-shadow:none!important
+ }
+ & :is(#scr-menu .menu-item,#scr-menu #btn-news,#scr-menu #menu-stats,#scr-menu .pkmsvv-save-banner,
+  #scr-settings .set-row,#scr-upgrades .upg-item,#scr-upgrades .upg-head,#scr-global-powerups .pkmg-card,
+  #scr-global-powerups .pkmg-summary,#scr-lobby .lob-card,#v4-tower-lobby .tower-line,#v4-tower-lobby #tower-points,
+  #pkmsvv-unified-coop .pkmsvv-coop-help,#pkmsvv-unified-coop .pkmsvv-coop-advanced,#pkmsvv-coop-detail,
+  #pkmsvv-coop-modes .pkmsvv-mode-card:not(.tower),#fossil-guide button,#fossil-instructions){
+  background:#1c4b56!important;color:var(--pc-ink)!important;text-shadow:none!important;border-color:var(--pc-line)!important;
+  & :is(b,small,strong,span:not(.pkmsvv-mode-art,.pkmsvv-home-type-chip),summary,label,p,.pkmg-desc,[role=status]):not(button *){
+   color:inherit!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+  }
+ }
+ & :is(#scr-menu .menu-item,#pkmsvv-coop-modes .pkmsvv-mode-card:not(.tower)) :is(small,strong,.pkmsvv-menu-label,.pkmsvv-mode-copy){
+  color:var(--pc-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+ }
+ & :is(#scr-settings,#scr-lobby,#scr-upgrades,#scr-global-powerups,#pkmsvv-unified-coop,.pkmsvv-wifi-panel){
+  & :is(button:not(.pkmsvv-mode-card),input:not([type=range],[type=checkbox],[type=radio]),textarea,select){
+   background:#205762!important;color:#f4fffc!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;border-color:#78b7b3!important
+  }
+  & :is(input,textarea)::placeholder{color:#d2ece9!important;-webkit-text-fill-color:currentColor!important;opacity:1}
+  & button:is(.gold,.on,[aria-pressed=true],:hover):not(:disabled,.pkmsvv-mode-card){background:#ffdf79!important;color:#153541!important;border-color:#ffefbb!important}
+  & button:disabled{background:#304855!important;color:#d0e1e7!important;opacity:1!important;filter:none!important}
+  & :is(button,input,textarea,select):is(:focus-visible,.pad-focus){outline:3px solid #ffe177!important;outline-offset:2px}
+ }
+ & :is(#scr-menu .menu-item:is(.play,:hover,.pad-focus),#pkmsvv-coop-modes .pkmsvv-mode-card.selected:not(.tower)){
+  background:#285c5e!important;border-color:#ffdb6d!important;box-shadow:inset 0 0 0 2px #ffdb6d!important
+ }
+ & #scr-settings #pkmsvv-theme .chip:not(.on){background:#205762!important;color:#fff!important}
+ & #scr-settings #pkmsvv-theme .chip:is(:focus-visible,.pad-focus){outline-color:#7bf3ec!important}
+}

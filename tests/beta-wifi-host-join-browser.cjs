@@ -42,6 +42,11 @@ const {startServer}=require('../lan-server/server.cjs');
  try{
   await prepare(host);
   await prepare(guest);
+  if(mode==='fossil_lab'){
+   await guest.evaluate(()=>G.SettingsUI.open('gfx'));
+   await guest.locator('#pkmsvv-theme [data-theme-choice=dark]').click();
+   await guest.evaluate(()=>G.SettingsUI.close());
+  }
   const hostGuide=mode==='fossil_lab'?await openFossilRole(host,'host'):null;
   if(mode!=='fossil_lab')await host.goto(base+'/ai/game/?pkmsvvWifi=1&pkmsvvRole=host&pkmsvvMode='+mode,{waitUntil:'domcontentloaded',timeout:45000});
   await host.waitForTimeout(1400);
@@ -144,6 +149,12 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(state.mode,'fossil_lab');
    assert.equal(state.playerCount,2);
    assert.equal(state.sites,3);
+   for(const [p,expected] of [[host,'light'],[guest,'dark']]){
+    assert.equal(await p.evaluate(()=>document.documentElement.dataset.pkmsvvTheme),expected);
+    await p.locator('#fossil-guide button').waitFor({state:'visible'});
+    const color=await p.locator('#fossil-guide button').evaluate(b=>getComputedStyle(b).backgroundColor);
+    assert.equal(color,expected==='dark'?'rgb(28, 75, 86)':'rgb(247, 250, 255)');
+   }
    console.log('COOP_FOSSIL_TWO_HUMAN_WIRELESS_REAL_GAME_PASS='+JSON.stringify(state));
    if(process.env.PKMSVV_WIFI_MENU_ONLY==='1'){assert.deepEqual(errs,[]);console.log('FOSSIL_BETA_MENU_HOST_JOIN_ONLY_PASS');return;}
    await require('./fossil-revival-browser-helper.cjs').wipe([host,guest],false);

@@ -17,7 +17,9 @@ function install(game,env=process.env){
  fs.writeFileSync(path.join(ui,'v4-tower.js'),['(function(){','G.V4TowerBuild='+JSON.stringify((env.GITHUB_SHA||'local').slice(0,8))+';',rules,'})();',read('lulu.js'),read('tower-map.js'),read('tower-guardians.js'),
   read('../lan/lan-bus.js').replace('G.LanBus=', 'G.V4TowerBus=').replace("p.action==='raidResume'","p.action==='towerResume'").replace('return {connect,request,send,','return {disconnect(){socket?.close();},connect,request,send,'),
   read('tower-party.js'),read('tower.js'),
-  "if(document.head){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css')+'\n'+read('desktop.css')+'\n'+read('portrait.css'))+";document.head.append(sheet);const label='Pokémon Chuyển Sinh · "+(release?'4.2':'4.0 Alpha')+" · '+G.V4TowerBuild+(location.port==='45409'?' · LAN':'');const refresh=()=>{if(document.title!==label)document.title=label;};refresh();new MutationObserver(refresh).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});}"].join('\n'));
+  "if(document.head){const sheet=document.createElement('style');sheet.id='v4-desktop-collection';sheet.textContent="+JSON.stringify(read('collection.css')+'\n'+read('desktop.css'))+";document.head.append(sheet);const label='Pokémon Chuyển Sinh · "+(release?'4.2':'4.0 Alpha')+" · '+G.V4TowerBuild+(location.port==='45409'?' · LAN':'');const refresh=()=>{if(document.title!==label)document.title=label;};refresh();new MutationObserver(refresh).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});}",
+  "if(document.head){const base=document.createElement('style');base.id='v4-layout';base.textContent="+JSON.stringify(read('portrait.css')+'\n'+read('theme.css'))+";document.head.append(base);}",
+  read('theme.js')].join('\n'));
  function patch(file,changes){
   const dest=path.join(game,'js',file);
   let src=fs.readFileSync(dest,'utf8');
@@ -27,6 +29,9 @@ function install(game,env=process.env){
   }
   fs.writeFileSync(dest,src);
  }
+ patch('ui/settings-ui.js',[
+  ['    wire(box);',"    wire(box);\n    if(tab==='gfx')G.PKMSVVTheme.mount(box);"]
+ ]);
  // Zoom the world only. Keep HUD pixels, DPR and Vision Orb modifiers independent.
  patch('core/camera.js',[
   ['this.scale = Math.min(cssW / this.VIEW_W, cssH / this.MIN_VIEW_H);',

@@ -27,6 +27,14 @@ module.exports=async function controllerSettingsLobbyAudit(){
     const newValue=Number(volume.value);pad.buttons[0]={pressed:true,value:1};for(let i=0;i<20;i++)tick();ensure(Number(volume.value)===newValue,'held A changed slider');pad.buttons[0]={pressed:false,value:0};tick();
     for(const tab of nav.controls(nav.active()).filter(b=>b.hasAttribute('data-t'))){walk(tab);ensure(document.activeElement===tab,'settings tab unreachable');}
     checks.push('All Settings tabs via D-pad; slider changes; held A safe; Account absent');
+    walk('#scr-settings [data-t="gfx"]');press(0);
+    if(G.PKMSVVTheme){
+     for(const theme of ['dark','light']){
+      walk('#pkmsvv-theme [data-theme-choice="'+theme+'"]');press(0);
+      ensure(document.documentElement.dataset.pkmsvvTheme===theme,'Controller theme change failed');
+     }
+     checks.push('Graphics theme via D-pad and A');
+    }
     walk('#scr-settings [data-t="ctl"]');press(0);
     const padTab=document.querySelector('[data-control-tab="pad"]');ensure(padTab,'controller bindings missing');walk(padTab);press(0);
     const select=document.querySelector('#scr-settings select[data-pad-action]')||document.querySelector('#scr-settings select');ensure(select,'pad remap selector missing');walk(select);

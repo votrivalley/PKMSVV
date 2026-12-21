@@ -25,7 +25,7 @@ async function contrast(page,selector,placeholder=false){
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
-  for(const dpr of [1,3]){
+  for(const dpr of [1,3])for(const theme of ['light','dark']){
    const context=await browser.newContext({hasTouch:dpr>1,deviceScaleFactor:dpr}),p=await context.newPage(),errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    await p.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
@@ -35,6 +35,23 @@ async function contrast(page,selector,placeholder=false){
     const s=G.DB.save;Object.assign(s,{starter:25,partner:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});
     s.owned[25]={at:1};G.MenuUI.open();
    });
+   assert.equal(await p.evaluate(()=>document.documentElement.dataset.pkmsvvTheme),'light');
+   await p.evaluate(()=>G.SettingsUI.open('gfx'));
+   const pick=async name=>{
+    const button=p.locator('#pkmsvv-theme [data-theme-choice="'+name+'"]');
+    if(dpr>1)await button.tap();else await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'),'true');
+    assert.equal(await p.locator('#pkmsvv-theme [aria-pressed=true]').count(),1);
+    assert.equal(await p.evaluate(()=>document.documentElement.dataset.pkmsvvTheme),name);
+   };
+   await pick('dark');
+   await contrast(p,'#pkmsvv-theme button');
+   if(theme==='light')await pick('light');
+   await p.reload({waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>window.G?.DB?.save&&G.PKMSVVTheme);
+   assert.equal(await p.evaluate(()=>document.documentElement.dataset.pkmsvvTheme),theme);
+   await p.evaluate(()=>{const s=G.DB.save;Object.assign(s,{starter:25,partner:25,pkmsvvStorySeen:true,pkmsvvNameChosen:true});s.owned[25]={at:1};G.MenuUI.open();});
+   console.log('PERSISTED_THEME',theme,dpr);
    const sizes=dpr===1?[[1920,1080],[1080,2400],[2400,1080],[720,720]]:[[390,844],[844,390],[360,800],[800,360]];
    for(const [width,height] of [...sizes,...sizes]){
     await p.setViewportSize({width,height});
@@ -45,6 +62,9 @@ async function contrast(page,selector,placeholder=false){
     },null,{timeout:4000});
     console.log('MENU_CLEAR',width,height,dpr);
    }
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   await contrast(p,'#scr-menu .menu-item .pkmsvv-menu-label');
+   if(theme==='dark')await contrast(p,'#menu-partner-name,#menu-partner-info,#menu-stats,.pkmsvv-v15-details,.pkmsvv-save-banner');
    await p.evaluate(()=>{G.PKMSVVUpgradeChooser.open();document.getElementById('pkmsvv-upgrade-single').click();});
    await contrast(p,'#scr-upgrades .upg-item :is(b,span,button)');
    await p.evaluate(()=>{document.querySelector('#scr-upgrades [data-back]').click();
@@ -56,6 +76,9 @@ async function contrast(page,selector,placeholder=false){
    await contrast(p,'#scr-global-powerups :is(.pkmg-summary,.pkmg-buy button,.pkmg-desc)');
    await p.evaluate(()=>G.MultiplayerUI.open('fossil_lab'));
    await contrast(p,'#pkmsvv-unified-coop .pkmsvv-coop-help summary');
+   await contrast(p,'#pkmsvv-coop-modes .pkmsvv-mode-card:not(.tower) :is(strong,small)');
+   const panel=await p.locator('.pkmsvv-coop-panel').evaluate(el=>getComputedStyle(el).backgroundColor);
+   assert.equal(panel,theme==='dark'?'rgb(21, 61, 72)':'rgb(246, 249, 253)');
    await p.evaluate(()=>{document.getElementById('pkmsvv-coop-close').click();window.PKMSVVWifiUI.join('fossil_lab');});
    await contrast(p,'.pkmsvv-wifi-panel button');
    await contrast(p,'.pkmsvv-wifi-panel textarea[placeholder]',true);
