@@ -32,6 +32,7 @@
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_tower.h"
+#include "core/pkmsvv_rank.h"
 #include "core/pkmsvv_webimport.h"
 #include "core/websave.h"
 #include "core/lockstep.h"
@@ -2292,6 +2293,34 @@ TEST_CASE("PKMSVV100 Sky Tower climb: floors advance on their goals, the clock e
   for (int i = 0; i < 60 * 300 && g->state != ST_OVER; ++i) { keep_alive(); g->step(in); }
   CHECK(g->state == ST_OVER); CHECK(g->tw.done == 2);
   CHECK(ps::tower_time_left(*g) == 0);
+}
+
+TEST_CASE("PKMSVV100 Rank per species (Web 4.1): 1+2+3+4+5 duplicates, +6% a level, cooldown from 4") {
+  namespace rk = ps::rank;
+  rk::Ranks r;
+  CHECK(rk::room(r, 25) == 15);
+  CHECK(rk::add_copy(r, 25)); CHECK(rk::auto_rank(r, 25) == 1); CHECK(r.level[25] == 1); CHECK(r.copies[25] == 0);
+  CHECK(rk::add_copy(r, 25)); CHECK(rk::auto_rank(r, 25) == 0);   // two are needed for Rank 2
+  CHECK(rk::add_copy(r, 25)); CHECK(rk::auto_rank(r, 25) == 1); CHECK(r.level[25] == 2);
+  int added = 0;
+  while (rk::add_copy(r, 25)) ++added;
+  CHECK(added == 12);   // 15 in all, 3 already spent
+  CHECK(rk::auto_rank(r, 25) == 3); CHECK(r.level[25] == 5); CHECK(rk::room(r, 25) == 0); CHECK(!rk::add_copy(r, 25));
+  CHECK(!rk::add_copy(r, 0)); CHECK(!rk::add_copy(r, 1026));
+  CHECK(rk::bonus_percent(0) == 0); CHECK(rk::bonus_percent(5) == 30);
+  CHECK(rk::cooldown_mul(3) == 1.0f); CHECK(rk::cooldown_mul(4) == doctest::Approx(0.95f));
+  rk::Ranks back;
+  CHECK(rk::parse(rk::serialize(r), back)); CHECK(back.level[25] == 5);
+  CHECK(!rk::parse("v1 25:9:0", back)); CHECK(!rk::parse("v1 25:1:0 junk", back)); CHECK(!rk::parse("x", back));
+  // in a run: Rank 5 gives +30% HP and attack and shorter cooldowns
+  std::unique_ptr<Game> a(new Game()), b(new Game());
+  RunConfig c; c.dex = 25; c.seed = 4; c.judged = 1;
+  a->start_run(c);
+  c.rank = 5;
+  b->start_run(c);
+  CHECK(b->players[0].max_hp == doctest::Approx(a->players[0].max_hp * 1.3f).epsilon(0.02));
+  CHECK(b->players[0].atk_mul == doctest::Approx(a->players[0].atk_mul * 1.3f));
+  CHECK(b->players[0].cd_mul == doctest::Approx(a->players[0].cd_mul * 0.95f));
 }
 
 namespace tw = ps::tower;

@@ -15,7 +15,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Explore 1x/1.5x speed controls | Present, inherited | Native real-time speed QA |
 | Native save and fallback | Existing ABI retained | Native .bak fallback and separate-boot fixture write/read |
 | 1025 national species / all forms | Not certified as complete | Existing engine tables/assets retained, not a new full roster port |
-| PokéBox, per-species Rank and individual Pokémon | Not implemented | The Web's PokéBox (stored individuals, same-species copies as Rank materials, BOX pages) and its regional Rank/upgrades are not on 3DS; the 3DS keeps the upstream per-species upgrades. |
+| PokéBox, per-species Rank and individual Pokémon | Partial | Rank 0..5 per species from recruited duplicates (+6% HP/damage a level, -5% cooldown from 4), shown on the species card. No individual Pokémon, BOX pages, Ready Team, Rank 3 branch or Web-save rank import. |
 | Legendary Raid (Co-op mode 6) | Partial | Random legend of 27, 5% shiny, 3 phases, 8 min, +200, species/shiny/pity ledger, Chapter-10 gate; engine kit instead of per-species Web hazards, HP calibrated, no Web receipts/Box |
 | Chuyển Sinh (Web 4.0 prestige) | Partial | Levels 0..100 per species, 3 tasks per step with the Web table, +0.2% HP/attack per level in Explore, Arena Solo and the Raid with AI; no PokéBox Rank (any owned Pokémon once Chapter 10 is done), the Tower task is replaced by a Champion final; rooms, weekly and Champion Arena stay neutral |
 | Lulu companion (Web 4.0) | Partial | Eevee + 8 forms with the Web numbers, 1.6 s evolve, 2.5 s help, one companion per run (Lab Y); opens with Chapter 10 (no Tower), no Golden Lulu statue, no auto form swaps, Espeon bonus via the engine shred status |
