@@ -22,4 +22,4 @@ jobs:
         run: node --test tests/android-rgcube-updater-regression.test.cjs
       - name: Assert unchanged Android identity
         run: |
-          node -e 'const a=require("./config/android-release-build.json");const c=require("./config/update-channel.json");if(a.versionCode!==4002002||a.versionName!=="4.2.2"||c.androidApplicationId!=="com.votrivalley.pkmsvv.fulllan")process.exit(1)'
+          node -e 'const a=require("./config/android-release-build.json");const c=require("./config/update-channel.json");if(a.versionCode!==4002003||a.versionName!=="4.2.3"||c.androidApplicationId!=="com.votrivalley.pkmsvv.fulllan")process.exit(1)'

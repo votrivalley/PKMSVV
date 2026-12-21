@@ -17,16 +17,15 @@ async function publish({directory=process.env.PKMSVV_UPDATE_ARTIFACTS||'dist/app
  const run=await api('/actions/runs/'+runId);assert.equal(run.head_sha,commit);
  const branch=run.head_branch;
  if(branch==='develop/post-4.2-20261221'){
-  assert.equal(cfg.build,4002002);
+  assert.equal(cfg.build,4002003);
   assert.equal(run.event,'push');
   assert.equal(run.path,'.github/workflows/raid-regional-fix-qa.yml');
   assert.equal(run.head_commit.id,commit);
-  for(const flag of ['[native-4002002-only]','[app-update]','[release-v40]','[package-controller]','[build54-verified-scope]'])
+  for(const flag of ['[release-4002003]','[deploy-beta-en]','[publish-production-web]','[app-update]','[release-v40]','[package-controller]','[build54-verified-scope]'])
    assert.ok(run.head_commit.message.includes(flag),'Missing native release flag '+flag);
-  assert.ok(!run.head_commit.message.includes('[deploy-beta-en]'));
-  const diff=await api('/compare/985371e70ffcd5d39b146d83d22a11aeb5955af6...'+commit);
+  const diff=await api('/compare/b75d5c7be08eb424801facb3684f79aebe1b3ef6...'+commit);
   assert.equal(diff.status,'ahead');
-  const allowed=['.github/workflows/raid-regional-fix-qa.yml','scripts/prepare-public-web-30.cjs','scripts/publish-app-update.cjs'];
+  const allowed=[".github/workflows/raid-regional-fix-qa.yml",".github/workflows/rgcube-updater-qa.yml","config/android-release-build.json","config/update-channel.json","package.json","scripts/prepare-release-30-web-test.cjs","scripts/publish-app-update.cjs","scripts/v4-release.cjs","tests/android-signing-identity.test.cjs","tests/release-30-presentation.test.cjs","tests/v15-eggs.test.cjs"];
   assert.deepEqual(diff.files.map(f=>f.filename).sort(),allowed);
   assert.ok(diff.files.every(f=>f.status==='modified'));
  }else assert.equal(branch,'fix/raid-ai-lobby-20261204');
@@ -57,7 +56,7 @@ async function publish({directory=process.env.PKMSVV_UPDATE_ARTIFACTS||'dist/app
   throw Error('Public signed update feed must match this release: '+last);
  }
  if(old){assert.ok(payload.build>=old.payload.build,'Update sequence cannot decrease');if(payload.build===old.payload.build){assert.equal(payload.commit,old.payload.commit,'Reuse of published build ID');assert.deepEqual(payload.platforms,old.payload.platforms,'Published artifacts are immutable');await verifyLiveFeed();console.log('APP_UPDATE_ALREADY_PUBLISHED='+payload.build);return;}}
- let release;try{release=await api('/releases/tags/'+tag);}catch(e){if(!/HTTP 404/.test(e.message))throw e;release=await api('/releases','POST',{tag_name:tag,target_commitish:commit,name:'Pokémon Chuyển Sinh 4.2.2 – Hóa thạch và giao diện',body:'- Hóa thạch: người chơi và AI tự hồi sinh sau 3 giây, kể cả khi cả đội cùng gục.\n- Chọn giao diện sáng hoặc tối trong Tùy chọn. Cải thiện độ tương phản và bố cục khi xoay màn hình.\n- Tay cầm: LT/L2 đổi lựa chọn khi lên cấp, RT/R2 chọn nhanh Pokémon trong Thông tin. Có thể gán lại cả hai nút.\n\nWindows: download the normal -Fast-Start.zip (recommended). Extract once and double-click Pokemon Chuyen Sinh.exe with the game icon, next to GameData. The -Fast-Start-Update.zip is ONLY for automatic updates of existing clients; do not download it for a fresh install. Fast Start Setup installs once for older Windows clients. Android: signed FULL LAN APK. Same code commit: '+commit+'\nQA: https://github.com/votrivalley/PKMSVV/actions/runs/'+runId+'\nGame saves and permanent Android signing identity are preserved.',draft:true,prerelease:true,make_latest:'false'});}
+ let release;try{release=await api('/releases/tags/'+tag);}catch(e){if(!/HTTP 404/.test(e.message))throw e;release=await api('/releases','POST',{tag_name:tag,target_commitish:commit,name:'Pokémon Chuyển Sinh 4.2.3 – FPS và xoay màn hình',body:'- Sửa lỗi trận đấu chạy chậm ở 10–30 FPS.\n- Tự giảm hiệu ứng phụ khi FPS thấp hoặc thiếu bộ nhớ đồ họa.\n- Sửa thanh công cụ che tiêu đề và nút Khám phá sau khi xoay dọc sang ngang.\n\nWindows: download the normal -Fast-Start.zip (recommended). Extract once and double-click Pokemon Chuyen Sinh.exe with the game icon, next to GameData. The -Fast-Start-Update.zip is ONLY for automatic updates of existing clients; do not download it for a fresh install. Fast Start Setup installs once for older Windows clients. Android: signed FULL LAN APK. Same code commit: '+commit+'\nQA: https://github.com/votrivalley/PKMSVV/actions/runs/'+runId+'\nGame saves and permanent Android signing identity are preserved.',draft:true,prerelease:true,make_latest:'false'});}
  assert.equal(release.target_commitish,commit);let assets=await api('/releases/'+release.id+'/assets?per_page=100');
  for(const file of [fresh,zip,exe,apk]){const fileInfo=info(file),name=path.basename(file),existing=assets.find(x=>x.name===name);if(existing){assert.equal(existing.digest,'sha256:'+fileInfo.sha256,'Immutable release asset hash');continue;}const response=await fetch('https://uploads.github.com/repos/votrivalley/PKMSVV/releases/'+release.id+'/assets?name='+encodeURIComponent(name),{method:'POST',headers:{...headers,'Content-Type':'application/octet-stream'},body:fs.readFileSync(file)});if(!response.ok)throw Error('Release asset upload HTTP '+response.status);const uploaded=await response.json();assert.equal(uploaded.size,fileInfo.bytes);assert.equal(uploaded.digest,'sha256:'+fileInfo.sha256);}
  await api('/releases/'+release.id,'PATCH',{draft:false,prerelease:true,make_latest:'false'});
