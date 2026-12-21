@@ -108,3 +108,19 @@ test('guest sees native action button and sends only a request, without locally 
  assert.deepEqual(sent,[['fa','R1',5,1]]);assert.equal(site.hits,0);
  assert.equal(f.api.perform().reason,'cooldown');
 });
+
+test('Fossil: simultaneous KOs recover independently at three seconds; guide resets',()=>{
+ const f=fixture(),api=f.api;
+ assert.ok(api.begin({mode:'fossil_lab'}));
+ const party=[f.player,{lanBot:true}];
+ for(const p of party){
+  p.dead=true;p.revive=function(frac){this.dead=false;this.health=frac;this.reviveT=0;};
+  api.autoRevive(p,2.99);assert.equal(p.dead,true);
+ }
+ for(const p of party){api.autoRevive(p,.01);assert.equal(p.dead,false);assert.equal(p.health,.5);}
+ f.api.hud(f.ctx,1280,800);
+ const [toggle,body]=f.document.getElementById('fossil-guide').children;
+ assert.equal(body.hidden,true);toggle.onclick();assert.equal(body.hidden,false);
+ toggle.onclick();assert.equal(body.hidden,true);api.end();
+ assert.equal(f.document.getElementById('fossil-guide'),null);
+});

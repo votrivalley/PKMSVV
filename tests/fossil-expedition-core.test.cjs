@@ -121,12 +121,16 @@ test('Rotom must be escorted: no phantom machine activation or teleport to base'
 test('machine can only be damaged by real nearby enemy threats after Rotom merges',()=>{
  const s=room();
  t(s,s.clock+1,{threats:8});
- assert.equal(s.machine.hp,360,'ruined offline machine is not defendable yet');
+ assert.equal(s.machine.hp,720,'ruined offline machine is not defendable yet');
  rescue(s);escort(s);
- const hp=s.machine.hp;
+ assert.equal(s.machine.maxHp,720);
+ s.machine.hp=500;
+ t(s,s.clock+1,{threats:0});
+ assert.equal(s.machine.hp,507.2);
  t(s,s.clock+2,{threats:6});
- assert.ok(Math.abs(s.machine.hp-(hp-2*6*.85))<1e-9,'original machine damage remains unchanged');
- for(let i=0;i<100&&!s.result;i++)t(s,s.clock+1,{threats:8});
+ assert.ok(Math.abs(s.machine.hp-(507.2+2*(7.2-6*.68)))<1e-9);
+ s.machine.hp=719;t(s,s.clock+1,{threats:0});assert.equal(s.machine.hp,720);
+ for(let i=0;i<210&&!s.result;i++)t(s,s.clock+1,{threats:16});
  assert.equal(s.result?.reason,'machine-destroyed');
  assert.equal(m.receipt(s,1),null);
 });
@@ -170,14 +174,14 @@ test('Original Fossil speed schedule stays capped at 40% without stacking',()=>{
  assert.equal(m.MAX_SPEED_STAGES,3);
 });
 test('Fossil-only received EXP and reduced mob rate; inactive and other modes unchanged',()=>{
- assert.equal(m.XP_MULTIPLIER,1.5);assert.equal(m.SPAWN_MULTIPLIER,.7);assert.equal(m.DEFENSE_WAVE_SECONDS,18);
- assert.equal(m.xpMultiplier('fossil_lab',true),1.5);assert.equal(m.spawnMultiplier('fossil_lab',true),.7);
+ assert.equal(m.XP_MULTIPLIER,3);assert.equal(m.SPAWN_MULTIPLIER,.7);assert.equal(m.DEFENSE_WAVE_SECONDS,18);
+ assert.equal(m.xpMultiplier('fossil_lab',true),3);assert.equal(m.spawnMultiplier('fossil_lab',true),.7);
  for(const mode of ['coop','royale','eggrush','berry','berryeasy','raid','arena','champion','explore',undefined]){assert.equal(m.xpMultiplier(mode,true),1);assert.equal(m.spawnMultiplier(mode,true),1);}
  for(const active of [false,undefined,null,1]){assert.equal(m.xpMultiplier('fossil_lab',active),1);assert.equal(m.spawnMultiplier('fossil_lab',active),1);}
 });
-test('ordinary mobs get 25% lower HP and 15% lower damage exactly once; Golurk and bosses untouched',()=>{
+test('ordinary mobs get 80% of previous HP and damage exactly once; Golurk and bosses untouched',()=>{
  const e={maxHp:100,hp:100,dmg:20,xp:12};m.tuneNormalMob(e,'fossil_lab',true);
- assert.equal(e.maxHp,75);assert.equal(e.hp,75);assert.equal(e.dmg,17);assert.equal(e.xp,12);
+ assert.equal(e.maxHp,60);assert.equal(e.hp,60);assert.equal(e.dmg,20*.68);assert.equal(e.xp,12);
  const once={...e};m.tuneNormalMob(e,'fossil_lab',true);assert.deepEqual(e,once);
  for(const flag of ['boss','legend','judge','remote']){const b={maxHp:1350,hp:1350,dmg:12,xp:30,[flag]:true},before={...b};m.tuneNormalMob(b,'fossil_lab',true);assert.deepEqual(b,before);}
  for(const [mode,active] of [['coop',true],['fossil_lab',false],['berry',true]]){const b={maxHp:100,hp:100,dmg:20,xp:12},before={...b};m.tuneNormalMob(b,mode,active);assert.deepEqual(b,before);}
@@ -240,9 +244,9 @@ test('Fossil supports low in-run party levels, smoothly fades assistance and nev
  const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
  assert.equal(m.teamLevel([{level:4},{level:10}]),7);
  assert.equal(m.teamLevel([{level:NaN},{level:0}]),25);
- assert.deepEqual(m.difficulty(1),{spawn:.56,hp:.60,damage:.72});
+ assert.deepEqual(m.difficulty(1),{spawn:.56,hp:.48,damage:.576});
  assert.deepEqual(m.difficulty(10),m.difficulty(1));
- for(const [k,v] of Object.entries({spawn:.7,hp:.75,damage:.85})){approx(m.difficulty(25)[k],v);approx(m.difficulty(80)[k],v);}
+ for(const [k,v] of Object.entries({spawn:.7,hp:.60,damage:.68})){approx(m.difficulty(25)[k],v);approx(m.difficulty(80)[k],v);}
  for(let level=1;level<40;level++)for(const k of ['spawn','hp','damage'])assert.ok(m.difficulty(level)[k]<=m.difficulty(level+1)[k]+1e-10);
  for(const level of [1,10,17.5,25,99]){
   const e={maxHp:200,hp:100,dmg:20,xp:12};

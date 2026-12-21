@@ -7,11 +7,11 @@
  */
 const MIN_PARTY=2,MAX_PARTY=4,MIN_TIME=480,MAX_TIME=480;
 const ROTOM_DEADLINE=240,DEFEND_END=480,ROCK_HITS=3;
-const DIG_RADIUS=85,RESCUE_RADIUS=144,MERGE_RADIUS=110,MAX_MACHINE_HP=360;
+const DIG_RADIUS=85,RESCUE_RADIUS=144,MERGE_RADIUS=110,MAX_MACHINE_HP=720;
 // Preserve the original speed escalation; the owner identifies mob density
 // and slow early farming, not the Golurk encounter, as the problem.
 const SPEED_STEP_SECONDS=120,SPEED_GAIN_PER_STEP=.20*2/3,MAX_SPEED_STAGES=3;
-const XP_MULTIPLIER=1.5,SPAWN_MULTIPLIER=.7,MOB_HP_MULTIPLIER=.75,MOB_DAMAGE_MULTIPLIER=.85,DEFENSE_WAVE_SECONDS=18;
+const XP_MULTIPLIER=3,SPAWN_MULTIPLIER=.7,MOB_HP_MULTIPLIER=.60,MOB_DAMAGE_MULTIPLIER=.68,DEFENSE_WAVE_SECONDS=18;
 const enabled=(mode,active)=>mode==='fossil_lab'&&active===true;
 function xpMultiplier(mode,active){return enabled(mode,active)?XP_MULTIPLIER:1;}
 // Native in-match level, not collection count or a guessed account level.
@@ -24,7 +24,7 @@ function xpMultiplier(mode,active){return enabled(mode,active)?XP_MULTIPLIER:1;}
  function difficulty(level=25){
   const l=Number.isFinite(level)?Math.max(1,level):25,t=Math.max(0,Math.min(1,(l-10)/15));
   const lerp=(low,high)=>low+(high-low)*t;
-  return {spawn:lerp(.56,SPAWN_MULTIPLIER),hp:lerp(.60,MOB_HP_MULTIPLIER),damage:lerp(.72,MOB_DAMAGE_MULTIPLIER)};
+  return {spawn:lerp(.56,SPAWN_MULTIPLIER),hp:lerp(.48,MOB_HP_MULTIPLIER),damage:lerp(.576,MOB_DAMAGE_MULTIPLIER)};
  }
  function spawnMultiplier(mode,active,level=25){return enabled(mode,active)?difficulty(level).spawn:1;}
 // Called once before registration/broadcast of a new ordinary mob.
@@ -160,8 +160,12 @@ function tick(s,{seconds,threats=0,roomId,liveMembers,rotomPosition,bossDefeated
    s.events.push({type:'rotom-merged',at:s.elapsed});
   }
  }
- if(s.phase==='defend'&&threats>0)
-  s.machine.hp=Math.max(0,s.machine.hp-Math.min(threats,8)*0.85*delta);
+ // Host integrates recovery and incoming damage over the same simulation time.
+ // Allow a swarm to outdamage 7.2 HP/s (the former eight-attacker cap cannot).
+ if(s.phase==='defend'&&s.machine.hp>0){
+  const rate=s.machine.maxHp*.01-Math.min(threats,16)*.68;
+  s.machine.hp=Math.max(0,Math.min(s.machine.maxHp,s.machine.hp+rate*delta));
+ }
  if(s.machine.hp<=0)return fail(s,'machine-destroyed');
  if(s.elapsed>=DEFEND_END){
   if(!s.machine.online||!s.rotom.merged)return fail(s,'machine-not-restored');

@@ -11,6 +11,10 @@ function patch(rel,old,next){
  fs.writeFileSync(file,src.replace(old,next));
 }
 const mode="'fossil_lab'";
+patch('js/game.js','  function reviveTick(dt) {',
+ '  function reviveTick(dt) {\n    if(G.PKMSVVFossilExpedition?.active){G.PKMSVVFossilExpedition.autoRevive(pl,dt);return;}');
+patch('js/game.js','  function checkAllDown(dt) {',
+ '  function checkAllDown(dt) {\n    if(G.PKMSVVFossilExpedition?.active){deathT=0;return;}');
 // Reduce normal native spawns and surge/event sizes through the existing
 // team rate, not global difficulty. Boss HP/damage and reward logic stay intact.
 patch('js/net/coop.js',

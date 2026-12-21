@@ -380,6 +380,9 @@ function updateRotomSOS(){
   return null;
  }
  function onKey(e){
+  if(e.code==='KeyH'&&active&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target?.matches?.('input,textarea,select,[contenteditable]')){
+   toggleGuide();return;
+  }
   if(e.code!=='KeyE'||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable]'))return;
   if(!nearestInteraction()||G.Game?.state!=='playing')return;
   e.preventDefault();perform();
@@ -545,7 +548,7 @@ function updateRotomSOS(){
     current.boss.defeated?1:0]);
   }
   if(result.finished){
-   finished=true;active=false;uiButton?.remove();
+   finished=true;active=false;clearGuide();uiButton?.remove();
    lastFinish=result.result||{cleared:false,reason:result.reason};
    // Only this private host-owned completion path may settle.
    if(result.result?.cleared&&rewardGate?.eligible){
@@ -733,49 +736,66 @@ function updateRotomSOS(){
    ctx.restore();
   }
  }
+ function autoRevive(p,dt){
+  if(!active||!p?.dead||!(dt>0))return;
+  p.reviveT=(p.reviveT||0)+dt;
+  if(p.reviveT>=3-1e-8)p.revive(.5);
+ }
+ let guide=null,expanded=false,padHeld=false;
+ function clearGuide(){
+  guide?.root.remove();guide=null;expanded=false;padHeld=false;
+ }
+ function toggleGuide(){
+  if(!guide||!active||G.Game?.state!=='playing')return;
+  expanded=!expanded;
+  guide.button.setAttribute('aria-expanded',String(expanded));
+  guide.body.hidden=!expanded;
+  guide.next=0;
+ }
  function hud(ctx,w,h){
   if(!active||!current)return;
   if(!G.Coop?.isHost&&typeof document!=='undefined')actionButton();
-  const phase=current.phase,s=current,pl=G.Game?.player;
-  const left=14,top=Math.max(115,h-145),obj=objective();
-  ctx.save();ctx.textBaseline='top';
-  ctx.fillStyle='#092838ec';ctx.fillRect(left,top,296,128);
-  ctx.fillStyle='#ffe2a5';ctx.font='bold 13px sans-serif';
-  ctx.fillText(tr('🦴 KHAI QUẬT HÓA THẠCH','🦴 FOSSIL EXPEDITION'),left+8,top+7);
-  ctx.fillStyle='#f5f6de';ctx.font='12px sans-serif';
-  ctx.fillText(tr('Mảnh hóa thạch: ','Fossil fragments: ')+fragments()+'/9',left+8,top+28);
-  ctx.fillText(tr('Máy: ','Machine: ')+Math.round(100*s.machine.hp/C.MAX_MACHINE_HP)+'% · '+
-   Math.floor(s.elapsed/60)+':'+String(Math.floor(s.elapsed%60)).padStart(2,'0')+'/8:00',left+8,top+46);
-  ctx.fillStyle=phase==='rescue'?'#ffad8b':'#c1e5d4';
+  drawCompass(ctx,w,h,G.Game?.player);
+  if(typeof document==='undefined')return;
+  if(!guide){
+   const root=document.createElement('aside'),button=document.createElement('button'),body=document.createElement('div');
+   root.id='fossil-guide';body.id='fossil-instructions';body.hidden=true;
+   button.type='button';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',body.id);
+   button.onclick=toggleGuide;root.append(button,body);document.body.append(root);
+   guide={root,button,body,next:0};
+  }
+  const {root,button,body}=guide;
+  const down=Array.from(globalThis.navigator?.getGamepads?.()||[]).some(p=>p?.buttons?.[10]?.pressed);
+  root.hidden=G.Game?.state!=='playing';
+  if(!root.hidden&&down&&!padHeld&&!Object.values(G.PKMSVVPadOrb?.bindings?.()||{}).includes(10))toggleGuide();
+  padHeld=down;
+  const s=current,phase=s.phase;
+  if(s.elapsed<guide.next&&phase===guide.phase)return;
+  guide.next=s.elapsed+.2;guide.phase=phase;
+  const hp=Math.round(100*s.machine.hp/C.MAX_MACHINE_HP);
+  const label=(expanded?'▴ ':'▾ ')+(phase==='defend'?tr('Máy ','Machine ')+hp+'%':'⛏ '+fragments()+'/9')+' · H/L3';
+  if(button.textContent!==label)button.textContent=label;
+  if(!expanded)return;
   const remaining=Math.max(0,Math.ceil(C.ROTOM_DEADLINE-s.elapsed));
   const msg=phase==='excavate'?tr('Đào 3 mỏ xa nhau · mỗi mỏ 3 lần','Mine 3 distant sites · 3 strikes each'):
    phase==='rescue'?tr('CỨU ROTOM trước 4:00! Còn ','RESCUE ROTOM by 4:00! ')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):
    phase==='escort'?tr('Đưa Rotom về máy bỏ hoang','Escort Rotom to the derelict machine'):
    tr('Giữ máy tới 8:00 · Quái nhanh dần mỗi 2 phút','Hold until 8:00 · Enemies accelerate every 2 min');
-  ctx.fillText(msg,left+8,top+66);
-  ctx.fillStyle='#fff0bd';
-  if(obj&&pl){
-   const dx=obj.x-pl.x,dy=obj.y-pl.y;
-   const distance=Math.round(Math.hypot(dx,dy));
-   const compass=Math.abs(dx)>Math.abs(dy)?dx>0?'→':'←':dy>0?'↓':'↑';
-   ctx.fillText(tr('Mục tiêu tiếp theo: ','Next target: ')+compass+' '+distance+'px',left+8,top+88);
-  }
-  ctx.fillStyle='#bad3dc';ctx.fillText(tr('E / nút ⛏ để đào hoặc cứu Rotom','Press E / ⛏ to mine or rescue Rotom'),left+8,top+108);
-  ctx.restore();
-  drawCompass(ctx,w,h,pl);
+  const text=msg+' · '+tr('E / ⛏ để tương tác. Tự hồi sinh sau 3 giây.','E / ⛏ to interact. Auto-revive in 3s.');
+  if(body.textContent!==text)body.textContent=text;
  }
  function reward(result){
   // Never settle an externally supplied summary, even for host.
   return false;
  }
  function end(){
-  rewardGate?.end();rewardGate=null;
+  clearGuide();rewardGate?.end();rewardGate=null;
   active=false;restoreMachineCollider();finished=true;current=null;bossEnemy=null;rotomAnimator=null;evolutionOffered=false;
   escortRoute=[];escortRepathAt=0;
   uiButton?.remove();uiButton=null;distressNode?.remove();distressNode=null;distressShown=false;
   rendered.clear();botTimes.clear();humanTimes.clear();remoteSeq.clear();escortUid=null;machineTarget=null;speedStage=-1;
  }
- return {nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
+ return {autoRevive,nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
   drawables,beginFrame,drawMissing,hud,reward,end,flushSupport,allowsEvolution,tryEvolution,
   balanceLevel,get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get lastMissionProof(){return lastMissionProof},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
   get machineCollisionActive(){return !!worldCollider&&G.World?.isFree===worldCollider.wrapper;},

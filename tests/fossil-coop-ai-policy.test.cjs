@@ -20,9 +20,9 @@ test('guards a low-HP human by standing between them and the threat',()=>{
  const human={x:-40,y:0,hp:20,maxHp:100},e=mon(-190,0);
  const d=decide(bot({x:100,y:0}),ctx({humans:[human],mates:[human],enemies:[e]}));
  assert.equal(d.role,'guard');assert.ok(dist(d.goal,e)<dist(human,e),'closer to the threat than the human is');});
-test('revives a downed human when the area is clear, but not under attack',()=>{
+test('does not abandon objectives to rescue auto-reviving allies',()=>{
  const down={x:-100,y:0,hp:0,maxHp:100,dead:true};
- assert.equal(decide(bot(),ctx({humans:[down],mates:[down]})).role,'revive');
+ assert.notEqual(decide(bot(),ctx({humans:[down],mates:[down]})).role,'revive');
  const d=decide(bot(),ctx({humans:[down],mates:[down],enemies:[mon(-110,0)]}));assert.notEqual(d.role,'revive');});
 test('breaks out of an encirclement away from the pack',()=>{
  const ring=[0,1,2,3,4].map(i=>mon(70+i*6,(i-2)*30));

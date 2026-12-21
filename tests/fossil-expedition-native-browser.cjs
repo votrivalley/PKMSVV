@@ -250,7 +250,7 @@ const {startServer}=require('../lan-server/server.cjs');
    coins:G.DB.save.pkmsvvCoopLab?.coopCoins||0
   }));
   assert.deepEqual({mode:state.mode,host:state.host,sites:state.sites,hp:state.hp,team:state.team},
-    {mode:'fossil_lab',host:true,sites:3,hp:360,team:party.length});
+    {mode:'fossil_lab',host:true,sites:3,hp:720,team:party.length});
   const rewardCheck=await page.evaluate(()=>{
    const api=G.PKMSVVFossilExpedition;
    const eligible=api.rewardEligible,coins=G.DB.save.pkmsvvCoopLab?.coopCoins||0;

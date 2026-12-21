@@ -320,7 +320,7 @@ G.LanAI=(()=>{
  // ---- Fossil Co-op AI policy (host-side bots only; humans and other modes are untouched) ----
  // Pure decision function: no damage/HP/reward numbers are changed. It only picks WHERE the bot
  // stands and WHO it fights, so every hit still goes through the native combat engine.
- const FOSSIL=Object.freeze({engage:520,guard:260,surround:150,surroundCount:4,lowSelf:.35,lowAlly:.45,reviveClear:130,digClear:210});
+ const FOSSIL=Object.freeze({engage:520,guard:260,surround:150,surroundCount:4,lowSelf:.35,lowAlly:.45,digClear:210});
  function threat(e,pl,anchor){
   const boss=e.pkmsvvFossilRotomBoss||e.boss||e.isBoss?1:0;
   const big=Math.min(1,(e.maxHp||e.hp||1)/(pl.maxHp||100)/6);
@@ -342,10 +342,8 @@ G.LanAI=(()=>{
    if(ally&&sq(ally,pl)>FOSSIL.surround**2){const toA=Math.hypot(ally.x-pl.x,ally.y-pl.y)||1;goal={x:(goal.x+pl.x+(ally.x-pl.x)/toA*160)/2,y:(goal.y+pl.y+(ally.y-pl.y)/toA*160)/2};}
    return {role:'breakout',goal,target:null};
   }
-  // 2. Protect a weak human: revive if the area is clear, otherwise stand between them and the nearest threat.
+  // 2. Protect a weak human: stand between them and the nearest threat.
   const weak=humans.filter(h=>h.maxHp&&h.hp/h.maxHp<FOSSIL.lowAlly&&sq(h,pl)<(FOSSIL.guard*2.2)**2).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-  const downed=mates.filter(m=>m.dead&&sq(m,pl)<420**2).sort((a,b)=>sq(a,pl)-sq(b,pl))[0];
-  if(downed&&!live.some(e=>sq(e,downed)<FOSSIL.reviveClear**2))return {role:'revive',goal:{x:downed.x,y:downed.y},target:null};
   if(weak){
    const menace=live.filter(e=>sq(e,weak)<FOSSIL.guard**2).sort((a,b)=>threat(b,pl,weak)-threat(a,pl,weak))[0];
    if(menace){const L=Math.hypot(menace.x-weak.x,menace.y-weak.y)||1;
@@ -380,7 +378,8 @@ G.LanAI=(()=>{
    const pl=G.Coop.mate(bot.uid)?.pl,s=states.get(bot.uid);if(!pl||!s)continue;
    if(pl.dead){
     s.axis=[0,0];pl.walking=false;
-    if(['coop','berry','berryeasy','fossil_lab'].includes(mode)){
+    if(mode==='fossil_lab'&&G.PKMSVVFossilExpedition?.active)G.PKMSVVFossilExpedition.autoRevive(pl,dt);
+    else if(['coop','berry','berryeasy'].includes(mode)){
      const berry=mode==='berry'||mode==='berryeasy';
      const help=berry||G.Coop.players().some(p=>p!==pl&&!p.dead&&sq(p,pl)<56**2);
      pl.reviveT=help?(pl.reviveT||0)+dt:Math.max(0,(pl.reviveT||0)-dt*.5);
@@ -423,7 +422,7 @@ G.LanAI=(()=>{
     const nests=objective?[objective]:mode==='eggrush'?(G.EggRush?.nests||[]).filter(n=>!n.taken):[];
     if(nests.length)goal=nests.reduce((a,b)=>sq(pl,a)<sq(pl,b)?a:b);
     if(rescues){if(rescue)goal=rescue;}
-    else if(['coop','berry','berryeasy','fossil_lab'].includes(mode)){
+    else if(['coop','berry','berryeasy'].includes(mode)){
      const fallen=G.Coop.players().filter(p=>p!==pl&&p.dead&&sq(pl,p)<420**2);
      if(fallen.length)goal=fallen.reduce((a,b)=>sq(pl,a)<sq(pl,b)?a:b);
     }

@@ -73,3 +73,17 @@
  #pkmsvv-pippi .pippi-line {display:inline!important;font:inherit!important}
  #pkmsvv-pippi .pippi-bond:not([hidden]) {display:block}
 }
+
+/* Fossil HUD stays in the upper right, clear of the bottom skill rail. */
+#fossil-guide{
+ position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);right:calc(env(safe-area-inset-right,0px) + 10px);
+ z-index:790;display:grid;justify-items:end;gap:4px;pointer-events:none;font:600 13px/1.35 system-ui;
+}
+#fossil-guide[hidden]{display:none}
+#fossil-guide button,#fossil-instructions{
+ color:#18344d;background:#f7faff;border:1px solid #aec7de;border-radius:12px;padding:7px 10px;font:inherit;
+}
+#fossil-guide button{pointer-events:auto;min-height:40px;touch-action:manipulation;cursor:pointer}
+#fossil-guide button:focus-visible{outline:3px solid #f5ad21}
+#fossil-instructions{max-width:min(245px,65vw);overflow-wrap:anywhere}
+@media(max-height:450px){#fossil-instructions{font-size:12px;max-width:32vw}}
