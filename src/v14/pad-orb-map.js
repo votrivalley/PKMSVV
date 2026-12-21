@@ -2,13 +2,17 @@
    Only mappings implemented by G.Input and G.Pad are editable. */
 G.PKMSVVPadOrb=(()=>{
  const KEY='pkmsvvPadMap';
- const DEFAULT=Object.freeze({dash:2,use:3,mega:4,pause:9,confirm:0,back:1,speed:5,leaderboard:11});
+ const DEFAULT=Object.freeze({dash:2,use:3,mega:4,pause:9,confirm:0,back:1,speed:5,leaderboard:11,reroll:6,boxUse:7});
  // 8 (View/Share) is reserved as emergency back; D-pad/sticks remain navigation.
  const BUTTONS=[0,1,2,3,4,5,6,7,9,10,11];
  const NAMES={0:'A / ×',1:'B / ○',2:'X / □',3:'Y / △',4:'LB / L1',5:'RB / R1',6:'LT / L2',7:'RT / R2',9:'Start / Options',10:'L3',11:'R3'};
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n&&G.I18n.lang==='en'?en:vi));
  const KB_IDS=['up','down','left','right','dash','orb','mega','pause','card1','card2','card3','speed','leaderboard'];
- const PAD_IDS=['dash','use','mega','pause','confirm','back','speed','leaderboard'];
+ const PAD_IDS=['dash','use','mega','pause','confirm','back','speed','leaderboard','reroll','boxUse'];
+ // Modal actions can share gameplay buttons, but never a command in the same popup.
+ const rerollButtons=BUTTONS.filter(i=>![0,1,2,3,5].includes(i));
+ const boxButtons=BUTTONS.filter(i=>i!==4&&i!==5);
+ const choices=k=>k==='reroll'?rerollButtons:k==='boxUse'?boxButtons:BUTTONS;
  const keyboardDefaults=()=>Object.assign({},G.Input.DEFAULT_KEYS,{orb:'digit4',mega:'digit5',reroll:'keyr',speed:'keyg',leaderboard:'keyl'});
  const keyboardBindings=()=>{
   const b=Object.assign({},keyboardDefaults(),G.Settings.get('keys')||{});
@@ -22,27 +26,30 @@ G.PKMSVVPadOrb=(()=>{
  function valid(o){
   if(!o||typeof o!=='object')return false;
   const b=merged(o);
-  if(!('speed' in o)||!('leaderboard' in o)){
+  if(['speed','leaderboard','boxUse'].some(k=>!(k in o))){
    const migrated=migrate(o);
-   for(const id of ['speed','leaderboard'])if(!(id in o))b[id]=migrated[id];
+   for(const id of PAD_IDS)if(!(id in o))b[id]=migrated[id];
   }
-  if(!PAD_IDS.every(k=>Number.isInteger(b[k])&&BUTTONS.includes(b[k])))return false;
+  if(!PAD_IDS.every(k=>Number.isInteger(b[k])&&choices(k).includes(b[k])))return false;
   return [
    ['dash','use','mega','pause','speed','leaderboard'],
-   ['confirm','back','pause','speed','leaderboard']
+   ['confirm','back','pause','speed','leaderboard'],
+   ['confirm','back','boxUse']
   ].every(group=>new Set(group.map(k=>b[k])).size===group.length);
  }
  function migrate(stored){
-  // Existing user mappings had only six actions. Assign the NEW shortcuts
-  // to genuinely unused buttons rather than resetting their old bindings.
+  // Preserve gameplay bindings when adding modal shortcuts.
   const migrated=merged(stored);
-  const occupied=new Set(Object.keys(DEFAULT).filter(k=>k!=='speed'&&k!=='leaderboard').map(k=>migrated[k]));
+  const occupied=new Set(['dash','use','mega','pause','confirm','back'].map(k=>migrated[k]));
   for(const id of ['speed','leaderboard']){
    const previous=stored[id],preferred=Number.isInteger(previous)?previous:DEFAULT[id];
    migrated[id]=BUTTONS.includes(preferred)&&!occupied.has(preferred)?
     preferred:(BUTTONS.find(button=>!occupied.has(button))??DEFAULT[id]);
    occupied.add(migrated[id]);
   }
+  if(!choices('reroll').includes(migrated.reroll))migrated.reroll=DEFAULT.reroll;
+  const available=choices('boxUse').filter(i=>i!==migrated.confirm&&i!==migrated.back);
+  if(!available.includes(migrated.boxUse))migrated.boxUse=available.includes(DEFAULT.boxUse)?DEFAULT.boxUse:available[0];
   return migrated;
  }
  function bindings(){
@@ -60,6 +67,8 @@ G.PKMSVVPadOrb=(()=>{
   mega:tr('Tiến hóa Mega','Mega Evolution'),
   pause:tr('Tạm dừng','Pause'),speed:tr('Tốc độ ×1/×1,5 (Solo/AI)','Toggle ×1/×1.5 speed (Solo/AI)'),leaderboard:tr('Bật/tắt bảng hạng Co-op','Show/hide Co-op ranking'),card1:tr('Thẻ skill 1','Skill card 1'),
   card2:tr('Thẻ skill 2','Skill card 2'),card3:tr('Thẻ skill 3','Skill card 3'),
+  reroll:tr('Đổi lựa chọn khi lên cấp','Reroll level-up choices'),
+  boxUse:tr('Chọn nhanh Pokémon (Thông tin)','Use Pokémon (Details)'),
   confirm:tr('Chọn / xác nhận','Select / confirm'),back:tr('Quay lại','Back')
  })[k]||k;
  const printable=k=>({space:'Space',escape:'Esc',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→'}[k]||k.replace(/^key/,'').replace(/^digit/,'').replace(/^numpad/,'Num '));
@@ -94,9 +103,9 @@ G.PKMSVVPadOrb=(()=>{
     (active==='keyboard'?
       '<p class="sub">'+tr('Chọn dòng để gán phím. Mặc định G = tốc độ ×1/×1,5 (khi cho phép), L = bật/tắt TOP Co-op. Nhấn Lưu sau khi gán.','Choose an action to remap. Default G = speed ×1/×1.5 (where allowed), L = Co-op TOP on/off. Press Save afterward.')+'</p>'+
       KB_IDS.map(k=>'<div class="set-row pkmsvv-control-row"><span>'+actionName(k,true)+'</span><button type="button" class="btn small" data-key-action="'+k+'">'+printable(keyDraft[k])+'</button></div>').join(''):
-      '<p class="sub">'+tr('Chọn dòng Tốc độ hoặc TOP rồi chọn nút còn trống, sau đó Lưu. Mặc định RB/R1 = tốc độ, R3 = bảng hạng Co-op. Analog trái/D-pad di chuyển, analog phải ngắm/cuộn.','Select Speed or TOP, pick an unused button and Save. Defaults: RB/R1 for speed; R3 for Co-op TOP. Left stick/D-pad moves, right stick aims/scrolls.')+'</p>'+
+      '<p class="sub">'+tr('Chọn nút cho từng thao tác rồi nhấn Lưu. Các màn hình khác nhau có thể dùng chung nút. Mặc định RB/R1 = tốc độ, R3 = bảng hạng Co-op. Analog trái/D-pad di chuyển, analog phải ngắm/cuộn.','Choose buttons and press Save. Different screens can share a button. Defaults: RB/R1 for speed; R3 for Co-op TOP. Left stick/D-pad moves, right stick aims/scrolls.')+'</p>'+
       PAD_IDS.map(k=>'<label class="set-row pkmsvv-control-row"><span>'+actionName(k,false)+'</span><select class="btn small" data-padorb="'+k+'">'+
-       BUTTONS.map(i=>'<option value="'+i+'"'+(padDraft[k]===i?' selected':'')+'>'+NAMES[i]+'</option>').join('')+'</select></label>').join(''))+
+       choices(k).map(i=>'<option value="'+i+'"'+(padDraft[k]===i?' selected':'')+'>'+NAMES[i]+'</option>').join('')+'</select></label>').join(''))+
     '<p id="pkmsvv-control-message" class="note" role="status"></p>'+
     '<div class="row wrap pkmsvv-control-actions">'+
     '<button type="button" class="btn gold small" id="pkmsvv-control-save">'+tr('Lưu','Save')+'</button>'+

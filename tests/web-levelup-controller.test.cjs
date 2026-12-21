@@ -11,15 +11,16 @@ function fixture(){
  const cards=Array.from({length:3},()=>({nodeType:1,isConnected:true,hidden:false,parentElement:body,
   getAttribute:()=>null,classList:{contains:()=>false},
   getClientRects:()=>[{}],click(){picked.push('click')}}));
+ const reroll={...cards[0],count:0,click(){this.count++}};
  const attrs={};
  const level={id:'scr-levelup',nodeType:1,isConnected:true,hidden:false,parentElement:body,
   classList:{contains:()=>false},attrs,setAttribute(k,v){attrs[k]=v;},
   getAttribute(k){return attrs[k]||null},removeAttribute(k){delete attrs[k]},
   getClientRects:()=>[{}],querySelectorAll(q){return q==='#cards .card'?cards:[];},
-  querySelector(q){return q==='#cards'?grid:null},contains:()=>false};
+  querySelector(q){return q==='#cards'?grid:q==='#lvl-reroll'?reroll:null},contains:()=>false};
  const handlers={};
  const document={body,readyState:'complete',activeElement:body,
-  querySelectorAll:()=>[level],querySelector:()=>null,getElementById:()=>level,
+  querySelectorAll:()=>[level],querySelector:q=>q==='#'+level.id?level:null,getElementById:()=>level,
   addEventListener(n,fn){handlers[n]=fn}};
  const G={Pad:{poll(){native++}},RunUI:{
   showLevelUp(n,offers,complete){presented.push([...offers]);this.current={offers,complete};},
@@ -31,7 +32,7 @@ function fixture(){
  const api=G.PKMSVVModalNavQA;
  api.active(); // cache the visible popup, as in real gameplay
  function press(index,on){pad.buttons[index].pressed=on;pad.buttons[index].value=on?1:0;api.pollModal();}
- return {G,api,pad,presented,picked,rewards,press,handlers,get native(){return native},grid,attrs};
+ return {G,api,pad,reroll,presented,picked,rewards,press,handlers,get native(){return native},grid,attrs};
 }
 test('R+X/Y/B picks slots 1/2/3 on rising edge; controller navigation never picks',()=>{
  const f=fixture();f.G.RunUI.showLevelUp(4,[{id:'one'},{id:'two'},{id:'three'}],x=>f.rewards.push(x.id));
@@ -67,4 +68,42 @@ test('R cannot change speed in the live level-up control layer',()=>{
  assert.match(runtime,/const editing=open\|\|isEditing\(\)\|\|levelShown/);
  assert.match(source,/shoulderR/);
  assert.match(source,/pressed\(2\),pressed\(3\),pressed\(1\),pressed\(0\)/);
+});
+
+test('reroll respects the assigned trigger, release, visibility and native availability',()=>{
+ const f=fixture();
+ f.G.PKMSVVPadOrb={bindings:()=>({reroll:7})};
+ f.G.RunUI.showLevelUp(2,[{},{},{}],()=>{});
+ f.press(6,true);assert.equal(f.reroll.count,0);
+ f.press(7,true);f.press(7,true);assert.equal(f.reroll.count,1);
+ f.press(7,false);f.reroll.disabled=true;f.press(7,true);
+ f.press(7,false);f.reroll.disabled=false;f.reroll.hidden=true;f.press(7,true);
+ assert.equal(f.reroll.count,1);
+ f.press(7,false);f.reroll.hidden=false;f.press(7,true);
+ assert.equal(f.reroll.count,2);assert.deepEqual(f.picked,[]);
+});
+test('quick use only clicks an available profile action once per press',()=>{
+ const f=fixture(),root=f.api.active();
+ root.id='pkmsvv-pokebox-overlay';
+ const action=f.reroll;
+ root.querySelector=q=>q==='#pkmbx-profile #pkmbx-use'?action:null;
+ f.G.PKMSVVPadOrb={bindings:()=>({boxUse:10})};
+ f.press(7,true);assert.equal(action.count,0);
+ f.press(10,true);f.press(10,true);assert.equal(action.count,1);
+ f.press(10,false);action.disabled=true;f.press(10,true);
+ f.press(10,false);action.disabled=false;action.hidden=true;f.press(10,true);
+ assert.equal(action.count,1);
+});
+
+test('modal bindings preserve custom controls and reject collisions within a screen',()=>{
+ const stored={confirm:7,back:1,speed:6,leaderboard:10};
+ const G={Settings:{get:()=>stored}};
+ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../src/v14/pad-orb-map.js'),'utf8'),{G});
+ const map=G.PKMSVVPadOrb,b=map.bindings();
+ for(const key of Object.keys(stored))assert.equal(b[key],stored[key]);
+ assert.notEqual(b.boxUse,7);
+ assert.ok(map.valid(b));
+ for(const reroll of [0,1,2,3,5])assert.equal(map.valid({...b,reroll}),false);
+ for(const boxUse of [1,4,5,7])assert.equal(map.valid({...b,boxUse}),false);
+ assert.ok(map.valid({...b,boxUse:6,reroll:6}));
 });

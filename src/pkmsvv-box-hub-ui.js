@@ -523,6 +523,10 @@
   hero.before(identity);identity.append(hero,variants,stats);
   tabs.before(tools);tools.append(tabs,content);
  }
+ function useLabel(){
+  const key=G.PKMSVVPadOrb?.describe?.('boxUse');
+  return L('✓ Sử dụng','✓ Use')+(key&&G.Settings?.get?.('gamepad')!==false?' · '+key:'');
+ }
  function renderStats(root,it,ready){
   const s=currentSave(),selected=Hub.active(s);
   const isCurrent=!!(it&&(ready?selected?.id===it.id:
@@ -571,7 +575,7 @@
     statMarkup+
     '<div class="pkmbx-hub-buttons">'+
     '<button class="btn small gold" id="pkmbx-use" '+(G.DB?.guest||(isCurrent&&!G.PKMSVVRegionalSelectionQA?.current?.())?'disabled':'')+'>'+
-     (isCurrent?L('✓ Sử dụng','✓ Use'):L('✓ Sử dụng','✓ Use'))+'</button>'+
+     useLabel()+'</button>'+
     '<button class="btn small" id="pkmbx-star" '+(G.DB?.guest?'disabled':'')+'>'+
      (sharedFav?L('★ Bỏ yêu thích','★ Unfavorite'):L('☆ Yêu thích','☆ Favorite'))+'</button>'+
     '<button class="btn small" id="pkmbx-team" '+(G.DB?.guest?'disabled':'')+'>'+
@@ -1361,7 +1365,7 @@
    available:Math.min(plan.cost,plan.available.length),missing:Math.max(0,plan.cost-plan.available.length),enabled:true,canRank:plan.canRank};
   profile.dataset.regionalProfile=String(f.id);profilePalette(profile,f.mon.types);
   profile.innerHTML='<div class="pkmbx-hub-buttons" data-regional-owned-form="'+f.id+'">'+
-   '<button type="button" class="btn small gold" id="pkmbx-use" data-regional-play="'+(shiny?'shiny':'normal')+'" aria-pressed="'+chosen+'">'+L('✓ Sử dụng','✓ Use')+'</button>'+
+   '<button type="button" class="btn small gold" id="pkmbx-use" data-regional-play="'+(shiny?'shiny':'normal')+'" aria-pressed="'+chosen+'">'+useLabel()+'</button>'+
    '<button type="button" class="btn small" id="pkmbx-star" data-regional-favorite="'+f.id+'">'+(favorite?L('★ Bỏ yêu thích','★ Unfavorite'):L('☆ Yêu thích','☆ Favorite'))+'</button>'+
    '<button type="button" class="btn small" id="pkmbx-team" data-regional-team="'+(shiny?'shiny':'normal')+'" aria-pressed="'+!!member+'">'+(member?L('− Rời đội','− Leave Team'):L('+ Vào đội hình','+ Add to Team'))+'</button></div>'+
    regionalHeroMarkup(f,shiny,true)+'<div class="pkmbx-box-variants" role="group" aria-label="'+L('Dạng Pokémon','Pokémon form')+'"><button type="button" data-regional-variant-view="normal" class="btn small'+(!shiny?' gold':'')+'" '+(!r.normal?'disabled':'')+'>'+L('Bình thường','Normal')+'</button><button type="button" data-regional-variant-view="shiny" class="btn small'+(shiny?' gold':'')+'" '+(!r.shiny?'disabled':'')+'>✨ Shiny</button></div>'+

@@ -746,7 +746,9 @@ function updateRotomSOS(){
   return tr('Hồi sinh sau ','Revive in ')+seconds+'s';
  }
  function guidePad(){
-  const used=Object.values(G.PKMSVVPadOrb?.bindings?.()||{});
+  // Modal-only bindings are free during exploration.
+  const {reroll,boxUse,...gameplay}=G.PKMSVVPadOrb?.bindings?.()||{};
+  const used=Object.values(gameplay);
   return [[10,'L3'],[11,'R3'],[6,'LT'],[7,'RT'],[4,'LB'],[5,'RB'],[2,'X'],[3,'Y'],[0,'A'],[1,'B']].find(([i])=>!used.includes(i));
  }
  let guide=null,expanded=false,padHeld=false;

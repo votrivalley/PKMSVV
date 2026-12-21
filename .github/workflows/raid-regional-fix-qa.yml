@@ -795,14 +795,14 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify 4.2.1 Beta and public rollback origin
+      - name: Verify current 4.2.2 Beta before promotion
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
-          echo "b2f5c9446b1ba9a725485625b2565299e4b850738fed7452435a7cccd3335f76  $RUNNER_TEMP/preview-info" | sha256sum --check
-          jq -e '.production==false and .qaCommit=="6a6e14a24d03a6074e65b9d38bd2d7f5e8324369"' "$RUNNER_TEMP/preview-info"
+          echo "e53bb1baaf6d19b1a4a4de051210b3c73b525d43606c7af1de24d1258731671c  $RUNNER_TEMP/preview-info" | sha256sum --check
+          jq -e '.production==false and .qaCommit=="8fae8ebb62c46bda51e6e1a0a6a788c7c34f8807"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
-          echo "8202e7ab2468cc1f718c72a6b5357c383478e1943d5658dc5805d521d345ae73  $RUNNER_TEMP/preview-app" | sha256sum --check
+          echo "684a648201f01790ff4ffb97091983be118f22de8e7f53611f2199e618d6794e  $RUNNER_TEMP/preview-app" | sha256sum --check
       - name: Verify public Build 4002001 and exact rollback archive before promotion
         env:
           BETA_URL: https://pkmsvv-web.pages.dev
@@ -886,6 +886,31 @@ jobs:
           node scripts/prepare-release-30-web-test.cjs art dist/old dist/lan
 
           echo "WEB_30_ROLLBACK_VERIFIED=$BACKUP_COMMIT"
+      - name: Verify and retain the actual Beta rollback independently of production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_RUN: '50722204306'
+          PREVIEW_ID: '17405793133'
+          PREVIEW_DIGEST: sha256:436d92cc225eae99c5675321126b9cb6cbbf070bb0ea665cb630589e78fba303
+        run: |
+          set -euo pipefail
+          sha=$(jq -er .qaCommit "$RUNNER_TEMP/preview-info")
+          app=$(jq -er .appSha256 "$RUNNER_TEMP/preview-info")
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN" | jq -e --arg sha "$sha" '.head_sha==$sha and .conclusion=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN/jobs?per_page=100" | jq -e '
+            [.jobs[] | select(.name=="native" or .name=="packages (windows-latest)" or .name=="packages (ubuntu-latest)" or .name=="publish_web_test")] |
+            length==4 and all(.[]; .conclusion=="success")'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PREVIEW_ID" | jq -e --arg sha "$sha" --arg digest "$PREVIEW_DIGEST" --arg name "$BACKUP_NAME" --argjson run "$PREVIEW_RUN" '
+            .expired==false and .digest==$digest and .name==$name and .workflow_run.head_sha==$sha and .workflow_run.id==$run'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PREVIEW_ID/zip" > "$RUNNER_TEMP/preview.zip"
+          echo "${PREVIEW_DIGEST#sha256:}  $RUNNER_TEMP/preview.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/preview.zip" -d dist/previous-beta
+          GITHUB_SHA="$sha" GITHUB_RUN_ID="$PREVIEW_RUN" PKMSVV_FINAL_NATIVE_SHA="$app" node scripts/prepare-release-30-web-test.cjs verify dist/previous-beta/lan dist/previous-beta/release-30-web-test-evidence.json
+          cmp "$RUNNER_TEMP/preview-info" dist/previous-beta/lan/build-info.json
+          cmp "$RUNNER_TEMP/preview-app" dist/previous-beta/lan/game/js/app.min.js
+          node scripts/prepare-release-30-web-test.cjs art dist/previous-beta/lan dist/lan
+          mv dist/old dist/production-old
+          mv dist/previous-beta/lan dist/old
       - name: Retain refreshed rollback payload
         uses: actions/upload-artifact@v4
         with:

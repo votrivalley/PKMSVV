@@ -486,6 +486,13 @@
   lastRoot=root;
  }
  function queue(){if(pending)return;pending=true;requestAnimationFrame(sync);}
+ let prevReroll=false,prevBoxUse=false,rerollHint=null;
+ function shortcutEdges(pressed,map){
+  const reroll=pressed(map.reroll??6),boxUse=pressed(map.boxUse??7);
+  const edges={reroll:reroll&&!prevReroll,boxUse:boxUse&&!prevBoxUse};
+  prevReroll=reroll;prevBoxUse=boxUse;
+  return edges;
+ }
  let lastDirection=null,lastMove=0,prevConfirm=false,prevBack=false,releaseGate=false;
  let prevL1=false,prevR1=false;
  // Right stick reads long descriptions without requiring a mouse wheel.
@@ -504,6 +511,7 @@
   if(!pad){prevL1=false;prevR1=false;return false;}
   const pressed=index=>!!pad.buttons?.[index]&&(pad.buttons[index].pressed||pad.buttons[index].value>.5);
   const map=G.PKMSVVPadOrb?.bindings?.()||{};
+  const shortcuts=shortcutEdges(pressed,map);
   // L1/R1 = standard Gamepad API buttons 4/5. Consume only while the
   // Pokémon hub owns the modal; outside it, native gameplay controls and
   // remapped buttons remain unchanged. Trigger on the DOWN edge only.
@@ -514,7 +522,7 @@
   // On a NEW shoulder press, resolve the newly opened PokéBox
   // synchronously; its DOM MutationObserver may not have fired yet.
   // Held/idle frames keep the cached zero-layout path.
-  const owns=active(!(pressedL||pressedR)),inside=!!pokemon?.isConnected&&
+  const owns=active(!(pressedL||pressedR||shortcuts.boxUse||shortcuts.reroll)),inside=!!pokemon?.isConnected&&
    !!owns&&(owns===pokemon||pokemon.contains(owns));
   if(inside&&!padSelect&&!owns?.classList?.contains('pkmbx-action-backdrop')&&typeof G.PKMSVVBoxHubUI?.cycleTab==='function'&&
      (pressedL||pressedR)){
@@ -560,6 +568,22 @@
    if(levelSession?.offers.length>3)
     level.querySelector?.('#cards')?.setAttribute('data-pkmsvv-page-label',
      (levelSession.page+1)+' / '+Math.ceil(levelSession.offers.length/3));
+   if(rerollHint!==map.reroll){
+    const hint=level.querySelector?.('#lvl-reroll kbd');
+    if(hint){
+     hint.dataset.keyboard??=hint.textContent;
+     hint.textContent=hint.dataset.keyboard+' · '+(G.PKMSVVPadOrb?.describe?.('reroll')||'LT / L2');
+     rerollHint=map.reroll;
+    }
+   }
+   const reroll=shortcuts.reroll&&!shoulderR&&level.querySelector?.('#lvl-reroll');
+   if(visible(reroll)&&!reroll.disabled){
+    levelSession=null;levelCursor=-1;
+    level.querySelector?.('#cards')?.removeAttribute?.('data-pkmsvv-page-label');
+    level.removeAttribute?.('data-pkmsvv-nav-index');
+    reroll.click();
+    prevConfirm=buttons[3];prevBack=buttons[2];return true;
+   }
    if(edges[3])levelPage(level);
    if(shoulderR){
     const index=edges.findIndex((on,i)=>i<3&&on);
@@ -586,6 +610,11 @@
    left?'left':right?'right':up?'up':down?'down':null;
   const now=typeof performance!=='undefined'?performance.now():Date.now();
   const root=active(true),a=pressed(confirm),b=pressed(back);
+  if(shortcuts.boxUse&&pokemon&&root===pokemon&&!padSelect&&!a&&!b&&!G.DB?.guest&&
+     !document.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]')){
+   const use=pokemon.querySelector('#pkmbx-profile #pkmbx-use');
+   if(visible(use)&&!use.disabled){use.click();return true;}
+  }
   if(padSelect&&(!root?.contains(padSelect.el)||document.activeElement!==padSelect.el))endPadSelect(false);
   if(dir&&(dir!==lastDirection||now-lastMove>=210)){
    const range=document.activeElement;
@@ -665,12 +694,14 @@
     if(busy)return;
     releaseGate=false;lastDirection=null;prevBack=false;prevConfirm=false;endPadSelect(false);
    }
+   rerollHint=null;
    const result=original.apply(this,args);
    // Carry the actual button edge into a modal opened by this native poll.
    // Holding A to open Settings must not immediately activate its first control.
    const pads=typeof navigator!=='undefined'&&navigator.getGamepads?.();
    const current=pads&&[...pads].find(p=>p?.connected),map=G.PKMSVVPadOrb?.bindings?.()||{};
    const down=i=>!!current?.buttons?.[i]&&(current.buttons[i].pressed||current.buttons[i].value>.5);
+   shortcutEdges(down,map);
    prevConfirm=down(Number.isInteger(map.confirm)?map.confirm:0);
    prevBack=down(Number.isInteger(map.back)?map.back:1);
    return result;
