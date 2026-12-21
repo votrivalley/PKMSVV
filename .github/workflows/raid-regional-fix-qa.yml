@@ -1420,7 +1420,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -1429,7 +1429,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD^)" = "0abf5947f3b838aa3d23c320aae2a7b6877acba8"
+          test "$(git rev-parse HEAD^^)" = "$SOURCE_SHA"
           test "$(git diff --name-only "$SOURCE_SHA" HEAD | sort)" = "$(printf '%s\n' .github/workflows/raid-regional-fix-qa.yml scripts/prepare-public-web-30.cjs | sort)"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" --arg ref "$GITHUB_REF_NAME" '
             .head_sha==$sha and .head_branch==$ref and .event=="push" and .status=="completed" and .conclusion=="success"'
@@ -1451,6 +1452,7 @@ jobs:
           NODE
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_ID/zip" > "$RUNNER_TEMP/web422.zip"
           echo "${SOURCE_DIGEST#sha256:}  $RUNNER_TEMP/web422.zip" | sha256sum --check
+          mkdir -p dist/promotion
           unzip -q "$RUNNER_TEMP/web422.zip" -d dist/promotion
       - name: Verify exact Beta files and prepare public wrapper
         run: |
