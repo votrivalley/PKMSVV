@@ -5,13 +5,14 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('Finished 8/8 awakening becomes a collapsed Orb guide inside Upgrade chooser',()=>{
  const s=read('src/pkmsvv-upgrade-select.js');
- assert.match(s,/const full=guide\.count>=8/);
- assert.match(s,/title\.textContent=full\?t\('Hướng dẫn Mystery Orb'/);
- assert.match(s,/body\.hidden=true/);
- assert.match(s,/toggle\.setAttribute\('aria-controls'/);
- assert.match(s,/toggle\.onclick=\(\)=>\{body\.hidden=!body\.hidden/);
- assert.match(s,/guide\.lines/);
- assert.match(s,/G\.Orbs\.LIST/);
+ // Native details starts closed and remains keyboard/controller focusable via summary.
+ assert.match(s,/createElement\('details'\)/);
+ assert.match(s,/createElement\('summary'\)/);
+ assert.doesNotMatch(s,/details\.open\s*=\s*true/);
+ assert.match(s,/section\(t\('Hướng dẫn Mystery Orb'/);
+ assert.match(s,/if\(!awakening\|\|awakening\.count<8\)/);
+ assert.match(s,/awakening\.lines/);
+ assert.match(s,/G\.Orbs\?\.LIST/);
 });
 test('Controller can focus elements inside scrollable panels, including Refresh Rooms',()=>{
  const s=read('scripts/patch-v14-controller-scroll.cjs');

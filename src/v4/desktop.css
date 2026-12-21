@@ -255,3 +255,18 @@ body :is(.pkmsvv-arena-hub-panel,.pkmsvv-arena-solo-card,.pkmsvv-champion-panel,
 #scr-over #over-stats#over-stats :is(*,small,strong) {color:#203853!important;opacity:1!important;text-shadow:none!important}
 @media (min-width:800px) and (hover:hover) and (pointer:fine){
 }
+
+#scr-upgrades#scr-upgrades :is(.upg-head,.upg-item),
+#scr-global-powerups#scr-global-powerups :is(.pkmg-card,.pkmg-summary),
+#pkmsvv-unified-coop :is(#pkmsvv-coop-detail,.pkmsvv-coop-help,.pkmsvv-coop-advanced),
+body .pkmsvv-wifi-overlay .pkmsvv-wifi-panel{
+ background:#f6f9ff!important;color:#193552!important;text-shadow:none!important;
+ & :is(h2,span,small,strong,b,p,label,summary,code,.pkmg-desc,.upg-desc,[role=status],input,textarea,select,button){
+  color:#193552!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+ }
+ & :is(button,.btn,input,textarea,select,[role=status]){background:#fff!important;border-color:#7389a5!important}
+ & :is(input,textarea)::placeholder{color:#465e78!important;-webkit-text-fill-color:currentColor!important;opacity:1}
+ & :is(button,.btn):is(:focus-visible,:hover,[aria-pressed=true]):not(:disabled){background:#ffedbd!important;outline:2px solid #985000}
+ & :is(:disabled,[aria-disabled=true]){background:#e4eaf1!important;color:#44566a!important;opacity:1!important;filter:none!important}
+}
+#scr-upgrades#scr-upgrades .upg-item:is(.selected,.on,[aria-selected=true]){background:#ffedbd!important;border-color:#985000!important}

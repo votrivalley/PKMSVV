@@ -342,7 +342,8 @@
   // CSS zoom and device-pixel ratio must not turn a toolbar measured in
   // visual coordinates into an oversized/undersized CSS padding.
   const scale=rect.height/Math.max(1,home.offsetHeight);
-  const value=Math.max(0,Math.ceil((header.bottom-rect.top+6)/scale))+'px';
+  const bottom=Math.max(header.bottom,...Array.from(bar.children,e=>e.getBoundingClientRect().bottom));
+  const value=Math.max(0,Math.ceil((bottom-rect.top+6)/scale))+'px';
   if(home.style.getPropertyValue('--pkmsvv-home-header-space')!==value)
    home.style.setProperty('--pkmsvv-home-header-space',value);
  }
@@ -426,8 +427,16 @@
     const ro=new ResizeObserver(syncHomeHeader);
     ro.observe(home);const bar=$('#topbar');if(bar)ro.observe(bar);
    }
-   window.addEventListener('resize',syncHomeHeader,{passive:true});
-   window.visualViewport?.addEventListener('resize',syncHomeHeader,{passive:true});
+   // Orientation and browser chrome can settle on separate layout frames.
+   let pending=0;
+   function scheduleHeader(){
+    cancelAnimationFrame(pending);
+    pending=requestAnimationFrame(()=>{syncHomeHeader();pending=requestAnimationFrame(syncHomeHeader);});
+   }
+   window.addEventListener('resize',scheduleHeader,{passive:true});
+   window.visualViewport?.addEventListener('resize',scheduleHeader,{passive:true});
+   window.screen?.orientation?.addEventListener?.('change',scheduleHeader);
+   document.fonts?.ready?.then(scheduleHeader);
   }
   else console.warn('[PC menu] not mounted yet; MenuUI.open will synchronize');
   // Old Android/Web menu scripts can add icon children AFTER MenuUI.open().

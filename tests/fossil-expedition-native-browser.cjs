@@ -155,11 +155,9 @@ const {startServer}=require('../lan-server/server.cjs');
   });
   assert.equal(megaCatalog.fullFlag,true,'CSP-safe Beta Mega flag must be ENABLED');
   assert.equal(megaCatalog.cousinFlag,false,'Temporary Pippi Pikachu 100% Beta override must be DISABLED');
-  assert.deepEqual([megaCatalog.all,megaCatalog.visible],[96,96],
-   'Beta must display all 96 Mega entries instead of only 3 sprite-equipped forms');
-  assert.ok(megaCatalog.actualSpriteCount>=3&&megaCatalog.actualSpriteCount<96,
-   'Missing sprite art stays missing rather than being invented');
-  console.log('BETA_MEGA_ROSTER_96_RESTORED: '+JSON.stringify(megaCatalog));
+  assert.deepEqual([megaCatalog.all,megaCatalog.visible,megaCatalog.actualSpriteCount],[96,36,36],
+   'Keep the complete registry and show exactly the 36 verified Normal animations');
+  console.log('BETA_MEGA_ROSTER_VERIFIED: '+JSON.stringify(megaCatalog));
   // The item-choice probe above temporarily hid the real native home screen.
   // Restore the menu before testing a user click, otherwise the test itself
   // introduces an artificial hidden-menu timeout unrelated to real gameplay.

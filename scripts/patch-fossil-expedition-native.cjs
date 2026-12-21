@@ -15,6 +15,13 @@ patch('js/game.js','  function reviveTick(dt) {',
  '  function reviveTick(dt) {\n    if(G.PKMSVVFossilExpedition?.active){G.PKMSVVFossilExpedition.autoRevive(pl,dt);return;}');
 patch('js/game.js','  function checkAllDown(dt) {',
  '  function checkAllDown(dt) {\n    if(G.PKMSVVFossilExpedition?.active){deathT=0;return;}');
+// Keep the original Survival/Berry strings and the later LAN patch anchors.
+patch('js/ui/hud.js','const msg = G.Coop.players().every(p => p.dead)',
+ 'const msg = G.PKMSVVFossilExpedition?.active ? G.PKMSVVFossilExpedition.reviveLabel(pl) : G.Coop.players().every(p => p.dead)');
+patch('js/ui/hud.js','const label = o.dead ?',
+ 'const label = o.dead && G.PKMSVVFossilExpedition?.active ? m.name+" · "+G.PKMSVVFossilExpedition.reviveLabel(o) : o.dead ?');
+patch('js/net/coop.js',"p.revLabel = 'Quédate a su lado';",
+ "p.revLabel = G.Social.room?.mode==='fossil_lab' ? '' : 'Quédate a su lado';");
 // Reduce normal native spawns and surge/event sizes through the existing
 // team rate, not global difficulty. Boss HP/damage and reward logic stay intact.
 patch('js/net/coop.js',
@@ -143,4 +150,4 @@ fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,bundle);
 patch('dev.html','<script defer src="js/ui/pkmsvv-fossil-system.js"></script>',
  '<script defer src="js/ui/pkmsvv-fossil-system.js"></script>\n'+
  '<script defer src="js/ui/pkmsvv-fossil-expedition-native.js"></script>');
-console.log('Fossil Expedition native QA adapter added (2–4, three site mining, defense, 6–8m; local reward gate requires separate QA runtime flag).');
+console.log('Fossil Expedition native QA adapter added (2–4, three site mining, defense, 8m; local reward gate requires separate QA runtime flag).');

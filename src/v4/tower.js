@@ -34,7 +34,7 @@
 [data-v4-prestige] small{font-size:12px;color:#345650}
 #pkmsvv-pokebox-overlay[data-pkmbx-screen="detail"] #pkmbx-profile .pkmbx-profile-tools>.pkmbx-hub-tabs:not(:has(.pkmbx-rank-tab)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 @media(min-width:520px) and (max-width:1050px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){
- #scr-menu#scr-menu.pkmsvv-v15-menu:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(195px,36vw,310px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:76px 10px 28px!important}
+ #scr-menu#scr-menu.pkmsvv-v15-menu:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(195px,36vw,310px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:var(--pkmsvv-home-header-space,76px) 10px 28px!important}
  #scr-menu#scr-menu .menu-left,#scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;padding:0!important;overflow-y:auto!important;justify-content:flex-start!important;box-sizing:border-box!important}
  #scr-menu#scr-menu .menu-left{grid-column:1!important;grid-row:1!important;gap:8px!important}
  #scr-menu#scr-menu .menu-right.pkmsvv-v15-nav{grid-column:2!important;grid-row:1!important}

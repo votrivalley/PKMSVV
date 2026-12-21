@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   for(const mode of ['fossil_lab','coop']){
-   const context=await browser.newContext({viewport:{width:844,height:390}}),page=await context.newPage(),errors=[];
+   const context=await browser.newContext({hasTouch:true,viewport:{width:844,height:390}}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(String(e)));
    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;localStorage.setItem('ps.lang','vi');});
    await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
@@ -36,6 +36,9 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const C=require('../src/pkmsvv-fossil-expedition-core.cjs');
    assert.ok(Math.abs(state.spawnFactor-(mode==='fossil_lab'?C.difficulty(state.level).spawn:1))<1e-6,'actual native spawn-rate multiplier');
    if(mode==='fossil_lab'){
+    const {guide,wipe}=require('./fossil-revival-browser-helper.cjs');
+    await guide(page);
+    await wipe([page],true);
     assert.ok(state.level<=10,'fresh party starts at early in-run level');
     const curve=await page.evaluate(()=>{
      const api=G.PKMSVVFossilExpedition,players=[G.Game.player,...G.Coop.puppets()].filter(p=>p&&!p.dead),levels=players.map(p=>p.level);
@@ -74,6 +77,19 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    assert.ok(Math.abs(probe.gained-probe.value*state.factor*probe.mul)<1e-6,'actual native received XP');
    let supply=null;
    if(mode==='fossil_lab'){
+    const nextLevel=await page.evaluate(()=>{
+     const p=G.Game.player,level=p.level+1;
+     const amount=(p.xpNext-p.xp+1)/(G.Coop.xpFactor()*p.xpMul);
+     G.Pickups.drop('xp',p.x,p.y,amount);
+     return level;
+    });
+    await page.waitForFunction(level=>G.Game.player.level===level&&
+     G.Coop.puppets().some(p=>p.lanBot&&p.level===level),nextLevel,{timeout:10000});
+    await page.waitForFunction(()=>G.UI.isOpen('scr-levelup'),null,{timeout:8000});
+    // The native picker ignores early input during its opening animation.
+    await page.waitForFunction(()=>{if(!G.UI.isOpen('scr-levelup'))return true;G.RunUI.pick(0);return false;},null,{timeout:8000,polling:120});
+    await page.waitForFunction(()=>G.Game.state==='playing'&&!G.UI.isOpen('scr-levelup'),null,{timeout:8000});
+    console.log('FOSSIL_SHARED_BOT_LEVEL_PASS',nextLevel);
     // Use a disposable eligible-level fixture only for evolution; XP itself
     // has already been verified via real native pickup above.
     await page.evaluate(()=>{

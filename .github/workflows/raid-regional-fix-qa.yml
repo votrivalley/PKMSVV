@@ -3,6 +3,7 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
   push:
     branches:
       - fix/raid-ai-lobby-20261204
+      - develop/post-4.2-20261221
       - integration/build56-coop2-ui-balance
       - fix/incubator-dex-and-mode-progress-20261208
       - feature/arena-reward-rebalance-20261209
@@ -14,10 +15,10 @@ name: Web Raid/regional fixes — bilingual QA and authorized Beta promotion
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && 'build56-integration-qa' || 'raid-regional-fix-qa-incubator-draft' }}
+  group: ${{ github.ref == 'refs/heads/develop/post-4.2-20261221' && 'post-42-beta-qa' || github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && 'build56-integration-qa' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
 env:
-  PKMSVV_V4_RELEASE: ${{ github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
+  PKMSVV_V4_RELEASE: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
 jobs:
   native:
     outputs:
@@ -75,7 +76,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Reject mismatched Android and update feed build IDs before release
         if: contains(github.event.head_commit.message || '', '[release-v40]')
-        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4002001);a.equal(require("./config/android-release-build.json").previousVersionCode,4002000);'
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4002002);a.equal(require("./config/android-release-build.json").previousVersionCode,4002001);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -192,10 +193,12 @@ jobs:
           if grep -Fq 'v4-alpha.ps.' dist/lan/game/js/app.min.js; then exit 1; fi
       - name: Actual AI-only battle speed in compiled native rooms and solo Arena
         run: timeout 240s node tests/ai-speed-native-browser.cjs
-      - name: Fossil Expedition only — 1.5x received team EXP and gentler objective pressure
+      - name: Fossil Expedition only — 3x team EXP, simultaneous revival and controls
         run: |
           node --test tests/fossil-expedition-core.test.cjs tests/fossil-expedition-routing.test.cjs tests/fossil-expedition-guidance.test.cjs tests/berry-rescue.test.cjs
-          timeout 170s node tests/fossil-balance-native-browser.cjs
+          timeout 190s node tests/fossil-balance-native-browser.cjs
+          timeout 150s node tests/hotfix-ui-browser.cjs
+          PKMSVV_WIFI_TEST_MODE=fossil_lab PKMSVV_WIFI_START_MISSION=1 timeout 190s node tests/beta-wifi-host-join-browser.cjs
       - name: Native complete Kecleon scene and compact Shop, Berry, Bag and TM cards across 7 languages
         run: timeout 420s node tests/tm-effect-shop-browser.cjs
       - name: Native low-height home header, PokéBox filter and team geometry
@@ -476,7 +479,7 @@ jobs:
           node tests/coop2-game-browser.cjs
           PKMSVV_TEST_SIMPLE_PAIR=1 node tests/big-update-progression-coop-browser.cjs
       - name: Build58 approved room-code pin, Wi-Fi-only ICE and legacy Co-op regression
-        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && contains(github.event.head_commit.message || '', '[release-v40]') }}
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' && (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') }}
         run: |
           set -euo pipefail
           test "$PKMSVV_COOP2_RAID_PREVIEW" = 0
@@ -498,7 +501,7 @@ jobs:
           if-no-files-found: warn
       - name: Prepare and verify exact authorized Web test payload only
         if: >-
-          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
           contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
         env:
           PKMSVV_WEB_TEST_APPROVED: '1'
@@ -509,7 +512,7 @@ jobs:
           node scripts/verify-release-30-package-qa.cjs web
       - name: Retain the exact green Web test payload and full-tree evidence
         if: >-
-          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+          ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
           contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
         uses: actions/upload-artifact@v4
         with:
@@ -541,7 +544,7 @@ jobs:
   packages:
     needs: native
     if: >-
-      ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+      ${{ success() && github.event_name == 'push' && ((github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && contains(github.event.head_commit.message || '', '[build56-integration]')) || ((github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
       contains(github.event.head_commit.message || '', '[package-controller]') &&
       contains(github.event.head_commit.message || '', '[deploy-beta-en]'))) }}
     strategy:
@@ -754,7 +757,7 @@ jobs:
   publish_web_test:
     needs: [native, packages]
     if: >-
-      ${{ always() && needs.native.result == 'success' && (needs.packages.result == 'success' || needs.packages.result == 'skipped') && github.event_name == 'push' && github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' &&
+      ${{ always() && needs.native.result == 'success' && (needs.packages.result == 'success' || needs.packages.result == 'skipped') && github.event_name == 'push' && (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) &&
       contains(github.event.head_commit.message || '', '[deploy-beta-en]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -768,12 +771,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '50644525564'
-      BACKUP_ID: '17375110157'
-      BACKUP_COMMIT: aa41af03f920b19af0d8a6b3a3c4c227e415e2c9
-      BACKUP_DIGEST: sha256:8bd41ee9e4c51f5e2eec6ff31c18fe50d6c893ae686ab0a697ded7316f5ef464
-      BACKUP_PROMOTION_RUN: '50644525564'
-      BACKUP_PROMOTION_SHA: aa41af03f920b19af0d8a6b3a3c4c227e415e2c9
+      BACKUP_RUN: '50655391510'
+      BACKUP_ID: '17378248364'
+      BACKUP_COMMIT: 6a6e14a24d03a6074e65b9d38bd2d7f5e8324369
+      BACKUP_DIGEST: sha256:5e12dc57997b14b5064cf4b86140f1106996471441afdaa336a7738abf59805d
+      BACKUP_PROMOTION_RUN: '50655391510'
+      BACKUP_PROMOTION_SHA: 6a6e14a24d03a6074e65b9d38bd2d7f5e8324369
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -792,22 +795,22 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify 4.2.0 Beta and public rollback origin
+      - name: Verify 4.2.1 Beta and public rollback origin
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
-          echo "32c451b9357257ed94392e39fb631aad427780ea7da24a26ee5cd276519c3f29  $RUNNER_TEMP/preview-info" | sha256sum --check
-          jq -e '.production==false and .qaCommit=="aa41af03f920b19af0d8a6b3a3c4c227e415e2c9"' "$RUNNER_TEMP/preview-info"
+          echo "b2f5c9446b1ba9a725485625b2565299e4b850738fed7452435a7cccd3335f76  $RUNNER_TEMP/preview-info" | sha256sum --check
+          jq -e '.production==false and .qaCommit=="6a6e14a24d03a6074e65b9d38bd2d7f5e8324369"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
-          echo "c30f23c41f9590afa87013b87f9fd318743b28bafdde9eecde72f2a52b9d293f  $RUNNER_TEMP/preview-app" | sha256sum --check
-      - name: Verify public Build 4002000 and exact rollback archive before promotion
+          echo "8202e7ab2468cc1f718c72a6b5357c383478e1943d5658dc5805d521d345ae73  $RUNNER_TEMP/preview-app" | sha256sum --check
+      - name: Verify public Build 4002001 and exact rollback archive before promotion
         env:
           BETA_URL: https://pkmsvv-web.pages.dev
           GH_TOKEN: ${{ github.token }}
         run: >
           set -euo pipefail
 
-          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4002000) | .qaCommit');
+          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4002001) | .qaCommit');
 
           if [ "$live_commit" != "$BACKUP_COMMIT" ]; then
             echo "::error::Unrecognized public commit $live_commit; do not overwrite";
@@ -873,7 +876,7 @@ jobs:
           game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
             if [ "$f" = build-info.json ]; then
-              echo "bf01676923abdf293ca38a3b38bd68ae234c6d760b7ccafa2d492c248b749196  $RUNNER_TEMP/beta-live" | sha256sum --check
+              echo "6c6adf17fcbae9d853ee8ec1d62d441d96fa4061410b79cd9ff990f52ab1c66b  $RUNNER_TEMP/beta-live" | sha256sum --check
               jq -e --slurpfile old dist/old/build-info.json '.qaCommit==$old[0].qaCommit and .appSha256==$old[0].appSha256' "$RUNNER_TEMP/beta-live"
             else
               cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
@@ -907,7 +910,7 @@ jobs:
 
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
 
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/raid-ai-lobby-20261204" --jq '.object.sha')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
 
           test "$current" = "$GITHUB_SHA" || { echo "::error::Superseded candidate; no deploy"; exit 1; }
 
@@ -988,10 +991,20 @@ jobs:
           timeout 300s node tests/project-locales-browser.cjs
           timeout 180s node tests/menu-shiny-locales-browser.cjs
           PKMSVV_FOSSIL_UI_REMOTE_URL="$BETA_URL" timeout 120s node tests/fossil-upgrade-finale-browser.cjs
+      - name: Verify Fossil Expedition on the deployed development Beta
+        if: github.ref == 'refs/heads/develop/post-4.2-20261221'
+        env:
+          PKMSVV_NATIVE_BROWSER_URL: https://beta.pkmsvv-web.pages.dev/game/
+          PKMSVV_WIFI_REMOTE_URL: https://beta.pkmsvv-web.pages.dev
+          PKMSVV_WIFI_TEST_MODE: fossil_lab
+          PKMSVV_WIFI_START_MISSION: '1'
+        run: |
+          timeout 180s node tests/fossil-expedition-native-browser.cjs
+          timeout 190s node tests/beta-wifi-host-join-browser.cjs
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.2.1 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.2.2 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
@@ -1767,7 +1780,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.2.1 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.2.2 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}

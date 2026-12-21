@@ -32,7 +32,11 @@ const {startServer}=require('../lan-server/server.cjs');
    }
    return lines;
   });
-  await p.locator('#pkmsvv-coop-actions [data-role="'+role+'"]').click();
+  const offline=p.locator('.pkmsvv-coop-help [data-local-role="'+role+'"]');
+  if(await offline.count()){
+   await p.locator('details.pkmsvv-coop-help:has([data-local-role]) summary').click();
+   await offline.click();
+  }else await p.locator('#pkmsvv-coop-actions [data-role="'+role+'"]').click();
   return guide;
  }
  try{
@@ -142,6 +146,7 @@ const {startServer}=require('../lan-server/server.cjs');
    assert.equal(state.sites,3);
    console.log('COOP_FOSSIL_TWO_HUMAN_WIRELESS_REAL_GAME_PASS='+JSON.stringify(state));
    if(process.env.PKMSVV_WIFI_MENU_ONLY==='1'){assert.deepEqual(errs,[]);console.log('FOSSIL_BETA_MENU_HOST_JOIN_ONLY_PASS');return;}
+   await require('./fossil-revival-browser-helper.cjs').wipe([host,guest],false);
    const geometry=p=>p.evaluate(()=>{const s=G.PKMSVVFossilExpedition.session;return [s.machine,...s.sites].map(o=>[o.x,o.y]);});
    assert.deepEqual(await geometry(guest),await geometry(host),'same world objective coordinates');
    const actor=await guest.evaluate(()=>{

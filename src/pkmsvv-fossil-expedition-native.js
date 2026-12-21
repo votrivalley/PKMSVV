@@ -741,12 +741,20 @@ function updateRotomSOS(){
   p.reviveT=(p.reviveT||0)+dt;
   if(p.reviveT>=3-1e-8)p.revive(.5);
  }
+ function reviveLabel(p){
+  const seconds=Math.max(0,Math.ceil(3-(p?.reviveT||0)));
+  return tr('Hồi sinh sau ','Revive in ')+seconds+'s';
+ }
+ function guidePad(){
+  const used=Object.values(G.PKMSVVPadOrb?.bindings?.()||{});
+  return [[10,'L3'],[11,'R3'],[6,'LT'],[7,'RT'],[4,'LB'],[5,'RB'],[2,'X'],[3,'Y'],[0,'A'],[1,'B']].find(([i])=>!used.includes(i));
+ }
  let guide=null,expanded=false,padHeld=false;
  function clearGuide(){
   guide?.root.remove();guide=null;expanded=false;padHeld=false;
  }
  function toggleGuide(){
-  if(!guide||!active||G.Game?.state!=='playing')return;
+  if(!guide||guide.root.hidden||!active||G.Game?.state!=='playing')return;
   expanded=!expanded;
   guide.button.setAttribute('aria-expanded',String(expanded));
   guide.body.hidden=!expanded;
@@ -765,15 +773,16 @@ function updateRotomSOS(){
    guide={root,button,body,next:0};
   }
   const {root,button,body}=guide;
-  const down=Array.from(globalThis.navigator?.getGamepads?.()||[]).some(p=>p?.buttons?.[10]?.pressed);
-  root.hidden=G.Game?.state!=='playing';
-  if(!root.hidden&&down&&!padHeld&&!Object.values(G.PKMSVVPadOrb?.bindings?.()||{}).includes(10))toggleGuide();
+  const [padIndex,padName]=guidePad();
+  const down=Array.from(globalThis.navigator?.getGamepads?.()||[]).some(p=>p?.buttons?.[padIndex]?.pressed);
+  root.hidden=G.Game?.state!=='playing'||!!G.UI?.isOpen?.('scr-pause')||!!G.UI?.isOpen?.('scr-item')||distressNode?.style.display==='flex';
+  if(!root.hidden&&down&&!padHeld)toggleGuide();
   padHeld=down;
   const s=current,phase=s.phase;
   if(s.elapsed<guide.next&&phase===guide.phase)return;
   guide.next=s.elapsed+.2;guide.phase=phase;
   const hp=Math.round(100*s.machine.hp/C.MAX_MACHINE_HP);
-  const label=(expanded?'▴ ':'▾ ')+(phase==='defend'?tr('Máy ','Machine ')+hp+'%':'⛏ '+fragments()+'/9')+' · H/L3';
+  const label=(expanded?'▴ ':'▾ ')+(phase==='defend'?tr('Máy ','Machine ')+hp+'%':'⛏ '+fragments()+'/9')+' · H/'+padName;
   if(button.textContent!==label)button.textContent=label;
   if(!expanded)return;
   const remaining=Math.max(0,Math.ceil(C.ROTOM_DEADLINE-s.elapsed));
@@ -781,7 +790,9 @@ function updateRotomSOS(){
    phase==='rescue'?tr('CỨU ROTOM trước 4:00! Còn ','RESCUE ROTOM by 4:00! ')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):
    phase==='escort'?tr('Đưa Rotom về máy bỏ hoang','Escort Rotom to the derelict machine'):
    tr('Giữ máy tới 8:00 · Quái nhanh dần mỗi 2 phút','Hold until 8:00 · Enemies accelerate every 2 min');
-  const text=msg+' · '+tr('E / ⛏ để tương tác. Tự hồi sinh sau 3 giây.','E / ⛏ to interact. Auto-revive in 3s.');
+  const left=Math.max(0,Math.ceil(C.DEFEND_END-s.elapsed));
+  const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const text=clock+' · '+msg+' · '+tr('E / ⛏ để tương tác. Tự hồi sinh sau 3 giây.','E / ⛏ to interact. Auto-revive in 3s.');
   if(body.textContent!==text)body.textContent=text;
  }
  function reward(result){
@@ -795,7 +806,7 @@ function updateRotomSOS(){
   uiButton?.remove();uiButton=null;distressNode?.remove();distressNode=null;distressShown=false;
   rendered.clear();botTimes.clear();humanTimes.clear();remoteSeq.clear();escortUid=null;machineTarget=null;speedStage=-1;
  }
- return {autoRevive,nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
+ return {reviveLabel,autoRevive,nativeReady:ready,begin,tick,perform,remoteAction,botGoal,botInteract,targetFor,onEvent,
   drawables,beginFrame,drawMissing,hud,reward,end,flushSupport,allowsEvolution,tryEvolution,
   balanceLevel,get active(){return active},get session(){return current},get lastFinish(){return lastFinish},get lastMissionProof(){return lastMissionProof},get rewardEligible(){return !!rewardGate?.eligible},get lastReward(){return lastReward?{...lastReward}:null},
   get machineCollisionActive(){return !!worldCollider&&G.World?.isFree===worldCollider.wrapper;},

@@ -22,15 +22,17 @@ G.PKMSVVPadOrb=(()=>{
  function valid(o){
   if(!o||typeof o!=='object')return false;
   const b=merged(o);
+  if(!('speed' in o)||!('leaderboard' in o)){
+   const migrated=migrate(o);
+   for(const id of ['speed','leaderboard'])if(!(id in o))b[id]=migrated[id];
+  }
   if(!PAD_IDS.every(k=>Number.isInteger(b[k])&&BUTTONS.includes(b[k])))return false;
   return [
    ['dash','use','mega','pause','speed','leaderboard'],
    ['confirm','back','pause','speed','leaderboard']
   ].every(group=>new Set(group.map(k=>b[k])).size===group.length);
  }
- function bindings(){
-  const stored=G.Settings.get(KEY);
-  if(!stored||typeof stored!=='object')return {...DEFAULT};
+ function migrate(stored){
   // Existing user mappings had only six actions. Assign the NEW shortcuts
   // to genuinely unused buttons rather than resetting their old bindings.
   const migrated=merged(stored);
@@ -41,6 +43,12 @@ G.PKMSVVPadOrb=(()=>{
     preferred:(BUTTONS.find(button=>!occupied.has(button))??DEFAULT[id]);
    occupied.add(migrated[id]);
   }
+  return migrated;
+ }
+ function bindings(){
+  const stored=G.Settings.get(KEY);
+  if(!stored||typeof stored!=='object')return {...DEFAULT};
+  const migrated=migrate(stored);
   return valid(migrated)?migrated:{...DEFAULT};
  }
  function describe(key){return NAMES[bindings()[key]]||'?';}
