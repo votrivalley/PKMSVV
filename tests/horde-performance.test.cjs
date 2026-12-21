@@ -162,3 +162,19 @@ test('Runtime exposes translated quality selector and softens only Fusion visual
  assert.match(css,/pkmsvv-fx-quality/);
  assert.doesNotMatch(perf,/fx\s*,\s*['"]ring['"]/,'do not wrap globally shared warning FX');
 });
+
+test('memory pressure trims decoration even in Quality, never warnings or status text',()=>{
+ const {G,v}=setup(1);
+ G.PKMSVVHordePerformance.setMode('quality');
+ G.Sprites={graphicsPressure:true};
+ for(let i=0;i<10;i++){
+  G.FX.burst(0,0,'white',50);
+  G.FX.dmgText(0,0,'Stunned');
+  G.FX.ring(0,0,0,50);
+ }
+ assert.equal(v.burst,2);assert.equal(v.lastBurst[3],1);
+ assert.equal(v.dmgText,10);assert.equal(v.ring,10);
+ G.Sprites.graphicsPressure=false;
+ G.FX.burst(0,0,'white',50);
+ assert.equal(v.lastBurst[3],50);
+});

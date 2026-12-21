@@ -1199,6 +1199,7 @@ if(process.env.PKMSVV_WEB_GMAX_QA==='1'){
 patch('tools/build.js',
  "execFileSync(npx, ['--yes', 'terser@5', tmp, '--compress', 'passes=1', '--mangle', '--comments', 'false', '--ecma', '2020', '-o', outJs],\n  { stdio: 'inherit', shell });",
  "execFileSync(process.execPath, [require.resolve('terser/bin/terser'), tmp, '--compress', 'passes=1', '--mangle', '--comments', 'false', '--ecma', '2020', '-o', outJs],\n  { stdio: 'inherit' });");
+require('./patch-frame-performance.cjs')(patch);
 // December resource/graphics pilot remains isolated until matching native QA.
 if(process.env.PKMSVV_ENGINE_P0_QA==='1')
  execFileSync(process.execPath,[path.join(project,'scripts','patch-engine-p0.cjs'),game],{cwd:project,stdio:'inherit'});

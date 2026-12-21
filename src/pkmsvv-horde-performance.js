@@ -91,6 +91,8 @@ G.PKMSVVHordePerformance=(()=>{
   rafInstalled=true;requestAnimationFrame(frame);return true;
  }
  function budget(name,count){
+  // A failed cosmetic canvas allocation takes priority over quality settings.
+  if(G.Sprites?.graphicsPressure)return {max:name==='burst'?2:4,particles:1,minimum:0};
   // A deliberate Quality choice always renders all decorative effects.
   // In Auto, verified steady 56+ FPS also gets full visuals; any sustained
   // dip quickly restores protective budgets without affecting gameplay.
@@ -109,7 +111,7 @@ G.PKMSVVHordePerformance=(()=>{
   const before=fx?.[name];
   if(typeof before!=='function'||before._pkmsvvHordePerformance)return false;
   function limited(...args){
-   if(enabled&&G.Game?.state==='playing'&&
+   if((enabled||G.Sprites?.graphicsPressure)&&G.Game?.state==='playing'&&
       (name!=='dmgText'||isDamageText(args[2]))){
     const count=countEnemies(),limit=budget(name,count);
     if(count>=limit.minimum){

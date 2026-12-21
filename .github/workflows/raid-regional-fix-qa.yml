@@ -18,7 +18,7 @@ concurrency:
   group: ${{ github.ref == 'refs/heads/develop/post-4.2-20261221' && 'post-42-beta-qa' || github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' && 'raid-regional-fix-qa' || github.ref == 'refs/heads/integration/build56-coop2-ui-balance' && 'build56-integration-qa' || 'raid-regional-fix-qa-incubator-draft' }}
   cancel-in-progress: true
 env:
-  PKMSVV_V4_RELEASE: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
+  PKMSVV_V4_RELEASE: ${{ ((github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[performance-qa]') && contains(github.event.head_commit.message || '', '[build54-verified-scope]')) || github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && contains(github.event.head_commit.message || '', '[release-v40]') && (contains(github.event.head_commit.message || '', '[deploy-beta-en]') || contains(github.event.head_commit.message || '', '[native-4002002-only]')) && contains(github.event.head_commit.message || '', '[build54-verified-scope]') && contains(github.event.head_commit.message || '', '[package-controller]'))) && contains(github.event.head_commit.message || '', '[release-v40]') && '1' || '0' }}
 jobs:
   native:
     outputs:
@@ -160,6 +160,8 @@ jobs:
       - name: Compile ONE integrated full-feature local QA game (never deploy)
         id: native_compile
         run: npm run prepare:lan
+      - name: Verify low-FPS clock, particle endurance and graphics pressure fallbacks
+        run: node --test tests/frame-performance.test.cjs tests/horde-performance.test.cjs tests/engine-p0.test.cjs
       - name: Retain exact 4.0 candidate for independent browser verification
         if: env.PKMSVV_V4_RELEASE == '1'
         uses: actions/upload-artifact@v4
