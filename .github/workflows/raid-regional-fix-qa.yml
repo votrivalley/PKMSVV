@@ -886,6 +886,16 @@ jobs:
           node scripts/prepare-release-30-web-test.cjs art dist/old dist/lan
 
           echo "WEB_30_ROLLBACK_VERIFIED=$BACKUP_COMMIT"
+      - name: Check out the exact source used to build the previous Beta
+        uses: actions/checkout@v4
+        with:
+          ref: 8fae8ebb62c46bda51e6e1a0a6a788c7c34f8807
+          path: previous-beta-source
+          persist-credentials: false
+          sparse-checkout: |
+            config
+            scripts
+            src
       - name: Verify and retain the actual Beta rollback independently of production
         env:
           GH_TOKEN: ${{ github.token }}
@@ -895,6 +905,7 @@ jobs:
         run: |
           set -euo pipefail
           sha=$(jq -er .qaCommit "$RUNNER_TEMP/preview-info")
+          test "$(git -C previous-beta-source rev-parse HEAD)" = "$sha"
           app=$(jq -er .appSha256 "$RUNNER_TEMP/preview-info")
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN" | jq -e --arg sha "$sha" '.head_sha==$sha and .conclusion=="success"'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN/jobs?per_page=100" | jq -e '
@@ -905,7 +916,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PREVIEW_ID/zip" > "$RUNNER_TEMP/preview.zip"
           echo "${PREVIEW_DIGEST#sha256:}  $RUNNER_TEMP/preview.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/preview.zip" -d dist/previous-beta
-          GITHUB_SHA="$sha" GITHUB_RUN_ID="$PREVIEW_RUN" PKMSVV_FINAL_NATIVE_SHA="$app" node scripts/prepare-release-30-web-test.cjs verify dist/previous-beta/lan dist/previous-beta/release-30-web-test-evidence.json
+          GITHUB_SHA="$sha" GITHUB_RUN_ID="$PREVIEW_RUN" PKMSVV_FINAL_NATIVE_SHA="$app" node previous-beta-source/scripts/prepare-release-30-web-test.cjs verify dist/previous-beta/lan dist/previous-beta/release-30-web-test-evidence.json
           cmp "$RUNNER_TEMP/preview-info" dist/previous-beta/lan/build-info.json
           cmp "$RUNNER_TEMP/preview-app" dist/previous-beta/lan/game/js/app.min.js
           node scripts/prepare-release-30-web-test.cjs art dist/previous-beta/lan dist/lan
