@@ -16,7 +16,7 @@ Rules that are this port's own and not the Web's, so do not mistake them for par
 unlocks after the first finished Co-op run with AI; AI Co-op counts as Sống Sót; Sống Còn zone numbers,
 shared XP and AI-only lobby (the upstream Web royale code is not in the repository).
 
-Next, in rough order of size: Champion Arena and PokéBox (the Web stores individual Pokémon, the 3DS save stores
+Next, in rough order of size: Champion Arena and PokéBox (done as box-v1.dat; the Web stores individual Pokémon, the 3DS save stores
 species), Web save import,
 crossplay, and above all real-hardware QA (touch, performance, SD writes, `.cia` install on a spare profile).
 
@@ -213,8 +213,7 @@ PC/APK. Physical platforms and the complete game remain unverified.
   (5600 on floor 50), damage 30 + 5 a tier, speed 57 + 6 a tier, ranged shots, and Mewtwo / Tyranitar / Rayquaza on floor 50 by mode. Not ported: the Shadow Mega art of
   floor 50 (a private sheet on the Web), the guardians' spell circles, the entrance marker and the minimap arrows of the Web.
 - Host test `Sky Tower: every floor has a walled arena and the Shadow guardians follow the Web tiers`; emulator `tower100` still climbs (floor 3, 60 FPS).
-- Still not ported from the Web: PokéBox with individual Pokémon (nature, ability, locks, a Ready Team of 6). The 3DS stores progress per species and the save schema is
-  frozen, so the per-species Rank and favourites (`rank-v1.dat`) are all it can hold without a new save format.
+- PokeBox individuals (Web 4.1 `pkmsvv-box-stage1/2.js`): `native100/pkmsvv_box.h`, file `box-v1.dat` (text, next to `rank-v1.dat`; the main save and its schema are untouched). Every recruited Pokemon is an individual with its own nature and ability slot (rolled like the Web's `makeOne`: slot 0/1 at random, the hidden one 5% of the time), a lock and a favourite mark. The species card has a fifth tab, "Cá thể": A makes an individual the fighter (its nature and ability become the species' and it is the partner), X locks, Y favourites, START adds or removes it from the Ready Team (one individual per species, six at most). The Ready Team is the Arena team: Arena Solo and the Champion Arena start the run with the team's individual of that species. Rank material = ordinary, unlocked, unmarked individuals that are not the fighter, not in the team and not the oldest ordinary one; Rank raises on its own from those, exactly like the Web, and the `rank-v1.dat` counter follows the spare count. The first start with the box migrates the owned species (one individual each, with the species' current traits), the shinies and the copies that were waiting. Kecleon Mints and Capsules change the fighter's traits too (`box_sync_fighter`). Not ported: selling, the Rank 3 branch, a Collection filter for the team, and old pulls cannot be re-rolled. The partner picked on other screens does not change the fighter until A is pressed on the Cá thể tab.
 
 ## Keeping the 3DS in step with the Web (drift check)
 - `tools/3ds-native/web_drift_check.py` compares the balance numbers the port copied from the Web (Explore ease tables and ramps, every Khai quật number) with

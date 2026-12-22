@@ -34,6 +34,7 @@
 #include "core/pkmsvv_tower.h"
 #include "core/pkmsvv_rank.h"
 #include "core/pkmsvv_explore.h"
+#include "core/pkmsvv_box.h"
 #include "core/pkmsvv_webimport.h"
 #include "core/websave.h"
 #include "core/lockstep.h"
@@ -3072,4 +3073,77 @@ TEST_CASE("PKMSVV100 Sky Tower: every floor has a walled arena and the Shadow gu
       CHECK(boss->max_hp == doctest::Approx(tier_hp[tier] * mode_hp).epsilon(0.01));
     }
   }
+}
+
+TEST_CASE("PKMSVV100 PokeBox individuals (Web 4.1): own nature and ability, lock, fighter, Ready Team, Rank material") {
+  std::unique_ptr<box::Box> b(new box::Box());
+  rank::Ranks r;
+  const uint32_t first = box::add(*b, 25, false, 3, 0);
+  CHECK(first == 1);
+  CHECK(box::add(*b, 25, false, 24, 2) == 2);                     // another Pikachu: its own nature and hidden ability
+  CHECK(box::add(*b, 0, false, 0, 0) == 0);                       // out of range is refused
+  CHECK(box::add(*b, 25, false, 25, 0) == 0);
+  CHECK(box::add(*b, 25, false, 0, 3) == 0);
+  const int it1 = box::find(*b, 2);
+  REQUIRE(it1 >= 0);
+  CHECK(b->it[it1].nature == 24); CHECK(b->it[it1].slot == 2);
+  CHECK(box::spare(*b, 25) == 1);                                  // the oldest ordinary one is never material
+  CHECK(box::toggle(*b, 2, box::BX_LOCK));
+  CHECK(box::spare(*b, 25) == 0);                                  // a locked one is not material
+  CHECK(box::toggle(*b, 2, box::BX_LOCK));
+  CHECK(box::toggle(*b, 2, box::BX_FAV));
+  CHECK(box::spare(*b, 25) == 0);                                  // nor a favourite
+  CHECK(box::toggle(*b, 2, box::BX_FAV));
+  CHECK(box::spare(*b, 25) == 1);
+  CHECK(box::select(*b, 2));
+  CHECK(box::spare(*b, 25) == 0);                                  // nor the fighter
+  CHECK_FALSE(box::select(*b, 99));
+  b->selected = 0;
+  CHECK(box::add(*b, 25, true, 5, 1) == 3);                       // a shiny is never material
+  CHECK(box::spare(*b, 25) == 1);
+  box::add(*b, 25, false, 7, 0); box::add(*b, 25, false, 8, 0); box::add(*b, 25, false, 9, 0);   // ids 4, 5, 6
+  CHECK(box::spare(*b, 25) == 4);
+  // Rank: 1 copy for Rank 1, then 2 for Rank 2 (1+2 = 3 of the 4 spare ones)
+  CHECK(box::auto_rank(r, *b, 25) == 2);
+  CHECK(r.level[25] == 2);
+  CHECK(box::spare(*b, 25) == 1);
+  CHECK(r.copies[25] == 1);
+  CHECK(box::find(*b, 1) >= 0);                                    // the first Pikachu is still there
+  CHECK(box::find(*b, 3) >= 0);                                    // and the shiny
+  CHECK(box::find(*b, 2) < 0);                                     // the oldest spare ones were spent
+  CHECK(box::find(*b, 6) >= 0);                                    // the newest is still waiting
+  // the Ready Team: six distinct individuals at most
+  uint32_t ids[7];
+  for (int k = 0; k < 7; ++k) ids[k] = box::add(*b, 1 + k, false, k, 0);
+  for (int k = 0; k < 6; ++k) CHECK(box::team_toggle(*b, ids[k]));
+  CHECK(box::team_count(*b) == 6);
+  CHECK_FALSE(box::team_toggle(*b, ids[6]));                       // full
+  CHECK(box::team_has_dex(*b, 1)); CHECK_FALSE(box::team_has_dex(*b, 25));
+  CHECK(box::team_toggle(*b, ids[0]));                             // out
+  CHECK(box::team_count(*b) == 5);
+  CHECK(box::team_toggle(*b, ids[6]));
+  CHECK(box::team_has_dex(*b, 7));
+  box::add(*b, 1, false, 1, 0);
+  CHECK(box::spare(*b, 1) == 1);                                   // the team member 2 is not material, the new one is
+  // save and load
+  b->selected = 6;
+  const std::string text = box::serialize(*b);
+  std::unique_ptr<box::Box> c(new box::Box());
+  REQUIRE(box::parse(text.c_str(), *c));
+  CHECK(c->n == b->n); CHECK(c->selected == 6); CHECK(c->next_id == b->next_id);
+  CHECK(box::team_count(*c) == box::team_count(*b));
+  for (int i = 0; i < b->n; ++i) { CHECK(c->it[i].id == b->it[i].id); CHECK(c->it[i].dex == b->it[i].dex); CHECK(c->it[i].nature == b->it[i].nature); CHECK(c->it[i].slot == b->it[i].slot); CHECK(c->it[i].flags == b->it[i].flags); }
+  // a damaged file is refused whole and changes nothing
+  std::unique_ptr<box::Box> d(new box::Box());
+  box::add(*d, 4, false, 1, 0);
+  CHECK_FALSE(box::parse("v1 1 5 0 0 0 0 0 0 0\n1 9999 1 0 0\n", *d));       // dex out of range
+  CHECK_FALSE(box::parse("v1 2 5 0 0 0 0 0 0 0\n1 4 1 0 0\n1 5 1 0 0\n", *d));   // same id twice
+  CHECK_FALSE(box::parse("v1 1 5 0 0 0 0 0 0 0\n1 4 30 0 0\n", *d));       // nature out of range
+  CHECK_FALSE(box::parse("v1 1 5 0 0 0 0 0 0 0\n7 4 1 0 0\n", *d));        // id not below next_id
+  CHECK_FALSE(box::parse("v1 3", *d));
+  CHECK_FALSE(box::parse("x", *d));
+  CHECK(d->n == 1);
+  // a selected or team id that no longer exists is dropped on load
+  REQUIRE(box::parse("v1 1 5 9 9 0 0 0 0 0\n1 4 1 0 0\n", *d));
+  CHECK(d->selected == 0); CHECK(box::team_count(*d) == 0);
 }
