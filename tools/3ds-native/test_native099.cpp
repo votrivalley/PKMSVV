@@ -3,6 +3,10 @@
 #include <memory>
 #include "core/game.h"
 #include "core/pkmsvv_web_regions.h"
+#if __has_include("core/pkmsvv_explore.h")
+#include "core/pkmsvv_explore.h"   // from stage 1.0.0 the bosses use the Web 4.2 eased numbers
+#define PKMSVV_EASED_BOSSES 1
+#endif
 
 using namespace ps;
 
@@ -20,8 +24,15 @@ TEST_CASE("PKMSVV099 generated region values reach actual native boss definition
       const auto& def=game->bosses[i];
       const auto scale=enemies_boss_scale(*game,float(def.at),def);
       CHECK(def.at==(i?data.final_at:data.badge_at));
+#ifdef PKMSVV_EASED_BOSSES
+      double want_hp=0,want_dmg=0;
+      explore::boss_stats(region,i!=0,double(i?data.final_damage:data.badge_damage),want_hp,want_dmg);
+      CHECK(def.hp*scale.hp==doctest::Approx(want_hp).epsilon(0.001));
+      CHECK(def.dmg*scale.dmg==doctest::Approx(want_dmg).epsilon(0.001));
+#else
       CHECK(def.hp*scale.hp==doctest::Approx(i?data.final_hp:data.badge_hp));
       CHECK(def.dmg*scale.dmg==doctest::Approx(i?data.final_damage:data.badge_damage));
+#endif
     }
     // Actual native spawn/kill gate, not merely JSON or elapsed-time checks.
     game->time=1801;

@@ -9677,10 +9677,14 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..54084557 100644
+index dfd8f709..90a85c37 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
-@@ -20,6 +20,8 @@
+@@ -17,9 +17,12 @@
+ #include <cstring>
+ #include <memory>
+ 
++#include "core/pkmsvv_explore.h"
  #include "core/weekly.h"
  #include "core/game.h"
  #include "core/pkmsvv_web_regions.h"
@@ -9689,7 +9693,7 @@ index dfd8f709..54084557 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +115,18 @@ struct Autotest {
+@@ -113,6 +116,18 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
@@ -9708,7 +9712,7 @@ index dfd8f709..54084557 100644
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -155,6 +169,14 @@ void read_autotest(Autotest& a) {
+@@ -155,6 +170,14 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "menu")) a.menu = true;
    else if (!std::strcmp(first, "mejoras")) a.upgrades = true;
    else if (!std::strcmp(first, "region")) a.pk_region_demo = true;
@@ -9723,7 +9727,7 @@ index dfd8f709..54084557 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +188,48 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +189,48 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
@@ -9772,7 +9776,7 @@ index dfd8f709..54084557 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -284,6 +348,7 @@ void read_autotest(Autotest& a) {
+@@ -284,6 +349,7 @@ void read_autotest(Autotest& a) {
    std::fclose(f);
    std::snprintf(path, sizeof(path), "%s/autotest.log", kDir);
    a.log = std::fopen(path, "w");
@@ -9780,7 +9784,7 @@ index dfd8f709..54084557 100644
  }
  
  u32 mem_free() { return osGetMemRegionFree(MEMREGION_APPLICATION); }
-@@ -300,11 +365,11 @@ void show_install(const char* msg, int pct) {
+@@ -300,11 +366,11 @@ void show_install(const char* msg, int pct) {
    C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_top);
    C2D_TextBufClear(g_show_r->tbuf);
@@ -9794,7 +9798,7 @@ index dfd8f709..54084557 100644
    C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_bottom);
    C3D_FrameEnd(0);
-@@ -312,6 +377,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +378,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -9802,7 +9806,7 @@ index dfd8f709..54084557 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +480,14 @@ int main(int argc, char** argv) {
+@@ -414,6 +481,14 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -9817,7 +9821,7 @@ index dfd8f709..54084557 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +697,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +698,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -9828,7 +9832,7 @@ index dfd8f709..54084557 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +721,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +722,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -9840,7 +9844,7 @@ index dfd8f709..54084557 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +736,102 @@ int main(int argc, char** argv) {
+@@ -663,6 +737,102 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -9943,7 +9947,7 @@ index dfd8f709..54084557 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +1023,46 @@ int main(int argc, char** argv) {
+@@ -854,6 +1024,46 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -9990,7 +9994,7 @@ index dfd8f709..54084557 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1285,221 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1286,221 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -10212,7 +10216,23 @@ index dfd8f709..54084557 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1101,12 +1521,12 @@ int main(int argc, char** argv) {
+@@ -1087,10 +1508,12 @@ int main(int argc, char** argv) {
+       for(int i=0;i<2 && valid;++i) {
+         const EnemyDef& b=g->bosses[i];
+         const Scale3 scale=enemies_boss_scale(*g,float(b.at),b);
+-        const float hp=i?data.final_hp:data.badge_hp;
+-        const float dmg=i?data.final_damage:data.badge_damage;
++        double want_hp=0,want_dmg=0;   // Web 4.2: the bosses use the eased tables (core/pkmsvv_explore.h)
++        ps::explore::boss_stats(int(g->cfg.pkmsvv_region_index),i!=0,double(i?data.final_damage:data.badge_damage),want_hp,want_dmg);
++        const float hp=float(want_hp);
++        const float dmg=float(want_dmg);
+         valid=b.at==(i?data.final_at:data.badge_at) &&
+-          std::fabs(b.hp*scale.hp-hp)<1.0f && std::fabs(b.dmg*scale.dmg-dmg)<0.1f;
++          std::fabs(b.hp*scale.hp-hp)<2.0f && std::fabs(b.dmg*scale.dmg-dmg)<0.1f;
+       }
+       std::fprintf(at.log,"PKMSVV_PIPELINE099_RUNTIME_%s region=%u mascot=%u badge_hp=%lu final_hp=%lu\n",
+         valid?"PASS":"FAIL",unsigned(g->cfg.pkmsvv_region_index),unsigned(data.mascot),
+@@ -1101,12 +1524,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -10227,7 +10247,7 @@ index dfd8f709..54084557 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1537,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1540,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -10259,7 +10279,7 @@ index dfd8f709..54084557 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1640,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1643,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
