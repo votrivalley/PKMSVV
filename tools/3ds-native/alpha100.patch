@@ -9677,7 +9677,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..90a85c37 100644
+index dfd8f709..34e887e4 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -17,9 +17,12 @@
@@ -9705,7 +9705,7 @@ index dfd8f709..90a85c37 100644
 +  bool mega_demo = false, coop_demo = false, egg_screen = false;
 +  bool mega100 = false, mega_on = false, mega_on_ok = false, mega_cd_ok = false, mega_e_ok = false;
 +  bool champ_demo = false, champion100 = false, champ_mega_ok = false; unsigned champ_seen = 0; int champ_hit = -1;
-+  bool box_screen = false, tower_screen = false, tower100 = false, royale_vis = false, moves4100 = false, lulu100 = false, prestige100 = false, prestige_demo = false, raid100 = false, fossilview = false, fossil100 = false, fossil_screen = false, egg100 = false, egg_hit = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false, pippi100 = false, pippi_demo = false, pi_heal = false, pi_buff = false, pi_slow = false, pi_rev = false, pi_rev_ok = false, pi_low = false;
++  bool pi_dummy = false, box_screen = false, tower_screen = false, tower100 = false, royale_vis = false, moves4100 = false, lulu100 = false, prestige100 = false, prestige_demo = false, raid100 = false, fossilview = false, fossil100 = false, fossil_screen = false, egg100 = false, egg_hit = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false, pippi100 = false, pippi_demo = false, pi_heal = false, pi_buff = false, pi_slow = false, pi_rev = false, pi_rev_ok = false, pi_low = false;
 +  float pi_hp0 = 0;
 +  float arena_rival_hp = 0;
 +  bool pk_badge100_write = false, pk_badge100_read = false;
@@ -9994,7 +9994,7 @@ index dfd8f709..90a85c37 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1286,221 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1286,230 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -10007,6 +10007,15 @@ index dfd8f709..90a85c37 100644
 +      if (!at.pi_low && g->time >= 3.0f) { at.pi_low = true; pp.hp = pp.max_hp * 0.3f; at.pi_hp0 = pp.hp; }
 +      if (at.pi_low && !at.pi_heal && g->time >= 9.0f && pp.hp > at.pi_hp0 + 1.0f) at.pi_heal = true;
 +      if (!at.pi_buff && g->time >= 12.5f && pp.sup_atk_t[0] > 0) at.pi_buff = true;
++      if (!at.pi_slow && g->time >= 15.0f && !at.pi_dummy) {   // since the Web 4.2 ease the wild enemies die before they get close: give the slow a target
++        bool near_enemy = false;
++        for (const Enemy& e : g->enemies) if (!e.dead && std::hypot(e.x - pp.x, e.y - pp.y) < 150.0f) near_enemy = true;
++        if (!near_enemy) {
++          EnemyDef d; d.dex = 19; d.hp = 4000; d.spd = 10; d.dmg = 1; d.xp = 1;
++          enemy_spawn(*g, d, pp.x + 90.0f, pp.y, Scale3(), false);
++        }
++        at.pi_dummy = true;
++      }
 +      if (!at.pi_slow && g->time >= 15.0f && g->pip.slow_at > float(g->time)) g->pip.slow_at = float(g->time);
 +      if (!at.pi_slow && g->time >= 15.0f && g->pip.haste_t > 0) at.pi_slow = true;
 +      if (!at.pi_rev && g->time >= 19.0f) { at.pi_rev = true; g->debug_immortal = false; pp.hp = 1; pp.invuln = 0; player_hurt(*g, pp, 5000.0f); }
@@ -10216,7 +10225,7 @@ index dfd8f709..90a85c37 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1087,10 +1508,12 @@ int main(int argc, char** argv) {
+@@ -1087,10 +1517,12 @@ int main(int argc, char** argv) {
        for(int i=0;i<2 && valid;++i) {
          const EnemyDef& b=g->bosses[i];
          const Scale3 scale=enemies_boss_scale(*g,float(b.at),b);
@@ -10232,7 +10241,7 @@ index dfd8f709..90a85c37 100644
        }
        std::fprintf(at.log,"PKMSVV_PIPELINE099_RUNTIME_%s region=%u mascot=%u badge_hp=%lu final_hp=%lu\n",
          valid?"PASS":"FAIL",unsigned(g->cfg.pkmsvv_region_index),unsigned(data.mascot),
-@@ -1101,12 +1524,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1533,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -10247,7 +10256,7 @@ index dfd8f709..90a85c37 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1540,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1549,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -10279,7 +10288,7 @@ index dfd8f709..90a85c37 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1643,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1652,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
