@@ -3014,6 +3014,7 @@ const ViEntry kViDict[] = {
     {"Void Frame", "Khung Hư Không"},
     {"Wooden Frame", "Khung Gỗ"},
     {"Valentine's Frame", "Khung Valentine"},
+    {"Mythical", "Thần thoại"},
     {"Defeat {x} Pokémon", "Hạ {x} Pokémon"},
     {"Defeat {x} Pokémon.", "Hạ {x} Pokémon."},
     {"Defeat {x} bosses", "Hạ {x} boss"},
@@ -3206,6 +3207,6 @@ const ViEntry kViDict[] = {
     {"{x} will also start with {x}", "{x} cũng sẽ bắt đầu với {x}"},
     {"{x} (A to use it, B to switch orbs): {x}", "{x} (A để dùng, B để đổi orb): {x}"},
 };
-const int kViDictCount = 3202;
+const int kViDictCount = 3203;
 
 }  // namespace ps

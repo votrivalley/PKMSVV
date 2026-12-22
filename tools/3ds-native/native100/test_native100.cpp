@@ -2330,6 +2330,9 @@ TEST_CASE("PKMSVV100 Rank per species (Web 4.1): 1+2+3+4+5 duplicates, +6% a lev
   CHECK(rk::cooldown_mul(3) == 1.0f); CHECK(rk::cooldown_mul(4) == doctest::Approx(0.95f));
   rk::Ranks back;
   CHECK(rk::parse(rk::serialize(r), back)); CHECK(back.level[25] == 5);
+  r.fav[25] = true; r.fav[150] = true;
+  CHECK(rk::parse(rk::serialize(r), back)); CHECK(back.fav[25]); CHECK(back.fav[150]); CHECK(!back.fav[26]); CHECK(back.level[25] == 5);
+  CHECK(!rk::parse("v1 f0", back)); CHECK(!rk::parse("v1 f2000", back));
   CHECK(!rk::parse("v1 25:9:0", back)); CHECK(!rk::parse("v1 25:1:0 junk", back)); CHECK(!rk::parse("x", back));
   // in a run: Rank 5 gives +30% HP and attack and shorter cooldowns
   std::unique_ptr<Game> a(new Game()), b(new Game());
