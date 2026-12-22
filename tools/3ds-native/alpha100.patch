@@ -10023,7 +10023,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..de682aca 100644
+index dfd8f709..5215a930 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -17,9 +17,12 @@
@@ -10095,7 +10095,7 @@ index dfd8f709..de682aca 100644
 +  else if (!std::strcmp(first, "updatelive")) { a.updatelive = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "eggs100")) { a.eggs100 = true; a.seconds = 32; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "boxscreen")) { a.box_screen = true; a.seconds = 60; a.dex = 25; }
-+  else if (!std::strcmp(first, "boxlogic")) { a.box_logic = true; a.seconds = 20; a.dex = 25; }
++  else if (!std::strcmp(first, "boxlogic")) { a.box_logic = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "boxficha")) { a.box_ficha = true; a.seconds = 30; a.dex = 25; }
 +  else if (!std::strcmp(first, "towerscreen")) { a.tower_screen = true; a.seconds = 60; a.dex = 25; }
 +  else if (!std::strcmp(first, "tower100")) { a.tower100 = true; a.seconds = 120; a.dex = 25; a.immortal = true; }
@@ -10192,13 +10192,10 @@ index dfd8f709..de682aca 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +739,107 @@ int main(int argc, char** argv) {
+@@ -663,6 +739,104 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
-+  } else if (at.on && at.box_logic) {
-+    app.box_logic_check(at.log);
-+    app.box_ficha_demo();
 +  } else if (at.on && at.box_ficha) {
 +    app.box_ficha_demo();
 +  } else if (at.on && at.box_screen) {
@@ -10300,7 +10297,7 @@ index dfd8f709..de682aca 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +1031,46 @@ int main(int argc, char** argv) {
+@@ -854,6 +1028,47 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -10314,6 +10311,7 @@ index dfd8f709..de682aca 100644
 +  if (at.prestige100) app.prestige_qa100(at.log);
 +  if (at.berry100) app.berry_qa100(at.log);
 +  if (at.cover100) app.cover_qa100(at.log);
++  if (at.box_logic) app.box_logic_check(at.log);
 +  if (at.pk_badge100_write || at.pk_badge100_read) {
 +    const char* dir = "sdmc:/3ds/pkmsvv-kanto01/pipeline100-badgeqa";
 +    bool ok = true;
@@ -10347,7 +10345,7 @@ index dfd8f709..de682aca 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1293,230 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1291,230 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -10578,7 +10576,7 @@ index dfd8f709..de682aca 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1087,10 +1524,12 @@ int main(int argc, char** argv) {
+@@ -1087,10 +1522,12 @@ int main(int argc, char** argv) {
        for(int i=0;i<2 && valid;++i) {
          const EnemyDef& b=g->bosses[i];
          const Scale3 scale=enemies_boss_scale(*g,float(b.at),b);
@@ -10594,7 +10592,7 @@ index dfd8f709..de682aca 100644
        }
        std::fprintf(at.log,"PKMSVV_PIPELINE099_RUNTIME_%s region=%u mascot=%u badge_hp=%lu final_hp=%lu\n",
          valid?"PASS":"FAIL",unsigned(g->cfg.pkmsvv_region_index),unsigned(data.mascot),
-@@ -1101,12 +1540,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1538,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -10609,7 +10607,7 @@ index dfd8f709..de682aca 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1556,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1554,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -10641,7 +10639,7 @@ index dfd8f709..de682aca 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1228,6 +1659,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1657,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
