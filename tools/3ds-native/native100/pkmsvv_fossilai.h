@@ -2,7 +2,7 @@
 // A port of the Web 4.1 `fossilDecision` (src/lan/lan-ai.js, commit 27376af), pure and header-only
 // so it can be tested without a Game. Only the goal and the target are chosen here: nothing in this
 // file touches HP, damage, speed, rewards or the boss, and human players are never driven by it.
-// Order of the rules (the Web order): break out of an encirclement, revive when the area is clear,
+// Order of the rules (the Web order): break out of an encirclement,
 // guard a weak human, the Boss, the most dangerous enemy (not the nearest), kite when hurt.
 #pragma once
 #include <cmath>
@@ -84,25 +84,14 @@ inline Decision decide(const Pt& pl, const Ctx& c) {
     return d;
   }
 
-  // 2. protect a weak human: revive when the area is clear, otherwise stand between them and the threat
+  // 2. protect a weak human: stand between them and the threat (Web 4.2.2: nobody walks to a revive any more,
+  //    in Khai quật every fallen trainer gets up alone after 3 seconds)
   int weak = -1; float weak_r = 1e9f;
   for (int i = 0; i < c.nh; ++i) {
     const Pt& h = c.humans[i];
     if (h.max_hp <= 0) continue;
     const float r = h.hp / h.max_hp;
     if (r < kLowAlly && sq(h.x, h.y, pl.x, pl.y) < (kGuard * 2.2f) * (kGuard * 2.2f) && r < weak_r) { weak_r = r; weak = i; }
-  }
-  int downed = -1; float downed_d = 1e30f;
-  for (int i = 0; i < c.nm; ++i) {
-    if (!c.mates[i].dead) continue;
-    const float dd = sq(c.mates[i].x, c.mates[i].y, pl.x, pl.y);
-    if (dd < 420.0f * 420.0f && dd < downed_d) { downed_d = dd; downed = i; }
-  }
-  if (downed >= 0) {
-    bool clear = true;
-    for (int i = 0; i < c.ne && clear; ++i)
-      if (live(i) && sq(c.enemies[i].x, c.enemies[i].y, c.mates[downed].x, c.mates[downed].y) < kReviveClear * kReviveClear) clear = false;
-    if (clear) { d.role = R_REVIVE; d.has_goal = true; d.gx = c.mates[downed].x; d.gy = c.mates[downed].y; return d; }
   }
   if (weak >= 0) {
     const Pt& w = c.humans[weak];

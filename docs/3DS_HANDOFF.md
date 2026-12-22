@@ -130,11 +130,13 @@ PC/APK. Physical platforms and the complete game remain unverified.
     (`votrivalley/PKMSVV` branch `feature/v4-endgame-20261215`): three rocks far from the restorer and each other (3 strikes within 85 px,
     cadence 0.55 s), Golurk (1350 HP, 12 dmg, stands at Rotom) must be beaten and Rotom freed before 4:00 (Rotom's HP falls over those
     240 s; failing = lost at once), Rotom follows its rescuer at 165 px/s without teleporting, merges with the restorer within 110 px,
-    then defend (waves of two every 18 s, 80% of the enemies go for the restorer, it loses 0.85 HP/s per enemy near it, max 8) until 8:00.
-    Mob tuning by party level (spawn/HP/damage 0.56/0.60/0.72 up to level 10, 0.70/0.75/0.85 from 25), x1.5 EXP, enemy speed +13.3% per
+    then defend (waves of two every 18 s, 80% of the enemies go for the restorer, it has 720 HP, heals 1%/s and loses 0.68 HP/s per enemy near it, max 16) until 8:00.
+    Mob tuning by party level (spawn/HP/damage 0.56/0.48/0.576 up to level 10, 0.70/0.60/0.68 from 25), x3 EXP, enemy speed +13.3% per
     two minutes (max +40%). Supplies at the first and third rock. Rewards: first clear 200 xu, replay 120, +20 per optional goal
     (restorer >= 60%, Rotom >= 50% when freed); first clear also gives Kabuto's Dome Fossil and unlocks the lab machine (`expedition-v1.dat`
     counts the clears; `fossil-v1.dat` takes the machine and the fossil).
+    Web 4.2.2 newcomer-friendly numbers (commit 2761e4f of `develop/post-4.2-20261221`): the above is the 4.2.2 balance; every fallen trainer, human or AI,
+    gets up alone after 3 s even when the whole team is down (the run no longer ends when everybody falls) and the AI no longer walks over to revive.
   - Core: `native100/pkmsvv_expedition.{h,cpp}`; engine: `fossil_tick` in `game.cpp` (placement, digging, boss, escort, waves), enemy targeting,
     spawn/HP/EXP tuning, bots (rocks, Rotom, restorer), room protocol bit 32; app: rocks with a durability bar, Rotom SOS/orb, restorer,
     arrows, small board, notices.
@@ -193,3 +195,12 @@ PC/APK. Physical platforms and the complete game remain unverified.
 - Sky Tower (Thap Thien Khong) - rules only so far: `native100/pkmsvv_tower.h` ports `src/v4/tower-core.cjs` (50 floors, floor kinds and goals, enemy strength per floor, three difficulty modes, points per ten-floor section, checkpoint every ten, one-time section claims, boss/chest loot, 12 h cooldown, a text record) with one host test. Playable solo slice: Arena screen, X (after Chapter 10); `native100/pkmsvv_tower_run.*` runs the floors (kills, survive, elites, a guardian every ten), the single clock, per-floor enemy strength, checkpoints, 12 h wait, `tower-v1.dat`, coins and tickets; emulator `tower100` clears two floors at 60 FPS. Also ported: stairs and the floor-50 chest (a floor counts only when you walk onto them), twin bells on floors 5, 15, ... 45 (both within 25 s: +15% HP and bonus coins), Adversity purple circles (1.6 s warning, 12% max HP, every ~8.6 s). Stairs and bells are placed where a straight walk is clear. NOT ported: the Web arena maps, Shadow Mega guardians (legendary stand-ins), points/rewards screen, co-op. The Web marks its Tower as isolated solo alpha (balance, controller and hardware still unchecked).
 - PokeBox Rank per species (Web 4.1 `pkmsvv-box-stage2.js`): `native100/pkmsvv_rank.h`, `rank-v1.dat`. An ordinary (not shiny) duplicate recruited locally becomes rank material (coins are still paid as before); Ranks rise on their own at 1+2+3+4+5 duplicates, +6% HP and damage a level, -5% cooldown from Rank 4, for player 0 in solo and AI runs (not weekly, not Wi-Fi rooms). The species card shows Rank and waiting duplicates. NOT ported: individual Pokemon (own nature/ability/lock/team), the Rank 3 branch trait, Ready Team 6 box, selling, Web-save rank import, duplicates earned before this build (the old refunds are already paid).
 - PokeBox on the Collection screen: tiles show Rank (R1..R5) and a pink favourite mark; X marks a favourite (when the species has no costume to swap); START now also filters Favourites, With Rank and Max Rank; the species card shows the same. Favourites live in `rank-v1.dat` next to the Ranks. NOT ported: stored individual Pokemon, Ready Team 6 in the box, locks, selling.
+
+## Explore difficulty (Web 4.2, 2026-12-21)
+- `native100/pkmsvv_explore.h` ports `src/pkmsvv-quick-region.js` (commits 49b2bec and ceb647f of `develop/post-4.2-20261221`, newer than the pinned Web ref, so it is
+  a deliberate catch-up and the pin is unchanged): wild enemies of a solo Explore run (Kanto..Paldea) get a ramp from an easy start (HP 0.65 / damage 0.55 at the
+  beginning, rising with the run clock) times a regional factor of 0.70^((9-region)/9), i.e. 70% in Kanto and 100% in Sky. Sky, groups, Arena, Sống Còn, Khai quật,
+  Rescue and Tháp keep their numbers (`pkmsvv_explore_ease` in `enemies.cpp`).
+- The two timed bosses use the eased HP tables times the same factor in every group size (Kanto badge boss 8,820 HP / 9 dmg, final 20,580 / 15; Sky unchanged
+  100,000 / 188,000). The pack's old figures (28,000 / 62,000 for Kanto) are no longer used for the bosses.
+- Not ported: the Web's separate mini-boss ramp (the 3DS has no mini-boss flag).

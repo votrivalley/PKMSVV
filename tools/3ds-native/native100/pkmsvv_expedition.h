@@ -13,11 +13,15 @@ constexpr int kExTime = 480;               // the match is won at 8:00
 constexpr int kExRotomDeadline = 240;      // Rotom must be free before 4:00
 constexpr int kExRockHits = 3;
 constexpr float kExDigR = 85.0f, kExRescueR = 144.0f, kExMergeR = 110.0f;
-constexpr float kExMachineHp = 360.0f;
+constexpr float kExMachineHp = 720.0f;       // Web 4.2.2: doubled from 360
 constexpr int kExBossDex = 623;            // Golurk
 constexpr float kExBossHp = 1350.0f, kExBossDmg = 12.0f;
 constexpr float kExWaveEvery = 18.0f;      // defence wave interval (s)
-constexpr float kExXp = 1.5f;              // shared in-run EXP, exactly x1.5
+constexpr float kExXp = 3.0f;              // shared in-run EXP, x3 (Web 4.2.2; was x1.5)
+constexpr float kExMachineRegen = 0.01f;   // the powered restorer heals 1% of its HP per second while it defends
+constexpr float kExThreatDps = 0.68f;      // damage per second of each enemy near it
+constexpr int kExThreatCap = 16;           // at most this many enemies count (was 8)
+constexpr float kExAutoRevive = 3.0f;      // a fallen trainer or AI gets up alone after this many seconds
 constexpr float kExDigCooldown = 0.55f;    // between two strikes of the same trainer
 constexpr float kExRotomSpeed = 165.0f;    // escort pace (px/s)
 constexpr float kExStageSeconds = 120.0f;  // +13.3% enemy speed every two minutes, at most three times

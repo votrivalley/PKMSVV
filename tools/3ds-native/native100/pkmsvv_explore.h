@@ -1,0 +1,73 @@
+// Explore difficulty, Web 4.2 (src/pkmsvv-quick-region.js, commits 49b2bec and ceb647f of 2026-12-21).
+// Pure functions: no state, so every console of a group computes exactly the same numbers.
+//
+// What the Web does and this file reproduces:
+//  * Wild enemies of an isolated Explore run (Kanto..Paldea) get a smooth ramp from "easy start" to the
+//    unchanged numbers, plus a regional factor: 70% of the live stats in Kanto, relaxing to 100% in Sky.
+//  * The two timed bosses (badge at 15:00, final at 30:00) use eased HP tables times the same factor.
+//  * Sky (index 9), co-op, Arena, Sống Còn, Khai quật, Tháp and the rest keep their own numbers.
+// Not ported: the Web "mini-boss" variant (no equivalent flag on the 3DS), so mini-bosses use the ordinary ramp.
+#pragma once
+#include <cmath>
+#include <cstdint>
+
+namespace ps {
+namespace explore {
+
+constexpr int kRegions = 10;
+constexpr int kSky = 9;                   // Votri Valley: never eased
+constexpr double kKantoStatShare = 0.70;  // Kanto keeps 70% of the live stats
+
+constexpr uint32_t kBadgeHp[kRegions] = {18000, 22000, 27000, 33000, 41000, 50000, 61000, 75000, 92000, 100000};
+constexpr uint32_t kFinalHp[kRegions] = {42000, 50000, 60000, 72000, 86000, 100000, 118000, 144000, 174000, 188000};
+
+inline double js_round(double x) { return std::floor(x + 0.5); }
+
+// Regional share of the live stats: 0.70 in Kanto, rising geometrically to 1.0 in Sky.
+inline double region_factor(int index) {
+  if (index < 0) index = 0;
+  if (index > kSky) index = kSky;
+  return std::pow(kKantoStatShare, double(kSky - index) / double(kSky));
+}
+
+inline double opening_scale(int index) { return index >= 8 ? 1.0 : (70.0 + 30.0 * double(index) / 8.0) / 100.0; }
+
+// Multipliers on a wild enemy's HP and damage at second `seconds` of the run.
+inline void mob_factors(int index, double seconds, double& hp, double& dmg) {
+  hp = dmg = 1.0;
+  if (index < 0 || index >= kSky) return;
+  double t = seconds == seconds ? seconds : 0.0;
+  if (t < 0) t = 0;
+  if (t > 1800) t = 1800;
+  const double progress = std::fmin(1.0, t / 720.0), late = std::fmax(0.0, t - 720.0) / 1080.0;
+  const double h = 0.65 + 0.10 * progress + 0.07 * late;
+  const double d = 0.55 + 0.10 * progress + 0.13 * late;
+  const double region = double(index) / 8.0;
+  const double scale = opening_scale(index) * region_factor(index);
+  hp = (h + (1.0 - h) * region) * scale;
+  dmg = (d + (1.0 - d) * region) * scale;
+}
+
+// Even geometric HP ramp from 70% of Kanto's table value up to Paldea's (Web easedBossHp).
+inline double eased_boss_hp(const uint32_t* table, int index) {
+  if (index >= 8) return double(table[index]);
+  const double start = double(table[0]) * 0.7;
+  const double ramp = js_round(start * std::pow(double(table[8]) / start, double(index) / 8.0));
+  return std::fmin(double(table[index]), ramp);
+}
+
+// HP and damage of the badge (final = false) or final boss. `source_damage` is the region's old damage figure.
+inline void boss_stats(int index, bool final, double source_damage, double& hp, double& dmg) {
+  if (index < 0) index = 0;
+  if (index >= kRegions) index = kRegions - 1;
+  const double old_dmg = std::fmax((final ? 43.0 : 24.0) + double(index) * 4.0, source_damage);
+  const double previous = std::fmax(1.0, js_round(old_dmg * (index >= 8 ? 1.0 : 0.75 + 0.25 * double(index) / 8.0)));
+  const double factor = region_factor(index);
+  const double base_hp = eased_boss_hp(final ? kFinalHp : kBadgeHp, index);
+  const double base_dmg = js_round(previous * opening_scale(index));
+  hp = js_round(base_hp * factor);
+  dmg = std::fmax(1.0, js_round(base_dmg * factor));
+}
+
+}  // namespace explore
+}  // namespace ps

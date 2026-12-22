@@ -13,6 +13,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Generated region mascot/HP/damage/chance | New narrow integration | JSON/header drift tests + runtime probe |
 | Eight learned moves/Fusion/paged touch UI | Present, inherited | Native Fusion, touch and skill assertions |
 | Explore 1x/1.5x speed controls | Present, inherited | Native real-time speed QA |
+| Explore balance (Web 4.2: Kanto 70%, tapering to Sky) | Present | Wild enemies of a solo run and both timed bosses; mini-boss ramp not ported; host test `Explore ease` |
 | Native save and fallback | Existing ABI retained | Native .bak fallback and separate-boot fixture write/read |
 | 1025 national species / all forms | Not certified as complete | Existing engine tables/assets retained, not a new full roster port |
 | PokéBox, per-species Rank and individual Pokémon | Partial | Rank 0..5 per species from recruited duplicates (+6% HP/damage a level, -5% cooldown from 4), shown on the species card. Collection tiles show Rank and favourites, with Favourites/Rank filters. No individual Pokémon, locks, Ready Team in the box, Rank 3 branch or Web-save rank import. |
@@ -31,7 +32,7 @@ See `3DS_ALPHA100.md` for evidence added after Alpha09.9.
 | Berry items | Partial | Ten Berries, Web prices and effects, shop tab, pre-run picker (max 2), consumption, `berry-v1.dat`. Starf and Enigma come from Giải Cứu Berry only, no Berry sprites |
 | Giải Cứu Berry (Co-op mode) | Partial | Rules, numbers and rewards from the Web source; AI teammates only, normal difficulty only, simple trees, no Wi-Fi rooms |
 | Tranh Trứng (Co-op mode) | Partial | Rules from the Web code (nests, sealed eggs, ranking, coins, bond); AI run = you + 3 AI, rooms 2-4 consoles, no incubator prizes, species derived from the room seed |
-| Khai quật hóa thạch (Co-op mode) | Partial | Rocks, Golurk, Rotom escort, restorer defence, Web numbers and reward loop (200/120 + 20, Kabuto, machine); automatic dig/rescue, one extra card as supply, no Rift, no evolution offer |
+| Khai quật hóa thạch (Co-op mode) | Partial | Rocks, Golurk, Rotom escort, restorer defence, Web 4.2.2 numbers (720-HP restorer with 1%/s repair, mobs at 80% of the old curve, x3 EXP, everybody gets up alone after 3 s) and reward loop (200/120 + 20, Kabuto, machine); automatic dig/rescue, one extra card as supply, no Rift, no evolution offer |
 | Research lab (fossils) | Partial | 15 materials, 15 recipes, Web drop rates and region pools; breaking a rock in Explore can drop a fossil; the lab revives the fossil Pokémon; fossils are removed from gacha and wild spawns. The Web unlocks the machine with the first Co-op lab mission, which the 3DS lacks: the 3DS unlocks it with the first finished Co-op run with AI teammates (a stand-in, not the Web rule). No lab art, no Pippi lab lines, no dex-defeat ledger entry |
 | Region cover art | Ported (10 images) | Native `cover100` scenario and screenshots; other Web art not ported |
 | Main menu, Kecleon shop, Bag | Partly aligned in Alpha10 | See `3DS_WEB_MENU_AUDIT.md`; Co-op, Berry, TM Trống, Kẹo Tái Huấn Luyện open |

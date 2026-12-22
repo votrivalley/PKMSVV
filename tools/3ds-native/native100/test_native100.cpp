@@ -33,6 +33,7 @@
 #include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_tower.h"
 #include "core/pkmsvv_rank.h"
+#include "core/pkmsvv_explore.h"
 #include "core/pkmsvv_webimport.h"
 #include "core/websave.h"
 #include "core/lockstep.h"
@@ -204,8 +205,10 @@ TEST_CASE("PKMSVV100 Alola uses only native Gen7 creatures and its Web boss row"
       const auto& def = game->bosses[i];
       const auto scale = enemies_boss_scale(*game, float(def.at), def);
       CHECK(def.at == (i ? data.final_at : data.badge_at));
-      CHECK(def.hp * scale.hp == doctest::Approx(i ? data.final_hp : data.badge_hp));
-      CHECK(def.dmg * scale.dmg == doctest::Approx(i ? data.final_damage : data.badge_damage));
+      double bh = 0, bd = 0;
+      explore::boss_stats(int(cfg.pkmsvv_region_index), i != 0, double(i ? data.final_damage : data.badge_damage), bh, bd);
+      CHECK(def.hp * scale.hp == doctest::Approx(bh).epsilon(0.001));
+      CHECK(def.dmg * scale.dmg == doctest::Approx(bd).epsilon(0.001));
     }
   }
 }
@@ -355,8 +358,10 @@ void check_region(int idx, int mascot) {
       const auto& def = game->bosses[i];
       const auto scale = enemies_boss_scale(*game, float(def.at), def);
       CHECK(def.at == (i ? data.final_at : data.badge_at));
-      CHECK(def.hp * scale.hp == doctest::Approx(i ? data.final_hp : data.badge_hp));
-      CHECK(def.dmg * scale.dmg == doctest::Approx(i ? data.final_damage : data.badge_damage));
+      double bh = 0, bd = 0;
+      explore::boss_stats(int(cfg.pkmsvv_region_index), i != 0, double(i ? data.final_damage : data.badge_damage), bh, bd);
+      CHECK(def.hp * scale.hp == doctest::Approx(bh).epsilon(0.001));
+      CHECK(def.dmg * scale.dmg == doctest::Approx(bd).epsilon(0.001));
     }
   }
   // Ten minutes of the bot: nothing foreign ever spawns.
@@ -2410,7 +2415,7 @@ TEST_CASE("PKMSVV100 Khai quat AI (Web 4.1): it digs, defends, focuses the Boss 
   { fa::Pt e[2] = {fa_pt(70, 0), fa_pt(200, 0, 600, 600)}; fa::Ctx c = fa_ctx(e, 2); c.defend = true; c.mx = 150; c.my = 0;
     const fa::Decision d = fa::decide(me, c); CHECK(d.target == 1); }   // the big one, not the nearest
 }
-TEST_CASE("PKMSVV100 Khai quat AI (Web 4.1): guard a weak human, revive when clear, break out, kite when hurt") {
+TEST_CASE("PKMSVV100 Khai quat AI (Web 4.2.2): guard a weak human, never walk to a revive, break out, kite when hurt") {
   const fa::Pt me = fa_pt(100, 0, 100, 100);
   { fa::Pt h = fa_pt(-40, 0, 20, 100), e = fa_pt(-190, 0);   // a weak human with a monster coming
     fa::Ctx c = fa_ctx(&e, 1); c.humans = &h; c.nh = 1; c.mates = &h; c.nm = 1;
@@ -2419,8 +2424,8 @@ TEST_CASE("PKMSVV100 Khai quat AI (Web 4.1): guard a weak human, revive when cle
     CHECK(std::hypot(d.gx - e.x, d.gy - e.y) < std::hypot(h.x - e.x, h.y - e.y)); }   // between them and the threat
   { fa::Pt down = fa_pt(-100, 0, 0, 100); down.dead = true;
     fa::Ctx c = fa_ctx(nullptr, 0); c.humans = &down; c.nh = 1; c.mates = &down; c.nm = 1;
-    CHECK(fa::decide(me, c).role == fa::R_REVIVE);
-    fa::Pt e = fa_pt(-110, 0); c.enemies = &e; c.ne = 1;   // not while a monster stands on them
+    CHECK(fa::decide(me, c).role != fa::R_REVIVE);          // they get up alone after 3 s, nobody walks over
+    fa::Pt e = fa_pt(-110, 0); c.enemies = &e; c.ne = 1;
     CHECK(fa::decide(me, c).role != fa::R_REVIVE); }
   { fa::Pt ring[5]; for (int i = 0; i < 5; ++i) ring[i] = fa_pt(70.0f + float(i) * 6, float(i - 2) * 30);
     fa::Ctx c = fa_ctx(ring, 5); const fa::Decision d = fa::decide(fa_pt(0, 0, 100, 100), c);
@@ -2529,10 +2534,20 @@ TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline,
   CHECK_FALSE(ex_tick(s, 0.1f, 0, true));
   CHECK(s.phase == EX_DEFEND);
   CHECK(s.online);
-  // the restorer loses 0.85 HP/s for each enemy near it (at most 8)
+  // Web 4.2.2: it heals 1% of its HP a second and loses 0.68 HP/s for each enemy near it (at most 16)
+  CHECK(kExMachineHp == doctest::Approx(720.0f));
   const float before = s.mhp;
   ex_tick(s, 2.0f, 20, true);
-  CHECK(before - s.mhp == doctest::Approx(8 * 0.85f * 2.0f).epsilon(0.001));
+  CHECK(before - s.mhp == doctest::Approx((16 * 0.68f - 7.2f) * 2.0f).epsilon(0.001));
+  s.mhp = 300.0f;
+  const float hurt = s.mhp;
+  ex_tick(s, 2.0f, 0, true);                                // nobody near: it heals, and never above its maximum
+  CHECK(s.mhp - hurt == doctest::Approx(7.2f * 2.0f).epsilon(0.001));
+  s.mhp = kExMachineHp;
+  ex_tick(s, 5.0f, 0, true);
+  CHECK(s.mhp == doctest::Approx(kExMachineHp));
+  ex_tick(s, 1.0f, 8, true);                                // eight attackers no longer outdamage the repair
+  CHECK(s.mhp == doctest::Approx(kExMachineHp));
   // surviving to 8:00 clears it, and the two optional goals count
   while (!s.done) ex_tick(s, 1.0f, 0, true);
   CHECK(s.cleared);
@@ -2552,7 +2567,7 @@ TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline,
   Expedition m;
   REQUIRE(ex_begin(m, 100, 50, sites, rx, ry));
   m.freed = true; m.online = m.merged = true; m.phase = EX_DEFEND; m.mhp = 3.0f;
-  CHECK(ex_tick(m, 1.0f, 8, true));
+  CHECK(ex_tick(m, 1.0f, 16, true));
   CHECK(m.fail == EXF_MACHINE);
 
   // the numbers of FOSSIL_BALANCE: speed stages, level-based tuning, rewards
@@ -2563,11 +2578,11 @@ TEST_CASE("PKMSVV100 Khai quật: the Web rules, rock by rock, Rotom's deadline,
   CHECK(ex_speed_factor(5000) == doctest::Approx(1.4f).epsilon(0.001));
   float sp, hp, dm;
   ex_difficulty(5, sp, hp, dm);
-  CHECK(sp == doctest::Approx(0.56f)); CHECK(hp == doctest::Approx(0.60f)); CHECK(dm == doctest::Approx(0.72f));
+  CHECK(sp == doctest::Approx(0.56f)); CHECK(hp == doctest::Approx(0.48f)); CHECK(dm == doctest::Approx(0.576f));
   ex_difficulty(17.5f, sp, hp, dm);
-  CHECK(sp == doctest::Approx(0.63f)); CHECK(hp == doctest::Approx(0.675f)); CHECK(dm == doctest::Approx(0.785f));
+  CHECK(sp == doctest::Approx(0.63f)); CHECK(hp == doctest::Approx(0.54f)); CHECK(dm == doctest::Approx(0.628f));
   ex_difficulty(40, sp, hp, dm);
-  CHECK(sp == doctest::Approx(0.70f)); CHECK(hp == doctest::Approx(0.75f)); CHECK(dm == doctest::Approx(0.85f));
+  CHECK(sp == doctest::Approx(0.70f)); CHECK(hp == doctest::Approx(0.60f)); CHECK(dm == doctest::Approx(0.68f));
   CHECK(ex_coins(true, 0) == 200);
   CHECK(ex_coins(true, 2) == 240);
   CHECK(ex_coins(false, 1) == 140);
@@ -2955,3 +2970,70 @@ TEST_CASE("PKMSVV100 Khai quật: the mode tunes ordinary mobs and EXP, and the 
   CHECK(e->dmg == doctest::Approx(10.0f * dm).epsilon(0.02));
 }
 
+
+TEST_CASE("PKMSVV100 Explore ease (Web 4.2): Kanto at 70%, fading to Sky, eased boss tables") {
+  using namespace explore;
+  CHECK(region_factor(0) == doctest::Approx(0.70));
+  CHECK(region_factor(9) == doctest::Approx(1.0));
+  for (int i = 1; i < 10; ++i) CHECK(region_factor(i) > region_factor(i - 1));
+  double hp = 0, dmg = 0;
+  mob_factors(0, 0, hp, dmg);                                   // opening scale 0.70 x region 0.70 x ramp start
+  CHECK(hp == doctest::Approx(0.65 * 0.7 * 0.7).epsilon(0.001));
+  CHECK(dmg == doctest::Approx(0.55 * 0.7 * 0.7).epsilon(0.001));
+  mob_factors(0, 720, hp, dmg);
+  CHECK(hp == doctest::Approx(0.75 * 0.49).epsilon(0.001));
+  mob_factors(9, 500, hp, dmg);                                 // Sky is never eased
+  CHECK(hp == doctest::Approx(1.0)); CHECK(dmg == doctest::Approx(1.0));
+  boss_stats(0, false, 24, hp, dmg);
+  CHECK(hp == doctest::Approx(8820.0)); CHECK(dmg == doctest::Approx(9.0));
+  boss_stats(0, true, 43, hp, dmg);
+  CHECK(hp == doctest::Approx(20580.0)); CHECK(dmg == doctest::Approx(15.0));
+  boss_stats(9, false, 60, hp, dmg);
+  CHECK(hp == doctest::Approx(100000.0)); CHECK(dmg == doctest::Approx(60.0));
+  boss_stats(9, true, 79, hp, dmg);
+  CHECK(hp == doctest::Approx(188000.0)); CHECK(dmg == doctest::Approx(79.0));
+  double prev = 0;                                              // the boss HP curve rises with the region
+  for (int i = 0; i < 10; ++i) { boss_stats(i, false, 24 + 4 * i, hp, dmg); CHECK(hp > prev); prev = hp; }
+
+  auto mk = [](int idx, int np) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 777; c.kanto_only = true;
+    c.pkmsvv_region_index = uint8_t(idx); c.pkmsvv_region_gen = uint8_t(idx + 1); c.nplayers = np;
+    for (int i = 0; i < np; ++i) c.members[i].dex = 25;
+    g->start_run(c);
+    return g;
+  };
+  auto kanto = mk(0, 1), sky = mk(9, 1), duo = mk(0, 2);
+  CHECK(pkmsvv_explore_ease(*kanto));
+  CHECK_FALSE(pkmsvv_explore_ease(*sky));                       // Sky keeps its numbers
+  CHECK_FALSE(pkmsvv_explore_ease(*duo));                       // so does a group
+  for (float t : {0.0f, 300.0f, 900.0f, 1500.0f}) {
+    const Scale3 a = enemies_scale(*kanto, t, nullptr), b = enemies_scale(*sky, t, nullptr);
+    mob_factors(0, double(t), hp, dmg);
+    CHECK(double(a.hp) / double(b.hp) == doctest::Approx(hp).epsilon(0.001));
+    CHECK(double(a.dmg) / double(b.dmg) == doctest::Approx(dmg).epsilon(0.001));
+  }
+}
+
+TEST_CASE("PKMSVV100 Khai quật (Web 4.2.2): a fallen trainer gets up alone after 3 seconds, even with the team down") {
+  auto run = [](bool fossil) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 44; c.judged = 1; c.nplayers = 2; c.fossil = fossil;
+    for (int i = 0; i < 2; ++i) { c.members[i].dex = 25; c.members[i].immortal = true; }
+    g->start_run(c);
+    Input in[kMaxPlayers] = {};
+    g->step(in);
+    g->players[0].dead = true; g->players[1].dead = true;
+    for (int i = 0; i < 60 * 2; ++i) g->step(in);
+    const bool down_at_2s = g->players[0].dead && g->players[1].dead && g->state != ST_OVER;
+    for (int i = 0; i < 60 * 2; ++i) g->step(in);
+    struct R { bool down_at_2s, up, over; } r{down_at_2s, !g->players[0].dead && !g->players[1].dead, g->state == ST_OVER};
+    return r;
+  };
+  const auto f = run(true);
+  CHECK(f.down_at_2s);       // not instantly
+  CHECK(f.up);               // both stood up on their own
+  CHECK_FALSE(f.over);       // and the run did not end
+  const auto n = run(false);
+  CHECK(n.over);             // any other group mode still ends when everyone falls
+}

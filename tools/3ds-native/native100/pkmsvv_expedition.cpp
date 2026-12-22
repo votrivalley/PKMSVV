@@ -105,9 +105,11 @@ bool ex_tick(Expedition& s, float dt, int threats, bool boss_down) {
     s.online = true;
     s.phase = EX_DEFEND;
   }
-  if (s.phase == EX_DEFEND && threats > 0) {
-    const int t = threats < 8 ? threats : 8;
-    s.mhp = std::fmax(0.0f, s.mhp - float(t) * 0.85f * dt);
+  if (s.phase == EX_DEFEND && s.mhp > 0) {
+    // Web 4.2.2: recovery and incoming damage are integrated over the same time, so a big enough swarm still wins.
+    const int t = threats < 0 ? 0 : (threats < kExThreatCap ? threats : kExThreatCap);
+    const float rate = kExMachineHp * kExMachineRegen - float(t) * kExThreatDps;
+    s.mhp = std::fmax(0.0f, std::fmin(kExMachineHp, s.mhp + rate * dt));
   }
   if (s.mhp <= 0) { ex_fail(s, EXF_MACHINE); return true; }
   if (s.elapsed >= float(kExTime)) {
@@ -140,8 +142,8 @@ void ex_difficulty(float level, float& spawn, float& hp, float& damage) {
   if (t < 0) t = 0;
   if (t > 1) t = 1;
   spawn = 0.56f + (0.70f - 0.56f) * t;
-  hp = 0.60f + (0.75f - 0.60f) * t;
-  damage = 0.72f + (0.85f - 0.72f) * t;
+  hp = 0.48f + (0.60f - 0.48f) * t;            // Web 4.2.2: ordinary mobs at 80% of the old curve
+  damage = 0.576f + (0.68f - 0.576f) * t;
 }
 
 int ex_coins(bool first_clear, int optional) {

@@ -527,20 +527,21 @@ index 64e3bbd7..95e3fa8f 100644
      if (d["evos"][k].is_null()) kEvoMods[k] = Ladder{nullptr, 0, {}};
      else put_ladder(kEvoMods[k], d["evos"][k]);
 diff --git a/src/core/enemies.cpp b/src/core/enemies.cpp
-index 3b04f168..36f78852 100644
+index 3b04f168..dca6ad60 100644
 --- a/src/core/enemies.cpp
 +++ b/src/core/enemies.cpp
-@@ -8,7 +8,9 @@
+@@ -8,7 +8,10 @@
  
  #include "core/weekly.h"
  #include "core/game.h"
 +#include "core/pkmsvv_fossil.h"
  #include "core/pkmsvv_web_regions.h"
 +#include "core/pkmsvv_region.h"
++#include "core/pkmsvv_explore.h"
  
  namespace ps {
  
-@@ -31,14 +33,14 @@ int candidates(int ti, const Mon** out, int mono = -1, int region_gen = 0) {
+@@ -31,14 +34,14 @@ int candidates(int ti, const Mon** out, int mono = -1, int region_gen = 0) {
    for (int i = 0; i < kDexCount; ++i) {
      const Mon& p = kDex[i];
      if (p.rarity < 5 && p.bst >= t.bst0 && p.bst <= t.bst1 &&
@@ -557,7 +558,7 @@ index 3b04f168..36f78852 100644
      }
    if (mono < 0) return n;
    // Desafío semanal «Todos de tipo X»: sólo los de ese tipo (si hay menos de 3, con
-@@ -204,10 +206,10 @@ void enemies_roll_run(Game& g) {
+@@ -204,10 +207,10 @@ void enemies_roll_run(Game& g) {
    // PKMSVV Chapter 1 prototype beats, isolated from original 3DS timeline.
    if (g.cfg.kanto_only) {
      g.nbosses = 2;
@@ -570,7 +571,7 @@ index 3b04f168..36f78852 100644
          epic_pool[nepic++] = &p;
      }
      // Actual PKMSVV Web ratio: 15% Legend (Mewtwo), 85% same-Gen Epic.
-@@ -220,7 +222,7 @@ void enemies_roll_run(Game& g) {
+@@ -220,7 +223,7 @@ void enemies_roll_run(Game& g) {
      const int at[2] = {region.badge_at, region.final_at};
      for (int i = 0; i < 2; ++i) {
        const Mon* m = mon_by_dex(dexes[i]);
@@ -579,7 +580,7 @@ index 3b04f168..36f78852 100644
        EnemyDef& b = g.bosses[i];
        b = enemy_def_for(*m, 0);
        b.at = int16_t(at[i]); b.idx = int8_t(i == 0 ? 3 : 4);
-@@ -238,7 +240,7 @@ void enemies_roll_run(Game& g) {
+@@ -238,7 +241,7 @@ void enemies_roll_run(Game& g) {
      const int mono = mono_of(g);
      auto ok = [&](const Mon& p) {
        if (p.leg) return false;
@@ -588,7 +589,42 @@ index 3b04f168..36f78852 100644
        if (mono >= 0 && p.types[0] != mono && p.types[1] != mono) return false;
        for (int i = 0; i < nused; ++i) if (used[i] == p.dex) return false;
        return true;
-@@ -333,11 +335,17 @@ int enemies_horde_defs(Game& g, int type, float t, EnemyDef* out) {
+@@ -277,18 +280,29 @@ void enemies_roll_run(Game& g) {
+ 
+ // Vida y daño de un enemigo en el segundo t (Enemies.scale): ya no salen de su tramo
+ // sino de las curvas de core/diff.h; los de un tramo viejo aguantan y pegan menos.
++// Web 4.2 (quick-region.js): the wild enemies of an isolated solo Explore run (Kanto..Paldea) start easier and the
++// ease fades out region by region; Sky and every other mode keep their numbers.
++bool pkmsvv_explore_ease(const Game& g) {
++  return g.cfg.kanto_only && g.cfg.pkmsvv_region_index < explore::kSky && g.nplayers <= 1 && !g.cfg.fossil &&
++         !g.cfg.arena && !g.cfg.royale && !g.cfg.eggrush && !g.cfg.rescue && !g.rift.arena;
++}
++
+ Scale3 enemies_scale(const Game& g, float t, const EnemyDef* d) {
+   const bool old = d && d->ti >= 0 && d->ti < enemies_tier_at(t);
+-  const double hp = diff_mob_hp(g.cfg.diff, t, g.team_size()) * (d ? d->hp_f : 1) * (old ? 0.6 : 1) * port_hp_k(t);
+-  const double dmg = diff_mob_dmg(g.cfg.diff, t) * (d ? d->dmg_f : 1) * (old ? 0.75 : 1);
++  double ease_hp = 1, ease_dmg = 1;
++  if (pkmsvv_explore_ease(g)) explore::mob_factors(int(g.cfg.pkmsvv_region_index), double(t), ease_hp, ease_dmg);
++  const double hp = diff_mob_hp(g.cfg.diff, t, g.team_size()) * (d ? d->hp_f : 1) * (old ? 0.6 : 1) * port_hp_k(t) * ease_hp;
++  const double dmg = diff_mob_dmg(g.cfg.diff, t) * (d ? d->dmg_f : 1) * (old ? 0.75 : 1) * ease_dmg;
+   return {float(d && d->hp > 0 ? hp / d->hp : hp), float(d && d->dmg > 0 ? dmg / d->dmg : dmg), 1 + std::fmin(0.35f, t / 1400)};
+ }
+ Scale3 enemies_boss_scale(const Game& g, float t, const EnemyDef& b) {
+   if (g.cfg.kanto_only && (b.at == 900 || b.at == 1800)) {
++    // Web 4.2: eased HP tables times the regional factor (70% in Kanto, 100% in Sky), in every Explore group size.
+     const auto& region = pkmsvv_region_data(g.cfg.pkmsvv_region_index);
+-    const float hp = b.at == region.final_at ? region.final_hp : region.badge_hp;
+-    const float dmg = b.at == region.final_at ? region.final_damage : region.badge_damage;
+-    return {hp / std::max(1.0f, b.hp), dmg / std::max(1.0f, b.dmg), 1};
++    const bool fin = b.at == region.final_at;
++    double hp = 0, dmg = 0;
++    explore::boss_stats(int(g.cfg.pkmsvv_region_index), fin, double(fin ? region.final_damage : region.badge_damage), hp, dmg);
++    return {float(hp) / std::max(1.0f, b.hp), float(dmg) / std::max(1.0f, b.dmg), 1};
+   }
+   return {float(diff_boss_hp(g.cfg.diff, b.idx, t, g.team_size()) * port_hp_k(t) / b.hp), float(diff_boss_dmg(g.cfg.diff, t) / b.dmg), 1};
+ }
+@@ -333,11 +347,17 @@ int enemies_horde_defs(Game& g, int type, float t, EnemyDef* out) {
  
  // Bolsa de enemigos del segundo `t` (con pesos: los tramos viejos pierden peso).
  // Devuelve las definiciones y su peso por separado (pesos en out_w).
@@ -607,7 +643,7 @@ index 3b04f168..36f78852 100644
    }
    if (!g.ncast) enemies_roll_run(g);
    for (int k = 0; k < g.ncast; ++k) {
-@@ -347,7 +355,7 @@ int enemies_bag_at(Game& g, float t, const EnemyDef** out, int max) {
+@@ -347,7 +367,7 @@ int enemies_bag_at(Game& g, float t, const EnemyDef** out, int max) {
      for (int i = 0; i < tier.n; ++i) for (int j = 0; j < w && n < max; ++j) out[n++] = &tier.list[i];
    }
    if (!n) for (int i = 0; i < g.cast[0].n && n < max; ++i) out[n++] = &g.cast[0].list[i];
@@ -793,7 +829,7 @@ index 4f563bc8..88acab19 100644
  }
  
 diff --git a/src/core/game.cpp b/src/core/game.cpp
-index 83eacc0e..0d7ac393 100644
+index 83eacc0e..8b914ec7 100644
 --- a/src/core/game.cpp
 +++ b/src/core/game.cpp
 @@ -1,12 +1,19 @@
@@ -937,7 +973,26 @@ index 83eacc0e..0d7ac393 100644
  float game_xp_factor(const Game& g) { return xp_factor(g); }
  
  // Nivel, experiencia y contadores son del equipo (los lleva el jugador 0).
-@@ -714,6 +774,1417 @@ static void coop_tick(Game& g, float dt) {
+@@ -700,20 +760,1433 @@ static void coop_tick(Game& g, float dt) {
+     Player& p = g.players[i];
+     if (!p.active) continue;
+     if (!p.dead) { all_down = false; continue; }
+-    bool helper = false;
+-    for (int k = 0; k < g.nplayers; ++k) {
++    // Khai quật (Web 4.2.2): every fallen trainer, human or AI, gets up alone after 3 s, even if the whole team is down.
++    bool helper = g.cfg.fossil;
++    for (int k = 0; k < g.nplayers && !helper; ++k) {
+       const Player& o = g.players[k];
+       if (k != i && o.active && !o.dead && dist2(o.x, o.y, p.x, p.y) < 56 * 56) helper = true;
+     }
+     p.revive_t = helper ? p.revive_t + dt : std::fmax(0.0f, p.revive_t - dt * 0.5f);
++    if (p.revive_t >= kExAutoRevive && g.cfg.fossil) { player_revive(g, p, 0.5f); continue; }
+     if (p.revive_t >= 3) player_revive(g, p, 0.5f);
+   }
+   // Si caéis todos, se acaba (tras ver caer al último). En la arena no.
+-  if (g.rift.arena || !all_down) { g.death_t = 0; return; }
++  if (g.rift.arena || g.cfg.fossil || !all_down) { g.death_t = 0; return; }
+   g.death_t += dt;
    if (g.death_t > 1.6f) { g.death_t = 0; game_end_run(g, true); }
  }
  
@@ -2355,7 +2410,7 @@ index 83eacc0e..0d7ac393 100644
  // ---------------- paso ----------------
  
  void Game::step(const Input* inputs) {
-@@ -755,7 +2226,7 @@ void Game::step(const Input* inputs) {
+@@ -755,7 +2228,7 @@ void Game::step(const Input* inputs) {
    // Tras caer, deja que se vea la animación de Faint antes del resumen.
    // (En la arena de la grieta no: allí caer sólo te echa de vuelta. En grupo
    // tampoco: un compañero te puede levantar.)
@@ -2364,7 +2419,7 @@ index 83eacc0e..0d7ac393 100644
      death_t += dt;
      player_update(*this, p, in_of(0), dt);
      enemies_update(*this, dt * 0.3f);
-@@ -766,7 +2237,7 @@ void Game::step(const Input* inputs) {
+@@ -766,7 +2239,7 @@ void Game::step(const Input* inputs) {
    }
    time += dt;
  
@@ -2373,7 +2428,7 @@ index 83eacc0e..0d7ac393 100644
    if (b != biome && !in_arena(*this) && !judgment_active(*this)) {
      biome = b;
      world.set_biome(run_biome(b));
-@@ -798,19 +2269,28 @@ void Game::step(const Input* inputs) {
+@@ -798,19 +2271,28 @@ void Game::step(const Input* inputs) {
    hazards_update(*this, dt);
    for (int i = 0; i < nplayers; ++i) if (players[i].active) interact_update(*this, players[i], dt);
    interact_bigchests(*this, dt);
@@ -2407,7 +2462,7 @@ index 83eacc0e..0d7ac393 100644
    if (cfg.kanto_only && pkmsvv_region_victory && pkmsvv_badge_claimed) {
      say("Đã đánh bại Mewtwo! Kết thúc bản thử Kanto.", 4.0f);
 diff --git a/src/core/game.h b/src/core/game.h
-index 8b6a535d..fc631dd4 100644
+index 8b6a535d..75902f1b 100644
 --- a/src/core/game.h
 +++ b/src/core/game.h
 @@ -14,6 +14,17 @@
@@ -2634,7 +2689,15 @@ index 8b6a535d..fc631dd4 100644
    float flash_t = 0, flash_dur = 1;
    uint32_t flash_col = 0xffffff;
    int ncaught = 0;
-@@ -859,6 +1009,7 @@ int levelup_min_passive(const Player& p);
+@@ -835,6 +985,7 @@ inline bool weekly_noitems(const Game& g);
+ // (t = tiempo equivalente de la partida: game_teq)
+ Scale3 enemies_scale(const Game& g, float t, const EnemyDef* def = nullptr);
+ Scale3 enemies_boss_scale(const Game& g, float t, const EnemyDef& boss);
++bool pkmsvv_explore_ease(const Game& g);   // Web 4.2 Explore ease for wild enemies (solo Kanto..Paldea runs)
+ float enemies_xp_of(const Game& g, float t, const EnemyDef* def);
+ int behavior_of(const Mon& p);
+ EnemyDef enemy_def_for(const Mon& p, int ti);
+@@ -859,6 +1010,7 @@ int levelup_min_passive(const Player& p);
  void levelup_apply(Game& g, Player& p, const Card& c);
  // interact.cpp
  void interact_update(Game& g, Player& p, float dt);
@@ -2642,7 +2705,7 @@ index 8b6a535d..fc631dd4 100644
  void interact_bigchests(Game& g, float dt);   // (una vez por paso, con todos los jugadores)
  void interact_trap(Game& g, const Prop& p);
  // events.cpp
-@@ -881,8 +1032,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
+@@ -881,8 +1033,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
  void rift_reset(Game& g);
  void rift_update(Game& g, float dt);
  float rift_time_left(const Game& g);
