@@ -215,3 +215,13 @@ PC/APK. Physical platforms and the complete game remain unverified.
 - Host test `Sky Tower: every floor has a walled arena and the Shadow guardians follow the Web tiers`; emulator `tower100` still climbs (floor 3, 60 FPS).
 - Still not ported from the Web: PokéBox with individual Pokémon (nature, ability, locks, a Ready Team of 6). The 3DS stores progress per species and the save schema is
   frozen, so the per-species Rank and favourites (`rank-v1.dat`) are all it can hold without a new save format.
+
+## Keeping the 3DS in step with the Web (drift check)
+- `tools/3ds-native/web_drift_check.py` compares the balance numbers the port copied from the Web (Explore ease tables and ramps, every Khai quật number) with
+  the 3DS sources, reading the Web side from any git ref with `git show` (nothing is checked out or changed):
+  `python tools/3ds-native/web_drift_check.py --web-repo <clone of the Web repo> --ref origin/<branch>`. It prints one line per number and exits 1 on any
+  DRIFT or MISSING (a MISSING means the Web file was reshaped and the check's pattern needs updating).
+- Run it after every Web release. A DRIFT line is a number to copy over; no history reading needed. Add a number with one `Check(...)` line.
+- Today it covers 15 numbers (all match `develop/post-4.2-20261221`). Rank costs, Tower rules and the Arena are still guarded only by their host tests; the next
+  step to cut manual porting is to generate those headers from the Web files the way `export_web_pack.py` already does for the regions.
+- Not automatable: new screens, new modes and new mechanics are C++ code and still have to be written once for the 3DS.
