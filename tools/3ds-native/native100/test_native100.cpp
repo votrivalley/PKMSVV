@@ -3037,3 +3037,39 @@ TEST_CASE("PKMSVV100 Khai quật (Web 4.2.2): a fallen trainer gets up alone aft
   const auto n = run(false);
   CHECK(n.over);             // any other group mode still ends when everyone falls
 }
+
+TEST_CASE("PKMSVV100 Sky Tower: every floor has a walled arena and the Shadow guardians follow the Web tiers") {
+  static const int kShadowDex[14] = {399, 937, 6, 526, 623, 212, 24, 693, 169, 149, 330, 646, 213, 721};
+  const float tier_hp[5] = {1350, 2050, 2850, 3700, 4550};
+  for (int floor : {10, 20, 50}) {
+    CAPTURE(floor);
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 21; c.judged = 1; c.tower = 1; c.tower_floor = floor;
+    g->start_run(c);
+    Input in[kMaxPlayers] = {};
+    auto step = [&]() { Player& p = g->players[0]; p.hp = p.max_hp; p.invuln = 3; in[0] = Input(); if (g->state == ST_LEVELUP) in[0].cmd = CMD_CARD; else if (g->state == ST_CHOICE) in[0].cmd = CMD_EVO; g->step(in); };
+    for (int i = 0; i < 600 && g->tw.target_id < 0; ++i) step();
+    REQUIRE(g->tw.floor == floor);
+    REQUIRE(g->tw.target_id >= 0);
+    // the arena: on, centred, with a wall ring and the climber standing inside
+    CHECK(g->world.arena().on);
+    CHECK(g->world.arena().r >= 17.0f);
+    const float edge = (g->world.arena().r + 1.5f) * 32.0f;
+    CHECK(g->world.is_wall(edge, 0));
+    CHECK_FALSE(g->world.is_wall(g->players[0].x, g->players[0].y));
+    const Enemy* boss = nullptr;
+    for (const Enemy& e : g->enemies) if (e.id == g->tw.target_id) boss = &e;
+    REQUIRE(boss != nullptr);
+    const float mode_hp = float(ps::tower::kModes[1].hp) / 100.0f;
+    const int tier = std::min(4, (floor - 1) / 10);
+    if (floor == 50) {
+      CHECK(boss->dex == 248);                                   // Tyranitar on the middle mode
+      CHECK(boss->max_hp == doctest::Approx(5600.0f * mode_hp).epsilon(0.01));
+    } else {
+      bool in_list = false;
+      for (int d : kShadowDex) in_list |= boss->dex == d;
+      CHECK(in_list);
+      CHECK(boss->max_hp == doctest::Approx(tier_hp[tier] * mode_hp).epsilon(0.01));
+    }
+  }
+}

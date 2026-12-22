@@ -1,9 +1,12 @@
 // Thap Thien Khong: one climb on the 3DS engine. A 3DS slice of the Web 4.0 tower (src/v4/tower.js):
 // the floors, goals, enemy strength, the single clock, the checkpoints, the stairs and top chest, the
-// twin bells and the Adversity circles follow the Web rules; the arena and the guardians (the Web's
-// Shadow Mega ones) do not exist here: the floors are fought on the normal map with legendary stand-ins.
+// twin bells and the Adversity circles follow the Web rules. Every floor is fought in its own walled arena
+// (a round arena with a theme that changes every floor; the Web's is a square with pillars) and the elites and
+// guardians are the Web's "Shadow" fighters with its HP/damage tiers; the Shadow Mega art of floor 50 is not
+// here (the Web ships it as a private sheet), so Mewtwo, Tyranitar and Rayquaza fight in their normal form.
 #include "core/pkmsvv_tower_run.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -14,8 +17,21 @@ namespace ps {
 
 namespace {
 
-const int16_t kGuardian[5] = {150, 249, 384, 250, 483};   // floor 10, 20, 30, 40, 50
-const int16_t kElite[5] = {94, 130, 142, 149, 248};
+// Web src/v4/tower-guardians.js: the rotation of Shadow fighters (elites and decade guardians, in spawn order)
+const int16_t kShadow[14] = {399, 937, 6, 526, 623, 212, 24, 693, 169, 149, 330, 646, 213, 721};
+const int16_t kFinal[3] = {150, 248, 384};   // floor 50 by mode: Mewtwo, Tyranitar, Rayquaza
+const int8_t kShadowBehavior[5] = {BH_CHASE, BH_CHARGER, BH_RANGED, BH_CHASE, BH_CHARGER};
+const float kShadowHp[5] = {1350, 2050, 2850, 3700, 4550};
+
+// how many elite / guardian fighters came before this floor (Web `pick`), plus the one in this floor
+int shadow_index(int n, int count) {
+  int index = count;
+  for (int j = 3; j < n; ++j) {
+    tower::Floor f;
+    if (tower::floor_info(j, f) && (f.kind == tower::FK_BOSS || f.kind == tower::FK_ELITE)) index += f.goal;
+  }
+  return index;
+}
 
 int alive_target(Game& g) {
   for (const Enemy& e : g.enemies)
@@ -100,6 +116,16 @@ void start_floor(Game& g, int n) {
   t.curse_cool = 6;
   t.bell = n % 10 == 5 ? 1 : 0;
   t.bell_hits = 0;
+  {   // this floor's own arena: walls all round, a theme that changes every floor, the climber at its middle
+    const int theme = 1 + (n * 7 + n / 10) % 17;   // not the plain meadow and not the Judgment ruins
+    const float radius = 17.0f + float(std::min(7, n / 8));
+    g.world.set_arena(true, 0, 0, radius, theme, false);
+    Player& pl = g.players[0];
+    pl.x = 0;
+    pl.y = 0;
+    g.camera.x = pl.x;
+    g.camera.y = pl.y;
+  }
   if (t.bell) {
     t.bell_cx = g.players[0].x;
     bell_spot(g, t.bx, t.by);
@@ -114,11 +140,25 @@ void spawn_target(Game& g, const tower::Floor& f) {
   const Player& p = g.players[0];
   const bool boss = f.kind == tower::FK_BOSS;
   EnemyDef d;
-  d.dex = boss ? kGuardian[(f.number / 10 - 1) % 5] : kElite[(f.number + g.tw.progress) % 5];
-  d.behavior = BH_CHASE;
-  d.hp = boss ? 900.0f + float(f.number) * 40.0f : (260.0f + float(f.number) * 8.0f);
-  d.spd = boss ? 52.0f : 60.0f;
-  d.dmg = boss ? 16.0f : 11.0f;
+  const int idx = shadow_index(f.number, g.tw.progress);
+  d.dex = boss && f.number == tower::kMaxFloor ? kFinal[g.cfg.tower % 3] : kShadow[idx % 14];
+  d.behavior = int8_t(kShadowBehavior[idx % 5]);
+  const int tier = std::min(4, (f.number - 1) / 10);
+  if (boss) {   // Web: HP 1350/2050/2850/3700/4550 (5600 at the summit), damage 30 + 5 a tier, speed 57 + 6 a tier
+    d.hp = f.number == tower::kMaxFloor ? 5600.0f : kShadowHp[tier];
+    d.dmg = 30.0f + float(tier) * 5.0f + (f.number == tower::kMaxFloor ? 5.0f : 0.0f);
+    d.spd = 57.0f + float(tier) * 6.0f;
+    d.shot_dmg = 15.0f + float(tier) * 3.0f;
+    d.shot_cd = 1.4f;
+    d.range = 260;
+  } else {
+    d.hp = 260.0f + float(f.number) * 8.0f;
+    d.spd = 60.0f;
+    d.dmg = 11.0f;
+    d.shot_dmg = 7.0f;
+    d.shot_cd = 1.6f;
+    d.range = 240;
+  }
   d.xp = boss ? 30.0f : 8.0f;
   float x = p.x + 230.0f, y = p.y;
   if (!g.world.is_free(x, y, 26)) x = p.x - 230.0f;

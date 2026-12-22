@@ -204,3 +204,14 @@ PC/APK. Physical platforms and the complete game remain unverified.
 - The two timed bosses use the eased HP tables times the same factor in every group size (Kanto badge boss 8,820 HP / 9 dmg, final 20,580 / 15; Sky unchanged
   100,000 / 188,000). The pack's old figures (28,000 / 62,000 for Kanto) are no longer used for the bosses.
 - Not ported: the Web's separate mini-boss ramp (the 3DS has no mini-boss flag).
+
+## Sky Tower: arena and Shadow guardians (this stage)
+- `native100/pkmsvv_tower_run.cpp`: every floor now starts in its own walled arena (`World::set_arena`, centred, radius 17 + floor/8 tiles up to 24, theme index
+  `1 + (floor*7 + floor/10) % 17`, so it changes every floor) and the climber is put at its middle. The Web's arena is a square with 3x3 pillars (`src/v4/tower-map.js`);
+  the 3DS one is round with the engine's themed pillars and pools.
+- Elites and decade guardians are the Web's Shadow fighters (`src/v4/tower-guardians.js`): the 14-species rotation, HP 1350/2050/2850/3700/4550 by ten-floor tier
+  (5600 on floor 50), damage 30 + 5 a tier, speed 57 + 6 a tier, ranged shots, and Mewtwo / Tyranitar / Rayquaza on floor 50 by mode. Not ported: the Shadow Mega art of
+  floor 50 (a private sheet on the Web), the guardians' spell circles, the entrance marker and the minimap arrows of the Web.
+- Host test `Sky Tower: every floor has a walled arena and the Shadow guardians follow the Web tiers`; emulator `tower100` still climbs (floor 3, 60 FPS).
+- Still not ported from the Web: PokéBox with individual Pokémon (nature, ability, locks, a Ready Team of 6). The 3DS stores progress per species and the save schema is
+  frozen, so the per-species Rank and favourites (`rank-v1.dat`) are all it can hold without a new save format.
