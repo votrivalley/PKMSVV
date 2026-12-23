@@ -1,3 +1,5 @@
+#include "core/pkmsvv_incubator.h"
+#include "core/pkmsvv_powers.h"
 // Alpha10 acceptance on the real portable core (ASan + UBSan on host).
 #include <doctest/doctest.h>
 
@@ -3169,4 +3171,117 @@ TEST_CASE("dex gate: defeats open entries, bounds are safe") {
   CHECK_FALSE(dexgate::add(a, 0)); CHECK_FALSE(dexgate::add(a, 5000));
   CHECK(dexgate::add(b, 1025));
   CHECK(dexgate::merge(a, b)); CHECK(dexgate::has(a, 1025)); CHECK_FALSE(dexgate::merge(a, b));
+}
+
+TEST_CASE("incubator: eggs, capacity and file") {
+  using namespace ps::incubator;
+  Incubator s;
+  CHECK(capacity(s) == 6);
+  CHECK(slots(s) == 1);
+  for (int i = 0; i < 6; ++i) CHECK(add(s, ps::incubator::kTiers[0].dex[i], EF_BOSS, false));
+  CHECK_FALSE(add(s, 175, EF_BOSS, false));                     // full
+  CHECK(toggle(s, 0) == TG_ON);
+  CHECK(toggle(s, 1) == TG_ON);                                 // one slot: the new choice replaces the old one
+  CHECK_FALSE(s.egg[0].active);
+  CHECK(advance(s, 200) == 200);
+  CHECK(s.egg[0].kills == 0);
+  CHECK(advance(s, 9999) == kGoal - 200);                       // never past the goal
+  CHECK(ready(s.egg[1]));
+  CHECK(toggle(s, 1) == TG_READY);
+  Egg out;
+  CHECK_FALSE(hatch(s, 0, out));
+  CHECK(hatch(s, 1, out));
+  CHECK(out.dex == ps::incubator::kTiers[0].dex[1]);
+  CHECK(s.n == 5);
+  CHECK(s.hatched == 1);
+  long long coins = 1199;
+  CHECK_FALSE(upgrade(s, coins));
+  coins = 1200;
+  CHECK(upgrade(s, coins));
+  CHECK(coins == 0);
+  CHECK(capacity(s) == 8);
+  s.pulls = 250;
+  CHECK(pending(s) == 2);
+
+  char tmpl[] = "/tmp/pkmsvv-egg-XXXXXX";
+  const char* dir = mkdtemp(tmpl);   // no trailing slash, like the app's save folder
+  REQUIRE(dir);
+  CHECK(save(dir, s));
+  CHECK(std::fopen((std::string(dir) + "/egg-v1.dat").c_str(), "rb") != nullptr);
+  Incubator back;
+  CHECK(load(dir, back));
+  CHECK(serialize(back) == serialize(s));
+  Incubator keep = back;
+  CHECK_FALSE(parse("EGG1 1 7 0 0 0\n", keep));                 // more eggs than the level holds
+  CHECK_FALSE(parse("EGG1 1 1 0 0 0\n172 600 500 0 0 0\n", keep));
+  CHECK(serialize(keep) == serialize(back));
+}
+
+TEST_CASE("dex and team files live inside the save folder and old ones are still read") {
+  char tmpl[] = "/tmp/pkmsvv-path-XXXXXX";
+  const char* base = mkdtemp(tmpl);
+  REQUIRE(base);
+  const std::string dir = std::string(base) + "/save";
+  REQUIRE(std::system(("mkdir -p " + dir).c_str()) == 0);
+  ps::team::Levels lv;
+  lv.lv[0] = 3;
+  CHECK(ps::team::save(dir.c_str(), lv));
+  CHECK(std::fopen((dir + "/team-v1.dat").c_str(), "rb") != nullptr);
+  CHECK(std::rename((dir + "/team-v1.dat").c_str(), (dir + "team-v1.dat").c_str()) == 0);   // where earlier builds put it
+  ps::team::Levels back;
+  CHECK(ps::team::load(dir.c_str(), back));
+  CHECK(int(back.lv[0]) == 3);
+  ps::dexgate::Set set;
+  ps::dexgate::add(set, 25);
+  CHECK(ps::dexgate::save(dir.c_str(), set));
+  CHECK(std::rename((dir + "/dex-v1.dat").c_str(), (dir + "dex-v1.dat").c_str()) == 0);
+  ps::dexgate::Set again;
+  CHECK(ps::dexgate::load(dir.c_str(), again));
+  CHECK(ps::dexgate::has(again, 25));
+}
+
+TEST_CASE("special powers: draws never repeat, Z matches the species, file is all or nothing") {
+  using namespace ps::powers;
+  static Items it;
+  it = Items();
+  long long points = 250;
+  CHECK(buy(it, DYNA, points, 0.5f) == 0);
+  CHECK(it.band);
+  CHECK(points == 150);
+  CHECK(buy(it, DYNA, points, 0.5f) == -1);   // already complete: nothing is charged
+  CHECK(points == 150);
+  const int got = buy(it, ZMOVE, points, 0.0f);
+  CHECK(got == 0);
+  CHECK(buy(it, ZMOVE, points, 0.0f) == -1);  // 50 points left
+  points = 100 * 20;
+  uint32_t before = it.tera;
+  for (int i = 0; i < kTypes; ++i) {
+    const int t = buy(it, TERA, points, 0.999f);
+    REQUIRE(t >= 0);
+    CHECK_FALSE(((before >> t) & 1u) != 0);
+    before = it.tera;
+  }
+  CHECK(owned(it, TERA) == kTypes);
+  CHECK(points == 200);
+  // a species of types 4 and 7 cannot use the type-0 Z-Crystal, a type-0 species can
+  CHECK_FALSE(unlocked(it, ZMOVE, 4, 7));
+  CHECK_FALSE(equip(it, 25, ZMOVE, 0, 4, 7));
+  CHECK(equip(it, 19, ZMOVE, 0, 0, -1));
+  CHECK(equip(it, 25, TERA, 11, 4, -1));
+  CHECK(active(it, 25, 4, -1) == TERA);
+  CHECK(chosen_type(it, 25, TERA, 4, -1) == 11);
+  CHECK(active(it, 1, 4, -1) == NONE);
+  static Items back;
+  REQUIRE(parse(serialize(it), back));
+  CHECK(back.band);
+  CHECK(back.tera == it.tera);
+  CHECK(back.load[25] == TERA);
+  CHECK(back.type[25] == 11);
+  CHECK_FALSE(parse("PWR1 1 0 0\n25 9 0\n", back));
+  CHECK(back.load[25] == TERA);               // untouched by the bad file
+  const std::string dir = fresh_dir();
+  REQUIRE(save(dir.c_str(), it));
+  static Items disk;
+  REQUIRE(load(dir.c_str(), disk));
+  CHECK(disk.load[19] == ZMOVE);
 }

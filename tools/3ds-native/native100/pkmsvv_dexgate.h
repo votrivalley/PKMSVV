@@ -29,8 +29,12 @@ inline bool merge(Set& into, const Set& from) {
 inline bool load(const char* dir, Set& s) {
   s = Set();
   char p[192];
-  std::snprintf(p, sizeof(p), "%sdex-v1.dat", dir);
+  std::snprintf(p, sizeof(p), "%s/dex-v1.dat", dir);
   FILE* f = std::fopen(p, "rb");
+  if (!f) {   // earlier builds wrote it beside the save folder instead of inside it
+    std::snprintf(p, sizeof(p), "%sdex-v1.dat", dir);
+    f = std::fopen(p, "rb");
+  }
   if (!f) return false;
   uint8_t b[4 + kBytes];
   const bool ok = std::fread(b, 1, sizeof(b), f) == sizeof(b) && std::memcmp(b, "DX1", 4) == 0;
@@ -40,7 +44,7 @@ inline bool load(const char* dir, Set& s) {
 }
 inline bool save(const char* dir, const Set& s) {
   char p[192], tmp[200];
-  std::snprintf(p, sizeof(p), "%sdex-v1.dat", dir);
+  std::snprintf(p, sizeof(p), "%s/dex-v1.dat", dir);
   std::snprintf(tmp, sizeof(tmp), "%s.tmp", p);
   FILE* f = std::fopen(tmp, "wb");
   if (!f) return false;

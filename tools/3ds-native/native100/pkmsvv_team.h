@@ -38,8 +38,12 @@ inline bool buy(Levels& t, int64_t& coins, int i) {
 inline bool load(const char* dir, Levels& t) {
   t = Levels();
   char p[192];
-  std::snprintf(p, sizeof(p), "%steam-v1.dat", dir);
+  std::snprintf(p, sizeof(p), "%s/team-v1.dat", dir);
   FILE* f = std::fopen(p, "rb");
+  if (!f) {   // earlier builds wrote it beside the save folder instead of inside it
+    std::snprintf(p, sizeof(p), "%steam-v1.dat", dir);
+    f = std::fopen(p, "rb");
+  }
   if (!f) return false;
   uint8_t b[4 + COUNT];
   const bool ok = std::fread(b, 1, sizeof(b), f) == sizeof(b) && b[0] == 'T' && b[1] == 'M' && b[2] == '1';
@@ -49,7 +53,7 @@ inline bool load(const char* dir, Levels& t) {
 }
 inline bool save(const char* dir, const Levels& t) {
   char p[192], tmp[200];
-  std::snprintf(p, sizeof(p), "%steam-v1.dat", dir);
+  std::snprintf(p, sizeof(p), "%s/team-v1.dat", dir);
   std::snprintf(tmp, sizeof(tmp), "%s.tmp", p);
   FILE* f = std::fopen(tmp, "wb");
   if (!f) return false;
