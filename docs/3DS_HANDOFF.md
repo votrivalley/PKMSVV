@@ -234,3 +234,5 @@ The owner's Pokemon CS icons (egg, Mega orb, berry, Pippi, fossil, Lab, co-op, t
 Main menu follows the Web flow: Pokémon opens a sub-page (collection, upgrades), Research Lab opens a sub-page (fossils, special powers / Mega stones, Pippi), and credits moved under Options (Y). No contributor credit was removed.
 
 Lulu's portraits from the Web (`native100/pkmsvv_luluart.h`) show in her picker and, with a face for her state, on the run screen. The Sky Tower entry screen uses the Web's tower cover. Checked in the emulator (`lulu100`, `towerscreen`). Not ported from the Web Tower: the golden statue row and the lobby's companion cards.
+
+Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with her faces (`native100/pkmsvv_chatter.h`, copied from the Web) show in a bubble on the run screen; display only. Still missing: Pippi's 16 expression portraits (PMDCollab files pinned by `scripts/fetch-pippi-pmd.cjs`, not in the repository) and her chest, item and fossil lines.

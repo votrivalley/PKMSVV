@@ -3462,7 +3462,7 @@ index 34b1b49e..26a59ffb 100644
  const int8_t kTypeShape[T_COUNT] = {9, 0, 1, 3, 4, 5, 21, 7, 7, 12, 14, 8, 6, 22, 0, 15, 5, 9};
  LevelStatDef kLevelStats[LS_COUNT] = {{"hp", "heart", "Vigor", "+20 de vida máxima (y la recupera).", 10}, {"atk", "fist", "Potencia", "+8% de daño con todos los movimientos.", 10}, {"spd", "boot", "Carrera", "+5% de velocidad de movimiento.", 6}, {"cd", "clock", "Reflejos", "-5% de recarga en todos los movimientos.", 8}, {"def", "shield", "Coraza", "+5% de reducción de daño recibido.", 10}, {"rgn", "sprout", "Síntesis", "+0,6 de vida regenerada por segundo.", 8}, {"mag", "magnet", "Imán", "+25% de radio de recogida de experiencia.", 6}, {"xp", "book", "Aprendizaje", "+8% de experiencia ganada.", 5}, {"heal", "berry", "Baya Zidra", "Recupera el 45% de tu vida ahora mismo.", 0}, {"crit", "star", "Ojo Crítico", "+2% de probabilidad de golpe crítico.", 20}, {"critd", "punchingglove", "Golpe Brutal", "+5% de daño de los golpes críticos.", 20}, {"hunt", "crown", "Cazador", "+6% de daño a jefes, legendarios y Eternatus.", 5}, {"dodge", "covertcloak", "Esquiva", "+3% de probabilidad de esquivar los golpes y disparos de los enemigos.", 5}, {"pwr", "pmega", "Poder rápido", "-8% de recarga del poder (Mega, Dinamax, Z, Teracristal).", 4}, {"luck", "amuletcoin", "Racha de suerte", "+10% de Pokémonedas en esta partida.", 5}, {"coin", "coin", "Bolsa de monedas", "+60 Pokémonedas.", 0}};
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..734d3f8f 100644
+index 9336cf6c..328acc3b 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -1,4 +1,6 @@
@@ -6882,7 +6882,7 @@ index 9336cf6c..734d3f8f 100644
  void App::draw_bottom() {
    if (scene == SC_RUN) {
      r_->draw_bottom(*g_, autotest);
-+    if (g_->cfg.pippi && g_->state != ST_OVER) pippi_bottom();
++    if ((g_->cfg.pippi || g_->cfg.lulu >= 0) && g_->state != ST_OVER) pippi_bottom();
 +    if (g_->cfg.arena && g_->state == ST_PLAYING && g_->arena_stage == AR_SELECT) { arena_pick_draw(); return; }
      if (g_->state == ST_PLAYING && pkmsvv_explore_speed_allowed()) {
        const u32 edge = pkmsvv_speed_1p5_
@@ -6921,7 +6921,7 @@ index 9336cf6c..734d3f8f 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..47122414 100644
+index 08ec7f1a..934651be 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -6,6 +6,9 @@
@@ -7062,7 +7062,7 @@ index 08ec7f1a..47122414 100644
    u64 pkmsvv_skill_x_at_ = 0, pkmsvv_skill_touch_at_ = 0;
    bool pkmsvv_skill_x_toggled_ = false, pkmsvv_skill_touch_toggled_ = false;
    bool pkmsvv_skill_touch_cancel_ = false;
-@@ -242,16 +304,201 @@ class App {
+@@ -242,16 +304,202 @@ class App {
             g_->cfg.mode == MODE_NORMAL && !g_->cfg.weekly;
    }
    int cur_ = 0, cur2_ = 0, scroll_ = 0;
@@ -7178,6 +7178,7 @@ index 08ec7f1a..47122414 100644
 + private:
 +  void pippi_overlay();
 +  void pippi_bottom();
++  void lulu_bottom();
 +  void support_save_tick();
 +  void support_overlay();
 +  bool pk_update_started_ = false;
@@ -7270,7 +7271,7 @@ index 08ec7f1a..47122414 100644
    // test
    int q_ = 0;
    TraitScores scores_;
-@@ -283,6 +530,7 @@ class App {
+@@ -283,6 +531,7 @@ class App {
    bool pull_had_iris_ = false;
    float pull_wait_t_ = 0;
    void pull_show();
@@ -9048,12 +9049,15 @@ index 2280fb19..b341bce0 100644
  
 diff --git a/src/platform/3ds/app_pippi.cpp b/src/platform/3ds/app_pippi.cpp
 new file mode 100644
-index 00000000..fb7c7715
+index 00000000..4b8d22cd
 --- /dev/null
 +++ b/src/platform/3ds/app_pippi.cpp
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,205 @@
 +// app_pippi.cpp — Pippi, the story companion (core/pkmsvv_pippi.h): the "Pippi" menu entry where her five skills are
 +// trained with the points that her bond gives, her drawing and speech bubble during a solo run, and the bond file.
++#include <cmath>
++#include "core/pkmsvv_luluart.h"
++#include "core/pkmsvv_chatter.h"
 +#include <3ds.h>
 +
 +#include <algorithm>
@@ -9204,18 +9208,53 @@ index 00000000..fb7c7715
 +// Her words: a small strip at the foot of the bottom screen, so the game on top stays clear.
 +void App::pippi_bottom() {
 +  const Game& g = *g_;
++  if (g.nplayers != 1 || g.cfg.arena) return;
++  const double t = g.time;
++  if (g.cfg.lulu >= 0) { lulu_bottom(); return; }
++  if (!g.cfg.pippi) return;
 +  const auto& r = g.pip;
-+  if (!g.cfg.pippi || g.nplayers != 1 || g.cfg.arena || r.say_t <= 0 || r.say_ev < 0) return;
++  const char* txt = nullptr;
++  float a = 1.0f;
 +  const char* const* ln = nullptr;
-+  const int n = pippi_lines(r.say_ev, &ln);
-+  if (n <= 0 || !ln) return;
-+  const char* txt = ln[std::max(0, std::min(n - 1, int(r.say_i)))];
-+  const float a = r.say_t < 0.5f ? r.say_t * 2.0f : 1.0f;   // fades out
-+  C2D_DrawRectSolid(6, 216, 0, 308, 23, C2D_Color32(40, 14, 40, uint8_t(225 * a)));
-+  C2D_DrawRectSolid(6, 216, 0, 3, 23, rgb(0xff8ad8));
-+  draw_mon(35, false, 22, 236, 0.5f);
-+  r_->text("Pippi", 34, 217, 0.26f, rgb(0xff8ad8), 0, false);
-+  r_->text_wrap(txt, 178, 227, 0.27f, C_TEXT, 262, 1);
++  const int n = r.say_t > 0 && r.say_ev >= 0 ? pippi_lines(r.say_ev, &ln) : 0;
++  if (n > 0 && ln) {
++    txt = ln[std::max(0, std::min(n - 1, int(r.say_i)))];
++    a = r.say_t < 0.5f ? r.say_t * 2.0f : 1.0f;   // fades out
++  } else if (t > 2 && t < 8) {
++    txt = kPippiIntro[int(g.cfg.seed) % int(sizeof(kPippiIntro) / sizeof(kPippiIntro[0]))];
++  } else if (t > 40 && std::fmod(t, 45.0) < 5.0) {   // a little chatter between the skill lines
++    const int k = int(t / 45.0);
++    txt = k % 2 ? kPippiTease[(k / 2) % int(sizeof(kPippiTease) / sizeof(kPippiTease[0]))]
++                : kPippiCheer[(k / 2) % int(sizeof(kPippiCheer) / sizeof(kPippiCheer[0]))];
++  }
++  if (!txt) return;
++  C2D_DrawRectSolid(6, 208, 0, 308, 31, C2D_Color32(40, 14, 40, uint8_t(232 * a)));
++  C2D_DrawRectSolid(6, 208, 0, 3, 31, rgb(0xff8ad8));
++  draw_mon(35, false, 24, 236, 0.6f);
++  r_->text("Pippi", 42, 209, 0.28f, rgb(0xff8ad8), 0, false);
++  r_->text_wrap(txt, 176, 219, 0.28f, C_TEXT, 264, 1);
++}
++
++// Lulu's lines and faces (Web src/v4/lulu.js): the start, a boss, low health, then now and again.
++void App::lulu_bottom() {
++  const Game& g = *g_;
++  if (!g.lulu.placed) return;
++  const Player& p = g.players[0];
++  const double t = g.time;
++  bool boss = false;
++  for (const auto& e : g.enemies) if (e.boss) { boss = true; break; }
++  const LuluTalk* line = nullptr;
++  if (t < 12) return;   // her greeting is already said by the game itself
++  if (std::fmod(t, 14.0) < 3.6) {
++    static const LuluTalk* const kIdle[] = {&kLulu_listen, &kLulu_idle, &kLulu_outside};
++    line = p.hp < p.max_hp * 0.35f ? &kLulu_danger : boss ? &kLulu_boss : kIdle[int(t / 14.0) % 3];
++  }
++  if (!line) return;
++  C2D_DrawRectSolid(6, 196, 0, 308, 43, C2D_Color32(30, 24, 14, 232));
++  C2D_DrawRectSolid(6, 196, 0, 3, 43, rgb(0xffc36b));
++  r_->draw_lulu_face(line->face, 12, 198, 1);
++  r_->text("Lulu", 58, 198, 0.30f, rgb(0xffc36b), 0, false);
++  r_->text_wrap(line->text, 184, 211, 0.29f, C_TEXT, 250, 1);
 +}
 +
 +}  // namespace ps
