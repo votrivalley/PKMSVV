@@ -10,30 +10,32 @@
 #include "platform/3ds/hw3ds.h"
 #include "core/pkmsvv_csicons.h"
 #include "core/gacha.h"
+#include "core/orbs.h"
 #include "core/game.h"
 #include "core/pkmsvv_team.h"
 
 namespace ps {
 
 namespace {
-enum { H_POKEMON = 1, H_LAB, H_RECRUIT, H_UPGRADE, H_TEAM, H_SUPPORT, H_BERRY, H_RANK };
+enum { H_POKEMON = 1, H_LAB, H_RECRUIT, H_UPGRADE, H_TEAM, H_SUPPORT, H_BERRY, H_RANK, H_KNOW };
 struct Item { const char* name; const char* note; int icon; };
 const Item kPokemon[] = {{"PokéBox", "Pokémon đang có", CSI_EGG}, {"Pokédex", "Tra cứu mọi loài", CSI_LAB}, {"Nâng cấp", "Từng con, toàn đội, Chuyển Sinh", CSI_TROPHY}};
 const Item kLab[] = {{"Phục nguyên", "Hóa thạch", CSI_FOSSIL}, {"Ấp trứng & hỗ trợ", "Pokémon hỗ trợ", CSI_EGG},
                      {"Sức mạnh đặc biệt", "Đá Mega", CSI_MEGA}, {"Berry", "Cẩm nang", CSI_BERRY},
-                     {"Bạn đồng hành", "Pippi · Lulu", CSI_PIPPI}, {"Nâng cấp toàn đội", "Mọi Pokémon", CSI_TROPHY}};
+                     {"Bạn đồng hành", "Pippi · Lulu", CSI_PIPPI}, {"Nâng cấp toàn đội", "Mọi Pokémon", CSI_TROPHY},
+                     {"Kiến thức", "Các loại Orb", CSI_LAB}};
 const Item kRecruit[] = {{"Chiêu mộ Pokémon", "Vé quay", CSI_EGG}, {"Chiêu mộ Sức mạnh đặc biệt", "Điểm Arena", CSI_MEGA}};
 const Item kUpgrade[] = {{"Từng Pokémon", "Bằng xu", CSI_EGG}, {"Toàn đội", "Mọi Pokémon, bằng xu", CSI_TROPHY}, {"Nâng Rank", "Bằng bản trùng trong PokéBox", CSI_EGG}, {"Chuyển Sinh", "Cần Rank 5, sau Chương 10", CSI_LAB}};
 
 const Item* items_of(int hub, int& n) {
   if (hub == H_POKEMON) { n = 3; return kPokemon; }
-  if (hub == H_LAB) { n = 6; return kLab; }
+  if (hub == H_LAB) { n = 7; return kLab; }
   if (hub == H_RECRUIT) { n = 2; return kRecruit; }
   n = 4; return kUpgrade;
 }
 // the Lab's six machines sit in two columns, the short lists in one
 void item_box(int hub, int i, float& x, float& y, float& w, float& h) {
-  if (hub == H_LAB) { x = 6 + (i % 2) * 156.0f; y = 40 + (i / 2) * 56.0f; w = 152; h = 50; }
+  if (hub == H_LAB) { x = 6 + (i % 2) * 156.0f; y = 40 + (i / 2) * 43.0f; w = 152; h = 40; }
   else if (hub == H_UPGRADE) { x = 20; y = 40 + i * 43.0f; w = 280; h = 39; }
   else { x = 20; y = 50 + i * 52.0f; w = 280; h = 46; }
 }
@@ -77,11 +79,11 @@ void App::in_hub(const UiIn& in) {
     if (hub_ == H_TEAM) { hub_ = hub_back_; hub_cur_ = 0; }
     else if (hub_ == H_UPGRADE) open_hub(H_POKEMON);
     else if (hub_ == H_RANK) open_hub(H_UPGRADE);
-    else if (hub_ == H_SUPPORT || hub_ == H_BERRY) open_hub(H_LAB);
+    else if (hub_ == H_SUPPORT || hub_ == H_BERRY || hub_ == H_KNOW) open_hub(H_LAB);
     else { cur_ = hub_ == H_LAB ? 2 : hub_ == H_RECRUIT ? 5 : 0; hub_ = 0; }
     return;
   }
-  if (hub_ == H_SUPPORT || hub_ == H_BERRY) return;
+  if (hub_ == H_SUPPORT || hub_ == H_BERRY || hub_ == H_KNOW) return;
   if (hub_ == H_RANK) {
     const int n = rank_list(ranks_, g_rank_rows);
     if (!n) return;
@@ -112,9 +114,9 @@ void App::in_hub(const UiIn& in) {
   int n = 0;
   items_of(hub_, n);
   const int step = hub_ == H_LAB ? 2 : 1;
-  if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - step) % n;
-  if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + step) % n;
-  if (hub_ == H_LAB && (in.rep & (KEY_DLEFT | KEY_DRIGHT))) hub_cur_ ^= 1;
+  if (in.rep & KEY_DUP) hub_cur_ = hub_cur_ >= step ? hub_cur_ - step : n - 1;
+  if (in.rep & KEY_DDOWN) hub_cur_ = hub_cur_ + step < n ? hub_cur_ + step : (hub_cur_ + 1 < n ? n - 1 : 0);
+  if (hub_ == H_LAB && (in.rep & (KEY_DLEFT | KEY_DRIGHT)) && (hub_cur_ ^ 1) < n) hub_cur_ ^= 1;
   int pick = -1;
   for (int i = 0; i < n; ++i) {
     float x, y, w, h;
@@ -135,7 +137,8 @@ void App::in_hub(const UiIn& in) {
       else if (pick == 2) { mega_from_lab_ = true; go(SC_PKM_MEGA); }
       else if (pick == 3) open_hub(H_BERRY);
       else if (pick == 4) { go(SC_PKM_LULU); cur_ = lulu_.pick + 1; }
-      else { hub_back_ = H_LAB; open_hub(H_TEAM); }
+      else if (pick == 5) { hub_back_ = H_LAB; open_hub(H_TEAM); }
+      else open_hub(H_KNOW);
       break;
     case H_RECRUIT:
       if (pick == 1) { mega_from_lab_ = true; go(SC_PKM_MEGA); }
@@ -170,6 +173,19 @@ void App::bottom_hub() {
     }
     std::snprintf(b, sizeof(b), "%s mỗi cấp · A: mua · B: quay lại", team::def(hub_cur_).unit);
     r_->text_fit(b, 160, 214, 308, 0.32f, C_MUTED, false, 1);
+    return;
+  }
+  if (hub_ == H_KNOW) {
+    r_->text("Cầu Mystery Orb", 160, 24, 0.42f, C_GOLD, 1);
+    for (int i = 0; i < kOrbKinds; ++i) {
+      const float y = 40 + i * 24.0f;
+      C2D_DrawRectSolid(6, y, 0, 308, 22, C_PANEL);
+      r_->draw_orb(i, 17, y + 11, 8);
+      r_->text_fit(kOrbs[i].name, 30, y + 1, 280, 0.32f, rgb(kOrbs[i].col), false, 0);
+      r_->text_fit(kOrbs[i].desc, 30, y + 11, 282, 0.27f, C_TEXT, false, 0);
+    }
+    r_->text("Giữ tối đa 10, dùng theo thứ tự nhặt (A), hồi 5 giây", 160, 190, 0.30f, C_MUTED, 1);
+    r_->text("Boss chịu khống chế yếu hơn · B: quay lại", 160, 214, 0.30f, C_MUTED, 1);
     return;
   }
   if (hub_ == H_RANK) {

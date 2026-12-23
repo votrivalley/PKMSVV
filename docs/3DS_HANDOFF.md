@@ -243,3 +243,8 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 - Chiêu mộ chỉ ra loài đã hạ trong Khám phá một mình, đã tiến hóa thành, hoặc đang sở hữu (`dex-v1.dat`).
 - Chuyển Sinh sửa theo `src/v4/prestige-core.cjs`: +0.5%/cấp, cần Rank 5 và Chương 10, tốn điểm Tháp.
 - Chưa thử trên máy thật.
+
+## Mystery Orb theo Web
+- Theo `src/v14/orbs.js`: 6 loại, hàng đợi 10, dùng theo thứ tự nhặt, hồi 5 giây, viên đầu tiên rơi cạnh người chơi.
+- Cầu Tầm Nhìn vẫn là cơ chế kho báu của 3DS (renderer cố định tỉ lệ, chưa phóng rộng tầm nhìn). Curaesfera không còn rơi.
+- Phòng nghiên cứu → Kiến thức: hướng dẫn orb. "Thức tỉnh kỹ năng" và "Cộng hưởng kỹ năng" chưa port nên không ghi.
