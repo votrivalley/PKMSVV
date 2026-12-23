@@ -224,3 +224,7 @@ PC/APK. Physical platforms and the complete game remain unverified.
 - Today it covers 15 numbers (all match `develop/post-4.2-20261221`). Rank costs, Tower rules and the Arena are still guarded only by their host tests; the next
   step to cut manual porting is to generate those headers from the Web files the way `export_web_pack.py` already does for the regions.
 - Not automatable: new screens, new modes and new mechanics are C++ code and still have to be written once for the 3DS.
+
+## First real-hardware report (2026-12-23, New 3DS, CIA)
+
+The owner installed the CIA and played. Fixed afterwards: companions (Pippi, Lulu, hatched helpers) and eggs are now drawn in the Y-sorted world with their walk/idle sprites instead of an overlay; the Co-op chooser has a mode bar on the touch screen (L/R, D-pad, tap); Rifts open in solo region runs (4, 8, 12, 16, 25 min); the speed button cycles x1, x1.5, x2; the pause screen text is Vietnamese; `bot.h` had a 4-slot array for up to 8 moves (found by the sanitizers once Rifts opened). Still open: the Home Menu kept the old icon after installing over an older CIA (not reproduced; deleting the title in FBI and installing again should refresh it, the save folder on SD is not touched); no choice of which species the Co-op AI plays.
