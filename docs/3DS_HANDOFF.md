@@ -236,3 +236,10 @@ Main menu follows the Web flow: Pokémon opens a sub-page (collection, upgrades)
 Lulu's portraits from the Web (`native100/pkmsvv_luluart.h`) show in her picker and, with a face for her state, on the run screen. The Sky Tower entry screen uses the Web's tower cover. Checked in the emulator (`lulu100`, `towerscreen`). Not ported from the Web Tower: the golden statue row and the lobby's companion cards.
 
 Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with her faces (`native100/pkmsvv_chatter.h`, copied from the Web) show in a bubble on the run screen; display only. Her 16 expression portraits are PMDCollab SpriteCollab portrait/0035 (CHUNSOFT; attribution required, non-commercial), downloaded 2026-12-23 with the owner's OK and checked against the hashes pinned in the Web `scripts/fetch-pippi-pmd.cjs` (`native100/pkmsvv_pippiart.h`). Still missing: her chest, item and fossil lines.
+
+## Menu theo bản Web, nâng cấp toàn đội, khóa Pokédex
+- Menu: L mở Pokémon (PokéBox, Pokédex, Nâng cấp), R là cửa hàng; thêm ô Tháp Thiên Không. Trang con ở `pkmsvv_app_pages.cpp`.
+- Nâng cấp toàn đội (`team-v1.dat`), theo `src/pkmsvv-global-power.js`; chưa có "Diện tích chiêu" và "Thời gian hiệu lực".
+- Chiêu mộ chỉ ra loài đã hạ trong Khám phá một mình, đã tiến hóa thành, hoặc đang sở hữu (`dex-v1.dat`).
+- Chuyển Sinh sửa theo `src/v4/prestige-core.cjs`: +0.5%/cấp, cần Rank 5 và Chương 10, tốn điểm Tháp.
+- Chưa thử trên máy thật.

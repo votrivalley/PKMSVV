@@ -9,10 +9,10 @@
 namespace ps {
 
 constexpr int kPrestigeMax = 100;
-constexpr int kPrestigeBpPerLevel = 20;        // 0.2% in basis points
+constexpr int kPrestigeBpPerLevel = 50;        // 0.5% in basis points (Web prestige-core bonusBasisPoints)
 constexpr int kPrestigeSlots = 1100;           // dex numbers 0..1099 (the ledger is indexed by dex)
 
-enum PrestigeTask { PT_DEFEATS = 0, PT_ARENA_WIN, PT_EXPLORE_CLEAR, PT_RIFT_WIN, PT_RAID_WIN, PT_CHAMPION_WIN, PT_COUNT };
+enum PrestigeTask { PT_DEFEATS = 0, PT_ARENA_WIN, PT_EXPLORE_CLEAR, PT_RIFT_WIN, PT_RAID_WIN, PT_TOWER_FLOOR, PT_COUNT };
 
 struct PrestigeGoal { int task = 0; int goal = 0; };
 // The three tasks of the step from `level` to `level + 1` (level 0..99). Returns false for a finished Pokémon.
@@ -27,7 +27,8 @@ bool prestige_valid(const PrestigeRow& r);                       // progress wit
 bool prestige_record(PrestigeRow& r, int task, int amount);
 bool prestige_ready(const PrestigeRow& r);                        // all three tasks complete and level < 100
 bool prestige_advance(PrestigeRow& r);                            // level + 1, progress cleared
-int prestige_bp(int level);                                       // level * 20 basis points
+int prestige_bp(int level);                                       // level * 50 basis points
+int prestige_tower_cost(int level);                               // Tower points for the step: 10 + 5 per ten levels
 float prestige_mult(int level);                                   // 1 + bp / 10000
 const char* prestige_task_name(int task);
 

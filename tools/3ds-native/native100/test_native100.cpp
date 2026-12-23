@@ -29,6 +29,8 @@
 #include "core/pkmsvv_expedition.h"
 #include "core/pkmsvv_raid.h"
 #include "core/pkmsvv_prestige.h"
+#include "core/pkmsvv_team.h"
+#include "core/pkmsvv_dexgate.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_tower.h"
@@ -2808,15 +2810,16 @@ TEST_CASE("PKMSVV100 Chuyển Sinh: the Web task table, progress, advance, the b
   CHECK(g[2].task == PT_EXPLORE_CLEAR); CHECK(g[2].goal == 1);
   REQUIRE(prestige_tasks(1, g)); CHECK(g[0].goal == 550); CHECK(g[2].task == PT_RIFT_WIN); CHECK(g[2].goal == 1);
   REQUIRE(prestige_tasks(2, g)); CHECK(g[2].task == PT_RAID_WIN); CHECK(g[2].goal == 1);
-  REQUIRE(prestige_tasks(3, g)); CHECK(g[2].task == PT_CHAMPION_WIN); CHECK(g[2].goal == 1);   // (Web: tower-floor)
+  REQUIRE(prestige_tasks(3, g)); CHECK(g[2].task == PT_TOWER_FLOOR); CHECK(g[2].goal == 10);
   REQUIRE(prestige_tasks(20, g)); CHECK(g[0].goal == 1500); CHECK(g[1].goal == 2); CHECK(g[2].task == PT_EXPLORE_CLEAR); CHECK(g[2].goal == 2);
   REQUIRE(prestige_tasks(14, g)); CHECK(g[2].task == PT_RAID_WIN); CHECK(g[2].goal == 1 + 14 / 25);
-  REQUIRE(prestige_tasks(99, g)); CHECK(g[0].goal == 5450); CHECK(g[1].goal == 5); CHECK(g[2].task == PT_CHAMPION_WIN); CHECK(g[2].goal == 4);
+  REQUIRE(prestige_tasks(99, g)); CHECK(g[0].goal == 5450); CHECK(g[1].goal == 5); CHECK(g[2].task == PT_TOWER_FLOOR); CHECK(g[2].goal == 50);
   CHECK_FALSE(prestige_tasks(100, g));
   CHECK_FALSE(prestige_tasks(-1, g));
   // the bonus: 0.2% a level, 20% at 100
-  CHECK(prestige_bp(0) == 0); CHECK(prestige_bp(1) == 20); CHECK(prestige_bp(100) == 2000); CHECK(prestige_bp(500) == 2000);
-  CHECK(prestige_mult(100) == doctest::Approx(1.2f));
+  CHECK(prestige_bp(0) == 0); CHECK(prestige_bp(1) == 50); CHECK(prestige_bp(100) == 5000); CHECK(prestige_bp(500) == 5000);
+  CHECK(prestige_tower_cost(0) == 10); CHECK(prestige_tower_cost(25) == 20); CHECK(prestige_tower_cost(100) == 0);
+  CHECK(prestige_mult(100) == doctest::Approx(1.5f));
   // progress: only the tasks of the current step count, each is capped, nothing is invented
   PrestigeRow r;
   CHECK_FALSE(prestige_ready(r));
@@ -3146,4 +3149,24 @@ TEST_CASE("PKMSVV100 PokeBox individuals (Web 4.1): own nature and ability, lock
   // a selected or team id that no longer exists is dropped on load
   REQUIRE(box::parse("v1 1 5 9 9 0 0 0 0 0\n1 4 1 0 0\n", *d));
   CHECK(d->selected == 0); CHECK(box::team_count(*d) == 0);
+}
+
+TEST_CASE("team upgrades: Web prices, limits and coins") {
+  team::Levels t;
+  CHECK(team::cost(team::POWER, 0) == 300);
+  CHECK(team::cost(team::POWER, 1) == 390);
+  CHECK(team::cost(team::OPENING, 0) == 750);
+  CHECK(team::cost(team::OPENING, 1) == 0);
+  int64_t coins = 700;
+  CHECK(team::buy(t, coins, team::POWER)); CHECK(coins == 400);
+  CHECK(team::buy(t, coins, team::POWER)); CHECK(coins == 10);
+  CHECK_FALSE(team::buy(t, coins, team::POWER)); CHECK(t.lv[team::POWER] == 2);
+}
+
+TEST_CASE("dex gate: defeats open entries, bounds are safe") {
+  dexgate::Set a, b;
+  CHECK(dexgate::add(a, 25)); CHECK_FALSE(dexgate::add(a, 25)); CHECK(dexgate::has(a, 25));
+  CHECK_FALSE(dexgate::add(a, 0)); CHECK_FALSE(dexgate::add(a, 5000));
+  CHECK(dexgate::add(b, 1025));
+  CHECK(dexgate::merge(a, b)); CHECK(dexgate::has(a, 1025)); CHECK_FALSE(dexgate::merge(a, b));
 }

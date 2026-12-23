@@ -14,7 +14,7 @@ bool prestige_tasks(int level, PrestigeGoal out[3]) {
     case 0: out[2].task = PT_EXPLORE_CLEAR; out[2].goal = 1 + (n - 1) / 20; break;
     case 1: out[2].task = PT_RIFT_WIN;      out[2].goal = 1 + (n - 1) / 15; break;
     case 2: out[2].task = PT_RAID_WIN;      out[2].goal = 1 + (n - 1) / 25; break;
-    default: out[2].task = PT_CHAMPION_WIN; out[2].goal = 1 + (n - 1) / 25; break;   // (Web: tower-floor)
+    default: out[2].task = PT_TOWER_FLOOR; out[2].goal = 10 + ((n - 1) / 10) * 5 > 50 ? 50 : 10 + ((n - 1) / 10) * 5; break;
   }
   return true;
 }
@@ -33,7 +33,9 @@ bool prestige_record(PrestigeRow& r, int task, int amount) {
   for (int i = 0; i < 3; ++i) {
     if (g[i].task != task) continue;
     if (r.progress[i] >= uint32_t(g[i].goal)) return false;
-    const uint64_t v = uint64_t(r.progress[i]) + uint64_t(amount);
+    // a Tower task keeps the best floor reached; the others count up
+    const uint64_t v = task == PT_TOWER_FLOOR ? (uint64_t(amount) > r.progress[i] ? uint64_t(amount) : r.progress[i]) : uint64_t(r.progress[i]) + uint64_t(amount);
+    if (v == r.progress[i]) return false;
     r.progress[i] = v > uint64_t(g[i].goal) ? uint32_t(g[i].goal) : uint32_t(v);
     return true;
   }
@@ -54,6 +56,7 @@ bool prestige_advance(PrestigeRow& r) {
   return true;
 }
 
+int prestige_tower_cost(int level) { return level < 0 || level >= kPrestigeMax ? 0 : 10 + 5 * (level / 10); }
 int prestige_bp(int level) { return level < 0 ? 0 : (level > kPrestigeMax ? kPrestigeMax : level) * kPrestigeBpPerLevel; }
 float prestige_mult(int level) { return 1.0f + float(prestige_bp(level)) / 10000.0f; }
 
@@ -64,7 +67,7 @@ const char* prestige_task_name(int task) {
     case PT_EXPLORE_CLEAR: return "Phá đảo Khám phá";
     case PT_RIFT_WIN: return "Thắng huyền thoại ở Khe nứt";
     case PT_RAID_WIN: return "Hạ boss Raid (với AI)";
-    case PT_CHAMPION_WIN: return "Thắng chung kết Champion";
+    case PT_TOWER_FLOOR: return "Leo Tháp Thiên Không tới tầng";
   }
   return "?";
 }
