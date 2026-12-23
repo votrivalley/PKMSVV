@@ -9049,15 +9049,16 @@ index 2280fb19..b341bce0 100644
  
 diff --git a/src/platform/3ds/app_pippi.cpp b/src/platform/3ds/app_pippi.cpp
 new file mode 100644
-index 00000000..4b8d22cd
+index 00000000..9a0b9fa7
 --- /dev/null
 +++ b/src/platform/3ds/app_pippi.cpp
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,212 @@
 +// app_pippi.cpp — Pippi, the story companion (core/pkmsvv_pippi.h): the "Pippi" menu entry where her five skills are
 +// trained with the points that her bond gives, her drawing and speech bubble during a solo run, and the bond file.
 +#include <cmath>
 +#include "core/pkmsvv_luluart.h"
 +#include "core/pkmsvv_chatter.h"
++#include "core/pkmsvv_pippiart.h"
 +#include <3ds.h>
 +
 +#include <algorithm>
@@ -9215,24 +9216,30 @@ index 00000000..4b8d22cd
 +  const auto& r = g.pip;
 +  const char* txt = nullptr;
 +  float a = 1.0f;
++  // the Web's face for each moment (src/pkmsvv-pippi.js PORTRAIT_FILES)
++  static const int kEventFace[PL_COUNT] = {PF_JOYOUS, PF_DETERMINED, PF_ANGRY, PF_SURPRISED, PF_INSPIRED, PF_SIGH,
++                                           PF_SURPRISED, PF_INSPIRED, PF_STUNNED, PF_INSPIRED, PF_WORRIED, PF_PAIN};
++  int face = PF_NORMAL;
 +  const char* const* ln = nullptr;
 +  const int n = r.say_t > 0 && r.say_ev >= 0 ? pippi_lines(r.say_ev, &ln) : 0;
 +  if (n > 0 && ln) {
 +    txt = ln[std::max(0, std::min(n - 1, int(r.say_i)))];
 +    a = r.say_t < 0.5f ? r.say_t * 2.0f : 1.0f;   // fades out
++    if (r.say_ev < PL_COUNT) face = kEventFace[r.say_ev];
 +  } else if (t > 2 && t < 8) {
 +    txt = kPippiIntro[int(g.cfg.seed) % int(sizeof(kPippiIntro) / sizeof(kPippiIntro[0]))];
 +  } else if (t > 40 && std::fmod(t, 45.0) < 5.0) {   // a little chatter between the skill lines
 +    const int k = int(t / 45.0);
++    face = k % 2 ? PF_HAPPY : PF_DETERMINED;
 +    txt = k % 2 ? kPippiTease[(k / 2) % int(sizeof(kPippiTease) / sizeof(kPippiTease[0]))]
 +                : kPippiCheer[(k / 2) % int(sizeof(kPippiCheer) / sizeof(kPippiCheer[0]))];
 +  }
 +  if (!txt) return;
-+  C2D_DrawRectSolid(6, 208, 0, 308, 31, C2D_Color32(40, 14, 40, uint8_t(232 * a)));
-+  C2D_DrawRectSolid(6, 208, 0, 3, 31, rgb(0xff8ad8));
-+  draw_mon(35, false, 24, 236, 0.6f);
-+  r_->text("Pippi", 42, 209, 0.28f, rgb(0xff8ad8), 0, false);
-+  r_->text_wrap(txt, 176, 219, 0.28f, C_TEXT, 264, 1);
++  C2D_DrawRectSolid(6, 196, 0, 308, 43, C2D_Color32(40, 14, 40, uint8_t(232 * a)));
++  C2D_DrawRectSolid(6, 196, 0, 3, 43, rgb(0xff8ad8));
++  r_->draw_pippi_face(face, 12, 198, 1);
++  r_->text("Pippi", 58, 198, 0.30f, rgb(0xff8ad8), 0, false);
++  r_->text_wrap(txt, 184, 211, 0.29f, C_TEXT, 250, 1);
 +}
 +
 +// Lulu's lines and faces (Web src/v4/lulu.js): the start, a boss, low health, then now and again.
@@ -10975,15 +10982,16 @@ index 02618949..c310c855 100644
  int state();
  int pct();                   // avance de la descarga
 diff --git a/src/platform/3ds/render.cpp b/src/platform/3ds/render.cpp
-index 97353e13..03a382f2 100644
+index 97353e13..580c109b 100644
 --- a/src/platform/3ds/render.cpp
 +++ b/src/platform/3ds/render.cpp
-@@ -4,12 +4,15 @@
+@@ -4,12 +4,16 @@
  //   Abajo (320×240, táctil): vida, nivel, reloj, movimientos y las elecciones
  //   (cartas de nivel, objeto, vínculo), pausa y resumen.
  #include "platform/3ds/render.h"
 +#include "core/pkmsvv_csicons.h"
 +#include "core/pkmsvv_luluart.h"
++#include "core/pkmsvv_pippiart.h"
  #include "core/evo.h"
  #include "core/mastery.h"
  #include "core/weekly.h"
@@ -10994,7 +11002,7 @@ index 97353e13..03a382f2 100644
  #include "core/stats.h"
  
  #include <string>
-@@ -113,7 +116,7 @@ bool Renderer::init() {
+@@ -113,7 +117,7 @@ bool Renderer::init() {
          vfx_idx[s][p][f] = vfx.find(name);
        }
    for (int t = 0; t < T_COUNT; ++t) { std::snprintf(name, sizeof(name), "type:%s", kTypeId[t]); type_icon[t] = icons.find(name); }
@@ -11003,7 +11011,7 @@ index 97353e13..03a382f2 100644
    for (int k = 0; k < kMegaMax; ++k) {
      std::snprintf(name, sizeof(name), "stone:%d", k);
      stone_icon[k] = int16_t(k < kMegaCount ? icons.find(name) : -1);
-@@ -306,6 +309,54 @@ float Renderer::text_width(const char* s, float size) {
+@@ -306,6 +310,79 @@ float Renderer::text_width(const char* s, float size) {
  }
  
  // flash_mode: 0 nada, 1 blanco entero (enemigos), 2 medio blanco (tu Pokémon)
@@ -11055,10 +11063,35 @@ index 97353e13..03a382f2 100644
 +  C2D_DrawImageAt(img, x, y, 0, nullptr, scale, scale);
 +}
 +
++void Renderer::draw_pippi_face(int face, float x, float y, float scale) {
++  static C3D_Tex tex;
++  static bool ready = false, tried = false;
++  if (!tried) {
++    tried = true;
++    if (C3D_TexInit(&tex, 512, 128, GPU_RGBA8)) {
++      u32* dst = static_cast<u32*>(tex.data);
++      for (u32 py = 0; py < 128; ++py)
++        for (u32 px = 0; px < 512; ++px) {
++          u32 m = 0;
++          for (u32 b = 0; b < 3; ++b) m |= ((px >> b) & 1u) << (2 * b) | ((py >> b) & 1u) << (2 * b + 1);
++          dst[((py >> 3) * 64 + (px >> 3)) * 64 + m] = kPippiArtPixels[py * 512 + px];
++        }
++      C3D_TexFlush(&tex);
++      C3D_TexSetFilter(&tex, GPU_NEAREST, GPU_NEAREST);
++      ready = true;
++    }
++  }
++  if (!ready || face < 0 || face >= PF_COUNT) return;
++  const int cx = (face % 8) * 48, cy = (face / 8) * 48;
++  const Tex3DS_SubTexture sub = {40, 40, cx / 512.0f, 1.0f - cy / 128.0f, (cx + 40) / 512.0f, 1.0f - (cy + 40) / 128.0f};
++  const C2D_Image img = {&tex, &sub};
++  C2D_DrawImageAt(img, x, y, 0, nullptr, scale, scale);
++}
++
  void Renderer::draw_sprite(const Animator& a, float sx, float sy, u32 flash_mode, float alpha) {
    if (alpha <= 0) return;
    const AnimMeta* m = anim_meta(a.dex, a.cur, a.shiny);
-@@ -401,7 +452,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
+@@ -401,7 +478,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
    y += 20;
    text("Ataque", 14, y, 0.34f, rgb(0x8fa3c4), 0);
    text("Daño", 300, y, 0.34f, rgb(0x8fa3c4), 2);
@@ -11067,7 +11100,7 @@ index 97353e13..03a382f2 100644
    y += 14;
    double total = 0;
    const float now = float(g.time);
-@@ -411,7 +462,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
+@@ -411,7 +488,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
      if (i % 2 == 0) C2D_DrawRectSolid(8, ry - 1, 0, 384, 16, C2D_Color32(255, 255, 255, 14));
      const int ic = move_icon[m.def];
      if (ic >= 0) C2D_DrawImageAt(icons.image(ic), 12, ry, 0, nullptr, 0.9f, 0.9f);
@@ -11076,7 +11109,7 @@ index 97353e13..03a382f2 100644
      text_fit(b, 30, ry + 1, 170, 0.38f, rgb(0xeaf2ff), true);
      const int cat = m.cat();
      text(cat == CAT_PHYSICAL ? "Físico" : cat == CAT_SPECIAL ? "Especial" : "Mejora", 222, ry + 2, 0.32f, rgb(cat < 0 ? 0x8fa3c4 : kTypeColor[m.type()]), 1);
-@@ -431,7 +482,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
+@@ -431,7 +508,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
    C2D_DrawRectSolid(8, y, 0, 384, 1, C2D_Color32(80, 95, 130, 255));
    y += 4;
    std::snprintf(b, sizeof(b), "%d", int(jsround(total)));
@@ -11085,7 +11118,7 @@ index 97353e13..03a382f2 100644
    text(b, 300, y, 0.42f, rgb(0xffcb3d), 2);
    std::snprintf(b, sizeof(b), "%d/s", int(jsround(total / std::fmax(5.0f, now))));
    text(b, 388, y, 0.42f, rgb(0xffd23f), 2);
-@@ -444,7 +495,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
+@@ -444,7 +521,7 @@ void Renderer::draw_over_summary(Game& g, int pi) {
      const float nw = text_width(nm, 0.38f);
      text_fit(item_desc(p.item, p.dex), 38 + nw, y + 3, 352 - nw, 0.32f, rgb(0xb7c4dc));
    } else {
@@ -11094,7 +11127,7 @@ index 97353e13..03a382f2 100644
    }
  }
  
-@@ -567,9 +618,27 @@ void Renderer::draw_prop(const Prop& p, World& w, float vl, float vt, float now)
+@@ -567,9 +644,27 @@ void Renderer::draw_prop(const Prop& p, World& w, float vl, float vt, float now)
  
  
  namespace {
@@ -11123,7 +11156,7 @@ index 97353e13..03a382f2 100644
  }  // namespace
  
  void Renderer::draw_top(Game& g, float eye) {
-@@ -585,6 +654,17 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -585,6 +680,17 @@ void Renderer::draw_top(Game& g, float eye) {
  
    // --- avisos en el suelo ---
    const bool blink = std::sin(now * 1000 / 60) > 0;
@@ -11141,7 +11174,7 @@ index 97353e13..03a382f2 100644
    for (const Hazard& h : g.hazards) {
      if (h.hit) continue;
      const float k = std::fmin(1.0f, h.t / h.delay);
-@@ -762,6 +842,15 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -762,6 +868,15 @@ void Renderer::draw_top(Game& g, float eye) {
        const float k = clamp(f.t / f.at, 0.0f, 1.0f);
        ellipse(v.sx(f.sx + (f.x - f.sx) * k), v.sy(f.sy + (f.y - f.sy) * k), 7, 3, C2D_Color32(0, 0, 0, 90));
        dot_ring(x, y, r * k, r * 0.6f * k, 1, rgbf(f.col, 0.5f));
@@ -11157,7 +11190,7 @@ index 97353e13..03a382f2 100644
      } else if (f.kind == FK_CROSS && f.t < f.delay) {
        // Llamarada: la cruz se dibuja en el suelo antes de estallar.
        const float k = clamp(f.t / f.delay, 0.0f, 1.0f), w = f.w * 0.5f;
-@@ -857,6 +946,22 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -857,6 +972,22 @@ void Renderer::draw_top(Game& g, float eye) {
    for (const Enemy& e : g.corpses) if (n < 1560 && cam.sees(e.x, e.y, 80)) items[n++] = {e.y, D_ENEMY, &e};
    for (const Enemy& e : g.enemies) if (n < 1560 && !e.arceus && cam.sees(e.x, e.y, 80)) items[n++] = {e.y, D_ENEMY, &e};   // (Arceus lo dibuja la Sentencia)
    for (int i = 0; i < g.nplayers; ++i) if (g.players[i].active) items[n++] = {g.players[i].y, D_PLAYER, &g.players[i]};
@@ -11180,7 +11213,7 @@ index 97353e13..03a382f2 100644
    if (g.rift.open) items[n++] = {g.rift.y, D_RIFT, nullptr};
    if (g.judg.a_on && g.judg.ported) items[n++] = {g.judg.ay, D_ARCEUS, nullptr};
    if (g.lost.on) { items[n++] = {g.lost.ty - 4000, D_GOAL, nullptr}; items[n++] = {g.lost.y, D_LOST, nullptr}; }
-@@ -929,6 +1034,25 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -929,6 +1060,25 @@ void Renderer::draw_top(Game& g, float eye) {
          }
          break;
        }
@@ -11206,7 +11239,7 @@ index 97353e13..03a382f2 100644
        case D_PLAYER: {
          const Player& p = *static_cast<const Player*>(it.p);
          const float x = v.sx(p.x), y = v.sy(p.y), r = p.r * 0.5f;
-@@ -1362,8 +1486,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1362,8 +1512,8 @@ void Renderer::draw_top(Game& g, float eye) {
        C2D_DrawRectSolid(48, 3, 0, 304, 13, C2D_Color32(20, 14, 4, 220));
        C2D_DrawRectSolid(50, 5, 0, 300 * k, 9, rgb(kTypeColor[g.judg.plate]));
        C2D_DrawRectSolid(50, 5, 0, 300 * k, 3, C2D_Color32(255, 255, 255, 70));
@@ -11217,7 +11250,7 @@ index 97353e13..03a382f2 100644
      }
      char b[96];
      float info_y = boss ? 16 : (g.judg.phase == 2 && g.judg.open && g.judg.ahp_max > 0) ? 19 : 6;
-@@ -1371,7 +1495,7 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1371,7 +1521,7 @@ void Renderer::draw_top(Game& g, float eye) {
        const auto& es = g.eterna;
        const Enemy* eb = g.enemy_by_id(es.boss_id);
        static const char* const PH[4] = {"", "DESPERTAR", "ESCUDO DINAMAX", "ETERNAMAX FURIOSO"};
@@ -11226,7 +11259,7 @@ index 97353e13..03a382f2 100644
        char t[16]; mmss(es.ft, t, sizeof(t));
        std::snprintf(b, sizeof(b), "FASE %d · %s · %s", int(es.phase), tr(st), t);
        text_fit(b, 200, info_y, 380, 0.38f, rgb(es.enraged ? 0xff5a5a : 0xffd6e0), true, 1); info_y += 12;
-@@ -1383,7 +1507,7 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1383,7 +1533,7 @@ void Renderer::draw_top(Game& g, float eye) {
        else std::snprintf(b, sizeof(b), "GRIETA · %s", t);
        text(b, 200, info_y, 0.4f, rgb(0xd9c2ff), 1); info_y += 12;
        if (g.rboss.on && g.rboss.cast_name[0]) { text(tr(g.rboss.cast_name), 200, info_y, 0.34f, rgb(kTypeColor[g.rboss.type]), 1); info_y += 11; }
@@ -11235,7 +11268,7 @@ index 97353e13..03a382f2 100644
      }
      if (g.events.cur == EVN_HORDE || g.events.cur == EVN_GOLD) {
        const int left = std::max(0, int(std::ceil(g.events.cur_dur - g.events.cur_t)));
-@@ -1400,12 +1524,12 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1400,12 +1550,12 @@ void Renderer::draw_top(Game& g, float eye) {
        // Su Tabla (tipo) y el daño que le lleváis (modo rápido: legendarios que quedan).
        const char* pn = gg ? "Gengar bruja" : plate_name(g.judg.plate);
        if (g.judg.can_win && !g.judg.open)
@@ -11251,7 +11284,7 @@ index 97353e13..03a382f2 100644
                           int(jsround(float(g.judg.dealt))), g.judg.shielded ? " · le protegen" : "");
        text_fit(b, 200, info_y, 380, 0.34f, rgb(kTypeColor[g.judg.plate]), true, 1);
      }
-@@ -1464,8 +1588,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1464,8 +1614,8 @@ void Renderer::draw_top(Game& g, float eye) {
      if (g.rift.open && g.rift.t < 4.5f) {
        const float a = std::fmin(1.0f, std::fmin(g.rift.t * 4, (4.5f - g.rift.t) * 2));
        C2D_DrawRectSolid(30, 40, 0, 340, 34, C2D_Color32(26, 11, 51, uint8_t(224 * a)));
@@ -11262,7 +11295,7 @@ index 97353e13..03a382f2 100644
      }
      if (g.banner_t > 0 && g.banner[0]) {
        // Aviso del centro: en una línea si cabe; si no, partido en líneas y, si
-@@ -1514,9 +1638,9 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1514,9 +1664,9 @@ void Renderer::draw_top(Game& g, float eye) {
        big.cur = A_IDLE; big.frame = 0; big.dir = 0; big.scale = 2;
        draw_sprite(big, 200, 120, 1, a * 0.85f);
        // (Halloween: «LA NOCHE DE GENGAR», judgment.js de la web)
@@ -11275,7 +11308,7 @@ index 97353e13..03a382f2 100644
                           rgbf(J.gengar ? 0xffd9a8 : 0xf3e2b0, a * clamp((t - 2.9f) / 0.6f, 0.0f, 1.0f)), 1);
      }
      if (t > 5.1f) {
-@@ -1527,8 +1651,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1527,8 +1677,8 @@ void Renderer::draw_top(Game& g, float eye) {
      }
      const float bb = clamp((t - 7.9f - 0.15f) / 0.3f, 0.0f, 1.0f) * clamp((10.1f - t) / 0.5f, 0.0f, 1.0f);
      if (bb > 0) {
@@ -11286,7 +11319,7 @@ index 97353e13..03a382f2 100644
      }
      if (J.can_skip && t < 9.1f) text("A: saltar", 392, 224, 0.36f, rgbf(0xf3e2b0, 0.55f + std::sin(t * 4) * 0.2f), 2);
    } else if (g.judg.phase == 2) {
-@@ -1639,12 +1763,12 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1639,12 +1789,12 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          std::strncat(names, g.cfg.members[i].name, sizeof(names) - std::strlen(names) - 1);
        }
      }
@@ -11302,7 +11335,7 @@ index 97353e13..03a382f2 100644
      text_fit(b, 160, four ? 56 : 74, 300, four ? 0.44f : 0.5f, rgb(0xffcb3d), true, 1);
      const float ch = card_h(p.ncards);
      for (int i = 0; i < p.ncards; ++i) {
-@@ -1663,7 +1787,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1663,7 +1813,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          // Tipo · Físico/Especial, y si es de su lado flojo, cuánto rinde (stats.h).
          std::snprintf(tag, sizeof(tag), "%s%s", kTypeName[d.type], d.cat == CAT_PHYSICAL ? " · Físico" : d.cat == CAT_SPECIAL ? " · Especial" : "");
          const float f = stats_fit(p.mon, d.cat);
@@ -11311,7 +11344,7 @@ index 97353e13..03a382f2 100644
        }
        else if (c.type == CT_UP) { const MoveInst& m = p.moves[c.move]; title = m.name(); desc = move_next_up_text(m); std::snprintf(tag, sizeof(tag), "Nv.%d > %d", m.lvl, m.lvl + 1); ic = move_icon[m.def]; col = kTypeColor[m.type()]; }
        else if (c.type == CT_EVO) {
-@@ -1704,7 +1828,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1704,7 +1854,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      std::snprintf(b, sizeof(b), "A: elegir · Y: cambiar cartas (%d)", left > 0 ? left : 0);
      text(b, 160, 226, 0.34f, rgb(0x8fa3c4), 1);
    } else if (g.state == ST_CHOICE && p.choice == CH_ITEM) {
@@ -11320,7 +11353,7 @@ index 97353e13..03a382f2 100644
      for (int i = 0; i < 2; ++i) {
        const int it = i == 0 ? p.item_cur : p.item_next;
        const float y = 96 + i * 54;
-@@ -1712,20 +1836,20 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1712,20 +1862,20 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        C2D_DrawRectSolid(10, y, 0, 300, 48, sel ? C2D_Color32(52, 70, 110, 255) : C2D_Color32(30, 40, 62, 255));
        if (it < 0) {   // (no llevas ninguno: dejarlo)
          text("Dejarlo", 54, y + 4, 0.46f, C2D_Color32(240, 244, 255, 255), 0);
@@ -11346,7 +11379,7 @@ index 97353e13..03a382f2 100644
      const int nc = p.npower_opts;
      const float ch = power_card_h(nc);
      for (int i = 0; i < nc; ++i) {
-@@ -1751,7 +1875,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1751,7 +1901,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      text(tr("A: elegir"), 160, 226, 0.34f, rgb(0x8fa3c4), 1);
    } else if (g.state == ST_CHOICE && p.choice == CH_EVO) {
      // ¿Evolucionar? Cada opción con su sprite y sus tipos; la última, mantener su aspecto.
@@ -11355,7 +11388,7 @@ index 97353e13..03a382f2 100644
      text_fit(b, 160, 40, 300, 0.5f, rgb(0xffe14d), true, 1);
      text_fit(tr("Si evoluciona, tiene sus stats base, su aspecto y sus tipos."), 160, 56, 300, 0.32f, rgb(0xb7c4dc), false, 1);
      const int nc = p.evo_nopts + 1;
-@@ -1780,7 +1904,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1780,7 +1930,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          text(tn, tx + w / 2, y + 19, 0.3f, C2D_Color32(255, 255, 255, 255), 1, false);
          tx += w + 3;
        }
@@ -11364,7 +11397,7 @@ index 97353e13..03a382f2 100644
        else if (ch >= 46) {
          std::snprintf(b, sizeof(b), "Vida %d · Ataque %d · Velocidad %d", int(m.hp), int(std::lround(m.atk * 100)), int(m.spd));
          text_fit(tr(b), 64, y + 31, 240, 0.3f, rgb(0xb7c4dc));
-@@ -1790,7 +1914,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1790,7 +1940,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
    } else if (g.state == ST_CHOICE && p.choice == CH_BOND) {
      int8_t loose[8]; int nl, grow;
      const int mode = player_bond_options(p, loose, nl, grow);
@@ -11373,7 +11406,7 @@ index 97353e13..03a382f2 100644
      // Show only four Fusion options per page. No sprites/text below footer.
      const int page_start = (clamp(card_cursor, 0, std::max(0, nl - 1)) / 4) * 4;
      for (int i = page_start; i < std::min(nl, page_start + 4); ++i) {
-@@ -1801,7 +1925,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1801,7 +1951,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        if (first) C2D_DrawRectSolid(8, y - 2, 0, 304, 32, rgb(0xff8ad8));
        C2D_DrawRectSolid(10, y, 0, 300, 28, sel ? C2D_Color32(80, 52, 90, 255) : first ? C2D_Color32(64, 40, 74, 255) : C2D_Color32(30, 40, 62, 255));
        if (move_icon[m.def] >= 0) C2D_DrawImageAt(icons.image(move_icon[m.def]), 16, y + 4, 0, nullptr, 1.25f, 1.25f);
@@ -11382,7 +11415,7 @@ index 97353e13..03a382f2 100644
        text_fit(b, 44, y + 6, first ? 172 : 260, 0.42f, C2D_Color32(240, 244, 255, 255), true);
        if (first) {
          C2D_DrawRectSolid(226, y + 5, 0, 80, 18, rgb(0xff8ad8));
-@@ -1816,13 +1940,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1816,13 +1966,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        text(page, 224, 226, 0.34f, rgb(0xffd23f), 1);
        text("> / R", 289, 226, 0.34f, rgb(0x9ae6ff), 1);
      } else if (mode == 1) text("A: elegir", 160, 226, 0.34f, rgb(0x8fa3c4), 1);
@@ -11399,7 +11432,7 @@ index 97353e13..03a382f2 100644
      // Su naturaleza y su habilidad (core/mons.h, abilities.h), con lo que hace.
      if (p.abil >= 0 || p.nature >= 0) {
        char d1[200], d2[120];
-@@ -1836,13 +1960,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1836,13 +1986,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const float y0 = ab ? 74 : 64, dy = ab ? 12 : 13;
      text("Ataque", 12, y0, 0.32f, rgb(0x8fa3c4), 0);
      text("Daño", 236, y0, 0.32f, rgb(0x8fa3c4), 2);
@@ -11415,7 +11448,7 @@ index 97353e13..03a382f2 100644
        text_fit(b, 24, y, 118, 0.32f, rgb(0xeaf2ff), true);
        const int cat = m.cat();
        text(cat == CAT_PHYSICAL ? "Físico" : cat == CAT_SPECIAL ? "Especial" : "Mejora", 168, y, 0.3f, rgb(cat < 0 ? 0x8fa3c4 : kTypeColor[m.type()]), 1);
-@@ -1864,18 +1988,18 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1864,18 +2014,18 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        std::snprintf(b, sizeof(b), "%s: %s", item_name(p.item, p.dex), item_desc(p.item, p.dex));
        text_fit(b, 8, 209, 304, 0.3f, rgb(0xffd23f));
      }
@@ -11438,7 +11471,7 @@ index 97353e13..03a382f2 100644
      mmss(s.time, t, sizeof(t));
      std::snprintf(b, sizeof(b), "Tiempo %s · Nivel %d · %d derrotados · %d jefes", t, s.level, s.kills, s.bosses);
      text_fit(b, 160, 88, 304, 0.38f, rgb(0xeaf2ff), false, 1);
-@@ -1894,7 +2018,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1894,7 +2044,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      };
      if (s.judge_time >= 0) {
        mmss(s.judge_time, t, sizeof(t));
@@ -11447,7 +11480,7 @@ index 97353e13..03a382f2 100644
                      int(jsround(float(s.judge_dmg))));
        line(b, 0.36f, 0xffd25e, false);
      }
-@@ -1903,30 +2027,30 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1903,30 +2053,30 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        const Mon* mm = mon_by_dex(s.m_dex);
        const int nx = mastery_next(s.m_after);
        char nm[64];
@@ -11486,7 +11519,7 @@ index 97353e13..03a382f2 100644
      if (s.ncaught) {
        char sh[96] = "Shinies:";
        for (int i = 0; i < s.ncaught && i < 4; ++i) {
-@@ -1936,8 +2060,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1936,8 +2086,8 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        }
        line(sh, 0.36f, 0x9ae6ff, true);
      }
@@ -11497,7 +11530,7 @@ index 97353e13..03a382f2 100644
    } else {
      // --- minimapa (con franjas de información encima) ---
      const float MX = 8, MY = 44, MW = 304, MH = kMapH;
-@@ -1949,9 +2073,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1949,9 +2099,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const u32 strip = C2D_Color32(8, 12, 22, 170);
      C2D_DrawRectangle(MX, MY, 0, MW, 11, C2D_Color32(6, 10, 20, 215), C2D_Color32(6, 10, 20, 215), C2D_Color32(6, 10, 20, 140), C2D_Color32(6, 10, 20, 140));
      // (en las arenas de Eternatus y de la Sentencia, su nombre: el bioma de debajo es el de la grieta)
@@ -11509,7 +11542,7 @@ index 97353e13..03a382f2 100644
      else {
        if (g.hw) std::snprintf(b, sizeof(b), "%d derrotados · %d monedas · %d caramelos", p.kills, p.coins, p.candy);
        else std::snprintf(b, sizeof(b), "%d derrotados · %d monedas", p.kills, p.coins);
-@@ -2005,11 +2129,36 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2005,11 +2155,36 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
              text(b, MX + MW / 2, ly + 1, 0.32f, rgb(0xc9bde8), 1, false);
            } else {
              const float pulse = 0.6f + 0.4f * std::sin(float(g.time) * 6);
@@ -11547,7 +11580,7 @@ index 97353e13..03a382f2 100644
        // El poder de Eternatus (core/power.h): listo (Y), en marcha o en recarga.
        if (p.epower >= 0) {
          const PowerInfo& pi = kPowerInfo[p.epower];
-@@ -2229,7 +2378,7 @@ int Renderer::check_texts(FILE* log) {
+@@ -2229,7 +2404,7 @@ int Renderer::check_texts(FILE* log) {
      chk(fits1(d.name, 150), "atajos", d.name);
    }
    for (int i = 0; i < LS_COUNT; ++i) chk(fits2(kLevelStats[i].desc, 254), "carta", kLevelStats[i].desc);
@@ -11557,14 +11590,15 @@ index 97353e13..03a382f2 100644
      chk(fits1(item_name(i, 1), 250 - whow - 6), "objeto", item_name(i, 1));
      chk(fits2(item_desc(i, 1), 250), "objeto", item_desc(i, 1));
 diff --git a/src/platform/3ds/render.h b/src/platform/3ds/render.h
-index 6abb5866..01276737 100644
+index 6abb5866..9612781a 100644
 --- a/src/platform/3ds/render.h
 +++ b/src/platform/3ds/render.h
-@@ -91,6 +91,8 @@ struct Renderer {
+@@ -91,6 +91,9 @@ struct Renderer {
    void draw_mega_stone(int k, float x, float y, float s);
    // Icono de un objeto (los de la web o la megapiedra de `dex`), de lado `s`.
    void draw_item_icon(int id, float x, float y, float s, int dex = -1);
 +  void draw_lulu_face(int face, float x, float y, float scale = 1);   // top-left corner
++  void draw_pippi_face(int face, float x, float y, float scale = 1);   // top-left corner
 +  void draw_cs_icon(int icon, float cx, float cy, float scale = 1);   // the owner's Web icons (core/pkmsvv_csicons.h)
    void draw_sprite(const Animator& a, float sx, float sy, u32 flash_mode, float alpha);
    void draw_shape(int shape, int pal, int frame, float sx, float sy, float angle, float scale, float alpha);
