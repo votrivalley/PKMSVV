@@ -14746,6 +14746,18 @@ index b3812c66..9289adeb 100644
  }
  
  // En grupo (01-11-2026, el dueño): «si hay dos jugadores cerca, el cofre grande no se
+diff --git a/tests/test_sim.cpp b/tests/test_sim.cpp
+index 5a7638f9..46e5e21d 100644
+--- a/tests/test_sim.cpp
++++ b/tests/test_sim.cpp
+@@ -66,6 +66,7 @@ TEST_CASE("sim: cada movimiento de la web se usa sin errores") {
+     bool armed = false;
+     SimHook hook = [&](Game& gg) {
+       Player& p = gg.pl();
++      p.pkmsvv_dash_auto = true;   // dash moves fire on the dash button (Web): the bot keeps it pressed
+       if (armed) { p.active_slot = 0; return; }
+       armed = true;
+       p.moves[0] = move_instance(id, 5);
 diff --git a/tests/test_tienda.cpp b/tests/test_tienda.cpp
 index 7147681c..9bef85e2 100644
 --- a/tests/test_tienda.cpp
