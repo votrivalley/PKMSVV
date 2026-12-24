@@ -3,6 +3,7 @@
 #include <cctype>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace ps {
@@ -22,8 +23,17 @@ bool is_digit(char c) { return c >= '0' && c <= '9'; }
 
 }  // namespace
 
+// Move names stay in English (the player asked for them back), also when they fill a template.
+static std::unordered_set<std::string>& kept_english() {
+  static std::unordered_set<std::string> s;
+  return s;
+}
+void pkmsvv_vi_keep(const char* english) {
+  if (english && *english) kept_english().insert(english);
+}
+
 const char* pkmsvv_vi_lookup(const char* english) {
-  if (!english) return nullptr;
+  if (!english || kept_english().count(english)) return nullptr;
   const auto& m = table();
   const auto it = m.find(english);
   return it == m.end() ? nullptr : it->second;

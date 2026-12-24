@@ -248,3 +248,16 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 - Theo `src/v14/orbs.js`: 6 loại, hàng đợi 10, dùng theo thứ tự nhặt, hồi 5 giây, viên đầu tiên rơi cạnh người chơi.
 - Cầu Tầm Nhìn vẫn là cơ chế kho báu của 3DS (renderer cố định tỉ lệ, chưa phóng rộng tầm nhìn). Curaesfera không còn rơi.
 - Phòng nghiên cứu → Kiến thức: hướng dẫn orb. "Thức tỉnh kỹ năng" và "Cộng hưởng kỹ năng" chưa port nên không ghi.
+
+## Vòng góp ý 2026-12-24
+- Xây dựng trong Phòng nghiên cứu (máy, ngoại hình, tượng vàng Pippi/Lulu 9999) và Xu Đồng Đội: tệp mới `coop-v1.dat`.
+- PokéBox: đổi tính cách/đặc tính theo từng cá thể (`pkmsvv_app_box.cpp`). Loài có sau khi mở hộp (Pokémon khởi đầu
+  của save mới) giờ được tạo cá thể.
+- Nâng cấp từng Pokémon: thêm "Quên Kỹ Năng" (`forget-v1.dat`) thay hàng "thêm bị động" do bản port tự đặt. Chơi một mình.
+- Nâng cấp toàn đội: thêm Vùng Kỹ Năng, Thời Lượng Kỹ Năng.
+- Co-op: phím Y mở luật chơi của từng chế độ. Chiêu lao tới bấm tay (tự lao chỉ còn cho AI). Tắt thoại bạn đồng hành ở màn tạm dừng.
+- Sprite Orb, Berry, huy hiệu PokéBox (Mew) lấy từ bản Web.
+- Ghi công: trang ngắn nhúng trong chương trình (`build_credits.py` → `pkmsvv_credits.h`); giữ các dòng giấy phép bắt
+  buộc (PolyForm Required Notice của JPTER78, CC BY-NC của SpriteCollab). RomFS `credits*.txt` không còn được dùng.
+- Đã kiểm: test máy tính 83/83, orb 15/15, chụp giả lập các màn menu/phòng/co-op/PokéBox/tạm dừng. Chưa chụp nút lao tới
+  trong co-op. Chưa thử trên máy thật.

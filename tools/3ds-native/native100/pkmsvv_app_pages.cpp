@@ -21,6 +21,7 @@
 #include "core/anim.h"
 #include "core/pkmsvv_csicons.h"
 #include "core/pkmsvv_labart.h"
+#include "core/pkmsvv_skinart.h"
 #include "core/pkmsvv_luluart.h"      // face names only
 #include "core/pkmsvv_pippiart.h"
 #include "core/pkmsvv_powers.h"
@@ -29,12 +30,13 @@
 namespace ps {
 
 namespace {
-enum { H_POKEMON = 1, H_LAB, H_RECRUIT, H_UPGRADE, H_TEAM, H_SUPPORT, H_BERRY, H_RANK, H_KNOW, H_POWERS, H_POWCAT };
+enum { H_POKEMON = 1, H_LAB, H_RECRUIT, H_UPGRADE, H_TEAM, H_SUPPORT, H_BERRY, H_RANK, H_KNOW, H_POWERS, H_POWCAT, H_BUILD, H_MACHINE, H_STATUE };
 struct Item { const char* name; const char* note; int icon; };
-const Item kPokemon[] = {{"PokéBox", "Pokémon đang có", CSI_EGG}, {"Pokédex", "Tra cứu mọi loài", CSI_LAB}, {"Nâng cấp", "Từng con, toàn đội, Chuyển Sinh", CSI_TROPHY}};
+constexpr int kMewIcon = -1;   // drawn with Mew's own sprite
+const Item kPokemon[] = {{"PokéBox", "Pokémon đang có", kMewIcon}, {"Pokédex", "Tra cứu mọi loài", CSI_LAB}, {"Nâng cấp", "Từng con, toàn đội, Chuyển Sinh", CSI_TROPHY}};
 const Item kLab[] = {{"Phục nguyên", "Hóa thạch", CSI_FOSSIL}, {"Ấp trứng & hỗ trợ", "Máy ấp · Trợ thủ", CSI_EGG},
                      {"Sức mạnh đặc biệt", "Mega · Z · Tera…", CSI_MEGA}, {"Berry", "Cẩm nang 10 loại", CSI_BERRY},
-                     {"Bạn đồng hành", "Pippi · Lulu", CSI_PIPPI}, {"Nâng cấp toàn đội", "Mọi Pokémon", CSI_TROPHY},
+                     {"Bạn đồng hành", "Pippi · Lulu", CSI_PIPPI}, {"Xây dựng", "Máy · Ngoại hình · Tượng", CSI_TROPHY},
                      {"Kiến thức", "Các loại Orb", CSI_LAB}};
 constexpr int kLabItems = 7;
 // station of the room picture for each Lab entry (-1: none): support 0, fossil 1, mega 2, berry 3, companion 4
@@ -110,6 +112,25 @@ void draw_art(int id, float x, float y, float scale, const C2D_ImageTint* tint =
   const Tex3DS_SubTexture sub = {u16(s.w), u16(s.h), s.x / 512.0f, 1.0f - s.y / 256.0f, (s.x + s.w) / 512.0f, 1.0f - (s.y + s.h) / 256.0f};
   const C2D_Image img = {&tex, &sub};
   C2D_DrawImageAt(img, std::floor(x), std::floor(y), 0, tint, scale, scale);
+}
+// royal machine skins and the golden statues (build_skin_art.py)
+void draw_skin(int id, float x, float y, float scale) {
+  static C3D_Tex tex;
+  static bool ready = false, tried = false;
+  if (!tried) { tried = true; ready = upload(tex, GPU_RGBA8, kSkinAtlasPixels); }
+  if (!ready || id < 0 || id >= SA_COUNT) return;
+  const SkinSprite& s = kSkinSprites[id];
+  const Tex3DS_SubTexture sub = {u16(s.w), u16(s.h), s.x / 512.0f, 1.0f - s.y / 256.0f, (s.x + s.w) / 512.0f, 1.0f - (s.y + s.h) / 256.0f};
+  const C2D_Image img = {&tex, &sub};
+  C2D_DrawImageAt(img, std::floor(x), std::floor(y), 0, nullptr, scale, scale);
+}
+// the lab as it stands: researched machines in their royal skin, the statues you display
+void draw_built_room(const coopwallet::Wallet& w, int preview = -1) {
+  draw_room();
+  for (int st = 0; st < coopwallet::ST_COUNT; ++st)
+    if (coopwallet::upgraded(w, st) != (st == preview)) draw_skin(SA_STATION0 + st, kLabStation[st].x, kLabStation[st].y, 1);
+  if ((w.flags & coopwallet::GOLD_PIPPI) && !(w.flags & coopwallet::HIDE_PIPPI)) draw_skin(SA_GOLD_PIPPI, 148, 168, 1);
+  if ((w.flags & coopwallet::GOLD_LULU) && !(w.flags & coopwallet::HIDE_LULU)) draw_skin(SA_GOLD_LULU, 204, 168, 1);
 }
 // the room, darkened, as the backdrop of a machine's page
 void room_backdrop(int shade = 205) {
@@ -206,6 +227,8 @@ void App::open_hub(int hub) {
   egg_confirm_ = false;
   hatch_dex_ = 0;
   if (hub == H_SUPPORT) page_tab_ = 0;
+  build_preview_ = false;
+  statue_arm_ = -1;
 }
 
 void App::in_hub(const UiIn& in) {
@@ -215,7 +238,10 @@ void App::in_hub(const UiIn& in) {
   }
   if (in.down & KEY_B) {
     audio::play("select");
-    if (hub_ == H_TEAM) { const int back = hub_back_; hub_ = back; hub_cur_ = back == H_LAB ? 5 : 1; }
+    if (hub_ == H_TEAM) { open_hub(H_UPGRADE); hub_cur_ = 1; }
+    else if (hub_ == H_BUILD) { open_hub(H_LAB); hub_cur_ = 5; }
+    else if (hub_ == H_MACHINE) { open_hub(H_BUILD); hub_cur_ = build_station_; }
+    else if (hub_ == H_STATUE) { open_hub(H_BUILD); hub_cur_ = coopwallet::ST_COUNT; }
     else if (hub_ == H_UPGRADE) { open_hub(H_POKEMON); hub_cur_ = 2; }
     else if (hub_ == H_RANK) { open_hub(H_UPGRADE); hub_cur_ = 2; }
     else if (hub_ == H_POWCAT) { open_hub(H_POWERS); hub_cur_ = pow_kind_; }
@@ -281,16 +307,78 @@ void App::in_hub(const UiIn& in) {
     else audio::play("back");
     return;
   }
+  if (hub_ == H_BUILD) {
+    const int n = coopwallet::ST_COUNT + 1;
+    if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - 1) % n;
+    if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % n;
+    bool open = (in.down & KEY_A) != 0;
+    for (int i = 0; i < n; ++i)
+      if ((in.down & KEY_TOUCH) && in_rect(&in, 6, 40 + i * 28.0f, 308, 26)) { hub_cur_ = i; open = true; }
+    if (!open) return;
+    audio::play("select");
+    if (hub_cur_ == coopwallet::ST_COUNT) open_hub(H_STATUE);
+    else { build_station_ = hub_cur_; open_hub(H_MACHINE); }
+    return;
+  }
+  if (hub_ == H_MACHINE) {
+    int stats[coopwallet::kStationStats];
+    const int n = coopwallet::station_stats(build_station_, stats);
+    if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - 1) % n;
+    if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % n;
+    if ((in.down & KEY_Y) || ((in.down & KEY_TOUCH) && in_rect(&in, 6, 176, 308, 22))) { build_preview_ = !build_preview_; audio::play("select"); return; }
+    bool act = (in.down & KEY_A) != 0;
+    for (int i = 0; i < n; ++i)
+      if ((in.down & KEY_TOUCH) && in_rect(&in, 6, 44 + i * 42.0f, 308, 38)) { if (hub_cur_ == i) act = true; hub_cur_ = i; }
+    if (!act) return;
+    const coopwallet::Wallet before = wallet_;
+    const coopwallet::Result r = coopwallet::research(wallet_, team_, stats[std::min(hub_cur_, n - 1)], fossil_.machine);
+    if (r == coopwallet::CW_OK && coopwallet::save(dir_, wallet_)) { audio::play("confirm"); return; }
+    wallet_ = before;
+    audio::play("back");
+    g_notices.push(r == coopwallet::CW_LOCKED ? "Cần mở máy phục nguyên trước (thắng Co-op một lần)."
+                   : r == coopwallet::CW_MAX ? "Đã đạt cấp tối đa." : r == coopwallet::CW_COINS ? "Không đủ Xu Đồng Đội." : "Không lưu được.", "", -1);
+    return;
+  }
+  if (hub_ == H_STATUE) {
+    if (in.rep & (KEY_DUP | KEY_DDOWN)) { hub_cur_ ^= 1; statue_arm_ = -1; }
+    bool act = (in.down & KEY_A) != 0;
+    for (int i = 0; i < 2; ++i)
+      if ((in.down & KEY_TOUCH) && in_rect(&in, 6, 44 + i * 74.0f, 308, 70)) { if (hub_cur_ == i) act = true; else statue_arm_ = -1; hub_cur_ = i; }
+    if (!act) return;
+    const uint8_t flag = hub_cur_ ? coopwallet::GOLD_LULU : coopwallet::GOLD_PIPPI;
+    const coopwallet::Wallet before = wallet_;
+    if (wallet_.flags & flag) {   // owned: show or put away
+      wallet_.flags ^= hub_cur_ ? coopwallet::HIDE_LULU : coopwallet::HIDE_PIPPI;
+    } else {
+      const bool allowed = hub_cur_ ? raid_open() : fossil_.machine;
+      if (allowed && wallet_.coins >= coopwallet::kStatuePrice && statue_arm_ != hub_cur_) {   // 9,999 Coins: press twice
+        statue_arm_ = hub_cur_; audio::play("select"); return;
+      }
+      const coopwallet::Result r = coopwallet::buy_statue(wallet_, flag, allowed);
+      if (r != coopwallet::CW_OK) {
+        audio::play("back");
+        g_notices.push(r == coopwallet::CW_COINS ? "Cần 9999 Xu Đồng Đội." : hub_cur_ ? "Cần gặp Lulu (xong Ký Ức chương 10)." : "Cần mở máy phục nguyên trước.", "", -1);
+        return;
+      }
+    }
+    statue_arm_ = -1;
+    if (coopwallet::save(dir_, wallet_)) audio::play("confirm");
+    else { wallet_ = before; audio::play("back"); }
+    return;
+  }
   if (hub_ == H_TEAM) {
     if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + team::COUNT - 1) % team::COUNT;
     if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % team::COUNT;
     bool act = (in.down & KEY_A) != 0;
     for (int i = 0; i < team::COUNT; ++i)
-      if ((in.down & KEY_TOUCH) && in_rect(&in, 6, 40 + i * 17.0f, 308, 16)) { if (hub_cur_ == i) act = true; hub_cur_ = i; }
+      if ((in.down & KEY_TOUCH) && in_rect(&in, 6, 38 + i * 14.0f, 308, 14)) { if (hub_cur_ == i) act = true; hub_cur_ = i; }
     if (!act) return;
     int64_t coins = s_->coins;
-    if (team::buy(team_, coins, hub_cur_)) {
+    team::Levels now = team_;   // a researched rank counts: the next coin level comes after it, never stacked on it
+    now.lv[hub_cur_] = uint8_t(coopwallet::level(team_, wallet_, hub_cur_));
+    if (team::buy(now, coins, hub_cur_)) {
       s_->coins = decltype(s_->coins)(coins);
+      team_.lv[hub_cur_] = now.lv[hub_cur_];
       team::save(dir_, team_);
       save_now();
       audio::play("confirm");
@@ -321,7 +409,7 @@ void App::in_hub(const UiIn& in) {
       else if (pick == 2) open_hub(H_POWERS);
       else if (pick == 3) open_hub(H_BERRY);
       else if (pick == 4) { lulu_forms_ = false; go(SC_PKM_LULU); cur_ = lulu_.pick < 0 ? 0 : 1; }
-      else if (pick == 5) { hub_back_ = H_LAB; open_hub(H_TEAM); }
+      else if (pick == 5) open_hub(H_BUILD);
       else open_hub(H_KNOW);
       break;
     case H_RECRUIT:
@@ -602,6 +690,31 @@ void App::top_hub() {
     }
     return;
   }
+  if (hub_ == H_BUILD || hub_ == H_MACHINE) {
+    const int st = hub_ == H_MACHINE ? build_station_ : hub_cur_;
+    draw_built_room(wallet_, hub_ == H_MACHINE && build_preview_ ? build_station_ : -1);
+    if (st < coopwallet::ST_COUNT) rframe(kLabStation[st].x, kLabStation[st].y, kLabStation[st].w, kLabStation[st].h, C_GOLD);
+    C2D_DrawRectSolid(0, 0, 0, 400, 24, C2D_Color32(9, 18, 30, 215));
+    std::snprintf(b, sizeof(b), "%s · %lu Xu Đồng Đội", st < coopwallet::ST_COUNT ? coopwallet::station_name(st) : "Tượng vàng", static_cast<unsigned long>(wallet_.coins));
+    r_->text_fit(b, 200, 5, 380, 0.44f, C_GOLD, true, 1);
+    return;
+  }
+  if (hub_ == H_STATUE) {
+    const bool lulu = hub_cur_ == 1;
+    room_backdrop();
+    r_->text("Tượng vàng", 200, 8, 0.56f, C_GOLD, 1);
+    card(20, 38, 360, 190, C_GOLD);
+    draw_skin(lulu ? SA_GOLD_LULU : SA_GOLD_PIPPI, 30, 56, 2);
+    r_->text_fit(lulu ? "Lulu huyền thoại" : "Tượng Vàng Giáo sư Pippi", 136, 50, 234, 0.50f, C_GOLD, true, 0);
+    r_->text_wrap(lulu ? "Lulu tự đổi dạng tiến hóa theo tình huống trong Tháp Thiên Không. Không cần trưng bày."
+                       : "Mọi kỹ năng Pippi hoạt động trong Khám phá, gọi em họ 18%, hiệu quả +20%, hồi chiêu -10%, hồi sinh không cần Thân thiết 10. Không cần trưng bày.",
+                  136, 76, 0.40f, C_TEXT, 232, 0);
+    const uint8_t own = lulu ? coopwallet::GOLD_LULU : coopwallet::GOLD_PIPPI;
+    if (wallet_.flags & own) std::snprintf(b, sizeof(b), "Đã sở hữu");
+    else std::snprintf(b, sizeof(b), "Giá 9999 Xu Đồng Đội · đang có %lu", static_cast<unsigned long>(wallet_.coins));
+    r_->text_fit(b, 200, 200, 340, 0.44f, C_MUTED, false, 1);
+    return;
+  }
   if (hub_ == H_TEAM) {
     room_backdrop();
     const int i = std::max(0, std::min(hub_cur_, int(team::COUNT) - 1));
@@ -610,13 +723,14 @@ void App::top_hub() {
     card(30, 40, 340, 180, C_GOLD);
     r_->draw_cs_icon(CSI_TROPHY, 64, 78, 1.6f);
     r_->text_fit(d.name, 96, 56, 262, 0.60f, C_TEXT, false, 0);
-    std::snprintf(b, sizeof(b), "Cấp %d/%d", int(team_.lv[i]), d.max);
+    const int lv = coopwallet::level(team_, wallet_, i);
+    std::snprintf(b, sizeof(b), "Cấp %d/%d", lv, d.max);
     r_->text(b, 96, 82, 0.44f, C_MUTED, 0);
-    bar(48, 112, 304, 14, float(team_.lv[i]) / float(d.max), rgb(0x5fe08a));
+    bar(48, 112, 304, 14, float(lv) / float(d.max), rgb(0x5fe08a));
     std::snprintf(b, sizeof(b), "%s mỗi cấp", d.unit);
     r_->text_fit(b, 200, 134, 320, 0.50f, rgb(0x7fe8ff), false, 1);
-    if (team_.lv[i] >= d.max) std::snprintf(b, sizeof(b), "Đã đạt cấp tối đa");
-    else std::snprintf(b, sizeof(b), "Cấp tiếp theo: %lld xu", static_cast<long long>(team::cost(i, team_.lv[i])));
+    if (lv >= d.max) std::snprintf(b, sizeof(b), "Đã đạt cấp tối đa");
+    else std::snprintf(b, sizeof(b), "Cấp tiếp theo: %lld xu", static_cast<long long>(team::cost(i, lv)));
     r_->text(b, 200, 164, 0.46f, C_GOLD, 1);
     r_->text("Có tác dụng khi Khám phá một mình", 200, 196, 0.36f, C_MUTED, 1);
     return;
@@ -646,7 +760,8 @@ void App::top_hub() {
   const Item& it = items[std::max(0, std::min(hub_cur_, n - 1))];
   r_->text(hub_ == H_POKEMON ? "Pokémon" : hub_ == H_RECRUIT ? "Chiêu mộ" : "Nâng cấp", 200, 8, 0.56f, C_GOLD, 1);
   card(40, 40, 320, 182, C_GOLD);
-  r_->draw_cs_icon(it.icon, 200, 84, 2);
+  if (it.icon == kMewIcon) draw_mon(151, false, 200, 108, 2);
+  else r_->draw_cs_icon(it.icon, 200, 84, 2);
   r_->text_fit(it.name, 200, 122, 304, 0.66f, C_TEXT, true, 1);
   r_->text_fit(it.note, 200, 150, 304, 0.42f, C_MUTED, false, 1);
   if (hub_ == H_RECRUIT) {
@@ -744,18 +859,74 @@ void App::top_support() {
 // ---------------- bottom screen of the sub-pages ----------------
 void App::bottom_hub() {
   char b[128], nm[48];
+  if (hub_ == H_BUILD) {
+    std::snprintf(b, sizeof(b), "Xây dựng · %lu Xu Đồng Đội", static_cast<unsigned long>(wallet_.coins));
+    r_->text_fit(b, 160, 22, 300, 0.40f, C_GOLD, true, 1);
+    for (int i = 0; i <= coopwallet::ST_COUNT; ++i) {
+      const float y = 40 + i * 28.0f;
+      key_box(6, y, 308, 26, i == hub_cur_);
+      if (i == coopwallet::ST_COUNT) {
+        draw_skin(SA_GOLD_PIPPI, 10, y + 1, 0.45f);
+        r_->text_fit("Tượng vàng Pippi · Lulu", 40, y + 5, 180, 0.42f, C_GOLD, true, 0);
+        r_->text("9999", 308, y + 7, 0.34f, C_MUTED, 2);
+        continue;
+      }
+      r_->text_fit(coopwallet::station_name(i), 16, y + 5, 170, 0.42f, C_TEXT, false, 0);
+      r_->text(coopwallet::upgraded(wallet_, i) ? "Bản hoàng gia" : "Cơ bản", 308, y + 7, 0.32f, coopwallet::upgraded(wallet_, i) ? C_GOLD : C_MUTED, 2);
+    }
+    r_->text("A: mở · B: quay lại", 160, 222, 0.30f, C_MUTED, 1);
+    return;
+  }
+  if (hub_ == H_MACHINE) {
+    std::snprintf(b, sizeof(b), "%s · %lu Xu Đồng Đội", coopwallet::station_name(build_station_), static_cast<unsigned long>(wallet_.coins));
+    r_->text_fit(b, 160, 22, 300, 0.40f, C_GOLD, true, 1);
+    int stats[coopwallet::kStationStats];
+    const int n = coopwallet::station_stats(build_station_, stats);
+    for (int i = 0; i < n; ++i) {
+      const float y = 44 + i * 42.0f;
+      const team::Def& d = team::def(stats[i]);
+      const int lv = coopwallet::level(team_, wallet_, stats[i]);
+      key_box(6, y, 308, 38, i == hub_cur_);
+      r_->text_fit(d.name, 14, y + 4, 190, 0.40f, C_TEXT, false, 0);
+      std::snprintf(b, sizeof(b), "%s mỗi cấp · cấp %d/%d", d.unit, lv, d.max);
+      r_->text_fit(b, 14, y + 21, 220, 0.32f, C_MUTED, false, 0);
+      if (lv >= d.max) r_->text("Tối đa", 308, y + 12, 0.36f, rgb(0x5fe08a), 2);
+      else { std::snprintf(b, sizeof(b), "%lu Xu", static_cast<unsigned long>(coopwallet::price(stats[i], lv))); r_->text(b, 308, y + 12, 0.38f, C_GOLD, 2); }
+    }
+    key_box(6, 176, 308, 22, build_preview_);
+    r_->text(build_preview_ ? "Y: bỏ xem thử" : "Y: xem thử ngoại hình (miễn phí)", 160, 180, 0.36f, C_TEXT, 1);
+    r_->text(fossil_.machine ? "A: nâng cấp · B: quay lại" : "Thắng Co-op một lần để mở máy", 160, 222, 0.30f, C_MUTED, 1);
+    return;
+  }
+  if (hub_ == H_STATUE) {
+    std::snprintf(b, sizeof(b), "Tượng vàng · %lu Xu Đồng Đội", static_cast<unsigned long>(wallet_.coins));
+    r_->text_fit(b, 160, 22, 300, 0.40f, C_GOLD, true, 1);
+    for (int i = 0; i < 2; ++i) {
+      const float y = 44 + i * 74.0f;
+      const uint8_t own = i ? coopwallet::GOLD_LULU : coopwallet::GOLD_PIPPI, hide = i ? coopwallet::HIDE_LULU : coopwallet::HIDE_PIPPI;
+      key_box(6, y, 308, 70, i == hub_cur_);
+      draw_skin(i ? SA_GOLD_LULU : SA_GOLD_PIPPI, 12, y + 8, 1);
+      r_->text_fit(i ? "Lulu huyền thoại" : "Tượng Vàng Pippi", 70, y + 10, 236, 0.44f, C_TEXT, false, 0);
+      const char* state = !(wallet_.flags & own) ? (statue_arm_ == i ? "Bấm A lần nữa để mua" : "Mua · 9999 Xu Đồng Đội")
+                          : (wallet_.flags & hide) ? "Đang cất · A: trưng bày" : "Đang trưng bày · A: cất";
+      r_->text_fit(state, 70, y + 40, 236, 0.38f, statue_arm_ == i ? C_GOLD : C_MUTED, false, 0);
+    }
+    r_->text("B: quay lại", 160, 222, 0.30f, C_MUTED, 1);
+    return;
+  }
   if (hub_ == H_TEAM) {
     std::snprintf(b, sizeof(b), "Toàn đội · %lld xu", static_cast<long long>(s_->coins));
     r_->text_fit(b, 160, 24, 300, 0.40f, C_GOLD, true, 1);
     for (int i = 0; i < team::COUNT; ++i) {
-      const float y = 40 + i * 17.0f;
+      const float y = 38 + i * 14.0f;
       const team::Def& d = team::def(i);
-      C2D_DrawRectSolid(6, y, 0, 308, 16, i == hub_cur_ ? C_SEL : C_PANEL);
-      r_->text_fit(d.name, 10, y + 2, 140, 0.32f, C_TEXT, false, 0);
-      std::snprintf(b, sizeof(b), "%d/%d", int(team_.lv[i]), d.max);
-      r_->text(b, 186, y + 2, 0.32f, C_MUTED, 1);
-      if (team_.lv[i] >= d.max) r_->text("Tối đa", 310, y + 2, 0.32f, rgb(0x5fe08a), 2);
-      else { std::snprintf(b, sizeof(b), "%lld xu", static_cast<long long>(team::cost(i, team_.lv[i]))); r_->text(b, 310, y + 2, 0.32f, C_GOLD, 2); }
+      const int lv = coopwallet::level(team_, wallet_, i);
+      C2D_DrawRectSolid(6, y, 0, 308, 13, i == hub_cur_ ? C_SEL : C_PANEL);
+      r_->text_fit(d.name, 10, y + 1, 140, 0.30f, C_TEXT, false, 0);
+      std::snprintf(b, sizeof(b), "%d/%d", lv, d.max);
+      r_->text(b, 186, y + 1, 0.30f, C_MUTED, 1);
+      if (lv >= d.max) r_->text("Tối đa", 310, y + 1, 0.30f, rgb(0x5fe08a), 2);
+      else { std::snprintf(b, sizeof(b), "%lld xu", static_cast<long long>(team::cost(i, lv))); r_->text(b, 310, y + 1, 0.30f, C_GOLD, 2); }
     }
     r_->text("A: mua · B: quay lại", 160, 214, 0.32f, C_MUTED, 1);
     return;
@@ -902,7 +1073,8 @@ void App::bottom_hub() {
       r_->text_fit(items[i].note, x + w - 6, y + 5, 100, 0.30f, C_MUTED, false, 2);
       continue;
     }
-    r_->draw_cs_icon(items[i].icon, x + 22, y + h / 2, 1);
+    if (items[i].icon == kMewIcon) draw_mon(151, false, x + 22, y + h / 2 + 15, 1);
+    else r_->draw_cs_icon(items[i].icon, x + 22, y + h / 2, 1);
     r_->text_fit(items[i].name, x + 42, y + h / 2 - 14, w - 46, 0.40f, C_TEXT, false, 0);
     r_->text_fit(items[i].note, x + 42, y + h / 2 + 3, w - 46, 0.30f, C_MUTED, false, 0);
   }
@@ -1010,6 +1182,10 @@ void App::bottom_pkm_lulu() {
 }
 
 // ---------------- the Pokémon badge of the main menu (left), twin of the Kecleon Shop one (right) ----------------
+void App::draw_berry_art(int id, float x, float y, float scale) {
+  if (id >= 0 && id < 10) draw_art(LA_BERRY0 + id, x, y, scale);
+}
+
 void App::top_pk_badge() {
   const float w = 144, h = 46, x0 = 4, y0 = cloud3ds::account().on ? 54.0f : 4.0f;
   C2D_DrawRectSolid(x0, y0, 0, w, h, C2D_Color32(12, 18, 32, 200));
@@ -1018,7 +1194,7 @@ void App::top_pk_badge() {
   C2D_DrawRectSolid(bx - 10, by - 9, 0, 20, 17, C2D_Color32(188, 196, 214, 255));
   C2D_DrawRectSolid(bx - 10, by + 8, 0, 20, 2, C2D_Color32(110, 118, 140, 255));
   r_->text("L", bx, by - 8, 0.42f, C2D_Color32(20, 26, 40, 255), 1, false);
-  draw_mon(1, false, x0 + 46, y0 + h - 2, 1.3f);
+  draw_mon(151, false, x0 + 46, y0 + h - 2, 1.3f);
   r_->text_fit("Pokémon", x0 + 68, y0 + 6, 72, 0.38f, C_TEXT);
   r_->text_fit("PokéBox", x0 + 68, y0 + 22, 72, 0.38f, C_TEXT);
 }
@@ -1178,6 +1354,52 @@ int App::ai_random_dex() {
     if (d >= 1 && d <= kNationalDex && mon_by_dex(d)) return d;
   }
   return 25;
+}
+
+// ---- the rules of each mode, with the Web's representative Pokemon (src/v4/coop-unified.js, pkmsvv-pippi-guide.js) ----
+namespace {
+struct ModeRule { int dex; const char* who; const char* about; const char* rules[3]; };
+const ModeRule kModeRules[6] = {   // by coop_mode_ number
+    {25, "Pikachu", "Cùng đồng đội đánh quái, cứu nhau khi gặp nguy hiểm và cố gắng sống sót lâu nhất có thể!",
+     {"Đội 2–4 người. Chơi một mình có thể ghép với đồng đội do máy điều khiển.",
+      "Ai bị hạ thì đồng đội chạy lại cứu.", "Giữ khoảng cách vừa đủ để còn cứu được nhau."}},
+    {6, "Charizard", "Chiến đấu với quái vật trong vòng an toàn ngày càng thu nhỏ. Người sống sót cuối cùng sẽ chiến thắng!",
+     {"Vòng bo thu hẹp dần: nhìn vòng đỏ và chạy vào vùng an toàn trước.",
+      "Không hồi sinh. Ai trụ cuối cùng thì thắng.", "Giữ chiêu thoát thân, đừng ham đuổi ra khỏi vùng an toàn."}},
+    {420, "Cherubi", "Cherubi cần bạn bảo vệ 3 cây Berry. Chọn Nhẹ Nhàng hoặc Nườm Nượp.",
+     {"8 phút. Quái đánh cây, đừng đuổi quái đi quá xa.", "Giữ cả ba cây sống sót.", "Cứu được cả ba còn được thưởng Berry."}},
+    {175, "Togepi", "Tranh nhau thu thập 10 quả trứng! Cuối trận trứng mới nở để tính điểm. Ai nhiều điểm nhất sẽ thắng!",
+     {"Đủ 10 quả là kết thúc.", "Mew hoặc Jirachi 20 điểm, Ditto 10, còn lại 5. Shiny nhân đôi.", "Nhắm quả có giá trị rồi chạy, đừng quên né đòn."}},
+    {479, "Rotom", "Đào 9 mảnh ở 3 bãi xa nhau, cứu Rotom trước 4:00, hộ tống về máy rồi phòng thủ đến 8:00.",
+     {"Đào mỗi mỏ ba lần, đủ 9 mảnh. Hạ Golurk rồi cứu Rotom.",
+      "Dắt Rotom về khởi động máy cũ, giữ máy tới phút 8.", "EXP trong trận ×3. Cả đội cùng gục vẫn tự hồi sinh sau 3 giây."}},
+    {150, "Mewtwo", "Cùng đồng đội đấu Boss Huyền thoại ngẫu nhiên, có cơ hội gặp Shiny.",
+     {"2–4 người, 8 phút. Boss ngẫu nhiên, Shiny 5%.", "Thắng thì nhận được loài mới.", "Mở sau Chương 10."}}};
+}  // namespace
+
+void App::top_coop_rules() {
+  const int m = std::max(0, std::min(coop_mode_, 5));
+  const ModeRule& r = kModeRules[m];
+  C2D_DrawRectSolid(0, 0, 0, 400, 240, C2D_Color32(10, 24, 36, 255));
+  r_->text_fit(kModeTitle[m], 200, 10, 384, 0.62f, C_GOLD, true, 1);
+  C2D_DrawEllipseSolid(22, 168, 0, 116, 26, C2D_Color32(32, 76, 62, 255));
+  draw_mon(r.dex, false, 80, 184, 2.4f);
+  r_->text(r.who, 80, 202, 0.5f, C_TEXT, 1);
+  r_->text_wrap(r.about, 156, 62, 0.46f, C_TEXT, 232, 0);
+  r_->text("Y / B: quay lại · L/R: chế độ khác", 200, 224, 0.34f, C_MUTED, 1);
+}
+
+void App::bottom_coop_rules() {
+  const int m = std::max(0, std::min(coop_mode_, 5));
+  header("Luật chơi");
+  float y = 30;
+  for (int i = 0; i < 3; ++i) {
+    C2D_DrawRectSolid(8, y, 0, 304, 56, C_PANEL);
+    C2D_DrawRectSolid(8, y, 0, 3, 56, rgb(0x5fe08a));
+    r_->text_wrap(kModeRules[m].rules[i], 18, y + 8, 0.4f, C_TEXT, 286, 0);
+    y += 60;
+  }
+  r_->text("◀ L     Y: đóng     R ▶", 160, 222, 0.36f, C_GOLD, 1);
 }
 
 void App::ai_lobby_open(int total) {

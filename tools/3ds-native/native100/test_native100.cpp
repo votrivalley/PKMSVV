@@ -32,6 +32,7 @@
 #include "core/pkmsvv_raid.h"
 #include "core/pkmsvv_prestige.h"
 #include "core/pkmsvv_team.h"
+#include "core/pkmsvv_coopwallet.h"
 #include "core/pkmsvv_dexgate.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
@@ -640,9 +641,7 @@ TEST_CASE("PKMSVV100 Research Lab: fossil Pokemon are never in a gacha pool") {
 TEST_CASE("PKMSVV100 Vietnamese: natures, Orbs, plates and in-run texts are translated") {
   CHECK(std::string(pkmsvv_vi_tr("Brave")) == "Can đảm");
   CHECK(std::string(pkmsvv_vi_tr("Slumber Orb")) == "Orb Ngủ Say");
-  // The Web's own Vietnamese overrides (src/vi-overrides.json) for moves, types and menus.
-  CHECK(std::string(pkmsvv_vi_tr("Leaf Storm")) == "Bão Lá");
-  CHECK(std::string(pkmsvv_vi_tr("Thunder Wave")) == "Sóng Điện");
+  // The Web's own Vietnamese overrides (src/vi-overrides.json) for types and menus.
   CHECK(std::string(pkmsvv_vi_tr("Fairy")) == "Tiên");
   CHECK(std::string(pkmsvv_vi_tr("Evolution")) == "Tiến hóa");
   CHECK(std::string(pkmsvv_vi_tr("Flame Plate")) == "Tấm Lửa");
@@ -3284,4 +3283,76 @@ TEST_CASE("special powers: draws never repeat, Z matches the species, file is al
   static Items disk;
   REQUIRE(load(dir.c_str(), disk));
   CHECK(disk.load[19] == ZMOVE);
+}
+
+TEST_CASE("PKMSVV100 move names stay in English while the rest is Vietnamese") {
+  const Lang lang = i18n_lang();
+  const bool vi = i18n_vi();
+  i18n_set(LANG_EN);
+  i18n_set_vi(true);
+  int seen = 0;
+  for (int i = 0; i < kMoveCount; ++i) {
+    const std::string id = kMoves[i].id;
+    if (id != "thunder-wave" && id != "quick-attack" && id != "leaf-storm") continue;
+    i18n_set_vi(false);
+    const std::string english = tr(kMoves[i].name);
+    i18n_set_vi(true);
+    CHECK(std::string(tr(kMoves[i].name)) == english);
+    ++seen;
+  }
+  CHECK(seen >= 1);
+  CHECK(std::string(tr("Fairy")) == "Tiên");
+  i18n_set(lang);
+  i18n_set_vi(vi);
+}
+
+TEST_CASE("PKMSVV100 co-op coins buy research machines and golden statues as on the Web") {
+  using namespace ps;
+  CHECK(coopwallet::reward_coop(59) == 0);
+  CHECK(coopwallet::reward_coop(125) == 20);
+  CHECK(coopwallet::reward_coop(99999) == 200);
+  CHECK(coopwallet::reward_rank(1) == 120);
+  CHECK(coopwallet::reward_rank(4) == 40);
+  CHECK(coopwallet::reward_rank(0) == 0);
+  CHECK(coopwallet::reward_rescue(2) == 100);
+  CHECK(coopwallet::reward_fossil(true, 2) == 240);
+  CHECK(coopwallet::reward_fossil(false, 0) == 120);
+  CHECK(coopwallet::reward_raid(true) == 300);
+  coopwallet::Wallet w;
+  team::Levels t;
+  w.coins = 500;
+  CHECK(coopwallet::research(w, t, team::POWER, false) == coopwallet::CW_LOCKED);
+  t.lv[team::POWER] = 2;   // bought with game coins: research goes on from there, never stacks
+  CHECK(coopwallet::research(w, t, team::POWER, true) == coopwallet::CW_OK);
+  CHECK(w.coins == 500 - 160);
+  CHECK(coopwallet::level(t, w, team::POWER) == 3);
+  CHECK(coopwallet::upgraded(w, coopwallet::ST_MEGA));
+  CHECK_FALSE(coopwallet::upgraded(w, coopwallet::ST_BERRY));
+  CHECK(coopwallet::price(team::REROLL, 1) == 240);
+  CHECK(coopwallet::buy_statue(w, coopwallet::GOLD_PIPPI, true) == coopwallet::CW_COINS);
+  w.coins = 12000;
+  CHECK(coopwallet::buy_statue(w, coopwallet::GOLD_LULU, false) == coopwallet::CW_LOCKED);
+  CHECK(coopwallet::buy_statue(w, coopwallet::GOLD_PIPPI, true) == coopwallet::CW_OK);
+  CHECK(w.coins == 2001);
+  CHECK(coopwallet::buy_statue(w, coopwallet::GOLD_PIPPI, true) == coopwallet::CW_OWNED);
+  const std::string dir = ".";
+  CHECK(coopwallet::save(dir.c_str(), w));
+  coopwallet::Wallet back;
+  CHECK(coopwallet::load(dir.c_str(), back));
+  CHECK(back.coins == 2001);
+  CHECK(back.flags == coopwallet::GOLD_PIPPI);
+  CHECK(back.research[team::POWER] == 3);
+  std::remove((dir + "/coop-v1.dat").c_str());
+  // a team-v1.dat written before Skill Area / Duration existed still loads
+  FILE* f = std::fopen((dir + "/team-v1.dat").c_str(), "wb");
+  REQUIRE(f);
+  const uint8_t old[14] = {'T', 'M', '1', 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 3};
+  std::fwrite(old, 1, sizeof(old), f);
+  std::fclose(f);
+  team::Levels lv;
+  CHECK(team::load(dir.c_str(), lv));
+  CHECK(lv.lv[team::POWER] == 5);
+  CHECK(lv.lv[team::REROLL] == 3);
+  CHECK(lv.lv[team::AREA] == 0);
+  std::remove((dir + "/team-v1.dat").c_str());
 }
