@@ -42,6 +42,11 @@ CHECKS = [
           'pkmsvv_explore.h', r'const double h = ([\d.]+ \+ [\d.]+ \* progress \+ [\d.]+ \* late)'),
     Check('Explore: wild damage ramp', 'src/pkmsvv-quick-region.js', r'dmg=mini\?[\d.+*a-z]+:(\.\d+\+\.\d+\*progress\+\.\d+\*late)',
           'pkmsvv_explore.h', r'const double d = ([\d.]+ \+ [\d.]+ \* progress \+ [\d.]+ \* late)'),
+    # Region bosses and wild looks
+    Check('Explore: Legendary share of the 15-minute boss', 'src/pkmsvv-quick-region.js', r'BADGE_LEGEND_RATE=(\.\d+)',
+          'pkmsvv_explore.h', r'kBadgeLegendRate = ([\d.]+)f'),
+    Check('Explore: share of ordinary wilds', 'src/pkmsvv-encounter-rarity-qa.js', r'COMMON_RATE=(\.\d+)',
+          'pkmsvv_explore.h', r'kCommonWildRate = ([\d.]+)f'),
     # Khai quat (src/pkmsvv-fossil-expedition-core.cjs -> native100/pkmsvv_expedition.*)
     Check('Fossil: restorer max HP', 'src/pkmsvv-fossil-expedition-core.cjs', r'MAX_MACHINE_HP=(\d+)',
           'pkmsvv_expedition.h', r'kExMachineHp = ([\d.]+)f'),

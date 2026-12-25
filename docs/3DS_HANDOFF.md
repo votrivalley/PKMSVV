@@ -261,3 +261,13 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
   buộc (PolyForm Required Notice của JPTER78, CC BY-NC của SpriteCollab). RomFS `credits*.txt` không còn được dùng.
 - Đã kiểm: test máy tính 83/83, orb 15/15, chụp giả lập các màn menu/phòng/co-op/PokéBox/tạm dừng. Chưa chụp nút lao tới
   trong co-op. Chưa thử trên máy thật.
+
+## Vòng góp ý 2026-12-26
+- Co-op: bảng thông tin chế độ chuyển xuống màn dưới, bên trái một bản đồ hẹp hơn. Thoại Pippi/Lulu dùng cùng ô đó.
+- Đối chiếu với Web `develop/post-4.2-20261221`: thêm 7 Pokémon hỗ trợ còn thiếu (17 loài; `support-v1.dat` cũ vẫn đọc
+  được), boss phút 15 là Huyền thoại 30% (trước 15%), boss phút 30 là linh vật vùng cho đến khi vùng được hoàn thành
+  một lần (`finals-v1.dat`), quái hoang trong Khám phá vùng trông như loài hiếm độ 1-2, 4% hiếm độ 3 (giữ chỉ số theo mốc).
+- Khác Web còn lại ở phần này: luật độ hiếm không áp dụng cho Tháp/co-op/khe nứt (3DS không sinh quái thường trong khe
+  nứt); Web chọn loài mới cho từng con quái, 3DS chọn một danh sách mỗi trận.
+- Chưa đối chiếu từng dòng: tỉ lệ và giá chiêu mộ, giá nâng cấp trong Phòng nghiên cứu, luật Đấu Trường, số của vật
+  phẩm và Berry. Chưa thử trên máy thật.

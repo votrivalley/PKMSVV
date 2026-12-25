@@ -1517,8 +1517,11 @@ TEST_CASE("PKMSVV100 support eggs: odds, bond, hatch clock and the bond file") {
   CHECK(pkmsvv_support_roll(b, 0.0f) == 8);            // Ditto 8%
   CHECK(pkmsvv_support_roll(b, 0.079f) == 8);
   CHECK(pkmsvv_support_roll(b, 0.09f) == 9);           // Mew 4%
-  CHECK(pkmsvv_support_roll(b, 0.13f) == 0);
-  CHECK(pkmsvv_support_roll(b, 0.9999f) == 7);
+  CHECK(pkmsvv_support_roll(b, 0.13f) == 16);          // Jirachi 4%
+  CHECK(pkmsvv_support_roll(b, 0.17f) == 0);
+  CHECK(pkmsvv_support_roll(b, 0.9999f) == 15);        // Munchlax, the last ordinary one
+  CHECK(pkmsvv_support_def(10).dex == 298);
+  CHECK(pkmsvv_support_def(16).dex == 385);
   CHECK(pkmsvv_support_def(0).dex == 172);
   CHECK(pkmsvv_support_def(9).dex == 151);
   CHECK(pkmsvv_support_multiplier(b, 0) == doctest::Approx(1.0f));
@@ -2003,17 +2006,19 @@ TEST_CASE("PKMSVV100 Tranh Trứng: the Web's hash random, corners, egg values, 
   CHECK(pkmsvv_egg_kind(0.039f) == 9);
   CHECK(pkmsvv_egg_kind(0.04f) == 8);       // Ditto below 12%
   CHECK(pkmsvv_egg_kind(0.119f) == 8);
-  CHECK(pkmsvv_egg_kind(0.12f) == 0);       // then the 8 ordinary ones in the Web order
-  CHECK(pkmsvv_egg_kind(0.5f) == 3);
-  CHECK(pkmsvv_egg_kind(0.9999f) == 7);
-  int mew = 0, ditto = 0, per[8] = {};
+  CHECK(pkmsvv_egg_kind(0.12f) == 16);      // Jirachi below 16%
+  CHECK(pkmsvv_egg_kind(0.16f) == 0);       // then the 14 ordinary ones in the Web order
+  CHECK(pkmsvv_egg_kind(0.5f) == 5);
+  CHECK(pkmsvv_egg_kind(0.9999f) == 15);
+  int mew = 0, ditto = 0, per[kSupportKinds] = {};
   for (int k = 0; k < 20000; ++k) {
     const int kind = pkmsvv_egg_kind(pkmsvv_egg_rand(12345u, k));
     if (kind == 9) ++mew; else if (kind == 8) ++ditto; else ++per[kind];
   }
   CHECK(mew > 600); CHECK(mew < 1000);            // ~4%
   CHECK(ditto > 1400); CHECK(ditto < 1800);       // ~8%
-  for (int k = 0; k < 8; ++k) CHECK(per[k] > 1700);   // ~11% each
+  for (int k = 0; k < kSupportKinds; ++k)
+    if (k != 8 && k != 9 && k != 16) CHECK(per[k] > 900);   // 14 ordinary, ~6% each
   // Nest attempts always start farther than the camera diagonal plus 80, and widen with the tries.
   const float screen = 933.0f;
   for (int n = 1; n <= 10; ++n)
@@ -2101,7 +2106,7 @@ TEST_CASE("PKMSVV100 Tranh Trứng in the engine: nests out of sight, sealed egg
   int pts[4] = {};
   for (int k = 0; k < a->egg_npets; ++k) {
     const Game::EggPet& e = a->egg_pet[k];
-    CHECK(e.kind >= 0); CHECK(e.kind <= 9);
+    CHECK(e.kind >= 0); CHECK(e.kind < kSupportKinds);
     pts[e.owner] += pkmsvv_egg_value(pkmsvv_support_def(e.kind).dex) * (e.shiny ? 2 : 1);
   }
   int best = 0;
@@ -3355,4 +3360,60 @@ TEST_CASE("PKMSVV100 co-op coins buy research machines and golden statues as on 
   CHECK(lv.lv[team::REROLL] == 3);
   CHECK(lv.lv[team::AREA] == 0);
   std::remove((dir + "/team-v1.dat").c_str());
+}
+
+TEST_CASE("PKMSVV100 support bond files written before the seven added species still load") {
+  const std::string dir = std::string("/tmp/pkmsvv_support_old");
+  std::system(("rm -rf " + dir + " && mkdir -p " + dir).c_str());
+  FILE* f = std::fopen((dir + "/support-v1.dat").c_str(), "wb");
+  REQUIRE(f != nullptr);
+  std::fputs("PKMSVV_SUPPORT_V1\nH=4,0,0,0,0,0,0,0,2,1\n", f);
+  std::fclose(f);
+  SupportBond b = pkmsvv_support_load(dir.c_str());
+  CHECK(b.hatched[0] == 4);
+  CHECK(b.hatched[9] == 1);
+  CHECK(b.hatched[10] == 0);
+  b.hatched[16] = 3;
+  REQUIRE(pkmsvv_support_save(dir.c_str(), b));
+  CHECK(pkmsvv_support_load(dir.c_str()).hatched[16] == 3);
+  CHECK(pkmsvv_support_load(dir.c_str()).hatched[0] == 4);
+}
+
+TEST_CASE("PKMSVV100 region wilds look ordinary, the 30-minute boss changes once the region was finished") {
+  auto game = std::make_unique<Game>();
+  for (int idx = 0; idx < 9; ++idx) {
+    RunConfig cfg;
+    cfg.dex = 25; cfg.seed = 104000 + idx; cfg.kanto_only = true;
+    cfg.pkmsvv_region_index = uint8_t(idx); cfg.pkmsvv_region_gen = uint8_t(idx + 1);
+    game->start_run(cfg);
+    for (int t = 0; t < game->ncast; ++t) {
+      for (int i = 0; i < game->cast[t].n; ++i) {
+        const Mon* m = mon_by_dex(game->cast[t].list[i].dex);
+        REQUIRE(m != nullptr);
+        CHECK(int(m->rarity) <= 2);
+      }
+      if (game->cast[t].has_rare) CHECK(int(mon_by_dex(game->cast[t].rare.dex)->rarity) == 3);
+    }
+    cfg.pkmsvv_final_cleared = true;
+    game->start_run(cfg);
+    REQUIRE(game->nbosses == 2);
+    CHECK(int(mon_by_dex(game->bosses[1].dex)->rarity) >= 5);
+  }
+  int legend = 0;
+  for (int seed = 0; seed < 200; ++seed) {
+    RunConfig cfg;
+    cfg.dex = 25; cfg.seed = 105000 + seed; cfg.kanto_only = true; cfg.pkmsvv_region_gen = 1;
+    game->start_run(cfg);
+    if (int(mon_by_dex(game->bosses[0].dex)->rarity) >= 5) ++legend;
+  }
+  CHECK(legend > 35);   // 30%
+  CHECK(legend < 90);
+}
+
+TEST_CASE("PKMSVV100 region finals record") {
+  const std::string dir = std::string("/tmp/pkmsvv_finals");
+  std::system(("rm -rf " + dir + " && mkdir -p " + dir).c_str());
+  CHECK(finals_load(dir.c_str()) == 0);
+  REQUIRE(finals_save(dir.c_str(), 0x201));
+  CHECK(finals_load(dir.c_str()) == 0x201);
 }

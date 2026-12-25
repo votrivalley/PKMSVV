@@ -10,9 +10,15 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace ps {
 namespace explore {
+
+// Web src/pkmsvv-quick-region.js: at 15:00 this share of the region bosses is a Legendary, the rest Epic.
+constexpr float kBadgeLegendRate = 0.30f;
+// Web src/pkmsvv-encounter-rarity-qa.js: wild Pokemon look ordinary (rarity 1-2) except this share, which is Rare (3).
+constexpr float kCommonWildRate = 0.96f, kRareWildRate = 1.0f - kCommonWildRate, kRareWildHp = 1.2f, kRareWildDmg = 1.1f;
 
 constexpr int kRegions = 10;
 constexpr int kSky = 9;                   // Votri Valley: never eased
@@ -70,4 +76,28 @@ inline void boss_stats(int index, bool final, double source_damage, double& hp, 
 }
 
 }  // namespace explore
+
+// Regions whose 30-minute boss was beaten at least once (own file finals-v1.dat). Until then the 30-minute
+// boss is the region mascot; afterwards any Legendary of the region (Web pickTimedBoss).
+inline uint16_t finals_load(const char* dir) {
+  if (!dir) return 0;
+  char p[192];
+  std::snprintf(p, sizeof(p), "%s/finals-v1.dat", dir);
+  FILE* f = std::fopen(p, "rb");
+  if (!f) return 0;
+  uint8_t b[5] = {};
+  const bool ok = std::fread(b, 1, 5, f) == 5 && b[0] == 'F' && b[1] == 'N' && b[2] == '1';
+  std::fclose(f);
+  return ok ? uint16_t(b[3] | (b[4] << 8)) : uint16_t(0);
+}
+inline bool finals_save(const char* dir, uint16_t mask) {
+  if (!dir) return false;
+  char p[192];
+  std::snprintf(p, sizeof(p), "%s/finals-v1.dat", dir);
+  FILE* f = std::fopen(p, "wb");
+  if (!f) return false;
+  const uint8_t b[5] = {'F', 'N', '1', uint8_t(mask & 255), uint8_t(mask >> 8)};
+  const bool ok = std::fwrite(b, 1, 5, f) == 5;
+  return std::fclose(f) == 0 && ok;
+}
 }  // namespace ps

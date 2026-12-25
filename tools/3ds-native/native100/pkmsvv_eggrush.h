@@ -28,8 +28,8 @@ void pkmsvv_egg_start(uint32_t seed, int i, float& x, float& y);
 int pkmsvv_egg_value(int dex);
 float pkmsvv_egg_shiny_chance(int dex);     // Mew / Ditto / Jirachi 10%, the rest 3%
 
-// The sealed species: roll < 4% Mew, < 12% Ditto, else one of the 8 ordinary ones. Returns the support kind
-// (core/pkmsvv_support.h: 0..7 ordinary, 8 Ditto, 9 Mew). The Web never skews it by bond or luck.
+// The sealed species: roll < 4% Mew, < 12% Ditto, < 16% Jirachi, else one of the 14 ordinary ones. Returns the
+// support kind (core/pkmsvv_support.h). The Web never skews it by bond or luck.
 int pkmsvv_egg_kind(float roll);
 
 // Nest placement attempt `tries` for the n-th nest (1-based): where to look, relative to `origin`.

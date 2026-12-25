@@ -174,7 +174,8 @@ int catalog_size(int kind) { return kind == 0 ? kMegaForms : (kind == 3 || kind 
 
 // ---- support Pokémon texts (Web src/pkmsvv-support-catalog.js), in the order of the ten kinds ----
 const char* const kRoleTitle[kSupportKinds] = {"Tê liệt", "Tăng công vật lý", "Làm chậm", "Tăng công đặc biệt", "Hồi phục",
-                                               "Bảo vệ", "Thu hút", "Gây ngủ", "Biến hình", "Sức mạnh tâm linh"};
+                                               "Bảo vệ", "Thu hút", "Gây ngủ", "Biến hình", "Sức mạnh tâm linh",
+                                               "Tăng tốc", "Giải trạng thái", "Gây độc", "Gây bỏng", "Đẩy lùi", "Tăng phòng thủ", "Điều ước"};
 const char* const kRoleDesc[kSupportKinds] = {
     "Pichu gây tê liệt tối đa 4 quái ở gần. Boss chỉ bị choáng ngắn.",
     "Riolu tăng sát thương chiêu Vật lý trong 8 giây.",
@@ -185,7 +186,14 @@ const char* const kRoleDesc[kSupportKinds] = {
     "Thu hút vật phẩm trong tầm.",
     "Igglybuff khiến kẻ địch xung quanh ngủ một lúc.",
     "Biến thành Pokémon chính, sao chép kỹ năng rồi trở lại hồi sức.",
-    "Liên tục dùng đòn đánh diện rộng ngẫu nhiên."};
+    "Liên tục dùng đòn đánh diện rộng ngẫu nhiên.",
+    "Azurill giúp Pokémon chính chạy nhanh hơn trong 4 giây.",
+    "Chingling giải hiệu ứng làm chậm trên Pokémon chính.",
+    "Budew gây độc tối đa 6 quái gần bạn nhất.",
+    "Magby gây bỏng tối đa 6 quái gần bạn nhất.",
+    "Tyrogue đẩy lùi quái đang áp sát. Không đẩy được boss.",
+    "Munchlax giảm sát thương Pokémon chính nhận trong 5 giây.",
+    "Jirachi ban ngẫu nhiên một tăng ích: công, công đặc biệt, tốc độ hoặc thủ."};
 
 const char* egg_name(const incubator::Egg& e, char* buf, size_t cap) {
   const int t = incubator::tier_of(e.dex);
@@ -439,9 +447,10 @@ void App::in_support(const UiIn& in) {
   if (page_tab_ == 1) {
     if (in.rep & KEY_DLEFT) hub_cur_ = (hub_cur_ + kSupportKinds - 1) % kSupportKinds;
     if (in.rep & KEY_DRIGHT) hub_cur_ = (hub_cur_ + 1) % kSupportKinds;
-    if (in.rep & (KEY_DUP | KEY_DDOWN)) hub_cur_ = (hub_cur_ + 5) % kSupportKinds;
+    if (in.rep & KEY_DUP) hub_cur_ = hub_cur_ >= 6 ? hub_cur_ - 6 : std::min(hub_cur_ + 12, kSupportKinds - 1);
+    if (in.rep & KEY_DDOWN) hub_cur_ = hub_cur_ + 6 < kSupportKinds ? hub_cur_ + 6 : hub_cur_ % 6;
     for (int i = 0; i < kSupportKinds; ++i)
-      if ((in.down & KEY_TOUCH) && in_rect(&in, 6 + (i % 5) * 62.0f, 46 + (i / 5) * 82.0f, 60, 78)) hub_cur_ = i;
+      if ((in.down & KEY_TOUCH) && in_rect(&in, 4 + (i % 6) * 52.5f, 44 + (i / 6) * 57.0f, 50, 55)) hub_cur_ = i;
     return;
   }
   const int n = egg_.n;
@@ -836,12 +845,13 @@ void App::top_support() {
   draw_mon(d.dex, false, 81, 190, 3, known ? 0 : 3);
   card(162, 32, 232, 202, rgb(0x5fc8ff));
   r_->text_fit(known && m ? m->name : "???", 172, 38, 140, 0.56f, C_TEXT, false, 0);
-  r_->text(d.dex == 151 ? "Siêu hiếm" : d.dex == 132 ? "Hiếm" : "Thường", 384, 42, 0.36f,
-           d.dex == 151 ? rgb(0xd6a6ff) : d.dex == 132 ? rgb(0x86bfff) : rgb(0xa7c39a), 2);
+  const bool super = d.dex == 151 || d.dex == 385, rare = d.dex == 132 || d.dex == 446;
+  r_->text(super ? "Siêu hiếm" : rare ? "Hiếm" : "Thường", 384, 42, 0.36f,
+           super ? rgb(0xd6a6ff) : rare ? rgb(0x86bfff) : rgb(0xa7c39a), 2);
   r_->text(kRoleTitle[k], 172, 64, 0.46f, C_GOLD, 0);
   const float after = 82 + r_->text_wrap(kRoleDesc[k], 172, 82, 0.38f, C_TEXT, 214, 0);
   if (!known) {
-    r_->text_wrap("Chưa khám phá: nhặt tổ trứng khi Khám phá một mình và ấp nở Pokémon này để mở khóa.", 172, std::max(146.0f, after + 8), 0.38f, C_MUTED, 214, 0);
+    r_->text_wrap("Chưa mở: nhặt tổ trứng khi Khám phá một mình và ấp nở loài này.", 172, std::max(146.0f, after + 8), 0.38f, C_MUTED, 214, 0);
     return;
   }
   (void)after;
@@ -1004,13 +1014,13 @@ void App::bottom_hub() {
     }
     if (page_tab_ == 1) {
       for (int i = 0; i < kSupportKinds; ++i) {
-        const float x = 6 + (i % 5) * 62.0f, y = 46 + (i / 5) * 82.0f;
+        const float x = 4 + (i % 6) * 52.5f, y = 44 + (i / 6) * 57.0f;
         const SupportDef& d = pkmsvv_support_def(i);
         const bool known = support_bond_.hatched[i] > 0;
-        key_box(x, y, 60, 78, i == hub_cur_);
-        if (!known) C2D_DrawCircleSolid(x + 30, y + 38, 0, 25, C2D_Color32(190, 226, 240, 70));
-        draw_mon(d.dex, false, x + 30, y + 58, 1.3f, known ? 0 : 3);
-        r_->text_fit(known && mon_by_dex(d.dex) ? mon_by_dex(d.dex)->name : "???", x + 30, y + 63, 56, 0.30f, known ? C_TEXT : C_MUTED, false, 1);
+        key_box(x, y, 50, 55, i == hub_cur_);
+        if (!known) C2D_DrawCircleSolid(x + 25, y + 25, 0, 18, C2D_Color32(190, 226, 240, 70));
+        draw_mon(d.dex, false, x + 25, y + 40, 1.0f, known ? 0 : 3);
+        r_->text_fit(known && mon_by_dex(d.dex) ? mon_by_dex(d.dex)->name : "???", x + 25, y + 43, 48, 0.28f, known ? C_TEXT : C_MUTED, false, 1);
       }
       r_->text("Chạm hoặc Trái/Phải để xem · B: quay lại", 160, 218, 0.30f, C_MUTED, 1);
       return;

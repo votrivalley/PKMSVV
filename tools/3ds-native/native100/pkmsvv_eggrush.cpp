@@ -27,8 +27,10 @@ float pkmsvv_egg_shiny_chance(int dex) { return (dex == 151 || dex == 132 || dex
 int pkmsvv_egg_kind(float roll) {
   if (roll < 0.04f) return 9;    // Mew
   if (roll < 0.12f) return 8;    // Ditto
-  int k = int((roll - 0.12f) / 0.88f * 8.0f);
-  return k < 0 ? 0 : k > 7 ? 7 : k;
+  if (roll < 0.16f) return 16;   // Jirachi
+  int i = int((roll - 0.16f) / 0.84f * 14.0f);
+  i = i < 0 ? 0 : i > 13 ? 13 : i;
+  return i < 8 ? i : i + 2;
 }
 
 void pkmsvv_egg_try(uint32_t seed, int n, int tries, float screen, float& dx, float& dy) {
