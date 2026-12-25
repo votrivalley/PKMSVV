@@ -271,3 +271,5 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
   nứt); Web chọn loài mới cho từng con quái, 3DS chọn một danh sách mỗi trận.
 - Chưa đối chiếu từng dòng: tỉ lệ và giá chiêu mộ, giá nâng cấp trong Phòng nghiên cứu, luật Đấu Trường, số của vật
   phẩm và Berry. Chưa thử trên máy thật.
+- Lên cấp: 3 thẻ như Web (bỏ quy tắc 4 thẻ của bản port), nút "Đổi thẻ" bấm Y hoặc chạm khi còn lượt. Số lượt giữ
+  nguyên (1 mỗi trận cộng nâng cấp); chưa đối chiếu được với Web vì mã game gốc không nằm trong repo.
