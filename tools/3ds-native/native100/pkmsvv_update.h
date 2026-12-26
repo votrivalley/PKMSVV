@@ -40,13 +40,13 @@ struct PkUpdateInfo {
   PkUpdateFile cia, x3dsx;
 };
 
-// CIA title version of a release: higher serial, higher version, and above the first hand builds (0.10.0 = 160).
-// 0 when the serial is outside what a title version can hold.
+// CIA title version (16 bits) of a release: 1024 + (X-3)*8192 + Y*128 + Z, so a higher serial is a higher version and
+// 3.0.0 to 9.63.127 fit. The hand builds are 1024. 0 when the serial does not fit. release_serial.py has the same rule.
 unsigned pkmsvv_title_version(long serial);
 
 // 3.0.0 build 23 = 3000023. "pkmsvv-beta-3000023-abc" and "v3.0.1" are understood; anything else is 0.
 long pkmsvv_release_serial(const char* tag);
-void pkmsvv_release_label(long serial, char* out, std::size_t cap);   // "3.0.0 (build 23)"
+void pkmsvv_release_label(long serial, char* out, std::size_t cap);   // "3.0.0 (build 23)", from 4.0.0 on "4.2.3"
 // Reads the GitHub "releases" answer. Returns false when it is not that kind of document.
 bool pkmsvv_release_pick(const char* json, std::size_t len, long current, PkUpdateInfo& out);
 

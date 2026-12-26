@@ -184,6 +184,9 @@ This says nothing about Old/New 3DS hardware.
   `.github/workflows/build-3ds-pipeline100.yml`) with the tag; it builds with that serial, tests, and attaches
   `PKMSVV-3DS-<tag>.cia` / `.3dsx`. That call is NOT yet added to any release workflow, so no release carries a
   3DS file today.
+  Release numbers: the first rule stopped at 3.64 and refused every 4.x tag. Since 2026-12-26 the CIA title version is
+  `1024 + (X-3)*8192 + Y*128 + Z` (3.0.0 to 9.63.127; hand builds are 1024), in `pkmsvv_update.cpp` and
+  `release_serial.py`, which the workflow calls. A patch number above 127 or a minor above 63 stops the build.
   Checked: host tests (SHA-256 vectors, asset picking, title versions); emulator `update100`; manual emulator
   runs of the real GitHub request, a real redirected download verified by SHA-256 (a wrong hash leaves no file),
   and CIA install (wrong title refused, right one installed, same version refused). NOT checked: any of it on a

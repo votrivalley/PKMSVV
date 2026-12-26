@@ -11301,10 +11301,10 @@ index 529462b6..c5f1f301 100644
    shop_demo_ = true;
    news_t_ = 0;
 diff --git a/src/platform/3ds/app_update.cpp b/src/platform/3ds/app_update.cpp
-index 0b76f188..b733e6d5 100644
+index 0b76f188..b41f8ffc 100644
 --- a/src/platform/3ds/app_update.cpp
 +++ b/src/platform/3ds/app_update.cpp
-@@ -1,91 +1,267 @@
+@@ -1,91 +1,271 @@
 -// app_update.cpp — pantalla «Actualizaciones»: la versión que tienes, la
 -// publicada, buscar/descargar, instalar ya (cierra el juego) y volver a la
 -// versión anterior. La lógica está en prog3ds y core/update.
@@ -11440,10 +11440,14 @@ index 0b76f188..b733e6d5 100644
 +bool App::update_bar() const { return g_state == UP_NEWER || g_state == UP_DOWNLOADING || g_state == UP_READY; }
 +
 +const char* App::update_bar_text() const {
-+  static char b[72];
++  static char b[112];
 +  if (g_state == UP_DOWNLOADING) std::snprintf(b, sizeof(b), "Đang tải bản mới... %d%%", int(g_pct));
 +  else if (g_state == UP_READY) std::snprintf(b, sizeof(b), "Đã tải xong · thoát game để cài");
-+  else std::snprintf(b, sizeof(b), "Có bản mới build %ld · START để cập nhật", g_info.serial % 1000);
++  else {
++    char v[48];
++    pkmsvv_release_label(g_info.serial, v, sizeof(v));
++    std::snprintf(b, sizeof(b), "Có bản mới %s · START để cập nhật", v);
++  }
 +  return b;
 +}
 +
@@ -11567,12 +11571,12 @@ index 0b76f188..b733e6d5 100644
 +// QA: the same parser and screen, fed with a fixed answer (no network).
 +void App::update_qa_fixture(FILE* log) {
 +  static const char* const kJson =
-+      "[{\"tag_name\":\"pkmsvv-beta-3000099-aaaa\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3.0.0-Android.apk\"}]},"
-+      "{\"tag_name\":\"pkmsvv-beta-3000023-bbbb\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3DS-3.0.0.cia\"}]},"
++      "[{\"tag_name\":\"pkmsvv-beta-4002099-aaaa\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3.0.0-Android.apk\"}]},"
++      "{\"tag_name\":\"pkmsvv-beta-4002003-bbbb\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3DS-4.2.3.cia\"}]},"
 +      "{\"tag_name\":\"pkmsvv-beta-3000010-cccc\",\"draft\":false,\"assets\":[{\"name\":\"PKMSVV-3DS-3.0.0.3dsx\"}]}]";
 +  PkUpdateInfo info;
 +  const bool ok = pkmsvv_release_pick(kJson, std::strlen(kJson), 3000000L, info);
-+  if (log) std::fprintf(log, "PKMSVV_UPDATE100_PICK_%s serial=%ld newer=%d\n", ok && info.newer && info.serial == 3000023L ? "PASS" : "FAIL", info.serial, int(info.newer));
++  if (log) std::fprintf(log, "PKMSVV_UPDATE100_PICK_%s serial=%ld newer=%d\n", ok && info.newer && info.serial == 4002003L ? "PASS" : "FAIL", info.serial, int(info.newer));
 +  g_info = info;
 +  g_state = info.newer ? UP_NEWER : UP_LATEST;
 +  if (log) std::fprintf(log, "PKMSVV_UPDATE100_BAR_%s\n", update_bar() ? "PASS" : "FAIL");

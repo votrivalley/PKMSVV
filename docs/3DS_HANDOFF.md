@@ -282,3 +282,6 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
   (`App::box_follow`; kịch bản shop100 kiểm tra).
 - Tên 25 tính cách để tiếng Anh hết (trước đó riêng Brave và Calm bị dịch). Sửa bản dịch ở `vi_dict.tsv` rồi chạy
   `gen_vi_dict.py`, không sửa tay `pkmsvv_vi_dict.cpp`: số đếm sai làm đọc tràn bộ nhớ.
+- Tự cập nhật: cách đánh số cũ từ chối mọi tag 4.x, đã đổi (xem "Release numbers" trong `3DS_ALPHA100.md`). Vẫn chưa có
+  release nào kèm file 3DS và chưa thử trọn vòng tải + cài trên máy thật. Người đang dùng bản đóng gói tay phải cài tay
+  bản có sửa này một lần (bản cũ vẫn thấy bản mới, nhưng chưa ai kiểm tra).

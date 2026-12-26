@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release tag -> build serial, the same rule as native100/pkmsvv_update.cpp.
 
-pkmsvv-beta-3000023-<sha> -> 3000023, v3.0.1 -> 3000001. No tag -> nothing (a hand build).
+pkmsvv-beta-4002003-<sha> -> 4002003, v3.0.1 -> 3000001. `--title-version <serial>` prints the CIA title version. No tag -> nothing (a hand build).
 Anything else stops the build: a release must never get a made-up number.
 """
 import re
@@ -19,11 +19,24 @@ def serial(tag):
     return None
 
 
+def title_version(n):
+    """1024 + (X-3)*8192 + Y*128 + Z: 3.0.0 to 9.63.127. None when it does not fit in the 16 bits of a CIA."""
+    x, y, z = n // 1000000, n // 1000 % 1000, n % 1000
+    v = 1024 + (x - 3) * 8192 + y * 128 + z
+    return v if x >= 3 and y <= 63 and z <= 127 and v <= 65535 else None
+
+
 if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--title-version':
+        v = title_version(int(sys.argv[2]))
+        if v is None:
+            sys.exit('RELEASE_SERIAL_DOES_NOT_FIT %s' % sys.argv[2])
+        print(v)
+        sys.exit(0)
     tag = sys.argv[1].strip() if len(sys.argv) > 1 else ''
     if not tag:
         sys.exit(0)
     n = serial(tag)
-    if n is None or not 3000000 <= n <= 3064511:
+    if n is None or title_version(n) is None:
         sys.exit('RELEASE_TAG_NOT_UNDERSTOOD %r' % tag)
     print(n)

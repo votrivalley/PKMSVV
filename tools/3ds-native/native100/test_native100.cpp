@@ -1606,6 +1606,8 @@ TEST_CASE("PKMSVV100 update notice: tags, only releases with a 3DS file, and bad
   char b[48];
   pkmsvv_release_label(3000023L, b, sizeof(b));
   CHECK(std::string(b) == "3.0.0 (build 23)");
+  pkmsvv_release_label(4002003L, b, sizeof(b));
+  CHECK(std::string(b) == "4.2.3");
   const std::string json =
       R"([{"tag_name":"pkmsvv-beta-3000099-a","assets":[{"name":"PKMSVV-3.0.0-Android.apk"}]},)"
       R"({"tag_name":"pkmsvv-beta-3000050-b","draft":true,"assets":[{"name":"PKMSVV-3DS.cia"}]},)"
@@ -1656,9 +1658,25 @@ TEST_CASE("PKMSVV100 self-update: only this repository's file with a published S
   CHECK_FALSE(i.cia.ok);
   CHECK(pkmsvv_title_version(3000000L) == 1024u);
   CHECK(pkmsvv_title_version(3000023L) == 1047u);
-  CHECK(pkmsvv_title_version(3001000L) > pkmsvv_title_version(3000999L));
+  CHECK(pkmsvv_title_version(4002003L) == 9475u);        // release_serial.py says the same (test_port_pack.py)
+  // Every release number that fits, in order: always a higher version than the one before.
+  unsigned last = 0;
+  bool rising = true;
+  for (long x = 3; x <= 9; ++x) for (long y = 0; y <= 63; ++y) for (long z = 0; z <= 127; ++z) {
+    const unsigned v = pkmsvv_title_version(x * 1000000 + y * 1000 + z);
+    rising = rising && v > last && v <= 65535u;
+    last = v;
+  }
+  CHECK(rising);
   CHECK(pkmsvv_title_version(2999999L) == 0u);
-  CHECK(pkmsvv_title_version(3070000L) == 0u);
+  CHECK(pkmsvv_title_version(3064000L) == 0u);
+  CHECK(pkmsvv_title_version(4002128L) == 0u);
+  // The real tag of a 4.x beta reaches a console that runs a hand build.
+  const std::string four = R"([{"tag_name":"pkmsvv-beta-4002003-df9369a47ecb","assets":[{"name":"PKMSVV-3DS-pkmsvv-beta-4002003-df9369a47ecb.cia","size":52356032,"browser_download_url":")" + good + R"(","digest":")" + hash + R"("}]}])";
+  REQUIRE(pkmsvv_release_pick(four.data(), four.size(), 3000000L, i));
+  CHECK(i.newer);
+  CHECK(i.cia.ok);
+  CHECK(i.serial == 4002003L);
 }
 
 TEST_CASE("PKMSVV100 self-update: SHA-256 matches the published test vectors, in any chunking") {

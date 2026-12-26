@@ -52,6 +52,17 @@ class PortPackTests(unittest.TestCase):
                 p.write_text(template.replace(a,b))
                 with self.assertRaises(ValueError):pack.build(p)
 
+    def test_release_numbers(self):
+        """The CIA title version rule; test_native100.cpp checks the same values in the game."""
+        import runpy
+        r=runpy.run_path(str(REPO/'tools/3ds-native/release_serial.py'))
+        version=lambda tag:r['title_version'](r['serial'](tag))
+        self.assertEqual(version('pkmsvv-beta-4002003-df9369a47ecb'),9475)
+        self.assertEqual(version('v3.0.0'),1024)
+        tags=['v3.0.0','pkmsvv-beta-3000058-a','v4.0.0','v4.1.1','v4.2.0','pkmsvv-beta-4002003-a','v4.10.0','v5.0.0','v9.63.127']
+        self.assertEqual(sorted({version(t) for t in tags}),[version(t) for t in tags])
+        for bad in (2999999,3064000,4002128):self.assertIsNone(r['title_version'](bad))
+
 
 if __name__=='__main__':
     unittest.main()

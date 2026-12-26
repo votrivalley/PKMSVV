@@ -40,7 +40,7 @@ concurrency:
 jobs:
   compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout only the isolated PKMSVV build harness
         uses: actions/checkout@v4
@@ -238,7 +238,7 @@ jobs:
             -s "Pokémon CS" -l "Pokémon Chuyển Sinh"  \
             -p "Votri Valley" -i assets-src/icon-48.png -o build/cia/icon.icn
           # The CIA title version grows with the release serial, so a newer release installs over an older one.
-          v=$(( ${PKMSVV_SERIAL:-3000000} - 3000000 + 1024 ))
+          v="$(python3 ../tools/3ds-native/release_serial.py --title-version "${PKMSVV_SERIAL:-3000000}")"
           test "$v" -ge 1024
           test "$v" -le 65535
           tools/cache/cia/makerom -f cia -o pkmsvv-kanto01.cia \

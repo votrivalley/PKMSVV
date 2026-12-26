@@ -133,12 +133,16 @@ long pkmsvv_release_serial(const char* tag) {
 }
 
 unsigned pkmsvv_title_version(long serial) {
-  const long v = serial - 3000000L + 1024L;
-  return v >= 1024 && v <= 65535 ? unsigned(v) : 0u;
+  const long major = serial / 1000000, minor = serial / 1000 % 1000, patch = serial % 1000;
+  if (major < 3 || minor > 63 || patch > 127) return 0u;
+  const long v = 1024L + (major - 3) * 8192 + minor * 128 + patch;
+  return v <= 65535 ? unsigned(v) : 0u;
 }
 
 void pkmsvv_release_label(long serial, char* out, std::size_t cap) {
-  std::snprintf(out, cap, "%ld.%ld.0 (build %ld)", serial / 1000000, (serial / 1000) % 1000, serial % 1000);
+  if (serial == 3000000L) std::snprintf(out, cap, "bản thử");   // a hand build (pkmsvv_release.h)
+  else if (serial >= 4000000L) std::snprintf(out, cap, "%ld.%ld.%ld", serial / 1000000, (serial / 1000) % 1000, serial % 1000);
+  else std::snprintf(out, cap, "%ld.%ld.0 (build %ld)", serial / 1000000, (serial / 1000) % 1000, serial % 1000);   // (the 3.x betas counted builds)
 }
 
 bool pkmsvv_release_pick(const char* json, std::size_t len, long current, PkUpdateInfo& out) {
