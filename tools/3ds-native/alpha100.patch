@@ -11482,7 +11482,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..cbf6a258 100644
+index dfd8f709..84243032 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -17,9 +17,12 @@
@@ -12086,7 +12086,7 @@ index dfd8f709..cbf6a258 100644
 -                            (g->cfg.pkmsvv_region_index == 2 ? 385 :
 -                            (g->cfg.pkmsvv_region_index == 1 ? 249 : 150))))) || (badge_mon->rarity == 4 && !badge_mon->leg));
 +      const bool boss0_ok = badge_mon && pkmsvv_gen_ok(g->cfg.pkmsvv_region_gen, *badge_mon) &&
-+        (g->bosses[0].dex == pkmsvv_region_data(g->cfg.pkmsvv_region_index).mascot || (badge_mon->rarity == 4 && !badge_mon->leg));
++        (g->bosses[0].dex == pkmsvv_region_data(g->cfg.pkmsvv_region_index).mascot || badge_mon->rarity >= 4);   // Web: Epic, or a Legendary 30% of the time
        const bool bosses = g->nbosses == 2 && boss0_ok &&
          g->bosses[0].at == 900 &&
 -        g->bosses[1].dex == (g->cfg.pkmsvv_region_index == 5 ? 718 :
