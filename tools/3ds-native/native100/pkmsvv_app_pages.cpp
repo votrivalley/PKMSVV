@@ -877,7 +877,7 @@ void App::bottom_hub() {
       key_box(6, y, 308, 26, i == hub_cur_);
       if (i == coopwallet::ST_COUNT) {
         draw_skin(SA_GOLD_PIPPI, 10, y + 1, 0.45f);
-        r_->text_fit("Tượng vàng Pippi · Lulu", 40, y + 5, 180, 0.42f, C_GOLD, true, 0);
+        r_->text_fit("Tượng vàng", 40, y + 5, 180, 0.42f, C_GOLD, true, 0);
         r_->text("9999", 308, y + 7, 0.34f, C_MUTED, 2);
         continue;
       }

@@ -8076,7 +8076,7 @@ index 9336cf6c..f505b4b9 100644
  
  }  // namespace ps
 diff --git a/src/platform/3ds/app.h b/src/platform/3ds/app.h
-index 08ec7f1a..21cda8a2 100644
+index 08ec7f1a..c9b34cdd 100644
 --- a/src/platform/3ds/app.h
 +++ b/src/platform/3ds/app.h
 @@ -6,6 +6,13 @@
@@ -8206,16 +8206,26 @@ index 08ec7f1a..21cda8a2 100644
    float shop_scroll_ = 0;
    char shop_say_[96] = {};
    float shop_say_t_ = 0, shop_cheer_t_ = 0, shop_t0_ = 0;
-@@ -127,7 +194,7 @@ class App {
+@@ -127,7 +194,17 @@ class App {
    void in_ficha(const UiIn& in, int dex);
    void bottom_ficha(int dex);
    void top_ficha(int dex);
 -  int ficha_tab_ = FT_MOVES, fi_cur_ = 0, fi_scroll_ = 0;
 +  int ficha_tab_ = FT_MOVES, fi_cur_ = 0, fi_scroll_ = 0, fi_arm_ = 0;
++  // Mint / Capsule roulette: the result is rolled and saved first, then the light runs over the cells and stops on it.
++  int spin_kind_ = 0;            // 0 none, 1 nature, 2 ability
++  int spin_from_ = 0, spin_to_ = 0, spin_n_ = 0, spin_pos_ = 0, spin_steps_ = 0;
++  uint64_t spin_ms_ = 0;
++  bool spin_done_ = false;
++  std::string spin_title_, spin_sub_;
++  void spin_start(int kind, int dex, int from, int to, const char* title, const char* sub);
++  void spin_step(const UiIn& in);
++  void draw_natures(int cur, int hi);
++  void draw_abilities(int dex, int cur_slot, int hi);
    // Autotest «ficha»: la ficha de su compañero, pestaña a pestaña (capturas).
    void start_ficha_demo();
    void ficha_demo_step(float dt);
-@@ -233,6 +300,7 @@ class App {
+@@ -233,6 +310,7 @@ class App {
    const char* dir_ = nullptr;
    float t_ = 0;
    bool pkmsvv_speed_1p5_ = false;
@@ -8223,7 +8233,7 @@ index 08ec7f1a..21cda8a2 100644
    u64 pkmsvv_skill_x_at_ = 0, pkmsvv_skill_touch_at_ = 0;
    bool pkmsvv_skill_x_toggled_ = false, pkmsvv_skill_touch_toggled_ = false;
    bool pkmsvv_skill_touch_cancel_ = false;
-@@ -241,17 +309,268 @@ class App {
+@@ -241,17 +319,269 @@ class App {
      return g_ && !coop_ && g_->cfg.kanto_only && g_->nplayers == 1 &&
             g_->cfg.mode == MODE_NORMAL && !g_->cfg.weekly;
    }
@@ -8332,6 +8342,7 @@ index 08ec7f1a..21cda8a2 100644
 +  void box_add_rolled(int dex, bool shiny);    // a recruited individual with a rolled nature and ability
 +  bool box_ensure_first(int dex);              // true when an individual had to be made              // the first ordinary individual of an owned species
 +  uint32_t box_cursor_id(int dex) const;        // the individual under the list cursor
++  void box_follow(int dex, int old_nature, int old_slot);   // species-page Mint / Capsule: into the individual it showed
 +  void box_reroll(uint32_t id, int item);       // Mint / Capsule on that individual only
 +  bool box_menu_in(const UiIn& in, int dex);    // its action page (pkmsvv_app_box.cpp)
 +  void box_menu_bottom(int dex);
@@ -8498,7 +8509,7 @@ index 08ec7f1a..21cda8a2 100644
    // test
    int q_ = 0;
    TraitScores scores_;
-@@ -283,6 +602,7 @@ class App {
+@@ -283,6 +613,7 @@ class App {
    bool pull_had_iris_ = false;
    float pull_wait_t_ = 0;
    void pull_show();
@@ -8508,10 +8519,10 @@ index 08ec7f1a..21cda8a2 100644
    bool pull_fast_ = false, pull_done_ = false;
 diff --git a/src/platform/3ds/app_champion.cpp b/src/platform/3ds/app_champion.cpp
 new file mode 100644
-index 00000000..992452a9
+index 00000000..cad68a40
 --- /dev/null
 +++ b/src/platform/3ds/app_champion.cpp
-@@ -0,0 +1,670 @@
+@@ -0,0 +1,686 @@
 +// app_champion.cpp — Champion Arena (Crown Journey, core/pkmsvv_champion.h): the region list that opens from the Arena
 +// screen, the top-screen banner during the tournament, and the payout at the end (coins, tickets, Crown Seal, ledger file).
 +#include <3ds.h>
@@ -8857,6 +8868,22 @@ index 00000000..992452a9
 +  char b[96];
 +  std::snprintf(b, sizeof(b), "%s · %s", m ? m->name : "?", nature_name(x.nature));
 +  g_notices.push("Ra trận", b, -1);
++}
++
++// A Mint or a Capsule used on the species' page belongs to the individual that page showed: the fighter, or else the
++// one with the old values. Without this the change was lost as soon as that individual was chosen to fight.
++void App::box_follow(int dex, int old_nature, int old_slot) {
++  if (!box_) return;
++  const int sel = box::find(*box_, box_->selected);
++  if (sel >= 0 && box_->it[sel].dex == dex) { box_sync_fighter(); return; }
++  int idx[64];
++  const int n = box::list(*box_, dex, idx, 64);
++  if (!n) return;
++  int k = 0;
++  for (int i = n - 1; i >= 0; --i) if (box_->it[idx[i]].nature == old_nature && box_->it[idx[i]].slot == old_slot) k = i;
++  box_->it[idx[k]].nature = uint8_t(nature_of(*s_, dex));
++  box_->it[idx[k]].slot = uint8_t(abil_of(*s_, dex).slot);
++  box_save();
 +}
 +
 +void App::box_sync_fighter() {
@@ -9520,7 +9547,7 @@ index d7951afa..d3faa2cd 100644
    if (coop_msg_[0] && g_->state == ST_OVER) {
      C2D_DrawRectSolid(0, 4, 0, TW, 20, C2D_Color32(0, 0, 0, 170));
 diff --git a/src/platform/3ds/app_ficha.cpp b/src/platform/3ds/app_ficha.cpp
-index fa66cadd..6b0b519b 100644
+index fa66cadd..7382ed04 100644
 --- a/src/platform/3ds/app_ficha.cpp
 +++ b/src/platform/3ds/app_ficha.cpp
 @@ -27,7 +27,7 @@
@@ -9541,7 +9568,7 @@ index fa66cadd..6b0b519b 100644
  }  // namespace
  
  // Desde la Mochila: la ficha de ese Pokémon (en la Colección), en la pestaña que toca.
-@@ -70,27 +72,64 @@ void App::open_ficha(int dex, int tab) {
+@@ -70,79 +72,157 @@ void App::open_ficha(int dex, int tab) {
    scroll_ = std::max(0, cur_ / 6 - 1);
    dex_moves_ = true;
    ficha_tab_ = tab;
@@ -9550,9 +9577,61 @@ index fa66cadd..6b0b519b 100644
    fi_cur_ = tab == FT_NATURE ? nature_of(*s_, dex) : 0;
    fi_scroll_ = 0;
 +  fi_arm_ = 0;
++  spin_kind_ = 0;
++}
++
++namespace {
++int visible_slots(int dex, int* slots) {
++  const int16_t* l = abil_slots(dex);
++  int ns = 0;
++  for (int i = 0; i < 3; ++i) if (l[i] >= 0 && !(i == 1 && l[1] == l[0])) slots[ns++] = i;
++  return ns;
++}
++}  // namespace
++
++// from / to: a nature, or an ability slot.
++void App::spin_start(int kind, int dex, int from, int to, const char* title, const char* sub) {
++  spin_n_ = kNatureCount;
++  if (kind == 2) {
++    int slots[3];
++    spin_n_ = visible_slots(dex, slots);
++    int a = 0, b = 0;
++    for (int i = 0; i < spin_n_; ++i) { if (slots[i] == from) a = i; if (slots[i] == to) b = i; }
++    from = a; to = b;
++  }
++  if (spin_n_ < 1) { g_notices.push(title, sub, -1); return; }
++  spin_kind_ = kind;
++  spin_from_ = spin_pos_ = from;
++  spin_to_ = to;
++  spin_steps_ = (to - from + spin_n_) % spin_n_ + (kind == 1 ? 2 : 7) * spin_n_;
++  spin_ms_ = osGetTime();
++  spin_done_ = false;
++  spin_title_ = title;
++  spin_sub_ = sub;
++  audio::play("select");
++}
++
++void App::spin_step(const UiIn& in) {
++  const float t = float(osGetTime() - spin_ms_) / 1000.0f;
++  const bool skip = (in.down & (KEY_A | KEY_B)) != 0 || in.tap;
++  if (!spin_done_) {
++    const float k = std::min(1.0f, t / (spin_kind_ == 1 ? 3.0f : 2.4f)), q = 1 - k;
++    const int step = skip || k >= 1 ? spin_steps_ : int(float(spin_steps_) * (1 - q * q * q));   // fast, then slower and slower
++    const int pos = (spin_from_ + step) % spin_n_;
++    if (pos != spin_pos_) { spin_pos_ = pos; audio::play("hover"); }
++    if (step < spin_steps_) return;
++    spin_pos_ = spin_from_ = spin_to_;
++    spin_done_ = true;
++    spin_ms_ = osGetTime();
++    audio::play("levelup");
++    g_notices.push(spin_title_.c_str(), spin_sub_.c_str(), -1);
++    return;
++  }
++  if (skip || t > 1.6f) spin_kind_ = 0;   // (the result stays lit for a moment)
  }
  
  void App::in_ficha(const UiIn& in, int dex) {
++  if (spin_kind_) { spin_step(in); return; }
 +  if (ficha_tab_ == FT_BOX && box_ && box_menu_in(in, dex)) return;
    if (in.down & (KEY_B | KEY_SELECT)) { dex_moves_ = false; audio::play("back"); return; }
    int tab = ficha_tab_;
@@ -9571,6 +9650,13 @@ index fa66cadd..6b0b519b 100644
    if (ficha_tab_ == FT_MOVES) { in_dex_moves(in, dex); return; }
    const Mon* mon = mon_by_dex(dex);
    char t[128];
+-  if (ficha_tab_ == FT_NATURE) {
+-    // 25 casillas, 5 × 5.
+-    if (in.rep & KEY_DLEFT) fi_cur_--;
+-    if (in.rep & KEY_DRIGHT) fi_cur_++;
+-    if (in.rep & KEY_DUP) fi_cur_ -= 5;
+-    if (in.rep & KEY_DDOWN) fi_cur_ += 5;
+-    fi_cur_ = clamp(fi_cur_, 0, kNatureCount - 1);
 +  if (ficha_tab_ == FT_BOX) {   // the individuals of this species: A fighter, X lock, Y favourite, START Ready Team
 +    if (!box_) return;
 +    box_sync_fighter();
@@ -9582,7 +9668,9 @@ index fa66cadd..6b0b519b 100644
 +    fi_cur_ = clamp(fi_cur_, 0, n - 1);
 +    if (fi_cur_ < fi_scroll_) fi_scroll_ = fi_cur_;
 +    if (fi_cur_ >= fi_scroll_ + kBoxRows) fi_scroll_ = fi_cur_ - kBoxRows + 1;
-+    bool act = (in.down & KEY_A) != 0;
+     bool act = (in.down & KEY_A) != 0;
+-    for (int i = 0; i < kNatureCount; ++i)
+-      if (in_rect(&in, 6 + (i % 5) * 62, 62 + (i / 5) * 31, 60, 29)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; audio::play("hover"); } }
 +    for (int i = 0; i < kBoxRows && fi_scroll_ + i < n; ++i)
 +      if (in_rect(&in, 6, kBoxRowY + i * kBoxRowH, 308, kBoxRowH - 2)) { if (fi_cur_ == fi_scroll_ + i) act = true; else { fi_cur_ = fi_scroll_ + i; audio::play("hover"); } }
 +    const uint32_t id = box_->it[idx[fi_cur_]].id;
@@ -9604,38 +9692,40 @@ index fa66cadd..6b0b519b 100644
 +    if (act) { box_menu_ = 1; box_act_ = 0; audio::play("select"); }
 +    return;
 +  }
-   if (ficha_tab_ == FT_NATURE) {
-     // 25 casillas, 5 × 5.
-     if (in.rep & KEY_DLEFT) fi_cur_--;
-@@ -102,15 +141,14 @@ void App::in_ficha(const UiIn& in, int dex) {
-     for (int i = 0; i < kNatureCount; ++i)
-       if (in_rect(&in, 6 + (i % 5) * 62, 62 + (i / 5) * 31, 60, 29)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; audio::play("hover"); } }
++  if (ficha_tab_ == FT_NATURE) {
++    // Nothing to pick: the Mint decides (Web useMint).
++    const bool act = (in.down & KEY_A) || in_rect(&in, 60, 218, 200, 20);
      if (!act) return;
 -    if (fi_cur_ == nature_of(*s_, dex)) { audio::play("error"); g_notices.push("Ya tiene esa naturaleza.", "", -1); return; }
 -    if (!bag_take(*s_, BAG_MINT)) { audio::play("error"); g_notices.push("No tienes Mentas.", "Cómpralas en la Tienda Kecleon (R en el menú)", -1); return; }
 -    nature_set(*s_, dex, fi_cur_, now_ms());
-+    if (!s_->bag[BAG_MINT]) { audio::play("error"); g_notices.push("Chưa có Bạc hà.", "Mua ở Cửa hàng Kecleon (R ở menu)", -1); return; }
-+    if (fi_arm_ != 1) { fi_arm_ = 1; audio::play("hover"); g_notices.push("Bấm A lần nữa để dùng Bạc hà", "Tính cách mới sẽ ngẫu nhiên", -1); return; }
-+    fi_arm_ = 0;
-+    if (!shop_use_mint(*s_, dex, urng_.next(), now_ms())) { audio::play("error"); return; }
-+    fi_cur_ = nature_of(*s_, dex);
-     audio::play("coin");
+-    audio::play("coin");
 -    std::snprintf(t, sizeof(t), "%s", tr("{x} ahora tiene naturaleza {x}"));
 -    std::string q = t;
 -    size_t p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, mon->name);
 -    p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, nature_name(fi_cur_));
 -    g_notices.push(q.c_str(), "", -1);
-+    std::snprintf(t, sizeof(t), "%s đổi Tính cách: %s", mon->name, nature_name(fi_cur_));
-+    g_notices.push(t, "", -1);
++    if (!s_->bag[BAG_MINT]) { audio::play("error"); g_notices.push("Chưa có Bạc hà.", "Mua ở Cửa hàng Kecleon (R ở menu)", -1); return; }
++    if (fi_arm_ != 1) { fi_arm_ = 1; audio::play("hover"); g_notices.push("Bấm A lần nữa để dùng Bạc hà", "Tính cách mới sẽ ngẫu nhiên", -1); return; }
++    fi_arm_ = 0;
++    const int before = nature_of(*s_, dex);
++    if (!shop_use_mint(*s_, dex, urng_.next(), now_ms())) { audio::play("error"); return; }
++    std::snprintf(t, sizeof(t), "%s đổi Tính cách: %s", mon->name, nature_name(nature_of(*s_, dex)));
      save_now();
++    box_follow(dex, before, abil_of(*s_, dex).slot);
++    spin_start(1, dex, before, nature_of(*s_, dex), t, "");
      return;
    }
-@@ -123,25 +161,28 @@ void App::in_ficha(const UiIn& in, int dex) {
-     if (in.rep & KEY_DDOWN) fi_cur_++;
-     fi_cur_ = clamp(fi_cur_, 0, ns - 1);
-     bool act = (in.down & KEY_A) != 0;
-+    const bool hidden_item = (in.down & KEY_X) != 0;   // X: Viên nang Ẩn; A: Viên nang thường
-     for (int i = 0; i < ns; ++i)
+   if (ficha_tab_ == FT_ABILITY) {
+     const int16_t* l = abil_slots(dex);
+-    int slots[3], ns = 0;
+-    for (int i = 0; i < 3; ++i) if (l[i] >= 0 && !(i == 1 && l[1] == l[0])) slots[ns++] = i;
+-    if (!ns) return;
+-    if (in.rep & KEY_DUP) fi_cur_--;
+-    if (in.rep & KEY_DDOWN) fi_cur_++;
+-    fi_cur_ = clamp(fi_cur_, 0, ns - 1);
+-    bool act = (in.down & KEY_A) != 0;
+-    for (int i = 0; i < ns; ++i)
 -      if (in_rect(&in, 6, 62 + i * 52, 308, 50)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; audio::play("hover"); } }
 -    if (!act) return;
 -    const int slot = slots[fi_cur_];
@@ -9643,37 +9733,42 @@ index fa66cadd..6b0b519b 100644
 -    // La oculta, sólo con la Cápsula Oculta; las otras, con la Cápsula (o la Oculta, si no hay).
 -    const int item = slot == 2 ? BAG_CAPH : s_->bag[BAG_CAP] > 0 ? BAG_CAP : BAG_CAPH;
 -    if (!bag_take(*s_, item)) {
-+      if (in_rect(&in, 6, 62 + i * 52, 308, 50)) { if (fi_cur_ == i) act = true; else { fi_cur_ = i; fi_arm_ = 0; audio::play("hover"); } }
++    int slots[3];
++    if (!visible_slots(dex, slots)) return;
++    const bool act = (in.down & KEY_A) || in_rect(&in, 8, 218, 150, 20);              // A: Viên nang thường
++    const bool hidden_item = (in.down & KEY_X) || in_rect(&in, 162, 218, 150, 20);   // X: Viên nang Ẩn
 +    if (!act && !hidden_item) return;
 +    const int item = hidden_item ? BAG_CAPH : BAG_CAP;
 +    if (!s_->bag[item]) {
++      audio::play("error");
++      g_notices.push(item == BAG_CAPH ? "Chưa có Viên nang Đặc tính Ẩn." : "Chưa có Viên nang Đặc tính.", item == BAG_CAPH ? "Chỉ có từ sự kiện" : "Mua ở Cửa hàng Kecleon (R ở menu)", -1);
++      return;
++    }
++    if (fi_arm_ != item + 1) { fi_arm_ = item + 1; audio::play("hover"); g_notices.push("Bấm lần nữa để dùng", "Đặc tính mới sẽ ngẫu nhiên", -1); return; }
++    fi_arm_ = 0;
++    const int before = abil_of(*s_, dex).slot;
++    const int slot = shop_use_capsule(*s_, dex, item, urng_.next(), urng_.next(), now_ms());
++    if (slot < 0) {
        audio::play("error");
 -      g_notices.push(slot == 2 ? "Para la oculta hace falta una Cápsula Habilidad Oculta." : "No tienes Cápsulas Habilidad.", "Cómpralas en la Tienda Kecleon (R en el menú)", -1);
-+      g_notices.push(item == BAG_CAPH ? "Chưa có Viên nang Đặc tính Ẩn." : "Chưa có Viên nang Đặc tính.", item == BAG_CAPH ? "Chỉ có từ sự kiện" : "Mua ở Cửa hàng Kecleon (R ở menu)", -1);
++      g_notices.push("Không quay được Đặc tính khác", "Vật phẩm vẫn được giữ", -1);
        return;
      }
 -    abil_set(*s_, dex, slot, now_ms());
-+    if (fi_arm_ != item + 1) { fi_arm_ = item + 1; audio::play("hover"); g_notices.push("Bấm lần nữa để dùng", "Đặc tính mới sẽ ngẫu nhiên", -1); return; }
-+    fi_arm_ = 0;
-+    const int slot = shop_use_capsule(*s_, dex, item, urng_.next(), urng_.next(), now_ms());
-+    if (slot < 0) {
-+      audio::play("error");
-+      g_notices.push("Không quay được Đặc tính khác", "Vật phẩm vẫn được giữ", -1);
-+      return;
-+    }
-+    for (int i = 0; i < ns; ++i) if (slots[i] == slot) fi_cur_ = i;
-     audio::play("coin");
+-    audio::play("coin");
 -    std::snprintf(t, sizeof(t), "%s", tr("{x} ahora tiene la habilidad {x}"));
 -    std::string q = t;
 -    size_t p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, mon->name);
 -    p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, abil_name(l[slot]));
 -    g_notices.push(q.c_str(), "", -1);
 +    std::snprintf(t, sizeof(t), "%s có Đặc tính %s", mon->name, abil_name(l[slot]));
-+    g_notices.push(t, "", -1);
      save_now();
++    box_follow(dex, nature_of(*s_, dex), before);
++    spin_start(2, dex, before, slot, t, "");
      return;
    }
-@@ -159,15 +200,15 @@ void App::in_ficha(const UiIn& in, int dex) {
+   // MT
+@@ -159,18 +239,91 @@ void App::in_ficha(const UiIn& in, int dex) {
      if (in_rect(&in, 6, kTmRowY + i * kTmRowH, 304, kTmRowH - 2)) { if (fi_cur_ == fi_scroll_ + i) act = true; else { fi_cur_ = fi_scroll_ + i; audio::play("hover"); } }
    if (!act) return;
    const int tm = tms[fi_cur_];
@@ -9693,7 +9788,83 @@ index fa66cadd..6b0b519b 100644
    save_now();
  }
  
-@@ -181,14 +222,53 @@ void App::bottom_ficha(int dex) {
++// The 25 natures; hi: the cell the roulette light is on (-1: no roulette).
++void App::draw_natures(int cur, int hi) {
++  char b[160], l[48];
++  nat_line(cur, l, sizeof(l));
++  if (hi >= 0 && !spin_done_) std::snprintf(b, sizeof(b), "Đang đổi tính cách…");
++  else std::snprintf(b, sizeof(b), "Hiện tại: %s (%s)", nature_name(cur), l);
++  r_->text_fit(b, 8, 45, 236, 0.36f, C_TEXT);
++  const int ic = r_->icons.find("mint");
++  std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_MINT]));
++  r_->text(b, 312, 45, 0.38f, s_->bag[BAG_MINT] ? C_GOLD : C_MUTED, 2);
++  if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 312 - r_->text_width(b, 0.38f) - 15, 46, 0);
++  static const char* const kTiny[NS_COUNT] = {"Công", "C.ĐB", "Thủ", "T.ĐB", "Tốc"};   // (both effects fit in a cell)
++  for (int i = 0; i < kNatureCount; ++i) {
++    const float x = 6 + (i % 5) * 62, y = 61 + (i / 5) * 31;
++    const bool lit = i == hi, mine = hi < 0 && i == cur;
++    C2D_DrawRectSolid(x, y, 0, 60, 29, lit ? (spin_done_ ? C2D_Color32(196, 140, 30, 255) : C_SEL) : C_PANEL);
++    if (mine || lit) { C2D_DrawRectSolid(x, y, 0, 60, 2, C_GOLD); C2D_DrawRectSolid(x, y + 27, 0, 60, 2, C_GOLD); }
++    r_->text_fit(nature_name(i), x + 30, y + 2, 56, 0.34f, lit ? C_TEXT : mine ? C_GOLD : C2D_Color32(210, 220, 236, 255), false, 1);
++    const NatureDef& n = kNatures[i];
++    if (n.up < 0) { r_->text_fit(tr("neutra"), x + 30, y + 15, 56, 0.28f, C_MUTED, false, 1); continue; }
++    char u[16], d[16];
++    std::snprintf(u, sizeof(u), "+%s", kTiny[n.up]);
++    std::snprintf(d, sizeof(d), "−%s", kTiny[n.down]);
++    const float uw = r_->text_width(u, 0.28f), x0 = x + 30 - (uw + 3 + r_->text_width(d, 0.28f)) / 2;
++    r_->text(u, x0, y + 15, 0.28f, C_UP, 0, false);
++    r_->text(d, x0 + uw + 3, y + 15, 0.28f, C_DOWN, 0, false);
++  }
++  if (hi >= 0) { r_->text(spin_done_ ? "Xong!" : "A: dừng nhanh", 160, 222, 0.32f, C_MUTED, 1); return; }
++  const bool can = s_->bag[BAG_MINT] > 0;
++  C2D_DrawRectSolid(60, 218, 0, 200, 20, can ? C_SEL : C_PANEL);
++  r_->text_fit(!can ? "Hết Bạc hà: mua ở Kecleon (R ở menu)" : fi_arm_ == 1 ? "Bấm A lần nữa để đổi" : "A: đổi ngẫu nhiên (1 Bạc hà)", 160, 221, 194, 0.34f, can ? C_GOLD : C_MUTED, false, 1);
++}
++
++void App::draw_abilities(int dex, int cur_slot, int hi) {
++  char b[160];
++  const Mon* mon = mon_by_dex(dex);
++  const int16_t* l = abil_slots(dex);
++  int ic = r_->icons.find("capsule");
++  std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_CAP]));
++  if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 8, 46, 0);
++  r_->text(b, 22, 45, 0.36f, s_->bag[BAG_CAP] ? C_GOLD : C_MUTED);
++  ic = r_->icons.find("capsuleh");
++  if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 60, 46, 0);
++  std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_CAPH]));
++  r_->text(b, 74, 45, 0.36f, s_->bag[BAG_CAPH] ? C_GOLD : C_MUTED);
++  r_->text_fit("Ẩn: 5% (thường) · 15% (Ẩn)", 312, 45, 200, 0.32f, C_MUTED, false, 2);
++  int ns = 0;
++  for (int i = 0; i < 3; ++i) {
++    if (l[i] < 0 || (i == 1 && l[1] == l[0])) continue;
++    const float y = 61 + ns * 52;
++    const bool sel = ns == hi, mine = i == cur_slot && (hi < 0 || spin_done_);
++    C2D_DrawRectSolid(6, y, 0, 308, 50, sel ? (spin_done_ ? C2D_Color32(140, 100, 24, 255) : C_SEL) : C_PANEL);
++    if (sel || mine) C2D_DrawRectSolid(6, y, 0, 3, 50, C_GOLD);
++    r_->text_fit(abil_name(l[i]), 14, y + 2, 180, 0.42f, i == 2 ? C_GOLD : C_TEXT);
++    if (mine) r_->text("Đang có", 306, y + 4, 0.34f, C_UP, 2);
++    else if (i == 2) r_->text("Ẩn", 306, y + 4, 0.34f, C_GOLD, 2);
++    char d1[200], d2[120];
++    abil_desc(l[i], mon, d1, sizeof(d1), d2, sizeof(d2));
++    std::string d = tr(d1);
++    if (d2[0]) { d += " "; d += tr(d2); }
++    r_->text_wrap(d.c_str(), 14, y + 20, 0.3f, C_MUTED, 292);
++    ns++;
++  }
++  if (!ns) r_->text("Pokémon này không có Đặc tính.", 160, 110, 0.38f, C_MUTED, 1);
++  if (hi >= 0) { r_->text(spin_done_ ? "Xong!" : "A: dừng nhanh", 160, 222, 0.32f, C_MUTED, 1); return; }
++  for (int k = 0; k < 2; ++k) {
++    const int item = k ? BAG_CAPH : BAG_CAP;
++    const bool can = s_->bag[item] > 0;
++    C2D_DrawRectSolid(8 + k * 154, 218, 0, 150, 20, can ? C_SEL : C_PANEL);
++    r_->text_fit(can && fi_arm_ == item + 1 ? "Bấm lần nữa để đổi" : k ? "X: đổi bằng Viên nang Ẩn" : "A: đổi ngẫu nhiên", 83 + k * 154, 221, 144, 0.34f, can ? C_GOLD : C_MUTED, false, 1);
++  }
++}
++
+ void App::bottom_ficha(int dex) {
+   const Mon* mon = mon_by_dex(dex);
+   char b[160];
+@@ -181,78 +334,63 @@ void App::bottom_ficha(int dex) {
    }
    // Pestañas.
    for (int i = 0; i < FT_COUNT; ++i) {
@@ -9708,7 +9879,43 @@ index fa66cadd..6b0b519b 100644
 +    r_->text_fit(tr(kTabName[i]), x + 30, 25, 57, 0.34f, on ? C_GOLD : C_MUTED, false, 1);
    }
    if (ficha_tab_ == FT_MOVES) return;   // (su pie lo pone bottom_dex_moves)
+-
+-  if (ficha_tab_ == FT_NATURE) {
+-    const int cur = nature_of(*s_, dex);
+-    char l[48];
+-    nat_line(cur, l, sizeof(l));
+-    std::snprintf(b, sizeof(b), "%s: %s (%s)", tr("Ahora"), nature_name(cur), l);
+-    r_->text_fit(b, 8, 45, 236, 0.36f, C_TEXT);
+-    const int ic = r_->icons.find("mint");
+-    std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_MINT]));
+-    r_->text(b, 312, 45, 0.38f, s_->bag[BAG_MINT] ? C_GOLD : C_MUTED, 2);
+-    if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 312 - r_->text_width(b, 0.38f) - 15, 46, 0);
+-    for (int i = 0; i < kNatureCount; ++i) {
+-      const float x = 6 + (i % 5) * 62, y = 62 + (i / 5) * 31;
+-      const bool sel = i == fi_cur_, mine = i == cur;
+-      C2D_DrawRectSolid(x, y, 0, 60, 29, sel ? C_SEL : C_PANEL);
+-      if (mine) { C2D_DrawRectSolid(x, y, 0, 60, 2, C_GOLD); C2D_DrawRectSolid(x, y + 27, 0, 60, 2, C_GOLD); }
+-      r_->text_fit(nature_name(i), x + 30, y + 2, 56, 0.34f, mine ? C_GOLD : sel ? C_TEXT : C2D_Color32(210, 220, 236, 255), false, 1);
+-      const NatureDef& n = kNatures[i];
+-      if (n.up < 0) r_->text_fit(tr("neutra"), x + 30, y + 16, 56, 0.28f, C_MUTED, false, 1);
+-      else {
+-        char u[16], d[16];
+-        std::snprintf(u, sizeof(u), "+%s", tr(kStatShort[n.up]));
+-        std::snprintf(d, sizeof(d), "−%s", tr(kStatShort[n.down]));
+-        r_->text(u, x + 29, y + 16, 0.28f, C_UP, 2, false);
+-        r_->text(d, x + 31, y + 16, 0.28f, C_DOWN, 0, false);
+-      }
+-    }
+-    r_->text(s_->bag[BAG_MINT] ? "A: usar una Menta · L/R: pestaña · B: volver" : "Sin Mentas: cómpralas en la Tienda Kecleon · B: volver", 160, 226, 0.32f, C_MUTED, 1);
++  if (spin_kind_ == 1) { draw_natures(spin_from_, spin_pos_); return; }
++  if (spin_kind_ == 2) {
++    int slots[3];
++    visible_slots(dex, slots);
++    draw_abilities(dex, slots[spin_from_], spin_pos_);
+     return;
+   }
  
+-  if (ficha_tab_ == FT_ABILITY) {
 +  if (ficha_tab_ == FT_BOX) {
 +    if (!box_) return;
 +    if (box_menu_) { box_menu_bottom(dex); return; }
@@ -9720,7 +9927,33 @@ index fa66cadd..6b0b519b 100644
 +    else std::snprintf(h, sizeof(h), "%s %d/6 · %d %s", tr("Đội"), box::team_count(*box_), n, tr("cá thể"));
 +    r_->text_fit(h, 8, 45, 304, 0.34f, C_TEXT);
 +    if (!n) { r_->text(tr("Chưa có cá thể nào của loài này."), 160, 120, 0.36f, C_MUTED, 1); return; }
-+    const int16_t* l = abil_slots(dex);
+     const int16_t* l = abil_slots(dex);
+-    const AbilPick cur = abil_of(*s_, dex);
+-    int ic = r_->icons.find("capsule");
+-    std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_CAP]));
+-    if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 8, 46, 0);
+-    r_->text(b, 22, 45, 0.36f, s_->bag[BAG_CAP] ? C_GOLD : C_MUTED);
+-    ic = r_->icons.find("capsuleh");
+-    if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 60, 46, 0);
+-    std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_CAPH]));
+-    r_->text(b, 74, 45, 0.36f, s_->bag[BAG_CAPH] ? C_GOLD : C_MUTED);
+-    r_->text_fit("La oculta sale 1 de cada 20", 312, 45, 200, 0.32f, C_MUTED, false, 2);
+-    int ns = 0;
+-    for (int i = 0; i < 3; ++i) {
+-      if (l[i] < 0 || (i == 1 && l[1] == l[0])) continue;
+-      const float y = 62 + ns * 52;
+-      const bool sel = ns == fi_cur_, mine = i == cur.slot;
+-      C2D_DrawRectSolid(6, y, 0, 308, 50, sel ? C_SEL : C_PANEL);
+-      if (sel) C2D_DrawRectSolid(6, y, 0, 3, 50, C_GOLD);
+-      r_->text_fit(abil_name(l[i]), 14, y + 2, 180, 0.42f, i == 2 ? C_GOLD : C_TEXT);
+-      if (mine) r_->text("La tiene", 306, y + 4, 0.34f, C_UP, 2);
+-      else if (i == 2) r_->text("oculta", 306, y + 4, 0.34f, C_GOLD, 2);
+-      char d1[200], d2[120];
+-      abil_desc(l[i], mon, d1, sizeof(d1), d2, sizeof(d2));
+-      std::string d = tr(d1);
+-      if (d2[0]) { d += " "; d += tr(d2); }
+-      r_->text_wrap(d.c_str(), 14, y + 20, 0.3f, C_MUTED, 292);
+-      ns++;
 +    for (int i = 0; i < kBoxRows && fi_scroll_ + i < n; ++i) {
 +      const box::Item& x = box_->it[idx[fi_scroll_ + i]];
 +      const float y = kBoxRowY + i * kBoxRowH;
@@ -9743,55 +9976,20 @@ index fa66cadd..6b0b519b 100644
 +      if (box::locked(x)) tag(tr("Khóa"), C2D_Color32(0xff, 0x7a, 0x7a, 255));
 +      if (box::shiny(x)) tag("Shiny", C_GOLD);
 +      if (fighter) tag(tr("Ra trận"), C_GOLD);
-+    }
-+    r_->text_fit("A: hành động (tính cách, đặc tính…) · X khóa · Y thích · START đội", 160, 224, 310, 0.3f, C_MUTED, false, 1);
-+    return;
-+  }
-+
-   if (ficha_tab_ == FT_NATURE) {
-     const int cur = nature_of(*s_, dex);
-     char l[48];
-@@ -215,7 +295,7 @@ void App::bottom_ficha(int dex) {
-         r_->text(d, x + 31, y + 16, 0.28f, C_DOWN, 0, false);
-       }
-     }
--    r_->text(s_->bag[BAG_MINT] ? "A: usar una Menta · L/R: pestaña · B: volver" : "Sin Mentas: cómpralas en la Tienda Kecleon · B: volver", 160, 226, 0.32f, C_MUTED, 1);
-+    r_->text(s_->bag[BAG_MINT] ? "A: dùng Bạc hà · L/R: tab · B: quay lại" : "Hết Bạc hà: mua ở Cửa hàng Kecleon · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
-     return;
-   }
- 
-@@ -230,7 +310,7 @@ void App::bottom_ficha(int dex) {
-     if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 60, 46, 0);
-     std::snprintf(b, sizeof(b), "×%d", int(s_->bag[BAG_CAPH]));
-     r_->text(b, 74, 45, 0.36f, s_->bag[BAG_CAPH] ? C_GOLD : C_MUTED);
--    r_->text_fit("La oculta sale 1 de cada 20", 312, 45, 200, 0.32f, C_MUTED, false, 2);
-+    r_->text_fit("Ẩn: 5% (thường) · 15% (Ẩn)", 312, 45, 200, 0.32f, C_MUTED, false, 2);
-     int ns = 0;
-     for (int i = 0; i < 3; ++i) {
-       if (l[i] < 0 || (i == 1 && l[1] == l[0])) continue;
-@@ -239,8 +319,8 @@ void App::bottom_ficha(int dex) {
-       C2D_DrawRectSolid(6, y, 0, 308, 50, sel ? C_SEL : C_PANEL);
-       if (sel) C2D_DrawRectSolid(6, y, 0, 3, 50, C_GOLD);
-       r_->text_fit(abil_name(l[i]), 14, y + 2, 180, 0.42f, i == 2 ? C_GOLD : C_TEXT);
--      if (mine) r_->text("La tiene", 306, y + 4, 0.34f, C_UP, 2);
--      else if (i == 2) r_->text("oculta", 306, y + 4, 0.34f, C_GOLD, 2);
-+      if (mine) r_->text("Đang có", 306, y + 4, 0.34f, C_UP, 2);
-+      else if (i == 2) r_->text("Ẩn", 306, y + 4, 0.34f, C_GOLD, 2);
-       char d1[200], d2[120];
-       abil_desc(l[i], mon, d1, sizeof(d1), d2, sizeof(d2));
-       std::string d = tr(d1);
-@@ -248,8 +328,8 @@ void App::bottom_ficha(int dex) {
-       r_->text_wrap(d.c_str(), 14, y + 20, 0.3f, C_MUTED, 292);
-       ns++;
      }
 -    if (!ns) r_->text("Este Pokémon no tiene habilidades.", 160, 110, 0.38f, C_MUTED, 1);
 -    r_->text("A: usar una Cápsula · L/R: pestaña · B: volver", 160, 226, 0.32f, C_MUTED, 1);
-+    if (!ns) r_->text("Pokémon này không có Đặc tính.", 160, 110, 0.38f, C_MUTED, 1);
-+    r_->text("A: Viên nang · X: Viên nang Ẩn · L/R: tab · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
++    r_->text_fit("A: hành động (tính cách, đặc tính…) · X khóa · Y thích · START đội", 160, 224, 310, 0.3f, C_MUTED, false, 1);
      return;
    }
  
-@@ -260,7 +340,7 @@ void App::bottom_ficha(int dex) {
++  if (ficha_tab_ == FT_NATURE) { draw_natures(nature_of(*s_, dex), -1); return; }
++  if (ficha_tab_ == FT_ABILITY) { draw_abilities(dex, abil_of(*s_, dex).slot, -1); return; }
++
+   // MT
+   int tms[kMaxTms];
+   const int n = ficha_tms(*s_, dex, tms);
+@@ -260,7 +398,7 @@ void App::bottom_ficha(int dex) {
    for (int i = 0; i < n; ++i) if (tm_taught(*s_, dex, tms[i])) taught++;
    std::snprintf(b, sizeof(b), "%s: %d / %d", tr("Aprendidas"), taught, n);
    r_->text(b, 8, 45, 0.36f, C_TEXT);
@@ -9800,7 +9998,7 @@ index fa66cadd..6b0b519b 100644
    char today[9];
    shop_day(hw3ds::utc_ms(), today);
    int sold[kShopDaily];
-@@ -276,11 +356,11 @@ void App::bottom_ficha(int dex) {
+@@ -276,11 +414,11 @@ void App::bottom_ficha(int dex) {
      if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 12, y + 3, 0, nullptr, 1.125f, 1.125f);
      r_->text_fit(d.name, 34, y + 3, 150, 0.38f, sel ? C_GOLD : C_TEXT);
      if (tm_taught(*s_, dex, tm)) r_->text("Aprendida", 304, y + 4, 0.34f, C_UP, 2);
@@ -9814,7 +10012,7 @@ index fa66cadd..6b0b519b 100644
      }
    }
    if (n > kTmRows) {
-@@ -288,7 +368,7 @@ void App::bottom_ficha(int dex) {
+@@ -288,7 +426,7 @@ void App::bottom_ficha(int dex) {
      C2D_DrawRectSolid(313, kTmRowY, 0, 3, hh, C2D_Color32(0, 0, 0, 120));
      C2D_DrawRectSolid(313, kTmRowY + hh * fi_scroll_ / n, 0, 3, hh * kTmRows / n, C2D_Color32(255, 203, 61, 160));
    }
@@ -9823,7 +10021,7 @@ index fa66cadd..6b0b519b 100644
  }
  
  void App::top_ficha(int dex) {
-@@ -303,6 +383,15 @@ void App::top_ficha(int dex) {
+@@ -303,9 +441,19 @@ void App::top_ficha(int dex) {
    C2D_DrawEllipseSolid(20, 176, 0, 130, 30, rgbf(kTypeColor[base->types[0]], 0.3f));
    draw_mon(sk >= 0 ? kSkins[sk].sprite : dex, sh, 85, 196, 2.6f);
    r_->text(base->name, 85, 12, 0.6f, C_TEXT, 1);
@@ -9834,12 +10032,18 @@ index fa66cadd..6b0b519b 100644
 +    r_->text(b, 85, 32, 0.4f, C_GOLD, 1);
 +    if (ranks_.fav[dex]) r_->text("Yêu thích", 85, 50, 0.34f, rgb(0xff69a0), 1);
 +  }
-+
-+  if (ficha_tab_ == FT_BOX && box_) { box_top(dex); return; }
  
-   if (ficha_tab_ == FT_NATURE) {
-     const int cur = nature_of(*s_, dex), pick = clamp(fi_cur_, 0, kNatureCount - 1);
-@@ -330,9 +419,9 @@ void App::top_ficha(int dex) {
+-  if (ficha_tab_ == FT_NATURE) {
+-    const int cur = nature_of(*s_, dex), pick = clamp(fi_cur_, 0, kNatureCount - 1);
++  const int view = spin_kind_ == 1 ? FT_NATURE : spin_kind_ == 2 ? FT_ABILITY : ficha_tab_;   // (the roulette also runs from an individual's page)
++  if (view == FT_BOX && box_) { box_top(dex); return; }
++
++  if (view == FT_NATURE) {
++    const int cur = spin_kind_ ? spin_from_ : nature_of(*s_, dex), pick = spin_kind_ ? spin_pos_ : cur;
+     Mon now, then;
+     mon_with_nature(*base, cur, now);
+     mon_with_nature(*base, pick, then);
+@@ -330,19 +478,20 @@ void App::top_ficha(int dex) {
      char l[48];
      nat_line(pick, l, sizeof(l));
      r_->text_fit(l, x + 104, 178, 200, 0.4f, C_MUTED, false, 1);
@@ -9847,11 +10051,27 @@ index fa66cadd..6b0b519b 100644
 +    std::snprintf(b, sizeof(b), "%s", stats_side_of(&then) == CAT_SPECIAL ? tr("Mạnh hơn với chiêu đặc biệt") : tr("Mạnh hơn với chiêu vật lý"));
      r_->text_fit(b, x + 104, 196, 206, 0.36f, C_TEXT, false, 1);
 -    if (pick != cur) r_->text_fit(s_->bag[BAG_MINT] ? "A: cambiarla (gasta una Menta)" : "Hace falta una Menta (Tienda Kecleon)", x + 104, 216, 206, 0.36f, s_->bag[BAG_MINT] ? C_GOLD : C_DOWN, false, 1);
-+    r_->text_fit(s_->bag[BAG_MINT] ? "A: dùng Bạc hà (ngẫu nhiên)" : "Cần Bạc hà (Cửa hàng Kecleon)", x + 104, 216, 206, 0.36f, s_->bag[BAG_MINT] ? C_GOLD : C_DOWN, false, 1);
++    if (!spin_kind_) r_->text_fit(s_->bag[BAG_MINT] ? "A: dùng Bạc hà (ngẫu nhiên)" : "Cần Bạc hà (Cửa hàng Kecleon)", x + 104, 216, 206, 0.36f, s_->bag[BAG_MINT] ? C_GOLD : C_DOWN, false, 1);
      return;
    }
  
-@@ -352,10 +441,9 @@ void App::top_ficha(int dex) {
+-  if (ficha_tab_ == FT_ABILITY) {
++  if (view == FT_ABILITY) {
+     const int16_t* l = abil_slots(dex);
+-    int slots[3], ns = 0;
+-    for (int i = 0; i < 3; ++i) if (l[i] >= 0 && !(i == 1 && l[1] == l[0])) slots[ns++] = i;
++    int slots[3];
++    const int ns = visible_slots(dex, slots);
+     if (!ns) return;
+-    const int slot = slots[clamp(fi_cur_, 0, ns - 1)];
+-    const AbilPick cur = abil_of(*s_, dex);
++    int slot = abil_of(*s_, dex).slot;
++    if (spin_kind_) slot = slots[clamp(spin_pos_, 0, ns - 1)];
++    else if (l[slot] < 0) slot = slots[0];
+     const float x = 186;
+     r_->text(tr("Habilidad"), x, 14, 0.38f, C_MUTED);
+     r_->text_fit(abil_name(l[slot]), x, 30, 206, 0.58f, slot == 2 ? C_GOLD : C_TEXT, true);
+@@ -352,10 +501,10 @@ void App::top_ficha(int dex) {
      abil_desc(l[slot], base, d1, sizeof(d1), d2, sizeof(d2));
      y += r_->text_wrap(d1, x, y, 0.4f, C_TEXT, 206) + 6;
      if (d2[0]) y += r_->text_wrap(d2, x, y, 0.36f, C_MUTED, 206) + 6;
@@ -9859,13 +10079,14 @@ index fa66cadd..6b0b519b 100644
 -    else r_->text_fit(slot == 2 ? (s_->bag[BAG_CAPH] ? "A: cambiarla (Cápsula Habilidad Oculta)" : "Hace falta una Cápsula Habilidad Oculta")
 -                                : (s_->bag[BAG_CAP] || s_->bag[BAG_CAPH] ? "A: cambiarla (gasta una Cápsula)" : "Hace falta una Cápsula Habilidad"),
 -                      x, 214, 206, 0.36f, s_->bag[slot == 2 ? BAG_CAPH : BAG_CAP] || (slot < 2 && s_->bag[BAG_CAPH]) ? C_GOLD : C_DOWN);
-+    if (slot == cur.slot) r_->text("Đang có", x, 190, 0.4f, C_UP);
++    if (!spin_kind_ || spin_done_) r_->text("Đang có", x, 190, 0.4f, C_UP);
++    if (spin_kind_) return;
 +    r_->text_fit(s_->bag[BAG_CAP] ? "A: dùng Viên nang (ngẫu nhiên)" : "Cần Viên nang Đặc tính", x, 206, 206, 0.34f, s_->bag[BAG_CAP] ? C_GOLD : C_DOWN, false, 0);
 +    if (s_->bag[BAG_CAPH]) r_->text_fit("X: dùng Viên nang Ẩn", x, 220, 206, 0.34f, C_GOLD, false, 0);
      return;
    }
  
-@@ -383,9 +471,9 @@ void App::top_ficha(int dex) {
+@@ -383,9 +532,9 @@ void App::top_ficha(int dex) {
      else { std::snprintf(b, sizeof(b), "%s", tr("No es su lado fuerte: rinde al {x} %")); std::string q = b; const size_t p = q.find("{x}"); if (p != std::string::npos) q.replace(p, 3, std::to_string(pct)); std::snprintf(b, sizeof(b), "%s", q.c_str()); }
      y += r_->text_wrap(b, x, y, 0.34f, pct >= 100 ? C_GOLD : C2D_Color32(255, 150, 120, 255), 206) + 6;
    }
@@ -10310,7 +10531,7 @@ index 2280fb19..b341bce0 100644
  
 diff --git a/src/platform/3ds/app_pippi.cpp b/src/platform/3ds/app_pippi.cpp
 new file mode 100644
-index 00000000..93e8eb75
+index 00000000..738e51c4
 --- /dev/null
 +++ b/src/platform/3ds/app_pippi.cpp
 @@ -0,0 +1,218 @@
@@ -10479,7 +10700,7 @@ index 00000000..93e8eb75
 +  C2D_DrawRectSolid(X, Y, 0, W, 16, C2D_Color32(44, 30, 66, 255));
 +  C2D_DrawRectSolid(X, Y, 0, 3, H, color);
 +  r_->text(name, X + W / 2, Y + 2, 0.36f, color, 1);
-+  if (txt) r_->text_wrap(txt, X + 7, Y + 69, std::strlen(txt) > 140 ? 0.34f : 0.40f,   // long lines stay inside the box
++  if (txt) r_->text_wrap(txt, X + 7, Y + 69, 0.34f,   // (0.38 and up is the big font: it ran over the move slots)
 +                C2D_Color32(234, 242, 255, uint8_t(255 * alpha)), W - 12, 0);
 +}
 +
@@ -10533,7 +10754,7 @@ index 00000000..93e8eb75
 +
 +}  // namespace ps
 diff --git a/src/platform/3ds/app_shop.cpp b/src/platform/3ds/app_shop.cpp
-index 529462b6..38b83c57 100644
+index 529462b6..c5f1f301 100644
 --- a/src/platform/3ds/app_shop.cpp
 +++ b/src/platform/3ds/app_shop.cpp
 @@ -26,7 +26,7 @@ namespace ps {
@@ -10997,7 +11218,7 @@ index 529462b6..38b83c57 100644
    r_button(r_, x0 + w - 14, y0 + h / 2, t_);
    if (shop_new_day()) {
      const float k = 0.75f + 0.25f * std::sin(t_ * 5);
-@@ -637,6 +715,77 @@ void App::hw_time(int64_t ms, char* out, int cap) {
+@@ -637,6 +715,81 @@ void App::hw_time(int64_t ms, char* out, int cap) {
  
  // Autotest «tienda»: monedas de sobra; la tienda (Comprar), compra una MT y una Menta,
  // pasa a la Mochila, va a la ficha de su compañero y vuelve al menú.
@@ -11030,6 +11251,7 @@ index 529462b6..38b83c57 100644
 +  std::snprintf(d, sizeof(d), "items=%d hidden_listed=%d", items, int(hidden_listed));
 +  say("SHELF", items == 2 && !hidden_listed, d);
 +  // 2. Mint through the Pokédex sheet: the first A only arms it.
++  if (box_) box_ensure_first(two);
 +  open_ficha(two, FT_NATURE);
 +  const int nat0 = nature_of(*s_, two);
 +  UiIn a; a.down = KEY_A;
@@ -11037,14 +11259,17 @@ index 529462b6..38b83c57 100644
 +  const bool armed_only = nature_of(*s_, two) == nat0 && s_->bag[BAG_MINT] == 2;
 +  in_ficha(a, two);
 +  const bool used = nature_of(*s_, two) != nat0 && s_->bag[BAG_MINT] == 1;
-+  std::snprintf(d, sizeof(d), "nature %d->%d mints=%d", nat0, nature_of(*s_, two), int(s_->bag[BAG_MINT]));
-+  say("MINT", armed_only && used, d);
++  bool individual = !box_;   // (and the individual got it too)
++  if (box_) { int idx[64]; const int n = box::list(*box_, two, idx, 64); for (int i = 0; i < n; ++i) individual |= box_->it[idx[i]].nature == nature_of(*s_, two); }
++  std::snprintf(d, sizeof(d), "nature %d->%d mints=%d individual=%d", nat0, nature_of(*s_, two), int(s_->bag[BAG_MINT]), int(individual));
++  say("MINT", armed_only && used && individual, d);
 +  // 3. Capsule: spent only when the ability changes.
 +  open_ficha(two, FT_ABILITY);
 +  bool consistent = true; int changed = 0;
 +  for (int i = 0; i < 8 && s_->bag[BAG_CAP] > 0; ++i) {
 +    const int slot0 = abil_of(*s_, two).slot, cap0 = s_->bag[BAG_CAP];
 +    in_ficha(a, two); in_ficha(a, two);
++    spin_kind_ = 0;   // (no waiting for the roulette)
 +    const int slot1 = abil_of(*s_, two).slot, cap1 = s_->bag[BAG_CAP];
 +    if (slot1 != slot0) { ++changed; consistent &= cap1 == cap0 - 1; } else consistent &= cap1 == cap0;
 +  }
@@ -11408,6 +11633,43 @@ index 0b76f188..b733e6d5 100644
  }
  
  }  // namespace ps
+diff --git a/src/platform/3ds/audio3ds.cpp b/src/platform/3ds/audio3ds.cpp
+index 51678117..0b8932d2 100644
+--- a/src/platform/3ds/audio3ds.cpp
++++ b/src/platform/3ds/audio3ds.cpp
+@@ -23,6 +23,15 @@ constexpr int NBUF = 8, BUF_FRAMES = 4096;
+ bool g_ok = false;
+ float g_music_vol = 0.7f, g_sfx_vol = 0.8f;
+ 
++// Pokémon CS: everything 50 % louder. Done on the samples, not the channel mix (which would pass 1.0); peaks over
++// 3/4 of full scale are eased instead of cut, so loud music does not crackle.
++void louder(int16_t* s, size_t n) {
++  for (size_t i = 0; i < n; ++i) {
++    const int v = s[i] * 3 / 2;
++    s[i] = int16_t(v > 24576 ? 24576 + (v - 24576) / 3 : v < -24576 ? -24576 + (v + 24576) / 3 : v);
++  }
++}
++
+ // ---------------- efectos ----------------
+ struct Clip { char name[24]; uint32_t off, len; };
+ Clip* g_clips = nullptr;
+@@ -81,6 +90,7 @@ void fill(ndspWaveBuf& wb) {
+     if (n <= 0) { if (ov_pcm_seek(&g_vf, 0) != 0) break; continue; }
+     got += int(n);
+   }
++  louder(dst, size_t(got) / 2);
+   if (got < want) std::memset(reinterpret_cast<char*>(dst) + got, 0, want - got);
+   wb.nsamples = BUF_FRAMES;
+   DSP_FlushDataCache(dst, want);
+@@ -151,7 +161,7 @@ bool init() {
+         uint32_t total = 0;
+         for (int i = 0; i < n; ++i) total = std::max(total, g_clips[i].off + g_clips[i].len);
+         g_pcm = static_cast<int16_t*>(linearAlloc(total * 2));
+-        if (g_pcm && std::fread(g_pcm, 2, total, f) == total) DSP_FlushDataCache(g_pcm, total * 2);
++        if (g_pcm && std::fread(g_pcm, 2, total, f) == total) { louder(g_pcm, total); DSP_FlushDataCache(g_pcm, total * 2); }
+         else g_nclips = 0;
+       } else g_nclips = 0;
+     }
 diff --git a/src/platform/3ds/cloud3ds.cpp b/src/platform/3ds/cloud3ds.cpp
 index da111053..a1b7c03c 100644
 --- a/src/platform/3ds/cloud3ds.cpp
@@ -12122,10 +12384,10 @@ index dfd8f709..84243032 100644
    C2D_Fini();
 diff --git a/src/platform/3ds/pkmsvv_app_box.cpp b/src/platform/3ds/pkmsvv_app_box.cpp
 new file mode 100755
-index 00000000..a4ecb9ee
+index 00000000..5403069b
 --- /dev/null
 +++ b/src/platform/3ds/pkmsvv_app_box.cpp
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,222 @@
 +// PokéBox, the individual's own page (Web src/pkmsvv-box-hub-ui.js): its Nature and Ability, its learned TMs and the
 +// actions of the Web's Details tab, each item use confirmed first. Mint and Capsules change THIS individual only.
 +#include <algorithm>
@@ -12166,6 +12428,8 @@ index 00000000..a4ecb9ee
 +  else std::snprintf(out, cap, "Tăng %s, giảm %s.", tr(kShort[n.up]), tr(kShort[n.down]));
 +}
 +
++int l_slot(int dex, int slot) { return abil_slots(dex)[slot] >= 0 ? slot : 0; }
++
 +}  // namespace
 +
 +// The individual that the list cursor is on (0: none).
@@ -12193,6 +12457,7 @@ index 00000000..a4ecb9ee
 +  const int keep_nature = nature_of(*s_, dex), keep_slot = abil_of(*s_, dex).slot;
 +  nature_set(*s_, dex, x.nature, now_ms());
 +  abil_set(*s_, dex, x.slot, now_ms());
++  const int old_nature = x.nature, old_slot = l_slot(dex, x.slot);
 +  bool used = false;
 +  if (item == BAG_MINT) used = shop_use_mint(*s_, dex, urng_.next(), now_ms());
 +  else used = shop_use_capsule(*s_, dex, item, urng_.next(), urng_.next(), now_ms()) >= 0;
@@ -12215,14 +12480,14 @@ index 00000000..a4ecb9ee
 +  }
 +  box_save();
 +  save_now();
-+  audio::play("coin");
 +  char t[128];
 +  if (item == BAG_MINT) std::snprintf(t, sizeof(t), "Tính cách mới: %s", nature_name(x.nature));
 +  else {
 +    const int16_t* l = abil_slots(dex);
 +    std::snprintf(t, sizeof(t), "Đặc tính mới: %s", abil_name(l[l[x.slot] >= 0 ? x.slot : 0]));
 +  }
-+  g_notices.push(mon_by_dex(dex)->name, t, -1);
++  if (item == BAG_MINT) spin_start(1, dex, old_nature, x.nature, mon_by_dex(dex)->name, t);
++  else spin_start(2, dex, old_slot, x.slot, mon_by_dex(dex)->name, t);
 +}
 +
 +// The action page of an individual. True while it is open (it takes every button).
@@ -12347,7 +12612,7 @@ index 00000000..a4ecb9ee
 +}  // namespace ps
 diff --git a/src/platform/3ds/pkmsvv_app_pages.cpp b/src/platform/3ds/pkmsvv_app_pages.cpp
 new file mode 100755
-index 00000000..d840dc15
+index 00000000..d516f1f5
 --- /dev/null
 +++ b/src/platform/3ds/pkmsvv_app_pages.cpp
 @@ -0,0 +1,1627 @@
@@ -13230,7 +13495,7 @@ index 00000000..d840dc15
 +      key_box(6, y, 308, 26, i == hub_cur_);
 +      if (i == coopwallet::ST_COUNT) {
 +        draw_skin(SA_GOLD_PIPPI, 10, y + 1, 0.45f);
-+        r_->text_fit("Tượng vàng Pippi · Lulu", 40, y + 5, 180, 0.42f, C_GOLD, true, 0);
++        r_->text_fit("Tượng vàng", 40, y + 5, 180, 0.42f, C_GOLD, true, 0);
 +        r_->text("9999", 308, y + 7, 0.34f, C_MUTED, 2);
 +        continue;
 +      }

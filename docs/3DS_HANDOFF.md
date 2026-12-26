@@ -273,3 +273,12 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
   phẩm và Berry. Chưa thử trên máy thật.
 - Lên cấp: 3 thẻ như Web (bỏ quy tắc 4 thẻ của bản port), nút "Đổi thẻ" bấm Y hoặc chạm khi còn lượt. Số lượt giữ
   nguyên (1 mỗi trận cộng nâng cấp); chưa đối chiếu được với Web vì mã game gốc không nằm trong repo.
+- Người dùng đã chạy bản `500adacf` trên máy 3DS thật và gửi ảnh. Sửa theo góp ý: thoại Pippi/Lulu luôn dùng cỡ chữ nhỏ;
+  hàng trong Xây dựng tên "Tượng vàng"; Bạc hà và Viên nang không còn con trỏ chọn, ánh sáng chạy qua các ô rồi dừng ở
+  kết quả ngẫu nhiên (kết quả được quay và lưu trước khi chạy hiệu ứng, thoát giữa chừng không quay lại được).
+- Âm lượng nhạc và hiệu ứng tăng 1,5 lần trên mẫu âm thanh (`louder` trong `audio3ds.cpp`), đỉnh trên 3/4 thang được nén
+  để không rè. Độ to chỉ đánh giá được trên máy thật.
+- Sửa lỗi cũ: dùng Bạc hà/Viên nang ở tab của loài khi chưa chọn cá thể ra trận thì cá thể không nhận kết quả
+  (`App::box_follow`; kịch bản shop100 kiểm tra).
+- Tên 25 tính cách để tiếng Anh hết (trước đó riêng Brave và Calm bị dịch). Sửa bản dịch ở `vi_dict.tsv` rồi chạy
+  `gen_vi_dict.py`, không sửa tay `pkmsvv_vi_dict.cpp`: số đếm sai làm đọc tràn bộ nhớ.

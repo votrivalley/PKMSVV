@@ -38,6 +38,8 @@ void nature_effect(int nat, char* out, size_t cap) {
   else std::snprintf(out, cap, "Tăng %s, giảm %s.", tr(kShort[n.up]), tr(kShort[n.down]));
 }
 
+int l_slot(int dex, int slot) { return abil_slots(dex)[slot] >= 0 ? slot : 0; }
+
 }  // namespace
 
 // The individual that the list cursor is on (0: none).
@@ -65,6 +67,7 @@ void App::box_reroll(uint32_t id, int item) {
   const int keep_nature = nature_of(*s_, dex), keep_slot = abil_of(*s_, dex).slot;
   nature_set(*s_, dex, x.nature, now_ms());
   abil_set(*s_, dex, x.slot, now_ms());
+  const int old_nature = x.nature, old_slot = l_slot(dex, x.slot);
   bool used = false;
   if (item == BAG_MINT) used = shop_use_mint(*s_, dex, urng_.next(), now_ms());
   else used = shop_use_capsule(*s_, dex, item, urng_.next(), urng_.next(), now_ms()) >= 0;
@@ -87,14 +90,14 @@ void App::box_reroll(uint32_t id, int item) {
   }
   box_save();
   save_now();
-  audio::play("coin");
   char t[128];
   if (item == BAG_MINT) std::snprintf(t, sizeof(t), "Tính cách mới: %s", nature_name(x.nature));
   else {
     const int16_t* l = abil_slots(dex);
     std::snprintf(t, sizeof(t), "Đặc tính mới: %s", abil_name(l[l[x.slot] >= 0 ? x.slot : 0]));
   }
-  g_notices.push(mon_by_dex(dex)->name, t, -1);
+  if (item == BAG_MINT) spin_start(1, dex, old_nature, x.nature, mon_by_dex(dex)->name, t);
+  else spin_start(2, dex, old_slot, x.slot, mon_by_dex(dex)->name, t);
 }
 
 // The action page of an individual. True while it is open (it takes every button).

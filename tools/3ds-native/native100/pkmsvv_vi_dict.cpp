@@ -528,8 +528,6 @@ const ViEntry kViDict[] = {
     {"The whole run is at night: you only see what's close to you.", "Cả trận là ban đêm: chỉ thấy những gì ở gần."},
     {"All wild Pokémon and bosses are %s-type.", "Mọi Pokémon hoang và boss đều hệ %s."},
     {"And held items don't appear: you get coins instead.", "Và vật phẩm giữ không xuất hiện: bạn nhận xu thay thế."},
-    {"Brave", "Can đảm"},
-    {"Calm", "Điềm tĩnh"},
     {"Cautious", "Thận trọng"},
     {"Chaotic", "Hỗn loạn"},
     {"Cheerful", "Vui vẻ"},
@@ -3207,6 +3205,6 @@ const ViEntry kViDict[] = {
     {"{x} will also start with {x}", "{x} cũng sẽ bắt đầu với {x}"},
     {"{x} (A to use it, B to switch orbs): {x}", "{x} (A để dùng, B để đổi orb): {x}"},
 };
-const int kViDictCount = 3203;
+const int kViDictCount = 3201;
 
 }  // namespace ps
