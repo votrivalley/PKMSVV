@@ -183,7 +183,8 @@ This says nothing about Old/New 3DS hardware.
   To ship 3DS with PC/Android see "Every Web / PC / Android release" in `3DS_HANDOFF.md`. No release carries a 3DS file yet.
   Release numbers: the first rule stopped at 3.64 and refused every 4.x tag. Since 2026-12-26 the CIA title version is
   `1024 + (X-3)*8192 + Y*128 + Z` (3.0.0 to 9.63.127; the hand builds up to 11f2c915 are 1024; since 2026-12-27 every build carries the number of the release it has caught up with), in `pkmsvv_update.cpp` and
-  `release_serial.py`, which the workflow calls. A patch number above 127 or a minor above 63 stops the build.
+  `release_serial.py`, which the workflow calls. makerom 0.19.0 drops the middle six bits of that number (found
+  2026-12-27 before the first public file), so `cia_version.py` writes it into the finished CIA and reads it back. A patch number above 127 or a minor above 63 stops the build.
   Checked: host tests (SHA-256 vectors, asset picking, title versions); emulator `update100`; manual emulator
   runs of the real GitHub request, a real redirected download verified by SHA-256 (a wrong hash leaves no file),
   and CIA install (wrong title refused, right one installed, same version refused). NOT checked: any of it on a

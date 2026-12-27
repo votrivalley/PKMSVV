@@ -52,6 +52,21 @@ class PortPackTests(unittest.TestCase):
                 p.write_text(template.replace(a,b))
                 with self.assertRaises(ValueError):pack.build(p)
 
+    def test_cia_version(self):
+        import runpy,struct,tempfile,os
+        cia=runpy.run_path(str(REPO/'tools/3ds-native/cia_version.py'))
+        d=bytearray(0x4000);struct.pack_into('<IHHIII',d,0,0x2020,0,0,0xA00,0x350,0xB34)
+        t=0x2040+0xA00;m=t+0x380
+        for o in(t,m):struct.pack_into('>I',d,o,0x10004)
+        d[t+0x1DC:t+0x1E4]=d[m+0x18C:m+0x194]=bytes.fromhex('000400000f5b1400')
+        with tempfile.TemporaryDirectory() as td:
+            p=os.path.join(td,'a.cia')
+            for v in(1024,9475,9600,9728,65535):
+                open(p,'wb').write(d);cia['write'](p,v)
+                self.assertEqual(cia['read'](p),[v,v])
+                got=open(p,'rb').read()
+                self.assertLessEqual({i for i in range(len(d)) if got[i]!=d[i]},{t+0x1E6,t+0x1E7,m+0x1DC,m+0x1DD})
+
     def test_release_numbers(self):
         """The CIA title version rule; test_native100.cpp checks the same values in the game."""
         import runpy

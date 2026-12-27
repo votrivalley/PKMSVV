@@ -250,6 +250,7 @@ jobs:
           tools/cache/cia/makerom -f cia -o pkmsvv-kanto01.cia \
             -target t -exefslogo -elf pkmsvv-kanto01.elf -rsf tools/cia/app.rsf \
             -icon build/cia/icon.icn -banner build/cia/banner.bnr -major $((v >> 10)) -minor $(((v >> 4) & 63)) -micro $((v & 15))
+          python3 ../tools/3ds-native/cia_version.py pkmsvv-kanto01.cia "$v"   # makerom drops -minor
           test "$(stat -c %s pkmsvv-kanto01.cia)" -gt 10000000
           sha256sum pkmsvv-kanto01.3dsx pkmsvv-kanto01.cia
       - name: Check CIA does not overwrite original PokéSurvivor Title ID
