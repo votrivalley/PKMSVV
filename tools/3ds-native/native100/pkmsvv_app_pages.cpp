@@ -1652,3 +1652,128 @@ void App::top_pkm_lab() {
 }
 
 }  // namespace ps
+
+// ---------------- Gift Code (Web src/pkmsvv-giftcode.js), opened with X beside "Có gì mới" ----------------
+namespace ps {
+giftcode::Result App::gift_redeem(const char* code) {
+  giftcode::Claims next = gifts_;
+  giftcode::Reward r;
+  const giftcode::Result res = giftcode::redeem(next, code, now_ms(), r);
+  if (res != giftcode::GC_OK) return res;
+  if (!giftcode::save(dir_, next)) return giftcode::GC_SAVE;   // the claim is on the card before anything is paid
+  gifts_ = next;
+  gift_got_ = r;
+  s_->coins += r.coins;
+  s_->t10 += r.t10;
+  save_now();
+  if (r.arena) { mega_.points += r.arena; mega_save(dir_, mega_); }
+  if (r.coop) { coopwallet::earn(wallet_, r.coop); coopwallet::save(dir_, wallet_); }
+  return res;
+}
+
+bool App::gift_qa() {
+  const long long c = s_->coins, t = s_->t10, a = mega_.points, w = wallet_.coins;
+  if (gift_redeem("khong-co-ma-nay") != giftcode::GC_UNKNOWN) return false;
+  if (gift_redeem(" chuyensinh716250 ") != giftcode::GC_OK) return false;
+  if (s_->coins - c != 15000 || s_->t10 - t != 3 || mega_.points - a != 300 || wallet_.coins - w != 300) return false;
+  if (gift_redeem(giftcode::kNoticeCode) != giftcode::GC_CLAIMED || s_->coins - c != 15000) return false;
+  giftcode::Claims back;
+  return giftcode::load(dir_, back) && giftcode::claimed(back, giftcode::kNoticeGroup);
+}
+
+void App::in_pkm_giftcode(const UiIn& in) {
+  if (in.down & (KEY_B | KEY_X)) { audio::play("back"); gift_code_[0] = 0; gift_state_ = -1; go(SC_MENU); return; }
+  if (in.rep & KEY_DUP) cur_ = (cur_ + 2) % 3;
+  if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % 3;
+  int pick = (in.down & KEY_A) ? cur_ : -1;
+  if (in_rect(&in, 16, 46, 288, 32)) pick = 0;
+  if (in_rect(&in, 16, 86, 288, 28)) pick = 1;
+  if (in_rect(&in, 16, 120, 288, 24)) pick = 2;
+  if (pick < 0) return;
+  cur_ = pick;
+  if (pick == 0) {   // the system keyboard
+    if (autotest) return;
+    SwkbdState kb;
+    char txt[giftcode::kCodeMax * 4 + 1] = {};
+    swkbdInit(&kb, SWKBD_TYPE_QWERTY, 2, giftcode::kCodeMax);
+    swkbdSetHintText(&kb, "Giftcode");
+    swkbdSetInitialText(&kb, gift_code_);
+    swkbdSetValidation(&kb, SWKBD_NOTEMPTY_NOTBLANK, 0, 0);
+    if (swkbdInputText(&kb, txt, sizeof(txt)) != SWKBD_BUTTON_CONFIRM) return;
+    if (!giftcode::normalize(txt, gift_code_)) { gift_state_ = giftcode::GC_UNKNOWN; audio::play("error"); return; }
+    gift_state_ = -1;
+    cur_ = 1;
+    audio::play("select");
+  } else if (pick == 1) {
+    if (!gift_code_[0]) { cur_ = 0; audio::play("error"); return; }
+    gift_state_ = gift_redeem(gift_code_);
+    if (gift_state_ == giftcode::GC_OK) { gift_code_[0] = 0; cur_ = 0; audio::play("buy"); }
+    else audio::play("error");
+  } else {   // the update gift the Web announces: fills in its public code
+    std::snprintf(gift_code_, sizeof(gift_code_), "%s", giftcode::kNoticeCode);
+    gift_state_ = -2;
+    cur_ = 1;
+    audio::play("select");
+  }
+}
+
+void App::top_pkm_giftcode() {
+  C2D_DrawRectSolid(0, 0, 0, 400, 240, C2D_Color32(10, 14, 28, 150));
+  const bool got = gift_state_ == giftcode::GC_OK, look = gift_state_ == -2;
+  r_->text(got ? "Đã nhận quà!" : look ? "Quà cập nhật 3.0" : "Gift Code", 200, 12, 0.72f, got ? rgb(0x8ff0a4) : C_GOLD, 1);
+  // the parcel
+  const float cx = got || look ? 84 : 200, y = 176 + std::sin(t_ * 3) * 3;
+  const u32 red = rgb(0xe8394a), dark = rgb(0xa8202f), rib = rgb(0xffd23f);
+  C2D_DrawEllipseSolid(cx - 54, 180, 0, 108, 13, C2D_Color32(0, 0, 0, 80));
+  C2D_DrawRectSolid(cx - 44, y - 58, 0, 88, 58, red);
+  C2D_DrawRectSolid(cx - 44, y - 58, 0, 88, 5, dark);
+  const float lid = got ? 16 : 0;
+  C2D_DrawRectSolid(cx - 50, y - 74 - lid, 0, 100, 17, red);
+  C2D_DrawRectSolid(cx - 7, y - 58, 0, 14, 58, rib);
+  C2D_DrawRectSolid(cx - 7, y - 74 - lid, 0, 14, 17, rib);
+  C2D_DrawRectSolid(cx - 44, y - 34, 0, 88, 10, rib);
+  C2D_DrawEllipseSolid(cx - 26, y - 90 - lid, 0, 25, 17, rib);
+  C2D_DrawEllipseSolid(cx + 1, y - 90 - lid, 0, 25, 17, rib);
+  if (!got && !look) {
+    r_->text_wrap("Nhập mã quà tặng miễn phí. Mỗi mã hoặc nhóm quà chỉ nhận một lần trên save.", 200, 40, 0.4f, C_TEXT, 340, 1);
+    return;
+  }
+  giftcode::Reward rw = gift_got_;
+  if (look) if (const giftcode::Entry* e = giftcode::find(giftcode::kNoticeCode)) rw = e->r;
+  float ry = 62;
+  auto row = [&](int amount, const char* what, int ui, int cs) {
+    if (!amount) return;
+    char b[96];
+    rrect(168, ry, 216, 28, C2D_Color32(24, 34, 60, 240));
+    rframe(168, ry, 216, 28, rgbf(got ? 0x8ff0a4 : 0xffd23f, 0.5f));
+    if (cs >= 0) r_->draw_cs_icon(cs, 184, ry + 14, 0.8f);
+    else if (r_->ui_icon[ui] >= 0) C2D_DrawImageAt(r_->icons.image(r_->ui_icon[ui]), 176, ry + 6, 0);
+    std::snprintf(b, sizeof(b), "%s%d %s", got ? "+" : "", amount, what);
+    r_->text_fit(b, 204, ry + 6, 172, 0.42f, got ? rgb(0x8ff0a4) : C_TEXT);
+    ry += 33;
+  };
+  row(rw.coins, "PokéCoins", 1, -1);
+  row(rw.t10, "vé tím ×10", 3, -1);
+  row(rw.arena, "Điểm Arena", 0, CSI_TROPHY);
+  row(rw.coop, "Xu Đồng Đội", 0, CSI_COOP);
+  if (look && giftcode::claimed(gifts_, giftcode::kNoticeGroup)) r_->text("Save này đã nhận quà này rồi", 200, 210, 0.38f, C_MUTED, 1);
+}
+
+void App::bottom_pkm_giftcode() {
+  header("Gift Code");
+  r_->text("Chạm ô hoặc bấm A để gõ mã", 160, 28, 0.32f, C_MUTED, 1);
+  rrect(16, 46, 288, 32, C2D_Color32(8, 14, 28, 255));
+  rframe(16, 46, 288, 32, cur_ == 0 ? C_GOLD : rgbf(0x7f93c0, 0.6f));
+  r_->text_fit(gift_code_[0] ? gift_code_ : "Nhập Giftcode", 160, 54, 272, 0.46f, gift_code_[0] ? C_TEXT : C_MUTED, false, 1);
+  key_box(16, 86, 288, 28, cur_ == 1);
+  r_->text("Nhận quà", 160, 91, 0.46f, gift_code_[0] ? C_GOLD : C_MUTED, 1);
+  key_box(16, 120, 288, 24, cur_ == 2);
+  r_->text("Xem quà cập nhật", 160, 124, 0.38f, C_TEXT, 1);
+  if (gift_state_ >= 0) {
+    const bool ok = gift_state_ == giftcode::GC_OK;
+    r_->text_wrap(ok ? "Đã nhận quà. Xem phần thưởng ở màn trên." : giftcode::message(giftcode::Result(gift_state_)),
+                  160, 156, 0.42f, ok ? rgb(0x8ff0a4) : rgb(0xff8a8a), 280, 1);
+  }
+  r_->text("Lên/xuống: chọn · A: bấm · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
+}
+}  // namespace ps

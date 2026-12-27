@@ -1,6 +1,7 @@
 #include "core/pkmsvv_incubator.h"
 #include "core/pkmsvv_powers.h"
 // Alpha10 acceptance on the real portable core (ASan + UBSan on host).
+#include <filesystem>
 #include <doctest/doctest.h>
 
 #include <cstdio>
@@ -34,6 +35,7 @@
 #include "core/pkmsvv_team.h"
 #include "core/pkmsvv_coopwallet.h"
 #include "core/pkmsvv_dexgate.h"
+#include "core/pkmsvv_giftcode.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_tower.h"
@@ -3478,4 +3480,81 @@ TEST_CASE("PKMSVV100 region finals record") {
   CHECK(finals_load(dir.c_str()) == 0);
   REQUIRE(finals_save(dir.c_str(), 0x201));
   CHECK(finals_load(dir.c_str()) == 0x201);
+}
+
+TEST_CASE("Companions come into a rift: Pippi, Lulu and hatched helpers") {
+  for (int who = 0; who < 2; ++who) {
+    auto g = std::make_unique<Game>();
+    RunConfig cfg;
+    cfg.dex = 25; cfg.seed = 91; cfg.kanto_only = true; cfg.judged = 1;
+    cfg.pippi = who == 0; cfg.lulu = int8_t(who == 1 ? 2 : -1); cfg.support = true;
+    cfg.pippi_state.xp = 100000;
+    g->start_run(cfg, nullptr);
+    g->debug_immortal = true;
+    auto step = [&] { Input in; if (g->state == ST_LEVELUP) in.cmd = CMD_CARD; g->step(&in); if (g->state == ST_CHOICE) g->state = ST_PLAYING; };
+    for (int f = 0; f < 60 * 3; ++f) step();
+    Game::Support& h = g->sup[0];
+    h.used = h.hatched = true; h.kind = 4; h.scale = 1; h.hp = h.max_hp = 1e6f; h.x = g->pl().x; h.y = g->pl().y;
+    g->nest_on = true; g->nest_x = g->pl().x + 4000; g->nest_y = g->pl().y; g->nest_age = 0;
+    for (int f = 0; f < 60 * 420 && !g->rift.arena && g->state != ST_OVER; ++f) {
+      if (g->rift.open) { g->pl().x = g->rift.x; g->pl().y = g->rift.y; }
+      step();
+    }
+    REQUIRE(g->rift.arena);
+    const bool nest = g->nest_on;
+    const float age = g->nest_age;
+    auto away = [&](float x, float y) { return std::hypot(x - g->pl().x, y - g->pl().y); };
+    for (int f = 0; f < 60; ++f) step();
+    REQUIRE(g->rift.arena);
+    if (who == 0) CHECK(away(g->pip.x, g->pip.y) < 120.0f); else CHECK(away(g->lulu.x, g->lulu.y) < 120.0f);
+    CHECK(h.used); CHECK(away(h.x, h.y) < 160.0f);
+    CHECK(g->nest_on == nest); CHECK(g->nest_age == age);   // the nest waits outside
+    // and they work there: Pippi heals, Lulu attacks
+    const int casts = g->lulu.casts;
+    g->pl().hp = g->pl().max_hp * 0.4f;
+    g->pip.heal_at = 0;
+    for (int f = 0; f < 60 * 6 && g->rift.arena; ++f) step();
+    if (who == 0) CHECK(g->pip.heal_at > float(g->time) - 6.5f); else CHECK(g->lulu.casts > casts);
+  }
+}
+
+TEST_CASE("Gift codes: the Web's catalogue, one claim per group and a file that never pays twice") {
+  char out[giftcode::kCodeMax + 1];
+  CHECK(giftcode::normalize("  quadonate ", out)); CHECK(std::string(out) == "QUADONATE");
+  CHECK_FALSE(giftcode::normalize("abc", out)); CHECK_FALSE(giftcode::normalize("mã quà", out)); CHECK_FALSE(giftcode::normalize("a b c d", out));
+  const giftcode::Entry* e = giftcode::find("chuyensinh716250");
+  REQUIRE(e);
+  CHECK(e->group == giftcode::kNoticeGroup); CHECK(e->r.coins == 15000); CHECK(e->r.t10 == 3); CHECK(e->r.arena == 300); CHECK(e->r.coop == 300);
+  CHECK(giftcode::find("CHUYENSINH716251") == nullptr);
+  giftcode::Claims c;
+  giftcode::Reward r;
+  CHECK(giftcode::redeem(c, "CHUYENSINH716250", giftcode::kDec8 - 1, r) == giftcode::GC_EARLY); CHECK(c.groups == 0);
+  CHECK(giftcode::redeem(c, "CHUYENSINH716250", giftcode::kDec8, r) == giftcode::GC_OK); CHECK(r.coins == 15000);
+  CHECK(giftcode::redeem(c, "CHUYENSINH716250", giftcode::kDec8, r) == giftcode::GC_CLAIMED); CHECK(r.coins == 0);
+  CHECK(giftcode::redeem(c, "QUADONATE", giftcode::kDec8, r) == giftcode::GC_OK); CHECK(r.t10 == 10);
+  CHECK(giftcode::redeem(c, "QUADONATE071226", giftcode::kDec8, r) == giftcode::GC_CLAIMED);   // same group, other code
+  uint32_t seen = 0;
+  for (const auto& x : giftcode::kEntries) { CHECK(std::strlen(x.digest) == 64); seen |= 1u << x.group; }
+  CHECK(seen == 0x7ffu); CHECK(giftcode::kEntryCount == 12);
+  const std::string dir = std::filesystem::temp_directory_path().string();
+  REQUIRE(giftcode::save(dir.c_str(), c));
+  giftcode::Claims back;
+  CHECK(giftcode::load(dir.c_str(), back)); CHECK(back.groups == c.groups);
+  std::filesystem::rename(dir + "/gift-v1.dat", dir + "/gift-v1.dat.tmp");   // power cut before the last rename
+  CHECK(giftcode::load(dir.c_str(), back)); CHECK(back.groups == c.groups);
+  std::filesystem::remove(dir + "/gift-v1.dat.tmp");
+  CHECK_FALSE(giftcode::load(dir.c_str(), back)); CHECK(back.groups == 0);
+}
+
+TEST_CASE("Recruit x1 costs one ticket, gives one Pokemon and counts for the pity") {
+  Save s;
+  s.t1 = 1; s.t10 = 5;
+  const int pity = s.pity[1];
+  Rng rng(7);
+  PullResult out[100];
+  int c1 = 0, c10 = 0;
+  CHECK(gacha_cost(s, 1, false, c1, c10)); CHECK(c1 == 1); CHECK(c10 == 0);
+  CHECK(gacha_pull(s, 1, 1, false, rng, 1, out) == 1);
+  CHECK(s.t1 == 0); CHECK(s.t10 == 5); CHECK((s.pity[1] == pity + 1 || out[0].rarity == 5));
+  CHECK(gacha_pull(s, 1, 1, false, rng, 1, out) == 0);
 }

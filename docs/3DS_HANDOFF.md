@@ -263,6 +263,11 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 - Khe nứt trong Khám phá theo Web (`rift.js` + `pkmsvv-rift-roster.js`): từ 1:15, thử mỗi 30 giây (20%, 40%…; có boss sống thì không tính), tồn tại 45 giây,
   boss Hiếm 75% / Sử thi 25% đúng vùng, HP 3200+9t, sát thương 36+t/20. Vẫn giữ bộ chiêu 3 giai đoạn của engine 3DS. Kịch bản giả lập: `rift100`.
 - PokéBox mở ở trang "Tất cả vùng", L/R mới lọc từng vùng.
+- Pippi, Lulu và Pokémon hỗ trợ (cả trứng) theo vào khe nứt như Web; ổ trứng chờ bên ngoài, không tính giờ. Raid vẫn không có bạn đồng hành.
+- Gift Code (`pkmsvv_giftcode.h`, X ở menu, cạnh "Có gì mới"): đúng danh mục đóng gói của Web 4.2.3 (12 mã, 10 + 1 nhóm, chỉ lưu SHA-256). Đã nhận ghi vào `gift-v1.dat`
+  trước khi cộng quà. Web thêm mã mới thì chép vào CUỐI `kEntries` với số nhóm mới, không đổi số cũ. Chưa port: danh mục ký số tải qua mạng (Web chưa đăng `updates/giftcodes.json`),
+  mã hồ sơ cho quà cá nhân, và biên nhận quà khi nhập save từ Web (mã đã nhận trên Web vẫn nhận được một lần trên 3DS).
+- Chiêu mộ có lại ×1 (1 vé) theo yêu cầu chủ dự án.
 - Chuyển Sinh sửa theo `src/v4/prestige-core.cjs`: +0.5%/cấp, cần Rank 5 và Chương 10, tốn điểm Tháp.
 - Chưa thử trên máy thật.
 
