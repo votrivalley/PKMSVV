@@ -1,5 +1,7 @@
 #include "core/pkmsvv_incubator.h"
 #include "core/pkmsvv_powers.h"
+#include "core/pkmsvv_gmax.h"
+#include "core/power.h"
 // Alpha10 acceptance on the real portable core (ASan + UBSan on host).
 #include <filesystem>
 #include <doctest/doctest.h>
@@ -1099,7 +1101,7 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   c.pkmsvv_mega = true; c.royale = true; c.pkmsvv_region_index = 4; c.pkmsvv_region_gen = 5; c.pkmsvv_total_kills = 1234; c.pkmsvv_upgrade_total = 21;
   c.members[0].dex = 6; c.members[0].mega_forms = 1;
   c.members[1].dex = 530; c.members[1].mega_forms = 2;
-  c.members[2].dex = 448; c.members[2].mega_forms = 7;
+  c.members[2].dex = 448; c.members[2].mega_forms = 0x107;   // (nine forms: more than one byte)
   uint8_t buf[1024];
   const int n = net::write_config(c, buf, sizeof(buf));
   REQUIRE(n > 0);
@@ -1114,7 +1116,7 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   CHECK(d.pkmsvv_upgrade_total == 21);
   CHECK(d.members[0].mega_forms == 1);
   CHECK(d.members[1].mega_forms == 2);
-  CHECK(d.members[2].mega_forms == 7);
+  CHECK(d.members[2].mega_forms == 0x107);
   // a hostile packet cannot ask for royale and rescue together, or for them with one player
   c.rescue = true;
   REQUIRE(net::write_config(c, buf, sizeof(buf)) > 0);
@@ -1242,8 +1244,14 @@ TEST_CASE("PKMSVV100 Champion Arena: a fall loses the round, a fall in the final
 
 TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") {
   CHECK(kMegaForms == 96);
-  CHECK(mega_pool_size(false) == 82);                     // ordinary stones in the banner
-  CHECK(mega_pool_size(true) == 10);                      // legendary stones
+  CHECK(mega_pool_size(false) == 9);                      // only stones whose form is finished on the Web
+  CHECK(mega_pool_size(true) == 7);                       // legendary stones (Mega Rayquaza has none)
+  const int dexes[kMegaBattleForms] = {6, 530, 448, 208, 229, 302, 308, 428, 691};
+  for (int b = 0; b < kMegaBattleForms; ++b) {
+    CHECK(mega_battle_dex(b) == dexes[b]);
+    REQUIRE(mega_index(dexes[b], 0) >= 0);                // the engine has that form and its own sprite
+    CHECK(kMegas[mega_index(dexes[b], 0)].own_sprite);
+  }
   CHECK(mega_battle_dex(0) == 6);
   CHECK(mega_battle_dex(1) == 530);
   CHECK(mega_battle_dex(2) == 448);
@@ -1252,13 +1260,13 @@ TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") 
   CHECK(std::string(mega_form(mega_battle_form(0)).key) == "charizardmegax");
   CHECK(std::string(mega_form(mega_battle_form(0)).stone) == "Charizardite X");
 
-  // the banner: needs the first Crown Seal and 100 points
+  // the banner: needs Chapter 7 and 100 points
   MegaLedger l;
   MegaRng rng; rng.s = 12345;
   l.points = 99;
   CHECK_FALSE(mega_can_pull(l, true));
   l.points = 100;
-  CHECK_FALSE(mega_can_pull(l, false));                   // no seal yet
+  CHECK_FALSE(mega_can_pull(l, false));                   // Chapter 7 not read
   CHECK_FALSE(mega_pull(l, false, rng).ok);
   CHECK(l.points == 100);
   const MegaPull p1 = mega_pull(l, true, rng);
@@ -1294,28 +1302,38 @@ TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") 
 
   // Arena Points
   MegaLedger a;
-  CHECK(mega_grant_tournament(a, 0, 1) == 40);
-  CHECK(mega_grant_tournament(a, 0, 1) == 20);
-  CHECK(mega_grant_tournament(a, 0, 2) == 10);
-  CHECK(mega_grant_tournament(a, 1, 3) == 5);
+  CHECK(mega_grant_tournament(a, 0, 1) == 60);
+  CHECK(mega_grant_tournament(a, 0, 1) == 50);
+  CHECK(mega_grant_tournament(a, 0, 2) == 30);
+  CHECK(mega_grant_tournament(a, 1, 3) == 15);
+  CHECK(mega_grant_tournament(a, 2, 1, true) == 50);      // a sealed region: 50 / 25 / 10, and it is not its first title
+  CHECK(mega_grant_tournament(a, 2, 2, true) == 25);
+  CHECK(mega_grant_tournament(a, 2, 3, true) == 10);
+  CHECK(a.trophy_paid[2] == 0);
   CHECK(mega_grant_tournament(a, 1, 4) == 0);
   CHECK(mega_grant_tournament(a, 11, 1) == 0);
-  CHECK(mega_grant_champion(a, 0) == 100);
+  CHECK(mega_grant_champion(a, 0) == 140);
   CHECK(mega_grant_champion(a, 0) == 0);
-  CHECK(a.points == 40 + 20 + 10 + 5 + 100);
+  CHECK(a.points == 60 + 50 + 30 + 15 + 50 + 25 + 10 + 140);
 
-  // unlock: base owned + stone + Chapter 3 + first seal
+  // unlock: base owned + stone + Chapters 3 and 7
   MegaLedger u;
   const bool own[kMegaBattleForms] = {true, true, false};
   CHECK(mega_battle_mask(u, own, true, true) == 0u);
   u.stone[mega_battle_form(0)] = 1;
   CHECK(mega_battle_mask(u, own, true, true) == 1u);
   CHECK(mega_battle_mask(u, own, false, true) == 0u);     // Chapter 3 not read
-  CHECK(mega_battle_mask(u, own, true, false) == 0u);     // no Crown Seal
+  CHECK(mega_battle_mask(u, own, true, false) == 0u);     // Chapter 7 not read
   u.stone[mega_battle_form(2)] = 1;
   CHECK(mega_battle_mask(u, own, true, true) == 1u);      // Lucario's base Pokémon is not owned
-  CHECK(mega_first_unlocked(1u));
-  CHECK_FALSE(mega_first_unlocked(0u));
+  // stones that were drawn before their form was playable: counted once each for the 200-point compensation
+  MegaLedger w;
+  CHECK(mega_legacy_stones(w) == 0);
+  w.stone[mega_battle_form(0)] = 1;                       // Charizardite X always worked
+  CHECK(mega_legacy_stones(w) == 0);
+  w.stone[mega_battle_form(3)] = 1;                       // Steelixite did not
+  w.stone[0] = 1;                                         // Venusaurite still does not
+  CHECK(mega_legacy_stones(w) == 2);
 
   // file
   const std::string dir = fresh_dir();
@@ -3332,7 +3350,7 @@ TEST_CASE("special powers: draws never repeat, Z matches the species, file is al
   CHECK(owned(it, TERA) == kTypes);
   CHECK(points == 200);
   // a species of types 4 and 7 cannot use the type-0 Z-Crystal, a type-0 species can
-  CHECK_FALSE(unlocked(it, ZMOVE, 4, 7));
+  CHECK_FALSE(unlocked(it, ZMOVE, 25, 4, 7));
   CHECK_FALSE(equip(it, 25, ZMOVE, 0, 4, 7));
   CHECK(equip(it, 19, ZMOVE, 0, 0, -1));
   CHECK(equip(it, 25, TERA, 11, 4, -1));
@@ -3352,6 +3370,183 @@ TEST_CASE("special powers: draws never repeat, Z matches the species, file is al
   static Items disk;
   REQUIRE(load(dir.c_str(), disk));
   CHECK(disk.load[19] == ZMOVE);
+
+  // Max Soup: 32 species, the Band first, its own file so that an older build still reads power-v1.dat
+  static Items g;
+  g = Items();
+  points = 100 * 40;
+  CHECK_FALSE(can_buy(g, GMAX, points));
+  REQUIRE(buy(g, DYNA, points, 0) == 0);
+  CHECK_FALSE(equip(g, 6, GMAX, 0, 1, 9));
+  uint32_t had = 0;
+  for (int i = 0; i < kGmax; ++i) {
+    const int slot = buy(g, GMAX, points, float(i % 7) / 7.0f);
+    REQUIRE(slot >= 0);
+    REQUIRE(slot < kGmax);
+    CHECK_FALSE(((had >> slot) & 1u) != 0);
+    had = g.gmax;
+  }
+  CHECK(owned(g, GMAX) == 32);
+  CHECK(buy(g, GMAX, points, 0) == -1);
+  CHECK(points == 100 * 7);
+  CHECK(equip(g, 6, GMAX, 0, 1, 9));
+  CHECK_FALSE(equip(g, 7, GMAX, 0, 2, -1));    // Squirtle has no Gigantamax form
+  CHECK(equip(g, 9, DYNA, 0, 2, -1));
+  CHECK(active(g, 6, 1, 9) == GMAX);
+  const std::string dir2 = fresh_dir();
+  REQUIRE(save(dir2.c_str(), g));
+  REQUIRE(load(dir2.c_str(), disk));
+  CHECK(disk.gmax == 0xffffffffu);
+  CHECK(disk.load[6] == GMAX);
+  CHECK(disk.load[9] == DYNA);
+  std::string old_file;
+  REQUIRE(read_text(dir2 + "/power-v1.dat", old_file));
+  CHECK(old_file == "PWR1 1 0 0\n9 1 0\n");
+  CHECK(equip(g, 6, NONE, 0, 1, 9));
+  REQUIRE(save(dir2.c_str(), g));
+  REQUIRE(load(dir2.c_str(), disk));
+  CHECK(disk.load[6] == NONE);
+}
+
+TEST_CASE("special powers: the activation notices are in Vietnamese") {
+  CHECK(std::string(pkmsvv_vi_tr("Charizard Dynamaxed!")) == "Charizard đã Dynamax!");
+  CHECK(std::string(pkmsvv_vi_tr("Charizard Terastallized! Fire type")) == "Charizard đã Terastal hóa! Hệ Lửa");
+}
+
+TEST_CASE("special powers in a run: shared charge, HP share, chosen type, Gigantamax waves") {
+  for (int i = 0; i < kGmaxCount; ++i) {
+    CHECK(gmax_form(i).dex == powers::kGmaxDex[i]);
+    CHECK(gmax_index(gmax_form(i).dex) == i);
+    CHECK(mon_by_dex(gmax_form(i).dex) != nullptr);
+    for (int shiny = 0; shiny < 2; ++shiny)
+      for (int a = 0; a < A_COUNT; ++a) {
+        const AnimMeta* m = anim_meta(kGmaxSpriteBase + i, a, shiny != 0);
+        REQUIRE(m);
+        CHECK(m->n > 0);
+        CHECK(m->r == 8);
+        for (int f = 0; f < m->n; ++f) CHECK(anim_dur(m->dur + f) > 0);
+      }
+  }
+  auto start = [](int dex, int kind) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = int16_t(dex); c.seed = 31; c.pkmsvv_mega = true; c.kanto_only = true;
+    g->start_run(c);
+    g->debug_immortal = true;
+    Player& p = g->players[0];
+    p.epower = int8_t(kind); p.power_item = true; p.mega_pk_slot = -1;
+    return g;
+  };
+  auto dummy = [](Game& g, float dx) {
+    EnemyDef def; def.dex = 143; def.hp = 1; def.spd = 0; def.dmg = 0; def.xp = 0;
+    Enemy* e = enemy_spawn(g, def, g.players[0].x + dx, g.players[0].y, Scale3(), false);
+    if (!e) return e;
+    e->hp = e->max_hp = 1e7f;
+    const int32_t id = e->id;
+    Input idle{};
+    g.step(&idle);   // (enemies are found by position from the next step on)
+    return g.enemy_by_id(id);
+  };
+  {   // Dynamax: needs the full charge, spends it, keeps the HP percentage both ways
+    auto g = start(6, PWK_DYNA);
+    Player& p = g->players[0];
+    CHECK_FALSE(power_ready(p));
+    mega_energy_add(*g, 40);
+    CHECK(p.mega_energy == doctest::Approx(40.0f));
+    CHECK_FALSE(power_ready(p));
+    mega_energy_add(*g, 100);
+    REQUIRE(power_ready(p));
+    const float max0 = p.max_hp;
+    p.hp = max0 * 0.5f;
+    power_start(*g, p);
+    CHECK(p.power_on);
+    CHECK(p.mega_energy == doctest::Approx(0.0f));
+    CHECK(p.max_hp == doctest::Approx(max0 * 2));
+    CHECK(p.hp == doctest::Approx(max0));
+    mega_energy_add(*g, 50);
+    CHECK(p.mega_energy == doctest::Approx(0.0f));      // no charge while it lasts
+    p.hp = p.max_hp * 0.25f;
+    power_update(*g, p, 12.1f);
+    CHECK_FALSE(p.power_on);
+    CHECK(p.max_hp == doctest::Approx(max0));
+    CHECK(p.hp == doctest::Approx(max0 * 0.25f));
+    CHECK(p.power_cd == doctest::Approx(80.0f));
+    mega_energy_add(*g, 100);
+    CHECK_FALSE(power_ready(p));                         // charged, but still cooling down
+  }
+  {   // Gigantamax: its own sprite, waves at 3, 6, 9 and 12 seconds, then the old look
+    auto g = start(12, PWK_GMAX);                        // Butterfree: Befuddle stuns
+    Player& p = g->players[0];
+    p.mega_energy = 100;
+    power_start(*g, p);
+    CHECK(p.anim.dex == kGmaxSpriteBase + gmax_index(12));
+    CHECK(power_out_k(p, nullptr) == doctest::Approx(1.4f));
+    Enemy* e = dummy(*g, 100);
+    REQUIRE(e);
+    const int32_t id = e->id;
+    int waves = 0;
+    for (int i = 0; i < 1205 && p.power_on; ++i) {
+      Enemy* t = g->enemy_by_id(id);
+      REQUIRE(t);
+      const float hp = t->hp;
+      gmax_tick(*g, p, 0.01f);
+      if (t->hp < hp) { ++waves; CHECK(p.gmax_t > float(waves) * 3 - 0.05f); CHECK(p.gmax_t < float(waves) * 3 + 0.05f); }
+    }
+    CHECK(waves == 4);
+    power_update(*g, p, 12.1f);
+    CHECK_FALSE(p.power_on);
+    CHECK(p.anim.dex == 12);
+  }
+  {   // shields and healing
+    auto g = start(131, PWK_GMAX);                       // Lapras: Resonance, an 18 % shield for 2 s
+    Player& p = g->players[0];
+    p.mega_energy = 100;
+    power_start(*g, p);
+    const float base = player_reduction(p);
+    gmax_tick(*g, p, 3.0f);
+    CHECK(player_reduction(p) == doctest::Approx(base + 0.18f));
+    gmax_tick(*g, p, 2.1f);
+    CHECK(player_reduction(p) == doctest::Approx(base));
+    auto h = start(3, PWK_GMAX);                         // Venusaur: Vine Lash heals 3.5 %
+    Player& q = h->players[0];
+    q.mega_energy = 100;
+    power_start(*h, q);
+    q.hp = q.max_hp * 0.5f;
+    gmax_tick(*h, q, 3.0f);
+    CHECK(q.hp > q.max_hp * 0.52f);
+    // evolving ends it: the form belongs to the species that started it
+    auto e = start(133, PWK_GMAX);
+    Player& v = e->players[0];
+    v.mega_energy = 100;
+    power_start(*e, v);
+    v.dex = 134;
+    power_update(*e, v, 0.01f);
+    CHECK_FALSE(v.power_on);
+    CHECK(v.epower == PWK_NONE);
+    CHECK(v.anim.dex == 134);
+  }
+  {   // Z-Power hits with the chosen crystal's type; the last wave needs a living player
+    auto g = start(6, PWK_Z);                            // Fire / Flying with a Flying crystal (type 9)
+    Player& p = g->players[0];
+    p.power_type = 9;
+    p.mega_energy = 100;
+    Enemy* e = dummy(*g, 60);
+    REQUIRE(e);
+    e->types[0] = 3; e->types[1] = -1;                   // Grass: weak to Fire and Flying alike
+    const float a0 = e->hp;
+    power_start(*g, p);
+    const float flying = a0 - e->hp;
+    CHECK(flying > 0);
+    e->types[0] = 6;                                     // Fighting: only Flying is strong against it
+    p.power_on = false; p.power_cd = 0; p.mega_energy = 100;
+    const float a1 = e->hp;
+    power_start(*g, p);
+    CHECK(a1 - e->hp == doctest::Approx(flying).epsilon(0.01));
+    const float a2 = e->hp;
+    p.dead = true;
+    power_update(*g, p, 0.01f);
+    CHECK_FALSE(p.power_on);
+    CHECK(e->hp == doctest::Approx(a2));
+  }
 }
 
 TEST_CASE("PKMSVV100 move names stay in English while the rest is Vietnamese") {

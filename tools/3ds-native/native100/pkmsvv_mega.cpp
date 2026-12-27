@@ -19,12 +19,13 @@ bool path_of(char (&out)[240], const char* dir) {
 
 bool same_stone(int a, int b) { return kPKMSVVMegaForms[a].stone[0] && std::strcmp(kPKMSVVMegaForms[a].stone, kPKMSVVMegaForms[b].stone) == 0; }
 
-// The banner's pool: the first form of every distinct stone (the Web de-duplicates by stone key).
+// The banner's pool: the first form of every distinct stone (the Web de-duplicates by stone key), and only forms that are
+// finished there (publicCombatSupported): a preview is not a prize.
 int pool(bool legendary, int* out) {
   int n = 0;
   for (int i = 0; i < kMegaForms; ++i) {
     const PKMSVVMegaForm& f = kPKMSVVMegaForms[i];
-    if (!f.stone[0] || f.story != legendary) continue;
+    if (!f.stone[0] || f.story != legendary || !(f.story ? f.art : f.battle >= 0)) continue;
     bool seen = false;
     for (int k = 0; k < n && !seen; ++k) seen = same_stone(out[k], i);
     if (!seen) out[n++] = i;
@@ -58,7 +59,7 @@ int mega_battle_form(int bit) {
   return -1;
 }
 int mega_battle_dex(int bit) { const int i = mega_battle_form(bit); return i < 0 ? 0 : kPKMSVVMegaForms[i].dex; }
-int mega_battle_slot(int) { return 0; }   // Mega Charizard X, Excadrill and Lucario are each their species' first engine Mega
+int mega_battle_slot(int) { return 0; }   // each one is its species' first engine Mega
 int mega_battle_bit_for_dex(int dex) {
   for (int b = 0; b < kMegaBattleForms; ++b) if (mega_battle_dex(b) == dex) return b;
   return -1;
@@ -83,11 +84,22 @@ int mega_stones_owned(const MegaLedger& l) {
   return n;
 }
 
-bool mega_can_pull(const MegaLedger& l, bool first_seal) { return first_seal && l.points >= kMegaPullCost; }
+int mega_legacy_stones(const MegaLedger& l) {
+  int n = 0;
+  for (int i = 0; i < kMegaForms; ++i) {
+    if (!kPKMSVVMegaForms[i].legacy || !mega_owns_stone(l, i)) continue;
+    bool seen = false;
+    for (int k = 0; k < i && !seen; ++k) seen = same_stone(k, i);
+    if (!seen) ++n;
+  }
+  return n;
+}
 
-MegaPull mega_pull(MegaLedger& l, bool first_seal, MegaRng& rng) {
+bool mega_can_pull(const MegaLedger& l, bool chapter7) { return chapter7 && l.points >= kMegaPullCost; }
+
+MegaPull mega_pull(MegaLedger& l, bool chapter7, MegaRng& rng) {
   MegaPull r;
-  if (!mega_can_pull(l, first_seal)) return r;
+  if (!mega_can_pull(l, chapter7)) return r;
   int ord[kMegaForms], rare[kMegaForms];
   const int no = pool(false, ord), nr = pool(true, rare);
   if (!no && !nr) return r;
@@ -112,10 +124,10 @@ MegaPull mega_pull(MegaLedger& l, bool first_seal, MegaRng& rng) {
   return r;
 }
 
-int mega_grant_tournament(MegaLedger& l, int region, int rank) {
+int mega_grant_tournament(MegaLedger& l, int region, int rank, bool replay) {
   if (region < 0 || region >= kMegaRegions) return 0;
-  const bool first = rank == 1 && !l.trophy_paid[region];
-  const int award = rank == 1 ? (first ? 40 : 20) : rank == 2 ? 10 : rank == 3 ? 5 : 0;
+  const bool first = !replay && rank == 1 && !l.trophy_paid[region];
+  const int award = rank == 1 ? (first ? 60 : 50) : rank == 2 ? (replay ? 25 : 30) : rank == 3 ? (replay ? 10 : 15) : 0;
   if (!award) return 0;
   if (first) l.trophy_paid[region] = 1;
   l.points += award;
@@ -125,13 +137,13 @@ int mega_grant_tournament(MegaLedger& l, int region, int rank) {
 int mega_grant_champion(MegaLedger& l, int region) {
   if (region < 0 || region >= kMegaRegions || l.champion_paid[region]) return 0;
   l.champion_paid[region] = 1;
-  l.points += 100;
-  return 100;
+  l.points += 140;
+  return 140;
 }
 
-unsigned mega_battle_mask(const MegaLedger& l, const bool base_owned[kMegaBattleForms], bool chapter3, bool first_seal) {
+unsigned mega_battle_mask(const MegaLedger& l, const bool base_owned[kMegaBattleForms], bool chapter3, bool chapter7) {
   unsigned m = 0;
-  if (!chapter3 || !first_seal) return 0;
+  if (!chapter3 || !chapter7) return 0;
   for (int b = 0; b < kMegaBattleForms; ++b) {
     const int f = mega_battle_form(b);
     if (f >= 0 && base_owned[b] && !kPKMSVVMegaForms[f].shared && mega_owns_stone(l, f)) m |= 1u << b;

@@ -24,7 +24,7 @@ const char* const kHints[kStoryChapters] = {
     "Đọc Chương 5 và hoàn thành cả Sống Sót lẫn Sống Còn",
     "Dùng 5 loại Berry khác nhau (sau Chương 6)",
     "Mở Arena: đọc Chương 7, hoàn thành Sống Sót và Sống Còn",
-    "Có Ấn Chứng đầu tiên, đọc Chương 3 và sở hữu một Đá Mega dùng được (quay ở màn Mega)",
+    "Đọc Chương 7 rồi dùng một sức mạnh đặc biệt trong trận: Mega, Dynamax, G-Max, Z-Power hoặc Terastal",
     "Thu thập 10 Ấn Chứng Vương Miện và đánh bại Rayquaza (Giải Champion)"};
 
 struct Chapter { const PKMSVVStoryLine* rows; int n; };
@@ -135,7 +135,7 @@ bool pkmsvv_story_refresh(StoryState& st, int berry_types_used) {
   return changed;
 }
 
-bool pkmsvv_story_mega(StoryState& st, bool first_mega_unlocked) {   // Web onMegaUnlocked: the first playable Mega opens Chapter 9
+bool pkmsvv_story_mega(StoryState& st, bool first_mega_unlocked) {   // Web onSpecialPowerUsed: the first special power used in a run opens Chapter 9
   return first_mega_unlocked && unlock(st, 9);
 }
 

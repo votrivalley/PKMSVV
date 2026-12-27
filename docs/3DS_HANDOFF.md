@@ -312,3 +312,16 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 - Tự cập nhật: cách đánh số cũ từ chối mọi tag 4.x, đã đổi (xem "Release numbers" trong `3DS_ALPHA100.md`). Vẫn chưa có
   release nào kèm file 3DS và chưa thử trọn vòng tải + cài trên máy thật. Người đang dùng bản đóng gói tay phải cài tay
   bản có sửa này một lần (bản cũ vẫn thấy bản mới, nhưng chưa ai kiểm tra).
+
+## Sức mạnh đặc biệt theo Web 4.2.3 (sau af6ee484)
+
+- Năm loại dùng chung một thanh năng lượng 100% (`Player::mega_energy`): đánh trúng +1, hạ quái +2, hạ boss +3; dùng thì về 0, đang bật thì không tích.
+- Trang bị ở Chiêu mộ > Sức mạnh đặc biệt. Có tác dụng ở Khám phá một người và Raid với AI (`App::equip_power`). Mặc định vẫn là Mega.
+- Dynamax/G-Max giữ phần trăm HP lúc bật và lúc tắt; Z-Power và Terastal đánh theo hệ của viên đã chọn.
+- G-Max: 32 dạng (`pkmsvv_gmax.*`), quay Max Soup sau khi có Dynamax Band, mỗi 3 giây một đợt tuyệt kỹ. Lưu ở `gmax-v1.dat`; `power-v1.dat` không đổi định dạng.
+- Hình G-Max không nằm trong repo: `fetch_gmax_art.py` lấy từ nguồn mà bản phát hành Web ghim sẵn, kiểm SHA-256, rồi `build_gmax_art.py` đóng gói. CI cục bộ dùng `PKMSVV_GMAX_CACHE`.
+- Mega: 9 dạng dùng được, cần Pokémon gốc, đá, Chương 3 và Chương 7. Băng chuyền còn 9 đá thường và 7 đá huyền thoại; đá huyền thoại quay được nhưng Web 4.2.3 không có chỗ nào mở khóa dạng đó, nên 3DS cũng khóa.
+- Đền bù một lần 200 điểm cho mỗi loại đá đã quay trước khi dùng được (`mega-comp-v1.dat`).
+- Điểm Arena: giải 60/30/15 (lặp lại 50; vùng đã có Ấn Chứng 50/25/10), Ấn Chứng 140, Solo 30/10, Rayquaza lần đầu 100.
+- Chương 9 mở khi dùng một sức mạnh trong trận, không phải khi có đá.
+- Giao thức Co-op lên 26: các máy phải cùng bản mới. Chưa thử trên máy 3DS thật.

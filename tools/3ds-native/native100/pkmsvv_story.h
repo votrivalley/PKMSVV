@@ -43,7 +43,7 @@ bool pkmsvv_story_refresh(StoryState& st, int berry_types_used);
 bool pkmsvv_story_arena_open(const StoryState& st);
 
 // Chapter 10: ten Crown Seals and Rayquaza defeated (Web tenChampionCompleted + pkmsvvRayquazaDefeated). Returns true if it opened.
-bool pkmsvv_story_mega(StoryState& st, bool first_mega_unlocked);   // chapter 9: the first playable Mega
+bool pkmsvv_story_mega(StoryState& st, bool first_mega_unlocked);   // chapter 9: the first special power used
 bool pkmsvv_story_sky(StoryState& st, int seals, bool rayquaza_defeated);
 
 StoryState pkmsvv_story_load(const char* dir);   // missing/damaged file => only chapter 1

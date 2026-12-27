@@ -25,6 +25,7 @@
 #include "core/pkmsvv_luluart.h"      // face names only
 #include "core/pkmsvv_pippiart.h"
 #include "core/pkmsvv_powers.h"
+#include "core/pkmsvv_gmax.h"
 #include "core/pkmsvv_team.h"
 
 namespace ps {
@@ -160,15 +161,15 @@ int mega_sprite(const MegaFormInfo& f) {
 struct Power { const char* name; const char* device; int dur, cd; const char* summary; const char* how; const char* on3ds; };
 const Power kLabPowers[5] = {
     {"Mega Evolution", "Mega Stone", 0, 0, "Đá và hình thái Mega của từng loài.", "Cần Pokémon tương thích, Mega Stone hoặc điều kiện cốt truyện.",
-     "Đánh được: Charizard X, Excadrill, Lucario. Dạng khác: sưu tầm đá."},
+     "3DS: 9 dạng dùng được như bản Web. Quay đá ở Chiêu mộ."},
     {"Dynamax", "Dynamax Band", 12, 80, "HP x2, công +40%, giẫm quái và sát thương lan.", "Dùng chung cho mọi Pokémon đã sở hữu.",
-     "3DS: quay Band ở Chiêu mộ, hoặc chọn sau khi hạ Eternamax."},
+     "3DS: quay Band ở Chiêu mộ rồi trang bị cho Pokémon."},
     {"Gigantamax", "Max Soup", 12, 80, "Dạng G-Max riêng và tuyệt kỹ theo Pokémon.", "Cần Dynamax Band và Max Soup đúng loài.",
-     "Chưa chơi được trên 3DS."},
+     "3DS: quay Max Soup ở Chiêu mộ rồi trang bị. Có 32 dạng."},
     {"Z-Power", "Z-Crystal", 15, 60, "Sóng mở đầu, chữ Z xuyên quái, tuyệt chiêu kết thúc.", "Cần Z-Crystal phù hợp hệ Pokémon.",
-     "3DS: quay Z-Crystal ở Chiêu mộ, hoặc chọn sau khi hạ Eternamax."},
+     "3DS: quay Z-Crystal ở Chiêu mộ rồi trang bị cho Pokémon."},
     {"Terastal", "Tera Crystal", 30, 75, "Chiêu cùng hệ Tera mạnh hơn.", "Cần Tera Crystal của hệ muốn chọn.",
-     "3DS: quay Tera Crystal ở Chiêu mộ, hoặc chọn sau khi hạ Eternamax."}};
+     "3DS: quay Tera Crystal ở Chiêu mộ rồi trang bị cho Pokémon."}};
 
 int catalog_size(int kind) { return kind == 0 ? kMegaForms : (kind == 3 || kind == 4) ? 18 : 0; }
 
@@ -1239,7 +1240,9 @@ void App::top_pk_badge() {
 // ---------------- special power recruitment: one tab per power, as in the Web ----------------
 namespace {
 const char* const kPowTab[5] = {"Mega", "Dynamax", "G-Max", "Z-Power", "Terastal"};
-powers::Kind tab_kind(int tab) { return tab == 1 ? powers::DYNA : tab == 3 ? powers::ZMOVE : tab == 4 ? powers::TERA : powers::NONE; }
+powers::Kind tab_kind(int tab) { return tab == 1 ? powers::DYNA : tab == 2 ? powers::GMAX : tab == 3 ? powers::ZMOVE : tab == 4 ? powers::TERA : powers::NONE; }
+// what each signature wave does, in the order of GmaxEffect
+const char* const kGmaxEffect[9] = {"hồi máu cho bạn", "gây bỏng", "làm chậm", "làm choáng", "lan truyền", "ánh vàng", "tạo khiên 2 giây", "gây độc", "hút quái lại"};
 }  // namespace
 
 void App::power_tabs() {
@@ -1257,12 +1260,20 @@ bool App::in_power(const UiIn& in) {
   if (in.down & KEY_R) tab = (tab + 1) % 5;
   for (int i = 0; i < 5; ++i)
     if ((in.down & KEY_TOUCH) && in_rect(&in, 2 + i * 63.6f, 218, 62, 20)) tab = i;
-  if (tab != pow_tab_) { pow_tab_ = tab; pow_msg_[0] = 0; audio::play("select"); return true; }
+  if (tab != pow_tab_) { pow_tab_ = tab; pow_msg_[0] = 0; gmax_sel_ = -1; audio::play("select"); return true; }
   if (pow_tab_ == 0) return false;
   if (in.down & KEY_B) { audio::play("select"); go(mega_from_lab_ ? SC_MENU : SC_PKM_CHAMP); mega_from_lab_ = false; return true; }
   const powers::Kind k = tab_kind(pow_tab_);
-  if (k == powers::NONE) return true;   // Gigantamax: nothing to draw yet
-  const Mon* m = mon_by_dex(s_->partner);
+  if (k == powers::GMAX && gmax_sel_ < 0) gmax_sel_ = std::max(0, powers::gmax_slot(s_->partner));
+  if (k == powers::GMAX && ((in.rep & (KEY_DLEFT | KEY_DRIGHT)) || ((in.down & KEY_TOUCH) && in_rect(&in, 11, 122, 298, 50)))) {
+    const bool back = (in.rep & KEY_DLEFT) || ((in.down & KEY_TOUCH) && in.tx < 160);
+    gmax_sel_ = (gmax_sel_ + (back ? powers::kGmax - 1 : 1)) % powers::kGmax;
+    audio::play("select");
+    return true;
+  }
+  const int who = k == powers::GMAX ? int(powers::kGmaxDex[gmax_sel_]) : int(s_->partner);   // Max Soup is equipped on its own species
+  const Mon* m = mon_by_dex(who);
+  if (!m) return true;
   const uint32_t usable = powers::usable_types(items_, k, m->types[0], m->types[1]);
   int type = powers::chosen_type(items_, s_->partner, k, m->types[0], m->types[1]);
   if (usable && (in.down & (KEY_DLEFT | KEY_DRIGHT))) {
@@ -1280,18 +1291,23 @@ bool App::in_power(const UiIn& in) {
     if (!(story_.seen & 64u)) { audio::play("error"); std::snprintf(pow_msg_, sizeof(pow_msg_), "Đọc Chương 7 trong Ký Ức trước"); return true; }
     long long points = mega_.points;
     const int got = powers::buy(items_, k, points, urng_.next());
-    if (got < 0) { audio::play("error"); std::snprintf(pow_msg_, sizeof(pow_msg_), "%s", powers::owned(items_, k) >= powers::total(k) ? "Đã sưu tầm đủ" : "Chưa đủ 100 điểm Arena"); return true; }
+    if (got < 0) { audio::play("error"); std::snprintf(pow_msg_, sizeof(pow_msg_), "%s", powers::owned(items_, k) >= powers::total(k) ? "Đã sưu tầm đủ" : k == powers::GMAX && !items_.band ? "Cần Dynamax Band trước" : "Chưa đủ 100 điểm Arena"); return true; }
     mega_.points = decltype(mega_.points)(points);
     powers::save(dir_, items_);
     mega_save(dir_, mega_);
     audio::play("confirm");
     if (k == powers::DYNA) std::snprintf(pow_msg_, sizeof(pow_msg_), "Nhận được Dynamax Band!");
+    else if (k == powers::GMAX) {
+      gmax_sel_ = got;
+      std::snprintf(pow_msg_, sizeof(pow_msg_), "Nhận được Max Soup của %s!", mon_by_dex(powers::kGmaxDex[got])->name);
+    }
     else std::snprintf(pow_msg_, sizeof(pow_msg_), "Nhận được %s hệ %s!", k == powers::ZMOVE ? "Z-Crystal" : "Tera Crystal", tr(kTypeName[got]));
     return true;
   }
   if ((in.down & KEY_X) || ((in.down & KEY_TOUCH) && in_rect(&in, 11, 176, 298, 30))) {
-    const bool on = items_.load[s_->partner] == k;
-    if (powers::equip(items_, s_->partner, on ? powers::NONE : k, type, m->types[0], m->types[1])) {
+    const bool on = items_.load[who] == k;
+    const bool mine = who == s_->partner || s_->owns(who);
+    if (mine && powers::equip(items_, who, on ? powers::NONE : k, type, m->types[0], m->types[1])) {
       powers::save(dir_, items_);
       audio::play("confirm");
     } else audio::play("error");
@@ -1305,12 +1321,6 @@ bool App::bottom_power() {
   header("Sức mạnh đặc biệt");
   char b[160];
   const powers::Kind k = tab_kind(pow_tab_);
-  if (k == powers::NONE) {
-    r_->text_wrap("Gigantamax cần dạng G-Max riêng của từng loài. Bản 3DS chưa có các dạng này nên chưa mở quay, để bạn không mất điểm cho thứ chưa dùng được.",
-                  160, 70, 0.42f, C_TEXT, 290, 1);
-    power_tabs();
-    return true;
-  }
   std::snprintf(b, sizeof(b), "Điểm Arena: %d", int(mega_.points));
   r_->text(b, 12, 28, 0.42f, C_GOLD, 0);
   std::snprintf(b, sizeof(b), "Đã có %d/%d", powers::owned(items_, k), powers::total(k));
@@ -1318,25 +1328,35 @@ bool App::bottom_power() {
   const bool full = powers::owned(items_, k) >= powers::total(k), ok = powers::can_buy(items_, k, mega_.points) && (story_.seen & 64u);
   rrect(11, 62, 298, 34, ok ? C2D_Color32(60, 40, 110, 255) : C2D_Color32(30, 30, 40, 255));
   rframe(11, 62, 298, 34, ok ? C_GOLD : C_MUTED);
-  std::snprintf(b, sizeof(b), "%s", full ? "Đã sưu tầm đủ" : !(story_.seen & 64u) ? "Cần đọc Chương 7" : ok ? "A: Quay (100 điểm)" : "Chưa đủ 100 điểm");
+  std::snprintf(b, sizeof(b), "%s", full ? "Đã sưu tầm đủ" : !(story_.seen & 64u) ? "Cần đọc Chương 7" : k == powers::GMAX && !items_.band ? "Cần Dynamax Band trước" : ok ? "A: Quay (100 điểm)" : "Chưa đủ 100 điểm");
   r_->text(b, 160, 71, 0.46f, ok ? C_GOLD : C_MUTED, 1);
   if (pow_msg_[0]) r_->text_fit(pow_msg_, 160, 102, 300, 0.42f, rgb(0x5fe08a), false, 1);
 
-  const Mon* m = mon_by_dex(s_->partner);
-  const bool can = powers::unlocked(items_, k, m->types[0], m->types[1]);
-  const bool on = items_.load[s_->partner] == k && can;
+  const int sel = gmax_sel_ >= 0 ? gmax_sel_ : std::max(0, powers::gmax_slot(s_->partner));
+  const int who = k == powers::GMAX ? int(powers::kGmaxDex[sel]) : int(s_->partner);
+  const Mon* m = mon_by_dex(who);
+  if (!m) { power_tabs(); return true; }
+  const bool mine = who == s_->partner || s_->owns(who);
+  const bool soup = powers::unlocked(items_, k, who, m->types[0], m->types[1]);
+  const bool can = soup && mine;
+  const bool on = items_.load[who] == k && can;
   const int type = powers::chosen_type(items_, s_->partner, k, m->types[0], m->types[1]);
   card(11, 122, 298, 50, rgb(0x3d6b78));
-  draw_mon(s_->partner, false, 36, 168, 1.2f);
+  draw_mon(who, false, 36, 168, 1.2f);
   r_->text_fit(m->name, 64, 128, 130, 0.46f, C_TEXT, false, 0);
-  if (k == powers::DYNA) r_->text(can ? "Dùng được Dynamax Band" : "Chưa có Dynamax Band", 64, 150, 0.36f, C_MUTED, 0);
+  if (k == powers::GMAX) {
+    std::snprintf(b, sizeof(b), "< %d/%d >", sel + 1, powers::kGmax);
+    r_->text(b, 300, 128, 0.42f, C_GOLD, 2);
+    const bool have = (items_.gmax >> sel) & 1u;
+    r_->text_fit(!mine ? "Chưa có Pokémon này" : have && soup ? "Đã có Max Soup" : have ? "Có Max Soup, thiếu Band" : "Chưa có Max Soup", 64, 150, 236, 0.38f, can ? rgb(0x7fd1b9) : C_MUTED, false, 0);
+  } else if (k == powers::DYNA) r_->text(can ? "Dùng được Dynamax Band" : "Chưa có Dynamax Band", 64, 150, 0.36f, C_MUTED, 0);
   else if (type >= 0) {
     std::snprintf(b, sizeof(b), "< Hệ %s >", tr(kTypeName[type]));
     r_->text(b, 64, 150, 0.42f, rgb(kTypeColor[type]), 0);
   } else r_->text(k == powers::ZMOVE ? "Chưa có Z-Crystal cùng hệ" : "Chưa có Tera Crystal", 64, 150, 0.36f, C_MUTED, 0);
   rrect(11, 176, 298, 30, can ? C2D_Color32(32, 76, 62, 255) : C2D_Color32(30, 30, 40, 255));
   rframe(11, 176, 298, 30, on ? C_GOLD : C_MUTED);
-  r_->text(!can ? "Chưa trang bị được" : on ? "Đang trang bị · X: bỏ" : "X: Trang bị cho đồng hành", 160, 184, 0.42f, can ? C_TEXT : C_MUTED, 1);
+  r_->text(!can ? "Chưa trang bị được" : on ? "Đang trang bị · X: bỏ" : k == powers::GMAX ? "X: Trang bị cho loài này" : "X: Trang bị cho đồng hành", 160, 184, 0.42f, can ? C_TEXT : C_MUTED, 1);
   power_tabs();
   return true;
 }
@@ -1369,9 +1389,27 @@ bool App::top_power() {
     }
     r_->text_wrap(p.summary, 200, 200, 0.38f, C_TEXT, 370, 1);
   } else {
-    if (k == powers::DYNA) C2D_DrawCircleSolid(200, 122, 0, 70, C2D_Color32(255, 60, 90, items_.band ? 90 : 35));
-    else C2D_DrawCircleSolid(200, 122, 0, 70, C2D_Color32(150, 110, 220, 40));
-    draw_mon(s_->partner, false, 200, 182, 3.2f, 0, k == powers::DYNA ? 0 : 3);
+    if (k == powers::GMAX) {
+      const int sel = gmax_sel_ >= 0 ? gmax_sel_ : std::max(0, powers::gmax_slot(s_->partner));
+      const GmaxForm& f = gmax_form(sel);
+      const bool have = (items_.gmax >> sel) & 1u;
+      C2D_DrawCircleSolid(120, 122, 0, 64, rgbf(kTypeColor[f.type], have ? 0.40f : 0.18f));
+      const AnimMeta* am = anim_meta(kGmaxSpriteBase + sel, A_IDLE);
+      const float big = am ? std::fmin(3.0f, std::fmin(150.0f / float(am->w), 116.0f / float(am->h))) : 2.0f;
+      draw_mon(kGmaxSpriteBase + sel, s_->owns_shiny(f.dex) && s_->partner == f.dex && s_->partner_shiny, 120, 178, big);
+      r_->text_fit(mon_by_dex(f.dex)->name, 300, 54, 190, 0.56f, C_TEXT, false, 1);
+      r_->text_fit(f.move, 300, 80, 190, 0.48f, C_GOLD, false, 1);
+      std::snprintf(b, sizeof(b), "Hệ %s", tr(kTypeName[f.type]));
+      r_->text(b, 300, 102, 0.42f, rgb(kTypeColor[f.type]), 1);
+      std::snprintf(b, sizeof(b), "Mỗi 3 giây: %s", kGmaxEffect[f.effect]);
+      r_->text_wrap(b, 300, 124, 0.40f, C_TEXT, 186, 1);
+      r_->text(have ? "Đã có Max Soup" : "Chưa có Max Soup", 300, 160, 0.38f, have ? rgb(0x7fd1b9) : C_MUTED, 1);
+      r_->text_wrap("G-Max gồm mọi thứ của Dynamax, thêm hình dạng riêng và tuyệt kỹ theo loài.", 200, 190, 0.38f, C_TEXT, 370, 1);
+      r_->text_fit(p.how, 200, 226, 390, 0.34f, C_MUTED, false, 1);
+      return true;
+    }
+    C2D_DrawCircleSolid(200, 122, 0, 70, C2D_Color32(255, 60, 90, items_.band ? 90 : 35));
+    draw_mon(s_->partner, false, 200, 182, 3.2f, 0, 0);
     r_->text_wrap(p.summary, 200, 186, 0.38f, C_TEXT, 370, 1);
     r_->text_fit(p.how, 200, 226, 390, 0.30f, C_MUTED, false, 1);
   }

@@ -208,6 +208,8 @@ jobs:
           python3 tools/3ds-native/port_slice099_pipeline.py native-3ds
           git -C native-3ds apply "$GITHUB_WORKSPACE/tools/3ds-native/upstream-quick-1.0.2.patch"
           python3 tools/3ds-native/port_slice100_alola.py native-3ds
+          # Gigantamax sheets: fetched and checked by SHA-256 like the Web release does, never committed
+          python3 tools/3ds-native/fetch_gmax_art.py native-3ds/build/pkmsvv-gmax
           docker run --rm --env PS_BUILD_N=1 --volume "$PWD/native-3ds:/work" --workdir /work "$NATIVE_TOOLCHAIN" /bin/bash -lc '
             set -euo pipefail
             apt-get update -qq
@@ -216,6 +218,7 @@ jobs:
             source tools/env.sh
             python3 tools/pkmsvv_build_region_covers.py assets-src/pkmsvv-region-covers romfs/gfx
             python3 tools/pkmsvv_build_story_art.py assets-src/pkmsvv-story-art romfs/gfx
+            python3 tools/pkmsvv_build_gmax_art.py build/pkmsvv-gmax romfs/spr
             python3 tools/gen_font.py
             make -j2
           '
