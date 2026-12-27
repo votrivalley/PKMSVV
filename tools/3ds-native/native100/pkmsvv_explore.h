@@ -6,7 +6,7 @@
 //    unchanged numbers, plus a regional factor: 70% of the live stats in Kanto, relaxing to 100% in Sky.
 //  * The two timed bosses (badge at 15:00, final at 30:00) use eased HP tables times the same factor.
 //  * Sky (index 9), co-op, Arena, Sống Còn, Khai quật, Tháp and the rest keep their own numbers.
-// Not ported: the Web "mini-boss" variant (no equivalent flag on the 3DS), so mini-bosses use the ordinary ramp.
+// Mini-bosses are in pkmsvv_minis.h (spawned by core/spawner.cpp).
 #pragma once
 #include <cmath>
 #include <cstdint>

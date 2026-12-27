@@ -194,3 +194,6 @@ This says nothing about Old/New 3DS hardware.
   Host tests (`PKMSVV100 Memories chain`, `Sống Còn`) and emulator `royale100` cover it; not run on hardware.
 - Pippi's tips only (no Pippi companion), chapters 8-10, regional Rank,
   Raid lobby, Web save import and crossplay are not implemented.
+- Raid and Explore bosses follow Web 4.2.3 (`pkmsvv_raid`, `pkmsvv_raidai.h`, `pkmsvv_minis.h`): fixed boss HP, locks at
+  65% and 30%, species signatures, no free opening levels, mini-bosses at 3/6/9/12/15 minutes, boss guards. Co-op protocol
+  is 27, so every console in a room needs this build. Emulator `raid100` and `mini100`. Not run on hardware. Open differences: `3DS_LOGIC_AUDIT_4.2.3.md`.

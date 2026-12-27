@@ -64,26 +64,29 @@ index 07ca849a..cfe8bd3d 100644
      if (frame >= m->n) {
        if (once) {
 diff --git a/src/core/bot.h b/src/core/bot.h
-index e67bb708..ac9affed 100644
+index e67bb708..ba2a6a25 100644
 --- a/src/core/bot.h
 +++ b/src/core/bot.h
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,8 @@
  #include "core/game.h"
  #include "core/mega.h"
  #include "core/power.h"
 +#include "core/pkmsvv_fossilai.h"
++#include "core/pkmsvv_raidai.h"
  
  namespace ps {
  
-@@ -15,6 +16,7 @@ struct Bot {
+@@ -15,6 +17,9 @@ struct Bot {
    int t = 0;
    float wander = 0;
    int cards = 0;
 +  int humans = 1;          // (Khai quat) the first `humans` players are people: the AI guards them, it never drives them
++  int raid_think = 0;      // Đấu Boss Huyền thoại: frames until the next steering decision
++  float raid_ax = 0, raid_ay = 0;
    bool suicidal = false;   // (autotest) va a por los enemigos sin huir ni curarse
  
    void init(uint32_t seed) { rng.reseed(seed * 7919u + 13); t = 0; wander = rng.next() * kTau; cards = 0; }
-@@ -55,7 +57,7 @@ struct Bot {
+@@ -55,7 +60,7 @@ struct Bot {
        }
        if (me.choice == CH_EVO) { in.cmd = CMD_EVO; in.arg = int8_t(rng.next() * (me.evo_nopts + 1)); }
        else if (me.choice == CH_BOND) {
@@ -92,7 +95,7 @@ index e67bb708..ac9affed 100644
          const int mode = player_bond_options(me, loose, nl, grow);
          in.cmd = CMD_BOND;
          if (mode == 1) { in.moves[0] = loose[0]; in.arg = 1; }
-@@ -67,17 +69,62 @@ struct Bot {
+@@ -67,17 +72,62 @@ struct Bot {
      if (g.state == ST_PAUSED) { in.cmd = CMD_PAUSE; return true; }
      if (g.state == ST_PLAYING && (mega_ready(me) || power_ready(me))) in.cmd = CMD_MEGA;   // (megaevoluciona en cuanto puede)
      else if (g.state == ST_PLAYING && me.orb_cd <= 0 && rng.next() < 0.004f) {   // (una esfera de vez en cuando)
@@ -156,7 +159,15 @@ index e67bb708..ac9affed 100644
      if (suicidal) {
        // Directo al enemigo más cercano.
        float bd = 1e30f, tx = me.x, ty = me.y;
-@@ -89,7 +136,11 @@ struct Bot {
+@@ -86,10 +136,19 @@ struct Bot {
+       if (bd < 1e29f) { in.ax = (tx - me.x) / d; in.ay = (ty - me.y) / d; }
+       return;
+     }
++    if (g.cfg.raid && g.rift.arena && g.rift.phase == 0) {
++      if (--raid_think <= 0) raid_think = raidai::choose(g, who, raid_ax, raid_ay) ? 6 : 14 + who * 2;
++      in.ax = raid_ax; in.ay = raid_ay;
++      return;
++    }
      const Player& p = me;
      float ax = std::cos(wander) * 0.6f, ay = std::sin(wander) * 0.6f;
      if (t % 240 == 0) wander += rng.range(-1.5f, 1.5f);
@@ -168,7 +179,7 @@ index e67bb708..ac9affed 100644
        const float d = dist2(p.x, p.y, e.x, e.y);
        if (d < 160 * 160 && d > 1) { ax -= (e.x - p.x) / std::sqrt(d) * 1.2f; ay -= (e.y - p.y) / std::sqrt(d) * 1.2f; }
      }
-@@ -99,12 +150,41 @@ struct Bot {
+@@ -99,12 +158,41 @@ struct Bot {
      if (tgt) { const float d = std::sqrt(pb) + 1; ax += (tgt->x - p.x) / d; ay += (tgt->y - p.y) / d; }
      if (g.rift.open) { const float d = dist(p.x, p.y, g.rift.x, g.rift.y) + 1; ax += (g.rift.x - p.x) / d * 2; ay += (g.rift.y - p.y) / d * 2; }
      // En grupo: a levantar al compañero caído.
@@ -682,10 +693,10 @@ index 64e3bbd7..95e3fa8f 100644
      if (d["evos"][k].is_null()) kEvoMods[k] = Ladder{nullptr, 0, {}};
      else put_ladder(kEvoMods[k], d["evos"][k]);
 diff --git a/src/core/enemies.cpp b/src/core/enemies.cpp
-index 3b04f168..843ad548 100644
+index 3b04f168..2b5e9dd8 100644
 --- a/src/core/enemies.cpp
 +++ b/src/core/enemies.cpp
-@@ -8,7 +8,11 @@
+@@ -8,7 +8,12 @@
  
  #include "core/weekly.h"
  #include "core/game.h"
@@ -693,11 +704,12 @@ index 3b04f168..843ad548 100644
  #include "core/pkmsvv_web_regions.h"
 +#include "core/pkmsvv_region.h"
 +#include "core/pkmsvv_explore.h"
++#include "core/pkmsvv_minis.h"
 +#include "core/pkmsvv_incubator.h"
  
  namespace ps {
  
-@@ -31,14 +35,14 @@ int candidates(int ti, const Mon** out, int mono = -1, int region_gen = 0) {
+@@ -31,14 +36,14 @@ int candidates(int ti, const Mon** out, int mono = -1, int region_gen = 0) {
    for (int i = 0; i < kDexCount; ++i) {
      const Mon& p = kDex[i];
      if (p.rarity < 5 && p.bst >= t.bst0 && p.bst <= t.bst1 &&
@@ -714,7 +726,7 @@ index 3b04f168..843ad548 100644
      }
    if (mono < 0) return n;
    // Desafío semanal «Todos de tipo X»: sólo los de ese tipo (si hay menos de 3, con
-@@ -163,6 +167,31 @@ static int cast_for(Game& g, int ti, const Mon** out) {
+@@ -163,6 +168,31 @@ static int cast_for(Game& g, int ti, const Mon** out) {
    return n;
  }
  
@@ -746,7 +758,7 @@ index 3b04f168..843ad548 100644
  void enemies_roll_run(Game& g) {
    g.ncast = kTierCount;
    for (int ti = 0; ti < kTierCount; ++ti) {
-@@ -190,6 +219,20 @@ void enemies_roll_run(Game& g) {
+@@ -190,6 +220,20 @@ void enemies_roll_run(Game& g) {
        for (int i = 0; i < np && ct.n < 10; ++i) ct.list[ct.n++] = enemy_def_for(*pick[i], ti);
      }
    }
@@ -767,7 +779,7 @@ index 3b04f168..843ad548 100644
    // Uno por tramo: el más rápido de los "normales" pasa a corredor.
    for (int ti = 0; ti < g.ncast; ++ti) {
      Game::CastTier& ct = g.cast[ti];
-@@ -201,26 +244,55 @@ void enemies_roll_run(Game& g) {
+@@ -201,26 +245,55 @@ void enemies_roll_run(Game& g) {
      }
      if (r) { r->behavior = BH_RUNNER; r->spd = float(jsround(r->spd * 1.6f)); r->hp = float(jsround(r->hp * 0.7f)); r->hp_f *= 0.7f; }
    }
@@ -832,7 +844,7 @@ index 3b04f168..843ad548 100644
        EnemyDef& b = g.bosses[i];
        b = enemy_def_for(*m, 0);
        b.at = int16_t(at[i]); b.idx = int8_t(i == 0 ? 3 : 4);
-@@ -238,7 +310,7 @@ void enemies_roll_run(Game& g) {
+@@ -238,7 +311,7 @@ void enemies_roll_run(Game& g) {
      const int mono = mono_of(g);
      auto ok = [&](const Mon& p) {
        if (p.leg) return false;
@@ -841,7 +853,7 @@ index 3b04f168..843ad548 100644
        if (mono >= 0 && p.types[0] != mono && p.types[1] != mono) return false;
        for (int i = 0; i < nused; ++i) if (used[i] == p.dex) return false;
        return true;
-@@ -277,18 +349,29 @@ void enemies_roll_run(Game& g) {
+@@ -277,21 +350,88 @@ void enemies_roll_run(Game& g) {
  
  // Vida y daño de un enemigo en el segundo t (Enemies.scale): ya no salen de su tramo
  // sino de las curvas de core/diff.h; los de un tramo viejo aguantan y pegan menos.
@@ -876,7 +888,66 @@ index 3b04f168..843ad548 100644
    }
    return {float(diff_boss_hp(g.cfg.diff, b.idx, t, g.team_size()) * port_hp_k(t) / b.hp), float(diff_boss_dmg(g.cfg.diff, t) / b.dmg), 1};
  }
-@@ -328,16 +411,31 @@ int enemies_horde_defs(Game& g, int type, float t, EnemyDef* out) {
++bool explore_minis_on(const Game& g) {
++  return g.cfg.kanto_only && !g.cfg.weekly && !g.cfg.champion && !g.cfg.rescue && !g.cfg.royale && !g.cfg.eggrush && !g.cfg.fossil &&
++         !g.cfg.raid && !g.cfg.arena && g.cfg.tower < 0;
++}
++
++static int evo_depth(int dex, int left = 2) {
++  int best = 0;
++  if (left > 0)
++    for (int i = 0; i < kEvoCount; ++i)
++      if (kEvos[i].to == dex) best = std::max(best, 1 + evo_depth(kEvos[i].from, left - 1));
++  return best;
++}
++
++bool explore_mini(Game& g, int slot, float t, EnemyDef& def, Scale3& sc) {
++  if (slot < 0 || slot >= minis::kSlots) return false;
++  const minis::Slot& s = minis::kSlot[slot];
++  static const Mon* pool[kMaxDex + 1];
++  // Its pace and manner come from a strong species of the slot...
++  int np = 0;
++  for (int i = 0; i < kDexCount; ++i)
++    if (!kDex[i].leg && !incubator::egg_only(kDex[i].dex) && kDex[i].bst >= s.bst0 && kDex[i].bst <= s.bst1) pool[np++] = &kDex[i];
++  if (!np) return false;
++  const Mon& body = *pool[int(g.rng.next() * np) % np];
++  // ...and its look from the region: tier 2 (4% Rare) among what this minute allows.
++  const minis::Band& band = minis::band(t);
++  const bool rare = g.rng.next() < minis::kRareRate;
++  const float pick = g.rng.next();
++  const Mon* look = nullptr;
++  for (int pass = 0; pass < 3 && !look; ++pass) {   // (last pass: any ordinary species of the region)
++    np = 0;
++    const int want = pass == 0 && rare ? 3 : pass == 0 ? 2 : 1;
++    for (int i = 0; i < kDexCount; ++i) {
++      const Mon& p = kDex[i];
++      if (p.leg || p.rarity >= 5 || !pkmsvv_gen_ok(g.cfg.pkmsvv_region_gen, p) || incubator::egg_only(p.dex) || pkmsvv_fossil_is_dex(p.dex)) continue;
++      if (pass < 2 && (p.rarity != want || p.rarity > band.rarity || p.hp + p.pa + p.df + p.sa + p.sd + p.spd > band.total || evo_depth(p.dex) > band.depth)) continue;
++      if (pass == 2 && p.rarity > 3) continue;
++      pool[np++] = &p;
++    }
++    if (np) look = pool[int(pick * np) % np];
++  }
++  if (!look) return false;
++  def = EnemyDef();
++  def.dex = look->dex; def.idx = int8_t(slot);
++  def.hp = float(jsround(s.hp * 1.35));
++  def.dmg = float(jsround(s.dmg * 1.2f));
++  def.xp = s.xp;
++  def.spd = float(jsround(clamp(40 + base_spd(body) * 0.5f, 40.0f, 100.0f)));
++  def.behavior = behavior_of(body) == BH_RANGED ? BH_RANGED : base_spd(body) > 90 ? BH_CHARGER : BH_CHASE;
++  def.shot_dmg = float(jsround(s.dmg * 0.55f)); def.shot_cd = 1.1f; def.range = 260;
++  double hp, dmg;
++  minis::scale(slot, double(t), g.team_size(), pkmsvv_explore_ease(g) ? int(g.cfg.pkmsvv_region_index) : -1, hp, dmg);
++  if (look->rarity == 3) { hp *= minis::kRareHp; dmg *= minis::kRareDmg; }
++  sc = {float(hp), float(dmg), 1};
++  return true;
++}
++
+ float enemies_xp_of(const Game& g, float t, const EnemyDef* d) {
+   (void)g;
+   return float(std::fmax(1.0, double(jsround(diff_mob_xp(t) * (d ? d->xp_f : 1) * (d ? d->hp_f : 1)))));
+@@ -328,16 +468,31 @@ int enemies_horde_defs(Game& g, int type, float t, EnemyDef* out) {
    const Mon* pick[4];
    const int n = pick_n(g, pool, np, 4, pick);
    for (int i = 0; i < n; ++i) out[i] = enemy_def_for(*pick[i], ti);
@@ -909,7 +980,7 @@ index 3b04f168..843ad548 100644
    }
    if (!g.ncast) enemies_roll_run(g);
    for (int k = 0; k < g.ncast; ++k) {
-@@ -347,7 +445,7 @@ int enemies_bag_at(Game& g, float t, const EnemyDef** out, int max) {
+@@ -347,7 +502,7 @@ int enemies_bag_at(Game& g, float t, const EnemyDef** out, int max) {
      for (int i = 0; i < tier.n; ++i) for (int j = 0; j < w && n < max; ++j) out[n++] = &tier.list[i];
    }
    if (!n) for (int i = 0; i < g.cast[0].n && n < max; ++i) out[n++] = &g.cast[0].list[i];
@@ -919,7 +990,7 @@ index 3b04f168..843ad548 100644
  
  }  // namespace ps
 diff --git a/src/core/enemy.cpp b/src/core/enemy.cpp
-index 0c60ef30..77d99f6a 100644
+index 0c60ef30..ca7cd51f 100644
 --- a/src/core/enemy.cpp
 +++ b/src/core/enemy.cpp
 @@ -2,6 +2,8 @@
@@ -931,12 +1002,20 @@ index 0c60ef30..77d99f6a 100644
  #include <cmath>
  #include <initializer_list>
  #include <cstdio>
-@@ -59,7 +61,12 @@ static float pct_hp(const Enemy& e) { return e.max_hp <= PCT_REF ? e.max_hp : fl
+@@ -10,6 +12,7 @@
+ #include "core/halloween.h"
+ #include "core/abilities.h"
+ #include "core/game.h"
++#include "core/pkmsvv_minis.h"
+ #include "core/mega.h"
+ #include "core/stats.h"
+ 
+@@ -59,7 +62,12 @@ static float pct_hp(const Enemy& e) { return e.max_hp <= PCT_REF ? e.max_hp : fl
  Enemy* enemy_spawn(Game& g, const EnemyDef& def, float x, float y, Scale3 sc, bool boss) {
    if (g.cfg.kanto_only) {
      const Mon* native = mon_by_dex(def.dex);
 -    if (!native || native->gen != g.cfg.pkmsvv_region_gen || native->reg != 0) return nullptr;
-+    if (!native || !pkmsvv_gen_ok(g.cfg.pkmsvv_region_gen, *native)) return nullptr;
++    if (!native || (!def.guard && !pkmsvv_gen_ok(g.cfg.pkmsvv_region_gen, *native))) return nullptr;
 +  }
 +  if (g.cfg.fossil && !boss) {   // Khai quật: ordinary mobs are tuned once at birth (Web tuneNormalMob)
 +    float sp, hp, dm;
@@ -945,7 +1024,15 @@ index 0c60ef30..77d99f6a 100644
    }
    Enemy* e = g.enemies.push();
    if (!e) return nullptr;
-@@ -144,6 +151,7 @@ void enemy_hurt(Game& g, Enemy& e, float amount, uint32_t color, float dir_x, fl
+@@ -125,6 +133,7 @@ static void show_hurt(Game& g, Enemy& e, int d, uint32_t color, float dir_x, flo
+ 
+ void enemy_hurt(Game& g, Enemy& e, float amount, uint32_t color, float dir_x, float dir_y, float knock, int eff) {
+   if (e.dead) return;
++  if (e.raid && (g.raid_fight.shift || g.raid_fight.lock > 0)) return;   // changing phase
+   const int d = std::max(1, int(jsround(amount)));
+   // Arceus en la Sentencia: no cae nunca; el golpe suma a su cuenta de daño.
+   if (e.arceus) {
+@@ -144,6 +153,7 @@ void enemy_hurt(Game& g, Enemy& e, float amount, uint32_t color, float dir_x, fl
      amount = d - a;
    }
    e.hp -= std::max(1.0f, float(jsround(amount)));
@@ -953,12 +1040,26 @@ index 0c60ef30..77d99f6a 100644
    judgment_note_dmg(g, amount, e);
    show_hurt(g, e, d, color, dir_x, dir_y, eff);
    if (knock > 0 && !e.boss) {
-@@ -170,39 +178,35 @@ void enemy_apply_poison(Enemy& e, float stacks) { if (e.arceus) return; e.poison
+@@ -154,11 +164,12 @@ void enemy_hurt(Game& g, Enemy& e, float amount, uint32_t color, float dir_x, fl
+   }
+   // (la vida de Eternatus no baja del suelo de su fase: eterna.cpp cambia de fase)
+   if ((e.eterna || e.legend) && e.floor_k > 0 && e.hp < e.max_hp * e.floor_k) e.hp = e.max_hp * e.floor_k;
++  if (e.raid && e.floor_k > 0 && e.hp <= e.max_hp * e.floor_k) g.raid_fight.shift = true;   // (done on its next update)
+   if (e.hp <= 0) enemy_die(g, e);
+ }
+ 
+ // Aturdido: se queda quieto y no ataca `dur` s (Onda Trueno, Tumba Rocas...).
+-void enemy_apply_stun(Enemy& e, float dur) { if (!e.arceus) e.stun_t = std::fmax(e.stun_t, dur); }
++void enemy_apply_stun(Enemy& e, float dur) { if (!e.arceus) e.stun_t = std::fmax(e.stun_t, e.raid ? std::fmin(kRaidCtrlCap, dur) : dur); }
+ 
+ void enemy_apply_slow(Enemy& e, float factor, float dur) {
+   if (e.arceus) return;   // (a Arceus no le afectan los estados)
+@@ -170,45 +181,42 @@ void enemy_apply_poison(Enemy& e, float stacks) { if (e.arceus) return; e.poison
  
  void enemy_die(Game& g, Enemy& e) {
    if (e.dead) return;
 +  if (g.nplayers == 1 && g.cfg.kanto_only && !g.cfg.weekly && !g.cfg.champion && !g.cfg.rescue && !g.cfg.royale && !g.cfg.eggrush && !g.cfg.fossil && !g.cfg.raid &&
-+      !g.cfg.arena && g.cfg.tower < 0 && e.dex > 0 && e.dex < 1280)
++      !g.cfg.arena && g.cfg.tower < 0 && !e.guard_of && e.dex > 0 && e.dex < 1280)
 +    g.defeated[e.dex >> 3] |= uint8_t(1u << (e.dex & 7));
    // Only the tracked Region boss grants the Badge; random/miniboss kills
    // never unlock an exploration Region.
@@ -1011,7 +1112,217 @@ index 0c60ef30..77d99f6a 100644
    e.fade = 0.9f;
    e.anim.play(A_FAINT, 1, true);
    const uint32_t col = e.boss ? 0xffd95e : 0xffffff;
-@@ -628,12 +632,12 @@ static void enemy_update(Game& g, Enemy& e, float dt, const Player& pl) {
+   const float cy = e.y - e.body_h * 0.5f;
+   g.fx.burst(e.x, cy, col, e.boss ? 34 : 9, e.boss ? 260 : 120);
+   g.fx.ring(e.x, e.y, e.r, e.r * (e.boss ? 6 : 2.6f), col, e.boss ? 0.6f : 0.3f, e.boss ? 6 : 3);
++  if (e.raid) { g.camera.kick(0.9f); g.sfx(SFX_BOSSDOWN); return; }   // no drops: the raid pays through its ledger
+   // (Los legendarios de la Sentencia de Arceus sólo dan experiencia.)
+   if (e.boss && !e.judge) {
+     g.camera.kick(0.9f);
+@@ -374,6 +382,173 @@ static void boss_start(Game& g, Enemy& e, int id, const Player& pl) {
+   }
+ }
+ 
++// ---------------- Raid boss (Web pkmsvv-legendary-raid-combat-qa.js) ----------------
++// Phase 1 cycles its two ordinary attacks; phases 2 and 3 open with the signature and then alternate with them.
++static void raid_start(Game& g, Enemy& e, int own, const Player& pl) {
++  Game::RaidFight& f = g.raid_fight;
++  if (f.cast_phase != f.phase) { f.cast_phase = f.phase; f.casts = 0; }
++  ++f.casts;
++  const int id = raid_attack(e.dex, f.phase, f.casts);
++  if (id == kRaidSign) {
++    RaidShape sh[kRaidMaxShapes];
++    int type = e.atk_type;
++    uint32_t col = 0;
++    const int n = raid_signature(e.dex, f.phase, e.shiny, e.x, e.y, pl.x, pl.y, shot_dmg(e), sh, type, col);
++    if (n) {
++      BossAI& ai = e.ai;
++      ai.cast = BA_SIGN; ai.ct = 0; ai.wind = 0; ai.after = 0.35f; ai.go = false; ai.fired = false;
++      ai.ang = std::atan2(pl.y - e.y, pl.x - e.x);
++      for (int i = 0; i < n; ++i) {
++        const RaidShape& s = sh[i];
++        ai.wind = std::fmax(ai.wind, s.delay);
++        if (s.beam) hbeam(g, e, s.x, s.y, s.angle, s.len, s.w, s.delay, s.dmg, type, col);
++        else if (Hazard* h = zone(g, e, s.x, s.y, s.r, s.delay, s.dmg, type, col)) h->pillar = true;
++      }
++      e.anim.play(A_CHARGE, 1.1f);
++      return;
++    }
++  }
++  boss_start(g, e, id >= kRaidSign ? own : id, pl);
++}
++
++static void raid_shift(Game& g, Enemy& e) {
++  Game::RaidFight& f = g.raid_fight;
++  f.shift = false;
++  if (f.phase >= 3 || e.dead) return;
++  e.hp = float(jsround(e.max_hp * kRaidFloor[f.phase - 1]));
++  f.phase++;
++  f.lock = kRaidLock;
++  e.floor_k = kRaidFloor[f.phase - 1];
++  e.stun_t = e.sleep_t = e.slow_t = e.slow = 0;
++  e.burn = e.burn_t = e.poison = e.poison_t = 0;
++  e.jump.on = false; e.jump_lift = 0;
++  e.kx = e.ky = 0; e.shield = e.shield_t = 0;
++  g.hazards.clear(); g.projectiles.clear();
++  boss_init(g, e);
++  e.ai.fury = f.phase == 3;
++  if (f.phase == 2) e.dmg = f.dmg * 1.08f;
++  else { e.spd = f.spd * 1.12f; e.dmg = f.dmg * 1.22f; }
++  char b[96];
++  std::snprintf(b, sizeof(b), "Giai đoạn %d · %s!", int(f.phase), raid_signature_name(e.dex, f.phase));
++  g.say(b, 3);
++  g.fx.ring(e.x, e.y, 12, 150, 0xc9a4ff, 0.8f, 5);
++  g.sfx(SFX_BOSS);
++}
++
++// ---------------- boss guards (Web src/v15/boss-support.js) ----------------
++// 1-3 helpers with 30-50% of the boss's HP. They stay behind it, help it, and leave with it. The Web's Lucario,
++// Wynaut and Cleffa casts only show their ring (nothing in the Web reads what they set), so they do here too.
++void boss_guards_spawn(Game& g, const Enemy& boss) {
++  if (!boss.boss || boss.dead || boss.guard_of) return;
++  const int n = minis::guard_count(g.rng.next());
++  int made = 0;
++  for (int i = 0; i < n; ++i) {
++    const float k = 0.30f + g.rng.next() * 0.20f, sk = 0.80f + g.rng.next() * 0.10f;
++    const int gi = int(g.rng.next() * minis::kGuards) % minis::kGuards;
++    const float ph = g.rng.next() * 6.283f, th = 1 + i * kTau / n;
++    EnemyDef d;
++    d.dex = int16_t(minis::kGuard[gi].dex); d.guard = true; d.behavior = BH_CHASE;
++    d.hp = std::fmax(1.0f, float(jsround(boss.max_hp * k)));
++    d.spd = std::fmax(1.0f, boss.spd * sk);
++    d.dmg = std::fmax(1.0f, float(jsround(boss.dmg * k)));
++    d.xp = 1;
++    Enemy* e = enemy_spawn(g, d, boss.x + std::cos(th) * 55, boss.y + std::sin(th) * 42, Scale3());
++    if (!e) break;
++    e->max_hp = e->hp = d.hp; e->spd = d.spd; e->dmg = d.dmg;
++    e->scale = minis::kGuardLook;
++    e->anim.init(d.dex, e->scale);
++    e->r = body_radius(d.dex, e->scale); e->body_h = body_height(d.dex, e->scale);
++    e->guard_of = boss.id; e->guard_k = int8_t(gi); e->guard_i = int8_t(i); e->guard_n = int8_t(n);
++    e->guard_cast = minis::kGuard[gi].cd; e->guard_ph = ph; e->guard_s = k;
++    e->glx = e->gbx = boss.x; e->gly = e->gby = boss.y;
++    g.fx.ring(e->x, e->y, 5, 38, 0xffb0d8, 0.4f, 2);
++    ++made;
++  }
++  if (!made) return;
++  char b[64];
++  std::snprintf(b, sizeof(b), "Boss có %d Pokémon hộ vệ!", made);
++  g.say(b, 3.2f);
++}
++
++static bool guard_cast(Game& g, Enemy& e, Enemy& boss, Player& pl) {
++  if (pl.dead) return false;
++  switch (minis::kGuard[e.guard_k].role) {
++    case minis::G_HEAL: {
++      const float heal = std::fmin(std::fmin(std::fmax(0.0f, boss.max_hp - boss.hp), boss.max_hp * 0.0015f * (e.guard_s / 0.4f)), boss_dps(boss) * 0.2f);
++      if (heal < 1) return false;
++      boss.hp += heal;
++      g.fx.ring(boss.x, boss.y, 8, 60, 0x81ffaf, 0.5f, 2);
++      char b[16];
++      std::snprintf(b, sizeof(b), "+%d", int(std::ceil(heal)));
++      g.fx.dmg_text(boss.x, boss.y - boss.body_h - 10, b, 0x81ffaf);
++      break;
++    }
++    case minis::G_SLOW:
++    case minis::G_SLEEP: {
++      if (dist(pl.x, pl.y, e.x, e.y) > 180) return false;
++      const bool slow = minis::kGuard[e.guard_k].role == minis::G_SLOW;
++      if (slow) pl.slow_t = std::fmax(pl.slow_t, 1.2f);
++      g.fx.ring(pl.x, pl.y, 6, 70, 0xe7aaff, 0.5f, 2);
++      g.fx.dmg_text(pl.x, pl.y - pl.body_h - 10, slow ? "CHẬM!" : "BUỒN NGỦ!", 0xe7aaff);
++      break;
++    }
++    case minis::G_PARALYZE: {
++      const float dx = pl.x - e.x, dy = pl.y - e.y, d = std::hypot(dx, dy);
++      if (d > 350) return false;
++      if (Projectile* s = proj_spawn(g)) {
++        s->x = e.x; s->y = e.y - 12; s->vx = 160 * dx / (d > 0 ? d : 1); s->vy = 160 * dy / (d > 0 ? d : 1);
++        s->dmg = std::fmax(1.0f, float(jsround(e.dmg * 0.28f))); s->r = 5; s->life = 1.6f; s->friendly = false; s->color = 0xffd2a1;
++        s->mtype = T_NORMAL; s->mcat = e.cat;
++        s->has_vis = true; s->vis_proj = kTypeShape[T_NORMAL]; s->vis_pal = T_NORMAL;
++      }
++      g.fx.ring(e.x, e.y, 5, 25, 0xffd2a1, 0.3f, 2);
++      break;
++    }
++    default: break;
++  }
++  g.fx.ring(e.x, e.y, 5, 34, 0xffa9da, 0.3f, 2);
++  return true;
++}
++
++static void guard_update(Game& g, Enemy& e, float dt, Player& pl) {
++  Enemy* boss = g.enemy_by_id(e.guard_of);
++  if (!boss || boss->dead) {   // it leaves with its boss: no loot, no kill
++    e.dead = e.vanish = true; e.hp = 0; e.fade = 0.6f;
++    e.anim.play(A_FAINT, 1, true);
++    return;
++  }
++  e.guard_t += dt;
++  if (e.shield_t > 0 && (e.shield_t -= dt) <= 0) e.shield = 0;
++  const float mx = boss->x - e.gbx, my = boss->y - e.gby, travel = std::hypot(mx, my);
++  if (travel > 3) { e.gdx = mx / travel; e.gdy = my / travel; }
++  e.gbx = boss->x; e.gby = boss->y;
++  const float k = std::fmin(1.0f, dt * 2.5f);
++  e.glx += (boss->x - e.glx) * k; e.gly += (boss->y - e.gly) * k;
++  const float behind = 48 + e.guard_i * 8.0f, lane = (e.guard_i - (e.guard_n - 1) / 2.0f) * 43;
++  float tx = e.glx - e.gdx * behind - e.gdy * lane + std::sin(e.guard_t * 0.65f + e.guard_ph) * 6;
++  float ty = e.gly - e.gdy * behind + e.gdx * lane + std::cos(e.guard_t * 0.53f + e.guard_ph) * 5;
++  for (const Enemy& o : g.enemies) {
++    if (o.guard_of != e.guard_of || o.id == e.id || o.dead) continue;
++    const float sx = e.x - o.x, sy = e.y - o.y, sep = std::hypot(sx, sy);
++    if (sep < 35 && sep > 0.01f) { tx += sx / sep * (35 - sep) * 0.75f; ty += sy / sep * (35 - sep) * 0.75f; }
++  }
++  const float dx = tx - e.x, dy = ty - e.y, d = std::hypot(dx, dy), ox = e.x, oy = e.y;
++  if (d > 520) { e.x = tx; e.y = ty; }
++  else if (d > 4) {
++    const float step = std::fmin(d, dt * std::fmax(40.0f, e.spd) * (d > 110 ? 1.3f : 1.0f));
++    const float nx = e.x + dx / d * step, ny = e.y + dy / d * step;
++    if (g.world.is_free(nx, ny, 8)) { e.x = nx; e.y = ny; }
++    else if (g.world.is_free(nx, e.y, 8)) e.x = nx;
++    else if (g.world.is_free(e.x, ny, 8)) e.y = ny;
++  }
++  e.kx = e.ky = 0;
++  const bool moved = d <= 520 && (std::fabs(e.x - ox) + std::fabs(e.y - oy)) / std::fmax(dt, 1.0f / 120) > 2;
++  e.anim.dir = int8_t(dir_from_angle(moved ? std::atan2(e.y - oy, e.x - ox) : std::atan2(dy, dx)));
++  e.anim.loop(moved ? A_WALK : A_IDLE, moved ? std::fmax(0.6f, e.spd / 70) : 1.0f);
++  e.guard_cast -= dt;
++  if (e.guard_cast <= 0) e.guard_cast = guard_cast(g, e, *boss, pl) ? minis::kGuard[e.guard_k].cd : 0.75f;
++}
++
+ struct Vel { float vx, vy; int anim; };
+ 
+ static Vel boss_end(Game& g, Enemy& e) {
+@@ -381,6 +556,7 @@ static Vel boss_end(Game& g, Enemy& e) {
+   ai.cast = BA_NONE;
+   ai.cd = g.rng.range(1.3f, 2.0f);
+   if (ai.fury && g.rng.next() < 0.35f) ai.cd = 0.3f;    // encadena otro
++  if (e.raid && g.raid_fight.phase == 3) ai.cd = std::fmax(0.85f, ai.cd * 0.85f);
+   return {0, 0, A_IDLE};
+ }
+ 
+@@ -439,7 +615,7 @@ static Vel boss_move(Game& g, Enemy& e, float dt, const Player& pl, float d, flo
+     } else {
+       id = d < 115 ? int(BA_SLAM) : d < 430 ? int(ai.ranged[int(g.rng.next() * 2)]) : int(BA_NONE);
+     }
+-    if (id != BA_NONE) boss_start(g, e, id, pl);
++    if (id != BA_NONE) { if (e.raid) raid_start(g, e, id, pl); else boss_start(g, e, id, pl); }
+   }
+   return {vx, vy, A_WALK};
+ }
+@@ -621,6 +797,11 @@ static void enemy_update(Game& g, Enemy& e, float dt, const Player& pl) {
+     }
+   }
+   if (e.touch_cd > 0) e.touch_cd -= dt;
++  if (e.guard_of) { guard_update(g, e, dt, g.players[&pl - g.players]); return; }
++  if (e.raid) {
++    if (g.raid_fight.shift) raid_shift(g, e);
++    if (g.raid_fight.lock > 0) { g.raid_fight.lock = std::fmax(0.0f, g.raid_fight.lock - dt); return; }
++  }
+   if (e.rd > 0) e.rd *= float(std::exp(-double(dt) / RD_TAU));
+   e.bob += dt * 6;
+ 
+@@ -628,12 +809,12 @@ static void enemy_update(Game& g, Enemy& e, float dt, const Player& pl) {
    if (e.slow_t > 0) { e.slow_t -= dt; if (e.slow_t <= 0) e.slow = 0; }
    if (e.burn > 0) {
      e.burn_t -= dt; e.burn_tick -= dt;
@@ -1026,7 +1337,7 @@ index 0c60ef30..77d99f6a 100644
      if (e.poison_t <= 0) e.poison = 0;
    }
    if (e.dead) return;
-@@ -905,7 +909,18 @@ void enemies_update(Game& g, float dt) {
+@@ -905,7 +1086,18 @@ void enemies_update(Game& g, float dt) {
      // Doble Equipo: los que están cerca de una copia van a por ella (los jefes no pican).
      const Field* dc = nullptr;
      if (!e.boss && !e.arceus) for (const Field& f : g.fields) if (f.kind == FK_DECOY && !f.gone && f.t < f.life && dist2(f.x, f.y, e.x, e.y) < f.pull * f.pull) { dc = &f; break; }
@@ -1046,6 +1357,28 @@ index 0c60ef30..77d99f6a 100644
        const float ox = tp.x, oy = tp.y;
        tp.x = dc->x; tp.y = dc->y;
        enemy_update(g, e, dt, tp);
+@@ -915,6 +1107,12 @@ void enemies_update(Game& g, float dt) {
+   separate(g, dt);
+   for (int i = g.enemies.n - 1; i >= 0; --i) {
+     Enemy& e = g.enemies[i];
++    if (e.dead && e.vanish) {
++      if (g.corpses.full()) g.corpses.remove_ordered(0);
++      *g.corpses.push() = e;
++      g.enemies.remove_ordered(i);
++      continue;
++    }
+     if (e.dead) {
+       pl.kills++;
+       // Autoestima y parecidas (abilities.h): cada caído cuenta para todo el equipo.
+@@ -943,7 +1141,7 @@ void enemies_update(Game& g, float dt) {
+       e.lag_t = dist2(e.x, e.y, near.x, near.y) > BOSS_FAR * BOSS_FAR ? e.lag_t + dt : 0;
+       if (e.lag_t > 4) { e.lag_t = 0; spawner_ahead(g, e, near); }
+     }
+-    if (e.boss || e.shiny || e.arceus || in_arena(g)) continue;
++    if (e.boss || e.shiny || e.arceus || e.guard_of || in_arena(g)) continue;
+     // Rezagados: los que se quedan atrás mientras corres y llevan un rato FUERA
+     // DE LA VISTA vuelven a salir por delante de ti.
+     const float d2 = dist2(e.x, e.y, near.x, near.y);
 diff --git a/src/core/events.cpp b/src/core/events.cpp
 index 7592605c..eb63c6f5 100644
 --- a/src/core/events.cpp
@@ -1157,7 +1490,7 @@ index b4b36a22..839cc3b4 100644
  
  // Test de personalidad: puntuaciones por rasgo (en el orden en que se
 diff --git a/src/core/game.cpp b/src/core/game.cpp
-index 83eacc0e..b12b329b 100644
+index 83eacc0e..760e5187 100644
 --- a/src/core/game.cpp
 +++ b/src/core/game.cpp
 @@ -1,12 +1,19 @@
@@ -1289,7 +1622,7 @@ index 83eacc0e..b12b329b 100644
 +    f.v(ex.online); f.v(ex.freed); f.v(ex.boss_defeated); f.v(ex.done); f.v(ex_boss_id); f.v(ex_wave);
 +    for (int i = 0; i < 3; ++i) { f.v(ex.site[i].x); f.v(ex.site[i].y); f.v(ex.site[i].hits); }
 +  }
-+  if (cfg.raid) { f.v(raid_on); f.v(raid_done); f.v(raid_ok); f.v(rift.phase); f.v(rift.at); f.v(rift.dex); f.v(rift.shiny); f.v(rift.boss_id); }
++  if (cfg.raid) { f.v(raid_on); f.v(raid_done); f.v(raid_ok); f.v(rift.phase); f.v(rift.at); f.v(rift.dex); f.v(rift.shiny); f.v(rift.boss_id); f.v(raid_fight.phase); f.v(raid_fight.casts); f.v(raid_fight.lock); }
 +  if (cfg.eggrush) {
 +    f.v(egg_total); f.v(egg_laid); f.v(egg_nnests); f.v(egg_npets); f.v(egg_done);
 +    for (int i = 0; i < nplayers; ++i) { f.v(egg_score[i]); f.v(egg_dead_t[i]); }
@@ -2978,7 +3311,7 @@ index 83eacc0e..b12b329b 100644
    if (cfg.kanto_only && pkmsvv_region_victory && pkmsvv_badge_claimed) {
      say("Đã đánh bại Mewtwo! Kết thúc bản thử Kanto.", 4.0f);
 diff --git a/src/core/game.h b/src/core/game.h
-index 8b6a535d..99f57070 100644
+index 8b6a535d..3db11ba3 100644
 --- a/src/core/game.h
 +++ b/src/core/game.h
 @@ -14,6 +14,17 @@
@@ -3087,7 +3420,22 @@ index 8b6a535d..99f57070 100644
    int8_t power_mega_slot = 0;   // la mega del poder Megaevolución (0: la primera; 1: la segunda, X/Y)
    int8_t item = IT_NONE;
    float sash_t = -999;          // (segundos de partida)
-@@ -277,6 +303,8 @@ struct Enemy {
+@@ -246,12 +272,13 @@ struct EnemyDef {
+   int8_t ti = -1, idx = 0;
+   float hp_f = 1, dmg_f = 1, xp_f = 1;
+   bool loot_t10 = false;        // ladrón: Gholdengo (ticket ×10)
++  bool guard = false;           // PKMSVV boss guard: always the same six species, whatever the region
+ };
+ 
+ struct Scale3 { float hp = 1, dmg = 1, spd = 1; };
+ 
+ enum Phase : int8_t { PH_WALK, PH_AIM, PH_DASH, PH_FUSE };
+-enum BossAtk : int8_t { BA_NONE = -1, BA_SLAM, BA_DASH, BA_LEAP, BA_RAIN, BA_BEAM, BA_NOVA, BA_VOLLEY };
++enum BossAtk : int8_t { BA_NONE = -1, BA_SLAM, BA_DASH, BA_LEAP, BA_RAIN, BA_BEAM, BA_NOVA, BA_VOLLEY, BA_SIGN };
+ 
+ struct BossAI {
+   bool init = false;
+@@ -277,6 +304,8 @@ struct Enemy {
    bool boss = false, legend = false, judge = false, shiny = false, golden = false;
    bool arceus = false;          // el blanco de Arceus en la Sentencia (invisible, le sigue; nunca cae)
    float scale = 1;
@@ -3096,7 +3444,20 @@ index 8b6a535d..99f57070 100644
    Animator anim;
    float r = 0, body_h = 0;
    float max_hp = 0, hp = 0, spd = 0, dmg = 0, xp = 0;
-@@ -381,7 +409,9 @@ enum FieldKind : int8_t { FK_MINE, FK_METEOR, FK_TURRET, FK_PATCH,
+@@ -326,6 +355,12 @@ struct Enemy {
+   // línea de visión (pathing): se mira cada 0,2 s
+   float los_at = -1;
+   bool los = false;
++  // PKMSVV: the Raid boss, and the 1-3 guards that follow a boss (core/pkmsvv_minis.h)
++  bool raid = false, vanish = false;
++  int32_t guard_of = 0;
++  int8_t guard_k = 0, guard_i = 0, guard_n = 0;
++  float guard_cast = 0, guard_t = 0, guard_ph = 0, guard_s = 0;
++  float glx = 0, gly = 0, gbx = 0, gby = 0, gdx = 0, gdy = 1;
+ };
+ 
+ // ---------------- proyectiles ----------------
+@@ -381,7 +416,9 @@ enum FieldKind : int8_t { FK_MINE, FK_METEOR, FK_TURRET, FK_PATCH,
                            // familias nuevas (2026-10-19)
                            FK_CHARGE, FK_SPIN, FK_QUAKE, FK_VORTEX, FK_STUNZONE,
                            // Gran Actualización (13-11-2026)
@@ -3107,7 +3468,7 @@ index 8b6a535d..99f57070 100644
  struct Field {
    int8_t kind = FK_MINE;
    int8_t owner = 0;
-@@ -473,11 +503,15 @@ struct RunConfig {
+@@ -473,11 +510,15 @@ struct RunConfig {
    uint16_t pkmsvv_upgrade_total = 0; // count of native upgrade ranks
    bool kanto_only = false; // isolated native Explore run: Kanto or Johto
    uint8_t pkmsvv_region_index = 0;
@@ -3123,7 +3484,7 @@ index 8b6a535d..99f57070 100644
    bool four_up = false;                  // mejora «Más pasivas a niveles altos» (del port: Save::pfour)
    int16_t pbind[4] = {-1, -1, -1, -1};   // movimientos con hueco fijo
    int16_t pban[3] = {-1, -1, -1};
-@@ -494,6 +528,30 @@ struct RunConfig {
+@@ -494,6 +535,31 @@ struct RunConfig {
    // Dificultad (web, 13-11-2026): 0 Normal, 1 Difícil, 2 Pesadilla (core/diff.h). En grupo, la del anfitrión.
    uint8_t diff = 0;
    uint8_t demo_level = 0;
@@ -3141,6 +3502,7 @@ index 8b6a535d..99f57070 100644
 +  bool raid = false;     // PKMSVV Đấu Boss Huyền thoại: one random legend in the three-phase arena, eight minutes (2..4 players)
 +  int16_t raid_dex = 0;  // (AI runs only) the app picks the species and the shiny from its ledger; 0 / -1 = random in the engine
 +  int8_t raid_shiny = -1;
++  bool raid_ai = false;  // the allies are the AI team: boss HP x1.6 (a room: +20% per extra player)
 +  int8_t lulu = -1;           // Lulu (core/pkmsvv_lulu.h): the form she will become in this Explore run, -1 = none (Pippi goes instead)
 +  int8_t tower = -1;          // Thap Thien Khong (core/pkmsvv_tower_run.h): difficulty 0..2 of a solo climb, -1 = not a climb
 +  int16_t tower_floor = 1;    // the floor the climb starts on (1, or the checkpoint + 1)
@@ -3154,7 +3516,7 @@ index 8b6a535d..99f57070 100644
    // Halloween (core/halloween.h): la partida es del evento (mapa de noche, caramelos,
    // el gran Gengar). En grupo lo decide el anfitrión.
    uint8_t hw = 0;
-@@ -519,6 +577,7 @@ struct RunConfig {
+@@ -519,6 +585,7 @@ struct RunConfig {
      uint8_t upgrades[UP_COUNT] = {};
    uint8_t mega_up = 0;                   // mejora «Megapiedra» (del port: Save::pmega)
      bool four_up = false;
@@ -3162,7 +3524,7 @@ index 8b6a535d..99f57070 100644
      int16_t pbind[4] = {-1, -1, -1, -1};
      int16_t pban[3] = {-1, -1, -1};
      int16_t pstart = -1;
-@@ -569,6 +628,7 @@ struct Game {
+@@ -569,6 +636,7 @@ struct Game {
    int run_biome(int i) const { i = i < 0 ? 0 : i; return hw ? kBiomeHw + i % 3 : i % kBiomeHw; }
    int candy_dropped = 0;        // caramelos soltados (los que van con el tiempo: candy_take)
    int rifts_won = 0;
@@ -3170,7 +3532,7 @@ index 8b6a535d..99f57070 100644
    // Para el reclamo de la partida (core/runclaim.h): los rescatados y las monedas que fueron
    // directas a la partida guardada (en grupo: shinies y rescatados repetidos)
    int16_t rescued_dex[16] = {};
-@@ -585,6 +645,113 @@ struct Game {
+@@ -585,6 +653,114 @@ struct Game {
    // PKMSVV native Region Journey: run-local, reset every exploration run.
    int32_t pkmsvv_badge_boss_id = -1, pkmsvv_final_boss_id = -1;
    bool pkmsvv_badge_claimed = false, pkmsvv_region_victory = false;
@@ -3247,6 +3609,7 @@ index 8b6a535d..99f57070 100644
 +  TowerRun tw;   // Thap Thien Khong
 +  bool ex_on = false;                  // the rocks, Rotom and the restorer were placed
 +  bool raid_on = false, raid_done = false, raid_ok = false;   // Đấu Boss Huyền thoại: arena opened / run over / legend beaten
++  struct RaidFight { int8_t phase = 1, cast_phase = 0; bool shift = false; float lock = 0; int casts = 0; float spd = 0, dmg = 0; } raid_fight;
 +  float ex_scale = 1;                  // QA only: the 480 s compressed (real time = time / scale)
 +  float ex_dig_t[kMaxPlayers] = {};
 +  float ex_scan_t = 0, ex_wave_t = 0, ex_duel_t = 0;
@@ -3284,7 +3647,7 @@ index 8b6a535d..99f57070 100644
    Rng rng, vrng;
    World world;
    Camera camera;
-@@ -613,6 +780,7 @@ struct Game {
+@@ -613,6 +789,7 @@ struct Game {
    RunSummary summary;
    bool over_ready = false;      // el resumen está listo para enseñarse
    float death_t = 0;
@@ -3292,16 +3655,18 @@ index 8b6a535d..99f57070 100644
    float flash_t = 0, flash_dur = 1;
    uint32_t flash_col = 0xffffff;
    int ncaught = 0;
-@@ -645,7 +813,7 @@ struct Game {
+@@ -644,8 +821,9 @@ struct Game {
+   // --- subsistemas (cada uno en su .cpp) ---
    struct SpawnerState {
      float acc = 0; int boss_idx = 0; float surge_t = 32; int force_shiny = 0;
++    int mini_idx = 0;   // PKMSVV Explore mini-bosses at 3, 6, 9, 12 and 15 min
    } spawner;
 -  struct CastTier { int16_t from; int n; EnemyDef list[10]; };   // (7 y, en Halloween, 2 Fantasma más)
 +  struct CastTier { int16_t from; int n; EnemyDef list[10]; EnemyDef rare; bool has_rare = false; };   // (7 y, en Halloween, 2 Fantasma más)
    CastTier cast[8];
    int ncast = 0;
    EnemyDef bosses[8];
-@@ -770,6 +938,7 @@ void player_init(Game& g, Player& p, int dex, bool shiny, const RunConfig& cfg);
+@@ -770,6 +948,7 @@ void player_init(Game& g, Player& p, int dex, bool shiny, const RunConfig& cfg);
  void player_update(Game& g, Player& p, const Input& in, float dt);
  bool player_add_move(Game& g, Player& p, int def);
  bool player_has_move(const Player& p, int def);
@@ -3309,7 +3674,7 @@ index 8b6a535d..99f57070 100644
  void player_set_active(Game& g, Player& p, int i);
  void player_cycle(Game& g, Player& p, int dir);
  void player_hurt(Game& g, Player& p, float amount, int type = T_NONE, bool pure = false, int cat = CAT_NONE);
-@@ -835,6 +1004,7 @@ inline bool weekly_noitems(const Game& g);
+@@ -835,6 +1014,7 @@ inline bool weekly_noitems(const Game& g);
  // (t = tiempo equivalente de la partida: game_teq)
  Scale3 enemies_scale(const Game& g, float t, const EnemyDef* def = nullptr);
  Scale3 enemies_boss_scale(const Game& g, float t, const EnemyDef& boss);
@@ -3317,7 +3682,7 @@ index 8b6a535d..99f57070 100644
  float enemies_xp_of(const Game& g, float t, const EnemyDef* def);
  int behavior_of(const Mon& p);
  EnemyDef enemy_def_for(const Mon& p, int ti);
-@@ -859,6 +1029,7 @@ int levelup_min_passive(const Player& p);
+@@ -859,6 +1039,7 @@ int levelup_min_passive(const Player& p);
  void levelup_apply(Game& g, Player& p, const Card& c);
  // interact.cpp
  void interact_update(Game& g, Player& p, float dt);
@@ -3325,10 +3690,13 @@ index 8b6a535d..99f57070 100644
  void interact_bigchests(Game& g, float dt);   // (una vez por paso, con todos los jugadores)
  void interact_trap(Game& g, const Prop& p);
  // events.cpp
-@@ -881,8 +1052,23 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
+@@ -881,8 +1062,26 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
  void rift_reset(Game& g);
  void rift_update(Game& g, float dt);
  float rift_time_left(const Game& g);
++void boss_guards_spawn(Game& g, const Enemy& boss);   // PKMSVV: 1-3 guards beside a new boss
++bool explore_mini(Game& g, int slot, float t, EnemyDef& def, Scale3& sc);   // PKMSVV Explore mini-boss of a time slot
++bool explore_minis_on(const Game& g);
 +void raid_update(Game& g, float dt);   // Đấu Boss Huyền thoại (core/rift.cpp)
  // Fin de la partida (game.cpp): el resumen y, con partida guardada, lo que se guarda.
  void game_end_run(Game& g, bool dead);
@@ -3558,7 +3926,7 @@ index 230c4df9..91fccfb1 100644
    return r.ok;
  }
 diff --git a/src/core/lockstep.h b/src/core/lockstep.h
-index 88fd0498..ae4cd595 100644
+index 88fd0498..f5e138f4 100644
 --- a/src/core/lockstep.h
 +++ b/src/core/lockstep.h
 @@ -42,7 +42,7 @@ constexpr int kRing = 256;           // pasos guardados (más que kDelay + kRese
@@ -3566,7 +3934,7 @@ index 88fd0498..ae4cd595 100644
  constexpr int kTimeoutFrames = 60 * 20;   // 20 s sin noticias: se le da por ido
  constexpr int kMaxPacket = 1024;
 -constexpr uint32_t kMagic = 0x50535347;   // 'PSSG' + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
-+constexpr uint32_t kMagic = 0x5053534A;   // 'PSSJ' (Pokémon CS, protocol 26: nine playable Megas, 16 bits per player; protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
++constexpr uint32_t kMagic = 0x5053534B;   // 'PSSK' (Pokémon CS, protocol 27: the Web Raid fight, Explore mini-bosses and boss guards; protocol 26: nine playable Megas, 16 bits per player; protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
  // Lo que va en cada paquete: la versión del protocolo mezclada con la huella
  // de los datos del juego (gen_data). Dos 3DS con datos distintos (otra versión
  // de la web) se ignoran: si jugaran juntas, sus partidas se separarían.
@@ -3798,7 +4166,7 @@ index 459fd962..a5439913 100644
    const char* name() const;  // nombre (el evolucionado si ha evolucionado)
  };
 diff --git a/src/core/orbs.cpp b/src/core/orbs.cpp
-index 6d092c2b..c872dc0d 100644
+index 6d092c2b..5bbc075d 100644
 --- a/src/core/orbs.cpp
 +++ b/src/core/orbs.cpp
 @@ -10,32 +10,27 @@
@@ -3857,7 +4225,7 @@ index 6d092c2b..c872dc0d 100644
      if (std::fabs(dx) > hw || std::fabs(dy) > hh) continue;
 -    if (id == ORB_SLUMBER) e.sleep_t = std::fmax(e.sleep_t, big ? 1.0f : 4.0f);
 -    else if (id == ORB_SLOW) enemy_apply_slow(e, big ? 0.2f : 0.5f, 8);
-+    if (id == ORB_SLUMBER) e.sleep_t = std::fmax(e.sleep_t, big ? 0.5f : 3.0f);
++    if (id == ORB_SLUMBER) e.sleep_t = std::fmax(e.sleep_t, e.raid ? std::fmin(kRaidCtrlCap, big ? 0.5f : 3.0f) : big ? 0.5f : 3.0f);
 +    else if (id == ORB_SLOW) enemy_apply_slow(e, big ? 0.15f : 0.4f, 6);
    }
  }
@@ -4356,7 +4724,7 @@ index ddb2178e..942f86d4 100644
    static int counter = 0;
    const bool check = pe.boss || pe.legend || (++counter % 30) == 0;
 diff --git a/src/core/rift.cpp b/src/core/rift.cpp
-index 881be047..2eb65136 100644
+index 881be047..0df81033 100644
 --- a/src/core/rift.cpp
 +++ b/src/core/rift.cpp
 @@ -10,6 +10,10 @@
@@ -4370,7 +4738,11 @@ index 881be047..2eb65136 100644
  
  namespace ps {
  
-@@ -21,6 +25,35 @@ constexpr float ARENA_R = 11, ARENA_TIME = 120, CAL_T = 6;
+@@ -18,9 +22,39 @@ namespace {
+ // mucho 2,5 min sin grieta. Desde 2 min antes de la Sentencia ya no se abren.
+ constexpr float TTL = 60;
+ constexpr float ARENA_R = 11, ARENA_TIME = 120, CAL_T = 6;
++float arena_r(const Game& g) { return g.cfg.raid ? kRaidArenaR : ARENA_R; }
  constexpr float kSched[5] = {240, 480, 720, 960, 1500};   // (segundos de tiempo equivalente)
  constexpr float TS = kTS;
  
@@ -4406,7 +4778,7 @@ index 881be047..2eb65136 100644
  void stash(Game& g) {
    g.stashed.clear();
    for (const Enemy& e : g.enemies) if (!e.dead && !g.stashed.full()) *g.stashed.push() = e;
-@@ -54,7 +87,7 @@ void open_rift(Game& g) {
+@@ -54,7 +88,7 @@ void open_rift(Game& g) {
      const float a = g.rng.next() * kTau, d = g.rng.range(380, 560);
      const float x = near.x + std::cos(a) * d, y = near.y + std::sin(a) * d * 0.85f;
      if (!g.world.is_free(x, y, 22)) continue;
@@ -4415,8 +4787,20 @@ index 881be047..2eb65136 100644
      return;
    }
  }
-@@ -76,7 +109,7 @@ void begin(Game& g) {
-   g.world.set_arena(true, r.tx, r.ty, ARENA_R, th >= 0 ? th : 0);
+@@ -66,25 +100,27 @@ void begin(Game& g) {
+   r.back_x = pl.x; r.back_y = pl.y; r.back_biome = g.world.biome();
+   r.at = 0; r.phase = 0; r.end_t = 0; r.boss_id = 0;
+   r.arena = true;
+-  r.zone = true; r.zone_x = r.ax; r.zone_y = r.ay; r.zone_r = (ARENA_R + 10) * TS;
++  r.zone = true; r.zone_x = r.ax; r.zone_y = r.ay; r.zone_r = (arena_r(g) + 10) * TS;
+   r.open = false; r.asked = false; r.down_t = 0;
+   stash(g);
+   g.projectiles.clear();
+   combat_clear_fields(g);
+   g.hazards.clear();
+   const int th = arena_theme_index(kTypeId[r.type]);
+-  g.world.set_arena(true, r.tx, r.ty, ARENA_R, th >= 0 ? th : 0);
++  g.world.set_arena(true, r.tx, r.ty, arena_r(g), th >= 0 ? th : 0);
    g.world.set_biome(kArenaBiome0 + (th >= 0 ? th : 0), true);
    // Cada arena trae su clima (el volcán, sol; el glaciar, nieve...).
 -  if (th >= 0 && kArenaThemes[th].weather >= 0) weather_force(g, kArenaThemes[th].weather, ARENA_TIME + 15);
@@ -4424,10 +4808,22 @@ index 881be047..2eb65136 100644
    // Todos al sur de la arena, en fila; el legendario aparece al norte.
    for (int i = 0; i < g.nplayers; ++i) {
      Player& p = g.players[i];
-@@ -107,6 +140,20 @@ void spawn_legend(Game& g) {
+-    p.x = r.ax + (i - (g.nplayers - 1) / 2.0f) * 34; p.y = r.ay + TS * 3;
++    p.x = r.ax + (i - (g.nplayers - 1) / 2.0f) * 34; p.y = r.ay + (g.cfg.raid ? 100.0f : TS * 3);
++    if (g.cfg.raid) p.invuln = std::fmax(p.invuln, i && g.cfg.raid_ai ? 1.5f : 3.0f);
+   }
+   g.views_snap();
+   g.flash(0xc9a6ff, 0.9f);
+   g.sfx(SFX_RIFT);
++  if (g.cfg.raid) return;
+   g.say("Has entrado en la grieta…", 2.4f);
+ }
+ 
+@@ -107,19 +143,47 @@ void spawn_legend(Game& g) {
    def.xp = float(jsround(500 + t * 1.2f));
    def.behavior = is_one_of(mon, {T_PSYCHIC, T_ELECTRIC, T_GHOST, T_FAIRY, T_FIRE, T_WATER, T_ICE, T_DRAGON}) ? BH_RANGED : BH_CHARGER;
    def.shot_dmg = float(jsround(18 + t / 40)); def.shot_cd = 0.9f; def.range = 300;
+-  Enemy* e = enemy_spawn(g, def, r.ax, r.ay - TS * 3.5f, Scale3(), true);
 +  if (web_rules(g)) {   // the Web's numbers, not re-tuned to your damage
 +    def.hp = float(jsround(3200 + t * 9));
 +    def.dmg = float(jsround(36 + t / 20));
@@ -4436,16 +4832,44 @@ index 881be047..2eb65136 100644
 +  if (g.cfg.raid) {   // Đấu Boss Huyền thoại: the Web table keeps each boss's own toughness, hits and pace (relative to Mewtwo / the engine scale)
 +    RaidProfile rp;
 +    if (raid_profile(r.dex, r.shiny, rp)) {
-+      def.hp = float(jsround(def.hp * raid_hp_scale(r.dex, r.shiny)));
-+      def.dmg = float(jsround(def.dmg * rp.dmg / 26.0f));
-+      def.spd = float(jsround(def.spd * rp.spd / 92.0f));
++      def.hp = raid_team_hp(rp.hp, g.nplayers, g.cfg.raid_ai);
++      def.dmg = def.shot_dmg = rp.dmg;
++      def.spd = rp.spd;
++      def.xp = 0;
++      r.cal_done = true;
 +      def.behavior = rp.ranged ? BH_RANGED : BH_CHARGER;
 +    }
 +  }
-   Enemy* e = enemy_spawn(g, def, r.ax, r.ay - TS * 3.5f, Scale3(), true);
++  Enemy* e = enemy_spawn(g, def, r.ax + (g.cfg.raid ? 195.0f : 0.0f), r.ay - (g.cfg.raid ? 0.0f : TS * 3.5f), Scale3(), true);
    if (!e) return;
    e->legend = true;
-@@ -139,7 +186,9 @@ void start_arena(Game& g) {
+   // Choca con las paredes y columnas como tú (si volara, tus disparos no le alcanzarían).
+   e->flying = false;
+-  if (r.shiny) enemy_make_shiny(g, *e);
++  if (r.shiny) { enemy_make_shiny(g, *e); if (g.cfg.raid) e->max_hp = e->hp = def.hp; }   // (the raid table already has the shiny HP)
+   r.boss_id = e->id;
++  if (g.cfg.raid) {
++    e->raid = true;
++    e->atk_type = int8_t(raid_type(r.dex));
++    e->floor_k = kRaidFloor[0];
++    g.raid_fight = Game::RaidFight();
++    g.raid_fight.spd = e->spd; g.raid_fight.dmg = e->dmg;
++    g.camera.kick(1.1f);
++    g.sfx(SFX_BOSS);
++    boss_guards_spawn(g, *e);
++    return;
++  }
+   riftboss_arm(g, *e, def.dmg);   // (pelea en 3 fases con su kit: core/riftboss.cpp)
+   char b[96];
+   std::snprintf(b, sizeof(b), "¡%s%s te esperaba en la grieta!", mon.name, e->shiny ? " shiny" : "");
+   g.say(b, 3.2f);
+   g.camera.kick(1.1f);
+   g.sfx(SFX_BOSS);
++  if (web_rules(g)) boss_guards_spawn(g, *e);
+ }
+ 
+ // Elige legendario y lugar.
+@@ -139,7 +203,9 @@ void start_arena(Game& g) {
    float r = g.rng.next() * total;
    int mi = 0;
    while (mi < np - 1 && (r -= ws[mi]) > 0) mi++;
@@ -4456,7 +4880,16 @@ index 881be047..2eb65136 100644
    Game::RiftState& R = g.rift;
    R.tx = 5000 + int32_t(std::floor(g.rng.next() * 3000));
    R.ty = 5000 + int32_t(std::floor(g.rng.next() * 3000));
-@@ -182,6 +231,7 @@ void won(Game& g) {
+@@ -160,7 +226,7 @@ void enter(Game& g) {
+ 
+ void keep_inside(Game& g) {
+   const Game::RiftState& r = g.rift;
+-  const float max = (ARENA_R - 1.4f) * TS;
++  const float max = (arena_r(g) - 1.4f) * TS;
+   for (Enemy& e : g.enemies) {
+     const float dx = e.x - r.ax, dy = e.y - r.ay, d = std::hypot(dx, dy);
+     if (d > max) { e.x = r.ax + dx / d * max; e.y = r.ay + dy / d * max; }
+@@ -182,6 +248,7 @@ void won(Game& g) {
    std::snprintf(b, sizeof(b), "¡Has vencido a %s! Recoge el premio…", mon_by_dex(r.dex)->name);
    g.say(b, 3.4f);
    g.sfx(SFX_LEGEND);
@@ -4464,17 +4897,16 @@ index 881be047..2eb65136 100644
    // Un vínculo para cada uno (en la web, cada consola al suyo).
    if (no_bond) { g.say("Ya ganaste todas las grietas: ésta no da vínculo", 3); return; }
    for (int i = 0; i < g.nplayers; ++i) {
-@@ -234,7 +284,8 @@ void arena_tick(Game& g, float dt) {
+@@ -234,7 +301,7 @@ void arena_tick(Game& g, float dt) {
      if (!r.cal_done && r.at - r.cal_t0 >= CAL_T) {
        r.cal_done = true;
        const double dps = std::fmax(0.0f, boss->max_hp - boss->hp) / (r.at - r.cal_t0);
 -      const float hp = float(jsround(diff_legend_hp(g.cfg.diff, r.idx, game_teq(g), g.team_size(), dps, r.floor_hp)));
 +      float hp = float(jsround(diff_legend_hp(g.cfg.diff, r.idx, game_teq(g), g.team_size(), dps, r.floor_hp)));
-+      if (g.cfg.raid) hp = float(jsround(hp * raid_hp_scale(r.dex, r.shiny)));
        const float frac = boss->hp / boss->max_hp;
        boss->max_hp = hp; boss->hp = std::fmax(1.0f, float(jsround(hp * frac)));
        r.floor_hp = hp;
-@@ -242,7 +293,7 @@ void arena_tick(Game& g, float dt) {
+@@ -242,7 +309,7 @@ void arena_tick(Game& g, float dt) {
      bool all_down = true;
      for (int i = 0; i < g.nplayers; ++i) if (g.players[i].active && !g.players[i].dead) all_down = false;
      r.down_t = all_down ? r.down_t + dt : 0;
@@ -4483,7 +4915,7 @@ index 881be047..2eb65136 100644
      return;
    }
    r.end_t -= dt;
-@@ -252,7 +303,39 @@ void arena_tick(Game& g, float dt) {
+@@ -252,7 +319,49 @@ void arena_tick(Game& g, float dt) {
  
  void rift_reset(Game& g) { g.rift = Game::RiftState(); }
  
@@ -4508,8 +4940,18 @@ index 881be047..2eb65136 100644
 +  const int nt = mon->types[1] >= 0 ? 2 : 1;
 +  R.type = mon->types[int(re * nt) % nt];
 +  begin(g);
++  if (g.cfg.raid_ai) {   // the AI team follows the strength of your Pokémon (Web pkmsvv-raid-party-qa.js)
++    const Player& me = g.players[0];
++    const float my_atk = std::fmax(1.0f, me.base_atk * me.atk_mul);
++    for (int i = 1; i < g.nplayers; ++i) {
++      Player& p = g.players[i];
++      p.max_hp = float(jsround(clamp(std::fmax(p.max_hp, std::fmin(260.0f, me.max_hp * 0.78f)), 90.0f, 320.0f)));
++      p.hp = p.max_hp;
++      p.atk_mul = clamp(my_atk * 0.65f / std::fmax(1.0f, p.base_atk), 0.65f, 1.5f);
++      p.regen_flat = std::fmax(p.regen_flat, 0.2f);
++    }
++  }
 +  spawn_legend(g);
-+  g.pending_levels += 6;   // a card pick for everybody before the fight: the arena has no farm phase
 +}
 +
 +void raid_update(Game& g, float dt) {
@@ -4524,7 +4966,7 @@ index 881be047..2eb65136 100644
  
  void rift_update(Game& g, float dt) {
    Game::RiftState& r = g.rift;
-@@ -267,6 +350,14 @@ void rift_update(Game& g, float dt) {
+@@ -267,6 +376,14 @@ void rift_update(Game& g, float dt) {
        if (q.active && !q.dead && dist2(q.x, q.y, r.x, r.y - 10) < 30 * 30) enter(g);
      }
      (void)pl;
@@ -4540,18 +4982,19 @@ index 881be047..2eb65136 100644
    } else if (!r.arena && r.next_i < 5 && game_teq(g) >= kSched[r.next_i] && game_teq(g) < kJudgmentAt - 150 && !judgment_active(g) &&
               !eterna_on(g) && !(game_teq(g) > 1080 && !g.eterna.happened)) {
 diff --git a/src/core/spawner.cpp b/src/core/spawner.cpp
-index 6c6d1310..d9173987 100644
+index 6c6d1310..881eaa0d 100644
 --- a/src/core/spawner.cpp
 +++ b/src/core/spawner.cpp
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,8 @@
  #include <cstdio>
  
  #include "core/game.h"
++#include "core/pkmsvv_minis.h"
 +#include "core/pkmsvv_explore.h"
  #include "core/orbs.h"
  
  namespace ps {
-@@ -72,6 +73,10 @@ Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
+@@ -72,6 +74,10 @@ Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
    const int nb = enemies_bag_at(g, t, bag, 512);
    if (!nb) return nullptr;
    EnemyDef def = *bag[int(g.rng.next() * nb)];
@@ -4562,7 +5005,32 @@ index 6c6d1310..d9173987 100644
    if (is_support(def.behavior)) {
      const uint32_t full = support_full(g);
      if ((full >> def.behavior) & 1u) {
-@@ -125,7 +130,8 @@ void spawner_update(Game& g, float dt) {
+@@ -110,6 +116,24 @@ void spawn_boss(Game& g, Player& p, float t, const EnemyDef& b) {
+   g.say(s, 3.2f);
+   g.camera.kick(1.1f);
+   g.sfx(SFX_BOSS);
++  if (g.cfg.kanto_only) boss_guards_spawn(g, *e);
++}
++
++void spawn_mini(Game& g, Player& p, float t, int slot) {
++  EnemyDef def;
++  Scale3 sc;
++  if (!explore_mini(g, slot, t, def, sc)) return;
++  float x, y;
++  ring_point(g, p, g.rng.next() * kTau, x, y);
++  Enemy* e = enemy_spawn(g, def, x, y, sc, true);
++  if (!e) return;
++  if (roll_shiny(g, e->dex)) enemy_make_shiny(g, *e);
++  char s[96];
++  std::snprintf(s, sizeof(s), "Boss %s%s xuất hiện!", mon_by_dex(e->dex)->name, e->shiny ? " shiny" : "");
++  g.say(s, 3.2f);
++  g.camera.kick(1.1f);
++  g.sfx(SFX_BOSS);
++  boss_guards_spawn(g, *e);
+ }
+ }  // namespace
+ 
+@@ -125,22 +149,29 @@ void spawner_update(Game& g, float dt) {
    // En la Sentencia de Arceus, sólo sus legendarios.
    if (in_arena(g) || judgment_active(g)) return;
    // (t = tiempo equivalente: en el modo rápido todo llega antes, ver game_teq)
@@ -4572,7 +5040,22 @@ index 6c6d1310..d9173987 100644
  
    // --- jefes ---
    if (g.spawner.boss_idx < g.nbosses) {
-@@ -140,7 +146,7 @@ void spawner_update(Game& g, float dt) {
+     const EnemyDef& b = g.bosses[g.spawner.boss_idx];
+-    const bool ready = !g.cfg.kanto_only || g.spawner.boss_idx == 0 ||
+-      (g.pkmsvv_badge_claimed && !g.boss_alive());
++    const bool ready = !g.cfg.kanto_only || g.spawner.boss_idx == 0 || g.pkmsvv_badge_claimed;   // (a left-over mini-boss does not hold the final one back)
+     if (t >= b.at && ready) { spawn_boss(g, anchor(g), t, b); g.spawner.boss_idx++; }
+   }
+ 
++  // Explore mini-bosses. One whose successor is already due (a jump of the clock) is skipped.
++  if (explore_minis_on(g)) {
++    int& k = g.spawner.mini_idx;
++    while (k + 1 < minis::kSlots && t >= float(minis::kSlot[k + 1].at)) ++k;
++    if (k < minis::kSlots && t >= float(minis::kSlot[k].at)) { spawn_mini(g, anchor(g), t, k); ++k; }
++  }
++
+   // Combate de jefe: las oleadas bajan al 25% y no hay mareas.
+   const bool boss_fight = g.boss_alive();
  
    // --- goteo normal ---
    if (g.enemies.n < kEnemyCap) {
@@ -4581,7 +5064,7 @@ index 6c6d1310..d9173987 100644
      int n = int(std::floor(g.spawner.acc));
      g.spawner.acc -= n;
      while (n-- > 0 && g.enemies.n < kEnemyCap) spawn_one(g, anchor(g), t, 0, false);
-@@ -152,7 +158,7 @@ void spawner_update(Game& g, float dt) {
+@@ -152,7 +183,7 @@ void spawner_update(Game& g, float dt) {
      g.spawner.surge_t = g.rng.range(38, 56);
      const float base = g.rng.next() * kTau;
      Player& target = anchor(g);
@@ -4693,7 +5176,7 @@ index 34b1b49e..26a59ffb 100644
  const int8_t kTypeShape[T_COUNT] = {9, 0, 1, 3, 4, 5, 21, 7, 7, 12, 14, 8, 6, 22, 0, 15, 5, 9};
  LevelStatDef kLevelStats[LS_COUNT] = {{"hp", "heart", "Vigor", "+20 de vida máxima (y la recupera).", 10}, {"atk", "fist", "Potencia", "+8% de daño con todos los movimientos.", 10}, {"spd", "boot", "Carrera", "+5% de velocidad de movimiento.", 6}, {"cd", "clock", "Reflejos", "-5% de recarga en todos los movimientos.", 8}, {"def", "shield", "Coraza", "+5% de reducción de daño recibido.", 10}, {"rgn", "sprout", "Síntesis", "+0,6 de vida regenerada por segundo.", 8}, {"mag", "magnet", "Imán", "+25% de radio de recogida de experiencia.", 6}, {"xp", "book", "Aprendizaje", "+8% de experiencia ganada.", 5}, {"heal", "berry", "Baya Zidra", "Recupera el 45% de tu vida ahora mismo.", 0}, {"crit", "star", "Ojo Crítico", "+2% de probabilidad de golpe crítico.", 20}, {"critd", "punchingglove", "Golpe Brutal", "+5% de daño de los golpes críticos.", 20}, {"hunt", "crown", "Cazador", "+6% de daño a jefes, legendarios y Eternatus.", 5}, {"dodge", "covertcloak", "Esquiva", "+3% de probabilidad de esquivar los golpes y disparos de los enemigos.", 5}, {"pwr", "pmega", "Poder rápido", "-8% de recarga del poder (Mega, Dinamax, Z, Teracristal).", 4}, {"luck", "amuletcoin", "Racha de suerte", "+10% de Pokémonedas en esta partida.", 5}, {"coin", "coin", "Bolsa de monedas", "+60 Pokémonedas.", 0}};
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..df1f1e71 100644
+index 9336cf6c..1aedc7cc 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -1,6 +1,11 @@
@@ -5655,7 +6138,7 @@ index 9336cf6c..df1f1e71 100644
  }
  
  void App::bottom_pkm_region() {
-@@ -1502,44 +1451,1137 @@ void App::bottom_pkm_region() {
+@@ -1502,44 +1451,1138 @@ void App::bottom_pkm_region() {
      const int c = i % 2, line = i / 2;
      const float x = 9 + c * 153, y = 31 + line * 36;
      const bool selected = cur_ == i;
@@ -5814,6 +6297,7 @@ index 9336cf6c..df1f1e71 100644
 +  c.eggrush = mode == 3;
 +  c.fossil = mode == 4;
 +  c.raid = mode == 5;
++  c.raid_ai = c.raid;
 +  pres_claimed_ = false; inc_claimed_ = false;
 +  if (c.raid && !autotest) c.prestige_bp = uint16_t(prestige_bp_for(s_->partner));   // the Raid with AI is a Web prestige mode
 +  if (c.raid) {   // an AI run: the species and the shiny come from the local ledger (pity); a room leaves it to the engine's random
@@ -6201,7 +6685,7 @@ index 9336cf6c..df1f1e71 100644
 +    const bool ok = raid_profile(g.rift.dex, g.rift.shiny, p);
 +    std::snprintf(b, sizeof(b), "%s%s", ok ? p.name : "?", g.rift.shiny ? " (Shiny)" : "");
 +    row(b, g.rift.shiny ? C_GOLD : C_TEXT);
-+    std::snprintf(b, sizeof(b), "Pha %d/3", int(g.rboss.phase));
++    std::snprintf(b, sizeof(b), "Giai đoạn %d/3", int(g.raid_fight.phase));
 +    row(b, C_TEXT);
 +    const int left = int(rift_time_left(g));
 +    std::snprintf(b, sizeof(b), "Còn %d:%02d", left / 60, left % 60);
@@ -6819,7 +7303,7 @@ index 9336cf6c..df1f1e71 100644
    C2D_DrawRectSolid(28, 12, 0, 344, 45, C2D_Color32(12, 25, 43, 195));
    r_->text("POKÉMON CHUYỂN SINH 3DS", 200, 20, 0.59f, C_GOLD, 1);
    r_->text("CHỌN VÙNG KHÁM PHÁ", 200, 44, 0.37f, C_TEXT, 1);
-@@ -1551,66 +2593,645 @@ void App::top_pkm_region() {
+@@ -1551,66 +2594,645 @@ void App::top_pkm_region() {
    }
    r_->text(kPKMSVVRegionLabels[idx], 200, 81, 0.72f, C_GOLD, 1);
    char info[128];
@@ -7499,7 +7983,7 @@ index 9336cf6c..df1f1e71 100644
    r_->text("VÙNG ĐẤT KÝ ỨC", 200, 116, 0.38f, C_MUTED, 1);
  }
  
-@@ -1685,18 +3306,18 @@ void App::bottom_mode() {
+@@ -1685,18 +3307,18 @@ void App::bottom_mode() {
      C2D_DrawRectSolid(12, y, 0, 296, 52, sel ? C2D_Color32(52, 40, 92, 255) : C2D_Color32(34, 28, 60, 255));
      C2D_DrawRectSolid(12, y, 0, sel ? 3 : 2, 52, vio);
      r_->text(tr("Desafío semanal"), 24, y + 2, 0.55f, sel ? C2D_Color32(0xe2, 0xc4, 0xff, 255) : C_TEXT);
@@ -7521,7 +8005,7 @@ index 9336cf6c..df1f1e71 100644
      r_->text("A: chơi · B: quay lại", 160, 226, 0.34f, C_MUTED, 1);
      return;
    }
-@@ -1715,7 +3336,7 @@ void App::bottom_mode() {
+@@ -1715,7 +3337,7 @@ void App::bottom_mode() {
        else std::snprintf(b, sizeof(b), tr("%s · ×%.1f monedas y tickets"), tr(kDiffName[d]), double(kDiffModes[d].reward));
        r_->text_fit(b, 160, 200, 230, 0.42f, col, true, 1);
      } else {
@@ -7530,7 +8014,7 @@ index 9336cf6c..df1f1e71 100644
        r_->text_fit(b, 160, 202, 230, 0.34f, C_MUTED, false, 1);
      }
    }
-@@ -1730,7 +3351,7 @@ void App::bottom_menu() {
+@@ -1730,7 +3352,7 @@ void App::bottom_menu() {
    // Cabecera: el nombre del juego y lo que tienes, en cápsulas
    C2D_DrawRectangle(0, 0, 0, BW, 24, C2D_Color32(8, 12, 22, 250), C2D_Color32(8, 12, 22, 250), C2D_Color32(8, 12, 22, 200), C2D_Color32(8, 12, 22, 200));
    C2D_DrawRectSolid(0, 24, 0, BW, 1, rgbf(0xffd23f, 0.35f));
@@ -7539,7 +8023,7 @@ index 9336cf6c..df1f1e71 100644
    char b[128];
    auto pill = [&](float rx, const char* icon, const char* txt, u32 col) -> float {   // (de derecha a izquierda)
      const float w = r_->text_width(txt, 0.38f) + 24;
-@@ -1749,27 +3370,9 @@ void App::bottom_menu() {
+@@ -1749,27 +3371,9 @@ void App::bottom_menu() {
    // te queden: el dueño, 07-11-2026).
    if (hw3ds::on()) { std::snprintf(b, sizeof(b), "%d", int(s_->candy)); rx = pill(rx, "candy", b, C2D_Color32(255, 138, 42, 255)); }
    if (update_bar()) {
@@ -7570,7 +8054,7 @@ index 9336cf6c..df1f1e71 100644
    } else {
      // Tus números: partidas, mejor tiempo, mejor nivel, Pokémon (y medallas de Arceus)
      char tt[16]; mmss(float(s_->stats.best_time), tt, sizeof(tt));
-@@ -1796,11 +3399,12 @@ void App::bottom_menu() {
+@@ -1796,11 +3400,12 @@ void App::bottom_menu() {
    }
    // Los botones: tarjetas con su icono y su color (Jugar, siempre destacado)
    const int pend = progress_pending(*s_, now_ms());
@@ -7588,7 +8072,7 @@ index 9336cf6c..df1f1e71 100644
      const bool sel = i == cur_;
      const uint32_t ac = AC[i];
      if (sel) rrect(x - 3, y - 3, w + 6, h + 6, rgbf(ac, 0.18f + 0.12f * std::sin(t_ * 4)));
-@@ -1810,10 +3414,13 @@ void App::bottom_menu() {
+@@ -1810,10 +3415,13 @@ void App::bottom_menu() {
      C2D_DrawRectSolid(x + 1, y + 1, 0, w - 2, 1, rgbf(0xffffff, sel ? 0.22f : 0.1f));
      rframe(x, y, w, h, sel ? rgb(0xffd23f) : rgb(mix(0x2a3450, ac, 0.45f)));
      // Icono, sobre un disco de su color
@@ -7606,7 +8090,7 @@ index 9336cf6c..df1f1e71 100644
        const float iw = r_->icons.sub(ic).width * 1.5f, ih = r_->icons.sub(ic).height * 1.5f;
        C2D_DrawImageAt(r_->icons.image(ic), std::round(cx - iw / 2), std::round(cy - ih / 2), 0, nullptr, 1.5f, 1.5f);
      }
-@@ -1823,25 +3430,27 @@ void App::bottom_menu() {
+@@ -1823,25 +3431,27 @@ void App::bottom_menu() {
        C2D_DrawRectSolid(cx + 1, cy - 1, 0, 6, 2, rgb(0xeaf2ff));
        C2D_DrawTriangle(cx + 9, cy, rgb(0xeaf2ff), cx + 5, cy - 4, rgb(0xeaf2ff), cx + 5, cy + 4, rgb(0xeaf2ff), 0);
      }
@@ -7642,7 +8126,7 @@ index 9336cf6c..df1f1e71 100644
  
  // ---------------- colección ----------------
  
-@@ -1850,17 +3459,28 @@ bool App::update_bar() const {
+@@ -1850,17 +3460,28 @@ bool App::update_bar() const {
  const char* const kRegionName[5] = {"", "Alola", "Galar", "Hisui", "Paldea"};
  const uint32_t kRegionColor[5] = {0, 0xff9a4d, 0x7fb8ff, 0xc9a26a, 0xff6b9a};
  
@@ -7673,7 +8157,7 @@ index 9336cf6c..df1f1e71 100644
      out[n++] = p.dex;
    }
    // En orden de la Pokédex nacional (las formas regionales: por región, Alola, Galar, Hisui y Paldea)
-@@ -1874,11 +3494,11 @@ int dex_list(const Save& s, int gen, int filter, int16_t* out) {
+@@ -1874,11 +3495,11 @@ int dex_list(const Save& s, int gen, int filter, int16_t* out) {
    return n;
  }
  namespace {
@@ -7687,7 +8171,7 @@ index 9336cf6c..df1f1e71 100644
    const int n = dex_list(*s_, gen_, filter_, list);
    if (dex_moves_) {
      if (n && s_->owns(list[std::min(cur_, n - 1)])) { in_ficha(in, list[std::min(cur_, n - 1)]); return; }
-@@ -1891,9 +3511,9 @@ void App::in_dex(const UiIn& in) {
+@@ -1891,9 +3512,9 @@ void App::in_dex(const UiIn& in) {
      return;
    }
    const int cols = 6;
@@ -7700,7 +8184,7 @@ index 9336cf6c..df1f1e71 100644
    if (in.rep & KEY_DLEFT) cur_ = std::max(0, cur_ - 1);
    if (in.rep & KEY_DRIGHT) cur_ = std::min(n - 1, cur_ + 1);
    if (in.rep & KEY_DUP) cur_ = std::max(0, cur_ - cols);
-@@ -1922,11 +3542,13 @@ void App::in_dex(const UiIn& in) {
+@@ -1922,11 +3543,13 @@ void App::in_dex(const UiIn& in) {
        audio::play("select");
        char b[96];
        std::snprintf(b, sizeof(b), "%s", next >= 0 ? kSkins[next].name : mon_by_dex(d)->name);
@@ -7718,7 +8202,7 @@ index 9336cf6c..df1f1e71 100644
      }
    }
    if (n && (in.down & KEY_Y)) {   // (toda la lista en shiny: los que tengas en shiny)
-@@ -1939,14 +3561,14 @@ void App::in_dex(const UiIn& in) {
+@@ -1939,14 +3562,14 @@ void App::in_dex(const UiIn& in) {
      s_->partner_shiny = view_shiny_ && s_->owns_shiny(list[cur_]);
      save_now();
      char b[96];
@@ -7735,7 +8219,7 @@ index 9336cf6c..df1f1e71 100644
    const int n = dex_list(*s_, gen_, filter_, list);
    if (dex_moves_ && n) { bottom_ficha(list[std::min(cur_, n - 1)]); return; }
    int have = 0, total = 0;
-@@ -1965,6 +3587,12 @@ void App::bottom_dex() {
+@@ -1965,6 +3588,12 @@ void App::bottom_dex() {
        r_->text(rn, lx + 9, 25, 0.32f, rgb(kRegionColor[r]), 0, false);
        lx += r_->text_width(rn, 0.32f) + 16;
      }
@@ -7748,7 +8232,7 @@ index 9336cf6c..df1f1e71 100644
    } else {
    for (int i = 0; i < kDexCount; ++i) if (kDex[i].gen == gen_) { total++; if (s_->owns(kDex[i].dex)) have++; }
    // Con la región completa, su Amuleto Iris (shiny al 2 % en su banner).
-@@ -2001,9 +3629,13 @@ void App::bottom_dex() {
+@@ -2001,9 +3630,13 @@ void App::bottom_dex() {
      if (sh && si >= 0) C2D_DrawImageAt(r_->icons.image(si), x + 39, y + 1, 0, nullptr, 0.8f, 0.8f);
      if (dex == s_->partner) C2D_DrawRectSolid(x + (sh ? 33 : 43), y + 3, 0, 4, 4, C_GOLD);
      if (dex >= 0 && dex <= kMaxDex && s_->arceus_win[dex] > 0) r_->draw_medal(x + 7, y + 34, 4.5f);   // (derrotó a Arceus)
@@ -7764,7 +8248,7 @@ index 9336cf6c..df1f1e71 100644
  }
  
  void App::fit_text(const char* s, float x, float y, float maxw, float size, u32 color, bool shadow) {
-@@ -2020,7 +3652,7 @@ void App::fit_text(const char* s, float x, float y, float maxw, float size, u32
+@@ -2020,7 +3653,7 @@ void App::fit_text(const char* s, float x, float y, float maxw, float size, u32
    r_->text((t + "…").c_str(), x, y + (size - sz) * 18, sz, color, 0, shadow);
  }
  
@@ -7773,7 +8257,7 @@ index 9336cf6c..df1f1e71 100644
  int App::atajos_row() const { return four_row() + 1; }
  
  float App::y_hint_w() {
-@@ -2058,16 +3690,19 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2058,16 +3691,19 @@ void App::top_detail(int dex, bool shiny, bool own) {
      // X: cambiar de disfraz (si tiene alguno comprado).
      bool any = false;
      for (int k = 0; k < kSkinCount; ++k) if (kSkins[k].sell && kSkins[k].dex == dex && s_->skin_at[k] > 0) any = true;
@@ -7796,7 +8280,7 @@ index 9336cf6c..df1f1e71 100644
      r_->text_wrap(b, 300, 90, 0.38f, C_MUTED, 180, 1);
      return;
    }
-@@ -2089,7 +3724,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2089,7 +3725,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
      C2D_DrawRectSolid(X + 8, Y + 19, 0, W - 16, 5, C2D_Color32(0, 0, 0, 150));
      C2D_DrawRectSolid(X + 8, Y + 19, 0, (W - 16) * std::max(0.0f, std::min(1.0f, k)), 5, C_GOLD);
      if (nx >= 0) std::snprintf(b, sizeof(b), "%d / %d · %s", int(pts), int(kMasteryTiers[nx].at), tr(kMasteryTiers[nx].name));
@@ -7805,7 +8289,7 @@ index 9336cf6c..df1f1e71 100644
      r_->text_fit(b, X + 8, Y + 26, W - 16, 0.3f, lv >= MT_TITLE ? C_GOLD : C_TEXT, false);
    }
    for (int k = 0; k < 2; ++k) {
-@@ -2130,7 +3765,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2130,7 +3766,7 @@ void App::top_detail(int dex, bool shiny, bool own) {
      r_->text_fit(ab.id >= 0 ? abil_name(ab.id) : "—", 276, 138, 118, 0.34f, ab.slot == 2 ? C_GOLD : C_TEXT);
    }
    const TmBits taught = tm_taught_bits(*s_, dex);
@@ -7814,7 +8298,7 @@ index 9336cf6c..df1f1e71 100644
    r_->text_fit(b, 300, 154, 196, 0.36f, C_GOLD, true, 1);
    int16_t pool[kMaxMoves];
    const int np = move_pool_for_dex(dex, p->types, pool, kMaxMoves, taught);
-@@ -2139,11 +3774,11 @@ void App::top_detail(int dex, bool shiny, bool own) {
+@@ -2139,11 +3775,11 @@ void App::top_detail(int dex, bool shiny, bool own) {
      if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 214 + (i % 10) * 18, 170 + (i / 10) * 18, 0);
    }
    if (np > 20) { std::snprintf(b, sizeof(b), "+%d", np - 20); r_->text(b, 396, 188, 0.32f, C_MUTED, 2); }
@@ -7828,7 +8312,7 @@ index 9336cf6c..df1f1e71 100644
    }
  }
  
-@@ -2196,7 +3831,7 @@ void App::bottom_dex_moves(int dex) {
+@@ -2196,7 +3832,7 @@ void App::bottom_dex_moves(int dex) {
      const int tm = tm_index_of_move(pool[i]);
      if (tm >= 0 && taught.test(tm)) { C2D_DrawRectSolid(x + box - 13, y, 0, 13, 8, C2D_Color32(127, 147, 255, 230)); r_->text("MT", x + box - 6.5f, y - 1, 0.24f, C_TEXT, 1, false); }
    }
@@ -7837,7 +8321,7 @@ index 9336cf6c..df1f1e71 100644
  }
  
  void App::top_dex_move(int dex) {
-@@ -2224,12 +3859,12 @@ void App::top_dex_move(int dex) {
+@@ -2224,12 +3860,12 @@ void App::top_dex_move(int dex) {
    const bool natural = d.type == T_NORMAL || d.type == m->types[0] || d.type == m->types[1];
    const int tmi = tm_index_of_move(id);
    float y = 172;
@@ -7854,7 +8338,7 @@ index 9336cf6c..df1f1e71 100644
      r_->text_wrap(b, 150, y, 0.34f, C2D_Color32(0xff, 0x8a, 0xd8, 255), 240);
    }
  }
-@@ -2374,7 +4009,7 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2374,7 +4010,7 @@ void App::in_upgrades(const UiIn& in) {
        g_->dirty = true;
        audio::play("select");
        char b[96];
@@ -7863,7 +8347,7 @@ index 9336cf6c..df1f1e71 100644
        g_notices.push(b, "", -1);
      }
      if (in.down & KEY_B) { save_now(); scene = SC_UPGRADES; cur_ = UP_START; }
-@@ -2400,7 +4035,7 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2400,7 +4036,7 @@ void App::in_upgrades(const UiIn& in) {
        g_->dirty = true;
        audio::play("select");
        char b[96];
@@ -7872,7 +8356,7 @@ index 9336cf6c..df1f1e71 100644
        else std::snprintf(b, sizeof(b), "%s: segundo movimiento al azar", mon_by_dex(up_dex_)->name);
        g_notices.push(b, "", -1);
      }
-@@ -2423,7 +4058,7 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2423,7 +4059,7 @@ void App::in_upgrades(const UiIn& in) {
        int at = -1, cnt = 0;
        for (int k = 0; k < 3; ++k) { if (l[k] == id) at = k; if (l[k] >= 0) cnt++; }
        if (at >= 0) { for (int k = at; k < 2; ++k) l[k] = l[k + 1]; l[2] = -1; }
@@ -7881,7 +8365,7 @@ index 9336cf6c..df1f1e71 100644
        else l[cnt] = int8_t(id);
        g_->dirty = true;
      }
-@@ -2439,16 +4074,17 @@ void App::in_upgrades(const UiIn& in) {
+@@ -2439,16 +4075,17 @@ void App::in_upgrades(const UiIn& in) {
    for (int i = 0; i < 7; ++i) if (in_rect(&in, 6, 28 + i * 28, 308, 26)) { if (cur_ == scroll_ + i) { /* toque doble: comprar */ } cur_ = scroll_ + i; }
    if (in.down & KEY_A) {
      if (cur_ == atajos_row()) { scene = SC_BIND; cur_ = 0; return; }
@@ -7905,7 +8389,7 @@ index 9336cf6c..df1f1e71 100644
        }
        return;
      }
-@@ -2496,7 +4132,7 @@ void App::bottom_upgrades() {
+@@ -2496,7 +4133,7 @@ void App::bottom_upgrades() {
    std::snprintf(b, sizeof(b), "Mejoras · %s", mon_by_dex(up_dex_)->name);
    header(b);
    if (scene == SC_BIND) {
@@ -7914,7 +8398,7 @@ index 9336cf6c..df1f1e71 100644
      for (int i = 0; i < 4; ++i) {
        const float y = 80 + i * 34;
        C2D_DrawRectSolid(10, y, 0, 300, 30, i == cur_ ? C_SEL : C_PANEL);
-@@ -2506,14 +4142,14 @@ void App::bottom_upgrades() {
+@@ -2506,14 +4143,14 @@ void App::bottom_upgrades() {
        r_->text_fit(id >= 0 ? kMoves[id].name : "Libre", 200, y + 7, 150, 0.42f, C_TEXT, true, 1);
        if (i == cur_) { r_->text("<", 120, y + 7, 0.42f, C_MUTED, 1); r_->text(">", 280, y + 7, 0.42f, C_MUTED, 1); }
      }
@@ -7931,7 +8415,7 @@ index 9336cf6c..df1f1e71 100644
      for (int i = 0; i < 9 && scroll_ + i < n; ++i) {
        const int id = ids[scroll_ + i];
        const float y = 40 + i * 20;
-@@ -2522,7 +4158,7 @@ void App::bottom_upgrades() {
+@@ -2522,7 +4159,7 @@ void App::bottom_upgrades() {
        if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 14, y + 1, 0);
        r_->text_fit(kMoves[id].name, 36, y + 2, 118, 0.36f, id == cur ? C_GOLD : C_TEXT, true);
        cat_tag(r_, id, mon_by_dex(up_dex_), 182, y);
@@ -7940,7 +8424,7 @@ index 9336cf6c..df1f1e71 100644
        if (id == cur) r_->text("ELEGIDO", 304, y + 2, 0.32f, C_GOLD, 2);
      }
      r_->text("A: chọn · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
-@@ -2532,13 +4168,13 @@ void App::bottom_upgrades() {
+@@ -2532,13 +4169,13 @@ void App::bottom_upgrades() {
      int16_t ids[kMaxMoves];
      const int n = move2_choices_sorted(*s_, up_dex_, ids) + 1;
      const int cur = s_->pmove2[up_dex_];
@@ -7956,7 +8440,7 @@ index 9336cf6c..df1f1e71 100644
        else {
          const int ic = r_->move_icon[id];
          if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), 14, y + 1, 0);
-@@ -2557,7 +4193,7 @@ void App::bottom_upgrades() {
+@@ -2557,7 +4194,7 @@ void App::bottom_upgrades() {
      for (int i = 0; i < np0; ++i) if (pool[i] != st) pool[np++] = pool[i];
      int cnt = 0;
      for (int k = 0; k < 3; ++k) if (s_->pban[up_dex_][k] >= 0) cnt++;
@@ -7965,7 +8449,7 @@ index 9336cf6c..df1f1e71 100644
      r_->text(b, 160, 25, 0.34f, C_MUTED, 1);
      for (int i = 0; i < 9 && scroll_ + i < np; ++i) {
        const int id = pool[scroll_ + i];
-@@ -2570,7 +4206,7 @@ void App::bottom_upgrades() {
+@@ -2570,7 +4207,7 @@ void App::bottom_upgrades() {
        r_->text_fit(kMoves[id].name, 36, y + 2, 210, 0.36f, on ? C2D_Color32(255, 95, 109, 255) : C_TEXT, true);
        if (on) r_->text("VETADO", 304, y + 2, 0.32f, C2D_Color32(255, 95, 109, 255), 2);
      }
@@ -7974,7 +8458,7 @@ index 9336cf6c..df1f1e71 100644
      return;
    }
    for (int i = 0; i < 7; ++i) {
-@@ -2578,18 +4214,18 @@ void App::bottom_upgrades() {
+@@ -2578,18 +4215,18 @@ void App::bottom_upgrades() {
      if (k > atajos_row()) break;
      const float y = 28 + i * 28;
      C2D_DrawRectSolid(6, y, 0, 308, 26, k == cur_ ? C_SEL : C_PANEL);
@@ -8001,7 +8485,7 @@ index 9336cf6c..df1f1e71 100644
        }
        continue;
      }
-@@ -2598,7 +4234,7 @@ void App::bottom_upgrades() {
+@@ -2598,7 +4235,7 @@ void App::bottom_upgrades() {
        r_->draw_mega_stone(mega_index(up_dex_, 0), 10, y + 1, 24);
        if (mega_count(up_dex_) > 1) r_->draw_mega_stone(mega_index(up_dex_, 1), 22, y + 11, 14);   // (y la otra, pequeña)
        r_->text("Megapiedra", 38, y + 1, 0.38f, C_TEXT);
@@ -8010,7 +8494,7 @@ index 9336cf6c..df1f1e71 100644
        r_->text(b, 38, y + 13, 0.28f, C_MUTED, 0, false);
        for (int p = 0; p < kMegaUpMax; ++p) C2D_DrawRectSolid(210 + p * 6, y + 18, 0, 4, 4, p < ml ? C_GOLD : C2D_Color32(60, 70, 96, 255));
        if (ml >= kMegaUpMax) r_->text("Máx.", 308, y + 4, 0.36f, C_MUTED, 2);
-@@ -2625,9 +4261,9 @@ void App::bottom_upgrades() {
+@@ -2625,9 +4262,9 @@ void App::bottom_upgrades() {
        r_->text(b, 308, y + 2, 0.38f, s_->coins >= upgrade_cost(k, lv) ? C_GOLD : C2D_Color32(140, 110, 70, 255), 2);
      }
    }
@@ -8022,7 +8506,7 @@ index 9336cf6c..df1f1e71 100644
    r_->text(hint, 160, 226, 0.32f, C_MUTED, 1);
  }
  
-@@ -2659,21 +4295,20 @@ void App::in_gacha(const UiIn& in) {
+@@ -2659,21 +4296,20 @@ void App::in_gacha(const UiIn& in) {
    if (!gacha_open(bgen_, ev)) bgen_ = 1;   // (se acabó Halloween con el gacha abierto)
    if ((in.down & KEY_L) || in_rect(&in, 10, 58, 90, 34)) bgen_ = gacha_prev(bgen_, ev);
    if ((in.down & KEY_R) || in_rect(&in, 220, 58, 90, 34)) bgen_ = gacha_next(bgen_, ev);
@@ -8050,7 +8534,7 @@ index 9336cf6c..df1f1e71 100644
    if (!gacha_open(bgen_, hw3ds::on())) return;
    {
      int c1 = 0, c10 = 0;
-@@ -2682,7 +4317,7 @@ void App::in_gacha(const UiIn& in) {
+@@ -2682,7 +4318,7 @@ void App::in_gacha(const UiIn& in) {
    // Con la cuenta de pokesurvivor.com, se tira en su servidor (desde el 15-11-2026 sólo valen
    // los Pokémon que salen ahí): sale cuando contesta (pull_tick).
    if (cloud3ds::account().on && !autotest) {
@@ -8059,7 +8543,7 @@ index 9336cf6c..df1f1e71 100644
      if (cloud3ds::state() != cloud3ds::JOB_IDLE) { audio::play("error"); g_notices.push("Un momento: se está sincronizando", "Prueba otra vez en unos segundos.", -1); return; }
      pull_had_iris_ = gacha_has_iris(*s_, bgen_);
      cloud_t0_updated_ = s_->updated; cloud_t0_partner_ = s_->partner * 2 + (s_->partner_shiny ? 1 : 0);
-@@ -2691,9 +4326,13 @@ void App::in_gacha(const UiIn& in) {
+@@ -2691,9 +4327,13 @@ void App::in_gacha(const UiIn& in) {
    }
    const bool had_iris = gacha_has_iris(*s_, bgen_);
    Rng rr(uint32_t(osGetTime()) ^ 0x9e3779b9u);
@@ -8073,7 +8557,7 @@ index 9336cf6c..df1f1e71 100644
    pull_show();
  }
  
-@@ -2755,7 +4394,7 @@ void App::in_pull(const UiIn& in, float dt) {
+@@ -2755,7 +4395,7 @@ void App::in_pull(const UiIn& in, float dt) {
        cur_ = -1;   // (ningún botón de tirar elegido: otra A no vuelve a tirar)
        if (iris_gen_ >= 0) {
          char t[80];
@@ -8082,7 +8566,7 @@ index 9336cf6c..df1f1e71 100644
          g_notices.push(t, "Tienes su Pokédex completa: shiny al 2 % en su banner", -1);
          audio::play("legend");
          iris_gen_ = -1;
-@@ -2780,18 +4419,18 @@ void App::in_pull(const UiIn& in, float dt) {
+@@ -2780,18 +4420,18 @@ void App::in_pull(const UiIn& in, float dt) {
  void App::bottom_gacha() {
    const BannerDef& bn = gacha_banner(bgen_);
    char b[128];
@@ -8105,7 +8589,7 @@ index 9336cf6c..df1f1e71 100644
    else std::snprintf(b, sizeof(b), "Amuleto Iris: te faltan %d (shiny al 2 %% en este banner)", all - own);
    r_->text_fit(b, 160, 48, 304, 0.32f, bgen_ == kGachaSpooky ? C2D_Color32(255, 160, 80, 255) : own >= all ? C2D_Color32(0xff, 0x8a, 0xd8, 255) : C_MUTED, false, 1);
    // Selector de región: anterior · ACTUAL · siguiente (L/R o tocar a los lados)
-@@ -2814,16 +4453,16 @@ void App::bottom_gacha() {
+@@ -2814,16 +4454,16 @@ void App::bottom_gacha() {
      if (gi == bgen_) C2D_DrawRectSolid(x - 3, 95, 0, 7, 7, C_GOLD);
      else C2D_DrawRectSolid(x - 2, 96, 0, 5, 5, C2D_Color32(90, 100, 125, 255));
    }
@@ -8130,7 +8614,7 @@ index 9336cf6c..df1f1e71 100644
    if (gacha_net_ != 0) {   // comprobando la conexión, o sin ella
      C2D_DrawRectSolid(0, 0, 0, 320, 240, C2D_Color32(6, 10, 20, 225));
      if (gacha_net_ == 1) {
-@@ -2833,7 +4472,7 @@ void App::bottom_gacha() {
+@@ -2833,7 +4473,7 @@ void App::bottom_gacha() {
        char w[80];
        std::snprintf(w, sizeof(w), "%s%.*s", tr("Conectando con pokesurvivor.com"), dots, "...");
        r_->text_fit(w, 160, 102, 228, 0.4f, C_GOLD, false, 1);
@@ -8139,7 +8623,7 @@ index 9336cf6c..df1f1e71 100644
      } else {
        rrect(14, 44, 292, 156, C2D_Color32(24, 34, 60, 250));
        rframe(14, 44, 292, 156, rgb(0xff6b6b));
-@@ -2841,7 +4480,7 @@ void App::bottom_gacha() {
+@@ -2841,7 +4481,7 @@ void App::bottom_gacha() {
        r_->text_wrap(tr("pokesurvivor.com está limitando el gacha sin conexión para evitar a la gente que hace trampas. Estamos tratando de solucionarlo: disculpa las molestias."),
                      160, 82, 0.42f, C_TEXT, 268, 1);
        r_->text_wrap(tr("Conéctate a internet y vuelve a entrar en el gacha."), 160, 154, 0.36f, C_GOLD, 268, 1);
@@ -8148,7 +8632,7 @@ index 9336cf6c..df1f1e71 100644
      }
      return;
    }
-@@ -2883,11 +4522,11 @@ void App::top_pull() {
+@@ -2883,11 +4523,11 @@ void App::top_pull() {
      const int ic = r_->icons.find(s);
      if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), x + 6, y + 11, 0, nullptr, 2, 2);
    }
@@ -8163,7 +8647,7 @@ index 9336cf6c..df1f1e71 100644
    r_->text(led, mx + 80, my + 18, 0.4f, stopped[2] ? rgb(r.shiny ? 0x9ae6ff : kRarityColor[r.rarity]) : rgb(0xffe9a0), 1);
    // Palanca.
    const float lev = t < 0.2f ? t / 0.2f : t < 0.4f ? 1 - (t - 0.2f) / 0.2f : 0;
-@@ -2899,7 +4538,7 @@ void App::top_pull() {
+@@ -2899,7 +4539,7 @@ void App::top_pull() {
      char b[96];
      std::snprintf(b, sizeof(b), "%s%s", r.shiny ? "★ " : "", mon_by_dex(r.dex)->name);
      r_->text(b, 200, 196, 0.5f, C_TEXT, 1);
@@ -8172,7 +8656,7 @@ index 9336cf6c..df1f1e71 100644
      // Nuevo: con qué naturaleza y habilidad le ha tocado (la oculta, en dorado), como la web.
      if (r.is_new) {
        const AbilPick ab = abil_of(*s_, r.dex);
-@@ -2921,7 +4560,7 @@ void App::bottom_pull() {
+@@ -2921,7 +4561,7 @@ void App::bottom_pull() {
      // Resumen de la ×100: nuevos, shiny y Pokémonedas; las cartas de mejor a peor.
      int nn = 0, ns = 0, coins = 0;
      for (int i = 0; i < 100; ++i) { nn += pulls_[i].is_new; ns += pulls_[i].shiny; coins += pulls_[i].refund; }
@@ -8181,7 +8665,7 @@ index 9336cf6c..df1f1e71 100644
      std::snprintf(b, sizeof(b), "%d nuevos · %d shiny · +%d Pokémonedas", nn, ns, coins);
      r_->text_fit(b, 160, 26, 304, 0.4f, C_GOLD, true, 1);
      constexpr int COLS = 8;
-@@ -2937,11 +4576,11 @@ void App::bottom_pull() {
+@@ -2937,11 +4577,11 @@ void App::bottom_pull() {
          if (r.is_new) r_->text(r.shiny ? "SHINY" : "NUEVO", x + 18, y + 43, 0.26f, C_GOLD, 1, false);
          else { std::snprintf(b, sizeof(b), "+%d", r.refund); r_->text(b, x + 18, y + 43, 0.26f, C_MUTED, 1, false); }
        }
@@ -8195,7 +8679,7 @@ index 9336cf6c..df1f1e71 100644
    for (int i = 0; i <= pull_i_ && i < nspins(); ++i) {
      const PullResult& r = spin(i);
      const bool shown = pull_done_ || i < pull_i_;
-@@ -2953,10 +4592,10 @@ void App::bottom_pull() {
+@@ -2953,10 +4593,10 @@ void App::bottom_pull() {
      std::snprintf(b, sizeof(b), "%s", std::string(size_t(r.rarity), '*').c_str());
      r_->text(b, x + 29, y + 4, 0.32f, rgb(kRarityColor[r.rarity]), 1);
      r_->text(mon_by_dex(r.dex)->name, x + 29, y + 56, 0.28f, C_TEXT, 1, false);
@@ -8208,7 +8692,7 @@ index 9336cf6c..df1f1e71 100644
  }
  
  // ---------------- misiones, logros y estadísticas ----------------
-@@ -3007,11 +4646,11 @@ void App::bottom_goals() {
+@@ -3007,11 +4647,11 @@ void App::bottom_goals() {
        else std::snprintf(b, sizeof(b), "%d tk · %d", int(rw.t1), int(rw.coins));
        r_->text(b, 308, y + 18, 0.3f, mission_done(m) && !m.claimed ? C_GOLD : C_MUTED, 2, false);
      }
@@ -8222,7 +8706,7 @@ index 9336cf6c..df1f1e71 100644
      r_->text(b, 160, 25, 0.36f, C_MUTED, 1);
      for (int i = 0; i < 6; ++i) {
        const int k = scroll_ + i;
-@@ -3054,7 +4693,7 @@ void App::bottom_goals() {
+@@ -3054,7 +4694,7 @@ void App::bottom_goals() {
  constexpr int kSetY = 24, kSetStep = 19, kSetH = 17;
  
  void App::in_settings(const UiIn& in) {
@@ -8231,7 +8715,7 @@ index 9336cf6c..df1f1e71 100644
    if (in.rep & KEY_DUP) cur_ = (cur_ + n - 1) % n;
    if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % n;
    for (int i = 0; i < n; ++i) if (in_rect(&in, 6, kSetY + i * kSetStep, 308, kSetH)) cur_ = i;
-@@ -3064,7 +4703,7 @@ void App::in_settings(const UiIn& in) {
+@@ -3064,7 +4704,7 @@ void App::in_settings(const UiIn& in) {
    if (in.tap && in_rect(&in, 6, kSetY + cur_ * kSetStep, 308, kSetH)) d = 1;
    if (d) {
      switch (cur_) {
@@ -8240,7 +8724,7 @@ index 9336cf6c..df1f1e71 100644
        case 1: st_->quality = ((st_->quality + 1 + d + 4) % 4) - 1; break;
        case 2: st_->dmg_numbers = !st_->dmg_numbers; break;
        case 3: st_->calm = !st_->calm; break;
-@@ -3072,51 +4711,46 @@ void App::in_settings(const UiIn& in) {
+@@ -3072,51 +4712,46 @@ void App::in_settings(const UiIn& in) {
        case 5: st_->music = clamp(st_->music + d * 10, 0, 100); break;
        case 6: st_->sfx = clamp(st_->sfx + d * 10, 0, 100); break;
        case 7: st_->stereo = !st_->stereo; break;
@@ -8309,7 +8793,7 @@ index 9336cf6c..df1f1e71 100644
  }
  
  // Píldora con los tickets (normal y ×10) y su icono, centrada en cx.
-@@ -3147,7 +4781,7 @@ void App::top_tickets_badge(float cx, float y) {
+@@ -3147,7 +4782,7 @@ void App::top_tickets_badge(float cx, float y) {
  
  void App::bottom_credits() {
    if (credits_lang_ != st_->lang) load_credits();   // (se ha cambiado de idioma)
@@ -8318,7 +8802,7 @@ index 9336cf6c..df1f1e71 100644
    const char* p = credits_;
    int line = 0;
    float y = 28;
-@@ -3160,7 +4794,7 @@ void App::bottom_credits() {
+@@ -3160,7 +4795,7 @@ void App::bottom_credits() {
      line++;
      p += std::strlen(p) + 1;
    }
@@ -8327,7 +8811,7 @@ index 9336cf6c..df1f1e71 100644
  }
  
  // ---------------- dibujo ----------------
-@@ -3176,6 +4810,16 @@ void App::draw_top(float eye) {
+@@ -3176,6 +4811,16 @@ void App::draw_top(float eye) {
      if (still_now_) g_->players[g_->local].anim.dir = int8_t(dir_from_angle(kPi / 2));   // (grabación: mirando abajo)
      r_->draw_top(*g_, eye); coop_overlay();
      if (g_->state == ST_OVER) r_->draw_over_summary(*g_, over_tab_ < 0 ? g_->local : over_tab_);   // (la insignia de la nube, sólo en el menú: aquí tapaba el resumen)
@@ -8344,7 +8828,7 @@ index 9336cf6c..df1f1e71 100644
    }
    else {
      if (eye <= 0) C2D_TextBufClear(r_->tbuf);
-@@ -3198,7 +4842,7 @@ void App::draw_top(float eye) {
+@@ -3198,7 +4843,7 @@ void App::draw_top(float eye) {
          } else {
            const StarterDef& s = kStarters[cur_];
            char b[128];
@@ -8353,7 +8837,7 @@ index 9336cf6c..df1f1e71 100644
            r_->text_fit(b, 200, 44, 390, 0.38f, C_GOLD, true, 1);
          }
          break;
-@@ -3207,6 +4851,19 @@ void App::draw_top(float eye) {
+@@ -3207,6 +4852,19 @@ void App::draw_top(float eye) {
        case SC_GIFT: top_gift(); break;
        case SC_PKM_REGION: top_pkm_region(); break;
        case SC_PKM_STORY: top_pkm_story(); break;
@@ -8373,7 +8857,7 @@ index 9336cf6c..df1f1e71 100644
        case SC_MODE: {   // (tu compañero y el reloj de la Sentencia del modo elegido)
          if (cur_ == kModeWeekly) {   // el desafío de la semana: su Pokémon, su condición y cuánto le queda
            const Weekly w = weekly_now();
-@@ -3220,14 +4877,14 @@ void App::draw_top(float eye) {
+@@ -3220,14 +4878,14 @@ void App::draw_top(float eye) {
            r_->text_fit(tr(lb), 296, 40, 196, 0.5f, C_GOLD, true, 1);
            weekly_desc(w, b, sizeof(b));
            r_->text_wrap(tr(b), 296, 62, 0.36f, C_TEXT, 192, 1);
@@ -8390,7 +8874,7 @@ index 9336cf6c..df1f1e71 100644
                         prize ? C2D_Color32(0x5f, 0xe0, 0x8a, 255) : C_GOLD, false, 1);
            r_->text_fit(tr("No suma maestría"), 296, 198, 196, 0.32f, C_MUTED, false, 1);
            break;
-@@ -3245,6 +4902,7 @@ void App::draw_top(float eye) {
+@@ -3245,6 +4903,7 @@ void App::draw_top(float eye) {
          break;
        }
        case SC_MENU: {
@@ -8398,7 +8882,7 @@ index 9336cf6c..df1f1e71 100644
          const int dex = s_->partner;
          const bool sh = s_->partner_shiny && s_->owns_shiny(dex);
          C2D_DrawEllipseSolid(140, 186, 0, 120, 30, rgbf(sh ? 0x9ae6ff : kTypeColor[mon_by_dex(dex)->types[0]], 0.3f));
-@@ -3252,11 +4910,8 @@ void App::draw_top(float eye) {
+@@ -3252,11 +4911,8 @@ void App::draw_top(float eye) {
          draw_mon(psk >= 0 ? kSkins[psk].sprite : dex, sh, 200, 204, 3);
          char b[64];
          std::snprintf(b, sizeof(b), "%s%s", mon_by_dex(dex)->name, sh ? " ★" : "");
@@ -8412,7 +8896,7 @@ index 9336cf6c..df1f1e71 100644
          r_->text(b, nx, ny, 0.7f, C_TEXT, 1);
          // Medalla de Arceus de tu compañero, al lado de su nombre.
          if (dex >= 0 && dex <= kMaxDex && s_->arceus_win[dex] > 0) r_->draw_medal(nx + r_->text_width(b, 0.7f) / 2 + 14, ny + 14, 7);
-@@ -3268,7 +4923,7 @@ void App::draw_top(float eye) {
+@@ -3268,7 +4924,7 @@ void App::draw_top(float eye) {
            C2D_DrawRectSolid(x, ny + 26, 0, 46, 14, rgb(kTypeColor[pm->types[k]]));
            r_->text(kTypeName[pm->types[k]], x + 23, ny + 26, 0.32f, C_TEXT, 1);
          }
@@ -8421,7 +8905,7 @@ index 9336cf6c..df1f1e71 100644
          // Halloween: cuenta atrás (desde dos semanas antes, cuánto falta; durante, cuánto queda).
          {
            bool on; int64_t ms;
-@@ -3286,13 +4941,14 @@ void App::draw_top(float eye) {
+@@ -3286,13 +4942,14 @@ void App::draw_top(float eye) {
            }
          }
          top_shop_badge();                                                 // (arriba a la derecha: la Tienda Kecleon, R)
@@ -8437,7 +8921,7 @@ index 9336cf6c..df1f1e71 100644
          const int n = dex_list(*s_, gen_, filter_, list);
          if (n && dex_moves_) top_ficha(list[std::min(cur_, n - 1)]);
          else if (n) top_detail(list[std::min(cur_, n - 1)], view_shiny_, s_->owns(list[std::min(cur_, n - 1)]));
-@@ -3311,9 +4967,8 @@ void App::draw_top(float eye) {
+@@ -3311,9 +4968,8 @@ void App::draw_top(float eye) {
          }
          if (scene == SC_UPGRADES && cur_ < UP_COUNT) r_->text_wrap(kUpgrades[cur_].unit, 200, 44, 0.42f, C_GOLD, 340, 1);
          else if (scene == SC_UPGRADES && cur_ == four_row())
@@ -8449,7 +8933,7 @@ index 9336cf6c..df1f1e71 100644
            // (sus megas: con dos, X e Y o normal y Z)
            std::string ms;
            for (int k = 0; k < 2; ++k) {
-@@ -3323,7 +4978,7 @@ void App::draw_top(float eye) {
+@@ -3323,7 +4979,7 @@ void App::draw_top(float eye) {
              ms += kMegas[mi].mon.name;
              ms += " (" + std::to_string(int(mega_boost(mi).time)) + " s)";
            }
@@ -8458,7 +8942,7 @@ index 9336cf6c..df1f1e71 100644
          }
          break;
        }
-@@ -3331,7 +4986,7 @@ void App::draw_top(float eye) {
+@@ -3331,7 +4987,7 @@ void App::draw_top(float eye) {
          const BannerDef& bn = gacha_banner(bgen_);
          C2D_DrawRectangle(0, 0, 0, TW, TH, rgb(bn.color[0], 230), rgb(bn.color[1], 230), rgb(bn.color[1], 230), rgb(bn.color[2], 230));
          char b[64];
@@ -8467,7 +8951,7 @@ index 9336cf6c..df1f1e71 100644
          else if (bgen_ == kGachaSpooky) std::snprintf(b, sizeof(b), "Noche Espectral");
          else std::snprintf(b, sizeof(b), "%s Misterioso", bn.name);
          r_->text(b, 200, 12, 0.7f, C_GOLD, 1);
-@@ -3356,7 +5011,7 @@ void App::draw_top(float eye) {
+@@ -3356,7 +5012,7 @@ void App::draw_top(float eye) {
          for (int i = 0; i < nf; ++i) draw_mon(f[i], false, 90 + i * 110, 170, 2, 0, 1);
          for (int r = 5; r >= 1; --r) {
            static int16_t pool[1100];
@@ -8476,7 +8960,7 @@ index 9336cf6c..df1f1e71 100644
            r_->text(b, 10, 180 + (5 - r) * 11, 0.3f, rgb(kRarityColor[r]), 0, false);
          }
          r_->text(bgen_ == kGachaSpooky ? "Shiny 2% (Halloween)" : gacha_has_iris(*s_, bgen_) ? "Shiny 2% (Amuleto Iris)" : "Shiny 1%", 390, 224, 0.3f, rgb(0x9ae6ff), 2, false);
-@@ -3371,9 +5026,9 @@ void App::draw_top(float eye) {
+@@ -3371,9 +5027,9 @@ void App::draw_top(float eye) {
    if (crash3ds::last()[0] && !crash_seen_ && scene != SC_RUN) {
      C2D_DrawRectSolid(10, 150, 0, 380, 82, C2D_Color32(60, 16, 24, 240));
      C2D_DrawRectSolid(10, 150, 0, 3, 82, C2D_Color32(255, 95, 109, 255));
@@ -8488,7 +8972,7 @@ index 9336cf6c..df1f1e71 100644
    }
    // Avisos de misiones y logros (arriba, encima de todo).
    if (g_notices.n) {
-@@ -3387,23 +5042,30 @@ void App::draw_top(float eye) {
+@@ -3387,23 +5043,30 @@ void App::draw_top(float eye) {
  
  void App::draw_bottom() {
    if (scene == SC_RUN) {
@@ -8526,7 +9010,7 @@ index 9336cf6c..df1f1e71 100644
          const bool enabled = sp.pkmsvv_dash_auto;
          const u32 edge = enabled ? C2D_Color32(80, 214, 144, 255)
                                   : C2D_Color32(130, 166, 235, 255);
-@@ -3426,6 +5088,18 @@ void App::draw_bottom() {
+@@ -3426,6 +5089,18 @@ void App::draw_bottom() {
      case SC_MODE: bottom_mode(); break;
      case SC_PKM_REGION: bottom_pkm_region(); break;
      case SC_PKM_STORY: bottom_pkm_story(); break;
@@ -8545,7 +9029,7 @@ index 9336cf6c..df1f1e71 100644
      case SC_SHOP: bottom_shop(); break;
      case SC_GIFT: bottom_gift(); break;
      case SC_ROOMSET: bottom_roomset(); break;
-@@ -3444,6 +5118,7 @@ void App::draw_bottom() {
+@@ -3444,6 +5119,7 @@ void App::draw_bottom() {
      case SC_NEWS: bottom_news(); break;
      default: break;
    }
@@ -12418,7 +12902,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..81e0af9f 100644
+index dfd8f709..05f5f2c1 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -17,9 +17,12 @@
@@ -12434,13 +12918,14 @@ index dfd8f709..81e0af9f 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +116,22 @@ struct Autotest {
+@@ -113,6 +116,23 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
 +  bool pk_alola_qa = false;
 +  bool gift100 = false;     // "gift100": one gift code claimed once, the four wallets and the file
 +  float rift_at = 0;
++  bool mini100 = false;     // "mini100": the 3-minute Explore mini-boss of Kanto comes with its guards
 +  bool rift100 = false;     // "rift100": an Explore rift opens, is entered and holds a species of the region
 +  int rift_stage = 0;
 +  int pk_region_idx = -1;   // Galar 7, Paldea 8, Sky Pillar 9
@@ -12457,7 +12942,7 @@ index dfd8f709..81e0af9f 100644
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -155,6 +174,14 @@ void read_autotest(Autotest& a) {
+@@ -155,6 +175,14 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "menu")) a.menu = true;
    else if (!std::strcmp(first, "mejoras")) a.upgrades = true;
    else if (!std::strcmp(first, "region")) a.pk_region_demo = true;
@@ -12472,13 +12957,14 @@ index dfd8f709..81e0af9f 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +193,52 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +194,53 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
 +  else if (!std::strcmp(first, "alola")) { a.pk_alola_qa = true; a.seconds = 45; a.dex = 722; a.immortal = true; }
 +  else if (!std::strcmp(first, "alolagate")) a.pk_region_gate_qa = a.pk_alola_qa = true;
 +  else if (!std::strcmp(first, "gift100")) { a.gift100 = true; a.seconds = 2; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "mini100")) { a.mini100 = true; a.pk_region_idx = 0; a.seconds = 195; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "rift100")) { a.rift100 = true; a.pk_region_idx = 6; a.seconds = 100; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "galar")) { a.pk_region_idx = 7; a.seconds = 45; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "galargate")) { a.pk_region_idx = 7; a.pk_region_gate_qa = true; }
@@ -12525,7 +13011,7 @@ index dfd8f709..81e0af9f 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -254,7 +327,7 @@ void read_autotest(Autotest& a) {
+@@ -254,7 +329,7 @@ void read_autotest(Autotest& a) {
        else if (!std::strcmp(w, "aura")) a.aura = true;
        else if (!std::strncmp(w, "poder=", 6)) {
          const char* id = w + 6;
@@ -12534,7 +13020,7 @@ index dfd8f709..81e0af9f 100644
        }
        else if (!std::strncmp(w, "poderen=", 8)) a.power_at = float(std::atof(w + 8));
        else if (!std::strcmp(w, "semanal")) a.weekly = -1;
-@@ -284,6 +357,7 @@ void read_autotest(Autotest& a) {
+@@ -284,6 +359,7 @@ void read_autotest(Autotest& a) {
    std::fclose(f);
    std::snprintf(path, sizeof(path), "%s/autotest.log", kDir);
    a.log = std::fopen(path, "w");
@@ -12542,7 +13028,7 @@ index dfd8f709..81e0af9f 100644
  }
  
  u32 mem_free() { return osGetMemRegionFree(MEMREGION_APPLICATION); }
-@@ -300,11 +374,11 @@ void show_install(const char* msg, int pct) {
+@@ -300,11 +376,11 @@ void show_install(const char* msg, int pct) {
    C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_top);
    C2D_TextBufClear(g_show_r->tbuf);
@@ -12556,7 +13042,7 @@ index dfd8f709..81e0af9f 100644
    C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_bottom);
    C3D_FrameEnd(0);
-@@ -312,6 +386,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +388,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -12564,7 +13050,7 @@ index dfd8f709..81e0af9f 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +489,14 @@ int main(int argc, char** argv) {
+@@ -414,6 +491,14 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -12579,7 +13065,7 @@ index dfd8f709..81e0af9f 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -623,7 +706,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +708,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -12590,7 +13076,7 @@ index dfd8f709..81e0af9f 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +730,7 @@ int main(int argc, char** argv) {
+@@ -645,10 +732,7 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -12602,7 +13088,7 @@ index dfd8f709..81e0af9f 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +745,104 @@ int main(int argc, char** argv) {
+@@ -663,6 +747,104 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -12707,7 +13193,7 @@ index dfd8f709..81e0af9f 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +1034,47 @@ int main(int argc, char** argv) {
+@@ -854,6 +1036,47 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -12755,7 +13241,7 @@ index dfd8f709..81e0af9f 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1297,248 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1299,262 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -12859,6 +13345,20 @@ index dfd8f709..81e0af9f 100644
 +      if (!at.r_k1 && g->time >= k1) { at.r_k1 = true; g->players[1].hp = 0; g->players[1].dead = true; }
 +      if (!at.r_k2 && g->time >= k2) { at.r_k2 = true; g->players[2].hp = 0; g->players[2].dead = true; }
 +      if (g->state == ST_OVER && ++at.r_wait > (at.royale_vis ? 1500 : 120)) break;
++    }
++    if (at.mini100 && g->state == ST_PLAYING) {
++      if (at.rift_stage == 0) { g->time = 178.0; at.rift_stage = 1; }
++      if (at.rift_stage == 1) {
++        const Enemy* boss = nullptr; int guards = 0;
++        for (const Enemy& e : g->enemies) if (e.boss && !e.dead) boss = &e;
++        if (boss) for (const Enemy& e : g->enemies) if (e.guard_of == boss->id && !e.dead) ++guards;
++        if (boss) {
++          const Mon* m = mon_by_dex(boss->dex);
++          std::fprintf(at.log, "PKMSVV_MINI100_%s dex=%d gen=%d hp=%.0f guards=%d at=%.0f\n", m && m->gen == 1 && !m->leg && guards >= 1 ? "PASS" : "FAIL", int(boss->dex), m ? int(m->gen) : 0, double(boss->max_hp), guards, double(g->time));
++          std::fflush(at.log);
++          at.rift_stage = 2;
++        }
++      }
 +    }
 +    if (at.rift100 && g->state == ST_PLAYING) {
 +      if (at.rift_stage == 0) { g->cfg.pippi = true; g->time = 74.0; g->rift.check_t = 2.0f; g->rift.misses = 4; at.rift_stage = 1; }   // the fifth try always opens
@@ -13004,7 +13504,7 @@ index dfd8f709..81e0af9f 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1087,10 +1546,12 @@ int main(int argc, char** argv) {
+@@ -1087,10 +1562,12 @@ int main(int argc, char** argv) {
        for(int i=0;i<2 && valid;++i) {
          const EnemyDef& b=g->bosses[i];
          const Scale3 scale=enemies_boss_scale(*g,float(b.at),b);
@@ -13020,7 +13520,7 @@ index dfd8f709..81e0af9f 100644
        }
        std::fprintf(at.log,"PKMSVV_PIPELINE099_RUNTIME_%s region=%u mascot=%u badge_hp=%lu final_hp=%lu\n",
          valid?"PASS":"FAIL",unsigned(g->cfg.pkmsvv_region_index),unsigned(data.mascot),
-@@ -1101,12 +1562,12 @@ int main(int argc, char** argv) {
+@@ -1101,12 +1578,12 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -13035,7 +13535,7 @@ index dfd8f709..81e0af9f 100644
        }
        std::fprintf(at.log, "PKMSVV_REGION09_CAST_%s total=%d outsiders=%d\n",
                     total > 0 && !outsiders ? "PASS" : "FAIL", total, outsiders);
-@@ -1117,26 +1578,18 @@ int main(int argc, char** argv) {
+@@ -1117,26 +1594,18 @@ int main(int argc, char** argv) {
          if (e.dead) continue;
          ++live;
          const Mon* m = mon_by_dex(e.dex);
@@ -13067,7 +13567,7 @@ index dfd8f709..81e0af9f 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1177,11 +1630,12 @@ int main(int argc, char** argv) {
+@@ -1177,11 +1646,12 @@ int main(int argc, char** argv) {
      }
      if (at.pk_skill_qa) {
        const Player& p = g->me();
@@ -13081,7 +13581,7 @@ index dfd8f709..81e0af9f 100644
            p.pkmsvv_passive_casts >= 5 && p.pkmsvv_dash_auto_casts >= 1;
          std::fprintf(at.log,
            "PKMSVV_SKILL096_EIGHT_RUNTIME_%s slots=%d moves=%d cap=%d casts=%d\n",
-@@ -1228,6 +1682,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1698,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
@@ -15269,7 +15769,7 @@ index 02618949..c310c855 100644
  int state();
  int pct();                   // avance de la descarga
 diff --git a/src/platform/3ds/render.cpp b/src/platform/3ds/render.cpp
-index 97353e13..a1592817 100644
+index 97353e13..b20d7e1c 100644
 --- a/src/platform/3ds/render.cpp
 +++ b/src/platform/3ds/render.cpp
 @@ -4,12 +4,17 @@
@@ -15658,7 +16158,14 @@ index 97353e13..a1592817 100644
        char t[16]; mmss(es.ft, t, sizeof(t));
        std::snprintf(b, sizeof(b), "FASE %d · %s · %s", int(es.phase), tr(st), t);
        text_fit(b, 200, info_y, 380, 0.38f, rgb(es.enraged ? 0xff5a5a : 0xffd6e0), true, 1); info_y += 12;
-@@ -1383,7 +1566,7 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1379,11 +1562,13 @@ void Renderer::draw_top(Game& g, float eye) {
+     }
+     if (g.rift.arena) {
+       char t[16]; mmss(rift_time_left(g), t, sizeof(t));
+-      if (g.rboss.on) std::snprintf(b, sizeof(b), tr("GRIETA · %s · FASE %d"), t, int(g.rboss.phase));
++      if (g.cfg.raid) { RaidProfile rp; const bool rok = raid_profile(g.rift.dex, g.rift.shiny, rp);
++        std::snprintf(b, sizeof(b), "%s%s · Giai đoạn %d/3 · %s", rok ? rp.name : "?", g.rift.shiny ? " Shiny" : "", int(g.raid_fight.phase), t); }
++      else if (g.rboss.on) std::snprintf(b, sizeof(b), tr("GRIETA · %s · FASE %d"), t, int(g.rboss.phase));
        else std::snprintf(b, sizeof(b), "GRIETA · %s", t);
        text(b, 200, info_y, 0.4f, rgb(0xd9c2ff), 1); info_y += 12;
        if (g.rboss.on && g.rboss.cast_name[0]) { text(tr(g.rboss.cast_name), 200, info_y, 0.34f, rgb(kTypeColor[g.rboss.type]), 1); info_y += 11; }
@@ -15667,7 +16174,7 @@ index 97353e13..a1592817 100644
      }
      if (g.events.cur == EVN_HORDE || g.events.cur == EVN_GOLD) {
        const int left = std::max(0, int(std::ceil(g.events.cur_dur - g.events.cur_t)));
-@@ -1400,12 +1583,12 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1400,12 +1585,12 @@ void Renderer::draw_top(Game& g, float eye) {
        // Su Tabla (tipo) y el daño que le lleváis (modo rápido: legendarios que quedan).
        const char* pn = gg ? "Gengar bruja" : plate_name(g.judg.plate);
        if (g.judg.can_win && !g.judg.open)
@@ -15683,7 +16190,7 @@ index 97353e13..a1592817 100644
                           int(jsround(float(g.judg.dealt))), g.judg.shielded ? " · le protegen" : "");
        text_fit(b, 200, info_y, 380, 0.34f, rgb(kTypeColor[g.judg.plate]), true, 1);
      }
-@@ -1464,8 +1647,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1464,8 +1649,8 @@ void Renderer::draw_top(Game& g, float eye) {
      if (g.rift.open && g.rift.t < 4.5f) {
        const float a = std::fmin(1.0f, std::fmin(g.rift.t * 4, (4.5f - g.rift.t) * 2));
        C2D_DrawRectSolid(30, 40, 0, 340, 34, C2D_Color32(26, 11, 51, uint8_t(224 * a)));
@@ -15694,7 +16201,7 @@ index 97353e13..a1592817 100644
      }
      if (g.banner_t > 0 && g.banner[0]) {
        // Aviso del centro: en una línea si cabe; si no, partido en líneas y, si
-@@ -1514,9 +1697,9 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1514,9 +1699,9 @@ void Renderer::draw_top(Game& g, float eye) {
        big.cur = A_IDLE; big.frame = 0; big.dir = 0; big.scale = 2;
        draw_sprite(big, 200, 120, 1, a * 0.85f);
        // (Halloween: «LA NOCHE DE GENGAR», judgment.js de la web)
@@ -15707,7 +16214,7 @@ index 97353e13..a1592817 100644
                           rgbf(J.gengar ? 0xffd9a8 : 0xf3e2b0, a * clamp((t - 2.9f) / 0.6f, 0.0f, 1.0f)), 1);
      }
      if (t > 5.1f) {
-@@ -1527,8 +1710,8 @@ void Renderer::draw_top(Game& g, float eye) {
+@@ -1527,8 +1712,8 @@ void Renderer::draw_top(Game& g, float eye) {
      }
      const float bb = clamp((t - 7.9f - 0.15f) / 0.3f, 0.0f, 1.0f) * clamp((10.1f - t) / 0.5f, 0.0f, 1.0f);
      if (bb > 0) {
@@ -15718,7 +16225,7 @@ index 97353e13..a1592817 100644
      }
      if (J.can_skip && t < 9.1f) text("A: saltar", 392, 224, 0.36f, rgbf(0xf3e2b0, 0.55f + std::sin(t * 4) * 0.2f), 2);
    } else if (g.judg.phase == 2) {
-@@ -1639,13 +1822,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1639,13 +1824,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          std::strncat(names, g.cfg.members[i].name, sizeof(names) - std::strlen(names) - 1);
        }
      }
@@ -15736,7 +16243,7 @@ index 97353e13..a1592817 100644
      const float ch = card_h(p.ncards);
      for (int i = 0; i < p.ncards; ++i) {
        const Card& c = p.cards[i];
-@@ -1663,9 +1846,10 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1663,9 +1848,10 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          // Tipo · Físico/Especial, y si es de su lado flojo, cuánto rinde (stats.h).
          std::snprintf(tag, sizeof(tag), "%s%s", kTypeName[d.type], d.cat == CAT_PHYSICAL ? " · Físico" : d.cat == CAT_SPECIAL ? " · Especial" : "");
          const float f = stats_fit(p.mon, d.cat);
@@ -15748,7 +16255,7 @@ index 97353e13..a1592817 100644
        else if (c.type == CT_EVO) {
          const MoveInst& m = p.moves[c.move];
          static char tt[80];
-@@ -1701,31 +1885,34 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1701,31 +1887,34 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        text_fit2(desc ? desc : "", 50, y + (four ? 15 : 18), 254, 0.32f, rgb(0xb7c4dc), four ? 9 : 10);
      }
      const int left = 1 + p.reroll_bonus - p.rerolls;
@@ -15792,7 +16299,7 @@ index 97353e13..a1592817 100644
      const int nc = p.npower_opts;
      const float ch = power_card_h(nc);
      for (int i = 0; i < nc; ++i) {
-@@ -1749,9 +1936,23 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1749,9 +1938,23 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        else text_fit2(tr(pi.desc), 20, y + 14, 286, 0.29f, rgb(0xd5def0), 9);
      }
      text(tr("A: elegir"), 160, 226, 0.34f, rgb(0x8fa3c4), 1);
@@ -15817,7 +16324,7 @@ index 97353e13..a1592817 100644
      text_fit(b, 160, 40, 300, 0.5f, rgb(0xffe14d), true, 1);
      text_fit(tr("Si evoluciona, tiene sus stats base, su aspecto y sus tipos."), 160, 56, 300, 0.32f, rgb(0xb7c4dc), false, 1);
      const int nc = p.evo_nopts + 1;
-@@ -1780,7 +1981,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1780,7 +1983,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          text(tn, tx + w / 2, y + 19, 0.3f, C2D_Color32(255, 255, 255, 255), 1, false);
          tx += w + 3;
        }
@@ -15826,7 +16333,7 @@ index 97353e13..a1592817 100644
        else if (ch >= 46) {
          std::snprintf(b, sizeof(b), "Vida %d · Ataque %d · Velocidad %d", int(m.hp), int(std::lround(m.atk * 100)), int(m.spd));
          text_fit(tr(b), 64, y + 31, 240, 0.3f, rgb(0xb7c4dc));
-@@ -1790,7 +1991,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1790,7 +1993,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
    } else if (g.state == ST_CHOICE && p.choice == CH_BOND) {
      int8_t loose[8]; int nl, grow;
      const int mode = player_bond_options(p, loose, nl, grow);
@@ -15835,7 +16342,7 @@ index 97353e13..a1592817 100644
      // Show only four Fusion options per page. No sprites/text below footer.
      const int page_start = (clamp(card_cursor, 0, std::max(0, nl - 1)) / 4) * 4;
      for (int i = page_start; i < std::min(nl, page_start + 4); ++i) {
-@@ -1801,7 +2002,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1801,7 +2004,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        if (first) C2D_DrawRectSolid(8, y - 2, 0, 304, 32, rgb(0xff8ad8));
        C2D_DrawRectSolid(10, y, 0, 300, 28, sel ? C2D_Color32(80, 52, 90, 255) : first ? C2D_Color32(64, 40, 74, 255) : C2D_Color32(30, 40, 62, 255));
        if (move_icon[m.def] >= 0) C2D_DrawImageAt(icons.image(move_icon[m.def]), 16, y + 4, 0, nullptr, 1.25f, 1.25f);
@@ -15844,7 +16351,7 @@ index 97353e13..a1592817 100644
        text_fit(b, 44, y + 6, first ? 172 : 260, 0.42f, C2D_Color32(240, 244, 255, 255), true);
        if (first) {
          C2D_DrawRectSolid(226, y + 5, 0, 80, 18, rgb(0xff8ad8));
-@@ -1816,13 +2017,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1816,13 +2019,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        text(page, 224, 226, 0.34f, rgb(0xffd23f), 1);
        text("> / R", 289, 226, 0.34f, rgb(0x9ae6ff), 1);
      } else if (mode == 1) text("A: elegir", 160, 226, 0.34f, rgb(0x8fa3c4), 1);
@@ -15861,7 +16368,7 @@ index 97353e13..a1592817 100644
      // Su naturaleza y su habilidad (core/mons.h, abilities.h), con lo que hace.
      if (p.abil >= 0 || p.nature >= 0) {
        char d1[200], d2[120];
-@@ -1836,13 +2037,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1836,13 +2039,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const float y0 = ab ? 74 : 64, dy = ab ? 12 : 13;
      text("Ataque", 12, y0, 0.32f, rgb(0x8fa3c4), 0);
      text("Daño", 236, y0, 0.32f, rgb(0x8fa3c4), 2);
@@ -15877,7 +16384,7 @@ index 97353e13..a1592817 100644
        text_fit(b, 24, y, 118, 0.32f, rgb(0xeaf2ff), true);
        const int cat = m.cat();
        text(cat == CAT_PHYSICAL ? "Físico" : cat == CAT_SPECIAL ? "Especial" : "Mejora", 168, y, 0.3f, rgb(cat < 0 ? 0x8fa3c4 : kTypeColor[m.type()]), 1);
-@@ -1864,18 +2065,18 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1864,18 +2067,18 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        std::snprintf(b, sizeof(b), "%s: %s", item_name(p.item, p.dex), item_desc(p.item, p.dex));
        text_fit(b, 8, 209, 304, 0.3f, rgb(0xffd23f));
      }
@@ -15900,7 +16407,7 @@ index 97353e13..a1592817 100644
      mmss(s.time, t, sizeof(t));
      std::snprintf(b, sizeof(b), "Tiempo %s · Nivel %d · %d derrotados · %d jefes", t, s.level, s.kills, s.bosses);
      text_fit(b, 160, 88, 304, 0.38f, rgb(0xeaf2ff), false, 1);
-@@ -1894,7 +2095,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1894,7 +2097,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      };
      if (s.judge_time >= 0) {
        mmss(s.judge_time, t, sizeof(t));
@@ -15909,7 +16416,7 @@ index 97353e13..a1592817 100644
                      int(jsround(float(s.judge_dmg))));
        line(b, 0.36f, 0xffd25e, false);
      }
-@@ -1903,30 +2104,30 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1903,30 +2106,30 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        const Mon* mm = mon_by_dex(s.m_dex);
        const int nx = mastery_next(s.m_after);
        char nm[64];
@@ -15948,7 +16455,7 @@ index 97353e13..a1592817 100644
      if (s.ncaught) {
        char sh[96] = "Shinies:";
        for (int i = 0; i < s.ncaught && i < 4; ++i) {
-@@ -1936,11 +2137,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1936,11 +2139,13 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        }
        line(sh, 0.36f, 0x9ae6ff, true);
      }
@@ -15965,7 +16472,7 @@ index 97353e13..a1592817 100644
      // (su marco: sombra, borde azulado y esquinas doradas)
      C2D_DrawRectSolid(MX - 1, MY + 1, 0, MW + 2, MH + 2, C2D_Color32(0, 0, 0, 110));
      rframe(MX - 2, MY - 2, MW + 4, MH + 4, C2D_Color32(58, 76, 112, 255));
-@@ -1949,9 +2152,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -1949,9 +2154,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
      const u32 strip = C2D_Color32(8, 12, 22, 170);
      C2D_DrawRectangle(MX, MY, 0, MW, 11, C2D_Color32(6, 10, 20, 215), C2D_Color32(6, 10, 20, 215), C2D_Color32(6, 10, 20, 140), C2D_Color32(6, 10, 20, 140));
      // (en las arenas de Eternatus y de la Sentencia, su nombre: el bioma de debajo es el de la grieta)
@@ -15977,7 +16484,7 @@ index 97353e13..a1592817 100644
      else {
        if (g.hw) std::snprintf(b, sizeof(b), "%d derrotados · %d monedas · %d caramelos", p.kills, p.coins, p.candy);
        else std::snprintf(b, sizeof(b), "%d derrotados · %d monedas", p.kills, p.coins);
-@@ -2005,11 +2208,36 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2005,11 +2210,36 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
              text(b, MX + MW / 2, ly + 1, 0.32f, rgb(0xc9bde8), 1, false);
            } else {
              const float pulse = 0.6f + 0.4f * std::sin(float(g.time) * 6);
@@ -16015,7 +16522,7 @@ index 97353e13..a1592817 100644
        // El poder de Eternatus (core/power.h): listo (Y), en marcha o en recarga.
        if (p.epower >= 0) {
          const PowerInfo& pi = kPowerInfo[p.epower];
-@@ -2024,6 +2252,10 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2024,6 +2254,10 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
            C2D_DrawRectSolid(MX + 2, ly + 2, 0, (MW - 4) * k, 7, rgbf(pi.color, 0.35f));
            std::snprintf(b, sizeof(b), tr("%s: recarga %d s"), tr(pi.name), int(std::ceil(p.power_cd)));
            text(b, MX + MW / 2, ly + 1, 0.32f, rgb(0xc9bde8), 1, false);
@@ -16026,7 +16533,7 @@ index 97353e13..a1592817 100644
          } else {
            std::snprintf(b, sizeof(b), tr("Y: ¡%s!"), tr(pi.name));
            text(b, MX + MW / 2, ly + 1, 0.32f, rgbf(pi.color, 0.6f + 0.4f * std::sin(float(g.time) * 6)), 1);
-@@ -2059,7 +2291,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2059,7 +2293,7 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        }
      }
  
@@ -16035,7 +16542,7 @@ index 97353e13..a1592817 100644
  
      // --- huecos de movimientos (tocar para cambiar) ---
      const bool compact = g.cfg.kanto_only && g.nplayers==1 && p.nslots>4;
-@@ -2143,9 +2375,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2143,9 +2377,9 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
        for (int i = 0; i < kOrbSlots; ++i) {
          float ox, oy;
          orb_slot_pos(i, ox, oy);
@@ -16048,7 +16555,7 @@ index 97353e13..a1592817 100644
          const u32 oc = sel ? rgb(0xffd23f) : fresh ? rgbf(kOrbs[id].col, 0.6f + std::sin(float(g.time) * 10) * 0.4f) : id >= 0 ? rgbf(kOrbs[id].col, 0.6f) : C2D_Color32(48, 60, 90, 140);
          if (sel) rrect(ox - 3, oy - 3, kOrbS + 6, kOrbS + 6, rgbf(0xffd23f, 0.2f));
          rgrad(ox, oy, kOrbS, kOrbS, id >= 0 ? rgb(mix(0x1a2240, kOrbs[id].col, 0.18f)) : C2D_Color32(20, 26, 44, 200), C2D_Color32(10, 14, 26, 235));
-@@ -2153,17 +2385,11 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
+@@ -2153,17 +2387,11 @@ void Renderer::draw_bottom(Game& g, bool autotest) {
          if (id < 0) continue;
          draw_orb(id, ox + kOrbS / 2, oy + kOrbS / 2, kOrbS * 0.32f);
          if (cdk > 0) C2D_DrawRectSolid(ox, oy, 0, kOrbS, kOrbS * cdk, C2D_Color32(0, 0, 0, 120));
@@ -16069,7 +16576,7 @@ index 97353e13..a1592817 100644
      }
    }
    std::snprintf(b, sizeof(b), "%d FPS%s", fps, autotest ? " · AUTOTEST" : "");
-@@ -2229,7 +2455,7 @@ int Renderer::check_texts(FILE* log) {
+@@ -2229,7 +2457,7 @@ int Renderer::check_texts(FILE* log) {
      chk(fits1(d.name, 150), "atajos", d.name);
    }
    for (int i = 0; i < LS_COUNT; ++i) chk(fits2(kLevelStats[i].desc, 254), "carta", kLevelStats[i].desc);

@@ -33,6 +33,7 @@
 #include "core/pkmsvv_eggrush.h"
 #include "core/pkmsvv_expedition.h"
 #include "core/pkmsvv_raid.h"
+#include "core/pkmsvv_minis.h"
 #include "core/pkmsvv_prestige.h"
 #include "core/pkmsvv_team.h"
 #include "core/pkmsvv_coopwallet.h"
@@ -232,7 +233,7 @@ TEST_CASE("PKMSVV100 Alola played by the bot never spawns a foreign enemy") {
   SimHook hook = [&](Game& g) {
     if (g.rift.arena || g.judg.phase) return;
     for (const Enemy& e : g.enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.guard_of) continue;   // (boss guards are the same six species in every region, as in the Web)
       ++seen;
       if (!native_of(e.dex, 7)) { ++foreign; if (!first_foreign) first_foreign = e.dex; }
     }
@@ -383,7 +384,7 @@ void check_region(int idx, int mascot) {
   SimHook hook = [&](Game& g) {
     if (g.rift.arena || g.judg.phase) return;
     for (const Enemy& e : g.enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.guard_of) continue;   // (boss guards are the same six species in every region, as in the Web)
       ++seen;
       const Mon* m = mon_by_dex(e.dex);
       if (!m || !pkmsvv_gen_ok(rg, *m)) ++foreign; else gens.insert(m->gen);
@@ -3752,4 +3753,251 @@ TEST_CASE("Recruit x1 costs one ticket, gives one Pokemon and counts for the pit
   CHECK(gacha_pull(s, 1, 1, false, rng, 1, out) == 1);
   CHECK(s.t1 == 0); CHECK(s.t10 == 5); CHECK((s.pity[1] == pity + 1 || out[0].rarity == 5));
   CHECK(gacha_pull(s, 1, 1, false, rng, 1, out) == 0);
+}
+
+// ---- Raid fight, Explore mini-bosses and guards as in the Web 4.2.3 ----
+TEST_CASE("PKMSVV100 Raid signatures: the same shapes as the Web code, for the 26 bosses, both phases, normal and shiny") {
+  // count, a checksum of every number, the longest warning, type and colour: printed by the Web's own signaturePattern()
+  struct Row { int dex, phase, shiny, n; float sum, wind; int type; uint32_t color; };
+  static const Row kGold[] = {
+{144,2,0,6,5239.50f,1.9700f,T_ICE,0xa6e8ff},
+{144,2,1,8,6995.40f,2.2300f,T_ICE,0xa6e8ff},
+{144,3,0,3,2511.78f,1.7300f,T_ICE,0xa6e8ff},
+{144,3,1,5,4189.09f,1.7300f,T_ICE,0xa6e8ff},
+{145,2,0,5,4548.25f,1.8400f,T_ELECTRIC,0xf6d94f},
+{145,2,1,7,6343.05f,2.1600f,T_ELECTRIC,0xf6d94f},
+{145,3,0,6,4899.60f,1.5400f,T_ELECTRIC,0xf6d94f},
+{145,3,1,8,6532.80f,1.5400f,T_ELECTRIC,0xf6d94f},
+{146,2,0,3,3124.50f,1.6600f,T_FIRE,0xff9460},
+{146,2,1,5,5118.30f,2.0200f,T_FIRE,0xff9460},
+{146,3,0,4,3755.50f,1.8000f,T_FIRE,0xff9460},
+{146,3,1,6,5565.50f,1.8000f,T_FIRE,0xff9460},
+{249,2,0,3,2864.55f,1.4500f,T_FLYING,0xb4dbea},
+{249,2,1,5,4784.83f,1.5800f,T_FLYING,0xb4dbea},
+{249,3,0,8,6964.50f,2.4500f,T_FLYING,0xb4dbea},
+{249,3,1,10,8700.50f,2.8000f,T_FLYING,0xb4dbea},
+{250,2,0,7,6663.50f,1.8000f,T_FIRE,0xffb44e},
+{250,2,1,9,8580.50f,2.0000f,T_FIRE,0xffb44e},
+{250,3,0,3,2623.84f,1.6400f,T_FIRE,0xffb44e},
+{250,3,1,5,4406.07f,2.0800f,T_FIRE,0xffb44e},
+{382,2,0,3,2793.18f,1.3800f,T_WATER,0x71b4ff},
+{382,2,1,5,4655.30f,1.3800f,T_WATER,0x71b4ff},
+{382,3,0,10,9041.80f,2.3000f,T_WATER,0x71b4ff},
+{382,3,1,14,12632.40f,2.4200f,T_WATER,0x71b4ff},
+{383,2,0,7,6170.18f,2.0400f,T_GROUND,0xdb9863},
+{383,2,1,9,7984.39f,2.3200f,T_GROUND,0xdb9863},
+{383,3,0,15,15650.70f,2.7600f,T_GROUND,0xdb9863},
+{383,3,1,19,19760.50f,2.8200f,T_GROUND,0xdb9863},
+{384,2,0,3,2865.30f,1.3800f,T_DRAGON,0xbfa3ff},
+{384,2,1,5,4529.90f,1.5600f,T_DRAGON,0xbfa3ff},
+{384,3,0,3,2622.58f,1.1500f,T_DRAGON,0xbfa3ff},
+{384,3,1,5,4386.52f,1.1500f,T_DRAGON,0xbfa3ff},
+{483,2,0,5,4770.70f,2.0500f,T_DRAGON,0x95bbff},
+{483,2,1,7,6548.00f,2.0500f,T_DRAGON,0x95bbff},
+{483,3,0,3,2855.32f,1.8400f,T_STEEL,0x95bbff},
+{483,3,1,5,4792.26f,2.2800f,T_STEEL,0x95bbff},
+{484,2,0,3,2386.44f,1.7500f,T_DRAGON,0xe4acf5},
+{484,2,1,5,3980.90f,1.7500f,T_DRAGON,0xe4acf5},
+{484,3,0,4,3901.59f,2.0900f,T_WATER,0xe4acf5},
+{484,3,1,6,5727.75f,2.3300f,T_WATER,0xe4acf5},
+{487,2,0,4,3979.50f,2.3500f,T_GHOST,0xc3a0f6},
+{487,2,1,6,5849.50f,2.3500f,T_GHOST,0xc3a0f6},
+{487,3,0,6,5495.29f,2.6000f,T_DRAGON,0xc3a0f6},
+{487,3,1,8,7357.72f,2.6000f,T_DRAGON,0xc3a0f6},
+{643,2,0,5,4781.79f,1.8400f,T_FIRE,0x71cfff},
+{643,2,1,7,6709.20f,2.1400f,T_FIRE,0x71cfff},
+{643,3,0,12,11613.70f,2.4200f,T_FIRE,0x71cfff},
+{643,3,1,16,15497.30f,2.5200f,T_FIRE,0x71cfff},
+{644,2,0,4,3660.10f,1.8400f,T_ELECTRIC,0x6bb8ff},
+{644,2,1,6,5420.05f,2.0600f,T_ELECTRIC,0x6bb8ff},
+{644,3,0,5,4228.64f,1.9000f,T_ELECTRIC,0x6bb8ff},
+{644,3,1,7,5953.70f,2.2200f,T_ELECTRIC,0x6bb8ff},
+{646,2,0,10,9007.00f,2.4000f,T_ICE,0xb9eaff},
+{646,2,1,14,12643.40f,2.5600f,T_ICE,0xb9eaff},
+{646,3,0,3,2973.48f,1.8500f,T_ICE,0xb9eaff},
+{646,3,1,5,4978.57f,2.1500f,T_ICE,0xb9eaff},
+{716,2,0,9,7416.00f,2.5000f,T_FAIRY,0xf5b6ff},
+{716,2,1,13,10714.00f,2.6800f,T_FAIRY,0xf5b6ff},
+{716,3,0,6,5073.80f,1.8600f,T_FAIRY,0xf5b6ff},
+{716,3,1,8,6671.20f,1.8600f,T_FAIRY,0xf5b6ff},
+{717,2,0,3,2723.18f,1.5100f,T_FLYING,0xe36b83},
+{717,2,1,5,4555.43f,1.7200f,T_FLYING,0xe36b83},
+{717,3,0,8,6991.20f,2.4300f,T_DARK,0xe36b83},
+{717,3,1,12,10522.80f,2.5500f,T_DARK,0xe36b83},
+{718,2,0,5,4429.29f,1.7400f,T_GROUND,0x75ed83},
+{718,2,1,7,6143.39f,2.0000f,T_GROUND,0x75ed83},
+{718,3,0,3,2442.95f,1.7200f,T_GROUND,0x75ed83},
+{718,3,1,5,4089.59f,1.9600f,T_GROUND,0x75ed83},
+{791,2,0,6,5521.43f,2.2000f,T_STEEL,0xffcd6e},
+{791,2,1,8,7365.53f,2.3800f,T_STEEL,0xffcd6e},
+{791,3,0,4,2356.70f,1.7400f,T_PSYCHIC,0xffcd6e},
+{791,3,1,6,4132.62f,2.0400f,T_PSYCHIC,0xffcd6e},
+{792,2,0,5,5010.32f,1.6900f,T_GHOST,0xb1a2ff},
+{792,2,1,7,7032.20f,1.8500f,T_GHOST,0xb1a2ff},
+{792,3,0,7,5818.30f,2.5500f,T_FAIRY,0xb1a2ff},
+{792,3,1,9,7413.70f,2.5500f,T_FAIRY,0xb1a2ff},
+{800,2,0,7,6655.10f,1.9900f,T_PSYCHIC,0xf5ceff},
+{800,2,1,9,8568.90f,1.9900f,T_PSYCHIC,0xf5ceff},
+{800,3,0,7,6581.90f,2.4900f,T_PSYCHIC,0xf5ceff},
+{800,3,1,11,10419.00f,2.6300f,T_PSYCHIC,0xf5ceff},
+{888,2,0,3,2759.65f,1.5800f,T_STEEL,0x86dfff},
+{888,2,1,5,4626.41f,1.9400f,T_STEEL,0x86dfff},
+{888,3,0,5,3844.75f,1.9200f,T_FIGHTING,0x86dfff},
+{888,3,1,7,5415.43f,2.2200f,T_FIGHTING,0x86dfff},
+{889,2,0,8,7666.30f,2.4400f,T_STEEL,0xf99791},
+{889,2,1,10,9515.00f,2.5800f,T_STEEL,0xf99791},
+{889,3,0,5,4862.54f,2.1400f,T_FIGHTING,0xf99791},
+{889,3,1,7,6841.30f,2.6200f,T_FIGHTING,0xf99791},
+{890,2,0,4,3497.26f,2.5500f,T_DRAGON,0xc077f5},
+{890,2,1,6,5051.19f,2.5500f,T_DRAGON,0xc077f5},
+{890,3,0,8,8060.15f,2.3600f,T_DRAGON,0xc077f5},
+{890,3,1,12,12185.12f,2.6000f,T_DRAGON,0xc077f5},
+{1007,2,0,4,4152.43f,1.9300f,T_FIGHTING,0xf28c6b},
+{1007,2,1,6,6204.90f,2.3100f,T_FIGHTING,0xf28c6b},
+{1007,3,0,8,6637.29f,2.5700f,T_DRAGON,0xf28c6b},
+{1007,3,1,12,10019.36f,2.6900f,T_DRAGON,0xf28c6b},
+{1008,2,0,7,6293.32f,2.3900f,T_ELECTRIC,0x8fb9ff},
+{1008,2,1,11,9969.70f,2.5300f,T_ELECTRIC,0x8fb9ff},
+{1008,3,0,6,6229.15f,2.6500f,T_DRAGON,0x8fb9ff},
+{1008,3,1,8,8310.64f,2.6500f,T_DRAGON,0x8fb9ff},
+{1024,2,0,10,8512.90f,2.5900f,T_NORMAL,0x92f2e5},
+{1024,2,1,14,11959.80f,2.7500f,T_NORMAL,0x92f2e5},
+{1024,3,0,5,4647.55f,2.1000f,T_ROCK,0x92f2e5},
+{1024,3,1,7,5975.42f,2.4400f,T_ROCK,0x92f2e5}
+  };
+  for (const Row& r : kGold) {
+    CAPTURE(r.dex); CAPTURE(r.phase); CAPTURE(r.shiny);
+    RaidShape sh[kRaidMaxShapes];
+    int type = -1; uint32_t color = 0;
+    const int n = raid_signature(r.dex, r.phase, r.shiny != 0, 195, 0, 12, 100, 30, sh, type, color);
+    REQUIRE(n == r.n);
+    double s = 0; float w = 0;
+    for (int i = 0; i < n; ++i) {
+      const RaidShape& a = sh[i];
+      s += a.x + 2 * a.y + 30 * a.delay + 5 * a.dmg + (a.beam ? 7 * std::cos(a.angle) + 11 * std::sin(a.angle) + a.len + a.w : 13 * a.r);
+      w = std::max(w, a.delay);
+    }
+    CHECK(s == doctest::Approx(r.sum).epsilon(0.0002));
+    CHECK(w == doctest::Approx(r.wind));
+    CHECK(type == r.type); CHECK(color == r.color);
+    CHECK(raid_signature_name(r.dex, r.phase)[0] != 0);
+  }
+  RaidShape sh[kRaidMaxShapes]; int type = 0; uint32_t color = 0;
+  CHECK(raid_signature(150, 2, false, 0, 0, 10, 10, 30, sh, type, color) == 0);   // Mewtwo uses rain and beams
+  CHECK(raid_signature(384, 1, false, 0, 0, 10, 10, 30, sh, type, color) == 0);
+}
+
+TEST_CASE("PKMSVV100 Raid cast order and team HP") {
+  CHECK(raid_attack(384, 1, 1) == kRaidDash); CHECK(raid_attack(384, 1, 2) == kRaidBeam);
+  CHECK(raid_attack(384, 2, 1) == kRaidSign); CHECK(raid_attack(384, 2, 2) == kRaidLeap); CHECK(raid_attack(384, 3, 2) == kRaidDash);
+  CHECK(raid_attack(150, 1, 1) == kRaidOwn); CHECK(raid_attack(150, 2, 1) == kRaidRain); CHECK(raid_attack(150, 3, 3) == kRaidBeam); CHECK(raid_attack(150, 3, 2) == kRaidOwn);
+  CHECK(raid_attack(643, 1, 1) == kRaidBeam); CHECK(raid_attack(643, 1, 2) == kRaidRain);
+  CHECK(raid_attack(643, 3, 1) == kRaidSign); CHECK(raid_attack(643, 3, 2) == kRaidBeam); CHECK(raid_attack(643, 3, 4) == kRaidRain);
+  CHECK(raid_team_hp(9600, 4, true) == 15360); CHECK(raid_team_hp(9600, 2, false) == 11520); CHECK(raid_team_hp(9600, 4, false) == 15360); CHECK(raid_team_hp(9600, 1, false) == 9600);
+}
+
+TEST_CASE("PKMSVV100 Raid fight: the Web's HP, phase floors, the lock, capped control, no levels and no drops") {
+  for (int shiny = 0; shiny < 2; ++shiny) {
+    std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
+    RunConfig c; c.dex = 25; c.seed = 77; c.judged = 1; c.nplayers = 2; c.raid = true; c.raid_ai = true; c.raid_dex = 643; c.raid_shiny = int8_t(shiny);
+    for (int i = 0; i < 2; ++i) { c.members[i].dex = 25; c.members[i].immortal = true; }
+    g.start_run(c);
+    Input in[kMaxPlayers] = {};
+    for (int f = 0; f < 10; ++f) g.step(in);
+    CHECK(g.state == ST_PLAYING); CHECK(g.pending_levels == 0);      // no free cards
+    Enemy* b = g.enemy_by_id(g.rift.boss_id);
+    REQUIRE(b); CHECK(b->raid);
+    RaidProfile rp; REQUIRE(raid_profile(643, b->shiny, rp));
+    CHECK(b->max_hp == std::round(rp.hp * 1.6f)); CHECK(b->dmg == rp.dmg); CHECK(b->spd == rp.spd);
+    int guards = 0;
+    for (const Enemy& e : g.enemies) if (e.guard_of == b->id) { ++guards; CHECK(e.max_hp >= b->max_hp * 0.299f); CHECK(e.max_hp <= b->max_hp * 0.501f); }
+    CHECK(guards >= 1); CHECK(guards <= 3);
+    enemy_apply_stun(*b, 5); CHECK(b->stun_t <= 0.6f);
+    for (int phase = 1; phase <= 2; ++phase) {
+      CHECK(int(g.raid_fight.phase) == phase);
+      enemy_hurt(g, *b, 1e8f, 0xffffff);
+      CHECK_FALSE(b->dead);
+      CHECK(b->hp == doctest::Approx(b->max_hp * kRaidFloor[phase - 1]).epsilon(0.001));
+      enemy_hurt(g, *b, 1e8f, 0xffffff);                             // nothing gets through while it changes
+      CHECK(b->hp == doctest::Approx(b->max_hp * kRaidFloor[phase - 1]).epsilon(0.001));
+      g.step(in);
+      CHECK(int(g.raid_fight.phase) == phase + 1); CHECK(g.raid_fight.lock > 1.0f);
+      CHECK(b->dmg == doctest::Approx(rp.dmg * (phase == 1 ? 1.08f : 1.22f)));
+      const float hp = b->hp;
+      for (int f = 0; f < 60; ++f) { enemy_hurt(g, *b, 50, 0xffffff); g.step(in); }
+      CHECK(b->hp == hp);
+      for (int f = 0; f < 30; ++f) g.step(in);
+      CHECK(g.raid_fight.lock == 0.0f);
+    }
+    CHECK(b->ai.fury);
+    int sign = 0;
+    for (int f = 0; f < 60 * 12 && !sign; ++f) { g.step(in); if (b->ai.cast == BA_SIGN) sign = g.hazards.n; }
+    CHECK(sign >= 9);                                                // Fusion Flare: two rings
+    const int drops = g.pickups.n;
+    enemy_hurt(g, *b, 1e8f, 0xffffff);
+    CHECK(b->dead); CHECK(g.pickups.n == drops);
+    for (int f = 0; f < 60; ++f) g.step(in);
+    for (const Enemy& e : g.enemies) CHECK(e.guard_of == 0);         // they left with it
+  }
+}
+
+TEST_CASE("PKMSVV100 Explore mini-bosses: 3, 6, 9, 12 and 15 min, the Web's numbers and the region's species") {
+  double hp = 0, dmg = 0;
+  minis::scale(0, 180, 1, -1, hp, dmg);
+  CHECK(1890 * hp == doctest::Approx(2112.95).epsilon(0.001)); CHECK(dmg == doctest::Approx(1.3 * 0.86));
+  minis::scale(4, 900, 1, -1, hp, dmg);
+  CHECK(21600 * hp == doctest::Approx(81000)); CHECK(dmg == doctest::Approx(2.5 * 1.25));
+  minis::scale(1, 360, 1, 0, hp, dmg);
+  CHECK(hp == doctest::Approx(1.6 * 0.92 * 0.76 * 0.49).epsilon(0.001)); CHECK(dmg == doctest::Approx(1.6 * 0.92 * 0.70 * 0.49).epsilon(0.001));
+  for (int region : {0, 6}) {
+    std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
+    RunConfig c; c.dex = 25; c.seed = uint32_t(91 + region); c.judged = 1; c.kanto_only = true;
+    c.pkmsvv_region_index = decltype(c.pkmsvv_region_index)(region); c.pkmsvv_region_gen = decltype(c.pkmsvv_region_gen)(region + 1);
+    g.start_run(c);
+    Input in[kMaxPlayers] = {};
+    for (int s = 0; s < minis::kSlots; ++s) {
+      CAPTURE(region); CAPTURE(s);
+      g.enemies.clear(); g.time = minis::kSlot[s].at + 0.01;
+      g.rift.check_t = 99;
+      const int before = g.spawner.mini_idx;
+      CHECK(before == s);
+      g.state = ST_PLAYING;
+      g.step(in);
+      CHECK(g.spawner.mini_idx == s + 1);
+      int found = 0, guards = 0;
+      for (const Enemy& e : g.enemies) {
+        guards += e.guard_of != 0;
+        if (!e.boss || e.id == g.pkmsvv_badge_boss_id) continue;
+        ++found;
+        const Mon* m = mon_by_dex(e.dex);
+        REQUIRE(m); CHECK(m->gen == region + 1); CHECK_FALSE(m->leg); CHECK(m->rarity <= 3);
+        double h = 0, d = 0;
+        minis::scale(s, double(minis::kSlot[s].at), 1, region, h, d);
+        CHECK(e.max_hp == doctest::Approx(minis::kSlot[s].hp * 1.35 * h * (m->rarity == 3 ? 1.2 : 1)).epsilon(0.01));
+      }
+      CHECK(found == 1); CHECK(guards >= 1);
+      if (s == 4) CHECK(g.enemy_by_id(g.pkmsvv_badge_boss_id) != nullptr);   // the 15-minute boss comes as well
+    }
+  }
+}
+
+TEST_CASE("PKMSVV100 boss guards: they follow, act, survive on their own HP and never open the Pokedex") {
+  std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
+  RunConfig c; c.dex = 25; c.seed = 5; c.judged = 1; c.kanto_only = true;
+  g.start_run(c);
+  Input in[kMaxPlayers] = {};
+  g.time = 180.01;
+  g.step(in);
+  int32_t boss = 0;
+  for (const Enemy& e : g.enemies) if (e.boss) boss = e.id;
+  REQUIRE(boss);
+  for (int f = 0; f < 60 * 10; ++f) { if (g.state != ST_PLAYING) break; g.step(in); }
+  Enemy* b = g.enemy_by_id(boss);
+  REQUIRE(b);
+  int32_t one = 0; int dex = 0;
+  for (Enemy& e : g.enemies) if (e.guard_of == boss) { CHECK(dist(e.x, e.y, b->x, b->y) < 600); one = e.id; dex = e.dex; }
+  REQUIRE(one);
+  enemy_hurt(g, *g.enemy_by_id(one), 1e8f, 0xffffff);
+  CHECK(((g.defeated[dex >> 3] >> (dex & 7)) & 1) == 0);
+  CHECK(b->hp > 0);
 }
