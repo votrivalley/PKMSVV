@@ -208,14 +208,30 @@ u32 egg_colour(const incubator::Egg& e) {
 }  // namespace
 
 void App::dex_open_load() {
-  if (!dexgate::load(dir_, dex_open_)) {
+  bool old = false;
+  if (!dexgate::load(dir_, dex_open_, &old)) {
+    old = true;
     int owned = 0;
     for (int d = 1; d <= kMaxDex; ++d) owned += s_->owns(d) ? 1 : 0;
     if (owned > 5 || s_->stats.runs > 0)   // a save from before the gate keeps what it has
       for (int d = 1; d <= kMaxDex; ++d) if (s_->owns(d) || s_->owns_shiny(d)) dexgate::add(dex_open_, d);
+  }
+  if (old) {   // once: close what could not have been met (the Pokémon you own stay yours, with their Rank)
+    for (int d = 1; d <= kMaxDex; ++d) {
+      const Mon* m = mon_by_dex(d);
+      if (!m || !dexgate::has(dex_open_, d)) continue;
+      const int ix = raid_index(d);
+      const bool given = (s_->owns(d) && s_->owned_from[d] == FROM_OTHER) || (ix >= 0 && raid_.row[ix].normal);
+      if (!dexgate::can_be_real(m->gen, m->reg > 0, m->leg, given, pkmsvv_badge_saved_)) dexgate::remove(dex_open_, d);
+    }
     dexgate::save(dir_, dex_open_);
   }
+  dex_open_parents();
   gacha_open_dex = dex_open_.bits;
+}
+
+void App::dex_open_parents() {
+  for (int d = 1; d <= kMaxDex; ++d) if (dexgate::baby_evolution(d) && s_->owns(d)) dexgate::add(dex_open_, d);
 }
 
 // Collects what the current run has beaten; writes the file between action (not during play).
@@ -223,6 +239,7 @@ void App::dex_tick() {
   if (!g_) return;
   dexgate::Set run;
   std::memcpy(run.bits, g_->defeated, dexgate::kBytes);
+  for (int d = 1; d <= kMaxDex; ++d) if (dexgate::baby_evolution(d) || incubator::egg_only(d)) dexgate::remove(run, d);
   const Player& p = g_->players[0];
   if (g_->nplayers == 1 && p.start_dex && p.dex != p.start_dex) dexgate::add(run, p.dex);
   if (dexgate::merge(dex_open_, run)) dex_dirty_ = true;
@@ -409,7 +426,17 @@ void App::in_hub(const UiIn& in) {
   switch (hub_) {
     case H_POKEMON:
       if (pick == 2) open_hub(H_UPGRADE);
-      else { filter_ = pick == 0 ? 1 : 0; go(SC_DEX); }
+      else {
+        filter_ = pick == 0 ? 1 : 0;
+        go(SC_DEX);
+        if (pick == 0) {   // the PokéBox shows every region at once, with the cursor on your partner
+          gen_ = kGenAll;
+          static int16_t list[kMaxDex + 1];
+          const int n = dex_list(*s_, gen_, filter_, list);
+          for (int j = 0; j < n; ++j) if (list[j] == s_->partner) cur_ = j;
+          scroll_ = std::max(0, cur_ / 6 - 3);
+        }
+      }
       break;
     case H_LAB:
       if (pick == 0) go(SC_PKM_LAB);

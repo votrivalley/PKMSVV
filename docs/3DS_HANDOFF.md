@@ -258,7 +258,11 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 ## Menu theo bản Web, nâng cấp toàn đội, khóa Pokédex
 - Menu: L mở Pokémon (PokéBox, Pokédex, Nâng cấp), R là cửa hàng; thêm ô Tháp Thiên Không. Trang con ở `pkmsvv_app_pages.cpp`.
 - Nâng cấp toàn đội (`team-v1.dat`), theo `src/pkmsvv-global-power.js`; chưa có "Diện tích chiêu" và "Thời gian hiệu lực".
-- Chiêu mộ chỉ ra loài đã hạ trong Khám phá một mình, đã tiến hóa thành, hoặc đang sở hữu (`dex-v1.dat`).
+- Chiêu mộ chỉ ra loài đã hạ trong Khám phá một mình, đã tiến hóa thành, ấp ra hoặc thắng ở Raid (`dex-v1.dat`). Sở hữu thôi không còn mở Pokédex, trừ dạng tiến hóa của Baby (luật Web).
+  File cũ (`DX1`) được dọn một lần khi mở game: khóa lại loài ở vùng chưa tới; Pokémon và Rank đang có giữ nguyên. File mới ghi `DX2`.
+- Khe nứt trong Khám phá theo Web (`rift.js` + `pkmsvv-rift-roster.js`): từ 1:15, thử mỗi 30 giây (20%, 40%…; có boss sống thì không tính), tồn tại 45 giây,
+  boss Hiếm 75% / Sử thi 25% đúng vùng, HP 3200+9t, sát thương 36+t/20. Vẫn giữ bộ chiêu 3 giai đoạn của engine 3DS. Kịch bản giả lập: `rift100`.
+- PokéBox mở ở trang "Tất cả vùng", L/R mới lọc từng vùng.
 - Chuyển Sinh sửa theo `src/v4/prestige-core.cjs`: +0.5%/cấp, cần Rank 5 và Chương 10, tốn điểm Tháp.
 - Chưa thử trên máy thật.
 

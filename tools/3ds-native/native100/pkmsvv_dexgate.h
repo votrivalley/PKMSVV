@@ -17,6 +17,26 @@ inline bool add(Set& s, int dex) {
   s.bits[dex >> 3] |= uint8_t(1u << (dex & 7));
   return true;
 }
+inline void remove(Set& s, int dex) { if (dex > 0 && dex < kBytes * 8) s.bits[dex >> 3] &= uint8_t(~(1u << (dex & 7))); }
+
+// Evolutions of the egg-only Baby species (Web EGG_PARENT): recruited once owned or evolved into, not by defeating one.
+inline bool baby_evolution(int dex) {
+  static const int16_t k[] = {176, 468, 106, 107, 237, 124, 125, 466, 126, 467, 183, 184, 202, 315, 407, 358,
+                              185, 122, 113, 242, 143, 448, 226, 849};
+  for (int d : k) if (d == dex) return true;
+  return false;
+}
+
+// Files written before "DX2" could hold species nobody met in Explore (the rifts brought Legendaries of every
+// generation, and every owned species was opened). An entry stays when it can be real: hatched or won in a raid, or its
+// region has been reached; a Legendary only fights there as the Badge boss, so it also needs that region's Badge.
+inline bool can_be_real(int gen, bool form, bool leg, bool hatched_or_raid, const bool badge[10]) {
+  if (hatched_or_raid) return true;
+  if (form || gen < 1 || gen > 9) return false;
+  if (leg) return badge[gen - 1];
+  return gen == 1 || badge[gen - 2] || badge[gen - 1];
+}
+
 inline bool merge(Set& into, const Set& from) {
   bool changed = false;
   for (int i = 0; i < kBytes; ++i) {
@@ -26,7 +46,8 @@ inline bool merge(Set& into, const Set& from) {
   }
   return changed;
 }
-inline bool load(const char* dir, Set& s) {
+inline bool load(const char* dir, Set& s, bool* old = nullptr) {
+  if (old) *old = false;
   s = Set();
   char p[192];
   std::snprintf(p, sizeof(p), "%s/dex-v1.dat", dir);
@@ -37,9 +58,10 @@ inline bool load(const char* dir, Set& s) {
   }
   if (!f) return false;
   uint8_t b[4 + kBytes];
-  const bool ok = std::fread(b, 1, sizeof(b), f) == sizeof(b) && std::memcmp(b, "DX1", 4) == 0;
+  const bool ok = std::fread(b, 1, sizeof(b), f) == sizeof(b) && (std::memcmp(b, "DX1", 4) == 0 || std::memcmp(b, "DX2", 4) == 0);
   std::fclose(f);
   if (ok) std::memcpy(s.bits, b + 4, kBytes);
+  if (ok && old) *old = b[2] == '1';
   return ok;
 }
 inline bool save(const char* dir, const Set& s) {
@@ -49,7 +71,7 @@ inline bool save(const char* dir, const Set& s) {
   FILE* f = std::fopen(tmp, "wb");
   if (!f) return false;
   uint8_t b[4 + kBytes];
-  std::memcpy(b, "DX1", 4);
+  std::memcpy(b, "DX2", 4);
   std::memcpy(b + 4, s.bits, kBytes);
   bool ok = std::fwrite(b, 1, sizeof(b), f) == sizeof(b);
   ok = std::fclose(f) == 0 && ok;

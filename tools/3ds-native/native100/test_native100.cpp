@@ -3195,6 +3195,50 @@ TEST_CASE("dex gate: defeats open entries, bounds are safe") {
   CHECK(dexgate::merge(a, b)); CHECK(dexgate::has(a, 1025)); CHECK_FALSE(dexgate::merge(a, b));
 }
 
+TEST_CASE("dex gate: entries nobody could have met are closed once") {
+  bool badge[10] = {true, false, false, false, false, false, false, false, false, false};   // Kanto won, Johto reached
+  CHECK(dexgate::can_be_real(1, false, false, false, badge)); CHECK(dexgate::can_be_real(2, false, false, false, badge));
+  CHECK_FALSE(dexgate::can_be_real(3, false, false, false, badge));
+  CHECK(dexgate::can_be_real(1, false, true, false, badge));          // a Kanto Legendary can be the Badge boss
+  CHECK_FALSE(dexgate::can_be_real(2, false, true, false, badge));    // no Johto Badge yet
+  CHECK_FALSE(dexgate::can_be_real(7, false, true, false, badge));    // Blacephalon from a rift
+  CHECK(dexgate::can_be_real(7, false, true, true, badge));           // won in a raid or hatched
+  CHECK(dexgate::baby_evolution(143)); CHECK_FALSE(dexgate::baby_evolution(25));
+  dexgate::Set s; dexgate::add(s, 806); dexgate::remove(s, 806); CHECK_FALSE(dexgate::has(s, 806));
+}
+
+TEST_CASE("Explore rifts follow the Web: early, often, Rare or Epic species of the region") {
+  int seen = 0, epic = 0, early = 0;
+  for (int region = 0; region < 10; ++region) for (uint32_t seed = 1; seed <= 3; ++seed) {
+    auto g = std::make_unique<Game>();
+    RunConfig cfg;
+    cfg.dex = 25; cfg.seed = seed * 97 + uint32_t(region); cfg.kanto_only = true;
+    cfg.pkmsvv_region_index = uint8_t(region); cfg.pkmsvv_region_gen = uint8_t(region + 1);
+    g->start_run(cfg, nullptr);
+    g->debug_immortal = true;
+    double opened = -1;
+    for (int f = 0; f < 60 * 420 && !g->rift.arena && g->state != ST_OVER; ++f) {
+      Input in;
+      if (g->state == ST_LEVELUP) in.cmd = CMD_CARD;
+      if (opened < 0 && g->rift.open) { opened = g->time; CHECK(g->rift.ttl == doctest::Approx(45.0f)); g->pl().x = g->rift.x; g->pl().y = g->rift.y; }
+      g->step(&in);
+      if (g->state == ST_CHOICE) g->state = ST_PLAYING;
+    }
+    REQUIRE(g->rift.arena);
+    CHECK(opened >= 75.0); CHECK(opened < 75.0 + 30.0 * 8);
+    if (opened < 240) ++early;
+    const Mon* m = mon_by_dex(g->rift.dex);
+    REQUIRE(m);
+    CHECK_FALSE(m->leg); CHECK((m->rarity == 3 || m->rarity == 4)); CHECK(m->reg == 0);
+    if (region < 9) CHECK(m->gen == region + 1);
+    CHECK_FALSE(incubator::egg_only(m->dex)); CHECK_FALSE(pkmsvv_fossil_is_dex(m->dex));
+    const Enemy* boss = g->enemy_by_id(g->rift.boss_id);
+    REQUIRE(boss); CHECK(boss->max_hp == doctest::Approx((3200 + opened * 9) * (g->rift.shiny ? 2 : 1)).epsilon(0.01));   // (a shiny one has twice the HP)
+    ++seen; epic += m->rarity == 4;
+  }
+  CHECK(seen == 30); CHECK(early >= 25); CHECK(epic < 20);
+}
+
 TEST_CASE("incubator: eggs, capacity and file") {
   using namespace ps::incubator;
   Incubator s;
