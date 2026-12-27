@@ -31,17 +31,11 @@ def main():
                          ('pkmsvv_support.h', 'src/core'), ('pkmsvv_support.cpp', 'src/core'),
                          ('pkmsvv_pippi.h', 'src/core'), ('pkmsvv_pippi.cpp', 'src/core'),
                          ('pkmsvv_champion.h', 'src/core'), ('pkmsvv_incubator.h', 'src/core'), ('pkmsvv_powers.h', 'src/core'), ('pkmsvv_labart.h', 'src/core'), ('pkmsvv_orbart.h', 'src/core'), ('pkmsvv_skinart.h', 'src/core'), ('pkmsvv_coopwallet.h', 'src/core'), ('pkmsvv_forget.h', 'src/core'), ('pkmsvv_credits.h', 'src/core'), ('pkmsvv_app_box.cpp', 'src/platform/3ds'), ('pkmsvv_champion.cpp', 'src/core'), ('pkmsvv_mega.h', 'src/core'), ('pkmsvv_mega.cpp', 'src/core'), ('pkmsvv_eggrush.h', 'src/core'), ('pkmsvv_eggrush.cpp', 'src/core'), ('pkmsvv_expedition.h', 'src/core'), ('pkmsvv_expedition.cpp', 'src/core'), ('pkmsvv_raid.h', 'src/core'), ('pkmsvv_raid.cpp', 'src/core'), ('pkmsvv_prestige.h', 'src/core'), ('pkmsvv_prestige.cpp', 'src/core'), ('pkmsvv_lulu.h', 'src/core'), ('pkmsvv_lulu.cpp', 'src/core'), ('pkmsvv_webimport.h', 'src/core'), ('pkmsvv_fossilai.h', 'src/core'), ('pkmsvv_tower.h', 'src/core'), ('pkmsvv_rank.h', 'src/core'), ('pkmsvv_explore.h', 'src/core'), ('pkmsvv_box.h', 'src/core'), ('pkmsvv_csicons.h', 'src/core'), ('pkmsvv_luluart.h', 'src/core'), ('pkmsvv_chatter.h', 'src/core'), ('pkmsvv_pippiart.h', 'src/core'), ('pkmsvv_team.h', 'src/core'), ('pkmsvv_dexgate.h', 'src/core'), ('pkmsvv_app_pages.cpp', 'src/platform/3ds'), ('pkmsvv_tower_run.h', 'src/core'), ('pkmsvv_tower_run.cpp', 'src/core'), ('pkmsvv_webimport.cpp', 'src/core'), ('pkmsvv_moves4_data.h', 'src/core'), ('pkmsvv_moves4_vis.h', 'src/core'), ('pkmsvv_mega_data.h', 'src/core'),
-                         ('pkmsvv_update.h', 'src/core'), ('pkmsvv_update.cpp', 'src/core'), ('pkmsvv_release.h', 'src/core'),
+                         ('pkmsvv_update.h', 'src/core'), ('pkmsvv_update.cpp', 'src/core'), ('pkmsvv_release.h', 'src/core'), ('pkmsvv_news_data.h', 'src/core'),
                          ('test_native100.cpp', 'tests')):
         shutil.copyfile(HERE/'native100'/name, root/target/name)
-    # A release build says which release it is (PKMSVV_SERIAL, e.g. 3000023); a hand build stays at the default.
-    import os
-    serial = os.environ.get('PKMSVV_SERIAL', '').strip()
-    if serial:
-        if not serial.isdigit():
-            raise SystemExit('PKMSVV_SERIAL must be a number')
-        head = root/'src/core/pkmsvv_release.h'
-        head.write_text('#pragma once\n#define PKMSVV_RELEASE_SERIAL %sL\n' % int(serial), encoding='utf8', newline='\n')
+    # The version is the PC/Android release this code has caught up with (gen_release.py); it must match its changelog.
+    subprocess.run([sys.executable, str(HERE/'gen_release.py'), '--check'], check=True)
     # Region covers: converted to RomFS textures by the build step (needs tex3ds).
     shutil.copytree(HERE.parents[1]/'assets/3ds-native/region-covers', root/'assets-src/pkmsvv-region-covers', dirs_exist_ok=True)
     shutil.copyfile(HERE/'native100'/'build_region_covers.py', root/'tools/pkmsvv_build_region_covers.py')

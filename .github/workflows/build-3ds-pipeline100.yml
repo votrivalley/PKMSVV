@@ -41,19 +41,25 @@ jobs:
   compile:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      ported: ${{ steps.serial.outputs.ported }}
     steps:
       - name: Checkout only the isolated PKMSVV build harness
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref }}
       - name: Release serial from the release tag (empty for a plain build)
+        id: serial
         shell: bash
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          serial="$(python3 tools/3ds-native/release_serial.py "${RELEASE_TAG:-}")"
-          if [ -n "${GITHUB_ENV:-}" ] && [ -n "$serial" ]; then echo "PKMSVV_SERIAL=$serial" >> "$GITHUB_ENV"; fi
+          # A tag of a release that has not been ported yet stops here.
+          python3 tools/3ds-native/release_serial.py "${RELEASE_TAG:-}"
+          ported="$(python3 tools/3ds-native/release_serial.py --ported)"
+          echo "3DS code is at $ported"
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "ported=$ported" >> "$GITHUB_OUTPUT"; fi
       - name: Fetch pinned open source 3DS engine v1.0.0
         shell: bash
         run: |
@@ -238,7 +244,7 @@ jobs:
             -s "Pokémon CS" -l "Pokémon Chuyển Sinh"  \
             -p "Votri Valley" -i assets-src/icon-48.png -o build/cia/icon.icn
           # The CIA title version grows with the release serial, so a newer release installs over an older one.
-          v="$(python3 ../tools/3ds-native/release_serial.py --title-version "${PKMSVV_SERIAL:-3000000}")"
+          v="$(python3 ../tools/3ds-native/release_serial.py --title-version "$(python3 ../tools/3ds-native/release_serial.py --ported)")"
           test "$v" -ge 1024
           test "$v" -le 65535
           tools/cache/cia/makerom -f cia -o pkmsvv-kanto01.cia \
@@ -431,10 +437,12 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Only when asked for a release: put the tested 3DS files next to the PC and Android ones.
+  # Only when asked for a release: put the tested 3DS files next to the PC and Android ones. Asked by a release tag, or by
+  # [release-3ds] in the message of a commit pushed to the 3DS branch: then the release is the newest one with the number
+  # the 3DS code has caught up with (web_changelog_vi.txt), and PC/Android must have published it first.
   attach:
     needs: compile
-    if: ${{ inputs.release_tag != '' }}
+    if: ${{ inputs.release_tag != '' || (github.event_name == 'push' && github.ref == 'refs/heads/feature/3ds-alola-badge-alpha100' && contains(github.event.head_commit.message || '', '[release-3ds]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -448,8 +456,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          PORTED: ${{ needs.compile.outputs.ported }}
         run: |
           set -euo pipefail
+          if [ -z "$RELEASE_TAG" ]; then
+            test -n "$PORTED"
+            stable="v$((PORTED / 1000000)).$((PORTED / 1000 % 1000)).$((PORTED % 1000))"
+            RELEASE_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName --jq \
+              "[.[].tagName | select(. == \"$stable\" or startswith(\"pkmsvv-beta-$PORTED-\"))][0] // \"\"")"
+            if [ -z "$RELEASE_TAG" ]; then echo "NO_PUBLIC_RELEASE_FOR_$PORTED: publish PC/Android first, then re-run this job"; exit 1; fi
+          fi
+          echo "Attaching to $RELEASE_TAG"
           cia="$(find . -type f -path '*native-3ds/pkmsvv-kanto01.cia' | head -1)"
           dsx="$(find . -type f -path '*native-3ds/pkmsvv-kanto01.3dsx' | head -1)"
           test -s "$cia"

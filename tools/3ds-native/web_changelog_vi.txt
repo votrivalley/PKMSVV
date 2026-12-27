@@ -1,0 +1,43 @@
+; What's New of the 3DS game, copied from the Web / PC / Android notes, newest first. THE FIRST VERSION HERE IS THE
+; VERSION OF THE 3DS GAME: it is the PC/Android release whose changes have been ported. Run gen_release.py after editing.
+;   # X.Y.Z | title      a release
+;   - text               it is in the 3DS game          (- text || note: with a remark)
+;   ~ text               only makes sense on PC, Android or the Web
+;   ! text               not ported yet: the list of what is still owed to the 3DS
+# 4.2.3 | FPS và xoay màn hình
+~ Sửa lỗi trận đấu chạy chậm ở 10–30 FPS.
+~ Tự giảm hiệu ứng phụ khi FPS thấp hoặc thiếu bộ nhớ đồ họa.
+~ Sửa thanh công cụ che tiêu đề và nút Khám phá sau khi xoay dọc sang ngang.
+# 4.2.2 | Hóa thạch và giao diện
+- Hóa thạch: người chơi và AI tự hồi sinh sau 3 giây, kể cả khi cả đội cùng gục.
+~ Chọn giao diện sáng hoặc tối trong Tùy chọn. Cải thiện độ tương phản và bố cục khi xoay màn hình.
+~ Tay cầm: LT/L2 đổi lựa chọn khi lên cấp, RT/R2 chọn nhanh Pokémon trong Thông tin. Có thể gán lại cả hai nút.
+# 4.2.1 | Chơi dọc, xoay ngang
+- Kanto giảm khoảng 30% HP và sát thương của quái và boss. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.
+~ Camera dọc gần hơn, lời thoại Pippi và Lulu gọn hơn. Thông báo dài tự xuống dòng.
+~ Chơi dọc hoặc ngang trên điện thoại ở tất cả chế độ. Xoay máy khi đang chơi không còn tự tạm dừng trận.
+~ Android dùng chung giao diện sáng với web. Thanh máu, kỹ năng và các nút điều khiển được sắp xếp lại trên màn dọc.
+~ Mở lại PokéBox nhanh hơn với kho lớn nhờ giảm số lần kiểm tra Rank.
+~ Số lượng Pokémon trùng không còn che sao Rank trên điện thoại.
+~ Họa tiết sàn Tháp Thiên Không không còn đè lên cột trụ.
+# 4.1.1 | Thức Tỉnh Sức Mạnh
+- Tăng thưởng HP và sát thương tối đa từ 20% lên 50%.
+! Bổ sung đặc quyền theo từng mốc CS như chí mạng, hồi máu, giảm hồi chiêu, hồi sinh và tăng sát thương Boss.
+! Hào quang đổi màu theo cấp Chuyển Sinh.
+! CS 100 mở khóa hào quang cầu vồng và sức mạnh đặc biệt khi thấp máu.
+! Xem trước phần thưởng và hướng dẫn từng nhiệm vụ CS.
+~ Save cũ tự động nhận quyền lợi tương ứng.
+- Bổ sung tốc độ ×2.
+- Co-op có thể tăng tốc khi cả đội đồng ý. || Trên 3DS: khi chơi với AI
+! Tự động chọn Buff, nhận tiền hoặc ngẫu nhiên sau khi MAX kỹ năng.
+- Tự động nâng Rank bằng Pokémon trùng và tối ưu dung lượng PokéBox.
+- AI đồng đội trong Co-op Hóa Thạch thông minh hơn.
+~ Cải thiện hệ thống cập nhật tự động trên Windows và Android.
+# 4.0.0 | Tiếng chuông thứ tư
+- Mở rương tầng 50 theo thứ tự Thường → Khó → Nghịch Cảnh. Mỗi độ khó có truyện và mốc leo riêng. Nghịch Cảnh hỗ trợ Co-op 2–4 người. || Trên 3DS: Tháp chơi một mình
+- Gặp Lulu. Trong Phòng nghiên cứu → Bạn đồng hành, bạn có thể giữ dạng Eevee hoặc chọn một trong tám dạng tiến hóa.
+- Lulu bắt đầu trận ở dạng Eevee rồi mới biến hình.
+- Tượng Vàng có giá 9.999 Xu Đồng Đội trong mục Xây dựng. Khi sở hữu tượng, Lulu tự đổi dạng theo tình huống trong trận.
+- Sau Chương 10, Pokémon Rank 5 có thể Chuyển Sinh. Hoàn thành ba nhiệm vụ và dùng Điểm Tháp để lên cấp.
+- Bổ sung 84 chiêu cho chế độ chơi đơn, nâng tổng số từ 281 lên 365.
+! Tìm Pokémon theo tên, số Pokédex hoặc hệ ở màn Nâng cấp.

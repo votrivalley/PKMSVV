@@ -2,8 +2,11 @@
 """Release tag -> build serial, the same rule as native100/pkmsvv_update.cpp.
 
 pkmsvv-beta-4002003-<sha> -> 4002003, v3.0.1 -> 3000001. `--title-version <serial>` prints the CIA title version. No tag -> nothing (a hand build).
+`--ported` prints the serial of the PC/Android release the 3DS code has caught up with (first version in
+web_changelog_vi.txt); a release tag with another number is refused, so old 3DS code never ships under a new number.
 Anything else stops the build: a release must never get a made-up number.
 """
+import pathlib
 import re
 import sys
 
@@ -26,7 +29,15 @@ def title_version(n):
     return v if x >= 3 and y <= 63 and z <= 127 and v <= 65535 else None
 
 
+def ported():
+    text = (pathlib.Path(__file__).resolve().parent/'web_changelog_vi.txt').read_text(encoding='utf8')
+    return serial('v' + re.search(r'^# *([0-9.]+)', text, re.M).group(1))
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--ported']:
+        print(ported())
+        sys.exit(0)
     if len(sys.argv) == 3 and sys.argv[1] == '--title-version':
         v = title_version(int(sys.argv[2]))
         if v is None:
@@ -39,4 +50,6 @@ if __name__ == '__main__':
     n = serial(tag)
     if n is None or title_version(n) is None:
         sys.exit('RELEASE_TAG_NOT_UNDERSTOOD %r' % tag)
+    if n != ported():
+        sys.exit('RELEASE_NOT_PORTED_YET %s: the 3DS code is at %s (web_changelog_vi.txt)' % (n, ported()))
     print(n)

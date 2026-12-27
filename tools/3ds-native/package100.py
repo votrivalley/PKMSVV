@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import sys
 import zipfile
 
 from package099 import sha, verify_pair
@@ -41,7 +42,7 @@ def main():
             payload['qa/'+f.name] = f.read_bytes()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     identity = dict(schema=1, sourceCommit=revision, titleId='000400000F5B1400',
-                    productCode='CTR-H-PK01', ciaVersion='0.10.0', romfsFiles=romfs_count,
+                    productCode='CTR-H-PK01', ciaVersion=subprocess.check_output([sys.executable, str(repo/'tools/3ds-native/release_serial.py'), '--ported'], text=True).strip(), romfsFiles=romfs_count,
                     romfsMatch=True, artifacts={k: sha(v) for k, v in payload.items() if k.endswith(('.cia', '.3dsx'))})
     payload['BUILD_IDENTITY.json'] = (json.dumps(identity, indent=2)+'\n').encode()
     payload['README.txt'] = (repo/'tools/3ds-native/native100/README_QA.txt').read_bytes()

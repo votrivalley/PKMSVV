@@ -61,6 +61,14 @@ class PortPackTests(unittest.TestCase):
         self.assertEqual(version('v3.0.0'),1024)
         tags=['v3.0.0','pkmsvv-beta-3000058-a','v4.0.0','v4.1.1','v4.2.0','pkmsvv-beta-4002003-a','v4.10.0','v5.0.0','v9.63.127']
         self.assertEqual(sorted({version(t) for t in tags}),[version(t) for t in tags])
+        # The game's version is the first one in the changelog, and only that release may carry the 3DS files.
+        import subprocess,sys
+        tool=str(REPO/'tools/3ds-native/release_serial.py')
+        run=lambda *a:subprocess.run([sys.executable,tool,*a],capture_output=True,text=True)
+        now=run('--ported').stdout.strip()
+        self.assertEqual(run('pkmsvv-beta-%s-abc'%now).stdout.strip(),now)
+        self.assertNotEqual(run('pkmsvv-beta-%d-abc'%(int(now)+1)).returncode,0)
+        subprocess.run([sys.executable,str(REPO/'tools/3ds-native/gen_release.py'),'--check'],check=True)
         for bad in (2999999,3064000,4002128):self.assertIsNone(r['title_version'](bad))
 
 

@@ -4254,17 +4254,21 @@ index 6c6d1310..d9173987 100644
      g.say("Quái triều kéo tới! Chạy hay đánh đây?", 2.2f);
      g.sfx(SFX_SURGE);
 diff --git a/src/core/version.h b/src/core/version.h
-index 0130ded9..16b65e87 100644
+index 0130ded9..92eb319e 100644
 --- a/src/core/version.h
 +++ b/src/core/version.h
-@@ -3,8 +3,8 @@
+@@ -1,10 +1,12 @@
+ // version.h — versión del port y de los datos de la web de los que parte.
+ #pragma once
  
++#include "core/pkmsvv_release.h"
++
  namespace ps {
  
 -constexpr const char* kGameTitle = "PKMSVV Alpha 09.9";
 -constexpr const char* kVersion = "0.9.9";   // (se sube en cada commit con cambios: ver CHANGELOG.md)
 +constexpr const char* kGameTitle = "Pokémon CS";
-+constexpr const char* kVersion = "0.10.0";   // (se sube en cada commit con cambios: ver CHANGELOG.md)
++constexpr const char* kVersion = PKMSVV_RELEASE_NAME;   // the PC/Android release this build has caught up with (gen_release.py)
  // El commit de la web del que salen los datos (kWebBase, kWebBaseDate) lo
  // escribe gen_data desde reference/web/UPSTREAM (ver gamedata.h).
  
@@ -4352,7 +4356,7 @@ index 34b1b49e..26a59ffb 100644
  const int8_t kTypeShape[T_COUNT] = {9, 0, 1, 3, 4, 5, 21, 7, 7, 12, 14, 8, 6, 22, 0, 15, 5, 9};
  LevelStatDef kLevelStats[LS_COUNT] = {{"hp", "heart", "Vigor", "+20 de vida máxima (y la recupera).", 10}, {"atk", "fist", "Potencia", "+8% de daño con todos los movimientos.", 10}, {"spd", "boot", "Carrera", "+5% de velocidad de movimiento.", 6}, {"cd", "clock", "Reflejos", "-5% de recarga en todos los movimientos.", 8}, {"def", "shield", "Coraza", "+5% de reducción de daño recibido.", 10}, {"rgn", "sprout", "Síntesis", "+0,6 de vida regenerada por segundo.", 8}, {"mag", "magnet", "Imán", "+25% de radio de recogida de experiencia.", 6}, {"xp", "book", "Aprendizaje", "+8% de experiencia ganada.", 5}, {"heal", "berry", "Baya Zidra", "Recupera el 45% de tu vida ahora mismo.", 0}, {"crit", "star", "Ojo Crítico", "+2% de probabilidad de golpe crítico.", 20}, {"critd", "punchingglove", "Golpe Brutal", "+5% de daño de los golpes críticos.", 20}, {"hunt", "crown", "Cazador", "+6% de daño a jefes, legendarios y Eternatus.", 5}, {"dodge", "covertcloak", "Esquiva", "+3% de probabilidad de esquivar los golpes y disparos de los enemigos.", 5}, {"pwr", "pmega", "Poder rápido", "-8% de recarga del poder (Mega, Dinamax, Z, Teracristal).", 4}, {"luck", "amuletcoin", "Racha de suerte", "+10% de Pokémonedas en esta partida.", 5}, {"coin", "coin", "Bolsa de monedas", "+60 Pokémonedas.", 0}};
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..f505b4b9 100644
+index 9336cf6c..c780afd1 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -1,6 +1,10 @@
@@ -7948,7 +7952,7 @@ index 9336cf6c..f505b4b9 100644
            r_->text(kTypeName[pm->types[k]], x + 23, ny + 26, 0.32f, C_TEXT, 1);
          }
 -        r_->text("POKÉMON CHUYỂN SINH 3DS · REGION ALPHA 09", 200, 222, 0.34f, C2D_Color32(255, 255, 255, 140), 1, false);
-+        r_->text("Một tựa game của Votri Valley · Alpha 10", 200, 222, 0.34f, C2D_Color32(255, 255, 255, 140), 1, false);
++        { char vv[80]; std::snprintf(vv, sizeof(vv), "Một tựa game của Votri Valley · %s", kVersion); r_->text(vv, 200, 222, 0.34f, C2D_Color32(255, 255, 255, 140), 1, false); }
          // Halloween: cuenta atrás (desde dos semanas antes, cuánto falta; durante, cuánto queda).
          {
            bool on; int64_t ms;
@@ -10293,13 +10297,39 @@ index 00000000..a4cce55a
 +
 +}  // namespace ps
 diff --git a/src/platform/3ds/app_news.cpp b/src/platform/3ds/app_news.cpp
-index 2280fb19..b341bce0 100644
+index 2280fb19..fa470051 100644
 --- a/src/platform/3ds/app_news.cpp
 +++ b/src/platform/3ds/app_news.cpp
-@@ -38,128 +38,22 @@ struct NewsItem {
- };
+@@ -10,6 +10,7 @@
  
- const NewsItem kNews[] = {
+ #include "core/mega.h"
+ #include "core/orbs.h"
++#include "core/pkmsvv_news_data.h"
+ #include "core/settings.h"
+ #include "core/version.h"
+ #include "platform/3ds/app.h"
+@@ -20,152 +21,12 @@ namespace ps {
+ 
+ namespace {
+ 
+-// Ícono de cada novedad.
+-enum NewsIcon : int8_t { NI_STONE, NI_Y, NI_UP, NI_STAR, NI_HEART, NI_HOME, NI_CLOUD, NI_ITEM, NI_WEB, NI_COIN, NI_BOND, NI_FAST,
+-                         NI_ORB, NI_TICKET, NI_BOOK, NI_FRIENDS,
+-                         // (Halloween y lo de la 0.25-0.26: cada novedad con su dibujo)
+-                         NI_CANDY, NI_PUMPKIN, NI_GENGAR, NI_KECLEON, NI_COSTUME, NI_CARDS, NI_HEALORB, NI_LUMORB,
+-                         // (la 1.0: el Pokémon de cada novedad, en pequeño)
+-                         NI_M_ETERNA, NI_M_ARCEUS, NI_M_LUGIA, NI_M_MIRAIDON, NI_M_CHARMELEON };
+-struct NewsMon { int16_t dex; float scale; };
+-const NewsMon kNewsMon[5] = {{kSpriteEternamax, 0.42f}, {493, 0.72f}, {249, 0.68f}, {1008, 0.72f}, {5, 1.0f}};
+-
+-struct NewsItem {
+-  const char* head;    // si no es null: título de sección (versión)
+-  int8_t icon;
+-  const char* title;
+-  const char* text;
+-};
+-
+-const NewsItem kNews[] = {
 -    {"Versión 1.0 · ¡Gran Actualización!", 0, nullptr, nullptr},
 -    {nullptr, NI_UP, "Subes de nivel como antes",
 -     "Menos pantallas de cartas y cada una cuenta más. Los enemigos tienen menos vida: la partida es igual de dura."},
@@ -10422,39 +10452,31 @@ index 2280fb19..b341bce0 100644
 -     "Partidas con tus amigos, cerca o por internet. Si caes, mira a los demás con L y R."},
 -    {nullptr, NI_ITEM, "Tu objeto, a la vista",
 -     "Decide si te quedas el primer objeto y mira en la pantalla de abajo qué hace el que llevas."},
-+    {"Alpha 10 · Pokémon Chuyển Sinh 3DS", 0, nullptr, nullptr},
-+    {nullptr, NI_UP, "Đủ 10 vùng khám phá",
-+     "Alola, Galar, Paldea và Tháp Thiên Không đã chơi được. Mở lần lượt bằng Huy hiệu; Tháp Thiên Không cần đủ 9 Huy hiệu."},
-+    {nullptr, NI_FRIENDS, "Co-op và đồng đội AI",
-+     "Chọn Sống Sót rồi chơi với 1 đến 3 AI. Các chế độ co-op khác của bản Web chưa có."},
-+    {nullptr, NI_KECLEON, "Kecleon shop và Túi đồ",
-+     "Bạc hà và Viên nang đổi ngẫu nhiên như bản Web, không bán Viên nang Ẩn. Bấm Y hai lần để bán lại nửa giá."},
-+    {nullptr, NI_TICKET, "Chiêu mộ",
-+     "Tỉ lệ Huyền thoại 0,5% như bản Web."},
-+    {nullptr, NI_STAR, "Pikachu mặc định",
-+     "Hồ sơ mới bắt đầu là Pikachu, không còn bài trắc nghiệm. Đã bỏ đăng nhập tài khoản web."},
-+    {nullptr, NI_BOOK, "Font và ảnh bìa",
-+     "Thêm các chữ tiếng Việt còn thiếu (Ọ, ơ, ư...), sửa chữ C, và dùng ảnh bìa 10 vùng của bản Web."},
-+    {"Chưa có", 0, nullptr, nullptr},
-+    {nullptr, NI_HOME, "Còn thiếu so với bản Web",
-+     "Pippi, Phòng nghiên cứu, Arena, truyện chương 2 đến 10, Berry, Mega và dạng vùng riêng, nhập save Web, chơi chéo."}
- };
- constexpr int kNewsN = int(sizeof(kNews) / sizeof(kNews[0]));
+-};
+-constexpr int kNewsN = int(sizeof(kNews) / sizeof(kNews[0]));
++// The list itself comes from tools/3ds-native/web_changelog_vi.txt (gen_release.py).
++constexpr int kNewsN = int(sizeof(kPkNews) / sizeof(kPkNews[0]));
  constexpr float kRowHead = 20, kRowItem = 56;
-@@ -187,15 +81,19 @@ int parade(int16_t* out) {
+ constexpr float kTop = 26, kBottom = 214;   // zona de la lista (pantalla de abajo)
+ 
+-float row_h(int i) { return kNews[i].head ? kRowHead : kRowItem; }
++float row_h(int i) { return kPkNews[i].head ? kRowHead : kRowItem; }
+ 
+ // Megas del desfile (las que tienen dibujo propio; primero las de Z-A).
+ const char* const kParade[] = {"Mega-Garchomp Z", "Mega-Raichu X", "Mega-Charizard X", "Mega-Lucario Z", "Mega-Gengar",
+@@ -187,15 +48,18 @@ int parade(int16_t* out) {
  }
  
  // Las novedades de ahora: si no se han visto, se abren solas una vez.
 -constexpr const char* kNewsVersion = "1.0.0";
-+constexpr const char* kNewsVersion = "pkmsvv-0.10.0";
++constexpr const char* kNewsVersion = "news-" PKMSVV_RELEASE_NAME;   // (news_seen holds 15 characters)
  
  const uint32_t kRainbow[6] = {0xff5f6d, 0xffd23f, 0x5fe08a, 0x5fc8ff, 0xc47bff, 0xff8ad8};
  
  }  // namespace
  
 -bool App::news_unseen() const { return std::strcmp(st_->news_seen, kNewsVersion) != 0; }
-+// "Có gì mới" is hidden for now: nothing opens it and the red dot stays off. Set true to bring it back.
-+constexpr bool kNewsEnabled = false;
++constexpr bool kNewsEnabled = true;
 +
 +bool App::news_unseen() const { return kNewsEnabled && std::strcmp(st_->news_seen, kNewsVersion) != 0; }
  
@@ -10463,7 +10485,14 @@ index 2280fb19..b341bce0 100644
    if (news_unseen()) {
      std::snprintf(st_->news_seen, sizeof(st_->news_seen), "%s", kNewsVersion);
      settings_write(dir_, *st_);
-@@ -220,7 +118,7 @@ void App::in_news(const UiIn& in) {
+@@ -214,16 +78,16 @@ void App::in_news(const UiIn& in) {
+   for (int i = 0; i < scroll_; ++i) ys += row_h(i);
+   while (scroll_ < cur_ && y + row_h(cur_) - ys > kBottom - kTop) ys += row_h(scroll_++);
+   if (cur_ < scroll_) scroll_ = cur_;
+-  if (cur_ > 0 && kNews[cur_ - 1].head && scroll_ == cur_) scroll_--;   // (con su título)
++  if (cur_ > 0 && kPkNews[cur_ - 1].head && scroll_ == cur_) scroll_--;   // (con su título)
+   if (in.tap && in.ty < 22) { go(SC_MENU); return; }
+   if (in.down & (KEY_B | KEY_SELECT | KEY_A | KEY_START)) go(SC_MENU);
  }
  
  void App::bottom_news() {
@@ -10471,8 +10500,93 @@ index 2280fb19..b341bce0 100644
 +  header("Có gì mới");
    float y = kTop;
    for (int i = scroll_; i < kNewsN && y + row_h(i) <= kBottom + 4; ++i) {   // (sólo las que caben enteras)
-     const NewsItem& n = kNews[i];
-@@ -307,18 +205,18 @@ void App::bottom_news() {
+-    const NewsItem& n = kNews[i];
++    const PkNews& n = kPkNews[i];
+     if (n.head) {
+       // Título de sección con una raya de colores (la de la mega, sólo arriba).
+       r_->text(n.head, 10, y + 3, 0.4f, i == 0 ? C_GOLD : C_MUTED);
+@@ -237,67 +101,20 @@ void App::bottom_news() {
+     const float h = kRowItem - 4;
+     C2D_DrawRectSolid(8, y, 0, 304, h, sel ? C_SEL : C_PANEL);
+     if (sel) C2D_DrawRectSolid(8, y, 0, 3, h, C_GOLD);
+-    // Ícono
+-    const float ix = 28, iy = y + h / 2;
+-    const float bob = sel ? std::sin(t_ * 4) * 1.5f : 0;
+-    switch (n.icon) {
+-      case NI_STONE:
+-        C2D_DrawCircleSolid(ix, iy, 0, 14 + std::sin(t_ * 3 + i) * 1.5f, rgbf(kRainbow[(i + int(t_ * 2)) % 6], 0.25f));
+-        // (van pasando todas las megapiedras, cada tarjeta por su lado)
+-        r_->draw_mega_stone((int(t_ / 1.2f) + i * 37) % kMegaCount, ix - 12, iy - 12 + bob, 24);
+-        break;
+-      case NI_Y:
+-        C2D_DrawCircleSolid(ix, iy + bob, 0, 11, C2D_Color32(40, 50, 70, 255));
+-        C2D_DrawCircleSolid(ix, iy - 1 + bob, 0, 10, C2D_Color32(95, 200, 120, 255));
+-        r_->text("Y", ix, iy - 8 + bob, 0.45f, C_TEXT, 1);
+-        break;
+-      case NI_ITEM: r_->draw_item_icon(IT_LEFTOVERS, ix - 10, iy - 10 + bob, 20); break;
+-      case NI_ORB: r_->draw_orb(int(t_ / 1.2f + i) % ORB_COUNT, ix, iy + bob, 10); break;
+-      case NI_HEALORB: r_->draw_orb(ORB_HEAL, ix, iy + bob, 10); break;
+-      case NI_LUMORB: r_->draw_orb(ORB_LUMINOUS, ix, iy + bob, 10); break;
+-      case NI_CANDY: case NI_PUMPKIN: case NI_CARDS: {
+-        const int ic = r_->ui_icon[n.icon == NI_CANDY ? 16 : n.icon == NI_PUMPKIN ? 17 : 13];
+-        if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), ix - 12, iy - 12 + bob, 0, nullptr, 2, 2);
+-        break;
+-      }
+-      case NI_M_ETERNA: case NI_M_ARCEUS: case NI_M_LUGIA: case NI_M_MIRAIDON: case NI_M_CHARMELEON: {
+-        const NewsMon& nm = kNewsMon[n.icon - NI_M_ETERNA];
+-        C2D_DrawEllipseSolid(ix - 12, iy + 7 + bob, 0, 24, 7, C2D_Color32(0, 0, 0, 70));
+-        draw_mon(nm.dex, false, ix, iy + 13 + bob, nm.scale);
+-        break;
+-      }
+-      case NI_GENGAR: case NI_KECLEON: case NI_COSTUME: {
+-        // (su sprite en pequeño: el gran Gengar bruja, Kecleon con sombrero, Pikachu bruja)
+-        const char* id = n.icon == NI_GENGAR ? "bruja-gengar" : n.icon == NI_KECLEON ? "hat" : "bruja-pikachu";
+-        for (int k = 0; k < kSkinCount; ++k)
+-          if (!std::strcmp(kSkins[k].id, id)) draw_mon(kSkins[k].sprite, false, ix, iy + 13 + bob, n.icon == NI_GENGAR ? 0.9f : 1.1f);
+-        break;
+-      }
+-      default: {
+-        static const char* const kIc[] = {"", "", "up", "star", "heart", "clock", "", "", "", "coin", "bond", "clock", "", "ticket10", "book", "friends"};
+-        const int ic = r_->icons.find(kIc[n.icon]);
+-        if (n.icon == NI_HOME) {   // (la casa: un tejado y una puerta)
+-          C2D_DrawTriangle(ix - 11, iy - 1 + bob, C_GOLD, ix + 11, iy - 1 + bob, C_GOLD, ix, iy - 11 + bob, C_GOLD, 0);
+-          C2D_DrawRectSolid(ix - 8, iy - 1 + bob, 0, 16, 11, C_TEXT);
+-          C2D_DrawRectSolid(ix - 2, iy + 3 + bob, 0, 4, 7, C2D_Color32(120, 80, 50, 255));
+-        } else if (n.icon == NI_CLOUD) {   // (una nube)
+-          for (float dx : {-6.0f, 0.0f, 6.0f}) C2D_DrawCircleSolid(ix + dx, iy + 2 - (dx == 0 ? 4 : 0) + bob, 0, dx == 0 ? 7 : 5.5f, C2D_Color32(154, 230, 255, 255));
+-          C2D_DrawRectSolid(ix - 6, iy + 2 + bob, 0, 12, 5.5f, C2D_Color32(154, 230, 255, 255));
+-        } else if (n.icon == NI_WEB) {   // (un globo terráqueo)
+-          C2D_DrawCircleSolid(ix, iy + bob, 0, 11, C2D_Color32(95, 200, 255, 255));
+-          C2D_DrawCircleSolid(ix, iy + bob, 0, 9, C2D_Color32(40, 120, 200, 255));
+-          C2D_DrawRectSolid(ix - 11, iy - 0.5f + bob, 0, 22, 1.5f, C2D_Color32(95, 200, 255, 255));
+-          C2D_DrawRectSolid(ix - 0.75f, iy - 11 + bob, 0, 1.5f, 22, C2D_Color32(95, 200, 255, 255));
+-          C2D_DrawRectSolid(ix - 9, iy - 5.5f + bob, 0, 18, 1, C2D_Color32(95, 200, 255, 255));
+-          C2D_DrawRectSolid(ix - 9, iy + 4.5f + bob, 0, 18, 1, C2D_Color32(95, 200, 255, 255));
+-        } else if (ic >= 0) {
+-          C2D_DrawImageAt(r_->icons.image(ic), ix - 12, iy - 12 + bob, 0, nullptr, 1.5f, 1.5f);
+-        }
+-        break;
+-      }
++    // In the game: a star. Only PC/Android: a globe. Not ported yet: a clock.
++    const float ix = 28, iy = y + h / 2, bob = sel ? std::sin(t_ * 4) * 1.5f : 0;
++    if (n.kind == 1) {
++      C2D_DrawCircleSolid(ix, iy + bob, 0, 10, C2D_Color32(95, 120, 150, 255));
++      C2D_DrawCircleSolid(ix, iy + bob, 0, 8.5f, C2D_Color32(44, 62, 88, 255));
++      C2D_DrawRectSolid(ix - 9, iy - 0.5f + bob, 0, 18, 1, C2D_Color32(95, 120, 150, 255));
++      C2D_DrawRectSolid(ix - 0.5f, iy - 9 + bob, 0, 1, 18, C2D_Color32(95, 120, 150, 255));
++    } else {
++      const int ic = r_->icons.find(n.kind == 0 ? "star" : "clock");
++      if (ic >= 0) C2D_DrawImageAt(r_->icons.image(ic), ix - 12, iy - 12 + bob, 0, nullptr, 1.5f, 1.5f);
+     }
+-    r_->text_fit(n.title, 50, y + 3, 254, 0.42f, n.icon == NI_STONE || n.icon == NI_Y ? C_GOLD : C_TEXT, true);
+-    r_->text_wrap(n.text, 50, y + 19, 0.3f, C_MUTED, 256);
++    const char* note = n.note ? n.note : n.kind == 1 ? "Chỉ có trên PC/Android" : n.kind == 2 ? "Chưa có trên 3DS" : nullptr;
++    if (note) r_->text(note, 50, y + 2, 0.32f, n.kind == 1 ? C_MUTED : n.kind == 2 ? C2D_Color32(255, 170, 120, 255) : C_GOLD);
++    r_->text_wrap(n.text, 50, note ? y + 14 : y + 7, 0.32f, n.kind == 0 ? C_TEXT : C_MUTED, 256);
+     y += kRowItem;
+   }
+   // Barra de desplazamiento
+@@ -307,18 +124,18 @@ void App::bottom_news() {
      const float H = kBottom - kTop, bh = H * H / total;
      C2D_DrawRectSolid(314, kTop + H * before / total, 0, 3, bh, C2D_Color32(110, 125, 155, 255));
    }
@@ -10491,11 +10605,11 @@ index 2280fb19..b341bce0 100644
    for (int s = 0; s < 6; ++s) C2D_DrawRectSolid(200 - tw / 2 + tw * s / 6, ty + 32, 0, tw / 6, 3, rgb(kRainbow[(s + int(t_ * 5)) % 6]));
    char b[64];
 -  std::snprintf(b, sizeof(b), "Versión %s · pokesurvivor3ds.com", kVersion);
-+  std::snprintf(b, sizeof(b), "Phiên bản %s · bản QA thử nghiệm", kVersion);
++  std::snprintf(b, sizeof(b), "Phiên bản %s · cùng số với PC/Android", kVersion);
    r_->text(b, 200, ty + 40, 0.42f, C_TEXT, 1);
    // Desfile de megas: la del centro con su aura y las de los lados en sombra.
    static int16_t list[16];
-@@ -342,7 +240,7 @@ void App::top_news(float eye) {
+@@ -342,7 +159,7 @@ void App::top_news(float eye) {
    if (ph < 0.12f) C2D_DrawCircleSolid(cx, cy - 34, 0, 70 * (1 - pop), C2D_Color32(255, 255, 255, int(180 * (1 - pop))));
    r_->text(d.mon.name, cx, cy + 6, 0.55f, C_TEXT, 1);
    if (is_za(d.mon.name)) {
@@ -10504,7 +10618,7 @@ index 2280fb19..b341bce0 100644
      const float w = r_->text_width(za, 0.32f) + 10;
      C2D_DrawRectSolid(cx - w / 2, cy + 25, 0, w, 12, C2D_Color32(196, 123, 255, 230));
      r_->text(za, cx, cy + 25, 0.32f, C_TEXT, 1, false);
-@@ -357,7 +255,7 @@ void App::mega_badge(int dex) {
+@@ -357,7 +174,7 @@ void App::mega_badge(int dex) {
    const float x0 = TW - 8 - w, y0 = 214 - h;
    C2D_DrawRectSolid(x0, y0, 0, w, h, C2D_Color32(14, 18, 32, 190));
    for (int s = 0; s < 6; ++s) C2D_DrawRectSolid(x0 + w * s / 6, y0, 0, w / 6, 2, rgb(kRainbow[(s + int(t_ * 3)) % 6]));
@@ -10513,7 +10627,7 @@ index 2280fb19..b341bce0 100644
    for (int i = 0; i < nm; ++i) {
      const int k = mega_index(dex, i);
      const float x = x0 + (w - (nm * S + (nm - 1) * gap)) / 2 + i * (S + gap), y = y0 + 18 + std::sin(t_ * 2.5f + i * 1.7f) * 2;
-@@ -374,11 +272,11 @@ void App::mega_badge(int dex) {
+@@ -374,11 +191,11 @@ void App::mega_badge(int dex) {
    // La probabilidad de que un objeto sea su megapiedra y la mejora que la sube.
    const int lv = s_->pmega[dex];
    char b[48];

@@ -225,6 +225,24 @@ PC/APK. Physical platforms and the complete game remain unverified.
   step to cut manual porting is to generate those headers from the Web files the way `export_web_pack.py` already does for the regions.
 - Not automatable: new screens, new modes and new mechanics are C++ code and still have to be written once for the 3DS.
 
+## Every Web / PC / Android release: how the 3DS follows (owner's rule, 2026-12-27)
+The owner wants one port per release, next to PC/Android, with the same version number and the same notes, reaching
+consoles through the in-game update. The 3DS version is the PC/Android release it has caught up with (4.2.3 now).
+1. Read the release's commits and notes; run `web_drift_check.py` against its branch for changed numbers.
+2. Port what applies to `feature/3ds-alola-badge-alpha100`.
+3. Add the release at the top of `tools/3ds-native/web_changelog_vi.txt`, copying the Web notes. `-` in the 3DS game,
+   `~` only PC/Android/Web, `!` not ported. Never write `-` for something that is not in the game. Then run
+   `python tools/3ds-native/gen_release.py`. This sets the version everywhere: menu, What's New, update check, CIA title version.
+4. Host tests, emulator, full CI replay, as always.
+5. PC/Android publish their release first. With the owner's explicit OK for that release, push the 3DS commit with
+   `[release-3ds]` in its message: the workflow tests it and attaches `PKMSVV-3DS-<tag>.cia/.3dsx` to the public release
+   of the same number. Without the marker nothing is published. No public release of that number: the attach job fails; re-run it later.
+   A tag of a release that is not ported is refused (`RELEASE_NOT_PORTED_YET`), so old code never ships under a new number.
+Limits: the game compares release numbers only, so a 3DS-only fix reaches players with the next number, not by replacing the
+file of the same one. The marker path has not run on GitHub yet; the update has not been done end to end on a console.
+Owed to the 3DS today: the `!` lines of the changelog (Prestige milestone perks and auras, reward preview, automatic buff
+choice after MAX, search in the upgrade screen).
+
 ## First real-hardware report (2026-12-23, New 3DS, CIA)
 
 The owner installed the CIA and played. Fixed afterwards: companions (Pippi, Lulu, hatched helpers) and eggs are now drawn in the Y-sorted world with their walk/idle sprites instead of an overlay; the Co-op chooser has a mode bar on the touch screen (L/R, D-pad, tap); Rifts open in solo region runs (4, 8, 12, 16, 25 min); the speed button cycles x1, x1.5, x2; the pause screen text is Vietnamese; `bot.h` had a 4-slot array for up to 8 moves (found by the sanitizers once Rifts opened). Still open: the Home Menu kept the old icon after installing over an older CIA (not reproduced; deleting the title in FBI and installing again should refresh it, the save folder on SD is not touched); no choice of which species the Co-op AI plays.
