@@ -37,19 +37,36 @@ Ba kiểu bùa của đệ (thủ vật lý, thủ đặc biệt, ngủ) trên W
 Còn khác: bot không đo cảm giác chơi; Snorlax trên 3DS giữ cỡ hình boss của engine, không phóng to gấp 3;
 Cứu Quả chưa có chế độ Dễ; Co-op Tháp chưa có.
 
+## B2. Nút bấm, phòng nghiên cứu và Chiêu mộ: đã sửa theo Web (sau 4fc054a9)
+| Phần | Bây giờ trên 3DS |
+|---|---|
+| Nút trong trận | X chiêu chủ động, Y Orb, L sức mạnh đặc biệt, R tốc độ, START dừng, SELECT bảng hạng Co-op, L đổi thẻ; đổi được ở Tùy chọn → Gán nút (`pad-v1.dat`) |
+| Chiêu tự đánh | mọi chiêu tự đánh ở mọi chế độ (trước đây Co-op, Arena, Tháp chỉ đánh ô đang chọn) |
+| Số ô chiêu | 3 đến 8 theo số quái đã hạ và số nâng cấp, tính riêng từng người trong phòng; AI vẫn 4 ô |
+| Trang trí phòng nghiên cứu | phòng đổi hình theo số máy đã làm đẹp; nền Cơ bản, Full trang trí, Noel (tháng 12/2026) (`labtheme-v1.dat`) |
+| Chiêu mộ | Huyền thoại 0,8%, Phổ biến 45,7%, bảo hiểm 150 lượt, Shiny 0,45% (x2 khi đủ Pokédex vùng) |
+| Chưa mở 5 sao | vẫn quay 1-4 sao, bảo hiểm được giữ tới khi mở |
+| Vùng đủ 80% | 15% ưu tiên con còn thiếu cùng bậc |
+| Thẻ Trí Tuệ | +15% EXP, một lần mỗi trận, trong Khám phá và Co-op thường |
+| Khống chế boss | choáng và ngủ chung một lần tối đa 0,65 s rồi miễn nhiễm 2 s; chậm tối đa 40% trong 1,5 s; đối thủ Arena 1,1 s / 1 s / 60% |
+| Khác | 750 xu khi tạo save mới; Kẹo Tái Huấn Luyện 3000 xu (3DS dùng ngay ở trang Pippi, không cất vào túi) |
+
+Chưa làm: mức "elite" của Web (quái tinh anh theo áp lực) vì 3DS không có loại quái này.
+
 ## C. Thiếu
-- Thẻ Wisdom (+15% EXP, hiếm, một lần mỗi trận).
 - 26 chiêu Huyền thoại tiến hóa "+" (x1.7).
 - Eternatus hóa Eternamax ở trận cuối Galar.
 - Cộng hưởng (Fusion 2.0, 5 công thức).
 - Chuyển Sinh: thưởng ở các mốc cấp 5-100 và hào quang.
-- Giới hạn choáng/ngủ/chậm trên boss; chiêu đuổi mục tiêu của hệ Psychic.
+- Chiêu đuổi mục tiêu của hệ Psychic.
 - Hình thái vùng Alola/Galar/Hisui/Paldea xuất hiện trong Khám phá.
 - 6 thành tựu Mystery Orb; Co-op Tháp.
+- Ở Sống Còn, Tranh Trứng và Arena, Web không dừng trận khi lên cấp (chọn thẻ bằng A/X/Y); 3DS vẫn dừng.
+- Trang phục và boss mùa đông; bỏ phiếu tốc độ trong Co-op; Cứu Quả bản Dễ.
 
 ## D. Khớp
 Boss 15/30 phút, Khe nứt Khám phá, tỉ lệ Hiếm 4%, Nâng cấp Toàn Đội, Orb, luật tầng/điểm/quà của Tháp,
 Egg Rush (30 s), nhịp giúp của Lulu, thưởng Cứu Quả, ổ và cấp máy ấp, nhiệm vụ và +0,5% mỗi cấp Chuyển Sinh.
 
 ## E. Chưa đối chiếu xong
-Cốt truyện, Khai quật, Sống Còn, AI đối thủ Arena, đồ cầm và cửa hàng, Pippi, sưu tầm, tỉ lệ Shiny.
+Cốt truyện, Khai quật, Sống Còn, AI đối thủ Arena, đồ cầm và cửa hàng, sưu tầm.

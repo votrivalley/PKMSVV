@@ -39,6 +39,8 @@
 #include "core/pkmsvv_coopwallet.h"
 #include "core/pkmsvv_dexgate.h"
 #include "core/pkmsvv_giftcode.h"
+#include "core/pkmsvv_labtheme.h"
+#include "core/pkmsvv_pad.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_tower.h"
@@ -433,12 +435,12 @@ TEST_CASE("PKMSVV100 every region has its own terrain slot") {
   for (int i = 0; i < 10; ++i) CHECK(pkmsvv_region_biome(i) < kBiomeHw);
 }
 
-TEST_CASE("PKMSVV100 Chieu mo uses the Web odds: Legendary 0.5%, Common 46%") {
+TEST_CASE("PKMSVV100 Chieu mo uses the Web odds: Legendary 0.8%, Common 45.7%") {
   float saved[5];
   std::memcpy(saved, kGachaRates, sizeof(saved));
   pkmsvv_apply_web_gacha_rates();
-  CHECK(kGachaRates[4] == doctest::Approx(0.5f));
-  CHECK(kGachaRates[0] == doctest::Approx(46.0f));
+  CHECK(kGachaRates[4] == doctest::Approx(0.8f));
+  CHECK(kGachaRates[0] == doctest::Approx(45.7f));
   float total = 0;
   for (int i = 0; i < 5; ++i) total += kGachaRates[i];
   CHECK(total == doctest::Approx(100.0f));
@@ -652,7 +654,7 @@ TEST_CASE("PKMSVV100 Vietnamese: Orbs, plates and in-run texts are translated") 
   CHECK(std::string(pkmsvv_vi_tr("Flame Plate")) == "Tấm Lửa");
   CHECK(std::string(pkmsvv_vi_tr("Lv. 12")) == "Cấp 12");
   CHECK(std::string(pkmsvv_vi_tr("30 tickets")) == "30 vé");
-  CHECK(std::string(pkmsvv_vi_tr("Press Y to Mega Evolve")) == "Nhấn Y để Mega Tiến Hóa");
+  CHECK(std::string(pkmsvv_vi_tr("Press Y to Mega Evolve")) == "Bấm nút sức mạnh để Mega Tiến Hóa");
   CHECK(pkmsvv_vi_tr("A sentence nobody translated") == nullptr);
 }
 
@@ -4099,4 +4101,178 @@ TEST_CASE("PKMSVV100 Web 4.2.3 numbers: one farm mini-boss in Arena Solo and one
     for (const Enemy& e : h->enemies) if (e.boss) for (int i = 0; i < n; ++i) ok = ok || e.dex == pool[i];
     CHECK(ok);
   }
+}
+
+TEST_CASE("PKMSVV100 pad: the Web's default buttons, conflicts, menu swap and file") {
+  pad::Map m;
+  CHECK(pad::valid(m));
+  CHECK(m.b[pad::DASH] == pad::X);
+  CHECK(m.b[pad::USE] == pad::Y);
+  CHECK(m.b[pad::MEGA] == pad::L);
+  CHECK(m.b[pad::SPEED] == pad::R);
+  CHECK(m.b[pad::PAUSE] == pad::START);
+  CHECK(pad::bit(pad::A) == 1u);
+  CHECK(pad::bit(pad::L) == (1u << 9));
+  CHECK(pad::bit(pad::R) == (1u << 8));
+  pad::Map c = m;
+  c.b[pad::MEGA] = pad::R;                 // speed is already there
+  CHECK_FALSE(pad::valid(c));
+  c = m; c.b[pad::REROLL] = pad::Y;        // never a card button
+  CHECK_FALSE(pad::valid(c));
+  c = m; c.b[pad::USE] = pad::A;           // Orb on the confirm button is fine: two different moments
+  CHECK(pad::valid(c));
+  CHECK(pad::menu_bits(m, 0xffffu) == 0xffffu);
+  c = m; c.b[pad::CONFIRM] = pad::B; c.b[pad::BACK] = pad::A;
+  REQUIRE(pad::valid(c));
+  CHECK(pad::menu_bits(c, pad::bit(pad::B)) == pad::bit(pad::A));
+  CHECK(pad::menu_bits(c, pad::bit(pad::A)) == pad::bit(pad::B));
+  CHECK(pad::menu_bits(c, pad::bit(pad::X) | pad::bit(pad::L)) == (pad::bit(pad::X) | pad::bit(pad::L)));
+  c = m; c.b[pad::CONFIRM] = pad::Y;       // every face button keeps exactly one part
+  uint32_t seen = 0;
+  for (int b = pad::A; b <= pad::Y; ++b) seen |= pad::menu_bits(c, pad::bit(b));
+  CHECK(seen == (pad::bit(pad::A) | pad::bit(pad::B) | pad::bit(pad::X) | pad::bit(pad::Y)));
+  CHECK(pad::menu_bits(c, pad::bit(pad::Y)) == pad::bit(pad::A));
+  std::remove(pad::path(".").c_str());
+  pad::Map r;
+  CHECK_FALSE(pad::load(".", r));
+  REQUIRE(pad::save(".", c));
+  REQUIRE(pad::load(".", r));
+  for (int a = 0; a < pad::ACTIONS; ++a) CHECK(r.b[a] == c.b[a]);
+  if (FILE* f = std::fopen(pad::path(".").c_str(), "wb")) { std::fputs("PAD1\1\1\1\1\1\1\1\1\1\1", f); std::fclose(f); }
+  r = pad::Map();
+  CHECK_FALSE(pad::load(".", r));          // a damaged file keeps the defaults
+  CHECK(r.b[pad::CONFIRM] == pad::A);
+  std::remove(pad::path(".").c_str());
+}
+
+TEST_CASE("PKMSVV100 lab theme: the Web's three rooms and when each is open") {
+  using namespace labtheme;
+  CHECK_FALSE(winter_active(1796083199));
+  CHECK(winter_active(1796083200));
+  CHECK_FALSE(winter_active(1798761600));
+  CHECK(resolve(NONE, 0, true) == WINTER);
+  CHECK(resolve(NONE, 5, false) == CLASSIC);
+  CHECK(resolve(WINTER, 5, false) == CLASSIC);
+  CHECK(resolve(FULL, 4, true) == CLASSIC);
+  CHECK(resolve(FULL, 5, true) == FULL);
+  CHECK(resolve(CLASSIC, 5, true) == CLASSIC);
+  team::Levels t{};
+  coopwallet::Wallet w;
+  CHECK(maxed(t, w) == 0);
+  w.research[team::VITAL] = uint8_t(team::def(team::VITAL).max);
+  CHECK(maxed(t, w) == 0);                 // both perks of the machine are needed
+  w.research[team::GUARD] = uint8_t(team::def(team::GUARD).max);
+  CHECK(maxed(t, w) == 1);
+  for (int i = 0; i < team::COUNT; ++i) w.research[i] = uint8_t(team::def(i).max);
+  CHECK(maxed(t, w) == 5);
+  std::remove(labtheme::path(".").c_str());
+  CHECK(labtheme::load(".") == NONE);
+  REQUIRE(labtheme::save(".", FULL));
+  CHECK(labtheme::load(".") == FULL);
+  CHECK_FALSE(labtheme::save(".", 7));
+  std::remove(labtheme::path(".").c_str());
+}
+
+TEST_CASE("PKMSVV100 recruit: the guarantee waits while no 5-star is open, then pays at once") {
+  using namespace ps;
+  std::unique_ptr<Save> s(new Save());
+  save_from_json(*s, "{}");
+  static uint8_t open[(kMaxDex >> 3) + 1];
+  std::memset(open, 0, sizeof(open));
+  auto unlock = [&](int d) { open[d >> 3] |= uint8_t(1 << (d & 7)); };
+  int five = 0, low = 0;
+  for (int i = 0; i < kDexCount; ++i) {
+    if (kDex[i].gen != 1 || kDex[i].reg) continue;
+    if (kDex[i].rarity == 5) { if (!five) five = kDex[i].dex; }
+    else if (kDex[i].rarity <= 2 && low < 12) { unlock(kDex[i].dex); ++low; }
+  }
+  REQUIRE(five > 0);
+  gacha_open_dex = open;
+  Rng rng(11);
+  static PullResult out[100];
+  s->t1 = 1000;
+  CHECK_FALSE(gacha_can_legend(1));
+  for (int k = 0; k < 3; ++k) {
+    REQUIRE(gacha_pull(*s, 100, 1, false, rng, 1, out) == 100);
+    for (const PullResult& r : out) CHECK(r.rarity < 5);
+  }
+  CHECK(s->pity[1] == kPity5);
+  unlock(five);
+  CHECK(gacha_can_legend(1));
+  REQUIRE(gacha_pull(*s, 1, 1, false, rng, 1, out) == 1);
+  CHECK(out[0].rarity == 5);
+  CHECK(s->pity[1] == 0);
+  gacha_open_dex = nullptr;
+}
+
+TEST_CASE("PKMSVV100 every move fires in every PKMSVV mode, with each player's own skill slots") {
+  using namespace ps;
+  RunConfig c;
+  c.seed = 5; c.nplayers = 2; c.pkmsvv_mega = true; c.kanto_only = false;
+  for (int i = 0; i < 2; ++i) { c.members[i].dex = 25; c.members[i].immortal = true; }
+  c.members[0].move_slots = 8; c.members[1].move_slots = 3;
+  c.dex = 25;
+  uint8_t buf[1400];
+  const int n = net::write_config(c, buf, sizeof(buf));
+  REQUIRE(n > 0);
+  RunConfig d;
+  REQUIRE(net::read_config(buf, n, d));
+  CHECK(d.members[0].move_slots == 8);
+  CHECK(d.members[1].move_slots == 3);
+  std::unique_ptr<Game> g(new Game());
+  g->start_run(d, nullptr);
+  CHECK(g->players[0].max_moves == 8);
+  CHECK(g->players[1].max_moves == 3);
+  Player& p = g->players[0];
+  REQUIRE(player_add_move(*g, p, move_index("water-gun")));
+  p.active_slot = 0;
+  Input in[4];
+  for (auto& m : p.moves) m.cast_at = -1;
+  int fired = 0;
+  for (int t = 0; t < 60 * 40 && fired < 2; ++t) {
+    if (g->state == ST_LEVELUP) for (int k = 0; k < 2; ++k) { in[k].cmd = CMD_CARD; in[k].arg = 0; } else for (auto& x : in) x = Input();
+    g->step(in);
+    fired = 0;
+    for (int i = 0; i < 2; ++i) if (p.moves[i].cast_at > 0) ++fired;
+  }
+  CHECK(fired == 2);
+}
+
+TEST_CASE("PKMSVV100 Wisdom: once per run, +15% XP, only in Explore and the group run") {
+  using namespace ps;
+  RunConfig c;
+  c.seed = 9; c.dex = 25; c.kanto_only = true; c.pkmsvv_mega = true; c.pkmsvv_region_gen = 1;
+  std::unique_ptr<Game> g(new Game());
+  g->start_run(c, nullptr);
+  Player& p = g->players[0];
+  int seen = 0;
+  for (int i = 0; i < 600; ++i) { levelup_offer(*g, p); for (int k = 0; k < p.ncards; ++k) seen += p.cards[k].type == CT_WISDOM; }
+  CHECK(seen > 0);
+  const float xp = p.xp_mul;
+  Card w; w.type = CT_WISDOM;
+  levelup_apply(*g, p, w);
+  CHECK(p.xp_mul == doctest::Approx(xp * 1.15f));
+  levelup_apply(*g, p, w);
+  CHECK(p.xp_mul == doctest::Approx(xp * 1.15f));
+  for (int i = 0; i < 600; ++i) { levelup_offer(*g, p); for (int k = 0; k < p.ncards; ++k) CHECK(p.cards[k].type != CT_WISDOM); }
+  p.wisdom = false; g->cfg.arena = true;
+  for (int i = 0; i < 600; ++i) { levelup_offer(*g, p); for (int k = 0; k < p.ncards; ++k) CHECK(p.cards[k].type != CT_WISDOM); }
+}
+
+TEST_CASE("PKMSVV100 a boss cannot be kept stunned: one short window, then a recovery") {
+  using namespace ps;
+  Enemy e;
+  e.boss = true; e.ctrl = 1;
+  enemy_apply_stun(e, 5);
+  CHECK(e.stun_t == doctest::Approx(0.65f));
+  CHECK(e.hard_left == doctest::Approx(2.65f));
+  e.stun_t = 0;
+  enemy_apply_sleep(e, 3);
+  CHECK(e.sleep_t == 0);        // still recovering
+  e.hard_left = 0;
+  enemy_apply_sleep(e, 3);
+  CHECK(e.sleep_t == doctest::Approx(0.65f));
+  Enemy m;                       // ordinary Pokémon: as before
+  enemy_apply_stun(m, 2);
+  CHECK(m.stun_t == doctest::Approx(2.0f));
 }

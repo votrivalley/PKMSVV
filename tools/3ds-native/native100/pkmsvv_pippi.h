@@ -16,6 +16,7 @@ struct PippiState {
 int pippi_rank(int xp);                                // 1..10 (XP steps 0,2,5,9,14,20,27,35,44,54)
 int pippi_rank_from(int rank);                         // XP at the start of a rank
 int pippi_rank_to(int rank);                           // XP needed for the next rank (0 at rank 10)
+constexpr int kPippiResetPrice = 3000;                 // Kẹo Tái Huấn Luyện: all training points back
 int pippi_points(const PippiState& s);                 // rank - 1 - points already spent
 int pippi_gate(int key);                               // bond needed: heal 1, buff 2, slow 3, cousin 4, shield 7
 enum PippiTrainResult : int8_t { PTR_OK, PTR_LOCKED, PTR_MAX, PTR_POINTS, PTR_INVALID };

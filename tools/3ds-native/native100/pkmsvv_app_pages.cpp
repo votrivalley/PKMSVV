@@ -22,6 +22,7 @@
 #include "core/pkmsvv_csicons.h"
 #include "core/pkmsvv_labart.h"
 #include "core/pkmsvv_skinart.h"
+#include "core/pkmsvv_labthemeart.h"
 #include "core/pkmsvv_luluart.h"      // face names only
 #include "core/pkmsvv_pippiart.h"
 #include "core/pkmsvv_powers.h"
@@ -31,7 +32,7 @@
 namespace ps {
 
 namespace {
-enum { H_POKEMON = 1, H_LAB, H_RECRUIT, H_UPGRADE, H_TEAM, H_SUPPORT, H_BERRY, H_RANK, H_KNOW, H_POWERS, H_POWCAT, H_BUILD, H_MACHINE, H_STATUE };
+enum { H_POKEMON = 1, H_LAB, H_RECRUIT, H_UPGRADE, H_TEAM, H_SUPPORT, H_BERRY, H_RANK, H_KNOW, H_POWERS, H_POWCAT, H_BUILD, H_MACHINE, H_STATUE, H_THEME };
 struct Item { const char* name; const char* note; int icon; };
 constexpr int kMewIcon = -1;   // drawn with Mew's own sprite
 const Item kPokemon[] = {{"PokéBox", "Pokémon đang có", kMewIcon}, {"Pokédex", "Tra cứu mọi loài", CSI_LAB}, {"Nâng cấp", "Từng con, toàn đội, Chuyển Sinh", CSI_TROPHY}};
@@ -95,7 +96,11 @@ bool upload(C3D_Tex& tex, GPU_TEXCOLOR fmt, const T* src) {
   C3D_TexSetFilter(&tex, GPU_NEAREST, GPU_NEAREST);
   return true;
 }
-void draw_room() {
+// How the lab looks now (App::lab_theme_apply): the theme, the season and the machines researched so far.
+int g_lab_theme = labtheme::CLASSIC;
+bool g_lab_winter = false;
+const coopwallet::Wallet* g_lab_wallet = nullptr;
+void draw_basic_room() {
   static C3D_Tex tex;
   static bool ready = false, tried = false;
   if (!tried) { tried = true; ready = upload(tex, GPU_RGB565, kLabRoomPixels); }
@@ -103,6 +108,27 @@ void draw_room() {
   static const Tex3DS_SubTexture sub = {400, 240, 0.0f, 1.0f, 400 / 512.0f, 1.0f - 240 / 256.0f};
   const C2D_Image img = {&tex, &sub};
   C2D_DrawImageAt(img, 0, 0, 0, nullptr, 1, 1);
+}
+// the finished rooms of the other themes (one texture, filled again when the picture changes)
+bool draw_theme_room(int theme, bool winter) {
+  const int want = theme == labtheme::WINTER ? LR_WINTER : theme == labtheme::FULL ? (winter ? LR_FULL_SNOW : LR_FULL) : winter ? LR_CLASSIC_SNOW : -1;
+  if (want < 0) return false;
+  static C3D_Tex tex;
+  static bool ready = false, tried = false;
+  static int shown = -1;
+  if (!tried) { tried = true; ready = C3D_TexInit(&tex, 512, 256, GPU_RGB565); if (ready) C3D_TexSetFilter(&tex, GPU_NEAREST, GPU_NEAREST); }
+  if (!ready) return false;
+  if (shown != want) {
+    u16* dst = static_cast<u16*>(tex.data);
+    for (u32 y = 0; y < 240; ++y)
+      for (u32 x = 0; x < 400; ++x) dst[((y >> 3) * 64 + (x >> 3)) * 64 + morton(x, y)] = kLabThemePalette[want][kLabThemePixels[want][y * 400 + x]];
+    C3D_TexFlush(&tex);
+    shown = want;
+  }
+  static const Tex3DS_SubTexture sub = {400, 240, 0.0f, 1.0f, 400 / 512.0f, 1.0f - 240 / 256.0f};
+  const C2D_Image img = {&tex, &sub};
+  C2D_DrawImageAt(img, 0, 0, 0, nullptr, 1, 1);
+  return true;
 }
 void draw_art(int id, float x, float y, float scale, const C2D_ImageTint* tint = nullptr) {
   static C3D_Tex tex;
@@ -126,16 +152,19 @@ void draw_skin(int id, float x, float y, float scale) {
   C2D_DrawImageAt(img, std::floor(x), std::floor(y), 0, nullptr, scale, scale);
 }
 // the lab as it stands: researched machines in their royal skin, the statues you display
-void draw_built_room(const coopwallet::Wallet& w, int preview = -1) {
-  draw_room();
+void draw_built_room(const coopwallet::Wallet& w, int preview = -1, int theme = -1) {
+  // (a royal preview is shown on the plain room, whatever the theme)
+  if (preview >= 0 || !draw_theme_room(theme < 0 ? g_lab_theme : theme, g_lab_winter)) {
+  draw_basic_room();
   for (int st = 0; st < coopwallet::ST_COUNT; ++st)
     if (coopwallet::upgraded(w, st) != (st == preview)) draw_skin(SA_STATION0 + st, kLabStation[st].x, kLabStation[st].y, 1);
+  }
   if ((w.flags & coopwallet::GOLD_PIPPI) && !(w.flags & coopwallet::HIDE_PIPPI)) draw_skin(SA_GOLD_PIPPI, 148, 168, 1);
   if ((w.flags & coopwallet::GOLD_LULU) && !(w.flags & coopwallet::HIDE_LULU)) draw_skin(SA_GOLD_LULU, 204, 168, 1);
 }
 // the room, darkened, as the backdrop of a machine's page
 void room_backdrop(int shade = 205) {
-  draw_room();
+  if (g_lab_wallet) draw_built_room(*g_lab_wallet); else draw_basic_room();
   C2D_DrawRectSolid(0, 0, 0, 400, 240, C2D_Color32(9, 18, 30, shade));
 }
 void card(float x, float y, float w, float h, u32 edge) {
@@ -248,6 +277,7 @@ void App::dex_tick() {
 }
 
 void App::open_hub(int hub) {
+  lab_theme_apply();
   hub_ = hub;
   hub_cur_ = 0;
   egg_confirm_ = false;
@@ -268,6 +298,7 @@ void App::in_hub(const UiIn& in) {
     else if (hub_ == H_BUILD) { open_hub(H_LAB); hub_cur_ = 5; }
     else if (hub_ == H_MACHINE) { open_hub(H_BUILD); hub_cur_ = build_station_; }
     else if (hub_ == H_STATUE) { open_hub(H_BUILD); hub_cur_ = coopwallet::ST_COUNT; }
+    else if (hub_ == H_THEME) { open_hub(H_LAB); }
     else if (hub_ == H_UPGRADE) { open_hub(H_POKEMON); hub_cur_ = 2; }
     else if (hub_ == H_RANK) { open_hub(H_UPGRADE); hub_cur_ = 2; }
     else if (hub_ == H_POWCAT) { open_hub(H_POWERS); hub_cur_ = pow_kind_; }
@@ -279,6 +310,27 @@ void App::in_hub(const UiIn& in) {
     return;
   }
   if (hub_ == H_SUPPORT) { in_support(in); return; }
+  if (hub_ == H_LAB && ((in.down & KEY_Y) || ((in.down & KEY_TOUCH) && in_rect(&in, 196, 222, 118, 18)))) {
+    audio::play("select");
+    open_hub(H_THEME);
+    hub_cur_ = labtheme::resolve(lab_theme_, labtheme::maxed(team_, wallet_), lab_winter());
+    return;
+  }
+  if (hub_ == H_THEME) {
+    const int n = labtheme::COUNT;
+    if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - 1) % n;
+    if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % n;
+    bool act = (in.down & KEY_A) != 0;
+    for (int i = 0; i < n; ++i)
+      if ((in.down & KEY_TOUCH) && in_rect(&in, 6, 62 + i * 48.0f, 308, 44)) { if (hub_cur_ == i) act = true; hub_cur_ = i; }
+    if (!act) return;
+    if (!labtheme::open(hub_cur_, labtheme::maxed(team_, wallet_), lab_winter())) { audio::play("back"); return; }
+    if (!labtheme::save(dir_, hub_cur_)) { audio::play("back"); g_notices.push("Không lưu được.", "", -1); return; }
+    lab_theme_ = hub_cur_;
+    lab_theme_apply();
+    audio::play("confirm");
+    return;
+  }
   if (hub_ == H_BERRY) {
     if (in.rep & KEY_DLEFT) hub_cur_ = (hub_cur_ + kBerryTypes - 1) % kBerryTypes;
     if (in.rep & KEY_DRIGHT) hub_cur_ = (hub_cur_ + 1) % kBerryTypes;
@@ -631,8 +683,15 @@ void App::egg_hatch(int i) {
 // ---------------- top screen of the sub-pages ----------------
 void App::top_hub() {
   char b[192];
+  if (hub_ == H_THEME) {   // the room of the theme under the cursor, open or not
+    const int t = std::max(0, std::min(hub_cur_, int(labtheme::COUNT) - 1));
+    draw_built_room(wallet_, -1, t);
+    C2D_DrawRectSolid(0, 214, 0, 400, 26, C2D_Color32(8, 16, 28, 225));
+    r_->text_fit(labtheme::name(t), 200, 217, 390, 0.50f, C_GOLD, true, 1);
+    return;
+  }
   if (hub_ == H_LAB) {
-    draw_room();
+    draw_built_room(wallet_);
     const int st = kLabStationOf[std::max(0, std::min(hub_cur_, kLabItems - 1))];
     if (st >= 0) {
       const LabSprite& r = kLabStation[st];
@@ -897,6 +956,25 @@ void App::top_support() {
 // ---------------- bottom screen of the sub-pages ----------------
 void App::bottom_hub() {
   char b[128], nm[48];
+  if (hub_ == H_THEME) {
+    const int maxed = labtheme::maxed(team_, wallet_);
+    const bool winter = lab_winter();
+    const int now = labtheme::resolve(lab_theme_, maxed, winter);
+    r_->text("Đổi nền phòng", 160, 22, 0.42f, C_GOLD, 1);
+    r_->text_fit("Chỉ đổi nền tổng, không đổi cấp máy hay skin đang dùng.", 160, 42, 308, 0.32f, C_MUTED, false, 1);
+    for (int i = 0; i < labtheme::COUNT; ++i) {
+      const float y = 62 + i * 48.0f;
+      const bool open = labtheme::open(i, maxed, winter);
+      key_box(6, y, 308, 44, i == hub_cur_);
+      r_->text_fit(labtheme::name(i), 14, y + 5, 210, 0.42f, open ? C_TEXT : C_MUTED, false, 0);
+      if (i == labtheme::FULL) std::snprintf(b, sizeof(b), "Máy đạt MAX: %d/%d", maxed, int(coopwallet::ST_COUNT));
+      else std::snprintf(b, sizeof(b), "%s", i == labtheme::CLASSIC ? "Luôn mở" : winter ? "Đang diễn ra" : "Chỉ mở khi có sự kiện");
+      r_->text_fit(b, 14, y + 25, 210, 0.32f, C_MUTED, false, 0);
+      r_->text(i == now ? "Đang dùng" : open ? "Chọn" : "Chưa mở", 306, y + 14, 0.36f, i == now ? C_GOLD : open ? rgb(0x5fe08a) : C_MUTED, 2);
+    }
+    r_->text("A: dùng nền này · B: quay lại", 160, 222, 0.30f, C_MUTED, 1);
+    return;
+  }
   if (hub_ == H_BUILD) {
     std::snprintf(b, sizeof(b), "Xây dựng · %lu Xu Đồng Đội", static_cast<unsigned long>(wallet_.coins));
     r_->text_fit(b, 160, 22, 300, 0.40f, C_GOLD, true, 1);
@@ -1116,7 +1194,13 @@ void App::bottom_hub() {
     r_->text_fit(items[i].name, x + 42, y + h / 2 - 14, w - 46, 0.40f, C_TEXT, false, 0);
     r_->text_fit(items[i].note, x + 42, y + h / 2 + 3, w - 46, 0.30f, C_MUTED, false, 0);
   }
-  r_->text("A: mở · B: quay lại", 160, hub_ == H_LAB ? 224.0f : 222.0f, 0.30f, C_MUTED, 1);
+  if (hub_ == H_LAB) {
+    r_->text("A: mở · B: quay lại", 100, 225, 0.30f, C_MUTED, 1);
+    key_box(196, 222, 118, 17, false);
+    r_->text("Y: Đổi nền", 255, 224, 0.34f, C_GOLD, 1);
+    return;
+  }
+  r_->text("A: mở · B: quay lại", 160, 222, 0.30f, C_MUTED, 1);
 }
 
 // ---------------- companion: Pippi or Lulu first, then Lulu's forms (as in the Web Lab) ----------------
@@ -1717,6 +1801,135 @@ bool App::gift_qa() {
   if (gift_redeem(giftcode::kNoticeCode) != giftcode::GC_CLAIMED || s_->coins - c != 15000) return false;
   giftcode::Claims back;
   return giftcode::load(dir_, back) && giftcode::claimed(back, giftcode::kNoticeGroup);
+}
+
+// ---------------- the lab's room theme ----------------
+bool App::lab_winter() const { return labtheme::winter_active(int64_t(time(nullptr))); }
+void App::lab_theme_apply() {
+  g_lab_wallet = &wallet_;
+  g_lab_winter = lab_winter();
+  g_lab_theme = labtheme::resolve(lab_theme_, labtheme::maxed(team_, wallet_), g_lab_winter);
+}
+
+// ---------------- Gán nút: the Web's controller page ----------------
+void App::pad_labels() {
+  r_->key_orb = pad_.name(pad::USE);
+  r_->key_power = pad_.name(pad::MEGA);
+  r_->key_reroll = pad_.name(pad::REROLL);
+  r_->key_pause = pad_.name(pad::PAUSE);
+}
+void App::pad_open() { pad_edit_ = pad_; pad_wait_ = -1; pad_msg_ = nullptr; go(SC_PKM_PAD); cur_ = 0; }
+
+namespace {
+constexpr float kPadY = 22, kPadStep = 17;
+constexpr int kPadRows = pad::ACTIONS + 3;   // the three last ones share a line: save, defaults, cancel
+const char* const kPadCmd[3] = {"Lưu", "Mặc định", "Hủy"};
+}  // namespace
+
+void App::in_pkm_pad(const UiIn& in) {
+  if (pad_wait_ >= 0) {   // the next button pressed is the new one
+    if (in.down & KEY_TOUCH) { pad_wait_ = -1; pad_msg_ = nullptr; return; }
+    for (int b = 0; b < pad::BUTTONS; ++b) {
+      if (!(pad_raw_ & pad::bit(b))) continue;
+      if (!pad::allowed(pad_wait_, b)) { pad_msg_ = "Nút này không dùng được cho mục này. Bấm nút khác."; audio::play("back"); return; }
+      pad_edit_.b[pad_wait_] = uint8_t(b);
+      pad_wait_ = -1;
+      pad_msg_ = pad::valid(pad_edit_) ? nullptr : "Các nút trùng nhau trong cùng chế độ. Hãy chọn lại.";
+      audio::play("confirm");
+      return;
+    }
+    return;
+  }
+  int act = -1;
+  if (in.rep & KEY_DUP) cur_ = cur_ >= pad::ACTIONS ? pad::ACTIONS - 1 : cur_ > 0 ? cur_ - 1 : int(pad::ACTIONS);
+  if (in.rep & KEY_DDOWN) cur_ = cur_ >= pad::ACTIONS ? 0 : cur_ + 1;
+  if (cur_ >= pad::ACTIONS) {
+    if (in.rep & KEY_DLEFT) cur_ = std::max(int(pad::ACTIONS), cur_ - 1);
+    if (in.rep & KEY_DRIGHT) cur_ = std::min(kPadRows - 1, cur_ + 1);
+  }
+  if (in.down & KEY_A) act = cur_;
+  for (int i = 0; i < pad::ACTIONS; ++i) if (in_rect(&in, 6, kPadY + i * kPadStep, 308, kPadStep - 1)) act = cur_ = i;
+  for (int i = 0; i < 3; ++i) if (in_rect(&in, 6 + i * 104.0f, 196, 100, 20)) act = cur_ = pad::ACTIONS + i;
+  if (in.down & KEY_B) act = pad::ACTIONS + 2;
+  if (act < 0) return;
+  if (act < pad::ACTIONS) { pad_wait_ = act; pad_msg_ = nullptr; audio::play("select"); return; }
+  if (act == pad::ACTIONS + 1) { pad_edit_ = pad::Map(); pad_msg_ = nullptr; audio::play("select"); return; }
+  if (act == pad::ACTIONS) {
+    if (!pad::valid(pad_edit_)) { pad_msg_ = "Các nút trùng nhau trong cùng chế độ. Hãy chọn lại."; audio::play("back"); return; }
+    if (!pad::save(dir_, pad_edit_)) { pad_msg_ = "Không lưu được. Kiểm tra thẻ SD."; audio::play("back"); return; }
+    pad_ = pad_edit_;
+    pad_labels();
+    audio::play("confirm");
+  }
+  go(SC_SETTINGS);
+  cur_ = 8;
+}
+
+void App::top_pkm_pad() {
+  C2D_DrawRectSolid(0, 0, 0, 400, 240, C2D_Color32(10, 18, 32, 215));
+  r_->text("Gán nút", 200, 10, 0.60f, C_GOLD, 1);
+  if (pad_wait_ >= 0) {
+    r_->text_fit(pad::action_name(pad_wait_), 200, 86, 380, 0.60f, C_TEXT, true, 1);
+    r_->text("Bấm nút mới…", 200, 120, 0.52f, C_GOLD, 1);
+    r_->text("Chạm màn dưới để thôi", 200, 150, 0.36f, C_MUTED, 1);
+  } else {
+    static const uint8_t show[] = {pad::DASH, pad::USE, pad::MEGA, pad::SPEED, pad::REROLL, pad::RANKING, pad::PAUSE};
+    r_->text("Trong trận", 200, 38, 0.40f, C_MUTED, 1);
+    for (int i = 0; i < 7; ++i) {
+      const float y = 58 + i * 21.0f;
+      card(60, y, 70, 19, rgb(0x5fc8ff));
+      r_->text(pad_edit_.name(show[i]), 95, y + 2, 0.42f, C_GOLD, 1);
+      r_->text_fit(show[i] == pad::DASH ? "Chiêu chủ động (giữ 2s: AUTO)" : pad::action_name(show[i]), 142, y + 3, 240, 0.40f, C_TEXT, false, 0);
+    }
+  }
+  if (pad_msg_) r_->text_fit(pad_msg_, 200, 216, 390, 0.38f, rgb(0xff8a8a), false, 1);
+}
+
+void App::bottom_pkm_pad() {
+  header("Gán nút");
+  for (int i = 0; i < pad::ACTIONS; ++i) {
+    const float y = kPadY + i * kPadStep;
+    const bool wait = i == pad_wait_;
+    C2D_DrawRectSolid(6, y, 0, 308, kPadStep - 1, i == cur_ ? C_SEL : C_PANEL);
+    r_->text_fit(pad::action_name(i), 12, y + 1, 220, 0.38f, C_TEXT, false, 0);
+    r_->text(wait ? "Bấm nút mới…" : pad_edit_.name(i), 308, y + 1, 0.38f, C_GOLD, 2);
+  }
+  for (int i = 0; i < 3; ++i) {
+    key_box(6 + i * 104.0f, 196, 100, 20, cur_ == pad::ACTIONS + i);
+    r_->text(kPadCmd[i], 56 + i * 104.0f, 199, 0.38f, C_TEXT, 1);
+  }
+  r_->text("A: đổi nút · B: hủy · ZL/ZR chỉ có trên New 3DS", 160, 222, 0.30f, C_MUTED, 1);
+}
+
+// ---------------- the Web's co-op ranking board ----------------
+bool App::ranking_allowed() const {
+  return g_ && g_->nplayers > 1 && !g_->cfg.arena && !g_->cfg.royale && !g_->cfg.eggrush && g_->state != ST_OVER;
+}
+void App::ranking_panel() {
+  const Game& g = *g_;
+  int ord[kMaxPlayers], n = 0;
+  for (int i = 0; i < g.nplayers; ++i) ord[n++] = i;
+  std::sort(ord, ord + n, [&](int a, int b) {
+    const Player &p = g.players[a], &q = g.players[b];
+    if (p.kills != q.kills) return p.kills > q.kills;
+    if (p.bosses != q.bosses) return p.bosses > q.bosses;
+    return p.level != q.level ? p.level > q.level : a < b;
+  });
+  C2D_DrawRectSolid(6, 42, 0, 114, 130, C2D_Color32(12, 39, 56, 245));
+  C2D_DrawRectSolid(6, 42, 0, 114, 16, C2D_Color32(20, 58, 80, 255));
+  r_->text_fit("Bảng hạng Co-op", 63, 44, 108, 0.36f, C_GOLD, false, 1);
+  const float step = n > 4 ? 13.0f : 27.0f;
+  for (int k = 0; k < n; ++k) {
+    const Player& p = g.players[ord[k]];
+    const float y = 61 + k * step;
+    char b[64];
+    const char* who = g.cfg.members[ord[k]].name[0] ? g.cfg.members[ord[k]].name : mon_by_dex(p.dex) ? mon_by_dex(p.dex)->name : "Trainer";
+    std::snprintf(b, sizeof(b), "%d. %s", k + 1, who);
+    r_->text_fit(b, 11, y, n > 4 ? 62 : 104, 0.34f, ord[k] == g.local ? C_GOLD : C_TEXT, false, 0);
+    std::snprintf(b, sizeof(b), "%d hạ · Lv.%d", int(p.kills), int(p.level));
+    if (n > 4) r_->text_fit(b, 117, y, 42, 0.26f, C_MUTED, false, 2);
+    else r_->text_fit(b, 20, y + 12, 96, 0.32f, C_MUTED, false, 0);
+  }
 }
 
 void App::in_pkm_giftcode(const UiIn& in) {

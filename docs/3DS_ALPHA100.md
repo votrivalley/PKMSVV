@@ -200,3 +200,7 @@ This says nothing about Old/New 3DS hardware.
 - Web 4.2.3 numbers for level cards, personal upgrades, Arena Solo, Champion, Berry Rescue, Tower routes and the incubator
   price (Co-op Coins). Hard and Adversity floors live in `tower-hard-v1.dat` and `tower-adversity-v1.dat`; an old Tower
   record counts as Normal. Co-op protocol is 28. Host tests `Web 4.2.3 numbers`. Not run on hardware.
+- Web controls (`pkmsvv_pad.h`, `pad-v1.dat`), decorated lab rooms (`pkmsvv_labtheme.h`, `labtheme-v1.dat`), Web 4.2.3 recruit
+  odds and 150-pull guarantee, every move firing in every mode, 3-8 skill slots per player, Wisdom card, boss control limits
+  and the Pippi training reset. Co-op protocol is 29. Host tests `PKMSVV100 pad`, `lab theme`, `recruit`, `every move`,
+  `Wisdom`, `boss cannot be kept stunned`. Not run on hardware; frame rate with four full move sets is not measured.
