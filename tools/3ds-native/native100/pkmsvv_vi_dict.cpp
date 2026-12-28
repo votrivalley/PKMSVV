@@ -3013,6 +3013,11 @@ const ViEntry kViDict[] = {
     {"Wooden Frame", "Khung Gỗ"},
     {"Valentine's Frame", "Khung Valentine"},
     {"Mythical", "Thần thoại"},
+    {"+10% damage with all moves.", "+10% sát thương với mọi chiêu."},
+    {"-8% cooldown on all moves.", "-8% hồi chiêu mọi chiêu."},
+    {"+8 HP", "+8 HP"},
+    {"+0.2 HP/s", "+0,2 HP/giây"},
+    {"+3% critical hits (×1.5 damage)", "+3% chí mạng (×1,5 sát thương)"},
     {"Defeat {x} Pokémon", "Hạ {x} Pokémon"},
     {"Defeat {x} Pokémon.", "Hạ {x} Pokémon."},
     {"Defeat {x} bosses", "Hạ {x} boss"},
@@ -3205,6 +3210,6 @@ const ViEntry kViDict[] = {
     {"{x} will also start with {x}", "{x} cũng sẽ bắt đầu với {x}"},
     {"{x} (A to use it, B to switch orbs): {x}", "{x} (A để dùng, B để đổi orb): {x}"},
 };
-const int kViDictCount = 3201;
+const int kViDictCount = 3206;
 
 }  // namespace ps

@@ -14,11 +14,19 @@ constexpr int kChampHistory = 75;
 constexpr int kChampSky = kChampRegions + 1;   // cfg.champion value of the Rayquaza challenge (Chapter 10), after the ten regions
 
 // Round indexes: 0 preliminary (16), 1 quarter, 2 semi, 3 final, 4 third place.
-constexpr float kChampFirstPrep = 240.0f, kChampPrep = 90.0f, kChampFight = 120.0f, kChampFinalPhase = 180.0f;
+constexpr float kChampFirstPrep = 300.0f, kChampPrep = 120.0f, kChampFight = 120.0f, kChampFinalPhase = 180.0f;
 constexpr float kChampFirstPreview = 60.0f, kChampNextPreview = 30.0f, kChampWarn = 15.0f;
 constexpr float kChampCountdown = 3.0f, kChampMegaTransition = 1.0f;
 constexpr float kChampFarmSpawnMul = 2.0f, kChampFarmXpMul = 2.0f;
-constexpr float kChampFirstBossAt[2] = {90.0f, 180.0f};
+// Farm mini-bosses (Web 4.2): minute 4 of the opener, and one minute into the farm before the final.
+constexpr float kChampOpenerBossAt = 240.0f, kChampFinalBossAt = 60.0f;
+constexpr float kChampBossHp[2] = {450.0f, 850.0f};
+// The farm of each region (Web REGION_FARM_BALANCE).
+struct ChampFarm { float density, hp, dmg, spd; };
+inline ChampFarm champ_farm(int region) {
+  const float i = float(region < 0 ? 0 : region >= kChampRegions ? kChampRegions - 1 : region);
+  return {1 + i * 0.025f, 1 + i * 0.045f, 1 + i * 0.023f, 1 + i * 0.008f};
+}
 
 struct ChampMapEffect {
   const char* name;       // "Kanto · Đồng cỏ"
@@ -39,7 +47,7 @@ float champ_round_ratio(int round, float unit);   // lo + (hi - lo) * clamp(unit
 // Without Mega art the regional Champion is a stand-in species (only Kanto and Unova use their own).
 ChampChampion champ_champion(int region);
 int champ_pool(int region, const int** out);      // species of the region's tournament
-float champ_prep_secs(int round);                 // 240 for the opener, 90 after
+float champ_prep_secs(int round);                 // 300 for the opener, 120 after
 float champ_preview_secs(int round);              // 60 / 30
 float champ_fight_secs(int round);                // 120, and 180 per phase for the final
 // Mega phase of a Champion final: at 50% HP the Champion refills to double HP and hits twice as hard.

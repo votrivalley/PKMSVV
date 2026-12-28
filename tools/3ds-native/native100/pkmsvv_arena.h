@@ -7,7 +7,8 @@
 namespace ps {
 
 constexpr int kArenaTeam = 6;
-constexpr float kArenaPrepMin = 600, kArenaPrepMax = 900;   // 10-15 minutes of farming
+constexpr float kArenaPrepMin = 300, kArenaPrepMax = 300;   // Web 4.2: 5 minutes of farming
+constexpr float kArenaBossAt = 240, kArenaBossHp = 450;      // one mini-boss at minute 4, never below 450 HP
 constexpr float kArenaWarn = 30, kArenaSelect = 10, kArenaIntro = 3, kArenaDuel = 240, kArenaShrinkFrom = 150;
 constexpr float kArenaFarmMult = 2;                          // spawns and XP while preparing
 // Everyone fights the duel with the same baseline stats; learned moves are kept.

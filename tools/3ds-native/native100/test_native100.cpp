@@ -1866,8 +1866,8 @@ TEST_CASE("PKMSVV100 Champion Arena (stage 1): tables, unlocks, bracket, ranks, 
     const int* pool = nullptr;
     CHECK(champ_pool(r, &pool) == sizes[r]);
   }
-  CHECK(champ_prep_secs(0) == 240.0f);
-  CHECK(champ_prep_secs(1) == 90.0f);
+  CHECK(champ_prep_secs(0) == 300.0f);
+  CHECK(champ_prep_secs(1) == 120.0f);
   CHECK(champ_preview_secs(0) == 60.0f);
   CHECK(champ_fight_secs(2) == 120.0f);
   CHECK(champ_fight_secs(3) == 180.0f);
@@ -3281,9 +3281,9 @@ TEST_CASE("incubator: eggs, capacity and file") {
   CHECK(out.dex == ps::incubator::kTiers[0].dex[1]);
   CHECK(s.n == 5);
   CHECK(s.hatched == 1);
-  long long coins = 1199;
+  long long coins = 119;
   CHECK_FALSE(upgrade(s, coins));
-  coins = 1200;
+  coins = 120;                                                  // Co-op Coins, the Web price
   CHECK(upgrade(s, coins));
   CHECK(coins == 0);
   CHECK(capacity(s) == 8);
@@ -4000,4 +4000,103 @@ TEST_CASE("PKMSVV100 boss guards: they follow, act, survive on their own HP and 
   enemy_hurt(g, *g.enemy_by_id(one), 1e8f, 0xffffff);
   CHECK(((g.defeated[dex >> 3] >> (dex & 7)) & 1) == 0);
   CHECK(b->hp > 0);
+}
+
+TEST_CASE("PKMSVV100 Web 4.2.3 numbers: Tower routes open one after the other") {
+  using namespace ps::tower;
+  Record n, h;
+  CHECK(can_enter(n, h, 0)); CHECK_FALSE(can_enter(n, h, 1)); CHECK_FALSE(can_enter(n, h, 2));
+  auto climb = [](Record& r) { for (int f = 1; f <= kMaxFloor; ++f) { REQUIRE(complete(r, f)); if (f % 10 == 0 && f < kMaxFloor) REQUIRE(claim(r, f)); } };
+  climb(n);
+  CHECK_FALSE(can_enter(n, h, 1));                              // the summit must also be paid
+  REQUIRE(claim(n, kMaxFloor));
+  CHECK(can_enter(n, h, 1)); CHECK_FALSE(can_enter(n, h, 2));
+  climb(h); REQUIRE(claim(h, kMaxFloor));
+  CHECK(can_enter(n, h, 2)); CHECK_FALSE(can_enter(Record(), h, 2)); CHECK_FALSE(can_enter(n, h, 3));
+}
+
+TEST_CASE("PKMSVV100 Web 4.2.3 numbers: level cards multiply and the Power card eases off in Explore only") {
+  auto mk = [](bool explore) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = 9; c.judged = 1; c.kanto_only = explore; c.raid = !explore;
+    g->start_run(c);
+    return g;
+  };
+  for (const bool explore : {true, false}) {
+    auto g = mk(explore); Player& p = g->players[0];
+    p.nmoves = 4;
+    const float a0 = p.atk_mul, s0 = p.spd_mul, c0 = p.cd_mul;
+    auto take = [&](int stat) { Card k; k.type = CT_STAT; k.stat = int8_t(stat); levelup_apply(*g, p, k); };
+    for (int i = 0; i < 25; ++i) take(LS_ATK);
+    const double want = explore ? std::pow(1.10, 10) * std::pow(1.06, 10) * std::pow(1.03, 5) : std::pow(1.10, 25);
+    CHECK(p.atk_mul / a0 == doctest::Approx(want).epsilon(0.001));
+    take(LS_SPD); take(LS_SPD); CHECK(p.spd_mul / s0 == doctest::Approx(1.07 * 1.07).epsilon(0.001));
+    take(LS_CD); take(LS_CD); CHECK(p.cd_mul / c0 == doctest::Approx(0.92 * 0.92).epsilon(0.001));
+  }
+}
+
+TEST_CASE("PKMSVV100 Web 4.2.3 numbers: one card is a new attack until three are held") {
+  for (uint32_t seed = 1; seed <= 40; ++seed) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = seed; c.judged = 1; c.kanto_only = true;
+    g->start_run(c);
+    Player& p = g->players[0];
+    int attacks = 0;
+    for (int i = 0; i < p.nmoves; ++i) attacks += !kind_is_status(p.moves[i].kind());
+    REQUIRE(attacks < 3);
+    p.level = 2;
+    levelup_offer(*g, p);
+    bool found = false;
+    for (int i = 0; i < p.ncards; ++i) found = found || (p.cards[i].type == CT_NEW && !kind_is_status(kMoves[p.cards[i].move].kind));
+    CHECK(found);
+  }
+}
+
+TEST_CASE("PKMSVV100 Web 4.2.3 numbers: Berry Rescue bosses are Munchlax and a giant Snorlax") {
+  for (uint32_t seed = 1; seed <= 12; ++seed) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = seed; c.judged = 1; c.rescue = true; c.nplayers = 2;
+    for (int i = 0; i < 2; ++i) c.members[i].dex = 25;
+    g->start_run(c);
+    g->debug_immortal = true;
+    Input in[kMaxPlayers] = {};
+    for (int k = 0; k < 2; ++k) {
+      for (int i = 0; i < 3; ++i) g->rescue_hp[i] = 180;
+      g->enemies.clear();
+      g->time = k == 0 ? 240.01 : 479.99;
+      for (int f = 0; f < 3 && g->rescue_boss <= k; ++f) g->step(in);
+      const Enemy* b = nullptr;
+      for (const Enemy& e : g->enemies) if (e.boss) b = &e;
+      REQUIRE(b);
+      CHECK(b->dex == (k == 0 ? 446 : 143));
+      CHECK(b->max_hp >= (k == 0 ? 3800.0f * 2 : 7900.0f * 5));
+    }
+  }
+}
+
+TEST_CASE("PKMSVV100 Web 4.2.3 numbers: one farm mini-boss in Arena Solo and one per Champion wave") {
+  std::unique_ptr<Game> g(new Game());
+  RunConfig c; c.dex = 25; c.seed = 21; c.judged = 1; c.arena = true;
+  CHECK(c.arena_prep == 300.0f);
+  g->start_run(c);
+  g->debug_immortal = true;
+  Input in[kMaxPlayers] = {};
+  g->arena_t = 239.0f; g->step(in);
+  CHECK(g->champ_bosses == 0);
+  g->arena_t = 240.0f; g->step(in);
+  int bosses = 0;
+  for (const Enemy& e : g->enemies) if (e.boss) { ++bosses; CHECK(e.max_hp >= 450.0f); }
+  CHECK(bosses == 1);
+  for (int region = 1; region <= 10; region += 3) {
+    std::unique_ptr<Game> h(new Game());
+    RunConfig k; k.dex = 25; k.seed = 3; k.judged = 1; k.arena = true; k.champion = int8_t(region);
+    h->start_run(k);
+    h->debug_immortal = true;
+    h->step(in);
+    h->champ_t = 240.0f; h->step(in);
+    CHECK(h->champ_bosses == 1);
+    bool ok = false; const int* pool = nullptr; const int n = champ_pool(region - 1, &pool);
+    for (const Enemy& e : h->enemies) if (e.boss) for (int i = 0; i < n; ++i) ok = ok || e.dex == pool[i];
+    CHECK(ok);
+  }
 }

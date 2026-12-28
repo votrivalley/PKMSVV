@@ -79,6 +79,13 @@ inline int checkpoint(const Record& r) {
   return c > 40 ? 40 : c;
 }
 
+// Web 4.2 routes: Normal, Hard and Adversity each keep their own floors and paid sections. Hard opens once Normal's floor 50
+// is cleared and paid, Adversity once Hard's is. Points and the 12-hour wait are shared and live in the Normal record.
+inline bool won(const Record& r) { return r.highest == kMaxFloor && r.nclaimed > 0 && r.claimed[r.nclaimed - 1] == kMaxFloor; }
+inline bool can_enter(const Record& normal, const Record& hard, int mode) {
+  return mode == 0 || (mode == 1 && won(normal)) || (mode == 2 && won(normal) && won(hard));
+}
+
 // A floor was cleared: you can only clear the next one, or one you already beat.
 inline bool complete(Record& r, int n) {
   if (!valid(r) || n < 1 || n > kMaxFloor || n > r.highest + 1) return false;

@@ -197,3 +197,6 @@ This says nothing about Old/New 3DS hardware.
 - Raid and Explore bosses follow Web 4.2.3 (`pkmsvv_raid`, `pkmsvv_raidai.h`, `pkmsvv_minis.h`): fixed boss HP, locks at
   65% and 30%, species signatures, no free opening levels, mini-bosses at 3/6/9/12/15 minutes, boss guards. Co-op protocol
   is 27, so every console in a room needs this build. Emulator `raid100` and `mini100`. Not run on hardware. Open differences: `3DS_LOGIC_AUDIT_4.2.3.md`.
+- Web 4.2.3 numbers for level cards, personal upgrades, Arena Solo, Champion, Berry Rescue, Tower routes and the incubator
+  price (Co-op Coins). Hard and Adversity floors live in `tower-hard-v1.dat` and `tower-adversity-v1.dat`; an old Tower
+  record counts as Normal. Co-op protocol is 28. Host tests `Web 4.2.3 numbers`. Not run on hardware.

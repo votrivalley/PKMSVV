@@ -20,18 +20,22 @@ Cố ý không chép: đường cong máu/sát thương của quái thường. W
 (phút 10: quái Web 7708 máu, 3DS 98), nên chép riêng con số này thì không đánh nổi.
 Ba kiểu bùa của đệ (thủ vật lý, thủ đặc biệt, ngủ) trên Web chỉ có hình, không có tác dụng; 3DS cũng vậy.
 
-## B. Số khác
-| Phần | Web | 3DS |
-|---|---|---|
-| Thẻ lên cấp (*) | công +10%, tốc +7%, hồi chiêu -8%, thủ +6%, EXP +12% | +8%, +5%, -5%, +5%, +8% |
-| Thẻ Sức mạnh nhiều lần | +10% (10 lần đầu), +6%, +3% | luôn +8%, tối đa 10 |
-| Nâng cấp riêng mỗi cấp (*) | 8 máu, công 4%, tốc 3%, hồi chiêu 3%, thủ 2%, chí mạng 3% | 3 máu, 1,5%, 1,5%, 1%, 0,75%, 1% |
-| Arena Solo: chuẩn bị | 5 phút | 10-15 phút |
-| Champion: chuẩn bị | 5 phút, sau đó 2 phút | 4 phút, sau đó 1 phút 30 |
-| Champion: boss lúc chuẩn bị | 4:00 vòng đầu, 1:00 trận chung kết | 1:30 và 3:00 vòng đầu |
-| Cứu Quả: boss | máu x2-4 và x5-8, tối thiểu 3800/7900 | tối thiểu 3800/7900, không thấy hệ số nhân |
-| Tháp: Khó và Nghịch Cảnh | mở dần, mỗi độ khó lưu tầng riêng | chọn tự do, chung một tiến độ |
-| Máy ấp trứng | 120-480 Xu Đồng Đội | 1200-4800 xu thường |
+## B. Các con số: đã sửa theo Web (sau 5f4455c8)
+| Phần | Bây giờ trên 3DS |
+|---|---|
+| Thẻ lên cấp (*) | nhân dồn như Web: công +10%, tốc +7%, hồi chiêu -8%, thủ +6% (tối đa 70%), hồi máu 0,9/s, hút +30%, EXP +12%; số lần tối đa của Web |
+| Thẻ Sức mạnh nhiều lần | trong Khám phá và Co-op: +10% (10 lần đầu), +6%, +3%, tối đa 40 lần; chế độ khác luôn +10% |
+| Cách chia thẻ | tới cấp 6 mà chưa đủ 3 chiêu đánh thì luôn có một chiêu đánh mới; từ cấp 25 hoặc 8 chiêu có ít nhất 2 thẻ chỉ số |
+| Nâng cấp riêng mỗi cấp (*) | 8 máu, công 4%, tốc 3%, hồi chiêu 3%, thủ 2%, hồi 0,2/s, EXP 5%, chí mạng 3% |
+| Arena Solo | chuẩn bị 5 phút, một mini-boss ở 4:00 (ít nhất 450 máu) |
+| Champion | chuẩn bị 5 phút rồi 2 phút; mini-boss ở 4:00 vòng đầu và 1:00 trước chung kết, loài theo vùng; quái và boss mạnh dần theo vùng |
+| Cứu Quả | Munchlax máu x2-4, tốc x3; Snorlax khổng lồ máu x5-8 |
+| Tháp | Thường, Khó, Nghịch Cảnh có tầng và quà riêng, mở dần; điểm và 12 giờ chờ dùng chung. Tiến độ cũ tính là Thường |
+| Máy ấp trứng | 120, 240, 360, 480 Xu Đồng Đội |
+
+Đo lại bằng bot (cùng 72 trận Raid): thắng 2/36 khi chưa nâng cấp, 26/36 khi nâng tối đa (trước là 6/36).
+Còn khác: bot không đo cảm giác chơi; Snorlax trên 3DS giữ cỡ hình boss của engine, không phóng to gấp 3;
+Cứu Quả chưa có chế độ Dễ; Co-op Tháp chưa có.
 
 ## C. Thiếu
 - Thẻ Wisdom (+15% EXP, hiếm, một lần mỗi trận).

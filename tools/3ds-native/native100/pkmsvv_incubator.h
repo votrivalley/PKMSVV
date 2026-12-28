@@ -1,8 +1,7 @@
 // Recruitment eggs and their incubator (Web src/pkmsvv-big-update-qa.js): eggs come from the 15-minute region boss, a Rift
 // victory and every 100 Recruitment pulls; the chosen eggs hatch by defeating enemies. Baby Pokemon only come this way.
 // Header-only and free of the engine, so it is tested on its own. Own file egg-v1.dat, never the game save.
-// 3DS adaptations: the upgrade is paid with game coins (10 x the Web price in Co-op Coins, which the 3DS does not have);
-// the weekly-mission, Egg Rush prize and Berry-boss eggs of the Web are not ported.
+// The upgrade is paid with Co-op Coins at the Web prices. 3DS adaptation: the weekly-mission, Egg Rush prize and Berry-boss eggs of the Web are not ported.
 #pragma once
 #include <cstdint>
 #include <cstdio>
@@ -14,7 +13,7 @@ namespace incubator {
 constexpr int kMaxEggs = 15;
 constexpr int kLevels = 5;
 struct Level { int capacity, slots, cost; };
-constexpr Level kLevel[kLevels] = {{6, 1, 0}, {8, 1, 1200}, {10, 2, 2400}, {12, 2, 3600}, {15, 3, 4800}};
+constexpr Level kLevel[kLevels] = {{6, 1, 0}, {8, 1, 120}, {10, 2, 240}, {12, 2, 360}, {15, 3, 480}};
 constexpr int kGoal = 500;          // kills of an ordinary egg
 constexpr int kGachaStep = 100;     // one Baby egg every 100 pulls
 constexpr float kLegendRate = 0.016f, kShinyRate = 0.009f;
