@@ -13838,7 +13838,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..616ec554 100644
+index dfd8f709..2b68af47 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -17,9 +17,12 @@
@@ -14017,7 +14017,7 @@ index dfd8f709..616ec554 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,10 +737,7 @@ int main(int argc, char** argv) {
+@@ -645,16 +737,14 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -14029,7 +14029,14 @@ index dfd8f709..616ec554 100644
        !g->pkmsvv_region_victory;
      if (at.log)
        std::fprintf(at.log, "PKMSVV_REGION04_GATE_AFTER_%s idx=%d badge=%d final=%d\n",
-@@ -663,6 +752,104 @@ int main(int argc, char** argv) {
+                    after ? "PASS" : "FAIL", g->spawner.boss_idx,
+                    int(earned), int(g->pkmsvv_final_boss_id));
+     if (final) enemy_die(*g, *final);
++    if (final && final->emx == 2 && !g->pkmsvv_region_victory) { final->emx_lock = 0; final->hp = 0; enemy_die(*g, *final); }   // Galar: Eternamax falls too
+     const bool victory = after && g->pkmsvv_region_victory;
+     if (at.log) {
+       std::fprintf(at.log, "PKMSVV_REGION04_FINAL_DEFEAT_%s victory=%d\n",
+@@ -663,6 +753,104 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -14134,7 +14141,7 @@ index dfd8f709..616ec554 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +1041,47 @@ int main(int argc, char** argv) {
+@@ -854,6 +1042,47 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -14182,7 +14189,7 @@ index dfd8f709..616ec554 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1304,286 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1305,286 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -14469,7 +14476,7 @@ index dfd8f709..616ec554 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1087,10 +1591,12 @@ int main(int argc, char** argv) {
+@@ -1087,10 +1592,12 @@ int main(int argc, char** argv) {
        for(int i=0;i<2 && valid;++i) {
          const EnemyDef& b=g->bosses[i];
          const Scale3 scale=enemies_boss_scale(*g,float(b.at),b);
@@ -14485,7 +14492,7 @@ index dfd8f709..616ec554 100644
        }
        std::fprintf(at.log,"PKMSVV_PIPELINE099_RUNTIME_%s region=%u mascot=%u badge_hp=%lu final_hp=%lu\n",
          valid?"PASS":"FAIL",unsigned(g->cfg.pkmsvv_region_index),unsigned(data.mascot),
-@@ -1101,42 +1607,37 @@ int main(int argc, char** argv) {
+@@ -1101,42 +1608,37 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -14540,7 +14547,12 @@ index dfd8f709..616ec554 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1153,8 +1654,8 @@ int main(int argc, char** argv) {
+@@ -1149,12 +1651,12 @@ int main(int argc, char** argv) {
+                      int(g->pkmsvv_badge_boss_id), int(g->pkmsvv_final_boss_id));
+       }
+       std::fprintf(at.log, "PKMSVV_REGION04_RUN_STATE_%s badge=%d victory=%d badge_id=%d final_id=%d\n",
+-                   (at.pk_region_gate_qa ? (g->pkmsvv_badge_claimed && g->pkmsvv_region_victory) :
++                   (at.pk_region_gate_qa ? (g->pkmsvv_badge_claimed && g->pkmsvv_region_victory) : at.emx100 ? (g->pkmsvv_badge_claimed && !g->pkmsvv_region_victory) :
                      (!g->pkmsvv_badge_claimed && !g->pkmsvv_region_victory)) ? "PASS" : "FAIL",
                     int(g->pkmsvv_badge_claimed), int(g->pkmsvv_region_victory),
                     int(g->pkmsvv_badge_boss_id), int(g->pkmsvv_final_boss_id));
@@ -14551,7 +14563,7 @@ index dfd8f709..616ec554 100644
        std::fflush(at.log);
      }
      std::fprintf(at.log, "cargas de sprites durante la partida: %lu · hilo principal media %lu us, máx %lu us · lectura en el hilo máx %lu ms\n",
-@@ -1177,11 +1678,12 @@ int main(int argc, char** argv) {
+@@ -1177,11 +1679,12 @@ int main(int argc, char** argv) {
      }
      if (at.pk_skill_qa) {
        const Player& p = g->me();
@@ -14565,7 +14577,7 @@ index dfd8f709..616ec554 100644
            p.pkmsvv_passive_casts >= 5 && p.pkmsvv_dash_auto_casts >= 1;
          std::fprintf(at.log,
            "PKMSVV_SKILL096_EIGHT_RUNTIME_%s slots=%d moves=%d cap=%d casts=%d\n",
-@@ -1228,6 +1730,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1731,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
