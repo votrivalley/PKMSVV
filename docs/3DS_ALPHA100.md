@@ -207,3 +207,7 @@ This says nothing about Old/New 3DS hardware.
 - Web 4.2.3 Legendary "+" moves (`move_plus_info`), regional forms in solo Explore (`pkmsvv_forms.h`, `rank-forms-v1.dat`) and
   the two-form Eternamax final of Galar. Host tests `PKMSVV100 signature plus`, `regional forms`, `Eternamax`; emulator scenarios
   `form100` and `emx100`. Solo only: the co-op protocol stays 29. Not run on hardware.
+- Skill resonance (`pkmsvv_resonance.*`), Prestige milestones and auras (`pkmsvv_prestige.h`, `csfx-v1.dat`) and the six Orb
+  achievements (`pkmsvv_orbach.h`, `orbach-v1.dat`), from Web 4.2.3. Host tests `PKMSVV100 resonance`, `prestige milestones`, `Orb achievements`;
+  emulator scenario `reso100`. `moves4100` now brings an enemy next to the player, because it passed only by luck of the run.
+  Solo only: the co-op protocol stays 29. Not run on hardware.

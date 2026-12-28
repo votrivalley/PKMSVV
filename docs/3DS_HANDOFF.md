@@ -240,8 +240,7 @@ consoles through the in-game update. The 3DS version is the PC/Android release i
    A tag of a release that is not ported is refused (`RELEASE_NOT_PORTED_YET`), so old code never ships under a new number.
 Limits: the game compares release numbers only, so a 3DS-only fix reaches players with the next number, not by replacing the
 file of the same one. The marker path has not run on GitHub yet; the update has not been done end to end on a console.
-Owed to the 3DS today: the `!` lines of the changelog (Prestige milestone perks and auras, reward preview, automatic buff
-choice after MAX, search in the upgrade screen).
+Owed to the 3DS today: the `!` lines of the changelog (the Prestige task guide, automatic buff choice after MAX, search in the upgrade screen).
 
 ## First real-hardware report (2026-12-23, New 3DS, CIA)
 
@@ -274,7 +273,7 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 ## Mystery Orb theo Web
 - Theo `src/v14/orbs.js`: 6 loại, hàng đợi 10, dùng theo thứ tự nhặt, hồi 5 giây, viên đầu tiên rơi cạnh người chơi.
 - Cầu Tầm Nhìn vẫn là cơ chế kho báu của 3DS (renderer cố định tỉ lệ, chưa phóng rộng tầm nhìn). Curaesfera không còn rơi.
-- Phòng nghiên cứu → Kiến thức: hướng dẫn orb. "Thức tỉnh kỹ năng" và "Cộng hưởng kỹ năng" chưa port nên không ghi.
+- Phòng nghiên cứu → Kiến thức: hướng dẫn orb. "Thức tỉnh kỹ năng" chưa port nên không ghi; Cộng hưởng có trang riêng ở màn tạm dừng (X).
 
 ## Vòng góp ý 2026-12-24
 - Xây dựng trong Phòng nghiên cứu (máy, ngoại hình, tượng vàng Pippi/Lulu 9999) và Xu Đồng Đội: tệp mới `coop-v1.dat`.

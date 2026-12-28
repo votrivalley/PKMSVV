@@ -42,6 +42,9 @@
 #include "core/pkmsvv_giftcode.h"
 #include "core/pkmsvv_labtheme.h"
 #include "core/pkmsvv_pad.h"
+#include "core/pkmsvv_resonance.h"
+#include "core/pkmsvv_orbach.h"
+#include "core/orbs.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
 #include "core/pkmsvv_tower.h"
@@ -4418,4 +4421,210 @@ TEST_CASE("PKMSVV100 Eternamax: the Galar final changes form at 55% and only the
   enemy_apply_stun(*e, 5); CHECK(e->stun_t <= 0.5f);
   enemy_hurt(g, *e, 1e9f, 0xffffff);
   CHECK(e->dead); CHECK(g.pkmsvv_region_victory);
+}
+
+// ---------------- Cộng hưởng, Chuyển Sinh milestones, Orb achievements ----------------
+namespace {
+std::unique_ptr<ps::Game> reso_game(const char* a, const char* b, int bp = 0, int dex = 25) {
+  using namespace ps;
+  RunConfig c;
+  c.seed = 11; c.dex = int16_t(dex); c.kanto_only = true; c.pkmsvv_mega = true; c.pkmsvv_region_gen = 1; c.prestige_bp = uint16_t(bp);
+  std::unique_ptr<Game> g(new Game());
+  g->start_run(c, nullptr);
+  Player& p = g->players[0];
+  p.nmoves = p.nslots = 0;
+  for (const char* id : {a, b}) if (id) REQUIRE(player_add_move(*g, p, move_index(id)));
+  for (int i = 0; i < p.nmoves; ++i) p.moves[i].lvl = int8_t(move_max_lvl());
+  g->enemies.clear();
+  return g;
+}
+ps::Enemy* reso_foe(ps::Game& g, float x, float hp = 1000) {
+  using namespace ps;
+  EnemyDef d;
+  d.dex = 19; d.hp = hp; d.spd = 1; d.dmg = 1; d.xp = 1;
+  Enemy* e = enemy_spawn(g, d, x, 0, Scale3());
+  REQUIRE(e);
+  e->x = x; e->y = 0; e->max_hp = e->hp = hp; e->boss = e->legend = false; e->shield = 0;
+  return e;
+}
+}  // namespace
+
+TEST_CASE("PKMSVV100 resonance: two maximum moves, once per run, solo Explore only") {
+  using namespace ps;
+  auto g = reso_game("ember", "air-slash");
+  Player& p = g->players[0];
+  CHECK(resonance_ready(*g, p, RS_FIRE_WIND));
+  CHECK_FALSE(resonance_ready(*g, p, RS_WATER_ELECTRIC));
+  CHECK(resonance_card(*g, p) == RS_FIRE_WIND);
+  p.moves[1].lvl = 4;
+  CHECK_FALSE(resonance_ready(*g, p, RS_FIRE_WIND));
+  CHECK(resonance_pair(p, RS_FIRE_WIND, false));
+  p.moves[1].lvl = 5;
+  for (int k = 0; k < 9; ++k) {
+    const RunConfig was = g->cfg;
+    if (k == 0) g->cfg.arena = true;
+    if (k == 1) g->cfg.raid = true;
+    if (k == 2) g->cfg.rescue = true;
+    if (k == 3) g->cfg.royale = true;
+    if (k == 4) g->cfg.eggrush = true;
+    if (k == 5) g->cfg.fossil = true;
+    if (k == 6) g->cfg.tower = 0;
+    if (k == 7) g->cfg.kanto_only = false;
+    if (k == 8) g->nplayers = 2;
+    CHECK_FALSE(resonance_ready(*g, p, RS_FIRE_WIND));
+    g->cfg = was; g->nplayers = 1;
+  }
+  // the card is in every offer until it is taken, and both moves stay
+  for (int i = 0; i < 50; ++i) {
+    levelup_offer(*g, p);
+    int n = 0;
+    for (int k = 0; k < p.ncards; ++k) n += p.cards[k].type == CT_RESONANCE;
+    CHECK(n == 1);
+    CHECK(p.ncards == 3);
+  }
+  Card c; c.type = CT_RESONANCE; c.move = RS_FIRE_WIND;
+  levelup_apply(*g, p, c);
+  CHECK(g->res_id == RS_FIRE_WIND);
+  CHECK(p.nmoves == 2);
+  CHECK_FALSE(resonance_activate(*g, p, RS_FIRE_WIND));
+  levelup_offer(*g, p);
+  for (int k = 0; k < p.ncards; ++k) CHECK(p.cards[k].type != CT_RESONANCE);
+  g->start_run(g->cfg, nullptr);
+  CHECK(g->res_id < 0);
+}
+
+TEST_CASE("PKMSVV100 resonance: mark, reaction, cooldown and boss share") {
+  using namespace ps;
+  auto g = reso_game("ember", "air-slash");
+  Player& p = g->players[0];
+  const MoveInst &fire = p.moves[0], &wind = p.moves[1];
+  Enemy *a = reso_foe(*g, 400), *b = reso_foe(*g, 450), *far = reso_foe(*g, 700);
+  g->rebuild_grid();
+  CHECK(resonance_after_hit(*g, p, *a, fire, 100) == 0);   // nothing chosen yet
+  REQUIRE(resonance_activate(*g, p, RS_FIRE_WIND));
+  CHECK(resonance_after_hit(*g, p, *a, wind, 100) == 0);   // no fire mark: the order matters
+  CHECK(resonance_after_hit(*g, p, *a, fire, 100) == 0);
+  b->boss = true;
+  CHECK(resonance_after_hit(*g, p, *a, wind, 100) == 2);
+  CHECK(a->hp == doctest::Approx(955)); CHECK(b->hp == doctest::Approx(977)); CHECK(far->hp == doctest::Approx(1000));   // 45, half on a boss
+  CHECK(a->slow == doctest::Approx(0.2f)); CHECK(b->slow_t == doctest::Approx(0.35f));
+  resonance_after_hit(*g, p, *a, fire, 100);
+  CHECK(resonance_after_hit(*g, p, *a, wind, 100) == 0);   // 3 s between reactions
+  g->time += 3.1;
+  CHECK(resonance_after_hit(*g, p, *a, wind, 100) == 2);
+  g->time += 3.1;
+  resonance_after_hit(*g, p, *a, fire, 100);
+  g->time += 5.1;
+  CHECK(resonance_after_hit(*g, p, *a, wind, 100) == 0);   // the mark is over
+  resonance_after_hit(*g, p, *a, fire, 100);
+  p.moves[0].lvl = 4;
+  CHECK(resonance_after_hit(*g, p, *a, wind, 100) == 0);   // both moves must still be held at the top level
+}
+
+TEST_CASE("PKMSVV100 resonance: thunder leaves the marked enemy out, toxic bloom needs a defeat") {
+  using namespace ps;
+  {
+    auto g = reso_game("water-gun", "thunder-shock");
+    Player& p = g->players[0];
+    Enemy* a = reso_foe(*g, 400);
+    for (int i = 0; i < 6; ++i) reso_foe(*g, 410 + i * 10.0f);
+    g->rebuild_grid();
+    REQUIRE(resonance_activate(*g, p, RS_WATER_ELECTRIC));
+    resonance_after_hit(*g, p, *a, p.moves[0], 100);
+    CHECK(resonance_after_hit(*g, p, *a, p.moves[1], 100) == 4);
+    CHECK(a->hp == doctest::Approx(1000));
+  }
+  {
+    auto g = reso_game("poison-sting", "razor-leaf");
+    Player& p = g->players[0];
+    Enemy *a = reso_foe(*g, 400), *b = reso_foe(*g, 450);
+    g->rebuild_grid();
+    REQUIRE(resonance_activate(*g, p, RS_POISON_GRASS));
+    resonance_after_hit(*g, p, *a, p.moves[0], 100);
+    CHECK(resonance_after_hit(*g, p, *a, p.moves[1], 100) == 0);
+    a->hp = 0; a->dead = true;
+    CHECK(resonance_after_hit(*g, p, *a, p.moves[1], 100) == 1);
+    CHECK(b->hp == doctest::Approx(950));
+  }
+}
+
+TEST_CASE("PKMSVV100 prestige milestones: the Web's numbers, only in its modes") {
+  using namespace ps;
+  auto base = reso_game("ember", nullptr), five = reso_game("ember", nullptr, prestige_bp(5)), top = reso_game("ember", nullptr, prestige_bp(100));
+  const Player &p0 = base->players[0], &p5 = five->players[0];
+  Player& p = top->players[0];
+  CHECK(p0.cs_level == 0);
+  CHECK(p5.spd_mul == doctest::Approx(p0.spd_mul * 1.05f)); CHECK(p5.crit == doctest::Approx(p0.crit)); CHECK(p5.cd_mul == doctest::Approx(p0.cd_mul));
+  CHECK(p.spd_mul == doctest::Approx(p0.spd_mul * 1.15f)); CHECK(p.crit == doctest::Approx(p0.crit + 0.05f)); CHECK(p.cd_mul == doctest::Approx(p0.cd_mul * 0.95f));
+  CHECK(prestige_dealt(29, true, false) == 1.0f); CHECK(prestige_dealt(30, true, false) == doctest::Approx(1.1f));
+  CHECK(prestige_dealt(90, true, false) == doctest::Approx(1.25f)); CHECK(prestige_dealt(90, false, false) == 1.0f);
+  CHECK(prestige_taken(39, false) == 1.0f); CHECK(prestige_taken(40, false) == doctest::Approx(0.92f));
+  CHECK(prestige_crit_damage(69) == 1.0f); CHECK(prestige_crit_damage(70) == 1.25f);
+  CHECK(prestige_aura(9, false, 0) == 0); CHECK(prestige_aura(10, false, 0) == 0x56cfff); CHECK(prestige_aura(25, false, 0) == 0xc088ff);
+  CHECK(prestige_aura(50, false, 0) == 0xffcd36); CHECK(prestige_aura(75, false, 0) == 0xff5050); CHECK(prestige_aura(100, true, 0) == 0xfffbe3);
+  CHECK(prestige_aura(100, false, 0) != prestige_aura(100, false, 3));
+  // damage dealt: ×1.25 on a boss
+  Enemy* e = reso_foe(*top, 900);
+  e->boss = true;
+  enemy_hurt(*top, *e, 100, 0xffffff);
+  CHECK(e->hp == doctest::Approx(875));
+  // regeneration: 1% every five seconds
+  Input in;
+  p.regen_flat = 0; p.hp = p.max_hp * 0.5f;
+  const float h = p.hp;
+  for (int i = 0; i < 303; ++i) player_update(*top, p, in, 1 / 60.0f);
+  CHECK(p.hp == doctest::Approx(h + std::max(1.0f, std::round(p.max_hp * 0.01f))));
+  // awakening under 30%: 12 s, then 90 s from its start before the next one
+  p.hp = p.max_hp * 0.2f; p.slow_t = 5;
+  player_update(*top, p, in, 1 / 60.0f);
+  CHECK(p.cs_active > 11.9f); CHECK(p.slow_t == 0);
+  for (int i = 0; i < 60 * 13; ++i) { p.hp = p.max_hp * 0.2f; player_update(*top, p, in, 1 / 60.0f); }
+  CHECK(p.cs_active == 0); CHECK(p.cs_cd > 70);
+  // the revival, once
+  p.hp = 1; p.invuln = 0;
+  player_hurt(*top, p, 1e6f, -1, true, -1);
+  CHECK_FALSE(p.dead); CHECK(p.hp == doctest::Approx(std::round(p.max_hp * 0.3f))); CHECK(p.invuln >= 1);
+  p.hp = 1; p.invuln = 0;
+  player_hurt(*top, p, 1e6f, -1, true, -1);
+  CHECK(p.dead);
+  // not a prestige mode of the Web
+  RunConfig c;
+  c.seed = 3; c.dex = 25; c.prestige_bp = uint16_t(prestige_bp(100)); c.rescue = true;
+  top->start_run(c, nullptr);
+  CHECK(top->players[0].cs_level == 0);
+}
+
+TEST_CASE("PKMSVV100 Orb achievements: goals, one payment each, own file") {
+  using namespace ps;
+  orbach::Stats s;
+  CHECK(orbach::pending(s, 7) == 0);
+  CHECK(orbach::pending(s, 8) == 1u << orbach::SLOT8);
+  s.picked = 9; s.used = 9; s.mask = 31;
+  CHECK(orbach::pending(s, 3) == 1u << orbach::ORB_FIRST);
+  s.picked = s.used = 10; s.mask = 63; s.eight = 1;
+  CHECK(orbach::pending(s, 8) == 63);
+  s.done = 63;
+  CHECK(orbach::pending(s, 8) == 0);
+  CHECK(orbach::add(orbach::kCap - 1, 5) == orbach::kCap);
+  const std::string dir = "orbach_test_dir";
+  mkdir(dir.c_str(), 0755);
+  REQUIRE(orbach::save(dir.c_str(), s));
+  orbach::Stats b;
+  REQUIRE(orbach::load(dir.c_str(), b));
+  CHECK((b.picked == 10 && b.used == 10 && b.mask == 63 && b.eight == 1 && b.done == 63));
+  FILE* f = std::fopen((dir + "/orbach-v1.dat").c_str(), "r+b");
+  REQUIRE(f);
+  std::fputc('X', f); std::fclose(f);
+  CHECK_FALSE(orbach::load(dir.c_str(), b));
+  CHECK(b.done == 0);
+  std::remove((dir + "/orbach-v1.dat").c_str());
+  std::remove(dir.c_str());
+  // counters of a run: only what this console's player did
+  auto g = reso_game("ember", nullptr);
+  Player& p = g->players[0];
+  p.orb_qn = 0; p.orb_cd = 0;
+  orb_got(*g, p, ORB_FOCUS);
+  CHECK(g->orb_picked_n == 1);
+  CHECK(orb_use(*g, p, 0));
+  CHECK((g->orb_used_n == 1 && g->orb_used_mine == 1u << ORB_FOCUS));
 }

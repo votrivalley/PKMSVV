@@ -284,6 +284,64 @@ void App::forms_tick() {
 }
 
 // Collects what the current run has beaten; writes the file between action (not during play).
+// ---------------- skill and Mystery Orb achievements ----------------
+void App::orbach_open() {
+  if (orbach::load(dir_, orbach_)) return;
+  // First start with this feature: what the Memories already prove (their own Orb mask, and Chapter 3 for eight moves).
+  orbach_.mask = uint8_t(story_.orbs & 63u);
+  orbach_.picked = orbach_.used = uint32_t(orbach::bits(orbach_.mask));
+  orbach_.eight = (story_.unlocked & 4u) ? 1 : 0;
+}
+void App::orbach_tick() {
+  const Game& g = *g_;
+  if (g.orb_picked_n < orbach_p_) orbach_p_ = 0;   // a new run
+  if (g.orb_used_n < orbach_u_) orbach_u_ = 0;
+  const orbach::Stats was = orbach_;
+  orbach_.picked = orbach::add(orbach_.picked, uint32_t(g.orb_picked_n - orbach_p_)); orbach_p_ = g.orb_picked_n;
+  orbach_.used = orbach::add(orbach_.used, uint32_t(g.orb_used_n - orbach_u_)); orbach_u_ = g.orb_used_n;
+  orbach_.mask |= uint8_t(g.orb_used_mine & 63u);
+  if (g.players[g.local].nmoves >= 8) orbach_.eight = 1;
+  if (was.picked != orbach_.picked || was.used != orbach_.used || was.mask != orbach_.mask || was.eight != orbach_.eight) { orbach_dirty_ = true; orbach_pay(); }
+  if (orbach_dirty_ && !orbach_stop_ && g.state != ST_PLAYING) { orbach_stop_ = !orbach::save(dir_, orbach_); orbach_dirty_ = false; }
+}
+void App::orbach_pay() {
+  const uint8_t m = orbach::pending(orbach_, skill_slots());
+  if (!m || orbach_stop_) return;
+  orbach_.done |= m;
+  if (!orbach::save(dir_, orbach_)) { orbach_.done &= uint8_t(~m); orbach_stop_ = true; return; }   // not written: nothing is paid (tried again next start)
+  orbach_dirty_ = false;
+  for (int i = 0; i < orbach::COUNT; ++i) {
+    if (!(m & (1u << i))) continue;
+    const orbach::Def& d = orbach::kDefs[i];
+    s_->coins += d.coins; s_->t1 += d.t1; s_->t10 += d.t10;
+    char t[96], sub[96];
+    std::snprintf(t, sizeof(t), "Thành tựu: %s!", d.name);
+    if (d.coins) std::snprintf(sub, sizeof(sub), "+%d xu", d.coins);
+    else std::snprintf(sub, sizeof(sub), "+%d vé %s%s%s", d.t10 ? d.t10 : d.t1, d.t10 ? "×10" : "×1", d.title ? " · Danh hiệu mới: " : "", d.title ? d.title : "");
+    g_notices.push(t, sub, -1);
+  }
+  if (scene == SC_RUN && g_->state == ST_PLAYING) g_->dirty = true;
+  else save_now();
+}
+void App::orbach_qa100(FILE* log) {
+  auto say = [&](const char* name, bool ok, int v) { if (log) std::fprintf(log, "PKMSVV_ORBACH100_%s_%s %d\n", name, ok ? "PASS" : "FAIL", v); };
+  const orbach::Stats keep = orbach_;
+  const auto coins = s_->coins; const auto t1 = s_->t1; const auto t10 = s_->t10;
+  orbach_ = orbach::Stats();
+  orbach_pay();
+  const auto base = s_->coins;   // (the slots of this profile may already be eight)
+  orbach_.picked = 9; orbach_.used = 9; orbach_.mask = 31;
+  orbach_pay();
+  say("FIRST", s_->coins == base + 150 && s_->t1 == t1 && s_->t10 == t10, int(s_->coins - base));
+  orbach_.picked = 10; orbach_.used = 10; orbach_.mask = 63; orbach_.eight = 1;
+  orbach_pay(); orbach_pay();
+  say("PAY", s_->coins == base + 550 && s_->t1 == t1 + 4 && s_->t10 == t10 + 1, int(orbach_.done));
+  orbach::Stats back;
+  say("FILE", orbach::load(dir_, back) && back.done == orbach_.done && back.picked == 10 && back.mask == 63, int(back.done));
+  orbach_ = keep; s_->coins = coins; s_->t1 = t1; s_->t10 = t10;   // leave the QA profile as it was
+  orbach::save(dir_, orbach_);
+  save_now();
+}
 void App::dex_tick() {
   if (!g_) return;
   forms_tick();

@@ -22,9 +22,9 @@
 ~ Họa tiết sàn Tháp Thiên Không không còn đè lên cột trụ.
 # 4.1.1 | Thức Tỉnh Sức Mạnh
 - Tăng thưởng HP và sát thương tối đa từ 20% lên 50%.
-! Bổ sung đặc quyền theo từng mốc CS như chí mạng, hồi máu, giảm hồi chiêu, hồi sinh và tăng sát thương Boss.
-! Hào quang đổi màu theo cấp Chuyển Sinh.
-! CS 100 mở khóa hào quang cầu vồng và sức mạnh đặc biệt khi thấp máu.
+- Bổ sung đặc quyền theo từng mốc CS như chí mạng, hồi máu, giảm hồi chiêu, hồi sinh và tăng sát thương Boss.
+- Hào quang đổi màu theo cấp Chuyển Sinh.
+- CS 100 mở khóa hào quang cầu vồng và sức mạnh đặc biệt khi thấp máu.
 ! Xem trước phần thưởng và hướng dẫn từng nhiệm vụ CS.
 ~ Save cũ tự động nhận quyền lợi tương ứng.
 - Bổ sung tốc độ ×2.

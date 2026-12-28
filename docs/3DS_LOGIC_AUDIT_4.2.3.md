@@ -63,11 +63,19 @@ Chưa làm: mức "elite" của Web (quái tinh anh theo áp lực) vì 3DS khô
 - Trận cuối Galar: Eternatus còn 55% máu thì hóa Eternamax (1,2 s bất tử, +10% tốc độ, +20% sát thương), xen kẽ Pháo Năng Lượng
   và Mưa Kịch Độc; chỉ lần gục thứ hai mới tính thắng.
 
+## B4. Cộng hưởng, mốc Chuyển Sinh, thành tựu Orb: đã thêm theo Web (sau 560a8e9d)
+- Cộng hưởng (`pkmsvv_resonance.*`, theo `pkmsvv-bond-fusion.js`): 5 công thức, hai chiêu cấp tối đa, một lần mỗi trận, giữ cả hai chiêu.
+  Dấu 5 s, hồi 3 s, tối đa 5 mục tiêu (Lôi Vũ 4), Boss chịu nửa sát thương. Chỉ trong Khám phá một người. Chọn bằng thẻ lên cấp
+  hoặc nút X ở màn tạm dừng. Dấu tính cả phát đạn và đòn đánh thẳng.
+- Mốc Chuyển Sinh 5-100 và hào quang (`pkmsvv_prestige.h`, theo `prestige-store.js`): Khám phá một người, Arena Solo, Raid AI, Tháp.
+  Màn Chuyển Sinh: X xem thưởng, Y bật/tắt hào quang (`csfx-v1.dat`). Hào quang vẽ bằng bóng màu quanh sprite, Web dùng shadow của canvas.
+  Hướng dẫn từng nhiệm vụ của Web chưa có. 3DS không có trạng thái choáng/đóng băng trên người chơi, nên CS 100 chỉ gỡ làm chậm.
+- 6 thành tựu kỹ năng/Orb (`pkmsvv_orbach.h`, theo `orb-achievements.js`), tệp riêng `orbach-v1.dat`, nằm cuối danh sách Thành tựu.
+  Hai danh hiệu chỉ hiện trong thông báo, chưa chọn được trong hồ sơ.
+
 ## C. Thiếu
-- Cộng hưởng (Fusion 2.0, 5 công thức).
-- Chuyển Sinh: thưởng ở các mốc cấp 5-100 và hào quang.
 - Chiêu đuổi mục tiêu của hệ Psychic.
-- 6 thành tựu Mystery Orb; Co-op Tháp.
+- Co-op Tháp.
 - Ở Sống Còn, Tranh Trứng và Arena, Web không dừng trận khi lên cấp (chọn thẻ bằng A/X/Y); 3DS vẫn dừng.
 - Trang phục và boss mùa đông; bỏ phiếu tốc độ trong Co-op; Cứu Quả bản Dễ.
 
