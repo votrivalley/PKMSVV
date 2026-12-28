@@ -20,6 +20,7 @@
 #include "core/power.h"
 #include "core/anim.h"
 #include "core/pkmsvv_csicons.h"
+#include "core/pkmsvv_poweritems.h"
 #include "core/pkmsvv_labart.h"
 #include "core/pkmsvv_skinart.h"
 #include "core/pkmsvv_labthemeart.h"
@@ -200,7 +201,15 @@ const Power kLabPowers[5] = {
     {"Terastal", "Tera Crystal", 30, 75, "Chiêu cùng hệ Tera mạnh hơn.", "Cần Tera Crystal của hệ muốn chọn.",
      "3DS: quay Tera Crystal ở Chiêu mộ rồi trang bị cho Pokémon."}};
 
-int catalog_size(int kind) { return kind == 0 ? kMegaForms : (kind == 3 || kind == 4) ? 18 : 0; }
+int catalog_size(int kind) { return kind == 0 ? kMegaForms : kind == 1 ? 1 : kind == 2 ? kGmaxCount : (kind == 3 || kind == 4) ? 18 : 0; }
+int power_item(int kind) { return PIT_MEGA + kind; }                 // 0 Mega, 1 Dynamax, 2 G-Max, 3 Z, 4 Tera
+int catalog_item(int kind, int i) { return kind == 0 ? i : kind == 3 ? PIT_Z_TYPE + i : kind == 4 ? PIT_TERA_TYPE + i : power_item(kind); }
+bool catalog_owned(int kind, int i, const MegaLedger& mega, const powers::Items& items) {
+  return kind == 0 ? mega.stone[i] != 0 : kind == 1 ? items.band : ((kind == 2 ? items.gmax : kind == 3 ? items.z : items.tera) >> i) & 1u;
+}
+// The catalog is a grid of twelve cells a page, as on the Web.
+constexpr int kCatCols = 4, kCatPage = 12;
+constexpr float kCatX = 5, kCatY = 38, kCatW = 78, kCatH = 59;
 
 // ---- support Pokémon texts (Web src/pkmsvv-support-catalog.js), in the order of the ten kinds ----
 const char* const kRoleTitle[kSupportKinds] = {"Tê liệt", "Tăng công vật lý", "Làm chậm", "Tăng công đặc biệt", "Hồi phục",
@@ -442,14 +451,17 @@ void App::in_hub(const UiIn& in) {
   }
   if (hub_ == H_POWCAT) {
     const int n = catalog_size(pow_kind_);
-    if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - 1) % n;
-    if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % n;
-    if (in.rep & (KEY_DLEFT | KEY_L)) hub_cur_ = std::max(0, hub_cur_ - 8);
-    if (in.rep & (KEY_DRIGHT | KEY_R)) hub_cur_ = std::min(n - 1, hub_cur_ + 8);
-    for (int i = 0; i < 8; ++i) {
-      const int k = hub_cur_ / 8 * 8 + i;
-      if (k < n && (in.down & KEY_TOUCH) && in_rect(&in, 6, 40 + i * 21.0f, 308, 20)) hub_cur_ = k;
-    }
+    const int first = hub_cur_ / kCatPage * kCatPage;
+    int to = hub_cur_;
+    if (in.rep & KEY_DUP) to -= kCatCols;
+    if (in.rep & KEY_DDOWN) to = to + kCatCols < n ? to + kCatCols : to / kCatCols < (n - 1) / kCatCols ? n - 1 : to;
+    if (in.rep & KEY_DLEFT) --to;
+    if (in.rep & KEY_DRIGHT) ++to;
+    if (in.rep & KEY_L) to = std::max(0, to - kCatPage);
+    if (in.rep & KEY_R) to = std::min(n - 1, to + kCatPage);
+    for (int i = 0; i < kCatPage && first + i < n; ++i)
+      if ((in.down & KEY_TOUCH) && in_rect(&in, kCatX + (i % kCatCols) * kCatW, kCatY + (i / kCatCols) * kCatH, kCatW - 2, kCatH - 2)) to = first + i;
+    if (to >= 0 && to < n && to != hub_cur_) { hub_cur_ = to; audio::play("select"); }
     return;
   }
   if (hub_ == H_RANK) {
@@ -824,6 +836,8 @@ void App::top_hub() {
     r_->text("Sức mạnh đặc biệt", 200, 6, 0.54f, C_GOLD, 1);
     card(14, 32, 372, 200, C_GOLD);
     r_->text(p.name, 200, 40, 0.72f, C_TEXT, 1);
+    r_->draw_power_item(power_item(i), 46, 62, 1);
+    r_->draw_power_item(power_item(i), 354, 62, 1);
     if (p.dur) std::snprintf(b, sizeof(b), "%s · %d giây · hồi %d giây", p.device, p.dur, p.cd);
     else std::snprintf(b, sizeof(b), "%s · %d/%d đá đã có", p.device, mega_stones_owned(mega_), mega_pool_size(false) + mega_pool_size(true));
     r_->text_fit(b, 200, 70, 356, 0.42f, rgb(0x7fe8ff), false, 1);
@@ -846,21 +860,51 @@ void App::top_hub() {
       draw_mon(mega_sprite(f), false, 104, 200, 2.4f);
       card(204, 32, 182, 200, rgb(0x5fc8ff));
       r_->text_wrap(f.name, 214, 42, 0.52f, C_TEXT, 164, 0);
-      r_->text("Đá Mega", 214, 88, 0.36f, C_GOLD, 0);
-      r_->text_wrap(f.stone, 214, 102, 0.42f, C_TEXT, 164, 0);
+      r_->draw_power_item(i, 236, 108, 2);
+      r_->text("Đá Mega", 262, 90, 0.36f, C_GOLD, 0);
+      r_->text_wrap(f.stone[0] ? f.stone : "Không cần đá", 262, 104, 0.40f, C_TEXT, 118, 0);
       r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 214, 142, 0.46f, owned ? rgb(0x5fe08a) : C_MUTED, 0);
       r_->text_wrap(f.battle >= 0 ? "Vào trận được trên 3DS" : "Sưu tầm (chưa vào trận trên 3DS)", 214, 168, 0.38f, C_MUTED, 164, 0);
       if (mega_sprite(f) == f.dex) r_->text_wrap("3DS chưa có hình Mega này", 214, 204, 0.30f, C_MUTED, 164, 0);
       return;
     }
+    const bool owned = catalog_owned(pow_kind_, i, mega_, items_);
+    if (pow_kind_ == 1) {
+      card(60, 40, 280, 180, C_GOLD);
+      r_->draw_power_item(PIT_DYNAMAX, 200, 92, 2);
+      r_->text("Dynamax Band", 200, 132, 0.56f, C_TEXT, 1);
+      r_->text_wrap("Mở khóa Dynamax cho mọi Pokémon đã có.", 200, 154, 0.40f, C_MUTED, 256, 1);
+      r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 200, 198, 0.42f, owned ? rgb(0x5fe08a) : C_MUTED, 1);
+      return;
+    }
+    if (pow_kind_ == 2) {
+      const GmaxForm& f = gmax_form(i);
+      card(14, 32, 180, 200, owned ? C_GOLD : rgb(0x3d6b78));
+      C2D_DrawEllipseSolid(54, 188, 0, 100, 22, C2D_Color32(127, 232, 255, 60));
+      if (!owned) C2D_DrawRectSolid(18, 36, 0, 172, 192, C2D_Color32(72, 104, 118, 255));
+      const AnimMeta* am = anim_meta(kGmaxSpriteBase + i, A_IDLE);
+      const float big = am ? std::fmin(3.0f, std::fmin(160.0f / float(am->w), 150.0f / float(am->h))) : 2.0f;
+      draw_mon(kGmaxSpriteBase + i, false, 104, 204, big, owned ? 0 : 3);
+      card(204, 32, 182, 200, rgb(kTypeColor[f.type]));
+      r_->text_fit(mon_by_dex(f.dex)->name, 214, 42, 164, 0.52f, C_TEXT, false, 0);
+      r_->draw_power_item(PIT_GMAX, 234, 86, 1);
+      r_->text("Max Soup", 258, 70, 0.42f, C_TEXT, 0);
+      r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 258, 88, 0.38f, owned ? rgb(0x5fe08a) : C_MUTED, 0);
+      r_->text_fit(f.move, 214, 118, 164, 0.44f, C_GOLD, false, 0);
+      std::snprintf(b, sizeof(b), "Hệ %s", tr(kTypeName[f.type]));
+      r_->text(b, 214, 138, 0.40f, rgb(kTypeColor[f.type]), 0);
+      r_->text_wrap("Cần Dynamax Band. Bản Normal và Shiny dùng chung.", 214, 164, 0.36f, C_MUTED, 164, 0);
+      return;
+    }
     card(60, 40, 280, 180, rgb(kTypeColor[i]));
-    C2D_DrawCircleSolid(200, 96, 0, 34, rgbf(kTypeColor[i], 0.95f));
-    r_->text(kTypeName[i], 200, 86, 0.62f, C_TEXT, 1);
+    r_->draw_power_item(catalog_item(pow_kind_, i), 200, 82, 2);
+    r_->text(kTypeName[i], 200, 118, 0.52f, C_TEXT, 1);
+    r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 200, 198, 0.40f, owned ? rgb(0x5fe08a) : C_MUTED, 1);
     if (pow_kind_ == 3) {
       r_->text("Tuyệt chiêu Z", 200, 142, 0.38f, C_MUTED, 1);
       r_->text_fit(kZMoveName[i], 200, 158, 264, 0.56f, C_GOLD, true, 1);
     } else {
-      r_->text_wrap("Terastal hệ này: chiêu cùng hệ mạnh hơn trong 30 giây.", 200, 148, 0.44f, C_TEXT, 256, 1);
+      r_->text_wrap("Terastal hệ này: chiêu cùng hệ mạnh hơn trong 30 giây.", 200, 146, 0.42f, C_TEXT, 256, 1);
     }
     return;
   }
@@ -1141,7 +1185,7 @@ void App::bottom_hub() {
     for (int i = 0; i < 5; ++i) {
       const float y = 40 + i * 30.0f;
       key_box(6, y, 308, 28, i == hub_cur_);
-      r_->draw_cs_icon(CSI_MEGA, 22, y + 14, 0.7f);
+      r_->draw_power_item(power_item(i), 22, y + 14, 0.75f);
       r_->text(kLabPowers[i].name, 40, y + 5, 0.46f, C_TEXT, 0);
       r_->text(catalog_size(i) ? "Danh mục >" : "", 308, y + 7, 0.34f, C_MUTED, 2);
     }
@@ -1151,25 +1195,26 @@ void App::bottom_hub() {
     return;
   }
   if (hub_ == H_POWCAT) {
-    const int n = catalog_size(pow_kind_), cur = std::max(0, std::min(hub_cur_, n - 1)), first = cur / 8 * 8;
-    std::snprintf(b, sizeof(b), "Danh mục %s · trang %d/%d", kLabPowers[pow_kind_].name, first / 8 + 1, (n + 7) / 8);
-    r_->text_fit(b, 160, 22, 308, 0.40f, C_GOLD, true, 1);
-    for (int i = 0; i < 8 && first + i < n; ++i) {
+    const int n = catalog_size(pow_kind_), cur = std::max(0, std::min(hub_cur_, n - 1)), first = cur / kCatPage * kCatPage;
+    int have = 0;
+    for (int i = 0; i < n; ++i) have += catalog_owned(pow_kind_, i, mega_, items_);
+    std::snprintf(b, sizeof(b), "%s · đã có %d/%d · trang %d/%d", kLabPowers[pow_kind_].name, have, n, first / kCatPage + 1, (n + kCatPage - 1) / kCatPage);
+    r_->text_fit(b, 160, 22, 308, 0.38f, C_GOLD, true, 1);
+    for (int i = 0; i < kCatPage && first + i < n; ++i) {
       const int k = first + i;
-      const float y = 40 + i * 21.0f;
-      key_box(6, y, 308, 20, k == cur);
-      if (pow_kind_ == 0) {
-        r_->text_fit(mega_form(k).name, 12, y + 3, 230, 0.38f, mega_.stone[k] ? C_TEXT : C_MUTED, false, 0);
-        r_->text(mega_.stone[k] ? "Đã có" : "Chưa có", 308, y + 4, 0.32f, mega_.stone[k] ? rgb(0x5fe08a) : C_MUTED, 2);
-      } else {
-        C2D_DrawRectSolid(10, y + 4, 0, 12, 12, rgb(kTypeColor[k]));
-        r_->text(kTypeName[k], 30, y + 3, 0.40f, C_TEXT, 0);
-        const bool have = ((pow_kind_ == 3 ? items_.z : items_.tera) >> k) & 1u;
-        if (pow_kind_ == 3) r_->text_fit(kZMoveName[k], 240, y + 4, 140, 0.32f, C_GOLD, false, 2);
-        r_->text(have ? "Đã có" : "Chưa có", 308, y + 4, 0.32f, have ? rgb(0x5fe08a) : C_MUTED, 2);
-      }
+      const float x = kCatX + (i % kCatCols) * kCatW, y = kCatY + (i / kCatCols) * kCatH, mid = x + (kCatW - 2) / 2;
+      const bool own = catalog_owned(pow_kind_, k, mega_, items_);
+      rrect(x, y, kCatW - 2, kCatH - 2, own ? C2D_Color32(46, 58, 62, 255) : pow_kind_ == 2 ? C2D_Color32(72, 104, 118, 255) : C2D_Color32(20, 34, 46, 255));   // (silhouettes need a lighter cell)
+      rframe(x, y, kCatW - 2, kCatH - 2, k == cur ? C_TEXT : own ? C_GOLD : rgb(0x3d6b78));
+      if (k == cur) rframe(x + 1, y + 1, kCatW - 4, kCatH - 4, C_TEXT);
+      if (pow_kind_ == 2) {
+        const AnimMeta* am = anim_meta(kGmaxSpriteBase + k, A_IDLE);
+        draw_mon(kGmaxSpriteBase + k, false, mid, y + 34, am ? std::fmin(1.0f, std::fmin(60.0f / float(am->w), 34.0f / float(am->h))) : 0.5f, own ? 0 : 3);
+      } else r_->draw_power_item(catalog_item(pow_kind_, k), mid, y + 17, pow_kind_ == 0 ? 2.0f : 1.0f);
+      r_->text_fit(pow_kind_ == 0 ? mega_form(k).name : pow_kind_ == 1 ? "Dynamax Band" : pow_kind_ == 2 ? mon_by_dex(gmax_form(k).dex)->name : kTypeName[k], mid, y + 33, kCatW - 8, 0.32f, C_TEXT, false, 1);
+      r_->text(own ? "Đã có" : "Chưa có", mid, y + 43, 0.28f, own ? rgb(0x5fe08a) : pow_kind_ == 2 ? rgb(0xc4d4dc) : C_MUTED, 1);
     }
-    r_->text("Trái/Phải: đổi trang · B: quay lại", 160, 218, 0.30f, C_MUTED, 1);
+    r_->text("L / R: đổi trang · B: quay lại", 160, 220, 0.30f, C_MUTED, 1);
     return;
   }
   if (hub_ == H_RANK) {
@@ -1492,6 +1537,7 @@ bool App::bottom_power() {
   rframe(11, 62, 298, 34, ok ? C_GOLD : C_MUTED);
   std::snprintf(b, sizeof(b), "%s", full ? "Đã sưu tầm đủ" : !(story_.seen & 64u) ? "Cần đọc Chương 7" : k == powers::GMAX && !items_.band ? "Cần Dynamax Band trước" : ok ? "A: Quay (100 điểm)" : "Chưa đủ 100 điểm");
   r_->text(b, 160, 71, 0.46f, ok ? C_GOLD : C_MUTED, 1);
+  r_->draw_power_item(power_item(pow_tab_), 32, 79, 0.75f);
   if (pow_msg_[0]) r_->text_fit(pow_msg_, 160, 102, 300, 0.42f, rgb(0x5fe08a), false, 1);
 
   const int sel = gmax_sel_ >= 0 ? gmax_sel_ : std::max(0, powers::gmax_slot(s_->partner));
@@ -1515,6 +1561,7 @@ bool App::bottom_power() {
   else if (type >= 0) {
     std::snprintf(b, sizeof(b), "< Hệ %s >", tr(kTypeName[type]));
     r_->text(b, 64, 150, 0.42f, rgb(kTypeColor[type]), 0);
+    r_->draw_power_item((k == powers::ZMOVE ? PIT_Z_TYPE : PIT_TERA_TYPE) + type, 284, 147, 1);
   } else r_->text(k == powers::ZMOVE ? "Chưa có Z-Crystal cùng hệ" : "Chưa có Tera Crystal", 64, 150, 0.36f, C_MUTED, 0);
   rrect(11, 176, 298, 30, can ? C2D_Color32(32, 76, 62, 255) : C2D_Color32(30, 30, 40, 255));
   rframe(11, 176, 298, 30, on ? C_GOLD : C_MUTED);
@@ -1540,10 +1587,11 @@ bool App::top_power() {
     for (int i = 0; i < powers::kTypes; ++i) {
       const float x = 14 + (i % 6) * 63.0f, y = 52 + (i / 6) * 40.0f;
       const bool got = (have >> i) & 1u;
-      C2D_DrawRectSolid(x, y, 0, 57, 34, got ? rgbf(kTypeColor[i], 0.92f) : C2D_Color32(24, 32, 48, 235));
+      C2D_DrawRectSolid(x, y, 0, 57, 34, got ? rgbf(kTypeColor[i], 0.45f) : C2D_Color32(24, 32, 48, 235));
       if (i == chosen) rframe(x - 2, y - 2, 61, 38, C_GOLD);
       else rframe(x, y, 57, 34, rgb(kTypeColor[i]));
-      r_->text_fit(kTypeName[i], x + 28, y + 9, 53, 0.36f, got ? C_TEXT : C_MUTED, false, 1);
+      r_->draw_power_item((k == powers::ZMOVE ? PIT_Z_TYPE : PIT_TERA_TYPE) + i, x + 28, y + 13, 0.75f, got ? 1.0f : 0.6f);
+      r_->text_fit(kTypeName[i], x + 28, y + 23, 53, 0.30f, got ? C_TEXT : C_MUTED, false, 1);
     }
     if (k == powers::ZMOVE && chosen >= 0) {
       std::snprintf(b, sizeof(b), "Tuyệt chiêu Z: %s", tr(kZMoveName[chosen]));
@@ -1565,13 +1613,16 @@ bool App::top_power() {
       r_->text(b, 300, 102, 0.42f, rgb(kTypeColor[f.type]), 1);
       std::snprintf(b, sizeof(b), "Mỗi 3 giây: %s", kGmaxEffect[f.effect]);
       r_->text_wrap(b, 300, 124, 0.40f, C_TEXT, 186, 1);
-      r_->text(have ? "Đã có Max Soup" : "Chưa có Max Soup", 300, 160, 0.38f, have ? rgb(0x7fd1b9) : C_MUTED, 1);
+      r_->draw_power_item(PIT_GMAX, 232, 164, 1, have ? 1.0f : 0.6f);
+      r_->text(have ? "Đã có Max Soup" : "Chưa có Max Soup", 312, 158, 0.38f, have ? rgb(0x7fd1b9) : C_MUTED, 1);
       r_->text_wrap("G-Max gồm mọi thứ của Dynamax, thêm hình dạng riêng và tuyệt kỹ theo loài.", 200, 190, 0.38f, C_TEXT, 370, 1);
       r_->text_fit(p.how, 200, 226, 390, 0.34f, C_MUTED, false, 1);
       return true;
     }
     C2D_DrawCircleSolid(200, 122, 0, 70, C2D_Color32(255, 60, 90, items_.band ? 90 : 35));
     draw_mon(s_->partner, false, 200, 182, 3.2f, 0, 0);
+    r_->draw_power_item(PIT_DYNAMAX, 336, 104, 2, items_.band ? 1.0f : 0.6f);
+    r_->text(items_.band ? "Đã có" : "Chưa có", 336, 142, 0.36f, items_.band ? rgb(0x5fe08a) : C_MUTED, 1);
     r_->text_wrap(p.summary, 200, 186, 0.38f, C_TEXT, 370, 1);
     r_->text_fit(p.how, 200, 226, 390, 0.30f, C_MUTED, false, 1);
   }

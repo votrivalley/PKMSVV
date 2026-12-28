@@ -44,6 +44,7 @@
 #include "core/pkmsvv_pad.h"
 #include "core/pkmsvv_resonance.h"
 #include "core/pkmsvv_orbach.h"
+#include "core/pkmsvv_poweritems.h"
 #include "core/orbs.h"
 #include "core/pkmsvv_lulu.h"
 #include "core/pkmsvv_fossilai.h"
@@ -4627,4 +4628,12 @@ TEST_CASE("PKMSVV100 Orb achievements: goals, one payment each, own file") {
   CHECK(g->orb_picked_n == 1);
   CHECK(orb_use(*g, p, 0));
   CHECK((g->orb_used_n == 1 && g->orb_used_mine == 1u << ORB_FOCUS));
+}
+
+TEST_CASE("PKMSVV100 power item icons follow the catalogs") {
+  using namespace ps;
+  CHECK(PIT_MEGA == kMegaForms);
+  CHECK(PIT_TERA - PIT_MEGA == 4);   // one per power, in the order of the tabs
+  CHECK(PIT_TERA_TYPE - PIT_Z_TYPE == T_COUNT);
+  CHECK(PIT_COUNT - PIT_TERA_TYPE == T_COUNT);
 }

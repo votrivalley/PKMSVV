@@ -211,3 +211,6 @@ This says nothing about Old/New 3DS hardware.
   achievements (`pkmsvv_orbach.h`, `orbach-v1.dat`), from Web 4.2.3. Host tests `PKMSVV100 resonance`, `prestige milestones`, `Orb achievements`;
   emulator scenario `reso100`. `moves4100` now brings an enemy next to the player, because it passed only by luck of the run.
   Solo only: the co-op protocol stays 29. Not run on hardware.
+- Item art of the special powers (`build_power_items.py` -> `pkmsvv_poweritems.h`, `draw_power_item`): the Web's own Mega Stone tiles
+  and pictograms on the recruit screens and in the Lab catalog, now a grid that also lists the Dynamax Band and the 32 Max Soups.
+  Species whose soup is not owned are silhouettes, as on the Web. Not run on hardware.
