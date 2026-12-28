@@ -11,7 +11,8 @@
 namespace ps {
 namespace rank {
 
-constexpr int kSlots = 1026;   // dex 1..1025
+constexpr int kNational = 1026;   // dex 1..1025: rank-v1.dat and the PokéBox individuals
+constexpr int kSlots = 1200;      // and the regional forms from 1026 on (kMaxDex): their own file rank-forms-v1.dat
 constexpr int kMax = 5;
 
 struct Ranks {
@@ -47,11 +48,12 @@ inline int auto_rank(Ranks& r, int dex) {
 inline int bonus_percent(int level) { return level > 0 ? level * 6 : 0; }   // HP and damage
 inline float cooldown_mul(int level) { return level >= 4 ? 0.95f : 1.0f; }
 
-inline std::string serialize(const Ranks& r) {
+inline std::string serialize(const Ranks& r, bool forms = false) {
   std::string s = "v1";
-  for (int d = 1; d < kSlots; ++d)
+  const int a = forms ? kNational : 1, z = forms ? kSlots : kNational;
+  for (int d = a; d < z; ++d)
     if (r.level[d] || r.copies[d]) s += " " + std::to_string(d) + ":" + std::to_string(r.level[d]) + ":" + std::to_string(r.copies[d]);
-  for (int d = 1; d < kSlots; ++d)
+  for (int d = a; d < z; ++d)
     if (r.fav[d]) s += " f" + std::to_string(d);
   return s;
 }

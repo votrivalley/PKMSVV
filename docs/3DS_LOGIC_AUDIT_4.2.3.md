@@ -53,13 +53,20 @@ Cứu Quả chưa có chế độ Dễ; Co-op Tháp chưa có.
 
 Chưa làm: mức "elite" của Web (quái tinh anh theo áp lực) vì 3DS không có loại quái này.
 
+## B3. Chiêu "+", Pokémon dạng vùng và Eternamax: đã thêm theo Web (sau 0f61b9bf)
+- 26 chiêu Huyền thoại thành "+" (x1,7 sát thương, giữ hồi chiêu và hiệu ứng): chiêu cấp tối đa + thẻ Sức mạnh, đúng Pokémon
+  chủ chiêu, chỉ ở Khám phá một người và lúc chuẩn bị Arena Solo / Quán quân.
+- Dạng vùng trong Khám phá một người ở Alola, Galar (có Hisui), Paldea: từ phút 2, cách nhau 90 s, tối đa 12 con mỗi trận, độ hiếm
+  tăng theo phút, Shiny 1/64, ưu tiên con chưa có. Hạ là thu phục, con trùng lên Rank riêng (`rank-forms-v1.dat`), không rơi đồ.
+  Máu và sát thương giữ tỉ lệ so với quái thường như Web (3DS giữ đường máu quái riêng). Dạng vùng không có cá thể riêng trong
+  PokéBox: Tính cách và Đặc tính dùng chung theo loài.
+- Trận cuối Galar: Eternatus còn 55% máu thì hóa Eternamax (1,2 s bất tử, +10% tốc độ, +20% sát thương), xen kẽ Pháo Năng Lượng
+  và Mưa Kịch Độc; chỉ lần gục thứ hai mới tính thắng.
+
 ## C. Thiếu
-- 26 chiêu Huyền thoại tiến hóa "+" (x1.7).
-- Eternatus hóa Eternamax ở trận cuối Galar.
 - Cộng hưởng (Fusion 2.0, 5 công thức).
 - Chuyển Sinh: thưởng ở các mốc cấp 5-100 và hào quang.
 - Chiêu đuổi mục tiêu của hệ Psychic.
-- Hình thái vùng Alola/Galar/Hisui/Paldea xuất hiện trong Khám phá.
 - 6 thành tựu Mystery Orb; Co-op Tháp.
 - Ở Sống Còn, Tranh Trứng và Arena, Web không dừng trận khi lên cấp (chọn thẻ bằng A/X/Y); 3DS vẫn dừng.
 - Trang phục và boss mùa đông; bỏ phiếu tốc độ trong Co-op; Cứu Quả bản Dễ.

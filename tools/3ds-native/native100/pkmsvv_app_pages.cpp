@@ -264,9 +264,29 @@ void App::dex_open_parents() {
   for (int d = 1; d <= kMaxDex; ++d) if (dexgate::baby_evolution(d) && s_->owns(d)) dexgate::add(dex_open_, d);
 }
 
+// Regional forms beaten in this run (Web ownership): a new one joins, a repeated ordinary one is Rank material, a repeated Shiny nothing.
+void App::forms_tick() {
+  for (int i = 0; i < g_->nform; ++i) {
+    const int dex = g_->form_dex[i];
+    if (g_->form_shiny[i]) save_grant_shiny_dex(*s_, dex, FROM_WILD, now_ms());
+    else if (!save_grant_dex(*s_, dex, FROM_WILD, now_ms()) && rank::add_copy(ranks_, dex)) {
+      if (rank::auto_rank(ranks_, dex) > 0) {
+        char b[96];
+        std::snprintf(b, sizeof(b), "%s lên Rank %d", mon_by_dex(dex)->name, int(ranks_.level[dex]));
+        g_notices.push("PokéBox", b, -1);
+      }
+      forms_dirty_ = true;
+    }
+    g_->dirty = true;
+  }
+  g_->nform = 0;
+  if (forms_dirty_ && g_->state != ST_PLAYING) { rank_save(); forms_dirty_ = false; }
+}
+
 // Collects what the current run has beaten; writes the file between action (not during play).
 void App::dex_tick() {
   if (!g_) return;
+  forms_tick();
   dexgate::Set run;
   std::memcpy(run.bits, g_->defeated, dexgate::kBytes);
   for (int d = 1; d <= kMaxDex; ++d) if (dexgate::baby_evolution(d) || incubator::egg_only(d)) dexgate::remove(run, d);

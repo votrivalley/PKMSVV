@@ -75,7 +75,7 @@ inline bool team_has_dex(const Box& b, int dex) {
 
 // A new individual. 0 when the box is full or the data is out of range.
 inline uint32_t add(Box& b, int dex, bool is_shiny, int nature, int slot) {
-  if (b.n >= kMax || dex < 1 || dex >= rank::kSlots || nature < 0 || nature >= kNatures || slot < 0 || slot > 2) return 0;
+  if (b.n >= kMax || dex < 1 || dex >= rank::kNational || nature < 0 || nature >= kNatures || slot < 0 || slot > 2) return 0;
   Item& x = b.it[b.n++];
   x.id = b.next_id++;
   x.dex = uint16_t(dex);
@@ -127,6 +127,7 @@ inline int spend(Box& b, int dex, int count) {
 // Raise the Rank of a species with its spare individuals (1+2+3+4+5). Keeps the Rank counter equal to the spare count.
 inline int auto_rank(rank::Ranks& r, Box& b, int dex) {
   if (!rank::in_range(dex)) return 0;
+  if (dex >= rank::kNational) return rank::auto_rank(r, dex);   // regional forms have no individuals
   int gained = 0;
   while (r.level[dex] < rank::kMax) {
     const int need = r.level[dex] + 1;
@@ -191,7 +192,7 @@ inline bool parse(const char* text, Box& out) {
   for (unsigned long i = 0; i < n && ok; ++i) {
     unsigned long id = 0, dex = 0, nat = 0, slot = 0, fl = 0;
     if (!num(id) || !num(dex) || !num(nat) || !num(slot) || !num(fl)) { ok = false; break; }
-    if (id < 1 || id >= nid || dex < 1 || dex >= static_cast<unsigned long>(rank::kSlots) || nat >= static_cast<unsigned long>(kNatures) || slot > 2 || fl > 7) { ok = false; break; }
+    if (id < 1 || id >= nid || dex < 1 || dex >= static_cast<unsigned long>(rank::kNational) || nat >= static_cast<unsigned long>(kNatures) || slot > 2 || fl > 7) { ok = false; break; }
     for (int j = 0; j < t->n; ++j) if (t->it[j].id == id) { ok = false; break; }
     if (!ok) break;
     Item& x = t->it[t->n++];

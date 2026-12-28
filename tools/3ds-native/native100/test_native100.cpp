@@ -17,6 +17,7 @@
 #include "core/bot.h"
 #include "core/game.h"
 #include "core/pkmsvv_badges.h"
+#include "core/pkmsvv_forms.h"
 #include "core/pkmsvv_region.h"
 #include "core/gacha.h"
 #include "core/game.h"
@@ -237,7 +238,8 @@ TEST_CASE("PKMSVV100 Alola played by the bot never spawns a foreign enemy") {
     for (const Enemy& e : g.enemies) {
       if (e.dead || e.guard_of) continue;   // (boss guards are the same six species in every region, as in the Web)
       ++seen;
-      if (!native_of(e.dex, 7)) { ++foreign; if (!first_foreign) first_foreign = e.dex; }
+      if (e.form ? !(mon_by_dex(e.dex) && mon_by_dex(e.dex)->reg == 1) : !native_of(e.dex, 7)) {   // (the Alolan forms belong here)
+        ++foreign; if (!first_foreign) first_foreign = e.dex; }
     }
   };
   const SimStats st = sim_run(*game, 100700, 722, 600, true, &hook, &cfg);
@@ -389,6 +391,7 @@ void check_region(int idx, int mascot) {
       if (e.dead || e.guard_of) continue;   // (boss guards are the same six species in every region, as in the Web)
       ++seen;
       const Mon* m = mon_by_dex(e.dex);
+      if (e.form) { foreign += !m || forms::region_of(m->reg) != idx; continue; }   // a regional form of this very region
       if (!m || !pkmsvv_gen_ok(rg, *m)) ++foreign; else gens.insert(m->gen);
     }
   };
@@ -418,6 +421,11 @@ void check_region(int idx, int mascot) {
   CHECK(last->dex == mascot);
   CHECK_FALSE(game->pkmsvv_region_victory);
   enemy_die(*game, *last);
+  if (idx == 7) {   // Galar: Eternatus becomes Eternamax first
+    CHECK_FALSE(last->dead); CHECK(last->emx == 2); CHECK_FALSE(game->pkmsvv_region_victory);
+    last->emx_lock = 0; last->hp = 0;
+    enemy_die(*game, *last);
+  }
   CHECK(game->pkmsvv_region_victory);
 }
 
@@ -2380,7 +2388,7 @@ TEST_CASE("PKMSVV100 Rank per species (Web 4.1): 1+2+3+4+5 duplicates, +6% a lev
   while (rk::add_copy(r, 25)) ++added;
   CHECK(added == 12);   // 15 in all, 3 already spent
   CHECK(rk::auto_rank(r, 25) == 3); CHECK(r.level[25] == 5); CHECK(rk::room(r, 25) == 0); CHECK(!rk::add_copy(r, 25));
-  CHECK(!rk::add_copy(r, 0)); CHECK(!rk::add_copy(r, 1026));
+  CHECK(!rk::add_copy(r, 0)); CHECK(rk::add_copy(r, 1026)); CHECK(!rk::add_copy(r, 1200));   // (1026 on: the regional forms)
   CHECK(rk::bonus_percent(0) == 0); CHECK(rk::bonus_percent(5) == 30);
   CHECK(rk::cooldown_mul(3) == 1.0f); CHECK(rk::cooldown_mul(4) == doctest::Approx(0.95f));
   rk::Ranks back;
@@ -4275,4 +4283,139 @@ TEST_CASE("PKMSVV100 a boss cannot be kept stunned: one short window, then a rec
   Enemy m;                       // ordinary Pokémon: as before
   enemy_apply_stun(m, 2);
   CHECK(m.stun_t == doctest::Approx(2.0f));
+}
+
+// ---- Web 4.2.3: Legendary "+" moves, regional forms in Explore, Eternamax in the Galar final ----
+
+TEST_CASE("PKMSVV100 signature plus: 26 Legendary moves, +70% damage and nothing else") {
+  int n = 0;
+  for (int i = 0; i < kMoveCount; ++i) {
+    if (!move_plus_name(i)) continue;
+    ++n;
+    CAPTURE(kMoves[i].name);
+    CHECK(kMoves[i].only[0] > 0);
+    MoveInst m = move_instance(i);
+    EvoInfo ev; uint8_t st[LS_COUNT] = {};
+    CHECK_FALSE(move_plus_info(m, st, ev));                    // not at the top level yet
+    while (move_level_up(m)) {}
+    REQUIRE(move_plus_info(m, st, ev)); CHECK_FALSE(ev.ready); CHECK(ev.need == LS_ATK);
+    st[LS_ATK] = 1;
+    REQUIRE(move_plus_info(m, st, ev)); CHECK(ev.ready);
+    const MoveInst was = m;
+    REQUIRE(move_evolve(m));
+    CHECK(m.v[MS_DMG] == doctest::Approx(was.v[MS_DMG] * 1.7f));
+    for (int s = 0; s < MS_NUM; ++s) if (s != MS_DMG) CHECK(m.v[s] == was.v[s]);
+    CHECK(std::string(m.name()) == std::string(kMoves[i].name) + " +");
+    CHECK_FALSE(move_evolve(m)); CHECK_FALSE(move_plus_info(m, st, ev));
+  }
+  CHECK(n == 26);
+}
+
+TEST_CASE("PKMSVV100 signature plus: offered to its own Legendary in solo Explore only") {
+  auto offered = [](int dex, int players, bool explore) {
+    std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
+    RunConfig c; c.dex = dex; c.seed = 77; c.judged = 1; c.kanto_only = explore; c.nplayers = players;
+    for (int i = 0; i < players; ++i) c.members[i].dex = dex;
+    g.start_run(c);
+    Player& p = g.players[0];
+    p.nmoves = 1; p.moves[0] = move_instance(move_index("psystrike"), 5); p.stats_taken[LS_ATK] = 1; p.level = 20;
+    int seen = 0;
+    for (int k = 0; k < 40; ++k) { levelup_offer(g, p); for (int i = 0; i < p.ncards; ++i) seen += p.cards[i].type == CT_EVO; }
+    return seen > 0;
+  };
+  CHECK(offered(150, 1, true));
+  CHECK_FALSE(offered(25, 1, true));
+  CHECK_FALSE(offered(150, 2, true));
+  CHECK_FALSE(offered(150, 1, false));
+}
+
+TEST_CASE("PKMSVV100 regional forms: which one and when") {
+  float seq = 0.5f; bool sh = false;
+  auto next = [&] { return seq; };
+  auto none = [](int, bool) { return false; };
+  CHECK(forms::choose(6, 119, none, next, sh) == 0); CHECK(forms::choose(6, 1791, none, next, sh) == 0);
+  for (int r = 0; r < 10; ++r) CHECK((forms::choose(r, 1000, none, next, sh) != 0) == (r >= 6 && r <= 8));
+  Rng rng(9);
+  for (float t : {120.0f, 300.0f, 600.0f, 900.0f}) for (int r = 6; r <= 8; ++r) for (int k = 0; k < 200; ++k) {
+    const int d = forms::choose(r, t, none, [&] { return rng.next(); }, sh);
+    if (!d) continue;   // (Paldea has a single form below Rare)
+    const Mon* m = mon_by_dex(d);
+    REQUIRE(m); CHECK(forms::region_of(m->reg) == r); CHECK(m->rarity <= forms::rarity_at(t));
+    if (sh) CHECK(has_shiny(d));
+  }
+  // one that is missing always comes before one you have
+  auto all_but = [](int d, bool) { return d != 1031; };
+  for (int k = 0; k < 50; ++k) { const int d = forms::choose(6, 1000, all_but, [&] { return rng.next(); }, sh); if (!sh) CHECK(d == 1031); }
+}
+
+TEST_CASE("PKMSVV100 regional forms: they appear in Alola, join when beaten and drop nothing") {
+  for (int region : {0, 6}) {
+    std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
+    RunConfig c; c.dex = 25; c.seed = 41; c.judged = 1; c.kanto_only = true;
+    c.pkmsvv_region_index = decltype(c.pkmsvv_region_index)(region); c.pkmsvv_region_gen = decltype(c.pkmsvv_region_gen)(region + 1);
+    g.start_run(c);
+    Input in[kMaxPlayers] = {};
+    int seen = 0;
+    for (int f = 0; f < 60 * 10 && !seen; ++f) {
+      if (f == 0) g.time = 120.01;
+      g.rift.check_t = 99; g.state = ST_PLAYING; g.players[0].hp = g.players[0].max_hp;
+      g.step(in);
+      for (const Enemy& e : g.enemies) seen += e.form;
+    }
+    CHECK(seen == (region == 6 ? 1 : 0));
+    if (!seen) continue;
+    CHECK(g.spawner.form_n == 1); CHECK(g.spawner.form_next == doctest::Approx(g.time + 90).epsilon(0.02));
+    Enemy* e = g.enemy_by_id(g.spawner.form_id);
+    REQUIRE(e);
+    CHECK_FALSE(e->boss); CHECK(e->xp == 0); CHECK(mon_by_dex(e->dex)->reg == 1);
+    const int dex = e->dex, drops = g.pickups.n;
+    enemy_hurt(g, *e, 1e8f, 0xffffff);
+    CHECK(e->dead); CHECK(g.pickups.n == drops);
+    REQUIRE(g.nform == 1); CHECK(g.form_dex[0] == dex);
+    CHECK(((g.defeated[dex >> 3] >> (dex & 7)) & 1) == 0);   // forms are met, never recruited with tickets
+  }
+}
+
+TEST_CASE("PKMSVV100 regional forms: names and a Rank file of their own") {
+  forms::rename_all(); forms::rename_all();
+  CHECK(std::string(mon_by_dex(1026)->name) == "Rattata Alola");
+  CHECK(std::string(mon_by_dex(1038)->name) == "Growlithe Hisui");
+  CHECK(std::string(mon_by_dex(1056)->name) == "Tauros Paldea (Thủy)");
+  std::unique_ptr<rank::Ranks> r(new rank::Ranks()), a(new rank::Ranks()), b(new rank::Ranks());
+  r->level[25] = 2; r->fav[1031] = true;
+  CHECK(rank::add_copy(*r, 1031)); CHECK(rank::auto_rank(*r, 1031) == 1);
+  const std::string nat = rank::serialize(*r), form = rank::serialize(*r, true);
+  CHECK(nat == "v1 25:2:0"); CHECK(form == "v1 1031:1:0 f1031");   // an older build still reads the first one
+  REQUIRE(rank::parse(nat, *a)); REQUIRE(rank::parse(form, *b));
+  CHECK(a->level[25] == 2); CHECK(b->level[1031] == 1); CHECK(b->fav[1031]);
+}
+
+TEST_CASE("PKMSVV100 Eternamax: the Galar final changes form at 55% and only the second fall wins") {
+  std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
+  RunConfig c; c.dex = 25; c.seed = 12; c.judged = 1; c.kanto_only = true; c.pkmsvv_region_index = 7; c.pkmsvv_region_gen = 8;
+  g.start_run(c);
+  Input in[kMaxPlayers] = {};
+  auto step = [&] { g.rift.check_t = 99; g.state = ST_PLAYING; g.players[0].dead = false; g.players[0].hp = g.players[0].max_hp; g.players[0].invuln = 1; g.step(in); };
+  g.time = 1800.01; g.spawner.boss_idx = 1; g.spawner.mini_idx = minis::kSlots; g.pkmsvv_badge_claimed = true;
+  step();
+  Enemy* e = g.enemy_by_id(g.pkmsvv_final_boss_id);
+  REQUIRE(e); CHECK(e->dex == 890); REQUIRE(e->emx == 1);
+  const int32_t id = e->id;
+  const float max_hp = e->max_hp, dmg = e->dmg;
+  enemy_hurt(g, *e, 1e9f, 0xffffff);                       // one huge hit cannot skip the second form
+  CHECK_FALSE(e->dead); CHECK(e->emx == 2); CHECK(e->max_hp == max_hp); CHECK(e->hp == doctest::Approx(max_hp * 0.55f).epsilon(0.001));
+  CHECK(e->dmg == doctest::Approx(dmg * 1.2f)); CHECK(e->atk_type == T_DRAGON); CHECK_FALSE(g.pkmsvv_region_victory);
+  const float hp = e->hp;
+  enemy_hurt(g, *e, 1000, 0xffffff); CHECK(e->hp == hp);   // untouchable while it changes
+  int beams = 0, zones = 0;
+  for (int f = 0; f < 60 * 40; ++f) {
+    step();
+    e = g.enemy_by_id(id); REQUIRE(e);
+    e->hp = std::max(e->hp, hp * 0.9f);
+    for (const Hazard& h : g.hazards) if (h.own == id && h.t <= 0.02f) { beams += h.beam && h.w == 62; zones += !h.beam && h.r == 45; }
+  }
+  CHECK(beams > 0); CHECK(zones >= 3);
+  enemy_apply_stun(*e, 5); CHECK(e->stun_t <= 0.5f);
+  enemy_hurt(g, *e, 1e9f, 0xffffff);
+  CHECK(e->dead); CHECK(g.pkmsvv_region_victory);
 }
