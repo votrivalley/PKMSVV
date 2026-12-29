@@ -226,3 +226,6 @@ This says nothing about Old/New 3DS hardware.
   former 70%) and the share rises to 100% in Sky; the Christmas lab room is retired whatever the clock says (a saved choice falls back
   to the basic room, `labtheme-v1.dat` is not rewritten). Co-op protocol is 32. `web_drift_check.py` against the pinned Web ref reports
   the Kanto share as different on purpose, because the pin is unchanged. Not run on hardware.
+- The 105 December moves (365 in all), the Web's rank upgrades for the 189 newer moves, and the same Explore strength as the Web in every region.
+  Co-op protocol is 33: every console of a room needs this build. Host tests `all 365 moves`, `one slash forward`, `recovering after Hydro Cannon`,
+  `one puddle per shot`, `same wild strength`; emulator scenario `moves365`. Not run on hardware.

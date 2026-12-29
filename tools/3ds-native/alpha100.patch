@@ -239,7 +239,7 @@ index e67bb708..3d95a3f0 100644
      if (m > 1) { ax /= m; ay /= m; }
      in.ax = ax; in.ay = ay;
 diff --git a/src/core/combat.cpp b/src/core/combat.cpp
-index efcaa0ba..8887dc55 100644
+index efcaa0ba..474af344 100644
 --- a/src/core/combat.cpp
 +++ b/src/core/combat.cpp
 @@ -9,6 +9,9 @@
@@ -272,28 +272,34 @@ index efcaa0ba..8887dc55 100644
      case K_PUNCH: case K_SCISSOR: return m.get(MS_RADIUS) + 30;
      case K_BLITZ: return m.get(MS_RADIUS);
      case K_LEAP: return m.get(MS_RANGE) > 0 ? m.get(MS_RANGE) : 220;
-@@ -56,7 +63,7 @@ float type_k(Game& g, int type, const Enemy& e) { return type_mult(type, e.types
+@@ -56,7 +63,13 @@ float type_k(Game& g, int type, const Enemy& e) { return type_mult(type, e.types
  
  // Crítico con tope (web, 13-11-2026): 60 % de probabilidad y ×3,5 de daño como mucho.
  bool is_crit(Game& g, const Player& p) { return p.crit > 0 && g.rng.next() < std::fmin(0.6f, p.crit); }
 -float crit_mul(const Player& p) { return std::fmin(3.5f, abil_crit_mul(p) + p.crit_dmg); }
++// A move with its own critical chance (Slash, Shadow Claw…) adds it to the player's (Web bonusCrit: percentage points).
++bool move_crit(Game& g, const Player& p, const MoveInst* m) {
++  const float up = m ? m->get(MS_CRITUP) : 0;
++  if (!(up > 0)) return is_crit(g, p);
++  return g.rng.next() < std::fmin(1.0f, std::fmin(0.6f, std::fmax(0.0f, p.crit)) + up);
++}
 +float crit_mul(const Player& p) { return std::fmin(3.5f, (abil_crit_mul(p) + p.crit_dmg) * prestige_crit_damage(p.cs_level)); }
  // Cazador (carta de nivel): más daño a jefes y legendarios (a Arceus y los suyos, no).
  float hunt_k(const Player& p, const Enemy& e) { return (e.boss || e.legend) && !e.arceus && !e.judge ? p.boss_mul : 1.0f; }
  
-@@ -72,8 +79,10 @@ float arc_k(const Game& g, const Enemy& e) { return e.arceus ? judgment_dmg_k(g)
+@@ -72,8 +85,10 @@ float arc_k(const Game& g, const Enemy& e) { return e.arceus ? judgment_dmg_k(g)
  // Bruta los quita, Dicha los dobla) y lo que hace al golpear.
  void hit(Game& g, Player& p, Enemy& e, float dmg, uint32_t col, float dx, float dy, float knock, const MoveInst& m) {
    const float k = type_k(g, m.type(), e) * stats_taken(e.mon, m.cat()) * arc_k(g, e) * abil_out(g, p, &m, &e) * power_out_k(p, &m);
 -  const bool crit = is_crit(g, p);
-+  const bool crit = is_crit(g, p) || (m.get(MS_CRITUP) > 0 && g.rng.next() < m.get(MS_CRITUP));
++  const bool crit = move_crit(g, p, &m);
    const float sk = abil_status_k(p);
 +  // Web 4.0 finisher: x(finish) against enemies under half HP
 +  if (m.get(MS_FINISH) > 1 && e.max_hp > 0 && e.hp < e.max_hp * 0.5f) dmg *= std::fmin(3.0f, m.get(MS_FINISH));
    dmg *= k * (crit ? crit_mul(p) : 1) * (e.shred_t > 0 ? 1.25f : 1) * hunt_k(p, e);
    enemy_hurt(g, e, dmg, col, dx, dy, sk > 0 ? knock : 0, crit ? EFF_CRIT : type_label(type_mult(m.type(), e.types)));
    on_dealt(p, dmg);
-@@ -85,6 +94,7 @@ void hit(Game& g, Player& p, Enemy& e, float dmg, uint32_t col, float dx, float
+@@ -85,6 +100,7 @@ void hit(Game& g, Player& p, Enemy& e, float dmg, uint32_t col, float dx, float
    if (m.get(MS_SHRED) > 0 && !e.dead) e.shred_t = m.get(MS_SHRED);   // Triturar
    if (p.abil >= 0) abil_after_hit(g, p, e, &m);
    power_after_hit(g, p, e, dmg);
@@ -301,7 +307,29 @@ index efcaa0ba..8887dc55 100644
  }
  
  // (m es siempre uno de p.moves)
-@@ -691,6 +701,129 @@ void leap(Game& g, Player& p, const MoveInst& m, int mi) {
+@@ -172,6 +188,21 @@ void melee(Game& g, Player& p, const MoveInst& m) {
+     if (!props[i]->gone && in_arc(p.x, p.y, props[i]->x, props[i]->y, p.aim, half)) g.world.damage_prop(props[i], m.get(MS_DMG) * player_atk_for(p, m), col);
+ }
+ 
++// Web spawnWake: Aqua Tail, Kowtow Cleave and Shadow Claw send one slash forward per real cast (three targets at most).
++void wake(Game& g, Player& p, const MoveInst& m) {
++  if (!(m.get(MS_WAKE) > 0 && m.get(MS_SPEED) > 0 && m.get(MS_LIFE) > 0 && m.get(MS_SIZE) > 0)) return;
++  Projectile* pr = proj_spawn(g);
++  if (!pr) return;
++  const float ca = std::cos(p.aim), sa = std::sin(p.aim), off = std::fmax(4.0f, std::fmin(20.0f, m.get(MS_RADIUS) * 0.3f));
++  pr->x = p.x + ca * off; pr->y = p.y + sa * off;
++  pr->vx = ca * m.get(MS_SPEED); pr->vy = sa * m.get(MS_SPEED);
++  pr->dmg = m.get(MS_DMG) * player_atk_for(p, m) * m.get(MS_WAKE); pr->r = m.get(MS_SIZE); pr->life = m.get(MS_LIFE);
++  pr->pierce = 2; pr->color = kTypeColor[m.type()];
++  pr->owner = int8_t(pl_index(g, p));
++  fill_payload(*pr, p, m);
++  pr->knock = 0;
++}
++
+ void beam(Game& g, Player& p, const MoveInst& m) {
+   const uint32_t col = kTypeColor[m.type()];
+   const float w = m.get(MS_WIDTH);
+@@ -691,6 +722,129 @@ void leap(Game& g, Player& p, const MoveInst& m, int mi) {
    p.invuln = std::fmax(p.invuln, 0.45f);
  }
  
@@ -431,7 +459,7 @@ index efcaa0ba..8887dc55 100644
  // Protección: un momento en que nada te toca.
  void guard(Game& g, Player& p, const MoveInst& m) {
    g.fx.ring(p.x, p.y - kLift * 0.5f, p.r * 3, p.r * 1.2f, 0x9ae6ff, 0.3f, 3);
-@@ -700,7 +833,7 @@ void guard(Game& g, Player& p, const MoveInst& m) {
+@@ -700,7 +854,7 @@ void guard(Game& g, Player& p, const MoveInst& m) {
  
  // Descanso: recuperas mucha vida y te quedas dormido un momento. → false si no hacía falta.
  bool rest(Game& g, Player& p, const MoveInst& m) {
@@ -440,7 +468,12 @@ index efcaa0ba..8887dc55 100644
    player_heal(g, p, p.max_hp * m.get(MS_AMOUNT));
    p.rest_t = m.get(MS_DUR);
    g.fx.ring(p.x, p.y, 6, 60, 0xc9a6ff, 0.5f, 3);
-@@ -777,7 +910,7 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
+@@ -773,11 +927,11 @@ void zap(Game& g, Player& p, Enemy& from, const MoveInst& m, float dmg, uint32_t
+ void run(Game& g, Player& p, MoveInst& m, int mi) {
+   switch (m.kind()) {
+     case K_PROJECTILE: fire_projectiles(g, p, m); break;
+-    case K_MELEE: melee(g, p, m); break;
++    case K_MELEE: melee(g, p, m); wake(g, p, m); break;
      case K_BEAM: beam(g, p, m); break;
      case K_NOVA: nova(g, p, m); break;
      case K_AURA: aura(g, p, m); break;
@@ -449,7 +482,7 @@ index efcaa0ba..8887dc55 100644
      case K_BOOMERANG: boomerang(g, p, m); break;
      case K_CHAIN: chain(g, p, m); break;
      case K_MINE: mines(g, p, m, mi); break;
-@@ -803,27 +936,65 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
+@@ -803,27 +957,65 @@ void run(Game& g, Player& p, MoveInst& m, int mi) {
      case K_SCISSOR: scissor(g, p, m); break;
      case K_BLITZ: blitz(g, p, m, mi); break;
      case K_LEAP: leap(g, p, m, mi); break;
@@ -474,7 +507,7 @@ index efcaa0ba..8887dc55 100644
 +  const int rampmax = m.geti(MS_RAMPMAX), combo = m.geti(MS_COMBO);
 +  const float combok = m.get(MS_COMBOK), time = float(g.time);
 +  if (lowhp > 0 || fullhp > 0 || ramp > 0 || combo > 1) {
-+    const float cd = m.get(MS_CD) * p.cd_mul;
++    const float cd = move_cooldown(p, m);
 +    const float window = std::fmax(2.0f, 3.0f * (cd > 0 ? cd : 1.0f));
 +    const bool chained = m.dyn_last >= 0 && time >= m.dyn_last && time - m.dyn_last <= window + 1e-6f;
 +    int streak = chained ? m.dyn_streak + 1 : 1;
@@ -520,7 +553,7 @@ index efcaa0ba..8887dc55 100644
      dist2(p.x, p.y, p.target_x, p.target_y) < 1100.0f * 1100.0f;
    if (needs_target(m.kind()) && !manual_dash && !auto_dash &&
        !(p.has_target && dist(p.x, p.y, p.target_x, p.target_y) <= reach(m))) {
-@@ -831,9 +1002,10 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
+@@ -831,9 +1023,10 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
      return;
    }
    // (Bromista: los potenciadores se recargan antes.)
@@ -532,7 +565,7 @@ index efcaa0ba..8887dc55 100644
    player_cast(g, p, &m, m.kind(), m.get(MS_CD));
    m.cast_at = float(g.time);
    // Viento Plata: a veces te sube el ataque y la velocidad.
-@@ -842,32 +1014,45 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
+@@ -842,34 +1035,51 @@ void tick_move(Game& g, Player& p, int mi, float dt) {
      player_add_buff(p, BS_SPD, 0.08f, 6, 3);
      g.fx.dmg_text(p.x, p.y - p.body_h - 8, "¡Ataque y Velocidad suben!", 0xc9d6ff);
    }
@@ -543,7 +576,7 @@ index efcaa0ba..8887dc55 100644
  }  // namespace
  
 +float move_cooldown(const Player& p, const MoveInst& m) {   // (Bromista: los potenciadores se recargan antes)
-+  return webbal::effective_cd(m.kind(), m.get(MS_CD) * (kind_is_status(m.kind()) ? abil_status_cd(p) : 1.0f), p.cd_mul, m.get(MS_DUR));
++  return webbal::effective_cd(id_is(m, "torment") ? int(K_TRAIL) : int(m.kind()), m.get(MS_CD) * (kind_is_status(m.kind()) ? abil_status_cd(p) : 1.0f), p.cd_mul, m.get(MS_DUR));
 +}
 +
  void combat_tick(Game& g, Player& p, float dt) {
@@ -556,7 +589,9 @@ index efcaa0ba..8887dc55 100644
 -  if (!g.cfg.kanto_only || g.nplayers != 1) {
 -    // Upstream/Co-op lockstep: preserve native slot-only combat exactly.
 +  if (p.dead || p.rest_t > 0) { p.pkmsvv_dash_requested = false; return; }   // sleeping players never attack
-+  if (p.recover_t > 0) { p.recover_t -= dt; p.pkmsvv_dash_requested = false; return; }   // Web 4.0: Recovering after a heavy charge
++  // Web 4.0: recovering after a heavy charge. Nothing new is launched, but cooldowns and live orbs go on.
++  const bool recovering = p.recover_t > 0;
++  if (recovering) { p.recover_t -= dt; p.pkmsvv_dash_requested = false; }
 +  // PKMSVV: every learned move has its OWN cooldown in every mode, as on the Web (no slot switches). Only the
 +  // engine's own runs (weekly challenge, engine tests) keep the active group.
 +  const bool every_move = g.cfg.pkmsvv_mega || (g.cfg.kanto_only && g.nplayers == 1);
@@ -582,6 +617,7 @@ index efcaa0ba..8887dc55 100644
      if (m.def < 0) continue;
 -    if (m.kind() == K_DASH) { m.t = std::fmax(0.0f, m.t - dt); continue; }
 +    if (is_active(m.kind())) { m.t = std::fmax(0.0f, m.t - dt); continue; }
++    if (recovering && m.kind() != K_ORBIT) { m.t -= dt; continue; }
      const float before = m.cast_at;
 -    tick_move(g, p, i, dt);
 -    if (m.cast_at > before) ++p.pkmsvv_passive_casts;
@@ -589,8 +625,11 @@ index efcaa0ba..8887dc55 100644
 +    if (every_move && m.cast_at > before) ++p.pkmsvv_passive_casts;
    }
    p.pkmsvv_dash_lock = std::fmax(0.0f, p.pkmsvv_dash_lock - dt);
++  if (recovering) return;
    const bool manual = p.pkmsvv_dash_requested;
-@@ -881,17 +1066,18 @@ void combat_tick(Game& g, Player& p, float dt) {
+   const bool auto_cast = !manual && p.pkmsvv_dash_auto;
+   const Enemy* nearest = nullptr;
+@@ -881,17 +1091,18 @@ void combat_tick(Game& g, Player& p, float dt) {
        if (d2 < nearest2) { nearest = &e; nearest2 = d2; }
      }
    }
@@ -615,7 +654,7 @@ index efcaa0ba..8887dc55 100644
          p.has_target = true;
          p.target_x = nearest->x; p.target_y = nearest->y;
          p.aim = std::atan2(nearest->y - p.y, nearest->x - p.x);
-@@ -902,10 +1088,10 @@ void combat_tick(Game& g, Player& p, float dt) {
+@@ -902,10 +1113,10 @@ void combat_tick(Game& g, Player& p, float dt) {
        if (m.cast_at > before) {
          if (manual) ++p.pkmsvv_dash_manual_casts;
          else ++p.pkmsvv_dash_auto_casts;
@@ -628,7 +667,7 @@ index efcaa0ba..8887dc55 100644
      }
    }
    p.pkmsvv_dash_requested = false;
-@@ -999,7 +1185,7 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
+@@ -999,7 +1210,7 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
          if (e.dead) continue;
          const float dx = f.x - e.x, dy = f.y - e.y, d = std::hypot(dx, dy);
          if (d < 4) continue;
@@ -637,7 +676,7 @@ index efcaa0ba..8887dc55 100644
          e.x += dx / d * k; e.y += dy / d * k;
        }
      }
-@@ -1081,6 +1267,80 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
+@@ -1081,6 +1292,80 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
      g.fx.slash(tx, ty - kLift * 0.5f, a, 30, 2, f.col, &vis_of(m));
      return ++f.i >= f.n;
    }
@@ -718,7 +757,7 @@ index efcaa0ba..8887dc55 100644
    if (f.kind == FK_LEAP) {
      if (f.t < f.at) return false;
      if (f.ghost || p.dead || judgment_pinned(g) || !g.world.is_free(f.x, f.y, p.r * 0.8f, true)) { /* no cabe: golpea desde donde está */ }
-@@ -1140,7 +1400,7 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
+@@ -1140,7 +1425,7 @@ static bool tick_new_field(Game& g, Field& f, float dt) {
          if (field_hit_once(f, ids[i])) { hit(g, p, *e, f.dmg, f.col, f.ca, f.sa, 0, m); e = g.enemy_by_id(ids[i]); }
          if (!e || e->dead || e->arceus) continue;
          // La ola se los lleva por delante (a los jefes, casi nada).
@@ -727,7 +766,53 @@ index efcaa0ba..8887dc55 100644
          e->x += f.ca * push; e->y += f.sa * push;
        }
        Prop* props[64];
-@@ -1478,6 +1738,8 @@ void combat_resolve(Game& g, float dt) {
+@@ -1283,6 +1568,20 @@ void combat_update_fields(Game& g, float dt) {
+   }
+ }
+ 
++void shot_puddle(Game& g, Projectile& pr, float x, float y) {
++  if (!pr.friendly || pr.orb || pr.ghost || pr.puddled) return;
++  Player& pl = g.players[pr.owner];
++  if (pr.src < 0 || pr.src >= pl.nmoves) return;
++  const MoveInst& m = pl.moves[pr.src];
++  if (!(m.get(MS_PUDDLE) > 0)) return;
++  pr.puddled = true;
++  Field* f = new_field(g, FK_PATCH, pl, m, pr.src);
++  if (!f) return;
++  f->x = x; f->y = y; f->life = m.get(MS_PUDDLE); f->r = m.get(MS_PR) > 0 ? m.get(MS_PR) : 32; f->tick = 0.15f;
++  f->dmg = pr.dmg * 0.3f; f->col = pr.color;
++  trim_fields(g, FK_PATCH, int(pr.owner), 12, true);
++}
++
+ void combat_clear_fields(Game& g, int owner) {
+   if (owner < 0) { g.fields.clear(); return; }
+   for (int i = g.fields.n - 1; i >= 0; --i) if (g.fields[i].owner == owner) g.fields.remove_ordered(i);
+@@ -1359,6 +1658,7 @@ void combat_resolve(Game& g, float dt) {
+       const int block = g.world.projectile_block(p->x, p->y, p->r, &bp, true);   // (los cofres no paran tus ataques)
+       if (block == 1 || (block == 2 && !bp->destructible)) {
+         g.fx.burst(p->x, p->y - kLift, p->color, 5, 80);
++        shot_puddle(g, *p, p->x, p->y);
+         g.projectiles.remove_ordered(i);
+         continue;
+       }
+@@ -1397,6 +1697,7 @@ void combat_resolve(Game& g, float dt) {
+     }
+     if (consumed) {
+       g.fx.burst(p->x, p->y - kLift, p->color, 5, 80);
++      shot_puddle(g, *p, p->x, p->y);
+       g.projectiles.remove_ordered(i);
+       continue;
+     }
+@@ -1453,7 +1754,7 @@ void combat_resolve(Game& g, float dt) {
+       Player& pl = g.players[p->owner];
+       const MoveInst* srcm = p->src >= 0 && p->src < pl.nmoves ? &pl.moves[p->src] : nullptr;
+       // (Roca Afilada, Disparo Certero…: su propia probabilidad de crítico, aparte de la tuya)
+-      const bool crit = is_crit(g, pl) || (srcm && srcm->get(MS_CRITUP) > 0 && g.rng.next() < srcm->get(MS_CRITUP));
++      const bool crit = move_crit(g, pl, srcm);
+       const float sk = abil_status_k(pl);
+       const float kk = (p->mtype >= 0 ? type_k(g, p->mtype, *e) : 1) * stats_taken(e->mon, p->mcat) * (crit ? crit_mul(pl) : 1) * (e->shred_t > 0 ? 1.25f : 1) * hunt_k(pl, *e) * arc_k(g, *e) *
+                        abil_out(g, pl, srcm, e) * power_out_k(pl, srcm);
+@@ -1478,6 +1779,8 @@ void combat_resolve(Game& g, float dt) {
        if (slow > 0 && sk > 0) enemy_apply_slow(*e, std::fmin(0.8f, slow * sk));
        if (drain > 0) player_heal(g, pl, drain);         // Beso Drenaje
        if (pl.abil >= 0 && !e->dead) abil_after_hit(g, pl, *e, srcm);
@@ -736,6 +821,21 @@ index efcaa0ba..8887dc55 100644
        // Gran Actualización: Triturar, Fuerza Lunar (salpica) y Bomba Lodo / Humareda (dejan charco)
        if (srcm) {
          const MoveInst& sm = *srcm;
+@@ -1496,13 +1799,7 @@ void combat_resolve(Game& g, float dt) {
+             if (o && o->id != eid && !o->dead) enemy_hurt(g, *o, dmg * 0.6f, pcol, o->x - ex, o->y - ey, 0, EFF_NONE);
+           }
+         }
+-        if (sm.get(MS_PUDDLE) > 0) {
+-          if (Field* f = new_field(g, FK_PATCH, pl, sm, src)) {
+-            f->x = ex; f->y = ey; f->life = sm.get(MS_PUDDLE); f->r = sm.get(MS_PR) > 0 ? sm.get(MS_PR) : 30; f->tick = 0;
+-            f->dmg = dmg * 0.3f; f->col = pcol;
+-            trim_fields(g, FK_PATCH, int(&pl - g.players), 12, true);
+-          }
+-        }
++        shot_puddle(g, g.projectiles[i], ex, ey);
+       }
+ 
+       p = &g.projectiles[i];
 diff --git a/src/core/datapack.cpp b/src/core/datapack.cpp
 index 64e3bbd7..95e3fa8f 100644
 --- a/src/core/datapack.cpp
@@ -791,7 +891,7 @@ index 64e3bbd7..95e3fa8f 100644
      if (d["evos"][k].is_null()) kEvoMods[k] = Ladder{nullptr, 0, {}};
      else put_ladder(kEvoMods[k], d["evos"][k]);
 diff --git a/src/core/enemies.cpp b/src/core/enemies.cpp
-index 3b04f168..abdd0806 100644
+index 3b04f168..bc4a4fa4 100644
 --- a/src/core/enemies.cpp
 +++ b/src/core/enemies.cpp
 @@ -8,7 +8,13 @@
@@ -808,11 +908,20 @@ index 3b04f168..abdd0806 100644
  
  namespace ps {
  
-@@ -31,14 +37,14 @@ int candidates(int ti, const Mon** out, int mono = -1, int region_gen = 0) {
+@@ -25,20 +31,22 @@ bool is_plain(int b) { return b == BH_CHASE || b == BH_CHARGER || b == BH_RANGED
+ bool is_support(int b) { return b == BH_HEALER || b == BH_SHIELDER || b == BH_SUMMONER; }
+ 
+ // Candidatos de un tramo (sin legendarios ni míticos), en el orden de la Pokédex.
++// PKMSVV: exactly the Web list (data/enemies.js candidates): no egg-only species and no regional forms. An Explore
++// run draws the STRENGTH of its wild Pokemon from every generation; the region only decides how they look.
+ int candidates(int ti, const Mon** out, int mono = -1, int region_gen = 0) {
+   const Tier& t = kTiers[ti];
+   int n = 0;
    for (int i = 0; i < kDexCount; ++i) {
      const Mon& p = kDex[i];
-     if (p.rarity < 5 && p.bst >= t.bst0 && p.bst <= t.bst1 &&
+-    if (p.rarity < 5 && p.bst >= t.bst0 && p.bst <= t.bst1 &&
 -        (!region_gen || (p.gen == region_gen && p.reg == 0))) out[n++] = &p;
++    if (p.rarity < 5 && p.bst >= t.bst0 && p.bst <= t.bst1 && p.reg == 0 && !incubator::egg_only(p.dex) &&
 +        (!region_gen || pkmsvv_gen_ok(region_gen, p))) out[n++] = &p;
    }
    // If Kanto lacks a monster in a late power tier, recycle eligible
@@ -825,7 +934,16 @@ index 3b04f168..abdd0806 100644
      }
    if (mono < 0) return n;
    // Desafío semanal «Todos de tipo X»: sólo los de ese tipo (si hay menos de 3, con
-@@ -163,6 +169,31 @@ static int cast_for(Game& g, int ti, const Mon** out) {
+@@ -134,7 +142,7 @@ EnemyDef enemy_def_for(const Mon& p, int ti) {
+ // primero no hay más personalidades (para ir aprendiendo).
+ static int cast_for(Game& g, int ti, const Mon** out) {
+   static const Mon* all[kMaxDex + 1];
+-  const int nall = candidates(ti, all, mono_of(g), g.cfg.kanto_only ? g.cfg.pkmsvv_region_gen : 0);
++  const int nall = candidates(ti, all, mono_of(g));
+   int kinds[3], nk = 0;
+   for (int k : {BH_HEALER, BH_SHIELDER, BH_SUMMONER}) {
+     for (int i = 0; i < nall; ++i) if (behavior_of(*all[i]) == k) { kinds[nk++] = k; break; }
+@@ -163,6 +171,31 @@ static int cast_for(Game& g, int ti, const Mon** out) {
    return n;
  }
  
@@ -848,7 +966,7 @@ index 3b04f168..abdd0806 100644
 +  }
 +  return 0;
 +}
-+static void dress_wild(Game& g, EnemyDef& d, int dex) {
++static void dress_wild(EnemyDef& d, int dex) {
 +  if (!dex) return;
 +  if (d.minion) d.minion = int16_t(dex);
 +  d.dex = int16_t(dex);
@@ -857,7 +975,7 @@ index 3b04f168..abdd0806 100644
  void enemies_roll_run(Game& g) {
    g.ncast = kTierCount;
    for (int ti = 0; ti < kTierCount; ++ti) {
-@@ -190,6 +221,20 @@ void enemies_roll_run(Game& g) {
+@@ -190,6 +223,20 @@ void enemies_roll_run(Game& g) {
        for (int i = 0; i < np && ct.n < 10; ++i) ct.list[ct.n++] = enemy_def_for(*pick[i], ti);
      }
    }
@@ -871,14 +989,14 @@ index 3b04f168..abdd0806 100644
 +      const int rarity = g.rng.next() < 0.5f ? 1 : 2;
 +      int dex = wild_look(g, kTiers[ti].bst1, rarity, looks, nlooks);
 +      if (!dex) dex = wild_look(g, kTiers[ti].bst1, 3 - rarity, looks, nlooks);
-+      dress_wild(g, ct.list[i], dex);
++      dress_wild(ct.list[i], dex);
 +      if (dex && nlooks < 96) looks[nlooks++] = int16_t(dex);
 +    }
 +  }
    // Uno por tramo: el más rápido de los "normales" pasa a corredor.
    for (int ti = 0; ti < g.ncast; ++ti) {
      Game::CastTier& ct = g.cast[ti];
-@@ -201,26 +246,55 @@ void enemies_roll_run(Game& g) {
+@@ -201,26 +248,52 @@ void enemies_roll_run(Game& g) {
      }
      if (r) { r->behavior = BH_RUNNER; r->spd = float(jsround(r->spd * 1.6f)); r->hp = float(jsround(r->hp * 0.7f)); r->hp_f *= 0.7f; }
    }
@@ -888,10 +1006,7 @@ index 3b04f168..abdd0806 100644
 +    const int dex = wild_look(g, kTiers[ti].bst1, 3, nullptr, 0);
 +    if (!dex) continue;
 +    ct.rare = ct.list[0];
-+    for (int i = 0; i < ct.n; ++i) if (is_plain(ct.list[i].behavior)) { ct.rare = ct.list[i]; break; }
-+    dress_wild(g, ct.rare, dex);
-+    ct.rare.hp = float(jsround(ct.rare.hp * explore::kRareWildHp)); ct.rare.hp_f *= explore::kRareWildHp;
-+    ct.rare.dmg = float(jsround(ct.rare.dmg * explore::kRareWildDmg)); ct.rare.dmg_f *= explore::kRareWildDmg;
++    ct.rare.dex = int16_t(dex);   // (only its look: spawn_one gives it to whoever was drawn)
 +    ct.has_rare = true;
 +  }
    // PKMSVV Chapter 1 prototype beats, isolated from original 3DS timeline.
@@ -943,7 +1058,7 @@ index 3b04f168..abdd0806 100644
        EnemyDef& b = g.bosses[i];
        b = enemy_def_for(*m, 0);
        b.at = int16_t(at[i]); b.idx = int8_t(i == 0 ? 3 : 4);
-@@ -238,7 +312,7 @@ void enemies_roll_run(Game& g) {
+@@ -238,7 +311,7 @@ void enemies_roll_run(Game& g) {
      const int mono = mono_of(g);
      auto ok = [&](const Mon& p) {
        if (p.leg) return false;
@@ -952,7 +1067,7 @@ index 3b04f168..abdd0806 100644
        if (mono >= 0 && p.types[0] != mono && p.types[1] != mono) return false;
        for (int i = 0; i < nused; ++i) if (used[i] == p.dex) return false;
        return true;
-@@ -275,26 +349,116 @@ void enemies_roll_run(Game& g) {
+@@ -275,26 +348,116 @@ void enemies_roll_run(Game& g) {
    }
  }
  
@@ -1081,7 +1196,23 @@ index 3b04f168..abdd0806 100644
  }
  
  int enemies_tier_at(float t) {
-@@ -328,16 +492,31 @@ int enemies_horde_defs(Game& g, int type, float t, EnemyDef* out) {
+@@ -308,7 +471,7 @@ static bool no_horde(int b) { return b == BH_BOMBER || b == BH_HEALER || b == BH
+ // Tipos con bastantes Pokémon en el tramo actual para una horda (events.cpp).
+ int enemies_horde_types(const Game& g, float t, int8_t* out) {
+   static const Mon* all[kMaxDex + 1];
+-  const int nall = candidates(enemies_tier_at(t), all, mono_of(g), g.cfg.kanto_only ? g.cfg.pkmsvv_region_gen : 0);
++  const int nall = candidates(enemies_tier_at(t), all, mono_of(g));
+   int n = 0;
+   for (int ty = 0; ty < T_COUNT; ++ty) {   // (orden de TYPE_COLOR = orden de los tipos)
+     int c = 0;
+@@ -322,22 +485,38 @@ int enemies_horde_types(const Game& g, float t, int8_t* out) {
+ int enemies_horde_defs(Game& g, int type, float t, EnemyDef* out) {
+   const int ti = enemies_tier_at(t);
+   static const Mon* all[kMaxDex + 1];
+-  const int nall = candidates(ti, all, mono_of(g), g.cfg.kanto_only ? g.cfg.pkmsvv_region_gen : 0);
++  const int nall = candidates(ti, all, mono_of(g));
+   static const Mon* pool[kMaxDex + 1]; int np = 0;
+   for (int i = 0; i < nall; ++i) if (has_t(*all[i], type) && !no_horde(behavior_of(*all[i]))) pool[np++] = all[i];
    const Mon* pick[4];
    const int n = pick_n(g, pool, np, 4, pick);
    for (int i = 0; i < n; ++i) out[i] = enemy_def_for(*pick[i], ti);
@@ -1092,7 +1223,8 @@ index 3b04f168..abdd0806 100644
 +      if (p.rarity <= 2 && !p.leg && pkmsvv_gen_ok(g.cfg.pkmsvv_region_gen, p) && has_t(p, type) &&
 +          !incubator::egg_only(p.dex) && !pkmsvv_fossil_is_dex(p.dex)) low[nl++] = &p;
 +    }
-+    for (int i = 0; i < n && nl; ++i) dress_wild(g, out[i], low[int(g.rng.next() * nl) % nl]->dex);
++    for (int i = 0; i < n; ++i)   // (a region without that type shows its ordinary species)
++      dress_wild(out[i], nl ? low[int(g.rng.next() * nl) % nl]->dex : wild_look(g, kTiers[ti].bst1, 1 + (i & 1), nullptr, 0));
 +  }
    return n;
  }
@@ -4395,7 +4527,7 @@ index 83eacc0e..93ad03c2 100644
    for (int i = 0; i < nplayers; ++i) if (players[i].active && players[i].bonds > 0) offer_bond(*this, players[i]);
  }
 diff --git a/src/core/game.h b/src/core/game.h
-index 8b6a535d..1342c868 100644
+index 8b6a535d..5bf0de72 100644
 --- a/src/core/game.h
 +++ b/src/core/game.h
 @@ -14,6 +14,18 @@
@@ -4615,7 +4747,15 @@ index 8b6a535d..1342c868 100644
  };
  
  // ---------------- proyectiles ----------------
-@@ -381,7 +433,9 @@ enum FieldKind : int8_t { FK_MINE, FK_METEOR, FK_TURRET, FK_PATCH,
+@@ -348,6 +400,7 @@ struct Projectile {
+   bool has_vis = false;
+   int8_t owner = 0;
+   bool ghost = false;
++  bool puddled = false;         // already left its puddle (Web: one per shot)
+   // órbitas
+   bool orb = false;
+   int16_t mid = -1;             // movimiento (kMoves) de la órbita
+@@ -381,7 +434,9 @@ enum FieldKind : int8_t { FK_MINE, FK_METEOR, FK_TURRET, FK_PATCH,
                            // familias nuevas (2026-10-19)
                            FK_CHARGE, FK_SPIN, FK_QUAKE, FK_VORTEX, FK_STUNZONE,
                            // Gran Actualización (13-11-2026)
@@ -4626,7 +4766,7 @@ index 8b6a535d..1342c868 100644
  struct Field {
    int8_t kind = FK_MINE;
    int8_t owner = 0;
-@@ -415,6 +469,7 @@ struct Hazard {
+@@ -415,6 +470,7 @@ struct Hazard {
    bool pure = false, hit = false;
    bool boom = false;            // la explosión de un kamikaze (Humedad la aguanta)
    uint32_t color = 0;
@@ -4634,7 +4774,7 @@ index 8b6a535d..1342c868 100644
    // Zona que lo cubre todo (radio r) menos unos círculos (Noche Oscura, Rayo Eternamax)
    bool safe = false;
    int8_t nspots = 0;
-@@ -473,11 +528,15 @@ struct RunConfig {
+@@ -473,11 +529,15 @@ struct RunConfig {
    uint16_t pkmsvv_upgrade_total = 0; // count of native upgrade ranks
    bool kanto_only = false; // isolated native Explore run: Kanto or Johto
    uint8_t pkmsvv_region_index = 0;
@@ -4650,7 +4790,7 @@ index 8b6a535d..1342c868 100644
    bool four_up = false;                  // mejora «Más pasivas a niveles altos» (del port: Save::pfour)
    int16_t pbind[4] = {-1, -1, -1, -1};   // movimientos con hueco fijo
    int16_t pban[3] = {-1, -1, -1};
-@@ -494,6 +553,34 @@ struct RunConfig {
+@@ -494,6 +554,34 @@ struct RunConfig {
    // Dificultad (web, 13-11-2026): 0 Normal, 1 Difícil, 2 Pesadilla (core/diff.h). En grupo, la del anfitrión.
    uint8_t diff = 0;
    uint8_t demo_level = 0;
@@ -4685,7 +4825,7 @@ index 8b6a535d..1342c868 100644
    // Halloween (core/halloween.h): la partida es del evento (mapa de noche, caramelos,
    // el gran Gengar). En grupo lo decide el anfitrión.
    uint8_t hw = 0;
-@@ -519,6 +606,8 @@ struct RunConfig {
+@@ -519,6 +607,8 @@ struct RunConfig {
      uint8_t upgrades[UP_COUNT] = {};
    uint8_t mega_up = 0;                   // mejora «Megapiedra» (del port: Save::pmega)
      bool four_up = false;
@@ -4694,7 +4834,7 @@ index 8b6a535d..1342c868 100644
      int16_t pbind[4] = {-1, -1, -1, -1};
      int16_t pban[3] = {-1, -1, -1};
      int16_t pstart = -1;
-@@ -563,12 +652,14 @@ struct Game {
+@@ -563,12 +653,14 @@ struct Game {
    State state = ST_UI;
    double time = 0;
    int biome = 0;
@@ -4709,7 +4849,7 @@ index 8b6a535d..1342c868 100644
    // Para el reclamo de la partida (core/runclaim.h): los rescatados y las monedas que fueron
    // directas a la partida guardada (en grupo: shinies y rescatados repetidos)
    int16_t rescued_dex[16] = {};
-@@ -585,6 +676,122 @@ struct Game {
+@@ -585,6 +677,122 @@ struct Game {
    // PKMSVV native Region Journey: run-local, reset every exploration run.
    int32_t pkmsvv_badge_boss_id = -1, pkmsvv_final_boss_id = -1;
    bool pkmsvv_badge_claimed = false, pkmsvv_region_victory = false;
@@ -4832,7 +4972,7 @@ index 8b6a535d..1342c868 100644
    Rng rng, vrng;
    World world;
    Camera camera;
-@@ -613,6 +820,7 @@ struct Game {
+@@ -613,6 +821,7 @@ struct Game {
    RunSummary summary;
    bool over_ready = false;      // el resumen está listo para enseñarse
    float death_t = 0;
@@ -4840,7 +4980,7 @@ index 8b6a535d..1342c868 100644
    float flash_t = 0, flash_dur = 1;
    uint32_t flash_col = 0xffffff;
    int ncaught = 0;
-@@ -644,8 +852,11 @@ struct Game {
+@@ -644,8 +853,11 @@ struct Game {
    // --- subsistemas (cada uno en su .cpp) ---
    struct SpawnerState {
      float acc = 0; int boss_idx = 0; float surge_t = 32; int force_shiny = 0;
@@ -4853,7 +4993,7 @@ index 8b6a535d..1342c868 100644
    CastTier cast[8];
    int ncast = 0;
    EnemyDef bosses[8];
-@@ -757,7 +968,7 @@ struct Game {
+@@ -757,7 +969,7 @@ struct Game {
    int16_t grid_next[kMaxEnemies];
    int32_t grid_cx0 = 0, grid_cy0 = 0;
    // Enemigos guardados mientras dura una arena.
@@ -4862,7 +5002,7 @@ index 8b6a535d..1342c868 100644
    bool has_stash = false;
  
    // Interacción (manantial)
-@@ -770,6 +981,7 @@ void player_init(Game& g, Player& p, int dex, bool shiny, const RunConfig& cfg);
+@@ -770,6 +982,7 @@ void player_init(Game& g, Player& p, int dex, bool shiny, const RunConfig& cfg);
  void player_update(Game& g, Player& p, const Input& in, float dt);
  bool player_add_move(Game& g, Player& p, int def);
  bool player_has_move(const Player& p, int def);
@@ -4870,7 +5010,7 @@ index 8b6a535d..1342c868 100644
  void player_set_active(Game& g, Player& p, int i);
  void player_cycle(Game& g, Player& p, int dir);
  void player_hurt(Game& g, Player& p, float amount, int type = T_NONE, bool pure = false, int cat = CAT_NONE);
-@@ -800,6 +1012,9 @@ void enemy_make_golden(Enemy& e);
+@@ -800,6 +1013,9 @@ void enemy_make_golden(Enemy& e);
  void enemy_hurt(Game& g, Enemy& e, float amount, uint32_t color, float dir_x = 0, float dir_y = 0, float knock = 0, int eff = 0);
  void enemy_apply_slow(Enemy& e, float factor, float dur = 1.2f);
  void enemy_apply_stun(Enemy& e, float dur);
@@ -4880,7 +5020,15 @@ index 8b6a535d..1342c868 100644
  void enemy_apply_burn(Enemy& e, float stacks = 1);
  void enemy_apply_poison(Enemy& e, float stacks = 1);
  void enemy_die(Game& g, Enemy& e);
-@@ -834,7 +1049,10 @@ inline bool weekly_noheal(const Game& g);
+@@ -815,6 +1031,7 @@ Enemy* nearest_enemy(Game& g, float x, float y, float max_dist);
+ void combat_tick(Game& g, Player& p, float dt);
+ void combat_resolve(Game& g, float dt);
+ void combat_update_fields(Game& g, float dt);
++void shot_puddle(Game& g, Projectile& pr, float x, float y);   // Sludge Bomb, Gunk Shot, Salt Cure: one puddle per shot, also where it ends
+ void combat_clear_fields(Game& g, int owner = -1);
+ // pickup.cpp
+ void pickup_drop(Game& g, int kind, float x, float y, float value = 0);
+@@ -834,7 +1051,10 @@ inline bool weekly_noheal(const Game& g);
  inline bool weekly_noitems(const Game& g);
  // (t = tiempo equivalente de la partida: game_teq)
  Scale3 enemies_scale(const Game& g, float t, const EnemyDef* def = nullptr);
@@ -4891,7 +5039,7 @@ index 8b6a535d..1342c868 100644
  float enemies_xp_of(const Game& g, float t, const EnemyDef* def);
  int behavior_of(const Mon& p);
  EnemyDef enemy_def_for(const Mon& p, int ti);
-@@ -856,9 +1074,11 @@ constexpr int kFourMoves = 8, kFourLevel = 25, kMorePassiveLevel = 40;
+@@ -856,9 +1076,11 @@ constexpr int kFourMoves = 8, kFourLevel = 25, kMorePassiveLevel = 40;
  constexpr int kFourUpCost = 2500;   // la mejora (una vez por Pokémon, en Mejoras)
  bool levelup_four(const Player& p);
  int levelup_min_passive(const Player& p);
@@ -4903,7 +5051,7 @@ index 8b6a535d..1342c868 100644
  void interact_bigchests(Game& g, float dt);   // (una vez por paso, con todos los jugadores)
  void interact_trap(Game& g, const Prop& p);
  // events.cpp
-@@ -881,8 +1101,32 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
+@@ -881,8 +1103,32 @@ inline bool rift_left_behind(const Game& g, const Player& p) {
  void rift_reset(Game& g);
  void rift_update(Game& g, float dt);
  float rift_time_left(const Game& g);
@@ -4937,7 +5085,7 @@ index 8b6a535d..1342c868 100644
  void riftboss_arm(Game& g, Enemy& e, float dmg);
  void riftboss_update(Game& g, Enemy& e, float dt);
 diff --git a/src/core/gamedata.h b/src/core/gamedata.h
-index 366d0122..8ec8a9a6 100644
+index 366d0122..5fd6c33f 100644
 --- a/src/core/gamedata.h
 +++ b/src/core/gamedata.h
 @@ -132,8 +132,12 @@ enum Kind : int8_t {
@@ -4954,12 +5102,13 @@ index 366d0122..8ec8a9a6 100644
  // Los que no pegan (Moves.isStatus de la web): potenciadores, climas, Protección…
  inline bool kind_is_status(int k) { return k == K_BUFF || k == K_WEATHER || k == K_GUARD || k == K_REST || k == K_SCREEN || k == K_DECOY; }
  extern const char* const kKindId[K_COUNT];
-@@ -147,8 +151,12 @@ enum MoveStat : int8_t {
+@@ -147,8 +151,13 @@ enum MoveStat : int8_t {
    MS_PULL, MS_BOUNCE, MS_STUN, MS_CHARGE,
    // Gran Actualización: MS_WX = clima que pone (WeatherKind), MS_SHIELD = 0 físico / 1 especial
    MS_ZAP, MS_SHRED, MS_NOITEM, MS_PUDDLE, MS_PR, MS_SPLASH, MS_BOOST, MS_CRITUP, MS_MINCD, MS_COST, MS_WX, MS_SHIELD,
 +  // Web 4.0 (84 new moves): HP-scaled, combo and ramp damage, recoil, tired, finisher, mud
 +  MS_LOWHP, MS_COMBO, MS_COMBOK, MS_RECOIL, MS_RAMP, MS_RAMPMAX, MS_FULLHP, MS_TIRED, MS_FINISH, MS_MUD,
++  MS_WAKE,   // a melee blow that also sends a slash forward (share of its damage)
    MS_NUM
  };
 +// The numbers a Web 3.x data pack carries per move (the Web 4.0 ones come after them).
@@ -4967,17 +5116,34 @@ index 366d0122..8ec8a9a6 100644
  extern const char* const kMoveStatId[MS_NUM];
  // Cómo se aplica cada número en las mejoras: 0 = se asigna, 1 = multiplica, 2 = suma.
  extern const uint8_t kMoveStatOp[MS_NUM];
-@@ -178,7 +186,9 @@ extern const int kMoveCount;
+@@ -170,7 +179,7 @@ struct MoveDef {
+   float v[MS_NUM];
+   int8_t evo_need;           // LevelStat que pide para evolucionar (-1 = no evoluciona)
+   const char* evo_name;
+-  int16_t only[3];           // exclusivo de estos Pokémon (0 = nada): su carta sale desde kOnlyLvl
++  int16_t only[4];           // exclusivo de estos Pokémon (0 = nada): su carta sale desde kOnlyLvl
+ };
+ extern const int kOnlyLvl;
+ extern MoveDef kMoves[];
+@@ -178,12 +187,14 @@ extern const int kMoveCount;
  // Tope de movimientos del port (los ids caben en int8_t). gen_data comprueba
  // al compilar que la web no lo pasa; si algún día lo pasa, hay que agrandar
  // los int8_t de los movimientos (atajos, vetos...).
 -constexpr int kMaxMoves = 255;
-+constexpr int kMaxMoves = 320;
++constexpr int kMaxMoves = 384;
 +// The Web 3.x table the shared data packs and the golden tests describe; the Web 4.0 moves come after it.
 +constexpr int kBaseMoveCount = 176;
  // Un conjunto de movimientos (bit por id): vetos...
  struct MoveBits {
-   uint64_t w[4] = {};
+-  uint64_t w[4] = {};
+-  void set(int id) { if (id >= 0 && id < 256) w[id >> 6] |= 1ull << (id & 63); }
+-  bool has(int id) const { return id >= 0 && id < 256 && ((w[id >> 6] >> (id & 63)) & 1ull); }
++  uint64_t w[(kMaxMoves + 63) / 64] = {};
++  void set(int id) { if (id >= 0 && id < kMaxMoves) w[id >> 6] |= 1ull << (id & 63); }
++  bool has(int id) const { return id >= 0 && id < kMaxMoves && ((w[id >> 6] >> (id & 63)) & 1ull); }
+ };
+ int move_index(const char* id);   // -1 si no existe
+ 
 diff --git a/src/core/hazards.cpp b/src/core/hazards.cpp
 index d75bb9d4..22c21ba5 100644
 --- a/src/core/hazards.cpp
@@ -5298,7 +5464,7 @@ index 230c4df9..a646e42e 100644
    return r.ok;
  }
 diff --git a/src/core/lockstep.h b/src/core/lockstep.h
-index 88fd0498..a8e1f4bb 100644
+index 88fd0498..2daaf689 100644
 --- a/src/core/lockstep.h
 +++ b/src/core/lockstep.h
 @@ -42,7 +42,7 @@ constexpr int kRing = 256;           // pasos guardados (más que kDelay + kRese
@@ -5306,7 +5472,7 @@ index 88fd0498..a8e1f4bb 100644
  constexpr int kTimeoutFrames = 60 * 20;   // 20 s sin noticias: se le da por ido
  constexpr int kMaxPacket = 1024;
 -constexpr uint32_t kMagic = 0x50535347;   // 'PSSG' + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
-+constexpr uint32_t kMagic = 0x50535350;   // 'PSSP' (Pokémon CS, protocol 32: Kanto at 49%; protocol 31: every drawn Mega is playable, two slot bits per player; protocol 30: the live Web balance of moves, wild ones, Sống Còn and evolution; protocol 29: every move fires in every mode, each player's skill slots, the Wisdom card and the Web control limits; protocol 28: Web 4.2.3 card, upgrade, Arena and Berry Rescue numbers; protocol 27: the Web Raid fight, Explore mini-bosses and boss guards; protocol 26: nine playable Megas, 16 bits per player; protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
++constexpr uint32_t kMagic = 0x50535351;   // 'PSSQ' (Pokémon CS, protocol 33: 365 moves, the Web rank table and wild strength; protocol 32: Kanto at 49%; protocol 31: every drawn Mega is playable, two slot bits per player; protocol 30: the live Web balance of moves, wild ones, Sống Còn and evolution; protocol 29: every move fires in every mode, each player's skill slots, the Wisdom card and the Web control limits; protocol 28: Web 4.2.3 card, upgrade, Arena and Berry Rescue numbers; protocol 27: the Web Raid fight, Explore mini-bosses and boss guards; protocol 26: nine playable Megas, 16 bits per player; protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
  // Lo que va en cada paquete: la versión del protocolo mezclada con la huella
  // de los datos del juego (gen_data). Dos 3DS con datos distintos (otra versión
  // de la web) se ignoran: si jugaran juntas, sus partidas se separarían.
@@ -5511,7 +5677,7 @@ index 952d3d9c..bc00e653 100644
 +
  }  // namespace ps
 diff --git a/src/core/moves.cpp b/src/core/moves.cpp
-index 0b9b0723..7d1a993b 100644
+index 0b9b0723..6bdf9362 100644
 --- a/src/core/moves.cpp
 +++ b/src/core/moves.cpp
 @@ -1,3 +1,4 @@
@@ -5519,7 +5685,7 @@ index 0b9b0723..7d1a993b 100644
  // moves.cpp
  #include "core/moves.h"
  
-@@ -33,7 +34,46 @@ void apply_mods(MoveInst& s, const Ladder& L) {
+@@ -33,7 +34,60 @@ void apply_mods(MoveInst& s, const Ladder& L) {
  }
  }  // namespace
  
@@ -5564,10 +5730,47 @@ index 0b9b0723..7d1a993b 100644
 +  const char* plus = move_plus_name(def);
 +  return plus ? plus : kMoves[def].evo_name;
 +}
++
++#include "core/pkmsvv_moves4_ladder.h"
++// Ranks 2..5 of a move: the 189 December and 4.0 moves have the Web's own table, three older ones their own ranks.
++static const Ladder* ladder_of(int def) {
++  static int16_t own[sizeof(kLadderOwn) / sizeof(kLadderOwn[0])];
++  static bool ready = false;
++  if (!ready) {
++    for (size_t i = 0; i < sizeof(own) / sizeof(own[0]); ++i) own[i] = int16_t(move_index(kLadderOwn[i].id));
++    ready = true;
++  }
++  for (size_t i = 0; i < sizeof(own) / sizeof(own[0]); ++i) if (own[i] == def) return kLadderOwn[i].l;
++  const int kind = kMoves[def].kind;
++  return def >= kBaseMoveCount && kLadder4[kind][0].text ? kLadder4[kind] : kLadder[kind];
++}
  
  MoveInst move_instance(int def, int lvl) {
    MoveInst s;
-@@ -74,6 +114,7 @@ bool move_evo_info(const MoveInst& m, const uint8_t stats_taken[LS_COUNT], EvoIn
+@@ -46,19 +100,19 @@ MoveInst move_instance(int def, int lvl) {
+   // abran en abanico en vez de salir uno encima del otro.
+   const int k = kMoves[def].kind;
+   if ((k == K_PROJECTILE || k == K_HOMING || k == K_BOUNCE) && !s.has_(MS_SPREAD)) { s.v[MS_SPREAD] = 0.12f; s.has |= 1ull << MS_SPREAD; }
+-  for (int i = 0; i < lvl - 1; ++i) apply_mods(s, kLadder[kMoves[def].kind][i]);
++  for (int i = 0; i < lvl - 1; ++i) apply_mods(s, ladder_of(def)[i]);
+   return s;
+ }
+ 
+ bool move_level_up(MoveInst& s) {
+   if (s.lvl >= move_max_lvl()) return false;
+-  apply_mods(s, kLadder[s.kind()][s.lvl - 1]);
++  apply_mods(s, ladder_of(s.def)[s.lvl - 1]);
+   s.lvl++;
+   return true;
+ }
+ 
+ const char* move_next_up_text(const MoveInst& s) {
+-  return s.lvl >= move_max_lvl() ? nullptr : kLadder[s.kind()][s.lvl - 1].text;
++  return s.lvl >= move_max_lvl() ? nullptr : ladder_of(s.def)[s.lvl - 1].text;
+ }
+ 
+ bool move_evo_info(const MoveInst& m, const uint8_t stats_taken[LS_COUNT], EvoInfo& out) {
+@@ -74,6 +128,7 @@ bool move_evo_info(const MoveInst& m, const uint8_t stats_taken[LS_COUNT], EvoIn
  
  bool move_evolve(MoveInst& m) {
    const MoveDef& d = m.d();
@@ -6482,6 +6685,19 @@ index ddb2178e..942f86d4 100644
    // Los logros se miran de vez en cuando (hay cientos de bajas), salvo jefes.
    static int counter = 0;
    const bool check = pe.boss || pe.legend || (++counter % 30) == 0;
+diff --git a/src/core/projectile.cpp b/src/core/projectile.cpp
+index 099e7739..3ba0ea46 100644
+--- a/src/core/projectile.cpp
++++ b/src/core/projectile.cpp
+@@ -60,7 +60,7 @@ void projectiles_update(Game& g, float dt) {
+       continue;
+     }
+ 
+-    if (p.t >= p.life) { g.projectiles.remove_ordered(i); continue; }
++    if (p.t >= p.life) { shot_puddle(g, p, p.x, p.y); g.projectiles.remove_ordered(i); continue; }
+ 
+     // Bumerán: a los `boom` segundos se da la vuelta (y puede volver a golpear
+     // a los mismos) y vuelve a su dueño; al llegar, desaparece.
 diff --git a/src/core/rift.cpp b/src/core/rift.cpp
 index 881be047..94981dd3 100644
 --- a/src/core/rift.cpp
@@ -6784,7 +7000,7 @@ index d50dc3f3..50e0959b 100644
  enum From : int8_t { FROM_NONE = 0, FROM_STARTER, FROM_GACHA, FROM_WILD, FROM_RESCUE, FROM_OTHER };
  
 diff --git a/src/core/spawner.cpp b/src/core/spawner.cpp
-index 6c6d1310..9f355955 100644
+index 6c6d1310..ec4e8c92 100644
 --- a/src/core/spawner.cpp
 +++ b/src/core/spawner.cpp
 @@ -1,12 +1,17 @@
@@ -6868,7 +7084,7 @@ index 6c6d1310..9f355955 100644
  uint32_t support_full(Game& g) {
    int n[BH_COUNT] = {};
    uint32_t full = 0;
-@@ -67,11 +95,17 @@ uint32_t support_full(Game& g) {
+@@ -67,6 +95,8 @@ uint32_t support_full(Game& g) {
    return full;
  }
  
@@ -6877,16 +7093,20 @@ index 6c6d1310..9f355955 100644
  Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
    static const EnemyDef* bag[512];
    const int nb = enemies_bag_at(g, t, bag, 512);
-   if (!nb) return nullptr;
-   EnemyDef def = *bag[int(g.rng.next() * nb)];
-+  if (g.cfg.kanto_only && !(g.events.cur == EVN_HORDE && g.events.nhorde) && g.rng.next() < explore::kRareWildRate) {
+@@ -82,12 +112,26 @@ Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
+       def = *rest[int(g.rng.next() * nr)];
+     }
+   }
++  // Web encounter rarity: 4% of the wild ones look Rare. Whoever was drawn keeps its own tier, a little tougher.
++  if (g.cfg.kanto_only && g.rng.next() < explore::kRareWildRate) {
 +    for (int k = g.ncast - 1; k >= 0; --k)
-+      if (t >= g.cast[k].from && g.cast[k].has_rare) { def = g.cast[k].rare; break; }
++      if (t >= g.cast[k].from && g.cast[k].has_rare) {
++        def.dex = g.cast[k].rare.dex;
++        def.hp *= explore::kRareWildHp; def.hp_f *= explore::kRareWildHp;
++        def.dmg *= explore::kRareWildDmg; def.dmg_f *= explore::kRareWildDmg;
++        break;
++      }
 +  }
-   if (is_support(def.behavior)) {
-     const uint32_t full = support_full(g);
-     if ((full >> def.behavior) & 1u) {
-@@ -85,9 +119,13 @@ Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
    float x, y;
    if (!free_point(g, p, has_angle ? angle : g.rng.next() * kTau, hovers(def.dex), x, y)) return nullptr;
    const bool shiny = roll_shiny(g, def.dex);
@@ -6901,7 +7121,7 @@ index 6c6d1310..9f355955 100644
    if (shiny) enemy_make_shiny(g, *e);
    if (events_golden(g)) enemy_make_golden(*e);
    if (shiny) {
-@@ -99,21 +137,93 @@ Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
+@@ -99,21 +143,93 @@ Enemy* spawn_one(Game& g, Player& p, float t, float angle, bool has_angle) {
    return e;
  }
  
@@ -6999,7 +7219,7 @@ index 6c6d1310..9f355955 100644
  
  void spawner_reset(Game& g) {
    g.spawner = Game::SpawnerState();
-@@ -125,25 +235,37 @@ void spawner_update(Game& g, float dt) {
+@@ -125,25 +241,37 @@ void spawner_update(Game& g, float dt) {
    // En la Sentencia de Arceus, sólo sus legendarios.
    if (in_arena(g) || judgment_active(g)) return;
    // (t = tiempo equivalente: en el modo rápido todo llega antes, ver game_teq)
@@ -7044,7 +7264,7 @@ index 6c6d1310..9f355955 100644
    }
  
    // --- marea ---
-@@ -152,7 +274,7 @@ void spawner_update(Game& g, float dt) {
+@@ -152,7 +280,7 @@ void spawner_update(Game& g, float dt) {
      g.spawner.surge_t = g.rng.range(38, 56);
      const float base = g.rng.next() * kTau;
      Player& target = anchor(g);
@@ -7053,7 +7273,7 @@ index 6c6d1310..9f355955 100644
      for (int i = 0; i < n; ++i) spawn_one(g, target, t, base + g.rng.range(-0.55f, 0.55f), true);
      g.say("Quái triều kéo tới! Chạy hay đánh đây?", 2.2f);
      g.sfx(SFX_SURGE);
-@@ -163,7 +285,10 @@ void spawner_update(Game& g, float dt) {
+@@ -163,7 +291,10 @@ void spawner_update(Game& g, float dt) {
  void spawner_burst(Game& g, int n) {
    const float base = g.rng.next() * kTau;
    Player& target = anchor(g);
@@ -7134,10 +7354,10 @@ index 5e73bea5..8c732be6 100644
  }
  
 diff --git a/src/gen/gamedata.cpp b/src/gen/gamedata.cpp
-index 34b1b49e..891ebe47 100644
+index 34b1b49e..da222ef5 100644
 --- a/src/gen/gamedata.cpp
 +++ b/src/gen/gamedata.cpp
-@@ -2460,113 +2460,113 @@ const SpriteMeta kSkinSpriteMeta[] = {
+@@ -2460,115 +2460,115 @@ const SpriteMeta kSkinSpriteMeta[] = {
  };
  const SkinDef kSkins[] = {{"bruja-gengar", "Gengar bruja", 94, 3900, true}, {"bruja-pikachu", "Pikachu bruja", 25, 3901, true}, {"bruja-umbreon", "Umbreon bruja", 197, 3902, true}, {"hat", "Kecleon bruja", 352, 3903, false}};
  const int kSkinCount = 4;
@@ -7145,8 +7365,8 @@ index 34b1b49e..891ebe47 100644
 -const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield"};
 -const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 +const char* const kKindId[K_COUNT] = {"projectile", "melee", "beam", "orbit", "nova", "aura", "boomerang", "chain", "mine", "meteor", "turret", "dash", "trail", "cone", "homing", "bounce", "charge", "spin", "quake", "vortex", "shove", "stun", "buff", "tremor", "wave", "cross", "storm", "punch", "scissor", "blitz", "leap", "guard", "rest", "screen", "decoy", "boom", "weather", "hammer", "terrain", "geyser", "hitrun", "dive"};
-+const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield", "lowHp", "combo", "comboK", "recoil", "ramp", "rampMax", "fullHp", "tired", "finish", "mud"};
-+const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
++const char* const kMoveStatId[MS_NUM] = {"cd", "dmg", "speed", "count", "spread", "pierce", "life", "size", "radius", "arc", "width", "knock", "burn", "poison", "slow", "homing", "amount", "dur", "stacks", "rate", "range", "hex", "drain", "pull", "bounce", "stun", "charge", "zap", "shred", "noItem", "puddle", "pr", "splash", "boost", "critUp", "minCd", "cost", "wx", "shield", "lowHp", "combo", "comboK", "recoil", "ramp", "rampMax", "fullHp", "tired", "finish", "mud", "wake"};
++const uint8_t kMoveStatOp[MS_NUM] = {1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
  MoveDef kMoves[] = {
 -  {"tackle", "Placaje", "Embiste en arco a todo lo que tengas delante.", 0, 1, -1, 0, 0xb03ull, {0.5f, 18.13f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 60.0f, 2.13f, 0.0f, 90.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0, "Placaje +", {0, 0, 0}},
 -  {"quick-attack", "Ataque Rápido", "Cruzas como un rayo hacia el enemigo y golpeas todo el camino.", 0, 11, -1, 0, 0xd03ull, {0.75f, 14.14f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 110.0f, 0.0f, 34.0f, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Ataque Rápido +", {0, 0, 0}},
@@ -7251,6 +7471,8 @@ index 34b1b49e..891ebe47 100644
 -  {"gyro-ball", "Giro Bola", "Giras como una bola de acero golpeando todo alrededor.", 16, 17, -1, 0, 0x10bull, {1.05f, 10.96f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 4, "Giro Bola +", {0, 0, 0}},
 -  {"sucker-punch", "Golpe Bajo", "Un golpe a traición que busca al enemigo.", 15, 14, -1, 0, 0x80dfull, {0.7f, 40.26f, 330.0f, 1.0f, 0.12f, 0.0f, 1.6f, 7.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 1, "Golpe Bajo +", {0, 0, 0}},
 -  {"night-slash", "Tajo Umbrío", "Cortes en giro que alcanzan a todo lo que te rodea.", 15, 17, -1, 0, 0x10bull, {1.0f, 11.18f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 62.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Tajo Umbrío +", {0, 0, 0}},
+-  {"earthquake", "Terremoto", "Un temblor sale de ti en anillo y golpea a todo lo que alcanza.", 8, 23, -1, 0, 0x903ull, {1.6f, 25.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 170.0f, 0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 1, "Terremoto +", {0, 0, 0}},
+-  {"surf", "Surf", "Una ola enorme cruza la pantalla y arrastra a los enemigos.", 2, 24, -1, 1, 0xd07ull, {2.2f, 215.46f, 560.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 560.0f, 0.0f, 190.0f, 160.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Surf +", {0, 0, 0}},
 +  {"tackle", "Placaje", "Embiste en arco a todo lo que tengas delante.", 0, 1, -1, 0, 0xb03ull, {0.94f, 16.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 60.0f, 2.13f, 0.0f, 90.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0, "Placaje +", {0, 0, 0}},
 +  {"quick-attack", "Ataque Rápido", "Cruzas como un rayo hacia el enemigo y golpeas todo el camino.", 0, 11, -1, 0, 0xd03ull, {2.03f, 13.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 110.0f, 0.0f, 34.0f, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Ataque Rápido +", {0, 0, 0}},
 +  {"swords-dance", "Danza Espada", "No hace daño: acumula ATAQUE (físico) mientras esté activo.", 0, 22, 1, -1, 0x70001ull, {8.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.182f, 7.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, -1, nullptr, {0, 0, 0}},
@@ -7354,9 +7576,11 @@ index 34b1b49e..891ebe47 100644
 +  {"gyro-ball", "Giro Bola", "Giras como una bola de acero golpeando todo alrededor.", 16, 17, -1, 0, 0x10bull, {1.9f, 12.0f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 4, "Giro Bola +", {0, 0, 0}},
 +  {"sucker-punch", "Golpe Bajo", "Un golpe a traición que busca al enemigo.", 15, 14, -1, 0, 0x80dfull, {1.35f, 22.0f, 330.0f, 1.0f, 0.12f, 0.0f, 1.6f, 7.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 1, "Golpe Bajo +", {0, 0, 0}},
 +  {"night-slash", "Tajo Umbrío", "Cortes en giro que alcanzan a todo lo que te rodea.", 15, 17, -1, 0, 0x10bull, {1.85f, 11.0f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 62.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Tajo Umbrío +", {0, 0, 0}},
-   {"earthquake", "Terremoto", "Un temblor sale de ti en anillo y golpea a todo lo que alcanza.", 8, 23, -1, 0, 0x903ull, {1.6f, 25.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 170.0f, 0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 1, "Terremoto +", {0, 0, 0}},
-   {"surf", "Surf", "Una ola enorme cruza la pantalla y arrastra a los enemigos.", 2, 24, -1, 1, 0xd07ull, {2.2f, 215.46f, 560.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 560.0f, 0.0f, 190.0f, 160.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Surf +", {0, 0, 0}},
++  {"earthquake", "Terremoto", "Un temblor sale de ti en anillo y golpea a todo lo que alcanza.", 8, 23, -1, 0, 0x903ull, {3.05f, 18.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 175.0f, 0.0f, 0.0f, 65.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 1, "Terremoto +", {0, 0, 0}},
++  {"surf", "Surf", "Una ola enorme cruza la pantalla y arrastra a los enemigos.", 2, 24, -1, 1, 0xd07ull, {3.2f, 24.0f, 280.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 210.0f, 0.0f, 124.0f, 160.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 2, "Surf +", {0, 0, 0}},
    {"blizzard", "Ventisca", "Un abanico de nieve ancho que deja a los enemigos casi quietos.", 5, 13, -1, 1, 0x42efull, {0.9f, 15.74f, 300.0f, 9.0f, 0.0f, 1.0f, 0.55f, 7.0f, 0.0f, 1.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.55f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 3, "Ventisca +", {0, 0, 0}},
+   {"fire-blast", "Llamarada", "Una explosión de fuego en cruz sobre el enemigo que quema.", 1, 25, -1, 1, 0x1503ull, {1.6f, 15.9f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 90.0f, 0.0f, 26.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 1, "Llamarada +", {0, 0, 0}},
+   {"thunder", "Trueno", "Caen rayos sobre enemigos al azar de la pantalla.", 4, 26, -1, 1, 0x10bull, {1.5f, 4.29f, 0.0f, 5.0f, 0.0f, 0.0f, 0.0f, 0.0f, 34.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 3, "Trueno +", {0, 0, 0}},
 @@ -2640,9 +2640,10 @@ MoveDef kMoves[] = {
    {"sunsteel-strike", "Meteoimpacto", "Te lanzas envuelto en el poder del sol y arrollas todo a tu paso.", 16, 11, -1, 0, 0xd03ull, {1.0f, 20.33f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 170.0f, 0.0f, 52.0f, 120.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, -1, nullptr, {791, 0, 0}},
    {"behemoth-blade", "Tajo Supremo", "Un tajo enorme con la espada que golpea en un arco amplio.", 16, 1, -1, 0, 0xb03ull, {0.9f, 24.82f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 88.0f, 3.0f, 0.0f, 120.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, -1, nullptr, {888, 0, 0}},
@@ -7365,8 +7589,8 @@ index 34b1b49e..891ebe47 100644
  };
 -const int kMoveCount = 176;
 -static_assert(176 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
-+const int kMoveCount = 260;
-+static_assert(260 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
++const int kMoveCount = 365;
++static_assert(365 <= kMaxMoves, "la web tiene más movimientos que kMaxMoves (gamedata.h)");
  int move_index(const char* id) { for (int i = 0; i < kMoveCount; ++i) if (!std::strcmp(kMoves[i].id, id)) return i; return -1; }
  Ladder kLadder[K_COUNT][4] = {
    {{"+1 proyectil", 2, {{3, 1.0f}, {4, 1.4f}}}, {"+45% daño", 1, {{1, 1.45f}}}, {"-25% recarga", 1, {{0, 0.75f}}}, {"+1 proyectil y +1 perforación", 3, {{3, 1.0f}, {5, 1.0f}, {4, 1.2f}}}},
@@ -15720,7 +15944,7 @@ index cf626b35..c09ef816 100644
  // nube tiene que rechazar (400). Devuelve el código HTTP (0 = sin conexión) y
  // el error de curl si lo hay. No toca ningún dato.
 diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
-index dfd8f709..a43376f0 100644
+index dfd8f709..f81cd642 100644
 --- a/src/platform/3ds/main.cpp
 +++ b/src/platform/3ds/main.cpp
 @@ -17,9 +17,14 @@
@@ -15738,7 +15962,7 @@ index dfd8f709..a43376f0 100644
  #include "core/evo.h"
  #include "core/power.h"
  #include "core/i18n.h"
-@@ -113,6 +118,28 @@ struct Autotest {
+@@ -113,6 +118,29 @@ struct Autotest {
    bool pk_skill_qa = false; // "skillqa": real auto passive + manual/AUTO dash
    bool pk_skill_setup_ok = false, pk_skill_manual_sent = false, pk_skill_auto_on = false;
    bool pk_speed_qa = false; // "speedqa": 18 game seconds at real 1.5x
@@ -15760,14 +15984,15 @@ index dfd8f709..a43376f0 100644
 +  bool mega_demo = false, coop_demo = false, egg_screen = false;
 +  bool mega100 = false, mega_on = false, mega_on_ok = false, mega_cd_ok = false, mega_e_ok = false;
 +  bool champ_demo = false, champion100 = false, champ_mega_ok = false; unsigned champ_seen = 0; int champ_hit = -1;
-+  bool pi_dummy = false, box_logic = false, box_ficha = false, box_screen = false, tower_screen = false, tower100 = false, royale_vis = false, moves4100 = false, lulu100 = false, prestige100 = false, prestige_demo = false, raid100 = false, fossilview = false, fossil100 = false, fossil_screen = false, egg100 = false, egg_hit = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false, pippi100 = false, pippi_demo = false, pi_heal = false, pi_buff = false, pi_slow = false, pi_rev = false, pi_rev_ok = false, pi_low = false;
++  int m365_group = -1; float m365_at = 0; MoveBits m365_cast;
++  bool pi_dummy = false, box_logic = false, box_ficha = false, box_screen = false, tower_screen = false, tower100 = false, royale_vis = false, moves4100 = false, moves365 = false, lulu100 = false, prestige100 = false, prestige_demo = false, raid100 = false, fossilview = false, fossil100 = false, fossil_screen = false, egg100 = false, egg_hit = false, rescue100 = false, arena100 = false, arena_hit = false, eggs100 = false, update100 = false, updatelive = false, cia100 = false, dlqa = false, pippi100 = false, pippi_demo = false, pi_heal = false, pi_buff = false, pi_slow = false, pi_rev = false, pi_rev_ok = false, pi_low = false;
 +  float pi_hp0 = 0;
 +  float arena_rival_hp = 0;
 +  bool pk_badge100_write = false, pk_badge100_read = false;
    bool pk_kalos_qa = false;
    bool pk_unova_qa = false;
    bool pk_sinnoh_qa = false;
-@@ -155,6 +182,14 @@ void read_autotest(Autotest& a) {
+@@ -155,6 +183,14 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "menu")) a.menu = true;
    else if (!std::strcmp(first, "mejoras")) a.upgrades = true;
    else if (!std::strcmp(first, "region")) a.pk_region_demo = true;
@@ -15782,7 +16007,7 @@ index dfd8f709..a43376f0 100644
    else if (!std::strcmp(first, "regiongate")) a.pk_region_gate_qa = true;
    else if (!std::strcmp(first, "johto")) { a.pk_johto_qa = true; a.seconds = 12; a.dex = 155; }
    else if (!std::strcmp(first, "johtogate")) a.pk_region_gate_qa = a.pk_johto_qa = true;
-@@ -166,6 +201,56 @@ void read_autotest(Autotest& a) {
+@@ -166,6 +202,57 @@ void read_autotest(Autotest& a) {
    else if (!std::strcmp(first, "unovagate")) a.pk_region_gate_qa = a.pk_unova_qa = true;
    else if (!std::strcmp(first, "kalos")) { a.pk_kalos_qa = true; a.seconds = 12; a.dex = 650; }
    else if (!std::strcmp(first, "kalosgate")) a.pk_region_gate_qa = a.pk_kalos_qa = true;
@@ -15814,6 +16039,7 @@ index dfd8f709..a43376f0 100644
 +  else if (!std::strcmp(first, "boxficha")) { a.box_ficha = true; a.seconds = 30; a.dex = 25; }
 +  else if (!std::strcmp(first, "towerscreen")) { a.tower_screen = true; a.seconds = 60; a.dex = 25; }
 +  else if (!std::strcmp(first, "tower100")) { a.tower100 = true; a.seconds = 175; a.dex = 25; a.immortal = true; }
++  else if (!std::strcmp(first, "moves365")) { a.moves365 = true; a.seconds = 75; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "moves4100")) { a.moves4100 = true; a.seconds = 40; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "lulu100")) { a.lulu100 = true; a.seconds = 50; a.dex = 25; a.immortal = true; }
 +  else if (!std::strcmp(first, "pippi100")) { a.pippi100 = true; a.seconds = 24; a.dex = 25; a.immortal = true; }
@@ -15839,7 +16065,7 @@ index dfd8f709..a43376f0 100644
    else if (!std::strcmp(first, "speedqa")) {
      a.pk_speed_qa = true; a.seconds = 18; a.dex = 25; a.immortal = true;
    }
-@@ -254,7 +339,7 @@ void read_autotest(Autotest& a) {
+@@ -254,7 +341,7 @@ void read_autotest(Autotest& a) {
        else if (!std::strcmp(w, "aura")) a.aura = true;
        else if (!std::strncmp(w, "poder=", 6)) {
          const char* id = w + 6;
@@ -15848,7 +16074,7 @@ index dfd8f709..a43376f0 100644
        }
        else if (!std::strncmp(w, "poderen=", 8)) a.power_at = float(std::atof(w + 8));
        else if (!std::strcmp(w, "semanal")) a.weekly = -1;
-@@ -284,6 +369,7 @@ void read_autotest(Autotest& a) {
+@@ -284,6 +371,7 @@ void read_autotest(Autotest& a) {
    std::fclose(f);
    std::snprintf(path, sizeof(path), "%s/autotest.log", kDir);
    a.log = std::fopen(path, "w");
@@ -15856,7 +16082,7 @@ index dfd8f709..a43376f0 100644
  }
  
  u32 mem_free() { return osGetMemRegionFree(MEMREGION_APPLICATION); }
-@@ -300,11 +386,11 @@ void show_install(const char* msg, int pct) {
+@@ -300,11 +388,11 @@ void show_install(const char* msg, int pct) {
    C2D_TargetClear(g_show_top, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_top);
    C2D_TextBufClear(g_show_r->tbuf);
@@ -15870,7 +16096,7 @@ index dfd8f709..a43376f0 100644
    C2D_TargetClear(g_show_bottom, C2D_Color32(16, 22, 34, 255));
    C2D_SceneBegin(g_show_bottom);
    C3D_FrameEnd(0);
-@@ -312,6 +398,7 @@ void show_install(const char* msg, int pct) {
+@@ -312,6 +400,7 @@ void show_install(const char* msg, int pct) {
  
  int main(int argc, char** argv) {
    const u64 boot_t0 = svcGetSystemTick();
@@ -15878,7 +16104,7 @@ index dfd8f709..a43376f0 100644
    mkdir("sdmc:/3ds", 0777);
    mkdir(kDir, 0777);
    crash3ds::init(kDir);   // (si se rompe: fallo.log y arranque.log en la SD)
-@@ -414,6 +501,14 @@ int main(int argc, char** argv) {
+@@ -414,6 +503,14 @@ int main(int argc, char** argv) {
    if (at.rooms) { app.start_rooms_demo(); at.on = false; }
    if (at.menu) { app.start_menu_demo(); at.on = false; }
    if (at.pk_region_demo) { app.start_pkm_region_demo(); at.on = false; }
@@ -15893,7 +16119,7 @@ index dfd8f709..a43376f0 100644
    if (at.upgrades) { app.start_upgrades_demo(); at.on = false; }
    if (at.mode_demo) { app.start_mode_demo(at.mode_demo == 2); at.on = false; }
    // (naturaleza y habilidad de la partida del autotest: «habilidad=static naturaleza=bold»)
-@@ -467,7 +562,7 @@ int main(int argc, char** argv) {
+@@ -467,7 +564,7 @@ int main(int argc, char** argv) {
          RunConfig c2; c2.dex = k == 3 ? 4 : 133; c2.seed = 2; c2.judged = 1;
          g->start_run(c2);
          Player& q = g->players[0];
@@ -15902,7 +16128,7 @@ index dfd8f709..a43376f0 100644
          evo_update(*g, q);
          r.preload_run(*g);
          r.card_cursor = 0;
-@@ -623,7 +718,9 @@ int main(int argc, char** argv) {
+@@ -623,7 +720,9 @@ int main(int argc, char** argv) {
      if (at.log) { std::fprintf(at.log, "cooperativo: %s%s\n", at.host ? "anfitrión" : "invitado", at.online ? " · por internet" : ""); std::fflush(at.log); }
    } else if (at.on && at.pk_region_gate_qa) {
      // Isolated internal engine QA: no actual savedata or rewards modified.
@@ -15913,7 +16139,7 @@ index dfd8f709..a43376f0 100644
      else if (at.pk_unova_qa) app.start_pkm_unova_qa(495,true);
      else if (at.pk_sinnoh_qa) app.start_pkm_sinnoh_qa(387,true);
      else if (at.pk_hoenn_qa) app.start_pkm_hoenn_qa(252,true);
-@@ -645,16 +742,14 @@ int main(int argc, char** argv) {
+@@ -645,16 +744,14 @@ int main(int argc, char** argv) {
      Enemy* final = g->enemy_by_id(g->pkmsvv_final_boss_id);
      const bool after = before && earned && final &&
        g->spawner.boss_idx == 2 &&
@@ -15932,7 +16158,7 @@ index dfd8f709..a43376f0 100644
      const bool victory = after && g->pkmsvv_region_victory;
      if (at.log) {
        std::fprintf(at.log, "PKMSVV_REGION04_FINAL_DEFEAT_%s victory=%d\n",
-@@ -663,6 +758,105 @@ int main(int argc, char** argv) {
+@@ -663,6 +760,105 @@ int main(int argc, char** argv) {
      }
      app.quit = true;
      at.on = false;
@@ -15948,7 +16174,7 @@ index dfd8f709..a43376f0 100644
 +    app.set_autotest(25,true);
 +    app.tower_qa_start();
 +    at.next_log=10;
-+  } else if (at.on && at.moves4100) {
++  } else if (at.on && (at.moves4100 || at.moves365)) {
 +    app.auto_mode=0; app.auto_diff=0;
 +    app.set_autotest(25,true);
 +    app.moves4_qa_start();
@@ -16038,7 +16264,7 @@ index dfd8f709..a43376f0 100644
    } else if (at.on && at.pk_kalos_qa) {
      app.auto_mode=0; app.auto_diff=0;
      app.start_pkm_kalos_qa(650,true);
-@@ -854,6 +1048,47 @@ int main(int argc, char** argv) {
+@@ -854,6 +1050,47 @@ int main(int argc, char** argv) {
        at.pk_save099_write?"WRITE":"RELOAD",ok?"PASS":"FAIL",
        (long long)fixture.coins,(long)fixture.stats.total_kills);
    }
@@ -16086,7 +16312,7 @@ index dfd8f709..a43376f0 100644
    FILE* pkmsvv_frames = at.on ? std::fopen("sdmc:/3ds/pkmsvv-kanto01/frames099.csv","wb") : nullptr;
    if(pkmsvv_frames) std::fputs("frame_ms,phase,linear_free_kb,heap_used_kb\n",pkmsvv_frames);
    u64 last = osGetTime();
-@@ -1076,10 +1311,334 @@ int main(int argc, char** argv) {
+@@ -1076,10 +1313,359 @@ int main(int argc, char** argv) {
        }
        continue;
      }
@@ -16204,6 +16430,23 @@ index dfd8f709..a43376f0 100644
 +        at.rift_stage = 4;
 +      }
 +    }
++    if (at.moves365 && g->state == ST_PLAYING && g->time > 2) {   // the 105 December moves, four at a time, every one cast on the console
++      Player& p = g->players[0];
++      p.pkmsvv_dash_auto = true;
++      const int first = kMoveCount - 105, last = 27;
++      bool all = at.m365_group >= 0;
++      for (int i = 0; i < p.nmoves; ++i) if (at.m365_group >= 0) { if (p.moves[i].cast_at > 0) at.m365_cast.set(p.moves[i].def); else all = false; }
++      if (at.m365_group < last && (at.m365_group < 0 || (all && g->time > at.m365_at + 0.8f) || g->time > at.m365_at + 5)) {   // all four seen, or five seconds
++        const int group = ++at.m365_group;
++        at.m365_at = float(g->time);
++        p.nmoves = p.nslots = 0; p.max_moves = 8; p.recover_t = 0;
++        for (int k = 0; k < 4 && group * 4 + k < 108; ++k) player_add_move(*g, p, first + ((group * 4 + k) * 26) % 105);   // (spread out, so the lunges do not come together)
++      }
++      if (int(g->time * 60) % 10 == 0) {
++        int near = 0;
++        for (Enemy& e : g->enemies) if (!e.dead && !e.boss && near < 3) { e.x = p.x + 40 + 25 * near; e.y = p.y; e.hp = e.max_hp = 1e5f; e.dmg = 0; ++near; }   // (they have to last)
++      }
++    }
 +    if (at.moves4100 && g->state == ST_PLAYING && g->time > 5 && int(g->time * 60) % 120 == 0) {   // two of the moves only reach what is beside you, and the bot keeps away
 +      const Player& p = g->players[0];
 +      Enemy* n = nullptr;
@@ -16289,6 +16532,7 @@ index dfd8f709..a43376f0 100644
 +      }
 +    }
 +    if (at.on) for (const Enemy& e : g->enemies) if (!e.dead) { at.wild_seen = float(g->time); break; }
++    if (at.on && at.moves365 && at.m365_group >= 27) break;   // every one has had its turn
      if (at.on && g->time >= at.seconds) break;
 +    if (at.on && at.tower100 && g->tw.floor >= 3 && g->state == ST_PLAYING) {   // two floors climbed and the third has begun: enough
 +      bool alive = false;
@@ -16310,6 +16554,13 @@ index dfd8f709..a43376f0 100644
 +  if (at.log && at.tower100) {
 +    std::fprintf(at.log, "PKMSVV_TOWER100_CLIMB_%s floor=%d cleared=%d time=%d\n", g->cfg.tower == 0 && g->tw.cleared >= 2 ? "PASS" : "FAIL", g->tw.floor, g->tw.cleared, int(g->time));
 +    std::fprintf(at.log, "PKMSVV_TOWER100_RECORD_%s highest=%d wait=%d\n", app.tower_file_ok(g->tw.cleared) ? "PASS" : "FAIL", g->tw.cleared, 1);
++  }
++  if (at.log && at.moves365) {
++    int cast = 0;
++    for (int d = kMoveCount - 105; d < kMoveCount; ++d) {
++      if (at.m365_cast.has(d)) ++cast; else std::fprintf(at.log, "PKMSVV_MOVES365_MISS %s\n", kMoves[d].id);
++    }
++    std::fprintf(at.log, "PKMSVV_MOVES365_CAST_%s cast=%d of 105 table=%d\n", cast >= 100 && kMoveCount == 365 ? "PASS" : "FAIL", cast, kMoveCount);
 +  }
 +  if (at.log && at.moves4100) {
 +    const Player& p = g->players[0];
@@ -16421,7 +16672,7 @@ index dfd8f709..a43376f0 100644
    if (at.log) {
      if (g->cfg.kanto_only) {
        const auto& data=pkmsvv_region_data(g->cfg.pkmsvv_region_index);
-@@ -1087,10 +1646,12 @@ int main(int argc, char** argv) {
+@@ -1087,10 +1673,12 @@ int main(int argc, char** argv) {
        for(int i=0;i<2 && valid;++i) {
          const EnemyDef& b=g->bosses[i];
          const Scale3 scale=enemies_boss_scale(*g,float(b.at),b);
@@ -16437,7 +16688,7 @@ index dfd8f709..a43376f0 100644
        }
        std::fprintf(at.log,"PKMSVV_PIPELINE099_RUNTIME_%s region=%u mascot=%u badge_hp=%lu final_hp=%lu\n",
          valid?"PASS":"FAIL",unsigned(g->cfg.pkmsvv_region_index),unsigned(data.mascot),
-@@ -1101,42 +1662,37 @@ int main(int argc, char** argv) {
+@@ -1101,42 +1689,37 @@ int main(int argc, char** argv) {
        for (int tier = 0; tier < g->ncast; ++tier) {
          for (int i = 0; i < g->cast[tier].n; ++i) {
            const Mon* m = mon_by_dex(g->cast[tier].list[i].dex);
@@ -16492,7 +16743,7 @@ index dfd8f709..a43376f0 100644
          g->bosses[1].at == 1800;
        std::fprintf(at.log, "PKMSVV_REGION09_BOSS_CFG_%s first=%d@%d second=%d@%d\n",
                     bosses ? "PASS" : "FAIL", int(g->bosses[0].dex), int(g->bosses[0].at),
-@@ -1149,12 +1705,12 @@ int main(int argc, char** argv) {
+@@ -1149,12 +1732,12 @@ int main(int argc, char** argv) {
                       int(g->pkmsvv_badge_boss_id), int(g->pkmsvv_final_boss_id));
        }
        std::fprintf(at.log, "PKMSVV_REGION04_RUN_STATE_%s badge=%d victory=%d badge_id=%d final_id=%d\n",
@@ -16508,7 +16759,7 @@ index dfd8f709..a43376f0 100644
        std::fflush(at.log);
      }
      std::fprintf(at.log, "cargas de sprites durante la partida: %lu · hilo principal media %lu us, máx %lu us · lectura en el hilo máx %lu ms\n",
-@@ -1177,11 +1733,12 @@ int main(int argc, char** argv) {
+@@ -1177,11 +1760,12 @@ int main(int argc, char** argv) {
      }
      if (at.pk_skill_qa) {
        const Player& p = g->me();
@@ -16522,7 +16773,7 @@ index dfd8f709..a43376f0 100644
            p.pkmsvv_passive_casts >= 5 && p.pkmsvv_dash_auto_casts >= 1;
          std::fprintf(at.log,
            "PKMSVV_SKILL096_EIGHT_RUNTIME_%s slots=%d moves=%d cap=%d casts=%d\n",
-@@ -1228,6 +1785,7 @@ int main(int argc, char** argv) {
+@@ -1228,6 +1812,7 @@ int main(int argc, char** argv) {
      if (FILE* lf = std::fopen(lp, "ab")) { std::fprintf(lf, "build %d → %s\n", PS_BUILD, res.c_str()); std::fclose(lf); }
      for (int i = 0; i < 90 && aptMainLoop(); ++i) gspWaitForVBlank();   // (un momento para leerlo)
    }
@@ -20343,10 +20594,10 @@ index 6abb5866..8d44eef6 100644
    void draw_shape(int shape, int pal, int frame, float sx, float sy, float angle, float scale, float alpha);
  };
 diff --git a/tests/test_datapack.cpp b/tests/test_datapack.cpp
-index edf0b371..3f08fc00 100644
+index edf0b371..592eaf47 100644
 --- a/tests/test_datapack.cpp
 +++ b/tests/test_datapack.cpp
-@@ -66,10 +66,19 @@ TEST_CASE("paquete de datos: el de la misma web deja todo igual") {
+@@ -66,10 +66,21 @@ TEST_CASE("paquete de datos: el de la misma web deja todo igual") {
    const std::string text = read_pack();
    REQUIRE(text.size() > 1000);
    const std::string before = numbers();
@@ -20360,9 +20611,11 @@ index edf0b371..3f08fc00 100644
 +  for (int i = 0; i < kMoveCount; ++i) {
 +    bool own = false;
 +    for (int s : {int(MS_CD), int(MS_DMG), int(MS_AMOUNT), int(MS_STACKS), int(MS_DUR)}) if (kMoves[i].v[s] != ours[size_t(i)].v[s]) { kMoves[i].v[s] = ours[size_t(i)].v[s]; own = true; }
++    if (!std::strcmp(kMoves[i].id, "earthquake") || !std::strcmp(kMoves[i].id, "surf"))   // (rewritten whole by the PKMSVV Web)
++      for (int s = 0; s < MS_NUM; ++s) kMoves[i].v[s] = ours[size_t(i)].v[s];
 +    tuned += own;
 +  }
-+  CHECK(tuned > 60); CHECK(tuned <= 103);
++  CHECK(tuned > 60); CHECK(tuned <= 105);
    CHECK(numbers() == before);
    CHECK(kDataHash == hash);           // (mismos datos, misma huella: el cooperativo los ve iguales)
    CHECK(std::string(kMoves[0].name) == name);
@@ -20598,7 +20851,7 @@ index 59886ef6..da0347e8 100644
  
  TEST_CASE("gacha: el cartel del banner, legendarios de verdad (y los que eligió el dueño)") {
 diff --git a/tests/test_golden.cpp b/tests/test_golden.cpp
-index 42b35c46..aa3ee3ea 100644
+index 42b35c46..9fea6715 100644
 --- a/tests/test_golden.cpp
 +++ b/tests/test_golden.cpp
 @@ -207,7 +207,8 @@ TEST_CASE("dorado: Pokédex (personalidad, cuerpo y movimiento inicial)") {
@@ -20629,17 +20882,18 @@ index 42b35c46..aa3ee3ea 100644
  TEST_CASE("dorado: movimientos (5 niveles y evolución)") {
    const Json& mv = golden()["moves"];
    for (size_t i = 0; i < mv.size(); ++i) {
-@@ -253,6 +265,9 @@ TEST_CASE("dorado: movimientos (5 niveles y evolución)") {
+@@ -253,6 +265,10 @@ TEST_CASE("dorado: movimientos (5 niveles y evolución)") {
        // (arreglo del port, moves.cpp count_base: «+1 proyectil» en un ataque sin
        // `count` suma a los que ya dispara, 1; la web suma a 0 y se queda en 1)
        const double want = s == MS_COUNT && !(kMoves[def].has & (1ull << MS_COUNT)) ? v[s].as_num() + 1 : v[s].as_num();
 +      // (PKMSVV tunes these numbers: checked against its own Web in test_native100, "Web move numbers")
 +      if (tuned_by_web(def) && (s == MS_CD || s == MS_DMG || s == MS_AMOUNT || s == MS_STACKS || s == MS_DUR)) continue;
++      if (r[0].as_str() == "earthquake" || r[0].as_str() == "surf" || r[0].as_str() == "geomancy") continue;   // (the PKMSVV Web rewrote these three and their ranks: checked in full in test_native100, "all 365 moves")
 +      if (s == MS_DMG && r[2].as_int()) continue;   // (its evolution has no per-family correction: test_native100 too)
        CHECK_MESSAGE(close_rel(m.v[s], want), r[0].as_str() << " nv" << r[1].as_int() << " " << kMoveStatId[s]);
      }
    }
-@@ -269,7 +284,8 @@ TEST_CASE("dorado: movimientos (5 niveles y evolución)") {
+@@ -269,7 +285,8 @@ TEST_CASE("dorado: movimientos (5 niveles y evolución)") {
    for (size_t i = 0; i < pool.size(); ++i) {
      int8_t types[2] = {int8_t(pool[i][0][0].as_int()), int8_t(pool[i][0].size() > 1 ? pool[i][0][1].as_int() : -1)};
      int16_t out[kMaxMoves];
@@ -20649,7 +20903,7 @@ index 42b35c46..aa3ee3ea 100644
      REQUIRE(size_t(n) == pool[i][1].size());
      for (int k = 0; k < n; ++k) CHECK(out[k] == pool[i][1][k].as_int());
    }
-@@ -289,17 +305,18 @@ TEST_CASE("dorado: mejoras permanentes") {
+@@ -289,17 +306,18 @@ TEST_CASE("dorado: mejoras permanentes") {
      for (int u = 0; u < UP_COUNT; ++u) lv[u] = uint8_t(p[i][0][u].as_int());
      const Perks k = upgrade_perks(lv);
      const Json& e = p[i][1];
@@ -20788,7 +21042,7 @@ index 5d324335..c887696f 100644
    // Pasa el tiempo: se acaba sola, vuelve todo y empieza la recarga.
    for (int i = 0; i < int(kMegaTime * 60) + 5; ++i) mega_update(*g, p, 1.0f / 60);
 diff --git a/tests/test_moves_extra.cpp b/tests/test_moves_extra.cpp
-index c961474e..2210c4d6 100644
+index c961474e..7b8640c1 100644
 --- a/tests/test_moves_extra.cpp
 +++ b/tests/test_moves_extra.cpp
 @@ -14,8 +14,8 @@ TEST_CASE("movimientos extra: Darkrai aprende más que su tipo; los demás, igua
@@ -20797,8 +21051,8 @@ index c961474e..2210c4d6 100644
    const int nd = move_pool_for_dex(491, dk->types, b, kMaxMoves);
 -  CHECK(nt == 21);   // (16 hasta la Gran Actualización)
 -  CHECK(nd == 29);
-+  CHECK(nt == 31);   // (16 hasta la Gran Actualización; 21 con ella; +8 Siniestro de la Web 4.0; +2 de los de martillo y terreno)
-+  CHECK(nd == 39);
++  CHECK(nt == 39);   // (16 hasta la Gran Actualización; 21 con ella; +8 Siniestro de la Web 4.0; +2 de los de martillo y terreno; +8 de diciembre)
++  CHECK(nd == 47);
    auto has = [&](const char* id) { for (int i = 0; i < nd; ++i) if (b[i] == move_index(id)) return true; return false; };
    for (const char* id : {"shadow-ball", "ominous-wind", "psychic", "ice-beam", "thunderbolt", "thunder-wave", "sludge", "toxic", "dark-pulse"})
      CHECK_MESSAGE(has(id), id);

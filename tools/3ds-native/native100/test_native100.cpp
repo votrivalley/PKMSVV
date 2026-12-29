@@ -1541,7 +1541,7 @@ TEST_CASE("PKMSVV100 Champion Arena in the engine: farm, duel, rounds, third pla
   run(*g, 0.1f);
   CHECK(g->champ_stage == CS_MEGA);
   CHECK(p.invuln > 0);
-  run(*g, 1.3f);
+  for (int k = 0; k < 80 && g->champ_stage != CS_FIGHT; ++k) run(*g, 1.0f / 60);   // (up to the first instant of the new fight, before anybody strikes)
   CHECK(g->champ_stage == CS_FIGHT);
   CHECK(g->champ_mega);
   e = g->enemy_by_id(g->champ_target);
@@ -2222,7 +2222,7 @@ TEST_CASE("PKMSVV100 Tranh Trứng: the AI runs for the nests") {
 // ---------------- Khai quật hóa thạch ----------------
 
 TEST_CASE("PKMSVV100 Web 4.0 moves: the table, the numbers and the families the engine already has") {
-  CHECK(kMoveCount == 260);
+  CHECK(kMoveCount == 365);
   CHECK(kMoveCount <= kMaxMoves);
   const int facade = move_index("facade");
   REQUIRE(facade >= 0);
@@ -2311,7 +2311,7 @@ TEST_CASE("PKMSVV100 Web 4.0 moves, stage 2: hammer, terrain, geyser, hit-and-ru
   CHECK(kMoves[move_index("volt-switch")].kind == K_HITRUN);
   CHECK(kMoves[move_index("dive")].kind == K_DIVE);
   CHECK(kMoves[move_index("torment")].kind == K_TERRAIN);
-  CHECK(kMoveCount == 260);
+  CHECK(kMoveCount == 365);
   // hammer: the telegraph first, then one blow within range; it hurts and leaves the player where he stood
   const Out hm = trial("crabhammer", 40, 1.0f, 60 * 4);
   CHECK(hm.cast);
@@ -5203,4 +5203,153 @@ TEST_CASE("PKMSVV100 every Mega form shows its own art, not the ordinary Pokemon
     for (int k = 0; k < 60; ++k) { Input q{}; g->step(&q); }
     CHECK(std::isfinite(p.hp)); CHECK(player_atk(p) > 0);
   }
+}
+
+// ---- the 105 December moves, the Web upgrade ranks and the Explore pool ----
+#include "pkmsvv_test_moves365.h"
+
+TEST_CASE("PKMSVV100 all 365 moves at ranks 1..5 carry exactly the Web's numbers") {
+  std::set<int> seen;
+  for (const WebMoveRow& w : kWebMoveRows) {
+    const int def = move_index(w.id);
+    CAPTURE(w.id); CAPTURE(w.lvl);
+    REQUIRE(def >= 0);
+    seen.insert(def);
+    const MoveInst m = move_instance(def, w.lvl);
+    bool listed[MS_NUM] = {};
+    for (int i = 0; i < w.n; ++i) {
+      const int s = w.s[i].stat;
+      listed[s] = true;
+      if (s == MS_SPREAD && m.geti(MS_COUNT) <= 1) continue;   // (one shot flies straight)
+      float want = w.s[i].v, have = m.get(MoveStat(s));
+      if (s == MS_ARC) { want = std::fmin(want, 6.2832f); have = std::fmin(have, 6.2832f); }   // (a full turn is a full turn)
+      if (s == MS_DUR && kMoves[def].kind == K_TREMOR && have == 0) have = 0.55f;   // (the wave of a tremor always lasts 0.55 s here)
+      if (s == MS_COUNT) have = std::fmax(have, 1.0f);   // (no count = one)
+      CAPTURE(kMoveStatId[s]);
+      CHECK(have == doctest::Approx(want).epsilon(0.002));
+    }
+    for (int s = 0; s < MS_NUM; ++s) {
+      if (listed[s] || s == MS_SPREAD || s == MS_COUNT) continue;
+      CAPTURE(kMoveStatId[s]);
+      CHECK(m.get(MoveStat(s)) == doctest::Approx(0.0f));
+    }
+  }
+  CHECK(int(seen.size()) == kMoveCount);
+}
+
+TEST_CASE("PKMSVV100 moves beyond id 255 can be vetoed and signature moves know all their owners") {
+  MoveBits b;
+  for (int id : {0, 63, 64, 255, 256, 259, 260, kMoveCount - 1}) { CHECK_FALSE(b.has(id)); b.set(id); CHECK(b.has(id)); }
+  CHECK_FALSE(b.has(kMoveCount)); CHECK_FALSE(b.has(-1));
+  const int ru = move_index("ruination");
+  REQUIRE(ru >= 0);
+  for (int dex : {1001, 1002, 1003, 1004}) {
+    int16_t ex[16];
+    const int n = move_exclusives_for(dex, ex, 16);
+    bool has = false;
+    for (int i = 0; i < n; ++i) has = has || ex[i] == ru;
+    CAPTURE(dex); CHECK(has);
+  }
+}
+
+namespace {
+struct Range365 {   // one move, one target that never moves nor dies, straight ahead
+  std::unique_ptr<Game> g{new Game()};
+  float x0, y0;
+  Range365(const char* id, float dist, int dex = 25) {
+    RunConfig c; c.dex = dex; c.seed = 77; c.kanto_only = true; c.pkmsvv_region_gen = 1;
+    g->start_run(c); g->debug_immortal = true;
+    Player& p = g->players[0]; p.nmoves = p.nslots = 0; p.max_moves = 4;
+    REQUIRE(player_add_move(*g, p, move_index(id)));
+    x0 = p.x; y0 = p.y;
+    g->enemies.clear();
+    EnemyDef d; d.dex = 132; d.behavior = BH_CHASE; d.hp = 100; d.spd = 0; d.dmg = 0;
+    Enemy* e = enemy_spawn(*g, d, x0 + dist, y0, Scale3{1, 1, 1});
+    e->id = 9365; e->max_hp = e->hp = 1e6f; e->dmg = 0; e->spd = 0; e->burn = 0;
+  }
+  void step(float dist) {
+    Player& p = g->players[0]; p.x = x0; p.y = y0;
+    for (Enemy& e : g->enemies) if (e.id == 9365) { e.x = x0 + dist; e.y = y0; e.kx = e.ky = 0; } else { e.x = x0 + 4000; e.y = y0; }
+    g->spawner.surge_t = 99; g->spawner.acc = 0;
+    g->step(nullptr);
+  }
+};
+}  // namespace
+
+TEST_CASE("PKMSVV100 Aqua Tail, Kowtow Cleave and Shadow Claw send one slash forward per cast") {
+  for (const char* id : {"aqua-tail", "kowtow-cleave", "shadow-claw", "slash"}) {
+    CAPTURE(id);
+    const int own = kMoves[move_index(id)].only[0];
+    Range365 r(id, 45, own > 0 ? own : 25);
+    MoveInst& m = r.g->players[0].moves[0];
+    int shots = 0, casts = 0; float last = m.cast_at;
+    std::set<int32_t> ids;
+    for (int f = 0; f < 240; ++f) {
+      r.step(45);
+      if (m.cast_at > last) { ++casts; last = m.cast_at; }
+      for (const Projectile& q : r.g->projectiles) if (q.friendly && ids.insert(q.id).second) {
+        ++shots; CHECK(q.pierce + q.nhits == 2);
+        CHECK(q.dmg == doctest::Approx(m.get(MS_DMG) * player_atk_for(r.g->players[0], m) * m.get(MS_WAKE)).epsilon(0.01));
+      }
+    }
+    REQUIRE(casts >= 2);
+    CHECK(shots == (m.get(MS_WAKE) > 0 ? casts : 0));
+  }
+}
+
+TEST_CASE("PKMSVV100 recovering after Hydro Cannon stops new attacks but not the cooldowns") {
+  Range365 r("hydro-cannon", 60);
+  Player& p = r.g->players[0];
+  MoveInst& m = p.moves[0];
+  for (int f = 0; f < 300 && p.recover_t <= 0; ++f) r.step(60);
+  REQUIRE(p.recover_t > 0);
+  const float t = m.t, at = m.cast_at, rec = p.recover_t;
+  for (int f = 0; f < 30; ++f) r.step(60);
+  CHECK(m.t == doctest::Approx(t - 0.5f).epsilon(0.02));
+  CHECK(p.recover_t == doctest::Approx(rec - 0.5f).epsilon(0.02));
+  CHECK(m.cast_at == at);
+}
+
+TEST_CASE("PKMSVV100 Sludge Bomb, Gunk Shot and Salt Cure leave one puddle per shot, also where the shot ends") {
+  for (const char* id : {"sludge-bomb", "gunk-shot", "salt-cure"}) {
+    CAPTURE(id);
+    const int own = kMoves[move_index(id)].only[0];
+    Range365 r(id, 60, own > 0 ? own : 25);
+    const float life = r.g->players[0].moves[0].get(MS_PUDDLE);
+    int casts = 0, puddles = 0; float last = r.g->players[0].moves[0].cast_at;
+    for (int f = 0; f < 240; ++f) {
+      const int shots = r.g->players[0].moves[0].geti(MS_COUNT);
+      r.step(60);
+      if (r.g->players[0].moves[0].cast_at > last) { casts += std::max(1, shots); last = r.g->players[0].moves[0].cast_at; }
+      for (const Field& q : r.g->fields) if (q.kind == FK_PATCH && q.t < 1.0f / 60 + 1e-4f) ++puddles;
+    }
+    CHECK(life > 0); REQUIRE(casts >= 2);
+    CHECK(puddles >= 1); CHECK(puddles <= casts);
+  }
+}
+
+TEST_CASE("PKMSVV100 Explore draws the same wild strength in every region, only the looks change") {
+  double hp[2][16] = {}, dmg[2][16] = {}; int tiers = 0, foreign = 0;
+  for (int side = 0; side < 2; ++side)
+    for (int seed = 0; seed < 150; ++seed) {
+      RunConfig c; c.dex = 25; c.seed = 365000 + seed; c.kanto_only = true;
+      c.pkmsvv_region_index = uint8_t(side ? 8 : 0); c.pkmsvv_region_gen = uint8_t(side ? 9 : 1);
+      auto g = std::make_unique<Game>(); g->start_run(c);
+      tiers = g->ncast;
+      for (int t = 0; t < g->ncast; ++t) {
+        double h = 0, d = 0;
+        for (int i = 0; i < g->cast[t].n; ++i) {
+          h += g->cast[t].list[i].hp; d += g->cast[t].list[i].dmg;
+          foreign += !pkmsvv_gen_ok(side ? 9 : 1, *mon_by_dex(g->cast[t].list[i].dex));
+        }
+        hp[side][t] += h / g->cast[t].n; dmg[side][t] += d / g->cast[t].n;
+      }
+    }
+  REQUIRE(tiers >= 5);
+  for (int t = 0; t < tiers; ++t) {
+    CAPTURE(t);
+    CHECK(hp[1][t] == doctest::Approx(hp[0][t]).epsilon(0.05));
+    CHECK(dmg[1][t] == doctest::Approx(dmg[0][t]).epsilon(0.05));
+  }
+  CHECK(foreign == 0);
 }

@@ -1,0 +1,819 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "baseline": 176,
+  "source": {
+    "version": "84b097fab5",
+    "bundleSha256": "c7c4c6188c78a38bc3cffe7fba2d6a0d6d4a3715fc394aa73cf4137b5b9d5d05",
+    "run": 48865694785,
+    "job": 150268246777,
+    "publicPage": "https://pokesurvivor.com/en/moves/"
+  },
+  "profiles": [
+    {
+      "id": "armor-cannon",
+      "name": "Armor Cannon",
+      "type": "fire",
+      "kind": "charge",
+      "cat": "special",
+      "only": [
+        936
+      ],
+      "stats": {
+        "cd": 2.2,
+        "charge": 0.6,
+        "dmg": 70,
+        "radius": 300,
+        "width": 40,
+        "burn": 1
+      },
+      "vi": "Tụ lực, phóng pháo lửa xuyên hàng địch và gây bỏng.",
+      "en": "Charge and fire a burning cannon beam."
+    },
+    {
+      "id": "astonish",
+      "name": "Astonish",
+      "type": "ghost",
+      "kind": "shove",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 22,
+        "radius": 72,
+        "knock": 420
+      },
+      "vi": "Đánh bật kẻ địch xung quanh bằng một đòn bất ngờ.",
+      "en": "Strike nearby enemies and knock them away."
+    },
+    {
+      "id": "belch",
+      "name": "Belch",
+      "type": "poison",
+      "kind": "shove",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.2,
+        "dmg": 46,
+        "radius": 120,
+        "knock": 320,
+        "poison": 1
+      },
+      "vi": "Phun độc diện rộng, đẩy lùi và đầu độc kẻ địch.",
+      "en": "Release a poisonous burst that knocks foes away."
+    },
+    {
+      "id": "boomburst",
+      "name": "Boomburst",
+      "type": "normal",
+      "kind": "shove",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.8,
+        "dmg": 46,
+        "radius": 140,
+        "knock": 420
+      },
+      "vi": "Bùng nổ sóng âm diện rộng, đẩy lùi kẻ địch.",
+      "en": "Release a wide sonic burst that knocks enemies back."
+    },
+    {
+      "id": "bullet-punch",
+      "name": "Bullet Punch",
+      "type": "steel",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.5,
+        "dmg": 8,
+        "count": 3,
+        "radius": 52,
+        "arc": 0.9
+      },
+      "vi": "Tung ba cú đấm thép liên tiếp.",
+      "en": "Deliver three rapid Steel punches."
+    },
+    {
+      "id": "collision-course",
+      "name": "Collision Course",
+      "type": "fighting",
+      "kind": "leap",
+      "cat": "physical",
+      "only": [
+        1007
+      ],
+      "stats": {
+        "cd": 1.4,
+        "dmg": 64,
+        "radius": 110,
+        "range": 240,
+        "knock": 160
+      },
+      "vi": "Nhảy tới mục tiêu và giáng đòn Fighting diện rộng.",
+      "en": "Leap to the target and strike a wide area."
+    },
+    {
+      "id": "dire-claw",
+      "name": "Dire Claw",
+      "type": "poison",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": [
+        903
+      ],
+      "stats": {
+        "cd": 0.8,
+        "dmg": 16,
+        "radius": 60,
+        "arc": 1.5,
+        "poison": 1,
+        "slow": 0.3
+      },
+      "vi": "Chém hai đường độc, gây độc và làm chậm.",
+      "en": "Strike twice with poison and slowing effects."
+    },
+    {
+      "id": "dragon-tail",
+      "name": "Dragon Tail",
+      "type": "dragon",
+      "kind": "shove",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.2,
+        "dmg": 58,
+        "radius": 84,
+        "knock": 430
+      },
+      "vi": "Quét đuôi rồng, hất lùi đối thủ trong vùng gần.",
+      "en": "Sweep with a dragon tail and repel nearby foes."
+    },
+    {
+      "id": "drum-beating",
+      "name": "Drum Beating",
+      "type": "grass",
+      "kind": "quake",
+      "cat": "physical",
+      "only": [
+        812
+      ],
+      "stats": {
+        "cd": 1.3,
+        "dmg": 20,
+        "count": 5,
+        "radius": 36,
+        "slow": 0.4
+      },
+      "vi": "Tạo chuỗi chấn động mặt đất làm chậm kẻ địch.",
+      "en": "Send a sequence of ground shocks that slow enemies."
+    },
+    {
+      "id": "dual-chop",
+      "name": "Dual Chop",
+      "type": "dragon",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.75,
+        "dmg": 18,
+        "radius": 70,
+        "arc": 1.3
+      },
+      "vi": "Hai nhát chém rồng giao nhau.",
+      "en": "Strike with two crossing Dragon slashes."
+    },
+    {
+      "id": "dual-wingbeat",
+      "name": "Dual Wingbeat",
+      "type": "flying",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.75,
+        "dmg": 17,
+        "radius": 72,
+        "arc": 1.4
+      },
+      "vi": "Hai nhát cánh cắt qua kẻ địch.",
+      "en": "Strike with two crossing wing slashes."
+    },
+    {
+      "id": "fairy-lock",
+      "name": "Fairy Lock",
+      "type": "fairy",
+      "kind": "vortex",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 3.2,
+        "dmg": 5,
+        "radius": 80,
+        "dur": 3.2,
+        "pull": 220
+      },
+      "vi": "Tạo lốc Fairy hút kẻ địch về tâm.",
+      "en": "Create a Fairy vortex that pulls enemies inward."
+    },
+    {
+      "id": "fishious-rend",
+      "name": "Fishious Rend",
+      "type": "water",
+      "kind": "punch",
+      "cat": "physical",
+      "only": [
+        882,
+        883
+      ],
+      "stats": {
+        "cd": 0.8,
+        "dmg": 20,
+        "radius": 56,
+        "arc": 1.6,
+        "count": 2
+      },
+      "vi": "Tung hai cú cắn Water liên tiếp.",
+      "en": "Deliver two consecutive Water bites."
+    },
+    {
+      "id": "future-sight",
+      "name": "Future Sight",
+      "type": "psychic",
+      "kind": "meteor",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.2,
+        "dmg": 44,
+        "count": 2,
+        "radius": 72
+      },
+      "vi": "Đánh dấu vị trí rồi giáng hai đòn siêu linh trễ.",
+      "en": "Mark locations for two delayed psychic strikes."
+    },
+    {
+      "id": "giga-impact",
+      "name": "Giga Impact",
+      "type": "normal",
+      "kind": "leap",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 2.6,
+        "dmg": 105,
+        "radius": 100,
+        "range": 240,
+        "knock": 220
+      },
+      "vi": "Lao tới và giáng cú đáp cực mạnh trên diện rộng.",
+      "en": "Leap into a powerful area impact."
+    },
+    {
+      "id": "glaive-rush",
+      "name": "Glaive Rush",
+      "type": "dragon",
+      "kind": "leap",
+      "cat": "physical",
+      "only": [
+        998
+      ],
+      "stats": {
+        "cd": 1.3,
+        "dmg": 54,
+        "radius": 95,
+        "range": 230,
+        "knock": 120
+      },
+      "vi": "Lao đến mục tiêu, giáng đòn rồng diện rộng.",
+      "en": "Leap toward the target with a Dragon area strike."
+    },
+    {
+      "id": "heat-crash",
+      "name": "Heat Crash",
+      "type": "fire",
+      "kind": "leap",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.4,
+        "dmg": 42,
+        "radius": 70,
+        "range": 220,
+        "knock": 120,
+        "burn": 1
+      },
+      "vi": "Nhảy đập xuống, gây bỏng kẻ địch trong vùng đáp.",
+      "en": "Leap and land with a burning impact."
+    },
+    {
+      "id": "heavy-slam",
+      "name": "Heavy Slam",
+      "type": "steel",
+      "kind": "leap",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.6,
+        "dmg": 30,
+        "radius": 95,
+        "range": 200,
+        "knock": 160
+      },
+      "vi": "Nhảy tới và giáng cú đập Steel diện rộng.",
+      "en": "Leap and land with a Steel area impact."
+    },
+    {
+      "id": "ice-fang",
+      "name": "Ice Fang",
+      "type": "ice",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 17,
+        "radius": 62,
+        "arc": 1.3,
+        "slow": 0.55
+      },
+      "vi": "Hai đòn nanh băng làm chậm mục tiêu.",
+      "en": "Strike twice with icy fangs that slow enemies."
+    },
+    {
+      "id": "leaf-tornado",
+      "name": "Leaf Tornado",
+      "type": "grass",
+      "kind": "vortex",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 3,
+        "dmg": 9,
+        "radius": 70,
+        "dur": 2.6,
+        "pull": 150,
+        "slow": 0.3
+      },
+      "vi": "Tạo lốc lá hút và làm chậm mục tiêu.",
+      "en": "Create a leaf vortex that pulls and slows enemies."
+    },
+    {
+      "id": "liquidation",
+      "name": "Liquidation",
+      "type": "water",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 26,
+        "radius": 74,
+        "arc": 0.6,
+        "knock": 60,
+        "shred": 3
+      },
+      "vi": "Quét đòn nước, làm suy yếu phòng thủ mục tiêu.",
+      "en": "Sweep with Water and weaken enemy defenses."
+    },
+    {
+      "id": "lunge",
+      "name": "Lunge",
+      "type": "bug",
+      "kind": "dash",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 24,
+        "radius": 130,
+        "width": 40,
+        "knock": 60,
+        "shred": 3
+      },
+      "vi": "Lao tới, đánh xuyên đường đi và làm suy yếu mục tiêu.",
+      "en": "Lunge through enemies and weaken their defenses."
+    },
+    {
+      "id": "magma-storm",
+      "name": "Magma Storm",
+      "type": "fire",
+      "kind": "vortex",
+      "cat": "special",
+      "only": [
+        485
+      ],
+      "stats": {
+        "cd": 2.6,
+        "dmg": 14,
+        "radius": 90,
+        "dur": 3.2,
+        "pull": 170,
+        "burn": 1
+      },
+      "vi": "Tạo lốc dung nham hút và gây bỏng kẻ địch.",
+      "en": "Create a magma vortex that pulls and burns enemies."
+    },
+    {
+      "id": "make-it-rain",
+      "name": "Make It Rain",
+      "type": "steel",
+      "kind": "meteor",
+      "cat": "special",
+      "only": [
+        1000
+      ],
+      "stats": {
+        "cd": 1.3,
+        "dmg": 22,
+        "count": 6,
+        "radius": 40
+      },
+      "vi": "Giáng nhiều đợt mưa Steel xuống các mục tiêu.",
+      "en": "Rain multiple Steel impacts down on enemies."
+    },
+    {
+      "id": "mega-drain",
+      "name": "Mega Drain",
+      "type": "grass",
+      "kind": "homing",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.7,
+        "dmg": 15,
+        "speed": 260,
+        "count": 2,
+        "spread": 0.5,
+        "life": 1.8,
+        "size": 7,
+        "homing": 4,
+        "drain": 0.6
+      },
+      "vi": "Bắn hai luồng năng lượng truy đuổi, hồi HP khi trúng.",
+      "en": "Fire two seeking bolts that restore HP on impact."
+    },
+    {
+      "id": "multi-attack",
+      "name": "Multi-Attack",
+      "type": "normal",
+      "kind": "spin",
+      "cat": "physical",
+      "only": [
+        773
+      ],
+      "stats": {
+        "cd": 1,
+        "dmg": 16,
+        "count": 4,
+        "radius": 76,
+        "knock": 50
+      },
+      "vi": "Xoay bốn nhịp, đánh kẻ địch quanh mình.",
+      "en": "Spin through four successive strikes."
+    },
+    {
+      "id": "night-daze",
+      "name": "Night Daze",
+      "type": "dark",
+      "kind": "shove",
+      "cat": "special",
+      "only": [
+        571
+      ],
+      "stats": {
+        "cd": 1.1,
+        "dmg": 28,
+        "radius": 105,
+        "knock": 280
+      },
+      "vi": "Bùng nổ bóng tối, đẩy lùi kẻ địch xung quanh.",
+      "en": "Release a dark burst that knocks enemies away."
+    },
+    {
+      "id": "pollen-puff",
+      "name": "Pollen Puff",
+      "type": "bug",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.75,
+        "dmg": 20,
+        "speed": 290,
+        "count": 1,
+        "life": 1.5,
+        "size": 9,
+        "splash": 44,
+        "drain": 1
+      },
+      "vi": "Bắn cầu phấn hoa, nổ lan và hồi HP khi trúng.",
+      "en": "Fire a pollen orb that splashes and restores HP on hit."
+    },
+    {
+      "id": "poltergeist",
+      "name": "Poltergeist",
+      "type": "ghost",
+      "kind": "meteor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.4,
+        "dmg": 30,
+        "count": 3,
+        "radius": 44,
+        "slow": 0.4,
+        "knock": 40
+      },
+      "vi": "Giáng đòn ma trễ xuống các mục tiêu, làm chậm và đẩy lùi.",
+      "en": "Drop delayed spectral impacts that slow and knock back foes."
+    },
+    {
+      "id": "population-bomb",
+      "name": "Population Bomb",
+      "type": "normal",
+      "kind": "punch",
+      "cat": "physical",
+      "only": [
+        925
+      ],
+      "stats": {
+        "cd": 1,
+        "dmg": 6,
+        "radius": 50,
+        "arc": 1.5,
+        "count": 6
+      },
+      "vi": "Tung sáu nhịp đánh liên tiếp.",
+      "en": "Deliver six consecutive strikes."
+    },
+    {
+      "id": "pounce",
+      "name": "Pounce",
+      "type": "bug",
+      "kind": "leap",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.2,
+        "dmg": 28,
+        "radius": 68,
+        "range": 220,
+        "slow": 0.5,
+        "knock": 30
+      },
+      "vi": "Nhảy tới mục tiêu, đánh vùng đáp và làm chậm.",
+      "en": "Pounce on the target and slow nearby enemies."
+    },
+    {
+      "id": "poison-jab",
+      "name": "Poison Jab",
+      "type": "poison",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 10,
+        "count": 3,
+        "radius": 58,
+        "arc": 1,
+        "poison": 1
+      },
+      "vi": "Đánh ba nhịp liên tiếp, gây độc.",
+      "en": "Deliver three poisonous strikes."
+    },
+    {
+      "id": "pluck",
+      "name": "Pluck",
+      "type": "flying",
+      "kind": "punch",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 12,
+        "count": 2,
+        "radius": 54,
+        "arc": 1.2,
+        "drain": 1.5
+      },
+      "vi": "Mổ hai nhịp liên tiếp, hồi HP khi trúng.",
+      "en": "Deliver two pecks that restore HP on hit."
+    },
+    {
+      "id": "psycho-boost",
+      "name": "Psycho Boost",
+      "type": "psychic",
+      "kind": "cross",
+      "cat": "special",
+      "only": [
+        386
+      ],
+      "stats": {
+        "cd": 1.6,
+        "dmg": 55,
+        "radius": 115,
+        "width": 42
+      },
+      "vi": "Giáng đòn Psychic hình chữ thập tại mục tiêu.",
+      "en": "Strike the target with a cross-shaped psychic burst."
+    },
+    {
+      "id": "shadow-punch",
+      "name": "Shadow Punch",
+      "type": "ghost",
+      "kind": "blitz",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.2,
+        "dmg": 36,
+        "count": 3,
+        "radius": 200
+      },
+      "vi": "Lướt đánh liên tiếp tối đa ba mục tiêu.",
+      "en": "Rush through up to three enemies with spectral punches."
+    },
+    {
+      "id": "spark",
+      "name": "Spark",
+      "type": "electric",
+      "kind": "blitz",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.75,
+        "dmg": 20,
+        "count": 2,
+        "radius": 150
+      },
+      "vi": "Lướt qua tối đa hai mục tiêu bằng điện.",
+      "en": "Dash through up to two enemies with electricity."
+    },
+    {
+      "id": "sacred-sword",
+      "name": "Sacred Sword",
+      "type": "fighting",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": [
+        638,
+        639,
+        640
+      ],
+      "stats": {
+        "cd": 0.9,
+        "dmg": 24,
+        "radius": 78,
+        "arc": 1.6,
+        "shred": 3
+      },
+      "vi": "Hai nhát kiếm giao nhau làm suy yếu phòng thủ.",
+      "en": "Cross two sword strikes that weaken defenses."
+    },
+    {
+      "id": "springtide-storm",
+      "name": "Springtide Storm",
+      "type": "fairy",
+      "kind": "tremor",
+      "cat": "special",
+      "only": [
+        905
+      ],
+      "stats": {
+        "cd": 1.3,
+        "dmg": 34,
+        "radius": 150,
+        "knock": 220
+      },
+      "vi": "Tạo chấn động Fairy lan rộng và đẩy lùi đối thủ.",
+      "en": "Release an expanding Fairy shockwave that knocks foes back."
+    },
+    {
+      "id": "techno-blast",
+      "name": "Techno Blast",
+      "type": "normal",
+      "kind": "charge",
+      "cat": "special",
+      "only": [
+        649
+      ],
+      "stats": {
+        "cd": 2,
+        "charge": 0.5,
+        "dmg": 66,
+        "radius": 320,
+        "width": 36
+      },
+      "vi": "Tụ lực rồi bắn tia năng lượng Normal.",
+      "en": "Charge and fire a Normal-type energy beam."
+    },
+    {
+      "id": "tera-starstorm",
+      "name": "Tera Starstorm",
+      "type": "normal",
+      "kind": "storm",
+      "cat": "special",
+      "only": [
+        1024
+      ],
+      "stats": {
+        "cd": 1.5,
+        "dmg": 26,
+        "count": 7,
+        "radius": 44
+      },
+      "vi": "Giáng bảy đợt ánh sao xuống kẻ địch.",
+      "en": "Rain seven star impacts on enemies."
+    },
+    {
+      "id": "throat-chop",
+      "name": "Throat Chop",
+      "type": "dark",
+      "kind": "stun",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.1,
+        "dmg": 30,
+        "radius": 38,
+        "stun": 0.7
+      },
+      "vi": "Đánh vào vùng mục tiêu, gây choáng ngắn.",
+      "en": "Strike a target area and briefly stun enemies."
+    },
+    {
+      "id": "thunder-fang",
+      "name": "Thunder Fang",
+      "type": "electric",
+      "kind": "scissor",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 17,
+        "radius": 62,
+        "arc": 1.3,
+        "slow": 0.45
+      },
+      "vi": "Hai đòn nanh điện làm chậm kẻ địch.",
+      "en": "Strike twice with electric fangs that slow enemies."
+    },
+    {
+      "id": "triple-axel",
+      "name": "Triple Axel",
+      "type": "ice",
+      "kind": "blitz",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 1.1,
+        "dmg": 19,
+        "count": 3,
+        "radius": 160,
+        "slow": 0.3
+      },
+      "vi": "Lướt đánh ba nhịp, làm chậm kẻ địch.",
+      "en": "Rush through three icy strikes that slow enemies."
+    },
+    {
+      "id": "twister",
+      "name": "Twister",
+      "type": "dragon",
+      "kind": "vortex",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 2.8,
+        "dmg": 9,
+        "radius": 68,
+        "dur": 2.4,
+        "pull": 160
+      },
+      "vi": "Tạo lốc rồng hút kẻ địch vào tâm.",
+      "en": "Create a Dragon vortex that pulls enemies inward."
+    },
+    {
+      "id": "wildbolt-storm",
+      "name": "Wildbolt Storm",
+      "type": "electric",
+      "kind": "storm",
+      "cat": "special",
+      "only": [
+        642
+      ],
+      "stats": {
+        "cd": 1.5,
+        "dmg": 30,
+        "count": 6,
+        "radius": 46
+      },
+      "vi": "Giáng sáu tia điện xuống các mục tiêu.",
+      "en": "Rain six lightning strikes onto enemies."
+    }
+  ]
+}

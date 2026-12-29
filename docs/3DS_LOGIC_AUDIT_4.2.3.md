@@ -132,3 +132,11 @@ Từng câu thoại truyện, thưởng Quán quân, từng hiệu ứng nâng c
 - Mega: 3DS cho dùng cả 90 dạng có hình; Web 4.2.3 đang phát hành chỉ cho 9 dạng. Nhánh Web `feature/web-mega-all-art` làm cùng luật này, chưa phát hành.
 - Băng chuyền đá vì vậy có nhiều loại đá hơn (tỉ lệ huyền thoại 1,5% và bảo hiểm 30 lượt giữ nguyên).
 - Giao thức co-op lên 31.
+
+## 365 chiêu và độ khó Khám phá (30/12/2026)
+
+- 3DS đủ 365 chiêu như Web, số ở cả 5 cấp giống Web (kiểm tra tự động 1.825 dòng).
+- Độ khó Khám phá của 3DS bằng Web/Android/PC ở cả 10 vùng (máu quái lệch trung bình 0,3-2%).
+- Khác Web: 189 chiêu mới dùng được ở mọi chế độ trên 3DS, Web chỉ cho chơi đơn. Acid giảm thủ và Cross Chop, Cross Poison,
+  Dragon Rush tăng chí mạng đúng như số ghi; Web có ghi số nhưng chưa áp dụng.
+- Giao thức co-op lên 33: mọi máy trong phòng phải cùng bản này.

@@ -1,0 +1,1063 @@
+{
+ "note": "Exported from the running Web build (G.Moves): rank 2..5 upgrades of the 189 December and 4.0 moves by family, and of three moves whose upgrades are their own.",
+ "families": {
+  "dash": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% khoảng cách",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+60% sát thương, +40% bề ngang",
+    "mods": {
+     "dmg": 1.6,
+     "width": 1.4
+    }
+   }
+  ],
+  "cone": [
+   {
+    "text": "+3 đạn",
+    "mods": {
+     "count": 3
+    }
+   },
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% tầm bay",
+    "mods": {
+     "life": 1.3
+    }
+   },
+   {
+    "text": "+3 đạn và +1 xuyên",
+    "mods": {
+     "count": 3,
+     "pierce": 1
+    }
+   }
+  ],
+  "melee": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% tầm đánh",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương, quét 360°",
+    "mods": {
+     "dmg": 1.5,
+     "arc": 12
+    }
+   }
+  ],
+  "homing": [
+   {
+    "text": "+1 đạn, tăng độ tỏa",
+    "mods": {
+     "count": 1,
+     "spread": 1.3
+    }
+   },
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+1 đạn và +1 xuyên",
+    "mods": {
+     "count": 1,
+     "pierce": 1
+    }
+   }
+  ],
+  "projectile": [
+   {
+    "text": "+1 đạn, tăng độ tỏa",
+    "mods": {
+     "count": 1,
+     "spread": 1.3
+    }
+   },
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+1 đạn và +1 xuyên",
+    "mods": {
+     "count": 1,
+     "pierce": 1
+    }
+   }
+  ],
+  "charge": [
+   {
+    "text": "+45% sát thương",
+    "mods": {
+     "dmg": 1.45
+    }
+   },
+   {
+    "text": "+30% tầm và bề ngang",
+    "mods": {
+     "radius": 1.3,
+     "width": 1.3
+    }
+   },
+   {
+    "text": "-30% tụ lực, -20% hồi chiêu",
+    "mods": {
+     "charge": 0.7,
+     "cd": 0.8
+    }
+   },
+   {
+    "text": "+50% sát thương",
+    "mods": {
+     "dmg": 1.5
+    }
+   }
+  ],
+  "shove": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và lực đẩy",
+    "mods": {
+     "dmg": 1.5,
+     "knock": 1.5
+    }
+   }
+  ],
+  "punch": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+1 nhịp đánh",
+    "mods": {
+     "count": 1
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và +20% tầm đánh",
+    "mods": {
+     "dmg": 1.5,
+     "radius": 1.2
+    }
+   }
+  ],
+  "leap": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% phạm vi",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương, +30% tầm nhảy",
+    "mods": {
+     "dmg": 1.5,
+     "range": 1.3
+    }
+   }
+  ],
+  "scissor": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương, +30% góc chém",
+    "mods": {
+     "dmg": 1.5,
+     "arc": 1.3
+    }
+   }
+  ],
+  "quake": [
+   {
+    "text": "+2 nhịp đánh",
+    "mods": {
+     "count": 2
+    }
+   },
+   {
+    "text": "+45% sát thương",
+    "mods": {
+     "dmg": 1.45
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-25% hồi chiêu, +2 sóng",
+    "mods": {
+     "cd": 0.75,
+     "count": 2
+    }
+   }
+  ],
+  "vortex": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% phạm vi",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "+50% thời gian",
+    "mods": {
+     "dur": 1.5
+    }
+   },
+   {
+    "text": "Hút mạnh hơn, +40% sát thương",
+    "mods": {
+     "pull": 1.4,
+     "dmg": 1.4
+    }
+   }
+  ],
+  "meteor": [
+   {
+    "text": "+1 nhịp đánh",
+    "mods": {
+     "count": 1
+    }
+   },
+   {
+    "text": "+45% sát thương",
+    "mods": {
+     "dmg": 1.45
+    }
+   },
+   {
+    "text": "+30% phạm vi",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "+2 đòn và -20% hồi chiêu",
+    "mods": {
+     "count": 2,
+     "cd": 0.8
+    }
+   }
+  ],
+  "spin": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "+1 nhịp đánh",
+    "mods": {
+     "count": 1
+    }
+   },
+   {
+    "text": "-25% hồi chiêu, +30% sát thương",
+    "mods": {
+     "cd": 0.75,
+     "dmg": 1.3
+    }
+   }
+  ],
+  "cross": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% phạm vi",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương, +40% bề ngang",
+    "mods": {
+     "dmg": 1.5,
+     "width": 1.4
+    }
+   }
+  ],
+  "blitz": [
+   {
+    "text": "+1 nhịp đánh",
+    "mods": {
+     "count": 1
+    }
+   },
+   {
+    "text": "+45% sát thương",
+    "mods": {
+     "dmg": 1.45
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+2 đòn, +30% sát thương",
+    "mods": {
+     "count": 2,
+     "dmg": 1.3
+    }
+   }
+  ],
+  "tremor": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+20% phạm vi",
+    "mods": {
+     "radius": 1.2
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương, +20% phạm vi",
+    "mods": {
+     "dmg": 1.5,
+     "radius": 1.2
+    }
+   }
+  ],
+  "storm": [
+   {
+    "text": "+2 nhịp đánh",
+    "mods": {
+     "count": 2
+    }
+   },
+   {
+    "text": "+45% sát thương",
+    "mods": {
+     "dmg": 1.45
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+2 tia và +30% phạm vi",
+    "mods": {
+     "count": 2,
+     "radius": 1.3
+    }
+   }
+  ],
+  "stun": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "+50% thời gian choáng",
+    "mods": {
+     "stun": 1.5
+    }
+   },
+   {
+    "text": "-25% hồi chiêu, +30% sát thương",
+    "mods": {
+     "cd": 0.75,
+     "dmg": 1.3
+    }
+   }
+  ],
+  "nova": [
+   {
+    "text": "+2 nhịp đánh",
+    "mods": {
+     "count": 2
+    }
+   },
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+2 đạn và +1 xuyên",
+    "mods": {
+     "count": 2,
+     "pierce": 1
+    }
+   }
+  ],
+  "aura": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và +20% phạm vi",
+    "mods": {
+     "dmg": 1.5,
+     "radius": 1.2
+    }
+   }
+  ],
+  "beam": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% tầm tia",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và +30% bề ngang",
+    "mods": {
+     "dmg": 1.5,
+     "width": 1.3
+    }
+   }
+  ],
+  "chain": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+1 nhịp đánh",
+    "mods": {
+     "count": 1
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và +25% tầm lan",
+    "mods": {
+     "dmg": 1.5,
+     "radius": 1.25
+    }
+   }
+  ],
+  "mine": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% phạm vi",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và +1 bẫy",
+    "mods": {
+     "dmg": 1.5,
+     "count": 1
+    }
+   }
+  ],
+  "bounce": [
+   {
+    "text": "+1 lần nảy",
+    "mods": {
+     "bounce": 1
+    }
+   },
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+50% sát thương và +1 lần nảy",
+    "mods": {
+     "dmg": 1.5,
+     "bounce": 1
+    }
+   }
+  ],
+  "wave": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+20% bề ngang",
+    "mods": {
+     "width": 1.2
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+30% tầm và +30% sát thương",
+    "mods": {
+     "radius": 1.3,
+     "dmg": 1.3
+    }
+   }
+  ],
+  "boomerang": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+30% phạm vi",
+    "mods": {
+     "radius": 1.3
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+1 đạn và +30% sát thương",
+    "mods": {
+     "count": 1,
+     "dmg": 1.3
+    }
+   }
+  ],
+  "hammer": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-30% tụ lực và -20% hồi chiêu",
+    "mods": {
+     "charge": 0.7,
+     "cd": 0.8
+    }
+   },
+   {
+    "text": "+50% sát thương và +30% tầm",
+    "mods": {
+     "dmg": 1.5,
+     "range": 1.3
+    }
+   }
+  ],
+  "terrain": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+20% phạm vi",
+    "mods": {
+     "radius": 1.2
+    }
+   },
+   {
+    "text": "+30% thời gian tồn tại",
+    "mods": {
+     "dur": 1.3
+    }
+   },
+   {
+    "text": "+40% sát thương và -20% hồi chiêu",
+    "mods": {
+     "dmg": 1.4,
+     "cd": 0.8
+    }
+   }
+  ],
+  "geyser": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "+25% thời gian, phun nhanh hơn",
+    "mods": {
+     "dur": 1.25,
+     "rate": 0.8
+    }
+   },
+   {
+    "text": "+50% sát thương và -20% hồi chiêu",
+    "mods": {
+     "dmg": 1.5,
+     "cd": 0.8
+    }
+   }
+  ],
+  "trail": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+20% phạm vi",
+    "mods": {
+     "radius": 1.2
+    }
+   },
+   {
+    "text": "+30% thời gian tồn tại",
+    "mods": {
+     "dur": 1.3
+    }
+   },
+   {
+    "text": "+40% sát thương và -20% hồi chiêu",
+    "mods": {
+     "dmg": 1.4,
+     "cd": 0.8
+    }
+   }
+  ],
+  "hitrun": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+20% phạm vi",
+    "mods": {
+     "radius": 1.2
+    }
+   },
+   {
+    "text": "-25% hồi chiêu",
+    "mods": {
+     "cd": 0.75
+    }
+   },
+   {
+    "text": "+30% sát thương và +20% khoảng lùi",
+    "mods": {
+     "dmg": 1.3,
+     "range": 1.2
+    }
+   }
+  ],
+  "dive": [
+   {
+    "text": "+40% sát thương",
+    "mods": {
+     "dmg": 1.4
+    }
+   },
+   {
+    "text": "+25% phạm vi",
+    "mods": {
+     "radius": 1.25
+    }
+   },
+   {
+    "text": "-20% tụ lực và -20% hồi chiêu",
+    "mods": {
+     "dur": 0.8,
+     "cd": 0.8
+    }
+   },
+   {
+    "text": "+40% sát thương và +20% tầm",
+    "mods": {
+     "dmg": 1.4,
+     "range": 1.2
+    }
+   }
+  ],
+  "guard": [
+   {
+    "text": "+20% thời gian bảo vệ",
+    "mods": {
+     "dur": 1.2
+    }
+   },
+   {
+    "text": "-10% hồi chiêu",
+    "mods": {
+     "cd": 0.9
+    }
+   },
+   {
+    "text": "+20% thời gian bảo vệ",
+    "mods": {
+     "dur": 1.2
+    }
+   },
+   {
+    "text": "-10% hồi chiêu",
+    "mods": {
+     "cd": 0.9
+    }
+   }
+  ],
+  "rest": [
+   {
+    "text": "+20% lượng hồi",
+    "mods": {
+     "amount": 1.2
+    }
+   },
+   {
+    "text": "-20% hồi chiêu",
+    "mods": {
+     "cd": 0.8
+    }
+   },
+   {
+    "text": "-20% thời gian nghỉ",
+    "mods": {
+     "dur": 0.8
+    }
+   },
+   {
+    "text": "+25% lượng hồi",
+    "mods": {
+     "amount": 1.25
+    }
+   }
+  ],
+  "buff": [
+   {
+    "text": "+25% lượng hồi",
+    "mods": {
+     "amount": 1.25
+    }
+   },
+   {
+    "text": "+25% thời gian",
+    "mods": {
+     "dur": 1.25
+    }
+   },
+   {
+    "text": "-20% hồi chiêu",
+    "mods": {
+     "cd": 0.8
+    }
+   },
+   {
+    "text": "+25% lượng hồi",
+    "mods": {
+     "amount": 1.25
+    }
+   }
+  ]
+ },
+ "moves": {
+  "earthquake": [
+   {
+    "text": "+20% phạm vi địa chấn",
+    "mods": {
+     "radius": 1.2
+    }
+   },
+   {
+    "text": "+35% sát thương",
+    "mods": {
+     "dmg": 1.35
+    }
+   },
+   {
+    "text": "+25% lực đẩy",
+    "mods": {
+     "knock": 1.25
+    }
+   },
+   {
+    "text": "-20% hồi chiêu và +15% phạm vi",
+    "mods": {
+     "cd": 0.8,
+     "radius": 1.15
+    }
+   }
+  ],
+  "surf": [
+   {
+    "text": "+20% bề ngang con sóng",
+    "mods": {
+     "width": 1.2
+    }
+   },
+   {
+    "text": "+35% sát thương",
+    "mods": {
+     "dmg": 1.35
+    }
+   },
+   {
+    "text": "+20% khoảng cách sóng",
+    "mods": {
+     "radius": 1.2
+    }
+   },
+   {
+    "text": "-20% hồi chiêu và +15% tốc độ sóng",
+    "mods": {
+     "cd": 0.8,
+     "speed": 1.15
+    }
+   }
+  ],
+  "geomancy": [
+   {
+    "text": "+1 tầng cộng dồn",
+    "mods": {
+     "stacks": 1
+    }
+   },
+   {
+    "text": "+40% sức mạnh buff",
+    "mods": {
+     "amount": 1.4
+    }
+   },
+   {
+    "text": "+50% thời gian buff",
+    "mods": {
+     "dur": 1.5
+    }
+   },
+   {
+    "text": "+1 tầng và +40% sức mạnh",
+    "mods": {
+     "stacks": 1,
+     "amount": 1.4
+    }
+   }
+  ]
+ }
+}

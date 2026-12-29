@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "qaOnly": true,
+  "baseline": 176,
+  "source": {
+    "version": "84b097fab5",
+    "bundleSha256": "c7c4c6188c78a38bc3cffe7fba2d6a0d6d4a3715fc394aa73cf4137b5b9d5d05",
+    "run": 48861628615,
+    "job": 150253783297,
+    "publicPage": "https://pokesurvivor.com/en/moves/"
+  },
+  "profiles": [
+    {
+      "id": "behemoth-bash",
+      "name": "Behemoth Bash",
+      "type": "steel",
+      "kind": "dash",
+      "cat": "physical",
+      "only": [
+        889
+      ],
+      "stats": {
+        "cd": 1.1,
+        "dmg": 44,
+        "radius": 170,
+        "width": 60,
+        "knock": 160
+      },
+      "vi": "Lao tới, đập khiên và đẩy lùi đối thủ.",
+      "en": "Charge with a shield bash that knocks enemies back."
+    },
+    {
+      "id": "bleakwind-storm",
+      "name": "Bleakwind Storm",
+      "type": "flying",
+      "kind": "cone",
+      "cat": "special",
+      "only": [
+        641
+      ],
+      "stats": {
+        "cd": 0.8,
+        "dmg": 9,
+        "count": 9,
+        "arc": 1.3,
+        "speed": 380,
+        "life": 0.55,
+        "size": 7,
+        "pierce": 2,
+        "slow": 0.4
+      },
+      "vi": "Tung luồng gió hình quạt làm chậm kẻ địch.",
+      "en": "Release a wide gust that slows enemies."
+    },
+    {
+      "id": "breaking-swipe",
+      "name": "Breaking Swipe",
+      "type": "dragon",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.9,
+        "dmg": 16,
+        "radius": 56,
+        "arc": 2.4,
+        "knock": 50,
+        "shred": 3
+      },
+      "vi": "Quét đòn rộng, khiến mục tiêu chịu thêm sát thương trong thời gian ngắn.",
+      "en": "Sweep enemies and briefly increase damage they take."
+    },
+    {
+      "id": "dragon-darts",
+      "name": "Dragon Darts",
+      "type": "dragon",
+      "kind": "homing",
+      "cat": "physical",
+      "only": [
+        887
+      ],
+      "stats": {
+        "cd": 0.6,
+        "dmg": 15,
+        "speed": 420,
+        "count": 2,
+        "spread": 0.4,
+        "life": 1.4,
+        "size": 7,
+        "homing": 5,
+        "pierce": 1
+      },
+      "vi": "Bắn hai phi tiêu rồng truy đuổi mục tiêu.",
+      "en": "Fire two seeking dragon darts."
+    },
+    {
+      "id": "fire-fang",
+      "name": "Fire Fang",
+      "type": "fire",
+      "kind": "melee",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 16,
+        "radius": 40,
+        "arc": 1.1,
+        "knock": 30,
+        "burn": 2,
+        "shred": 2.5
+      },
+      "vi": "Cắn bằng nanh lửa, gây bỏng và làm suy yếu phòng thủ.",
+      "en": "Bite with flaming fangs, burning and weakening enemies."
+    },
+    {
+      "id": "focus-blast",
+      "name": "Focus Blast",
+      "type": "fighting",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.5,
+        "dmg": 62,
+        "speed": 210,
+        "count": 1,
+        "spread": 0.1,
+        "life": 2.2,
+        "size": 14,
+        "splash": 70,
+        "knock": 80
+      },
+      "vi": "Bắn cầu năng lượng gây nổ lan khi trúng đích.",
+      "en": "Launch an energy sphere that bursts on impact."
+    },
+    {
+      "id": "icicle-spear",
+      "name": "Icicle Spear",
+      "type": "ice",
+      "kind": "projectile",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.5,
+        "dmg": 9,
+        "speed": 460,
+        "count": 3,
+        "spread": 0.1,
+        "pierce": 1,
+        "life": 1,
+        "size": 5
+      },
+      "vi": "Phóng ba mũi băng có khả năng xuyên mục tiêu.",
+      "en": "Fire three piercing icicles."
+    },
+    {
+      "id": "mud-slap",
+      "name": "Mud-Slap",
+      "type": "ground",
+      "kind": "cone",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.55,
+        "dmg": 8,
+        "count": 3,
+        "arc": 0.5,
+        "speed": 380,
+        "life": 0.5,
+        "size": 7,
+        "slow": 0.4
+      },
+      "vi": "Hất bùn theo hình quạt, làm chậm kẻ địch.",
+      "en": "Scatter mud in a fan that slows enemies."
+    },
+    {
+      "id": "pin-missile",
+      "name": "Pin Missile",
+      "type": "bug",
+      "kind": "projectile",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.34,
+        "dmg": 6,
+        "speed": 430,
+        "count": 3,
+        "spread": 0.07,
+        "pierce": 0,
+        "life": 1.1,
+        "size": 5
+      },
+      "vi": "Phóng liên tiếp các gai nhọn tầm xa.",
+      "en": "Rapidly fire sharp needles."
+    },
+    {
+      "id": "rock-blast",
+      "name": "Rock Blast",
+      "type": "rock",
+      "kind": "projectile",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 14,
+        "speed": 390,
+        "count": 3,
+        "spread": 0.07,
+        "life": 1.1,
+        "size": 6,
+        "pierce": 0,
+        "knock": 30
+      },
+      "vi": "Bắn ba viên đá có lực đẩy lùi.",
+      "en": "Fire three rocks that knock enemies back."
+    },
+    {
+      "id": "smart-strike",
+      "name": "Smart Strike",
+      "type": "steel",
+      "kind": "homing",
+      "cat": "physical",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 30,
+        "speed": 420,
+        "life": 1.5,
+        "size": 7,
+        "homing": 8,
+        "pierce": 2
+      },
+      "vi": "Phóng đòn truy đuổi bằng thép xuyên qua mục tiêu.",
+      "en": "Launch a seeking Steel attack that pierces enemies."
+    },
+    {
+      "id": "spirit-break",
+      "name": "Spirit Break",
+      "type": "fairy",
+      "kind": "melee",
+      "cat": "physical",
+      "only": [
+        861
+      ],
+      "stats": {
+        "cd": 0.7,
+        "dmg": 24,
+        "radius": 56,
+        "arc": 1.8,
+        "knock": 60,
+        "shred": 3
+      },
+      "vi": "Đánh quét hệ Fairy, làm mục tiêu chịu thêm sát thương.",
+      "en": "Sweep with Fairy power and weaken enemy defense."
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "type": "normal",
+      "kind": "homing",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.6,
+        "dmg": 9,
+        "speed": 340,
+        "count": 4,
+        "spread": 0.5,
+        "life": 1.8,
+        "size": 6,
+        "homing": 10
+      },
+      "vi": "Bắn bốn ngôi sao tự tìm mục tiêu.",
+      "en": "Fire four seeking stars."
+    },
+    {
+      "id": "tri-attack",
+      "name": "Tri Attack",
+      "type": "normal",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 0.8,
+        "dmg": 14,
+        "speed": 330,
+        "count": 3,
+        "spread": 0.35,
+        "life": 1.4,
+        "size": 8,
+        "pierce": 1,
+        "burn": 1,
+        "slow": 0.3,
+        "stun": 0.25
+      },
+      "vi": "Bắn ba luồng năng lượng gây bỏng, làm chậm và choáng ngắn.",
+      "en": "Fire three energy bolts with burn, slow and brief stun."
+    },
+    {
+      "id": "zap-cannon",
+      "name": "Zap Cannon",
+      "type": "electric",
+      "kind": "projectile",
+      "cat": "special",
+      "only": null,
+      "stats": {
+        "cd": 1.9,
+        "dmg": 70,
+        "speed": 170,
+        "count": 1,
+        "life": 2.6,
+        "size": 14,
+        "splash": 70,
+        "stun": 1.4
+      },
+      "vi": "Phóng quả cầu điện lớn gây nổ và choáng.",
+      "en": "Launch a large electric sphere that splashes and stuns."
+    }
+  ]
+}

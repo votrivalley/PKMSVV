@@ -203,7 +203,21 @@ PC/APK. Physical platforms and the complete game remain unverified.
   Rescue and Tháp keep their numbers (`pkmsvv_explore_ease` in `enemies.cpp`).
 - The two timed bosses use the eased HP tables times the same factor in every group size (Kanto badge boss 8,820 HP / 9 dmg, final 20,580 / 15; Sky unchanged
   100,000 / 188,000). The pack's old figures (28,000 / 62,000 for Kanto) are no longer used for the bosses.
-- Not ported: the Web's separate mini-boss ramp (the 3DS has no mini-boss flag).
+- Mini-bosses are in `pkmsvv_minis.h`.
+- Same strength on every platform (owner 2026-12-30): Android and PC run the Web code. The 3DS now draws the strength of wild Pokemon from every generation, as the
+  Web does, and the region only decides how they look; regional forms and egg-only species are out of that draw; the 4% Rare rule applies to whichever Pokemon was
+  drawn, also in hordes. Before this, wild HP was up to 22% higher (Paldea and Sky, late) or 16% lower than the Web. Measured in the real Web and in the 3DS core in all
+  ten regions from 0:10 to 29:50: HP +0.3..2.0%, damage up to +1.1%, speed 0.1%, XP up to +0.8%; spawn rate, enemy cap, surges and both bosses are equal. The remaining 1%:
+  the Web caches an empty Rare list in tiers rolled before Rares are allowed, so it hardly ever shows them. Host test `same wild strength in every region`.
+
+## The 365 moves (2026-12-30)
+- `gen_moves4.py` reads `data/v4` plus `data/december-moves-wave1..4.json` (copies of the Web `data/qa` files) and `data/web-move-ladders.json` (rank 2-5 upgrades exported
+  from the running Web) and writes `pkmsvv_moves4_data.h`, `_vis.h` and `_ladder.h`. The 84 moves of 4.0 keep their ids; the 105 follow. `kMaxMoves` is 384 and `MoveBits` covers it
+  (ids 256-259 could not be vetoed before). A signature move may have four owners (Ruination).
+- `ladder_of()` in `moves.cpp`: the 189 newer moves use the Web's rank table; Earthquake, Surf and Geomancy have their own, and the base numbers of Earthquake and Surf are now the Web's.
+- `combat.cpp`: `wake()` (Aqua Tail, Kowtow Cleave, Shadow Claw), extra critical chance is added to the player's, cooldowns go on while recovering from Hydro Cannon or Overheat,
+  `shot_puddle()` leaves one puddle per shot (also where the shot ends), Torment uses the Web's trail cooldown floor.
+- Golden data for the tests: `pkmsvv_test_moves365.h`. Do not edit it by hand.
 
 ## Sky Tower: arena and Shadow guardians (this stage)
 - `native100/pkmsvv_tower_run.cpp`: every floor now starts in its own walled arena (`World::set_arena`, centred, radius 17 + floor/8 tiles up to 24, theme index
