@@ -90,7 +90,7 @@ void power_equip(Game& g, const Enemy& e, bool allowed) {
   if (!allowed || d.round == 3) return;   // the final keeps its own scripted Mega
   int opt[5], n = 0;
   opt[n++] = PW_DYNAMAX; opt[n++] = PW_ZMOVE; opt[n++] = PW_TERA;
-  if (mega_battle_bit_for_dex(e.dex) >= 0) opt[n++] = PW_MEGA;
+  if (mega_rival_engine(e.dex) >= 0) opt[n++] = PW_MEGA;
   if (gmax_index(e.dex) >= 0) opt[n++] = PW_GMAX;
   char id[32];
   std::snprintf(id, sizeof(id), "power:%s:%d", d.round >= 0 ? "champion" : "solo", std::max<int>(0, d.round));
@@ -123,8 +123,8 @@ void power_visual(Game& g, Enemy& e) {
   State& d = g.duel;
   int sprite = 0;
   if (d.power == PW_MEGA) {
-    const int bit = mega_battle_bit_for_dex(e.dex), slot = bit >= 0 ? mega_battle_slot(bit) : -1;
-    if (slot >= 0 && kMegas[slot].own_sprite) sprite = kMegas[slot].sprite;
+    const int k = mega_rival_engine(e.dex);
+    if (k >= 0) sprite = kMegas[k].sprite;
   } else if (d.power == PW_GMAX) sprite = kGmaxSpriteBase + gmax_index(e.dex);
   d.old_sprite = e.anim.dex; d.old_anim_scale = e.anim.scale; d.old_scale = e.scale; d.old_body = e.body_h;
   const float grown = e.anim.scale * (d.power == PW_DYNAMAX || d.power == PW_GMAX ? 1.8f : 1.0f);

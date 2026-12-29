@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1123,8 +1124,8 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   c.seed = 77; c.judged = 1; c.nplayers = 3;
   c.pkmsvv_mega = true; c.royale = true; c.pkmsvv_region_index = 4; c.pkmsvv_region_gen = 5; c.pkmsvv_total_kills = 1234; c.pkmsvv_upgrade_total = 21;
   c.members[0].dex = 6; c.members[0].mega_forms = 1;
-  c.members[1].dex = 530; c.members[1].mega_forms = 2;
-  c.members[2].dex = 448; c.members[2].mega_forms = 0x107;   // (nine forms: more than one byte)
+  c.members[1].dex = 530; c.members[1].mega_forms = 1;
+  c.members[2].dex = 26; c.members[2].mega_forms = 2;    // (Raichu Y: the second slot)
   uint8_t buf[1024];
   const int n = net::write_config(c, buf, sizeof(buf));
   REQUIRE(n > 0);
@@ -1138,8 +1139,8 @@ TEST_CASE("PKMSVV100 real Co-op: the room carries the Pokemon CS rules and two c
   CHECK(d.pkmsvv_total_kills == 1234);
   CHECK(d.pkmsvv_upgrade_total == 21);
   CHECK(d.members[0].mega_forms == 1);
-  CHECK(d.members[1].mega_forms == 2);
-  CHECK(d.members[2].mega_forms == 0x107);
+  CHECK(d.members[1].mega_forms == 1);
+  CHECK(d.members[2].mega_forms == 2);
   // a hostile packet cannot ask for royale and rescue together, or for them with one player
   c.rescue = true;
   REQUIRE(net::write_config(c, buf, sizeof(buf)) > 0);
@@ -1267,21 +1268,26 @@ TEST_CASE("PKMSVV100 Champion Arena: a fall loses the round, a fall in the final
 
 TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") {
   CHECK(kMegaForms == 96);
-  CHECK(mega_pool_size(false) == 9);                      // only stones whose form is finished on the Web
-  CHECK(mega_pool_size(true) == 7);                       // legendary stones (Mega Rayquaza has none)
-  const int dexes[kMegaBattleForms] = {6, 530, 448, 208, 229, 302, 308, 428, 691};
-  for (int b = 0; b < kMegaBattleForms; ++b) {
-    CHECK(mega_battle_dex(b) == dexes[b]);
-    REQUIRE(mega_index(dexes[b], 0) >= 0);                // the engine has that form and its own sprite
-    CHECK(kMegas[mega_index(dexes[b], 0)].own_sprite);
+  // every form with its own art can be drawn and used
+  int playable = 0;
+  std::set<std::string> ord, leg;
+  for (int i = 0; i < kMegaForms; ++i) {
+    const MegaFormInfo& f = mega_form(i);
+    if (!mega_playable(i)) { CHECK_FALSE(f.art); continue; }
+    ++playable;
+    if (f.stone[0]) (f.story ? leg : ord).insert(f.stone);
   }
-  CHECK(mega_battle_dex(0) == 6);
-  CHECK(mega_battle_dex(1) == 530);
-  CHECK(mega_battle_dex(2) == 448);
-  CHECK(mega_battle_bit_for_dex(530) == 1);
-  CHECK(mega_battle_bit_for_dex(25) == -1);
-  CHECK(std::string(mega_form(mega_battle_form(0)).key) == "charizardmegax");
-  CHECK(std::string(mega_form(mega_battle_form(0)).stone) == "Charizardite X");
+  CHECK(playable == 90);
+  CHECK(mega_pool_size(false) == int(ord.size()));
+  CHECK(mega_pool_size(true) == int(leg.size()));
+  CHECK(leg.size() == 9);                                 // (Mega Rayquaza has no stone)
+  CHECK(leg.count("Darkranite") == 1);
+  CHECK(mega_form_by_key("rayquazamega") >= 0);
+  CHECK(mega_form_by_key("nobody") == -1);
+  // the rival of a species wears that species' form
+  CHECK(kMegas[mega_rival_engine(6)].base == 6);
+  CHECK(kMegas[mega_rival_engine(448)].base == 448);
+  CHECK(mega_rival_engine(25) == -1);
 
   // the banner: needs Chapter 7 and 100 points
   MegaLedger l;
@@ -1341,20 +1347,44 @@ TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") 
 
   // unlock: base owned + stone + Chapters 3 and 7
   MegaLedger u;
-  const bool own[kMegaBattleForms] = {true, true, false};
-  CHECK(mega_battle_mask(u, own, true, true) == 0u);
-  u.stone[mega_battle_form(0)] = 1;
-  CHECK(mega_battle_mask(u, own, true, true) == 1u);
-  CHECK(mega_battle_mask(u, own, false, true) == 0u);     // Chapter 3 not read
-  CHECK(mega_battle_mask(u, own, true, false) == 0u);     // Chapter 7 not read
-  u.stone[mega_battle_form(2)] = 1;
-  CHECK(mega_battle_mask(u, own, true, true) == 1u);      // Lucario's base Pokémon is not owned
+  const MegaPicks none;
+  const int cx = mega_form_by_key("charizardmegax"), cy = mega_form_by_key("charizardmegay"), aero = mega_form_by_key("aerodactylmega"), ray = mega_form_by_key("rayquazamega");
+  CHECK(mega_run_slots(u, 6, true, true, true, false, none) == 0u);
+  u.stone[cx] = 1;
+  CHECK(mega_run_slots(u, 6, true, true, true, false, none) == 1u);
+  CHECK(mega_run_slots(u, 6, true, false, true, false, none) == 0u);     // Chapter 3 not read
+  CHECK(mega_run_slots(u, 6, true, true, false, false, none) == 0u);     // Chapter 7 not read
+  CHECK(mega_run_slots(u, 6, false, true, true, false, none) == 0u);     // the base Pokemon is not owned
+  CHECK(mega_run_slots(u, 142, true, true, true, false, none) == 0u);    // no Aerodactylite
+  u.stone[aero] = 1;
+  CHECK(mega_run_form(u, 142, true, true, true, false, none) == aero);
+  // two forms: the picked one, or the only one that is owned
+  MegaPicks y; y.slot[mega_pair(6)] = 1;
+  CHECK(mega_run_form(u, 6, true, true, true, false, y) == cx);
+  u.stone[cy] = 1;
+  CHECK(mega_run_form(u, 6, true, true, true, false, y) == cy);
+  CHECK(mega_run_slots(u, 6, true, true, true, false, y) == 2u);
+  CHECK(mega_run_form(u, 6, true, true, true, false, none) == cx);
+  for (int i = 0; i < kMegaCount; ++i) if (kMegas[i].slot > 0) CHECK(mega_pair(kMegas[i].base) >= 0);
+  // Mega Rayquaza has no stone: the victory in Vung Troi stands for it
+  CHECK(mega_run_form(u, 384, true, true, true, false, none) == -1);
+  CHECK(mega_run_form(u, 384, true, true, true, true, none) == ray);
+  // forms with no art stay out
+  u.stone[mega_form_by_key("falinksmega")] = 1;
+  CHECK(mega_run_form(u, 870, true, true, true, false, none) == -1);
+  {
+    const std::string pd = fresh_dir();
+    CHECK(mega_picks_load(pd.c_str()).slot[0] == 0);
+    REQUIRE(mega_picks_save(pd.c_str(), y));
+    CHECK(mega_picks_load(pd.c_str()).slot[0] == 1);
+    CHECK(mega_picks_load(pd.c_str()).slot[1] == 0);
+  }
   // stones that were drawn before their form was playable: counted once each for the 200-point compensation
   MegaLedger w;
   CHECK(mega_legacy_stones(w) == 0);
-  w.stone[mega_battle_form(0)] = 1;                       // Charizardite X always worked
+  w.stone[mega_form_by_key("charizardmegax")] = 1;                       // Charizardite X always worked
   CHECK(mega_legacy_stones(w) == 0);
-  w.stone[mega_battle_form(3)] = 1;                       // Steelixite did not
+  w.stone[mega_form_by_key("steelixmega")] = 1;                       // Steelixite did not
   w.stone[0] = 1;                                         // Venusaurite still does not
   CHECK(mega_legacy_stones(w) == 2);
 
@@ -5142,7 +5172,7 @@ TEST_CASE("PKMSVV100 every Mega form shows its own art, not the ordinary Pokemon
   for (int i = 0; i < kMegaForms; ++i) {
     const MegaFormInfo& f = mega_form(i);
     const int spr = mega_form_sprite(i);
-    if (spr == f.dex) { ++none; CHECK_FALSE(f.art); CHECK(f.battle < 0); continue; }   // (nobody has drawn these: the Web has no art either)
+    if (spr == f.dex) { ++none; CHECK_FALSE(f.art); CHECK_FALSE(mega_playable(i)); continue; }   // (nobody has drawn these: the Web has no art either)
     CHECK(spr >= kMegaSpriteBase);
     CHECK(kMegas[spr - kMegaSpriteBase].base == f.dex);
     for (int k = 0; k < i; ++k) CHECK((mega_form_sprite(k) != spr || f.dex == 978));   // (Tatsugiri: one drawing for its three forms)
@@ -5152,11 +5182,22 @@ TEST_CASE("PKMSVV100 every Mega form shows its own art, not the ordinary Pokemon
   CHECK(of("aerodactylmega") == "Mega-Aerodactyl");
   CHECK(of("charizardmegay") == "Mega-Charizard Y");
   CHECK(of("mewtwomegax") == "Mega-Mewtwo X");
-  // in a run the engine wears the same form
-  for (int b = 0; b < kMegaBattleForms; ++b) {
-    int slot = -1;
-    for (int k = 0; k < kMegaCount; ++k) if (kMegas[k].base == mega_battle_dex(b) && kMegas[k].slot == mega_battle_slot(b)) slot = k;
-    REQUIRE(slot >= 0);
-    CHECK(kMegas[slot].sprite == mega_form_sprite(mega_battle_form(b)));
+  // in a run the player really turns into that form, whatever the species
+  for (int i = 0; i < kMegaForms; ++i) {
+    if (!mega_playable(i)) continue;
+    const MegaDef& d = kMegas[mega_form_engine(i)];
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = d.base; c.seed = 5; c.pkmsvv_mega = true; c.mega_forms = uint16_t(1u << d.slot);
+    g->start_run(c);
+    g->debug_immortal = true;
+    Player& p = g->players[0];
+    REQUIRE(p.mega_pk_slot == d.slot);
+    p.mega_energy = kPkMegaEnergyMax;
+    Input in{}; in.cmd = CMD_MEGA;
+    g->step(&in);
+    REQUIRE(p.mega == mega_form_engine(i));
+    CHECK(p.anim.dex == mega_form_sprite(i));
+    for (int k = 0; k < 60; ++k) { Input q{}; g->step(&q); }
+    CHECK(std::isfinite(p.hp)); CHECK(player_atk(p) > 0);
   }
 }

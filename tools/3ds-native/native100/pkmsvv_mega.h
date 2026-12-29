@@ -3,9 +3,10 @@
 //
 // What the Web does, and what the 3DS plays:
 //   - Stones come only from the Arena Points banner (100 points a pull; 1.5% legendary stone, pity 30, duplicates refund).
-//   - The banner opens after Chapter 7 and only holds stones whose form is finished on the Web (nine ordinary, seven legendary).
-//   - A form is playable when the base Pokémon and its stone are owned and Chapters 3 and 7 were read. The legendary stones can
-//     be drawn, but the Web has no way yet to complete their story, so those forms stay locked there and here.
+//   - The banner opens after Chapter 7 and holds the stone of every form that has its own art.
+//   - A form is playable when it has its own art, the base Pokemon and its stone are owned and Chapters 3 and 7 were read.
+//     Mega Rayquaza has no stone: beating Rayquaza in Vung Troi stands for it.
+//   - A species with two forms (X / Y, or the Z ones) uses the form picked in the catalog (own file mega-pick-v1.dat).
 //   - In a run: Mega Energy fills to 100% (a hit +1, a kill +2, a boss +3 more), then Mega lasts 30 s with the move cooldowns
 //     x0.7, and cannot be used again for 200 s after it ends. The energy resets on activation and refills during the cooldown.
 #pragma once
@@ -14,7 +15,6 @@
 namespace ps {
 
 constexpr int kMegaForms = 96;
-constexpr int kMegaBattleForms = 9;          // bits of the battle mask, in the order of gen_mega_data.py
 constexpr int kMegaRegions = 10;
 constexpr int kMegaPullCost = 100, kMegaLegendPity = 30;
 constexpr float kMegaLegendRate = 0.015f;
@@ -22,13 +22,13 @@ constexpr float kMegaLegendRate = 0.015f;
 constexpr float kPkMegaDuration = 30.0f, kPkMegaReuse = 200.0f, kPkMegaCdFactor = 0.7f;
 constexpr float kPkMegaEnergyMax = 100.0f, kPkMegaHit = 1.0f, kPkMegaKill = 2.0f, kPkMegaBoss = 3.0f;
 
-struct MegaFormInfo { const char* key; int dex; const char* name; const char* stone; bool shared, story, art; int battle; };
+struct MegaFormInfo { const char* key; int dex; const char* name; const char* stone; bool shared, story, art; };
 const MegaFormInfo& mega_form(int i);                // 0..95, sorted by dex then name (the Web order)
 int mega_form_sprite(int i);                          // its own Mega sprite, or the species number when nobody has drawn it
-int mega_battle_form(int bit);                       // catalog index of battle form 0..8
-int mega_battle_dex(int bit);                        // 6, 530, 448, 208, 229, 302, 308, 428, 691
-int mega_battle_slot(int bit);                       // the engine's kMegas slot of that form
-int mega_battle_bit_for_dex(int dex);                // -1 when that species has no playable Mega
+bool mega_playable(int i);                           // it has its own art, so it can be used in a run
+int mega_form_engine(int i);                         // the engine's kMegas entry of that form (-1: none)
+int mega_form_by_key(const char* key);               // catalog index (-1: unknown)
+int mega_rival_engine(int dex);                      // the kMegas entry a rival of that species wears (-1: none)
 
 struct MegaLedger {
   uint8_t stone[kMegaForms] = {};                    // the stone of this form is owned (set for every form that shares it)
@@ -43,7 +43,7 @@ struct MegaRng { uint32_t s = 1; float next(); };
 struct MegaPull { bool ok = false; int form = -1; bool legendary = false, duplicate = false; int refund = 0, pity = 0, balance = 0; };
 bool mega_can_pull(const MegaLedger& l, bool chapter7);
 MegaPull mega_pull(MegaLedger& l, bool chapter7, MegaRng& rng);
-int mega_pool_size(bool legendary);                  // distinct stones in the ordinary / legendary banner (9 / 7)
+int mega_pool_size(bool legendary);                  // distinct stones in the ordinary / legendary banner
 bool mega_owns_stone(const MegaLedger& l, int form);
 int mega_stones_owned(const MegaLedger& l);          // distinct stones
 int mega_legacy_stones(const MegaLedger& l);         // distinct owned stones of the Web's one-time compensation list
@@ -52,9 +52,18 @@ int mega_legacy_stones(const MegaLedger& l);         // distinct owned stones of
 int mega_grant_tournament(MegaLedger& l, int region, int rank, bool replay = false);   // 60 / 30 / 15 (50 for a later title); 50 / 25 / 10 once sealed
 int mega_grant_champion(MegaLedger& l, int region);               // 140, once per region
 
-// Web isUnlocked for the playable forms: base Pokémon owned + stone + Chapters 3 and 7 read.
-// base_owned[b] says whether the base species of battle form b is in the collection.
-unsigned mega_battle_mask(const MegaLedger& l, const bool base_owned[kMegaBattleForms], bool chapter3, bool chapter7);
+// The stone of the form is owned (Mega Rayquaza: `sky`, Rayquaza was beaten in Vung Troi).
+bool mega_have(const MegaLedger& l, int form, bool sky);
+// The picked form of the species with two: the list below, 0 or 1 each.
+constexpr int kMegaPairs = 6;
+extern const int16_t kMegaPairDex[kMegaPairs];
+struct MegaPicks { uint8_t slot[kMegaPairs] = {}; };
+int mega_pair(int dex);                              // index in the list (-1: one form or none)
+// The catalog form this species uses in a run (-1: none yet), and the same as slot bits for RunConfig::mega_forms.
+int mega_run_form(const MegaLedger& l, int dex, bool base_owned, bool chapter3, bool chapter7, bool sky, const MegaPicks& picks);
+unsigned mega_run_slots(const MegaLedger& l, int dex, bool base_owned, bool chapter3, bool chapter7, bool sky, const MegaPicks& picks);
+MegaPicks mega_picks_load(const char* dir);
+bool mega_picks_save(const char* dir, const MegaPicks& p);
 
 MegaLedger mega_load(const char* dir);
 bool mega_save(const char* dir, const MegaLedger& l);

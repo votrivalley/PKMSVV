@@ -10,6 +10,7 @@
 namespace ps {
 namespace {
 
+constexpr const char* kPickHead = "PKMSVV_MEGA_PICK_V1 ";
 constexpr const char* kHead = "PKMSVV_MEGA_V1\n";
 
 bool path_of(char (&out)[240], const char* dir) {
@@ -20,13 +21,13 @@ bool path_of(char (&out)[240], const char* dir) {
 
 bool same_stone(int a, int b) { return kPKMSVVMegaForms[a].stone[0] && std::strcmp(kPKMSVVMegaForms[a].stone, kPKMSVVMegaForms[b].stone) == 0; }
 
-// The banner's pool: the first form of every distinct stone (the Web de-duplicates by stone key), and only forms that are
-// finished there (publicCombatSupported): a preview is not a prize.
+// The banner's pool: the first form of every distinct stone (the Web de-duplicates by stone key), and only forms that can be
+// used in a run: a preview is not a prize.
 int pool(bool legendary, int* out) {
   int n = 0;
   for (int i = 0; i < kMegaForms; ++i) {
     const PKMSVVMegaForm& f = kPKMSVVMegaForms[i];
-    if (!f.stone[0] || f.story != legendary || !(f.story ? f.art : f.battle >= 0)) continue;
+    if (!f.stone[0] || f.story != legendary || !mega_playable(i)) continue;
     bool seen = false;
     for (int k = 0; k < n && !seen; ++k) seen = same_stone(out[k], i);
     if (!seen) out[n++] = i;
@@ -48,7 +49,7 @@ const MegaFormInfo& mega_form(int i) {
   if (!ready) {
     for (int k = 0; k < kMegaForms; ++k) {
       const PKMSVVMegaForm& f = kPKMSVVMegaForms[k];
-      cache[k] = MegaFormInfo{f.key, f.dex, f.name, f.stone, f.shared, f.story, f.art, f.battle};
+      cache[k] = MegaFormInfo{f.key, f.dex, f.name, f.stone, f.shared, f.story, f.art};
     }
     ready = true;
   }
@@ -56,26 +57,32 @@ const MegaFormInfo& mega_form(int i) {
 }
 
 // The two catalogs name the stones in different languages, so a form is matched by species and by its X / Y / Z ending.
-int mega_form_sprite(int i) {
-  const MegaFormInfo& f = mega_form(i);
-  const auto ending = [](const char* name) {
-    const size_t n = std::strlen(name);
-    const char c = n > 1 && (name[n - 2] == ' ' || name[n - 2] == '-') ? name[n - 1] : 0;
-    return c == 'X' || c == 'Y' || c == 'Z' ? c : char(0);
-  };
-  for (int k = 0; k < kMegaCount; ++k)
-    if (kMegas[k].base == f.dex && kMegas[k].own_sprite && ending(kMegas[k].mon.name) == ending(f.name)) return kMegas[k].sprite;
-  return f.dex;
+int mega_form_engine(int i) {
+  static int8_t cache[kMegaForms];
+  static bool ready = false;
+  if (!ready) {
+    const auto ending = [](const char* name) {
+      const size_t n = std::strlen(name);
+      const char c = n > 1 && (name[n - 2] == ' ' || name[n - 2] == '-') ? name[n - 1] : 0;
+      return c == 'X' || c == 'Y' || c == 'Z' ? c : char(0);
+    };
+    for (int f = 0; f < kMegaForms; ++f) {
+      cache[f] = -1;
+      for (int k = 0; k < kMegaCount && cache[f] < 0; ++k)
+        if (kMegas[k].base == kPKMSVVMegaForms[f].dex && ending(kMegas[k].mon.name) == ending(kPKMSVVMegaForms[f].name)) cache[f] = int8_t(k);
+    }
+    ready = true;
+  }
+  return i < 0 || i >= kMegaForms ? -1 : cache[i];
 }
-
-int mega_battle_form(int bit) {
-  for (int i = 0; i < kMegaForms; ++i) if (kPKMSVVMegaForms[i].battle == bit) return i;
+bool mega_playable(int i) { const int k = mega_form_engine(i); return k >= 0 && kMegas[k].own_sprite; }
+int mega_form_sprite(int i) { return mega_playable(i) ? kMegas[mega_form_engine(i)].sprite : mega_form(i).dex; }
+int mega_form_by_key(const char* key) {
+  for (int i = 0; i < kMegaForms; ++i) if (!std::strcmp(kPKMSVVMegaForms[i].key, key)) return i;
   return -1;
 }
-int mega_battle_dex(int bit) { const int i = mega_battle_form(bit); return i < 0 ? 0 : kPKMSVVMegaForms[i].dex; }
-int mega_battle_slot(int) { return 0; }   // each one is its species' first engine Mega
-int mega_battle_bit_for_dex(int dex) {
-  for (int b = 0; b < kMegaBattleForms; ++b) if (mega_battle_dex(b) == dex) return b;
+int mega_rival_engine(int dex) {
+  for (int i = 0; i < kMegaForms; ++i) if (kPKMSVVMegaForms[i].dex == dex && mega_playable(i)) return mega_form_engine(i);
   return -1;
 }
 
@@ -155,14 +162,56 @@ int mega_grant_champion(MegaLedger& l, int region) {
   return 140;
 }
 
-unsigned mega_battle_mask(const MegaLedger& l, const bool base_owned[kMegaBattleForms], bool chapter3, bool chapter7) {
-  unsigned m = 0;
-  if (!chapter3 || !chapter7) return 0;
-  for (int b = 0; b < kMegaBattleForms; ++b) {
-    const int f = mega_battle_form(b);
-    if (f >= 0 && base_owned[b] && !kPKMSVVMegaForms[f].shared && mega_owns_stone(l, f)) m |= 1u << b;
+bool mega_have(const MegaLedger& l, int form, bool sky) {
+  if (form < 0 || form >= kMegaForms) return false;
+  return kPKMSVVMegaForms[form].stone[0] ? mega_owns_stone(l, form) : sky;
+}
+
+const int16_t kMegaPairDex[kMegaPairs] = {6, 26, 150, 359, 445, 448};
+int mega_pair(int dex) {
+  for (int i = 0; i < kMegaPairs; ++i) if (kMegaPairDex[i] == dex) return i;
+  return -1;
+}
+
+int mega_run_form(const MegaLedger& l, int dex, bool base_owned, bool chapter3, bool chapter7, bool sky, const MegaPicks& picks) {
+  if (!base_owned || !chapter3 || !chapter7) return -1;
+  const int pair = mega_pair(dex);
+  int first = -1;
+  for (int i = 0; i < kMegaForms; ++i) {
+    if (kPKMSVVMegaForms[i].dex != dex || !mega_playable(i) || !mega_have(l, i, sky)) continue;
+    if (pair < 0 || kMegas[mega_form_engine(i)].slot == picks.slot[pair]) return i;
+    if (first < 0) first = i;
   }
-  return m;
+  return first;   // (the picked one is not owned: the other)
+}
+
+unsigned mega_run_slots(const MegaLedger& l, int dex, bool base_owned, bool chapter3, bool chapter7, bool sky, const MegaPicks& picks) {
+  const int f = mega_run_form(l, dex, base_owned, chapter3, chapter7, sky, picks);
+  return f < 0 ? 0u : 1u << kMegas[mega_form_engine(f)].slot;
+}
+
+MegaPicks mega_picks_load(const char* dir) {
+  MegaPicks out;
+  char path[240], buf[64] = {};
+  if (!dir || std::snprintf(path, sizeof(path), "%s/mega-pick-v1.dat", dir) >= int(sizeof(path))) return out;
+  FILE* f = std::fopen(path, "rb");
+  if (!f) return out;
+  const size_t n = std::fread(buf, 1, sizeof(buf) - 1, f), head = std::strlen(kPickHead);
+  std::fclose(f);
+  if (n < head + kMegaPairs || std::memcmp(buf, kPickHead, head) != 0) return out;
+  for (int i = 0; i < kMegaPairs; ++i) out.slot[i] = buf[head + i] == '1';
+  return out;
+}
+
+bool mega_picks_save(const char* dir, const MegaPicks& p) {
+  char path[240];
+  if (!dir || std::snprintf(path, sizeof(path), "%s/mega-pick-v1.dat", dir) >= int(sizeof(path))) return false;
+  FILE* f = std::fopen(path, "wb");
+  if (!f) return false;
+  char v[kMegaPairs + 1] = {};
+  for (int i = 0; i < kMegaPairs; ++i) v[i] = p.slot[i] ? '1' : '0';
+  const bool ok = std::fprintf(f, "%s%s\n", kPickHead, v) > 0;
+  return std::fclose(f) == 0 && ok;
 }
 
 MegaLedger mega_load(const char* dir) {

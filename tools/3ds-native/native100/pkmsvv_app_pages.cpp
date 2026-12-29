@@ -185,7 +185,7 @@ void key_box(float x, float y, float w, float h, bool on) {
 struct Power { const char* name; const char* device; int dur, cd; const char* summary; const char* how; const char* on3ds; };
 const Power kLabPowers[5] = {
     {"Mega Evolution", "Mega Stone", 0, 0, "Đá và hình thái Mega của từng loài.", "Cần Pokémon tương thích, Mega Stone hoặc điều kiện cốt truyện.",
-     "3DS: 9 dạng dùng được như bản Web. Quay đá ở Chiêu mộ."},
+     "3DS: 90 dạng dùng được trong trận. Quay đá ở Chiêu mộ."},
     {"Dynamax", "Dynamax Band", 12, 80, "HP x2, công +40%, giẫm quái và sát thương lan.", "Dùng chung cho mọi Pokémon đã sở hữu.",
      "3DS: quay Band ở Chiêu mộ rồi trang bị cho Pokémon."},
     {"Gigantamax", "Max Soup", 12, 80, "Dạng G-Max riêng và tuyệt kỹ theo Pokémon.", "Cần Dynamax Band và Max Soup đúng loài.",
@@ -198,8 +198,8 @@ const Power kLabPowers[5] = {
 int catalog_size(int kind) { return kind == 0 ? kMegaForms : kind == 1 ? 1 : kind == 2 ? kGmaxCount : (kind == 3 || kind == 4) ? 18 : 0; }
 int power_item(int kind) { return PIT_MEGA + kind; }                 // 0 Mega, 1 Dynamax, 2 G-Max, 3 Z, 4 Tera
 int catalog_item(int kind, int i) { return kind == 0 ? i : kind == 3 ? PIT_Z_TYPE + i : kind == 4 ? PIT_TERA_TYPE + i : power_item(kind); }
-bool catalog_owned(int kind, int i, const MegaLedger& mega, const powers::Items& items) {
-  return kind == 0 ? mega.stone[i] != 0 : kind == 1 ? items.band : ((kind == 2 ? items.gmax : kind == 3 ? items.z : items.tera) >> i) & 1u;
+bool catalog_owned(int kind, int i, const MegaLedger& mega, const powers::Items& items, bool sky) {
+  return kind == 0 ? mega_have(mega, i, sky) : kind == 1 ? items.band : ((kind == 2 ? items.gmax : kind == 3 ? items.z : items.tera) >> i) & 1u;
 }
 // The catalog is a grid of twelve cells a page, as on the Web.
 constexpr int kCatCols = 4, kCatPage = 12;
@@ -470,6 +470,12 @@ void App::in_hub(const UiIn& in) {
     for (int i = 0; i < kCatPage && first + i < n; ++i)
       if ((in.down & KEY_TOUCH) && in_rect(&in, kCatX + (i % kCatCols) * kCatW, kCatY + (i / kCatCols) * kCatH, kCatW - 2, kCatH - 2)) to = first + i;
     if (to >= 0 && to < n && to != hub_cur_) { hub_cur_ = to; audio::play("select"); }
+    if (pow_kind_ == 0 && (in.down & KEY_A)) {   // a species with two forms: use this one from now on
+      const int dex = mega_form(hub_cur_).dex, pair = mega_pair(dex);
+      const bool can = pair >= 0 && mega_playable(hub_cur_) && mega_have(mega_, hub_cur_, champ_.sky) && mega_run(dex) >= 0;
+      if (can) { mega_picks_.slot[pair] = uint8_t(kMegas[mega_form_engine(hub_cur_)].slot); mega_picks_save(dir_, mega_picks_); }
+      audio::play(can ? "confirm" : "back");
+    }
     return;
   }
   if (hub_ == H_RANK) {
@@ -862,7 +868,7 @@ void App::top_hub() {
     r_->text(b, 200, 6, 0.52f, C_GOLD, 1);
     if (pow_kind_ == 0) {
       const MegaFormInfo& f = mega_form(i);
-      const bool owned = mega_.stone[i] != 0;
+      const bool owned = mega_have(mega_, i, champ_.sky);
       card(14, 32, 180, 200, owned ? C_GOLD : rgb(0x3d6b78));
       C2D_DrawEllipseSolid(54, 188, 0, 100, 22, C2D_Color32(127, 232, 255, 60));
       if (!owned) C2D_DrawRectSolid(18, 36, 0, 172, 192, C2D_Color32(72, 104, 118, 255));   // (a black shape needs a lighter card)
@@ -872,16 +878,20 @@ void App::top_hub() {
       draw_mon(spr, false, 104, 204, big, owned ? 0 : 3);   // like the Web: a black shape until the stone is yours
       card(204, 32, 182, 200, rgb(0x5fc8ff));
       r_->text_wrap(f.name, 214, 42, 0.52f, C_TEXT, 164, 0);
-      r_->draw_power_item(i, 236, 108, 2);
-      r_->text("Đá Mega", 257, 90, 0.36f, C_GOLD, 0);
-      r_->text_fit(f.stone[0] ? f.stone : "Không cần đá", 257, 104, 127, 0.40f, C_TEXT, false, 0);
+      r_->draw_power_item(f.stone[0] ? i : int(PIT_MEGA), 234, 108, f.stone[0] ? 2 : 1);
+      r_->text(f.stone[0] ? "Đá Mega" : "Cách mở", 257, 90, 0.36f, C_GOLD, 0);
+      r_->text_fit(f.stone[0] ? f.stone : "Hạ Rayquaza", 257, 104, 127, 0.40f, C_TEXT, false, 0);
       r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 214, 142, 0.46f, owned ? rgb(0x5fe08a) : C_MUTED, 0);
-      r_->text_wrap(f.battle >= 0 ? "Vào trận được trên 3DS" : "Sưu tầm (chưa vào trận trên 3DS)", 214, 168, 0.38f, C_MUTED, 164, 0);
+      const int run = mega_run(f.dex);
+      const bool used = run >= 0 && mega_playable(i) && mega_form_engine(run) == mega_form_engine(i);
+      r_->text_wrap(!mega_playable(i) ? "Sưu tầm (chưa có hình để vào trận)" : used && mega_pair(f.dex) >= 0 ? "Đang dùng dạng này" : used ? "Dùng được trong trận"
+                    : !owned ? (f.stone[0] ? "Quay đá để dùng trong trận" : "Hạ Rayquaza ở Vùng Trời để dùng") : !s_->owns(f.dex) ? "Cần có Pokémon này để dùng"
+                    : !(story_.seen & 4u) || !(story_.seen & 64u) ? "Cần đọc Chương 3 và 7" : "Bấm A để dùng dạng này", 214, 168, 0.38f, used ? rgb(0x5fe08a) : C_MUTED, 164, 0);
       if (spr == f.dex) r_->text_wrap("Dạng Mega này chưa có hình", 214, 204, 0.30f, C_MUTED, 164, 0);
       else if (f.dex == 978 && !f.art) r_->text_wrap("Dùng chung hình với dạng Curly", 214, 204, 0.30f, C_MUTED, 164, 0);
       return;
     }
-    const bool owned = catalog_owned(pow_kind_, i, mega_, items_);
+    const bool owned = catalog_owned(pow_kind_, i, mega_, items_, champ_.sky);
     if (pow_kind_ == 1) {
       card(60, 40, 280, 180, C_GOLD);
       r_->draw_power_item(PIT_DYNAMAX, 200, 92, 2);
@@ -1210,24 +1220,26 @@ void App::bottom_hub() {
   if (hub_ == H_POWCAT) {
     const int n = catalog_size(pow_kind_), cur = std::max(0, std::min(hub_cur_, n - 1)), first = cur / kCatPage * kCatPage;
     int have = 0;
-    for (int i = 0; i < n; ++i) have += catalog_owned(pow_kind_, i, mega_, items_);
+    for (int i = 0; i < n; ++i) have += catalog_owned(pow_kind_, i, mega_, items_, champ_.sky);
     std::snprintf(b, sizeof(b), "%s · đã có %d/%d · trang %d/%d", kLabPowers[pow_kind_].name, have, n, first / kCatPage + 1, (n + kCatPage - 1) / kCatPage);
     r_->text_fit(b, 160, 22, 308, 0.38f, C_GOLD, true, 1);
     for (int i = 0; i < kCatPage && first + i < n; ++i) {
       const int k = first + i;
       const float x = kCatX + (i % kCatCols) * kCatW, y = kCatY + (i / kCatCols) * kCatH, mid = x + (kCatW - 2) / 2;
-      const bool own = catalog_owned(pow_kind_, k, mega_, items_);
-      rrect(x, y, kCatW - 2, kCatH - 2, own ? C2D_Color32(46, 58, 62, 255) : pow_kind_ == 2 ? C2D_Color32(72, 104, 118, 255) : C2D_Color32(20, 34, 46, 255));   // (silhouettes need a lighter cell)
+      const bool own = catalog_owned(pow_kind_, k, mega_, items_, champ_.sky);
+      const bool bare = pow_kind_ == 0 && !mega_form(k).stone[0];   // (Mega Rayquaza has no stone: its own shape instead)
+      rrect(x, y, kCatW - 2, kCatH - 2, own ? C2D_Color32(46, 58, 62, 255) : pow_kind_ == 2 || bare ? C2D_Color32(72, 104, 118, 255) : C2D_Color32(20, 34, 46, 255));   // (silhouettes need a lighter cell)
       rframe(x, y, kCatW - 2, kCatH - 2, k == cur ? C_TEXT : own ? C_GOLD : rgb(0x3d6b78));
       if (k == cur) rframe(x + 1, y + 1, kCatW - 4, kCatH - 4, C_TEXT);
-      if (pow_kind_ == 2) {
-        const AnimMeta* am = anim_meta(kGmaxSpriteBase + k, A_IDLE);
-        draw_mon(kGmaxSpriteBase + k, false, mid, y + 34, am ? std::fmin(1.0f, std::fmin(60.0f / float(am->w), 34.0f / float(am->h))) : 0.5f, own ? 0 : 3);
+      if (pow_kind_ == 2 || bare) {
+        const int spr = bare ? mega_form_sprite(k) : kGmaxSpriteBase + k;
+        const AnimMeta* am = anim_meta(spr, A_IDLE);
+        draw_mon(spr, false, mid, y + 34, am ? std::fmin(1.0f, std::fmin(60.0f / float(am->w), 34.0f / float(am->h))) : 0.5f, own ? 0 : 3);
       } else r_->draw_power_item(catalog_item(pow_kind_, k), mid, y + 17, pow_kind_ == 0 ? 2.0f : 1.0f);
       r_->text_fit(pow_kind_ == 0 ? mega_form(k).name : pow_kind_ == 1 ? "Dynamax Band" : pow_kind_ == 2 ? mon_by_dex(gmax_form(k).dex)->name : kTypeName[k], mid, y + 33, kCatW - 8, 0.32f, C_TEXT, false, 1);
-      r_->text(own ? "Đã có" : "Chưa có", mid, y + 43, 0.28f, own ? rgb(0x5fe08a) : pow_kind_ == 2 ? rgb(0xc4d4dc) : C_MUTED, 1);
+      r_->text(own ? "Đã có" : "Chưa có", mid, y + 43, 0.28f, own ? rgb(0x5fe08a) : pow_kind_ == 2 || bare ? rgb(0xc4d4dc) : C_MUTED, 1);
     }
-    r_->text("L / R: đổi trang · B: quay lại", 160, 220, 0.30f, C_MUTED, 1);
+    r_->text(pow_kind_ == 0 && mega_pair(mega_form(cur).dex) >= 0 ? "A: dùng dạng này · L / R: đổi trang · B: quay lại" : "L / R: đổi trang · B: quay lại", 160, 220, 0.30f, C_MUTED, 1);
     return;
   }
   if (hub_ == H_RANK) {
