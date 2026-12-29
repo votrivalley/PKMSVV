@@ -126,3 +126,9 @@ Dạng vùng ở mục B3 nay dùng cùng đường máu quái của Web.
 
 ## F. Chưa đối chiếu xong
 Từng câu thoại truyện, thưởng Quán quân, từng hiệu ứng nâng cấp của 176 chiêu cũ.
+
+## Khác Web 4.2.3 theo yêu cầu của chủ dự án (30/12/2026)
+
+- Mega: 3DS cho dùng cả 90 dạng có hình; Web 4.2.3 đang phát hành chỉ cho 9 dạng. Nhánh Web `feature/web-mega-all-art` làm cùng luật này, chưa phát hành.
+- Băng chuyền đá vì vậy có nhiều loại đá hơn (tỉ lệ huyền thoại 1,5% và bảo hiểm 30 lượt giữ nguyên).
+- Giao thức co-op lên 31.

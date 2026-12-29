@@ -319,7 +319,7 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 - Dynamax/G-Max giữ phần trăm HP lúc bật và lúc tắt; Z-Power và Terastal đánh theo hệ của viên đã chọn.
 - G-Max: 32 dạng (`pkmsvv_gmax.*`), quay Max Soup sau khi có Dynamax Band, mỗi 3 giây một đợt tuyệt kỹ. Lưu ở `gmax-v1.dat`; `power-v1.dat` không đổi định dạng.
 - Hình G-Max không nằm trong repo: `fetch_gmax_art.py` lấy từ nguồn mà bản phát hành Web ghim sẵn, kiểm SHA-256, rồi `build_gmax_art.py` đóng gói. CI cục bộ dùng `PKMSVV_GMAX_CACHE`.
-- Mega: 9 dạng dùng được, cần Pokémon gốc, đá, Chương 3 và Chương 7. Băng chuyền còn 9 đá thường và 7 đá huyền thoại; đá huyền thoại quay được nhưng Web 4.2.3 không có chỗ nào mở khóa dạng đó, nên 3DS cũng khóa.
+- (Đã thay ở mục "Mega: mở mọi dạng có hình" cuối file.) Mega: 9 dạng dùng được, cần Pokémon gốc, đá, Chương 3 và Chương 7. Băng chuyền còn 9 đá thường và 7 đá huyền thoại; đá huyền thoại quay được nhưng Web 4.2.3 không có chỗ nào mở khóa dạng đó, nên 3DS cũng khóa.
 - Đền bù một lần 200 điểm cho mỗi loại đá đã quay trước khi dùng được (`mega-comp-v1.dat`).
 - Điểm Arena: giải 60/30/15 (lặp lại 50; vùng đã có Ấn Chứng 50/25/10), Ấn Chứng 140, Solo 30/10, Rayquaza lần đầu 100.
 - Chương 9 mở khi dùng một sức mạnh trong trận, không phải khi có đá.
@@ -330,3 +330,15 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
   trong `test_native100.cpp`. Bảng tiến hóa: `build_web_evo.cjs` → `pkmsvv_web_evo.h`.
 - Một số test của engine gốc giữ số cũ đã chuyển sang số Web (tienda, sim, golden, datapack, save, halloween); không bỏ test nào.
 - `pkmsvv_duel.*` là AI đấu; `Game::duel` là trạng thái. `pkmsvv_collect.h` là Sưu tầm và vé chương (`collect-v1.dat`).
+
+## Mega: mở mọi dạng có hình (30/12/2026)
+
+- Chủ dự án yêu cầu: dạng Mega nào có hình thì dùng được trong trận, và xác nhận hình đã được phép dùng công khai. Ghi công giữ nguyên trong `CREDITS.md`.
+- 90 trong 96 dạng dùng được. Chưa có hình: Pyroar, Meowstic, Golisopod, Falinks, hai Magearna.
+- Luật: có Pokémon gốc + đá + Chương 3 + Chương 7. Đá huyền thoại quay ra là dùng được. Mega Rayquaza không có đá: hạ Rayquaza ở Vùng Trời (`champ_.sky`) là mở.
+- Loài có hai dạng (Charizard, Raichu, Mewtwo, Absol, Garchomp, Lucario): bấm A trong danh mục Mega để chọn; lưu ở file riêng `mega-pick-v1.dat`, không đụng save chính.
+- API trong `pkmsvv_mega.h`: `mega_playable`, `mega_form_engine`, `mega_form_sprite`, `mega_have`, `mega_pair`, `mega_run_slots`.
+- Sửa lỗi: đối thủ Arena/Champion hóa Mega trước đây hiện hình Mega Venusaur; nay dùng `mega_rival_engine`.
+- Danh mục: Rayquaza hiện dáng của chính nó thay cho huy hiệu Mega phóng to.
+- Giao thức Co-op lên 31: mọi máy trong phòng phải cùng bản. Chưa thử trên máy 3DS thật.
+- Gigantamax (32 dạng) đã mở sẵn từ trước. Dynamax, Z-Power, Terastal không có hình riêng theo loài.

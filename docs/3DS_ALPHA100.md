@@ -217,3 +217,8 @@ This says nothing about Old/New 3DS hardware.
 - Web balance and duels (after 3af3f7f8): 103 move numbers, buffs, enemy curve, drops, held items and the evolution choice of the Web;
   Arena/Champion rival port (`pkmsvv_duel.*`), Song Con zone, collection goals and chapter tickets (`pkmsvv_collect.h`,
   `collect-v1.dat`). Golden values come from the Web's own code run in node. Co-op protocol is 30. Not run on hardware.
+
+- Every Mega form with its own art (90 of 96) can be used in a run; legendary forms open with their stone, Mega Rayquaza by beating
+  Rayquaza in the Sky; species with two forms keep a choice in `mega-pick-v1.dat`. Arena and Champion rivals show their own Mega. Co-op
+  protocol is 31. Host test `PKMSVV100 every Mega form shows its own art, not the ordinary Pokemon`; `mega100`, `arena100`, `champion100`.
+  Not run on hardware.
