@@ -5136,3 +5136,27 @@ TEST_CASE("PKMSVV100 Web evolved moves: recharge and damage at level 5 (golden v
     if (w.dmg >= 0) CHECK(m.get(MS_DMG) == doctest::Approx(w.dmg).epsilon(0.002));
   }
 }
+
+TEST_CASE("PKMSVV100 every Mega form shows its own art, not the ordinary Pokemon") {
+  int none = 0;
+  for (int i = 0; i < kMegaForms; ++i) {
+    const MegaFormInfo& f = mega_form(i);
+    const int spr = mega_form_sprite(i);
+    if (spr == f.dex) { ++none; CHECK_FALSE(f.art); CHECK(f.battle < 0); continue; }   // (nobody has drawn these: the Web has no art either)
+    CHECK(spr >= kMegaSpriteBase);
+    CHECK(kMegas[spr - kMegaSpriteBase].base == f.dex);
+    for (int k = 0; k < i; ++k) CHECK((mega_form_sprite(k) != spr || f.dex == 978));   // (Tatsugiri: one drawing for its three forms)
+  }
+  CHECK(none == 6);
+  const auto of = [](const char* key) { for (int i = 0; i < kMegaForms; ++i) if (!std::strcmp(mega_form(i).key, key)) return std::string(kMegas[mega_form_sprite(i) - kMegaSpriteBase].mon.name); return std::string(); };
+  CHECK(of("aerodactylmega") == "Mega-Aerodactyl");
+  CHECK(of("charizardmegay") == "Mega-Charizard Y");
+  CHECK(of("mewtwomegax") == "Mega-Mewtwo X");
+  // in a run the engine wears the same form
+  for (int b = 0; b < kMegaBattleForms; ++b) {
+    int slot = -1;
+    for (int k = 0; k < kMegaCount; ++k) if (kMegas[k].base == mega_battle_dex(b) && kMegas[k].slot == mega_battle_slot(b)) slot = k;
+    REQUIRE(slot >= 0);
+    CHECK(kMegas[slot].sprite == mega_form_sprite(mega_battle_form(b)));
+  }
+}

@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "core/gamedata.h"
 #include "core/pkmsvv_mega_data.h"
 
 namespace ps {
@@ -52,6 +53,19 @@ const MegaFormInfo& mega_form(int i) {
     ready = true;
   }
   return cache[i < 0 ? 0 : i >= kMegaForms ? kMegaForms - 1 : i];
+}
+
+// The two catalogs name the stones in different languages, so a form is matched by species and by its X / Y / Z ending.
+int mega_form_sprite(int i) {
+  const MegaFormInfo& f = mega_form(i);
+  const auto ending = [](const char* name) {
+    const size_t n = std::strlen(name);
+    const char c = n > 1 && (name[n - 2] == ' ' || name[n - 2] == '-') ? name[n - 1] : 0;
+    return c == 'X' || c == 'Y' || c == 'Z' ? c : char(0);
+  };
+  for (int k = 0; k < kMegaCount; ++k)
+    if (kMegas[k].base == f.dex && kMegas[k].own_sprite && ending(kMegas[k].mon.name) == ending(f.name)) return kMegas[k].sprite;
+  return f.dex;
 }
 
 int mega_battle_form(int bit) {

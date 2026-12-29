@@ -181,12 +181,6 @@ void key_box(float x, float y, float w, float h, bool on) {
   if (on) rframe(x, y, w, h, C_GOLD);
 }
 
-int mega_sprite(const MegaFormInfo& f) {
-  for (int i = 0; i < kMegaCount; ++i)
-    if (kMegas[i].base == f.dex && std::strcmp(kMegas[i].stone, f.stone) == 0) return kMegas[i].sprite;
-  return f.dex;
-}
-
 // ---- the five special powers of the Web (src/pkmsvv-special-power-qa.js) ----
 struct Power { const char* name; const char* device; int dur, cd; const char* summary; const char* how; const char* on3ds; };
 const Power kLabPowers[5] = {
@@ -871,15 +865,20 @@ void App::top_hub() {
       const bool owned = mega_.stone[i] != 0;
       card(14, 32, 180, 200, owned ? C_GOLD : rgb(0x3d6b78));
       C2D_DrawEllipseSolid(54, 188, 0, 100, 22, C2D_Color32(127, 232, 255, 60));
-      draw_mon(mega_sprite(f), false, 104, 200, 2.4f);
+      if (!owned) C2D_DrawRectSolid(18, 36, 0, 172, 192, C2D_Color32(72, 104, 118, 255));   // (a black shape needs a lighter card)
+      const int spr = mega_form_sprite(i);
+      const AnimMeta* am = anim_meta(spr, A_IDLE);
+      const float big = am ? std::fmin(3.0f, std::fmin(160.0f / float(am->w), 150.0f / float(am->h))) : 2.4f;
+      draw_mon(spr, false, 104, 204, big, owned ? 0 : 3);   // like the Web: a black shape until the stone is yours
       card(204, 32, 182, 200, rgb(0x5fc8ff));
       r_->text_wrap(f.name, 214, 42, 0.52f, C_TEXT, 164, 0);
       r_->draw_power_item(i, 236, 108, 2);
-      r_->text("Đá Mega", 262, 90, 0.36f, C_GOLD, 0);
-      r_->text_wrap(f.stone[0] ? f.stone : "Không cần đá", 262, 104, 0.40f, C_TEXT, 118, 0);
+      r_->text("Đá Mega", 257, 90, 0.36f, C_GOLD, 0);
+      r_->text_fit(f.stone[0] ? f.stone : "Không cần đá", 257, 104, 127, 0.40f, C_TEXT, false, 0);
       r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 214, 142, 0.46f, owned ? rgb(0x5fe08a) : C_MUTED, 0);
       r_->text_wrap(f.battle >= 0 ? "Vào trận được trên 3DS" : "Sưu tầm (chưa vào trận trên 3DS)", 214, 168, 0.38f, C_MUTED, 164, 0);
-      if (mega_sprite(f) == f.dex) r_->text_wrap("3DS chưa có hình Mega này", 214, 204, 0.30f, C_MUTED, 164, 0);
+      if (spr == f.dex) r_->text_wrap("Dạng Mega này chưa có hình", 214, 204, 0.30f, C_MUTED, 164, 0);
+      else if (f.dex == 978 && !f.art) r_->text_wrap("Dùng chung hình với dạng Curly", 214, 204, 0.30f, C_MUTED, 164, 0);
       return;
     }
     const bool owned = catalog_owned(pow_kind_, i, mega_, items_);

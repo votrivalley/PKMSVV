@@ -24,6 +24,7 @@ constexpr float kPkMegaEnergyMax = 100.0f, kPkMegaHit = 1.0f, kPkMegaKill = 2.0f
 
 struct MegaFormInfo { const char* key; int dex; const char* name; const char* stone; bool shared, story, art; int battle; };
 const MegaFormInfo& mega_form(int i);                // 0..95, sorted by dex then name (the Web order)
+int mega_form_sprite(int i);                          // its own Mega sprite, or the species number when nobody has drawn it
 int mega_battle_form(int bit);                       // catalog index of battle form 0..8
 int mega_battle_dex(int bit);                        // 6, 530, 448, 208, 229, 302, 308, 428, 691
 int mega_battle_slot(int bit);                       // the engine's kMegas slot of that form

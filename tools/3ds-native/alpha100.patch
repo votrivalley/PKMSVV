@@ -7480,7 +7480,7 @@ index 34b1b49e..891ebe47 100644
    {"+60 Pokémonedas.", "+60 PokéCoins."},
    {"Difícil", "Hard"},
 diff --git a/src/platform/3ds/app.cpp b/src/platform/3ds/app.cpp
-index 9336cf6c..07e100fa 100644
+index 9336cf6c..e9604afc 100644
 --- a/src/platform/3ds/app.cpp
 +++ b/src/platform/3ds/app.cpp
 @@ -1,6 +1,13 @@
@@ -10518,18 +10518,19 @@ index 9336cf6c..07e100fa 100644
        r_->text_fit(b, 160, 202, 230, 0.34f, C_MUTED, false, 1);
      }
    }
-@@ -1730,7 +3469,7 @@ void App::bottom_menu() {
+@@ -1730,7 +3469,6 @@ void App::bottom_menu() {
    // Cabecera: el nombre del juego y lo que tienes, en cápsulas
    C2D_DrawRectangle(0, 0, 0, BW, 24, C2D_Color32(8, 12, 22, 250), C2D_Color32(8, 12, 22, 250), C2D_Color32(8, 12, 22, 200), C2D_Color32(8, 12, 22, 200));
    C2D_DrawRectSolid(0, 24, 0, BW, 1, rgbf(0xffd23f, 0.35f));
 -  r_->text("PKMSVV · 3DS", 8, 4, 0.48f, C_GOLD);
-+  r_->text("Pokémon Chuyển Sinh", 8, 4, 0.48f, C_GOLD);
    char b[128];
    auto pill = [&](float rx, const char* icon, const char* txt, u32 col) -> float {   // (de derecha a izquierda)
      const float w = r_->text_width(txt, 0.38f) + 24;
-@@ -1749,27 +3488,9 @@ void App::bottom_menu() {
+@@ -1748,28 +3486,11 @@ void App::bottom_menu() {
+   // Halloween: los caramelos (sólo durante el evento; fuera de él no se ven, aunque
    // te queden: el dueño, 07-11-2026).
    if (hw3ds::on()) { std::snprintf(b, sizeof(b), "%d", int(s_->candy)); rx = pill(rx, "candy", b, C2D_Color32(255, 138, 42, 255)); }
++  r_->text_fit(r_->text_width("Pokémon Chuyển Sinh", 0.48f) <= rx - 8 ? "Pokémon Chuyển Sinh" : "Pokémon CS", 8, 4, rx - 8, 0.48f, C_GOLD, true, 0);   // (the short name when the purse needs the room)
    if (update_bar()) {
 -    // La versión nueva: buscando, bajando (con su barra) o lista para instalar.
 -    const int st = prog3ds::state();
@@ -13840,10 +13841,10 @@ index fa66cadd..8d9e850c 100644
  }  // namespace ps
 diff --git a/src/platform/3ds/app_mega.cpp b/src/platform/3ds/app_mega.cpp
 new file mode 100644
-index 00000000..1485c5b7
+index 00000000..bb61bfc9
 --- /dev/null
 +++ b/src/platform/3ds/app_mega.cpp
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,236 @@
 +// app_mega.cpp — PKMSVV Mega (core/pkmsvv_mega.h): the Arena Points banner for Mega Stones, the points paid by the
 +// Champion Arena, and the rule that opens Memories Chapter 9. In a run the Mega itself is the engine's (Mega Energy, 30 s,
 +// 200 s). State lives in mega-v1.dat, never in the game save.
@@ -14019,13 +14020,6 @@ index 00000000..1485c5b7
 +  if (act) mega_pull_once();
 +}
 +
-+// the sprite of a Mega form (the species itself when the 3DS has no Mega art for it)
-+static int mega_sprite_of(const MegaFormInfo& f) {
-+  for (int i = 0; i < kMegaCount; ++i)
-+    if (kMegas[i].base == f.dex && std::strcmp(kMegas[i].stone, f.stone) == 0) return kMegas[i].sprite;
-+  return f.dex;
-+}
-+
 +void App::bottom_pkm_mega() {
 +  if (bottom_power()) return;
 +  header("ĐÁ MEGA");
@@ -14044,10 +14038,12 @@ index 00000000..1485c5b7
 +    const bool ok = (mask >> k) & 1u, stone = mega_owns_stone(mega_, mega_battle_form(k));
 +    rrect(x, y, 100, 30, C2D_Color32(19, 28, 46, 255));
 +    if (ok) rframe(x, y, 100, 30, C_GOLD);
-+    draw_mon(mega_sprite_of(f), false, x + 16, y + 28, 0.6f);
++    const int spr = mega_form_sprite(mega_battle_form(k));
++    const AnimMeta* am = anim_meta(spr, A_IDLE);
++    draw_mon(spr, false, x + 16, y + 28, am ? std::fmin(0.6f, std::fmin(29.0f / float(am->w), 27.0f / float(am->h))) : 0.6f);
 +    r_->draw_power_item(mega_battle_form(k), x + 86, y + 15, 1, stone ? 1.0f : 0.55f);
 +    r_->text_fit(mon_by_dex(f.dex)->name, x + 32, y + 3, 44, 0.36f, ok ? C_TEXT : C_MUTED, false, 0);
-+    const char* st = ok ? "Dùng được" : !stone ? "Chưa có đá" : !s_->owns(f.dex) ? "Thiếu Pokémon" : !(story_.seen & 4u) ? "Cần Chương 3" : "Cần Chương 7";
++    const char* st = ok ? "Dùng được" : !stone ? "Chưa có đá" : !s_->owns(f.dex) ? "Thiếu loài" : !(story_.seen & 4u) ? "Cần Chương 3" : "Cần Chương 7";
 +    r_->text_fit(st, x + 32, y + 16, 44, 0.32f, ok ? rgb(0x7fd1b9) : C_MUTED, false, 0);
 +  }
 +  r_->text_fit(mega_msg_[0] ? mega_msg_ : "Đã có đá thì bấm nút sức mạnh trong trận để Mega tiến hóa", 160, 158, 300, 0.36f, mega_pulled_ && mega_last_.legendary ? C_GOLD : C_TEXT, false, 1);
@@ -14065,14 +14061,16 @@ index 00000000..1485c5b7
 +  r_->text("SỨC MẠNH MEGA", 200, 16, 0.56f, C_GOLD, 1);
 +  if (mega_pulled_ && mega_last_.ok) {
 +    const MegaFormInfo& f = mega_form(mega_last_.form);
-+    draw_mon(mega_sprite_of(f), false, 70, 110, 1.6f);
++    const int spr = mega_form_sprite(mega_last_.form);
++    const AnimMeta* am = anim_meta(spr, A_IDLE);
++    draw_mon(spr, false, 70, 108, am ? std::fmin(1.6f, std::fmin(96.0f / float(am->w), 72.0f / float(am->h))) : 1.6f);
 +    r_->draw_power_item(mega_last_.form, 346, 62, 2);
 +    r_->text_fit(f.name, 126, 46, 190, 0.48f, C_TEXT, false, 0);
 +    r_->text_fit(f.stone, 126, 68, 190, 0.42f, mega_last_.legendary ? C_GOLD : C_MUTED, false, 0);
 +    r_->text_fit(f.story ? "Đá sưu tầm: bản Web cũng chưa mở dạng này" : mega_msg_, 126, 88, 250, 0.36f, C_MUTED, false, 0);
 +  } else {
 +    static const int kShow[5] = {0, 7, 2, 4, 1};
-+    for (int k = 0; k < 5; ++k) draw_mon(mega_sprite_of(mega_form(mega_battle_form(kShow[k]))), false, 64 + k * 68.0f, 104, 1.0f);
++    for (int k = 0; k < 5; ++k) draw_mon(mega_form_sprite(mega_battle_form(kShow[k])), false, 64 + k * 68.0f, 104, 1.0f);
 +    r_->draw_power_item(PIT_MEGA, 36, 28);
 +    r_->draw_power_item(PIT_MEGA, 364, 28);
 +  }
@@ -16726,10 +16724,10 @@ index 00000000..5403069b
 +}  // namespace ps
 diff --git a/src/platform/3ds/pkmsvv_app_pages.cpp b/src/platform/3ds/pkmsvv_app_pages.cpp
 new file mode 100755
-index 00000000..34bcee5c
+index 00000000..a341b41b
 --- /dev/null
 +++ b/src/platform/3ds/pkmsvv_app_pages.cpp
-@@ -0,0 +1,2347 @@
+@@ -0,0 +1,2346 @@
 +// Sub-pages of the main menu, laid out like the Web: Pokémon (PokéBox, Pokédex, upgrades), the Research Lab (its room and
 +// machines), Recruitment (Pokémon or Special Powers). Both screens are used: the top one shows what is picked, the bottom
 +// one holds the list to pick from.
@@ -16911,12 +16909,6 @@ index 00000000..34bcee5c
 +void key_box(float x, float y, float w, float h, bool on) {
 +  C2D_DrawRectSolid(x, y, 0, w, h, on ? C_SEL : C_PANEL);
 +  if (on) rframe(x, y, w, h, C_GOLD);
-+}
-+
-+int mega_sprite(const MegaFormInfo& f) {
-+  for (int i = 0; i < kMegaCount; ++i)
-+    if (kMegas[i].base == f.dex && std::strcmp(kMegas[i].stone, f.stone) == 0) return kMegas[i].sprite;
-+  return f.dex;
 +}
 +
 +// ---- the five special powers of the Web (src/pkmsvv-special-power-qa.js) ----
@@ -17603,15 +17595,20 @@ index 00000000..34bcee5c
 +      const bool owned = mega_.stone[i] != 0;
 +      card(14, 32, 180, 200, owned ? C_GOLD : rgb(0x3d6b78));
 +      C2D_DrawEllipseSolid(54, 188, 0, 100, 22, C2D_Color32(127, 232, 255, 60));
-+      draw_mon(mega_sprite(f), false, 104, 200, 2.4f);
++      if (!owned) C2D_DrawRectSolid(18, 36, 0, 172, 192, C2D_Color32(72, 104, 118, 255));   // (a black shape needs a lighter card)
++      const int spr = mega_form_sprite(i);
++      const AnimMeta* am = anim_meta(spr, A_IDLE);
++      const float big = am ? std::fmin(3.0f, std::fmin(160.0f / float(am->w), 150.0f / float(am->h))) : 2.4f;
++      draw_mon(spr, false, 104, 204, big, owned ? 0 : 3);   // like the Web: a black shape until the stone is yours
 +      card(204, 32, 182, 200, rgb(0x5fc8ff));
 +      r_->text_wrap(f.name, 214, 42, 0.52f, C_TEXT, 164, 0);
 +      r_->draw_power_item(i, 236, 108, 2);
-+      r_->text("Đá Mega", 262, 90, 0.36f, C_GOLD, 0);
-+      r_->text_wrap(f.stone[0] ? f.stone : "Không cần đá", 262, 104, 0.40f, C_TEXT, 118, 0);
++      r_->text("Đá Mega", 257, 90, 0.36f, C_GOLD, 0);
++      r_->text_fit(f.stone[0] ? f.stone : "Không cần đá", 257, 104, 127, 0.40f, C_TEXT, false, 0);
 +      r_->text(owned ? "Đã sở hữu" : "Chưa sở hữu", 214, 142, 0.46f, owned ? rgb(0x5fe08a) : C_MUTED, 0);
 +      r_->text_wrap(f.battle >= 0 ? "Vào trận được trên 3DS" : "Sưu tầm (chưa vào trận trên 3DS)", 214, 168, 0.38f, C_MUTED, 164, 0);
-+      if (mega_sprite(f) == f.dex) r_->text_wrap("3DS chưa có hình Mega này", 214, 204, 0.30f, C_MUTED, 164, 0);
++      if (spr == f.dex) r_->text_wrap("Dạng Mega này chưa có hình", 214, 204, 0.30f, C_MUTED, 164, 0);
++      else if (f.dex == 978 && !f.art) r_->text_wrap("Dùng chung hình với dạng Curly", 214, 204, 0.30f, C_MUTED, 164, 0);
 +      return;
 +    }
 +    const bool owned = catalog_owned(pow_kind_, i, mega_, items_);
