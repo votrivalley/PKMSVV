@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  p.setDefaultTimeout(14000);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(kind=>{
-  window.__pkmsvvPippiGuideQABypass=true;
+  window.__pkmsvvPippiGuideQABypass=true;window.__pkmsvvWinterReplayQA=true;
   const end=Date.UTC(2026,11,31,17);
   window.shift=kind==='boot'?0:kind==='timer'?-9000:-360000;
   const start=performance.now();

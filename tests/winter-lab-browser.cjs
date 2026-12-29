@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const page=await context.newPage(),errors=[],failed=[];
    page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400&&r.url().includes('/winter-2026/'))failed.push(r.url());});
    try{
-    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;const now=Date.now.bind(Date);window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');Date.now=()=>window.__winterLabDate;});
+    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.__pkmsvvWinterReplayQA=true;const now=Date.now.bind(Date);window.__winterLabDate=Date.parse('2026-12-15T12:00:00Z');Date.now=()=>window.__winterLabDate;});
     await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVWinterLab&&!!window.PKMSVVStationSkinEconomy,null,{timeout:40000});
     await page.evaluate(()=>{

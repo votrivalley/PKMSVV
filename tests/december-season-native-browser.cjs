@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(String(e)));
    try{
-    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;});
+    await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.__pkmsvvWinterReplayQA=true;});
     await page.goto('http://127.0.0.1:'+server.port+'/game/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVSeason&&G.PKMSVV_DECEMBER_EVENT_QA===true,null,{timeout:40000});
     await page.evaluate(()=>{

@@ -26,7 +26,7 @@
  // Relative to shipped 4.2 stats, recover the same percentage per region.
  // Index 9 is Sky. Its original modifiers and boss stats are untouched.
  const SKY=REGION_COUNT-1;
- const regionFactor=Object.freeze(Array.from({length:REGION_COUNT},(_,i)=>.70**((SKY-i)/SKY)));
+ const regionFactor=Object.freeze(Array.from({length:REGION_COUNT},(_,i)=>.49**((SKY-i)/SKY)));
  const BADGE_HP=Object.freeze([18000,22000,27000,33000,41000,50000,61000,75000,92000,100000]);
  const FINAL_HP=Object.freeze([42000,50000,60000,72000,86000,100000,118000,144000,174000,188000]);
  const openingScale=index=>index>=8?1:(70+30*index/8)/100;

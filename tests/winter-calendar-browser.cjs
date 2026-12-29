@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PKMSVV_BROWSER||'/usr/bin/google-chrome'});
   const context=await browser.newContext({viewport:{width:1280,height:800}});
-  await context.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;const now=Date.now.bind(Date),offset=Date.parse('2026-12-24T12:00:00Z')-now();Date.now=()=>now()+offset;});
+  await context.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.__pkmsvvWinterReplayQA=true;const now=Date.now.bind(Date),offset=Date.parse('2026-12-24T12:00:00Z')-now();Date.now=()=>now()+offset;});
   const page=await context.newPage(),url='http://127.0.0.1:'+server.port+'/game/';
   page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(url,{waitUntil:'domcontentloaded'});

@@ -65,6 +65,7 @@
   const grid=document.createElement('div');grid.className='pkmsvv-lab-background-options';
   const labels={classic:tr('Cơ bản','Basic'),full:tr('Full · Phòng Hoàng gia','Full · Royal lab'),winter:tr('Noel · Giới hạn','Christmas · Limited')};
   for(const id of themes){
+   if(id==='winter'&&G.PKMSVV_WINTER_RETIRED===true)continue;
    const available=resolveTheme(id,state.count,state.winter)===id;
    const b=document.createElement('button');b.type='button';b.dataset.labThemeOption=id;b.disabled=!available;
    b.setAttribute('aria-pressed',String(state.selected===id));

@@ -25,7 +25,9 @@ G.PKMSVVSeason=(()=>{
  ]);
  const tr=(a,b)=>(G?.PKMSVVLocale?.text?.(a,b)??(G.I18n?.lang==='en'?b:a));
  const winterEnd=Date.parse(WINTER.ends);
- const winterEnabled=()=>G.PKMSVV_DECEMBER_EVENT_QA===true;
+ // Owner decision 2026-12-30: the event is over from the next update on, whatever the
+ // device clock says. Rewards already earned stay in the save and stay claimable.
+ const winterEnabled=()=>G.PKMSVV_DECEMBER_EVENT_QA===true&&G.PKMSVV_WINTER_RETIRED!==true;
  const available=id=>id===CONFIG.id&&CONFIG.enabled?CONFIG:id===WINTER.id&&winterEnabled()?WINTER:null;
  const inWindow=(cfg,utc)=>!!cfg&&utc>=Date.parse(cfg.starts)&&utc<Date.parse(cfg.ends);
  const currentSeason=(utc=Date.now())=>inWindow(available(CONFIG.id),utc)?CONFIG:inWindow(available(WINTER.id),utc)?WINTER:null;

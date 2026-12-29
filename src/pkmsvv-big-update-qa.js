@@ -1111,7 +1111,7 @@
     const label=document.createElement('small');label.textContent=e?(ready?L('Sẵn sàng','Ready'):e.kills+'/'+goalFor(e)):L('Trống','Empty');slot.append(label);slotRow.append(slot);
    }
    copy.append(heading,status,storage,slotRow);hero.append(incubatorArt(level),copy);
-   if(G.PKMSVV_DECEMBER_EVENT_QA===true&&i.winter2026){
+   if(G.PKMSVV_DECEMBER_EVENT_QA===true&&i.winter2026&&(i.winter2026.egg===null||G.PKMSVV_WINTER_RETIRED!==true)){
     const winter=document.createElement('button');winter.type='button';winter.className='btn small gold';winter.dataset.winterEggClaim='1';
     winter.textContent=i.winter2026.egg===null?L('🎄 Nhận trứng Baby Giáng sinh','🎄 Claim Christmas Baby egg'):L('✓ Đã nhận trứng Giáng sinh','✓ Christmas egg claimed');
     winter.disabled=i.winter2026.egg!==null||G.DB?.mode!=='local'||!!G.DB?.guest||!menuOnly()||entries.length>=capacity(i);

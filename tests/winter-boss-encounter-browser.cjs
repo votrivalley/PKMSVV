@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
    await page.waitForFunction(n=>{const e=window.__winterBoss,s=G.PKMSVVWinterBoss.status();return e&&!e.dead&&s?.phase===n&&s.lock===0&&e.flash<=0&&G.Game.state==='playing';},phase,{timeout:15000});
    await page.screenshot({path:path.join(out,'winter-boss-phase'+phase+'.png')});
   };
-  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;Date.now=()=>Date.parse('2026-12-15T12:00:00Z');});
+  await page.addInitScript(()=>{window.__pkmsvvPippiGuideQABypass=true;window.__pkmsvvWinterReplayQA=true;Date.now=()=>Date.parse('2026-12-15T12:00:00Z');});
   await page.goto('http://127.0.0.1:'+site.port+'/game/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!G.DB?.save&&!!G.PKMSVVWinterBoss,null,{timeout:40000});
   const assets=await page.evaluate(async()=>{

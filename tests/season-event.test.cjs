@@ -85,6 +85,16 @@ test('December is opt-in, UTC boundary and host stamp survive a date change',()=
  assert.equal(api.begin({seed:1,mode:'solo',seasonId:null,utc:dec}).active,false);
  const seen=new Set(Array.from({length:180},(_,seed)=>api.skinFor(seed,api.WINTER.id).id));assert.equal(seen.size,3);
 });
+test('retired winter event stays closed on every date, for hosts and guests alike',()=>{
+ const {G,api}=setup();G.PKMSVV_DECEMBER_EVENT_QA=true;G.PKMSVV_WINTER_RETIRED=true;
+ for(let t=Date.parse('2026-12-01T00:00:00Z');t<Date.parse('2027-02-01T00:00:00Z');t+=43200000)
+  assert.equal(api.currentSeason(t),null,new Date(t).toISOString());
+ const dec=Date.parse('2026-12-15T00:00:00Z');
+ assert.equal(api.hostPacket(7,'coop',dec).seasonId,null);
+ assert.equal(api.begin({seed:7,mode:'coop',seasonId:'winter-lights-2026',weatherState:'snow',utc:dec}).active,false);
+ assert.equal(api.currentSeason(Date.parse('2026-11-15T00:00:00Z')).id,'mist-memory-2026','other seasons are untouched');
+ assert.match(read('scripts/patch-season-event.cjs'),/PKMSVV_WINTER_RETIRED=/);
+});
 test('Winter decor follows actual graphics quality and calm; zero gameplay or save mutations',()=>{
  const {G,api}=setup(),dec=Date.parse('2026-12-15T00:00:00Z'),before=JSON.stringify(G.DB.save);
  G.PKMSVV_DECEMBER_EVENT_QA=true;let fx=2,calm=false,off=false;

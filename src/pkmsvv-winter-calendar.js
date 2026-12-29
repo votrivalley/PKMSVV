@@ -39,10 +39,11 @@
  if(typeof G==='undefined'||G.PKMSVV_DECEMBER_EVENT_QA!==true)return;
  const tr=(vi,en)=>(G?.PKMSVVLocale?.text?.(vi,en)??(G.I18n?.lang==='en'?en:vi));
  const rootId='pkmsvv-winter-calendar',entryId='pkmsvv-winter-calendar-entry';
+ const retired=()=>G.PKMSVV_WINTER_RETIRED===true;
  const menu=()=>G.Game?.state==='ui'&&G.UI?.isOpen?.('scr-menu')===true;
  const eligible=()=>menu()&&G.DB?.mode==='local'&&!G.DB?.guest&&!!G.DB?.save&&typeof G.Shop?.transaction==='function';
  function claim(day){
-  if(!eligible()||!unlocked())return null;
+  if(retired()||!eligible()||!unlocked())return null;
   let id;try{id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');}catch(_){return null;}
   return G.Shop.transaction('winter-calendar-'+day,s=>award(s,day,Date.now(),id));
  }
@@ -110,7 +111,7 @@
   G.PKMSVVModalNavQA?.invalidate?.();
  }
  function open(){
-  if(!menu()||!unlocked())return false;
+  if(retired()||!menu()||!unlocked())return false;
   if(!root){root=document.createElement('div');root.id=rootId;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',tr('Sự kiện Giáng sinh','Christmas Event'));document.body.append(root);}
   render();return true;
  }
@@ -123,7 +124,7 @@
   const entry=tile.querySelector(':scope > button');
   if(!entry)return false;
   const active=unlocked()>0&&G.PKMSVVSeason?.currentSeason?.()?.id==='winter-lights-2026';
-  const expired=Date.now()>=END&&!G.PKMSVVSeason?.currentSeason?.();
+  const expired=(retired()||Date.now()>=END)&&!G.PKMSVVSeason?.currentSeason?.();
   if(expired!==tile.classList.contains('winter-expired'))tile.classList.toggle('winter-expired',expired);
   const mounted=entry.id===entryId;
   if(!active){

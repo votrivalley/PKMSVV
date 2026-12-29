@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..'),base=path.join(root,'vendor/pokesurvivor');
 const mod='js/ui/pkmsvv-season-event.js';
 fs.copyFileSync(path.join(root,'src/pkmsvv-season-event.js'),path.join(base,mod));
 if(process.env.PKMSVV_DECEMBER_EVENT_QA==='1'){
- fs.writeFileSync(path.join(base,mod),'G.PKMSVV_DECEMBER_EVENT_QA=true;\n'+fs.readFileSync(path.join(base,mod),'utf8'));
+ fs.writeFileSync(path.join(base,mod),'G.PKMSVV_DECEMBER_EVENT_QA=true;\nG.PKMSVV_WINTER_RETIRED=globalThis.__pkmsvvWinterReplayQA!==true;\n'+fs.readFileSync(path.join(base,mod),'utf8'));
 }
 function patch(file,from,to){
  const p=path.join(base,file),s=fs.readFileSync(p,'utf8').replace(/\r\n/g,'\n');
