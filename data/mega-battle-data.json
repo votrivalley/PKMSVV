@@ -1,0 +1,1457 @@
+{
+ "abomasnowmega": {
+  "base": {
+   "atk": 92,
+   "def": 75,
+   "spa": 92,
+   "spd": 85,
+   "spe": 60
+  },
+  "types": [
+   "grass",
+   "ice"
+  ],
+  "baseTypes": [
+   "grass",
+   "ice"
+  ]
+ },
+ "absolmega": {
+  "base": {
+   "atk": 130,
+   "def": 60,
+   "spa": 75,
+   "spd": 60,
+   "spe": 75
+  },
+  "types": [
+   "dark"
+  ],
+  "baseTypes": [
+   "dark"
+  ]
+ },
+ "absolmegaz": {
+  "base": {
+   "atk": 130,
+   "def": 60,
+   "spa": 75,
+   "spd": 60,
+   "spe": 75
+  },
+  "types": [
+   "dark",
+   "ghost"
+  ],
+  "baseTypes": [
+   "dark"
+  ]
+ },
+ "aerodactylmega": {
+  "base": {
+   "atk": 105,
+   "def": 65,
+   "spa": 60,
+   "spd": 75,
+   "spe": 130
+  },
+  "types": [
+   "rock",
+   "flying"
+  ],
+  "baseTypes": [
+   "rock",
+   "flying"
+  ]
+ },
+ "aggronmega": {
+  "base": {
+   "atk": 110,
+   "def": 180,
+   "spa": 60,
+   "spd": 60,
+   "spe": 50
+  },
+  "types": [
+   "steel"
+  ],
+  "baseTypes": [
+   "steel",
+   "rock"
+  ]
+ },
+ "alakazammega": {
+  "base": {
+   "atk": 50,
+   "def": 45,
+   "spa": 135,
+   "spd": 95,
+   "spe": 120
+  },
+  "types": [
+   "psychic"
+  ],
+  "baseTypes": [
+   "psychic"
+  ]
+ },
+ "altariamega": {
+  "base": {
+   "atk": 70,
+   "def": 90,
+   "spa": 70,
+   "spd": 105,
+   "spe": 80
+  },
+  "types": [
+   "dragon",
+   "fairy"
+  ],
+  "baseTypes": [
+   "dragon",
+   "flying"
+  ]
+ },
+ "ampharosmega": {
+  "base": {
+   "atk": 75,
+   "def": 85,
+   "spa": 115,
+   "spd": 90,
+   "spe": 55
+  },
+  "types": [
+   "electric",
+   "dragon"
+  ],
+  "baseTypes": [
+   "electric"
+  ]
+ },
+ "audinomega": {
+  "base": {
+   "atk": 60,
+   "def": 86,
+   "spa": 60,
+   "spd": 86,
+   "spe": 50
+  },
+  "types": [
+   "normal",
+   "fairy"
+  ],
+  "baseTypes": [
+   "normal"
+  ]
+ },
+ "banettemega": {
+  "base": {
+   "atk": 115,
+   "def": 65,
+   "spa": 83,
+   "spd": 63,
+   "spe": 65
+  },
+  "types": [
+   "ghost"
+  ],
+  "baseTypes": [
+   "ghost"
+  ]
+ },
+ "barbaraclemega": {
+  "base": {
+   "atk": 105,
+   "def": 115,
+   "spa": 54,
+   "spd": 86,
+   "spe": 68
+  },
+  "types": [
+   "rock",
+   "fighting"
+  ],
+  "baseTypes": [
+   "rock",
+   "water"
+  ]
+ },
+ "baxcaliburmega": {
+  "base": {
+   "atk": 145,
+   "def": 92,
+   "spa": 75,
+   "spd": 86,
+   "spe": 87
+  },
+  "types": [
+   "dragon",
+   "ice"
+  ],
+  "baseTypes": [
+   "dragon",
+   "ice"
+  ]
+ },
+ "beedrillmega": {
+  "base": {
+   "atk": 90,
+   "def": 40,
+   "spa": 45,
+   "spd": 80,
+   "spe": 75
+  },
+  "types": [
+   "bug",
+   "poison"
+  ],
+  "baseTypes": [
+   "bug",
+   "poison"
+  ]
+ },
+ "blastoisemega": {
+  "base": {
+   "atk": 83,
+   "def": 100,
+   "spa": 85,
+   "spd": 105,
+   "spe": 78
+  },
+  "types": [
+   "water"
+  ],
+  "baseTypes": [
+   "water"
+  ]
+ },
+ "blazikenmega": {
+  "base": {
+   "atk": 120,
+   "def": 70,
+   "spa": 110,
+   "spd": 70,
+   "spe": 80
+  },
+  "types": [
+   "fire",
+   "fighting"
+  ],
+  "baseTypes": [
+   "fire",
+   "fighting"
+  ]
+ },
+ "cameruptmega": {
+  "base": {
+   "atk": 100,
+   "def": 70,
+   "spa": 105,
+   "spd": 75,
+   "spe": 40
+  },
+  "types": [
+   "fire",
+   "ground"
+  ],
+  "baseTypes": [
+   "fire",
+   "ground"
+  ]
+ },
+ "chandeluremega": {
+  "base": {
+   "atk": 55,
+   "def": 90,
+   "spa": 145,
+   "spd": 90,
+   "spe": 80
+  },
+  "types": [
+   "ghost",
+   "fire"
+  ],
+  "baseTypes": [
+   "ghost",
+   "fire"
+  ]
+ },
+ "charizardmegax": {
+  "base": {
+   "atk": 84,
+   "def": 78,
+   "spa": 109,
+   "spd": 85,
+   "spe": 100
+  },
+  "types": [
+   "fire",
+   "dragon"
+  ],
+  "baseTypes": [
+   "fire",
+   "flying"
+  ]
+ },
+ "charizardmegay": {
+  "base": {
+   "atk": 84,
+   "def": 78,
+   "spa": 109,
+   "spd": 85,
+   "spe": 100
+  },
+  "types": [
+   "fire",
+   "flying"
+  ],
+  "baseTypes": [
+   "fire",
+   "flying"
+  ]
+ },
+ "chesnaughtmega": {
+  "base": {
+   "atk": 107,
+   "def": 122,
+   "spa": 74,
+   "spd": 75,
+   "spe": 64
+  },
+  "types": [
+   "grass",
+   "fighting"
+  ],
+  "baseTypes": [
+   "grass",
+   "fighting"
+  ]
+ },
+ "chimechomega": {
+  "base": {
+   "atk": 50,
+   "def": 80,
+   "spa": 95,
+   "spd": 90,
+   "spe": 65
+  },
+  "types": [
+   "psychic",
+   "steel"
+  ],
+  "baseTypes": [
+   "psychic"
+  ]
+ },
+ "clefablemega": {
+  "base": {
+   "atk": 70,
+   "def": 73,
+   "spa": 95,
+   "spd": 90,
+   "spe": 60
+  },
+  "types": [
+   "fairy",
+   "flying"
+  ],
+  "baseTypes": [
+   "fairy"
+  ]
+ },
+ "crabominablemega": {
+  "base": {
+   "atk": 132,
+   "def": 77,
+   "spa": 62,
+   "spd": 67,
+   "spe": 43
+  },
+  "types": [
+   "fighting",
+   "ice"
+  ],
+  "baseTypes": [
+   "fighting",
+   "ice"
+  ]
+ },
+ "darkraimega": {
+  "base": {
+   "atk": 90,
+   "def": 90,
+   "spa": 135,
+   "spd": 90,
+   "spe": 125
+  },
+  "types": [
+   "dark"
+  ],
+  "baseTypes": [
+   "dark"
+  ]
+ },
+ "delphoxmega": {
+  "base": {
+   "atk": 69,
+   "def": 72,
+   "spa": 114,
+   "spd": 100,
+   "spe": 104
+  },
+  "types": [
+   "fire",
+   "psychic"
+  ],
+  "baseTypes": [
+   "fire",
+   "psychic"
+  ]
+ },
+ "dianciemega": {
+  "base": {
+   "atk": 100,
+   "def": 150,
+   "spa": 100,
+   "spd": 150,
+   "spe": 50
+  },
+  "types": [
+   "rock",
+   "fairy"
+  ],
+  "baseTypes": [
+   "rock",
+   "fairy"
+  ]
+ },
+ "dragalgemega": {
+  "base": {
+   "atk": 75,
+   "def": 90,
+   "spa": 97,
+   "spd": 123,
+   "spe": 44
+  },
+  "types": [
+   "poison",
+   "dragon"
+  ],
+  "baseTypes": [
+   "poison",
+   "dragon"
+  ]
+ },
+ "dragonitemega": {
+  "base": {
+   "atk": 134,
+   "def": 95,
+   "spa": 100,
+   "spd": 100,
+   "spe": 80
+  },
+  "types": [
+   "dragon",
+   "flying"
+  ],
+  "baseTypes": [
+   "dragon",
+   "flying"
+  ]
+ },
+ "drampamega": {
+  "base": {
+   "atk": 60,
+   "def": 85,
+   "spa": 135,
+   "spd": 91,
+   "spe": 36
+  },
+  "types": [
+   "normal",
+   "dragon"
+  ],
+  "baseTypes": [
+   "normal",
+   "dragon"
+  ]
+ },
+ "eelektrossmega": {
+  "base": {
+   "atk": 115,
+   "def": 80,
+   "spa": 105,
+   "spd": 80,
+   "spe": 50
+  },
+  "types": [
+   "electric"
+  ],
+  "baseTypes": [
+   "electric"
+  ]
+ },
+ "emboarmega": {
+  "base": {
+   "atk": 123,
+   "def": 65,
+   "spa": 100,
+   "spd": 65,
+   "spe": 65
+  },
+  "types": [
+   "fire",
+   "fighting"
+  ],
+  "baseTypes": [
+   "fire",
+   "fighting"
+  ]
+ },
+ "excadrillmega": {
+  "base": {
+   "atk": 135,
+   "def": 60,
+   "spa": 50,
+   "spd": 65,
+   "spe": 88
+  },
+  "types": [
+   "ground",
+   "steel"
+  ],
+  "baseTypes": [
+   "ground",
+   "steel"
+  ]
+ },
+ "feraligatrmega": {
+  "base": {
+   "atk": 105,
+   "def": 100,
+   "spa": 79,
+   "spd": 83,
+   "spe": 78
+  },
+  "types": [
+   "water",
+   "dragon"
+  ],
+  "baseTypes": [
+   "water"
+  ]
+ },
+ "floettemega": {
+  "base": {
+   "atk": 45,
+   "def": 47,
+   "spa": 75,
+   "spd": 98,
+   "spe": 52
+  },
+  "types": [
+   "fairy"
+  ],
+  "baseTypes": [
+   "fairy"
+  ]
+ },
+ "froslassmega": {
+  "base": {
+   "atk": 80,
+   "def": 70,
+   "spa": 80,
+   "spd": 70,
+   "spe": 110
+  },
+  "types": [
+   "ice",
+   "ghost"
+  ],
+  "baseTypes": [
+   "ice",
+   "ghost"
+  ]
+ },
+ "gallademega": {
+  "base": {
+   "atk": 125,
+   "def": 65,
+   "spa": 65,
+   "spd": 115,
+   "spe": 80
+  },
+  "types": [
+   "psychic",
+   "fighting"
+  ],
+  "baseTypes": [
+   "psychic",
+   "fighting"
+  ]
+ },
+ "garchompmega": {
+  "base": {
+   "atk": 130,
+   "def": 95,
+   "spa": 80,
+   "spd": 85,
+   "spe": 102
+  },
+  "types": [
+   "dragon",
+   "ground"
+  ],
+  "baseTypes": [
+   "dragon",
+   "ground"
+  ]
+ },
+ "garchompmegaz": {
+  "base": {
+   "atk": 130,
+   "def": 95,
+   "spa": 80,
+   "spd": 85,
+   "spe": 102
+  },
+  "types": [
+   "dragon"
+  ],
+  "baseTypes": [
+   "dragon",
+   "ground"
+  ]
+ },
+ "gardevoirmega": {
+  "base": {
+   "atk": 65,
+   "def": 65,
+   "spa": 125,
+   "spd": 115,
+   "spe": 80
+  },
+  "types": [
+   "psychic",
+   "fairy"
+  ],
+  "baseTypes": [
+   "psychic",
+   "fairy"
+  ]
+ },
+ "gengarmega": {
+  "base": {
+   "atk": 65,
+   "def": 60,
+   "spa": 130,
+   "spd": 75,
+   "spe": 110
+  },
+  "types": [
+   "ghost",
+   "poison"
+  ],
+  "baseTypes": [
+   "ghost",
+   "poison"
+  ]
+ },
+ "glaliemega": {
+  "base": {
+   "atk": 80,
+   "def": 80,
+   "spa": 80,
+   "spd": 80,
+   "spe": 80
+  },
+  "types": [
+   "ice"
+  ],
+  "baseTypes": [
+   "ice"
+  ]
+ },
+ "glimmoramega": {
+  "base": {
+   "atk": 55,
+   "def": 90,
+   "spa": 130,
+   "spd": 81,
+   "spe": 86
+  },
+  "types": [
+   "rock",
+   "poison"
+  ],
+  "baseTypes": [
+   "rock",
+   "poison"
+  ]
+ },
+ "golurkmega": {
+  "base": {
+   "atk": 124,
+   "def": 80,
+   "spa": 55,
+   "spd": 80,
+   "spe": 55
+  },
+  "types": [
+   "ground",
+   "ghost"
+  ],
+  "baseTypes": [
+   "ground",
+   "ghost"
+  ]
+ },
+ "greninjamega": {
+  "base": {
+   "atk": 95,
+   "def": 67,
+   "spa": 103,
+   "spd": 71,
+   "spe": 122
+  },
+  "types": [
+   "water",
+   "dark"
+  ],
+  "baseTypes": [
+   "water",
+   "dark"
+  ]
+ },
+ "gyaradosmega": {
+  "base": {
+   "atk": 125,
+   "def": 79,
+   "spa": 60,
+   "spd": 100,
+   "spe": 81
+  },
+  "types": [
+   "water",
+   "dark"
+  ],
+  "baseTypes": [
+   "water",
+   "flying"
+  ]
+ },
+ "hawluchamega": {
+  "base": {
+   "atk": 92,
+   "def": 75,
+   "spa": 74,
+   "spd": 63,
+   "spe": 118
+  },
+  "types": [
+   "fighting",
+   "flying"
+  ],
+  "baseTypes": [
+   "fighting",
+   "flying"
+  ]
+ },
+ "heatranmega": {
+  "base": {
+   "atk": 90,
+   "def": 106,
+   "spa": 130,
+   "spd": 106,
+   "spe": 77
+  },
+  "types": [
+   "fire",
+   "steel"
+  ],
+  "baseTypes": [
+   "fire",
+   "steel"
+  ]
+ },
+ "heracrossmega": {
+  "base": {
+   "atk": 125,
+   "def": 75,
+   "spa": 40,
+   "spd": 95,
+   "spe": 85
+  },
+  "types": [
+   "bug",
+   "fighting"
+  ],
+  "baseTypes": [
+   "bug",
+   "fighting"
+  ]
+ },
+ "houndoommega": {
+  "base": {
+   "atk": 90,
+   "def": 50,
+   "spa": 110,
+   "spd": 80,
+   "spe": 95
+  },
+  "types": [
+   "dark",
+   "fire"
+  ],
+  "baseTypes": [
+   "dark",
+   "fire"
+  ]
+ },
+ "kangaskhanmega": {
+  "base": {
+   "atk": 95,
+   "def": 80,
+   "spa": 40,
+   "spd": 80,
+   "spe": 90
+  },
+  "types": [
+   "normal"
+  ],
+  "baseTypes": [
+   "normal"
+  ]
+ },
+ "latiasmega": {
+  "base": {
+   "atk": 80,
+   "def": 90,
+   "spa": 110,
+   "spd": 130,
+   "spe": 110
+  },
+  "types": [
+   "dragon",
+   "psychic"
+  ],
+  "baseTypes": [
+   "dragon",
+   "psychic"
+  ]
+ },
+ "latiosmega": {
+  "base": {
+   "atk": 90,
+   "def": 80,
+   "spa": 130,
+   "spd": 110,
+   "spe": 110
+  },
+  "types": [
+   "dragon",
+   "psychic"
+  ],
+  "baseTypes": [
+   "dragon",
+   "psychic"
+  ]
+ },
+ "lopunnymega": {
+  "base": {
+   "atk": 76,
+   "def": 84,
+   "spa": 54,
+   "spd": 96,
+   "spe": 105
+  },
+  "types": [
+   "normal",
+   "fighting"
+  ],
+  "baseTypes": [
+   "normal"
+  ]
+ },
+ "lucariomega": {
+  "base": {
+   "atk": 110,
+   "def": 70,
+   "spa": 115,
+   "spd": 70,
+   "spe": 90
+  },
+  "types": [
+   "fighting",
+   "steel"
+  ],
+  "baseTypes": [
+   "fighting",
+   "steel"
+  ]
+ },
+ "lucariomegaz": {
+  "base": {
+   "atk": 110,
+   "def": 70,
+   "spa": 115,
+   "spd": 70,
+   "spe": 90
+  },
+  "types": [
+   "fighting",
+   "steel"
+  ],
+  "baseTypes": [
+   "fighting",
+   "steel"
+  ]
+ },
+ "malamarmega": {
+  "base": {
+   "atk": 92,
+   "def": 88,
+   "spa": 68,
+   "spd": 75,
+   "spe": 73
+  },
+  "types": [
+   "dark",
+   "psychic"
+  ],
+  "baseTypes": [
+   "dark",
+   "psychic"
+  ]
+ },
+ "manectricmega": {
+  "base": {
+   "atk": 75,
+   "def": 60,
+   "spa": 105,
+   "spd": 60,
+   "spe": 105
+  },
+  "types": [
+   "electric"
+  ],
+  "baseTypes": [
+   "electric"
+  ]
+ },
+ "mawilemega": {
+  "base": {
+   "atk": 85,
+   "def": 85,
+   "spa": 55,
+   "spd": 55,
+   "spe": 50
+  },
+  "types": [
+   "steel",
+   "fairy"
+  ],
+  "baseTypes": [
+   "steel",
+   "fairy"
+  ]
+ },
+ "medichammega": {
+  "base": {
+   "atk": 60,
+   "def": 75,
+   "spa": 60,
+   "spd": 75,
+   "spe": 80
+  },
+  "types": [
+   "fighting",
+   "psychic"
+  ],
+  "baseTypes": [
+   "fighting",
+   "psychic"
+  ]
+ },
+ "meganiummega": {
+  "base": {
+   "atk": 82,
+   "def": 100,
+   "spa": 83,
+   "spd": 100,
+   "spe": 80
+  },
+  "types": [
+   "grass",
+   "fairy"
+  ],
+  "baseTypes": [
+   "grass"
+  ]
+ },
+ "metagrossmega": {
+  "base": {
+   "atk": 135,
+   "def": 130,
+   "spa": 95,
+   "spd": 90,
+   "spe": 70
+  },
+  "types": [
+   "steel",
+   "psychic"
+  ],
+  "baseTypes": [
+   "steel",
+   "psychic"
+  ]
+ },
+ "mewtwomegax": {
+  "base": {
+   "atk": 110,
+   "def": 90,
+   "spa": 154,
+   "spd": 90,
+   "spe": 130
+  },
+  "types": [
+   "psychic",
+   "fighting"
+  ],
+  "baseTypes": [
+   "psychic"
+  ]
+ },
+ "mewtwomegay": {
+  "base": {
+   "atk": 110,
+   "def": 90,
+   "spa": 154,
+   "spd": 90,
+   "spe": 130
+  },
+  "types": [
+   "psychic"
+  ],
+  "baseTypes": [
+   "psychic"
+  ]
+ },
+ "pidgeotmega": {
+  "base": {
+   "atk": 80,
+   "def": 75,
+   "spa": 70,
+   "spd": 70,
+   "spe": 101
+  },
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "baseTypes": [
+   "normal",
+   "flying"
+  ]
+ },
+ "pinsirmega": {
+  "base": {
+   "atk": 125,
+   "def": 100,
+   "spa": 55,
+   "spd": 70,
+   "spe": 85
+  },
+  "types": [
+   "bug",
+   "flying"
+  ],
+  "baseTypes": [
+   "bug"
+  ]
+ },
+ "raichumegax": {
+  "base": {
+   "atk": 90,
+   "def": 55,
+   "spa": 90,
+   "spd": 80,
+   "spe": 110
+  },
+  "types": [
+   "electric"
+  ],
+  "baseTypes": [
+   "electric"
+  ]
+ },
+ "raichumegay": {
+  "base": {
+   "atk": 90,
+   "def": 55,
+   "spa": 90,
+   "spd": 80,
+   "spe": 110
+  },
+  "types": [
+   "electric"
+  ],
+  "baseTypes": [
+   "electric"
+  ]
+ },
+ "rayquazamega": {
+  "base": {
+   "atk": 150,
+   "def": 90,
+   "spa": 150,
+   "spd": 90,
+   "spe": 95
+  },
+  "types": [
+   "dragon",
+   "flying"
+  ],
+  "baseTypes": [
+   "dragon",
+   "flying"
+  ]
+ },
+ "sableyemega": {
+  "base": {
+   "atk": 75,
+   "def": 75,
+   "spa": 65,
+   "spd": 65,
+   "spe": 50
+  },
+  "types": [
+   "dark",
+   "ghost"
+  ],
+  "baseTypes": [
+   "dark",
+   "ghost"
+  ]
+ },
+ "salamencemega": {
+  "base": {
+   "atk": 135,
+   "def": 80,
+   "spa": 110,
+   "spd": 80,
+   "spe": 100
+  },
+  "types": [
+   "dragon",
+   "flying"
+  ],
+  "baseTypes": [
+   "dragon",
+   "flying"
+  ]
+ },
+ "sceptilemega": {
+  "base": {
+   "atk": 85,
+   "def": 65,
+   "spa": 105,
+   "spd": 85,
+   "spe": 120
+  },
+  "types": [
+   "grass",
+   "dragon"
+  ],
+  "baseTypes": [
+   "grass"
+  ]
+ },
+ "scizormega": {
+  "base": {
+   "atk": 130,
+   "def": 100,
+   "spa": 55,
+   "spd": 80,
+   "spe": 65
+  },
+  "types": [
+   "bug",
+   "steel"
+  ],
+  "baseTypes": [
+   "bug",
+   "steel"
+  ]
+ },
+ "scolipedemega": {
+  "base": {
+   "atk": 100,
+   "def": 89,
+   "spa": 55,
+   "spd": 69,
+   "spe": 112
+  },
+  "types": [
+   "bug",
+   "poison"
+  ],
+  "baseTypes": [
+   "bug",
+   "poison"
+  ]
+ },
+ "scovillainmega": {
+  "base": {
+   "atk": 108,
+   "def": 65,
+   "spa": 108,
+   "spd": 65,
+   "spe": 75
+  },
+  "types": [
+   "grass",
+   "fire"
+  ],
+  "baseTypes": [
+   "grass",
+   "fire"
+  ]
+ },
+ "scraftymega": {
+  "base": {
+   "atk": 90,
+   "def": 115,
+   "spa": 45,
+   "spd": 115,
+   "spe": 58
+  },
+  "types": [
+   "dark",
+   "fighting"
+  ],
+  "baseTypes": [
+   "dark",
+   "fighting"
+  ]
+ },
+ "sharpedomega": {
+  "base": {
+   "atk": 120,
+   "def": 40,
+   "spa": 95,
+   "spd": 40,
+   "spe": 95
+  },
+  "types": [
+   "water",
+   "dark"
+  ],
+  "baseTypes": [
+   "water",
+   "dark"
+  ]
+ },
+ "skarmorymega": {
+  "base": {
+   "atk": 80,
+   "def": 140,
+   "spa": 40,
+   "spd": 70,
+   "spe": 70
+  },
+  "types": [
+   "steel",
+   "flying"
+  ],
+  "baseTypes": [
+   "steel",
+   "flying"
+  ]
+ },
+ "slowbromega": {
+  "base": {
+   "atk": 75,
+   "def": 110,
+   "spa": 100,
+   "spd": 80,
+   "spe": 30
+  },
+  "types": [
+   "water",
+   "psychic"
+  ],
+  "baseTypes": [
+   "water",
+   "psychic"
+  ]
+ },
+ "staraptormega": {
+  "base": {
+   "atk": 120,
+   "def": 70,
+   "spa": 50,
+   "spd": 60,
+   "spe": 100
+  },
+  "types": [
+   "fighting",
+   "flying"
+  ],
+  "baseTypes": [
+   "normal",
+   "flying"
+  ]
+ },
+ "starmiemega": {
+  "base": {
+   "atk": 75,
+   "def": 85,
+   "spa": 100,
+   "spd": 85,
+   "spe": 115
+  },
+  "types": [
+   "water",
+   "psychic"
+  ],
+  "baseTypes": [
+   "water",
+   "psychic"
+  ]
+ },
+ "steelixmega": {
+  "base": {
+   "atk": 85,
+   "def": 200,
+   "spa": 55,
+   "spd": 65,
+   "spe": 30
+  },
+  "types": [
+   "steel",
+   "ground"
+  ],
+  "baseTypes": [
+   "steel",
+   "ground"
+  ]
+ },
+ "swampertmega": {
+  "base": {
+   "atk": 110,
+   "def": 90,
+   "spa": 85,
+   "spd": 90,
+   "spe": 60
+  },
+  "types": [
+   "water",
+   "ground"
+  ],
+  "baseTypes": [
+   "water",
+   "ground"
+  ]
+ },
+ "tatsugiricurlymega": {
+  "base": {
+   "atk": 50,
+   "def": 60,
+   "spa": 120,
+   "spd": 95,
+   "spe": 82
+  },
+  "types": [
+   "dragon",
+   "water"
+  ],
+  "baseTypes": [
+   "dragon",
+   "water"
+  ]
+ },
+ "tyranitarmega": {
+  "base": {
+   "atk": 134,
+   "def": 110,
+   "spa": 95,
+   "spd": 100,
+   "spe": 61
+  },
+  "types": [
+   "rock",
+   "dark"
+  ],
+  "baseTypes": [
+   "rock",
+   "dark"
+  ]
+ },
+ "venusaurmega": {
+  "base": {
+   "atk": 82,
+   "def": 83,
+   "spa": 100,
+   "spd": 100,
+   "spe": 80
+  },
+  "types": [
+   "grass",
+   "poison"
+  ],
+  "baseTypes": [
+   "grass",
+   "poison"
+  ]
+ },
+ "victreebelmega": {
+  "base": {
+   "atk": 105,
+   "def": 65,
+   "spa": 100,
+   "spd": 70,
+   "spe": 70
+  },
+  "types": [
+   "grass",
+   "poison"
+  ],
+  "baseTypes": [
+   "grass",
+   "poison"
+  ]
+ },
+ "zeraoramega": {
+  "base": {
+   "atk": 112,
+   "def": 75,
+   "spa": 102,
+   "spd": 80,
+   "spe": 143
+  },
+  "types": [
+   "electric"
+  ],
+  "baseTypes": [
+   "electric"
+  ]
+ },
+ "zygardemega": {
+  "base": {
+   "atk": 100,
+   "def": 121,
+   "spa": 81,
+   "spd": 95,
+   "spe": 95
+  },
+  "types": [
+   "dragon",
+   "ground"
+  ],
+  "baseTypes": [
+   "dragon",
+   "ground"
+  ]
+ }
+}

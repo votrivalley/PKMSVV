@@ -22,10 +22,10 @@ patch('js/entities/enemy.js',
 patch('js/core/db.js',
  '      megaStones: {},             // permanent Mega Stone ownership, zero on fresh saves',
  '      megaStones: {},             // permanent Mega Stone ownership, zero on fresh saves\n'+
- '      megaForms: {}, megaStoryCleared: {}, // form-specific and future story gates');
+ '      megaForms: {}, megaStoryCleared: {}, megaPick: {}, // form-specific and future story gates');
 patch('js/core/db.js',
  "for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach', 'megaStones'])",
- "for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach', 'megaStones', 'megaForms', 'megaStoryCleared'])");
+ "for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach', 'megaStones', 'megaForms', 'megaStoryCleared', 'megaPick'])");
 patch('js/ui/gacha-ui.js','      out.appendChild(c);',
  '      if(r.megaStone){const stone=document.createElement("div");'+
  'stone.className="pkmsvv-mega-pull-bonus";'+

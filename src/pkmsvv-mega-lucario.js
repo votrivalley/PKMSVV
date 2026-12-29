@@ -17,7 +17,7 @@ G.MegaLucario=(()=>{
  function eligible(){
   const p=player();
   return !!(p&&p.dex===BASE&&!p.dead&&!G.PKMSVVRaidPartyQA?.groupActive?.()&&G.PKMSVVSpecialPowerQA?.allowsMega?.(p)!==false&&G.Game.state==='playing'&&
-   !(G.Coop&&G.Coop.active)&&saved()?.pkmsvvChapter7Seen===true&&!p._megaUsed&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&(preview||owned())&&
+   !(G.Coop&&G.Coop.active)&&(G.PKMSVVMegaPhase3?.pickedForm?.(BASE)?.spriteId||SPRITE)===SPRITE&&saved()?.pkmsvvChapter7Seen===true&&!p._megaUsed&&!p._megaActive&&!p._pkmsvvSpecialPowerActive&&(preview||owned())&&
    (!p.shiny||G.Sprites.hasShiny?.(SPRITE)===true));
  }
  function previewUnlock(){

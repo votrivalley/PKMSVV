@@ -1,7 +1,7 @@
 'use strict';
 /* Offline Arena Point Mega Stone banner — separate from Pokemon ticket Gacha.
  * Only completed eligible Arena battles and genuine first story victories credit this balance.
- * Legendary Stones NEVER bypass story/quest unlocks or grant a Pokemon.
+ * A Stone never grants a Pokemon or skips Chapters 3 and 7.
  */
 G.PKMSVVMegaGacha=(()=>{
  const COST=100,LEGEND_RATE=.015,LEGEND_PITY=30;
@@ -324,7 +324,7 @@ G.PKMSVVMegaGacha=(()=>{
     out.className='pkmsvv-mega-gacha-result';out.replaceChildren();
     if(receipt?.id===activeKind){const label=document.createElement('strong');label.textContent=def.device+(receipt.dex?' · '+(G.DEX_BY?.[receipt.dex]?.name||'#'+receipt.dex):receipt.type?' · '+receipt.type.toUpperCase():'')+' ✓';out.append(power.itemIcon(activeKind,receipt.type,32),label);}
    }
-   note.textContent=!save.pkmsvvChapter7Seen?tr('🔒 Đánh bại Champion đầu tiên ở Chương 8 để mở máy Sức mạnh Đặc biệt.','🔒 Defeat your first Champion in Chapter 8 to unlock Special Powers.'):isMega?tr('Chỉ quay đá của Mega có sprite thật. Đá đã sở hữu được giữ nguyên. Mega huyền thoại vẫn cần nhiệm vụ riêng.','Only stones for real Mega sprites are drawn. Existing stones are kept. Legendary Mega still requires its quest.'):tr('Mua bằng Điểm Arena; vật phẩm mở khóa vĩnh viễn, không tiêu hao.','Purchased with Arena Points; permanent reusable unlocks.');
+   note.textContent=!save.pkmsvvChapter7Seen?tr('🔒 Đánh bại Champion đầu tiên ở Chương 8 để mở máy Sức mạnh Đặc biệt.','🔒 Defeat your first Champion in Chapter 8 to unlock Special Powers.'):isMega?tr('Chỉ quay đá của Mega có sprite thật. Đá đã sở hữu được giữ nguyên.','Only stones for real Mega sprites are drawn. Existing stones are kept.'):tr('Mua bằng Điểm Arena; vật phẩm mở khóa vĩnh viễn, không tiêu hao.','Purchased with Arena Points; permanent reusable unlocks.');
   }
   function revealStone(root,r){
    root.replaceChildren();

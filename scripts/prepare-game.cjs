@@ -674,6 +674,8 @@ execFileSync(process.execPath,[path.join(project,'scripts','patch-competitive-le
 execFileSync(process.execPath,[path.join(project,'scripts','patch-mega-lucario.cjs')],{cwd:project,stdio:'inherit'});
 // Phase 1: light mint/yellow retro menu and a real Mega entry beside Support.
 execFileSync(process.execPath,[path.join(project,'scripts','patch-ui-phase1-mega.cjs')],{cwd:project,stdio:'inherit'});
+// Art of the remaining drawn Mega forms, before the catalog marks them ready.
+execFileSync(process.execPath,[path.join(project,'scripts','build-mega-extra-forms.cjs')],{cwd:project,stdio:'inherit'});
 // Phase 2: read-only 96-form Mega encyclopedia, paginated silhouettes and real stone gates.
 execFileSync(process.execPath,[path.join(project,'scripts','patch-ui-phase2-mega.cjs')],{cwd:project,stdio:'inherit'});
 // Noncommercial, read-only recovery preview, isolated QA only. Never marks artReady.

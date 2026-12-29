@@ -17,9 +17,7 @@ G.PKMSVVMegaEntry=(()=>{
   if(G.PKMSVVMegaPhase3?.isUnlocked)return G.PKMSVVMegaPhase3.isUnlocked(f);
   const s=save();
   if(!s.pkmsvvChapter7Seen)return false;
-  if(f.storyLocked&&s.megaStoryCleared?.[f.key]!==true)return false;
-  if(f.sharedStone&&s.megaForms?.[f.key]!==true)return false;
-  if(!f.stoneKey)return !!f.storyLocked&&s.megaStoryCleared?.[f.key]===true;
+  if(!f.stoneKey)return s.megaStoryCleared?.[f.key]===true||(f.key==='rayquazamega'&&s.pkmsvvRayquazaDefeated===true);
   const value=s.megaStones?.[f.stoneKey];
   return value===true||value===1||!!(value&&typeof value==='object'&&value.unlocked===true);
  }
@@ -159,9 +157,11 @@ G.PKMSVVMegaEntry=(()=>{
     pending.textContent='✧';pending.setAttribute('aria-label',
      tr('Chưa có sprite Mega','Mega sprite unavailable'));area.append(pending);
    }
-   const tip=el('p');tip.textContent=tr(
-    'Cần sở hữu Pokémon, đúng Mega Stone và hoàn thành cốt truyện. Huyền thoại có nhiệm vụ riêng.',
-    'Own the Pokémon, obtain its Mega Stone and meet story requirements. Legendaries have separate quests.');
+   const tip=el('p');tip.textContent=f&&!f.stoneKey?tr(
+    'Cần sở hữu Pokémon và hạ Rayquaza ở Vùng Trời. Dạng này không cần Mega Stone.',
+    'Own the Pokémon and beat Rayquaza in the Sky. This form needs no Mega Stone.'):tr(
+    'Cần sở hữu Pokémon, đúng Mega Stone và hoàn thành cốt truyện.',
+    'Own the Pokémon, obtain its Mega Stone and meet story requirements.');
    area.append(tip);
    const state=G.PKMSVVMegaPhase3?.progress?.(f);
    if(state){
@@ -171,10 +171,8 @@ G.PKMSVVMegaEntry=(()=>{
     for(const [flag,vi,en] of [
      ['pokemon','Sở hữu Pokémon','Own the Pokémon'],
      ['stone','Đúng Mega Stone','Matching Mega Stone'],
-     ['story','Hoàn thành cốt truyện','Complete storyline'],
-     ['form','Mở dạng Mega riêng','Specific Mega form']
+     ['story','Hoàn thành cốt truyện','Complete storyline']
     ]){
-     if(flag==='form'&&!f?.sharedStone)continue;
      if(flag==='stone'&&!f?.stoneKey)continue;
      const line=el('span');line.textContent=(state[flag]?'✓ ':'○ ')+tr(vi,en);
      line.className=state[flag]?'done':'pending';quest.append(line);
@@ -211,6 +209,14 @@ G.PKMSVVMegaEntry=(()=>{
    tr('Đã mở khóa trong save. Chỉ dùng trong trận khi sprite chiến đấu và tính năng đã sẵn sàng.',
    'Unlocked in save. Battle transformation requires ready sprite art and gameplay support.');
   area.append(stone,ability,label,stats,note);
+  const phase=G.PKMSVVMegaPhase3,twins=phase?.readyForms?.(f.dex)||[];
+  if(twins.length>1&&twins.some(x=>x.key===f.key)){
+   const using=phase.pickedForm(f.dex)?.key===f.key,choose=el('button',null,'btn small pkmsvv-mega-pick');
+   choose.type='button';choose.dataset.megaPick=f.key;choose.disabled=using;
+   choose.textContent=using?tr('✓ Đang dùng dạng này','✓ Using this form'):tr('Dùng dạng này trong trận','Use this form in battle');
+   choose.addEventListener('click',()=>{if(phase.pickForm(f.key))detailView(f);});
+   area.append(choose);
+  }
  }
  // A newly-rendered grid removes the focused card and can snap Android Chrome
  // to the first control. Update selection in place, preserving the scroll.

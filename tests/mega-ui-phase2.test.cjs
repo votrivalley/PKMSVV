@@ -2,11 +2,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const cat=JSON.parse(read('data/mega-source-catalog.json'));
-test('Phase 2 offline Mega registry has exactly 96 stable forms and 36 art candidates',()=>{
+const extraKeys=new Set(require('../scripts/mega-extra-forms.cjs').extraForms({}).map(f=>f.key));
+test('Phase 2 offline Mega registry has exactly 96 stable forms and 88 forms with battle art',()=>{
  const file=path.join(root,'vendor','pokesurvivor','js','data','pkmsvv-mega-catalog.js');
  const g={};vm.runInNewContext(fs.readFileSync(file,'utf8'),{G:g});
  assert.equal(g.PKMSVV_MEGA_CATALOG.length,96);
- assert.equal(g.PKMSVV_MEGA_CATALOG.filter(f=>f.artReady).length,36);
+ assert.equal(g.PKMSVV_MEGA_CATALOG.filter(f=>f.artReady).length,88);
  assert.equal(new Set(g.PKMSVV_MEGA_CATALOG.map(f=>f.key)).size,96);
  assert.equal(g.PKMSVV_MEGA_CATALOG.find(f=>f.key==='lucariomega').spriteId,10448);
  assert.equal(g.PKMSVV_MEGA_CATALOG.find(f=>f.key==='rayquazamega').stone,null);
@@ -18,7 +19,7 @@ test('Phase 2 offline Mega registry has exactly 96 stable forms and 36 art candi
  assert.match(style,/\.pkmsvv-mega-cell\.is-locked/);
  assert.match(style,/filter:brightness\(0\)/);
 });
-function fake({coarse=false}={}){
+function fake({coarse=false,extra=true}={}){
  const elements=new Map(),events={};
  function node(tag='div'){
   const handlers={},el={tagName:tag.toUpperCase(),children:[],attributes:{},hidden:false,
@@ -53,7 +54,9 @@ function fake({coarse=false}={}){
  const g={SPRITE_META:{},I18n:{lang:'vi'},DB:{save:{megaStones:{},pkmsvvChapter7Seen:true}},
   PKMSVVSupportCatalog:{ensure(){}},PKMSVVUpgradeChooser:{open(){return 17;}}};
  vm.runInNewContext(read('vendor/pokesurvivor/js/data/pkmsvv-mega-catalog.js'),{G:g});
- // Fake the 36 audited PC candidate sprites, never unreleased future forms.
+ // Fake the sprites this build really carries, never forms without art.
+ // extra:false is a build made without the permitted Mega sprite pack.
+ if(!extra)for(const f of g.PKMSVV_MEGA_CATALOG)if(extraKeys.has(f.key))f.artReady=false;
  for(const f of g.PKMSVV_MEGA_CATALOG)if(f.artReady)
   g.SPRITE_META[f.spriteId]={a:{Idle:{}},sh:true,sa:{Idle:{}}};
  let spriteCount=0,draws=[];
@@ -66,9 +69,9 @@ test('Mega UI paginates only real local sprites, hides locked identities, and do
  assert.deepEqual(h.header.children.map(x=>x.id),['pkmsvv-upgrade-title','pkmsvv-support-entry','pkmsvv-mega-entry','pkmsvv-upgrade-back']);
  assert.equal(ui.open(),true);
  assert.equal(h.get('pkmsvv-mega-grid').children.length,12);
- assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 0/36 · Có sprite');
- assert.equal(h.get('pkmsvv-mega-page').textContent,'Trang 1/3');
- assert.equal(ui.available().length,36,'60 unreleased forms stay hidden');
+ assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 0/88 · Có sprite');
+ assert.equal(h.get('pkmsvv-mega-page').textContent,'Trang 1/8');
+ assert.equal(ui.available().length,88,'the 8 forms without their own art stay hidden');
  assert.equal(h.get('pkmsvv-mega-grid').children[0].children[1].textContent,'???');
  assert.equal(h.get('pkmsvv-mega-detail').children[0].textContent,'???');
  assert.ok(h.drawCount()<=13,'too many live canvases on page');
@@ -88,19 +91,18 @@ test('Only real stone/form/story conditions unlock Mega; BETA does not count',()
  h.g.DB.save.megaStones.lucarionite=true;
  assert.equal(lib.isUnlocked(lucario),true);
  h.g.DB.save.megaStones.magearnite=1;
- assert.equal(lib.isUnlocked(magearna),false,'shared stone must not reveal every form');
- h.g.DB.save.megaForms={magearnamega:true};
- assert.equal(lib.isUnlocked(magearna),false,'mythical Mega needs its story');
- h.g.DB.save.megaStoryCleared={magearnamega:true};
+ // Owner rule 2026-12-30: a mythical Mega opens by its stone, but without its own art it is never listed.
  assert.equal(lib.isUnlocked(magearna),true);
+ assert.equal(lib.available().some(f=>f.key==='magearnamega'),false);
+ h.g.DB.save.megaStoryCleared={};
  assert.equal(lib.isUnlocked(ray),false);
  h.g.DB.save.megaStoryCleared.rayquazamega=true;
  assert.equal(lib.isUnlocked(ray),true);
- lib.open();assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 2/36 · Có sprite');
+ lib.open();assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 2/88 · Có sprite');
  h.g.DB.save.megaStones.venusaurite=1;
  lib.render();
  assert.equal(lib.isUnlocked(list.find(f=>f.key==='venusaurmega')),true);
- assert.equal(lib.available().some(f=>f.key==='venusaurmega'),false,'unreleased Venusaur stays hidden despite unlocked save');
+ assert.equal(lib.available().some(f=>f.key==='venusaurmega'),true,'Venusaur has its own art and is listed');
  assert.ok(h.get('pkmsvv-mega-grid').children.length>0);
 });
 test('UI has no save mutator, no remote image fetch, and retains Phase 1 colors',()=>{
@@ -125,7 +127,7 @@ test('Normal/Shiny tabs reveal authentic Shiny only after real ownership and Meg
  h.get('pkmsvv-mega-tab-shiny').click();
  assert.equal(ui.variant,'shiny');
  assert.equal(h.get('pkmsvv-mega-tab-shiny').attributes['aria-pressed'],'true');
- assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 1/36 · Có sprite');
+ assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 1/88 · Có sprite');
  const filter=h.get('pkmsvv-mega-roster').querySelector('[data-mega-filter="unlocked"]');
  filter.click();
  assert.equal(h.get('pkmsvv-mega-grid').children.length,1);
@@ -134,7 +136,7 @@ test('Normal/Shiny tabs reveal authentic Shiny only after real ownership and Meg
  assert.equal(JSON.stringify(h.g.DB.save),saveBefore,'Shiny UI is read-only');
  delete h.g.DB.save.shiny[448];
  ui.render();
- assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 0/36 · Có sprite');
+ assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 0/88 · Có sprite');
  assert.equal(h.get('pkmsvv-mega-grid').children.length,1,'empty text replaces missing cards');
  assert.equal(h.get('pkmsvv-mega-grid').children[0].className,'pkmsvv-mega-empty');
  assert.equal(ui.isUnlocked(lucario),true,'normal Mega unlock survives Shiny filtering');
@@ -146,7 +148,7 @@ test('Normal/Shiny tabs reveal authentic Shiny only after real ownership and Meg
  assert.equal(ui.available().some(f=>f.key==='lucariomega'),false,'Lucario missing Shiny sprite is hidden');
  h.get('pkmsvv-mega-tab-normal').click();
  assert.equal(ui.variant,'normal');
- assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 1/36 · Có sprite');
+ assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 1/88 · Có sprite');
 });
 
 test('All 96 Mega identities remain ??? before Chapter 7 regardless of stone ownership',()=>{
@@ -154,13 +156,13 @@ test('All 96 Mega identities remain ??? before Chapter 7 regardless of stone own
  h.g.DB.save.megaStones.lucarionite=1;
  h.g.DB.save.pkmsvvChapter7Seen=false;
  lib.open();
- assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 0/36 · Có sprite');
+ assert.equal(h.get('pkmsvv-mega-count').textContent,'Đã mở: 0/88 · Có sprite');
  assert.equal(lib.isUnlocked(h.g.PKMSVV_MEGA_CATALOG.find(f=>f.key==='lucariomega')),false);
 });
 
 
 test('full-save Mega Dragonite is hidden until its private PC QA sprite is imported',()=>{
- const h=fake(),ui=h.g.PKMSVVMegaEntry,save=h.g.DB.save;
+ const h=fake({extra:false}),ui=h.g.PKMSVVMegaEntry,save=h.g.DB.save;
  const dragonite=h.g.PKMSVV_MEGA_CATALOG.find(f=>f.key==='dragonitemega');
  assert.ok(dragonite,'Dragonite belongs to original 96-form catalog');
  assert.equal(dragonite.dex,149);
@@ -193,7 +195,7 @@ test('full-save Mega Dragonite is hidden until its private PC QA sprite is impor
  assert.equal(JSON.stringify(save),original,'sprite visibility never changes the QA save');
 });
 test('four imported PC QA Mega forms are visible and unimported ones do not occupy cells',()=>{
- const h=fake(),ui=h.g.PKMSVVMegaEntry;
+ const h=fake({extra:false}),ui=h.g.PKMSVVMegaEntry;
  const names=['dragonitemega','scizormega','swampertmega','garchompmega'];
  for(const name of names){
   const f=h.g.PKMSVV_MEGA_CATALOG.find(x=>x.key===name);

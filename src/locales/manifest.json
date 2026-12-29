@@ -5,24 +5,24 @@
   "count": 4006,
   "languages": {
     "fr": {
-      "entries": 8394,
-      "sha256": "d7280ccfe44f1e60b8f6d80b525ffe5feb4dc590f4351d9a277072dbce84b65f"
+      "entries": 8400,
+      "sha256": "040645aa019fb06e0b4ce2f5cafa8570d71d5a94e75f8517a4b5948af833a232"
     },
     "it": {
-      "entries": 8394,
-      "sha256": "2500209faba8c6a2da450a200e09b6083478e9ef5c051b238e91207de7cadb38"
+      "entries": 8400,
+      "sha256": "250ad4ef8e10e677c89e053c03e2c403c7724add9c6b0c561229ea4387da0e84"
     },
     "pt-BR": {
-      "entries": 8394,
-      "sha256": "c1869e4a8a5d66fa4fe09e7706039bf807e0c6424860638dc2a5e5f45f2b3751"
+      "entries": 8400,
+      "sha256": "f64035fae7337c9a904076de9b3f98f5c994e45f5a69e25a3ac4c4e95356800f"
     },
     "zh-Hans": {
-      "entries": 8394,
-      "sha256": "8d74ffc704e3c033f78c7e46958878405ebf1092b9712ee2ee4101eb5435cb19"
+      "entries": 8400,
+      "sha256": "09723b6f8ee5563e96b4184cfb4d517711680d0d176b139a5c08668413717265"
     },
     "zh-Hant": {
-      "entries": 8394,
-      "sha256": "1668b4183916c5686f2cf21158fe6bf4844f814e40f4b144135aad9de420d5b0"
+      "entries": 8400,
+      "sha256": "bdf37f1cfa6080b1a5958e99a2fcdca17b1017a157b96a3b3815696927fb5bd2"
     }
   }
 }

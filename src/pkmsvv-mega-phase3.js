@@ -31,22 +31,21 @@ G.PKMSVVMegaPhase3=(()=>{
  function isUnlocked(f){
   if(privateQaPreview(f))return true;
   const s=getSave();
+  // Owner rule 2026-12-30: every form with real art opens with its Pokemon,
+  // its stone and Chapters 3 and 7, legendary ones included. Mega Rayquaza has
+  // no stone: beating Rayquaza in the Sky opens it.
   if(!f||!s?.owned?.[f.dex]||!s.pkmsvvChapter7Seen)return false;
-  if(f.storyLocked&&s.megaStoryCleared?.[f.key]!==true)return false;
-  if(f.sharedStone&&s.megaForms?.[f.key]!==true)return false;
-  if(!f.stoneKey)return !!f.storyLocked&&s.megaStoryCleared?.[f.key]===true;
-  if(!stoneOwned(s,f.stoneKey))return false;
-  return f.storyLocked||s.pkmsvvChapter3Seen===true;
+  if(!f.stoneKey)return skyCleared(f,s);
+  return stoneOwned(s,f.stoneKey)&&s.pkmsvvChapter3Seen===true;
  }
+ const skyCleared=(f,s)=>s?.megaStoryCleared?.[f.key]===true||(f.key==='rayquazamega'&&s?.pkmsvvRayquazaDefeated===true);
  function progress(f){
   const s=getSave();
   return {
    pokemon:!!(f&&s?.owned?.[f.dex]),
    stone:!!(f&&(!f.stoneKey||stoneOwned(s,f.stoneKey))),
    story:!!(f&&s?.pkmsvvChapter7Seen===true&&
-     (f.storyLocked?s?.megaStoryCleared?.[f.key]===true:
-     s?.pkmsvvChapter3Seen===true)),
-   form:!!(f&&(!f.sharedStone||s?.megaForms?.[f.key]===true))
+     (!f.stoneKey?skyCleared(f,s):s?.pkmsvvChapter3Seen===true))
   };
  }
  // Recovered art is only combat-testable on explicitly built private Solo QA.
@@ -81,7 +80,6 @@ G.PKMSVVMegaPhase3=(()=>{
   const a=G.SPRITE_META?.[10248]?.a;
   return !!pack&&['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'].every(k=>a?.[k]?.r>=8&&a[k].n>0);
  }
- const PUBLIC_EXTRA=new Set(['steelixmega','houndoommega','sableyemega','medichammega','lopunnymega','dragalgemega']);
  const COMBAT_ACTIONS=['Idle','Walk','Attack','Shoot','Charge','Hurt','Faint'];
  function completeArt(f,shiny=false){
   const m=f&&G.SPRITE_META?.[f.spriteId],a=shiny?m?.sa:m?.a;
@@ -91,8 +89,7 @@ G.PKMSVVMegaPhase3=(()=>{
  // Content readiness is independent of a player's own stones or story.
  // Private QA previews and art-only catalog candidates are not prizes.
  function publicCombatSupported(f,shiny=false){
-  return !!(f&&!f.qa4dir&&f.stats&&['atk','def','spa','spd','spe'].every(k=>Number.isFinite(f.stats[k])&&f.stats[k]>0)&&
-   (f.storyLocked||f.key==='lucariomega'||PUBLIC_EXTRA.has(f.key)||CHAMPIONS.some(c=>c.key===f.key))&&completeArt(f,shiny));
+  return !!(f&&!f.qa4dir&&f.stats&&['atk','def','spa','spd','spe'].every(k=>Number.isFinite(f.stats[k])&&f.stats[k]>0)&&completeArt(f,shiny));
  }
  function isBattleReady(f,shiny=false){
   if(privateQaPreview(f)||recoveryBattle(f)||weatherPilotBattle(f))return isUnlocked(f)&&(!shiny||G.Sprites?.hasShiny?.(f.spriteId)===true);
@@ -144,18 +141,35 @@ G.PKMSVVMegaPhase3=(()=>{
   lopunnymega:{atk:76,def:84,spa:54,spd:96,spe:105},
   dragalgemega:{atk:75,def:90,spa:97,spd:123,spe:44}
  });
+ const baseOf=f=>BASE[f.key]||f.base||null;
  const player=()=>G.Game?.player;
+ // A species with two playable forms uses the one chosen in the encyclopedia.
+ const formsOf=dex=>(G.PKMSVV_MEGA_CATALOG||[]).filter(f=>f.dex===dex);
+ function choose(forms){
+  const key=getSave()?.megaPick?.[forms[0]?.dex];
+  return forms.find(f=>f.key===key)||forms[0]||null;
+ }
+ const readyForms=(dex,shiny=false)=>formsOf(dex).filter(f=>isBattleReady(f,shiny));
+ const pickedForm=dex=>choose(readyForms(dex));
+ function pickForm(key){
+  const f=getForm(key),s=getSave();
+  if(!f||!s||G.DB?.guest||!readyForms(f.dex).includes(f)||readyForms(f.dex).length<2)return false;
+  const had=s.megaPick;
+  s.megaPick={...(had&&typeof had==='object'&&!Array.isArray(had)?had:{}),[f.dex]:f.key};
+  if(G.DB.commit?.(true)===false){s.megaPick=had;return false;}
+  return true;
+ }
  const HOVER_MEGA=new Set(['charizardmegax','charizardmegay','dragonitemega','scizormega','pidgeotmega','salamencemega','latiasmega','latiosmega','rayquazamega']);
  const AURA={charizardmegax:'#43baff',charizardmegay:'#ffb356',scizormega:'#f77f98',swampertmega:'#6fe1ee',garchompmega:'#af87ff',dragonitemega:'#ffe69b'};
  // Raid only permits native eight-direction art and known stat ratios.
  // Private recovered-art and four-direction previews stay Solo-only.
  function raidBattleForm(dex,shiny,key){
   const f=getForm(key);
-  if(!f||f.dex!==dex||!BASE[f.key]||!publicCombatSupported(f,shiny))return null;
+  if(!f||f.dex!==dex||!baseOf(f)||!publicCombatSupported(f,shiny))return null;
   return f;
  }
  function raidOwnedForm(dex,shiny){
-  return (G.PKMSVV_MEGA_CATALOG||[]).find(f=>f.dex===dex&&raidBattleForm(dex,shiny,f.key)&&isUnlocked(f)&&!privateQaPreview(f))||null;
+  return choose(formsOf(dex).filter(f=>raidBattleForm(dex,shiny,f.key)&&isUnlocked(f)&&!privateQaPreview(f)));
  }
  const raidAuthority=p=>G.PKMSVVRaidPartyQA?.powerLoadout?.(p)==='mega';
  function formFor(p){
@@ -163,7 +177,8 @@ G.PKMSVVMegaPhase3=(()=>{
   if(G.PKMSVVRaidPartyQA?.groupActive?.())return raidBattleForm(p.dex,!!p.shiny,G.PKMSVVRaidPartyQA.selectedForm(p));
   const forms=(G.PKMSVV_MEGA_CATALOG||[]).filter(f=>f.dex===p.dex&&f.stats&&(f.artReady||recoveryBattle(f,p))&&G.SPRITE_META?.[f.spriteId]?.a?.Idle&&
    (!p.shiny||G.Sprites.hasShiny?.(f.spriteId)===true));
-  return forms.find(f=>isBattleReady(f,!!p.shiny))||
+  // An AI teammate never follows the player's own choice of form.
+  return (p.lanBot?forms.find(f=>isBattleReady(f,!!p.shiny)):choose(forms.filter(f=>isBattleReady(f,!!p.shiny))))||
    forms.find(f=>publicCombatSupported(f,!!p.shiny))||forms[0];
  }
  function canActivate(p,ai=false){
@@ -228,14 +243,14 @@ G.PKMSVVMegaPhase3=(()=>{
   const ai=!!p?.lanBot&&G.Coop?.isHost,f=formFor(p);
   if(!f||(!ai&&p!==player()&&!raidAuthority(p))||!canActivate(p,ai))return false;
   const mon=p.mon,stats=f.stats;
-  const old=BASE[f.key]||{atk:mon.pa,def:mon.df,spa:mon.sa,spd:mon.sd,spe:mon.spd};
+  const old=baseOf(f)||{atk:mon.pa,def:mon.df,spa:mon.sa,spd:mon.sd,spe:mon.spd};
   if(!stats||!old.atk||!old.spa||!old.def||!old.spd||!old.spe)return false;
   p._megaPhase3Backup={dex:p.dex,mon,atk:p.baseAtk,spd:p.baseSpd,ignoreWater:p._pkmsvvMegaIgnoresWater,recoveryKey:recoveryBattle(f,p)?f.key:null};
   p._pkmsvvMegaIgnoresWater=!!(f.ignoreWaterSlow||HOVER_MEGA.has(f.key));
   const pa=mon.pa*stats.atk/old.atk,sa=mon.sa*stats.spa/old.spa;
   p.mon={...mon,pa,sa,atk:Math.max(pa,sa),df:mon.df*stats.def/old.def,
    sd:mon.sd*stats.spd/old.spd,spd:mon.spd*stats.spe/old.spe,
-   types:f.key==='charizardmegax'?['fire','dragon']:mon.types};
+   types:f.types?.length?[...f.types]:f.key==='charizardmegax'?['fire','dragon']:mon.types};
   p.baseAtk=p.mon.atk;p.baseSpd=p.mon.spd;
   p.cdMul*=CD_FACTOR;p._megaPhase3Cd=true;
   for(const move of p.moves||[])if(Number.isFinite(move.t)&&move.t>0)move.t*=CD_FACTOR;
@@ -396,6 +411,6 @@ G.PKMSVVMegaPhase3=(()=>{
  else mount();
  setInterval(sync,250);
  return {CHAMPIONS,STONE_CHANCE,DURATION,REUSE_COOLDOWN,CD_FACTOR,ENERGY_MAX,
-  HIT_ENERGY,KILL_ENERGY,BOSS_ENERGY,rewardStone,isUnlocked,isBattleReady,publicCombatSupported,
+  HIT_ENERGY,KILL_ENERGY,BOSS_ENERGY,rewardStone,isUnlocked,readyForms,pickedForm,pickForm,isBattleReady,publicCombatSupported,
   stoneOwned,privateQaPreview,recoveryCandidate,recoveryBattle,weatherPilotBattle,progress,formFor,raidBattleForm,raidOwnedForm,energy,addEnergy,onEnemyHurt,eligible,canActivate,activate,tryActivate,stop,tick,sync,remoteMega};
 })();

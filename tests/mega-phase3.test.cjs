@@ -75,10 +75,10 @@ test('only paid successful Gacha pulls can receive 1% bonus and duplicates are s
  assert.equal(JSON.stringify(s.megaStones),before);
  assert.equal(G.Gacha.pull(s,0),null,'invalid unpaid pull does not run bonus');
 });
-test('owner + right stone + Chapters 3 and 7 required; legendary miniquests not bypassed',()=>{
+test('owner + right stone + Chapters 3 and 7 required; Rayquaza opens by its Sky victory',()=>{
  const {lib,s,forms}=setup(),char=forms[0],ray=forms.at(-1);
  assert.equal(lib.isUnlocked(char),true);
- assert.deepEqual(JSON.parse(JSON.stringify(lib.progress(char))),{pokemon:true,stone:true,story:true,form:true});
+ assert.deepEqual(JSON.parse(JSON.stringify(lib.progress(char))),{pokemon:true,stone:true,story:true});
  s.pkmsvvChapter3Seen=false;assert.equal(lib.isUnlocked(char),false);
  s.pkmsvvChapter3Seen=true;delete s.megaStones.charizarditex;
  assert.equal(lib.isUnlocked(char),false);
@@ -87,7 +87,11 @@ test('owner + right stone + Chapters 3 and 7 required; legendary miniquests not 
  s.owned[384]={at:1};s.megaStoryCleared.rayquazamega=false;
  assert.equal(lib.isUnlocked(ray),false);
  s.megaStoryCleared.rayquazamega=true;
- assert.equal(lib.isUnlocked(ray),true,'Rayquaza does not use a stone but requires story');
+ assert.equal(lib.isUnlocked(ray),true,'Rayquaza does not use a stone but requires its Sky victory');
+ s.megaStoryCleared={};assert.equal(lib.isUnlocked(ray),false);
+ s.pkmsvvRayquazaDefeated=true;assert.equal(lib.isUnlocked(ray),true);
+ s.pkmsvvChapter7Seen=false;assert.equal(lib.isUnlocked(ray),false,'Chapter 7 still opens the Mega system');
+ s.pkmsvvChapter7Seen=true;
  assert.equal(lib.isBattleReady(ray),false);
 });
 test('authentic Mega Charizard X uses individual original stat ratios and reverts after 30s',()=>{
@@ -337,18 +341,18 @@ test('Engine P0 weather lifecycle uses real Mega controller and isolated Tyranit
  vm.runInNewContext(read('src/pkmsvv-engine-p0.js'),{G});
  Object.assign(pl,{dex:248,mon:{dex:248,pa:134,sa:95,atk:134,df:110,sd:100,spd:61,types:['rock','dark']},baseAtk:134,baseSpd:61,_megaEnergy:100});
  s.owned[248]={at:1};s.megaStones.tyranitarite=1;
- assert.equal(lib.isBattleReady(f),false);
- assert.equal(lib.activate(pl),false,'P0 hotkey/controller must respect the same gate as HUD');
- G.PKMSVV_MEGA_WEATHER_BATTLE_QA=true;
+ // Owner rule 2026-12-30: complete art opens the form, no private flag needed.
  assert.equal(lib.isBattleReady(f),true);
+ const art=G.SPRITE_META[10248].a.Faint;delete G.SPRITE_META[10248].a.Faint;
+ assert.equal(lib.isBattleReady(f),false);assert.equal(lib.activate(pl),false,'incomplete art stays out of battle');
+ G.SPRITE_META[10248].a.Faint=art;
  delete s.megaStones.tyranitarite;
  assert.equal(lib.activate(pl),false);assert.deepEqual(calls,[]);
  s.megaStones.tyranitarite=1;
- G.PKMSVV_MEGA_READY[0].imported=false;assert.equal(lib.activate(pl),false);
- G.PKMSVV_MEGA_READY[0].imported=true;
- pl.shiny=true;assert.equal(lib.activate(pl),false);pl.shiny=false;
- coop(true);assert.equal(lib.activate(pl),false);G.Coop.isHost=true;assert.equal(lib.activate(pl),false);
- coop(false);G.Coop.isHost=false;
+ pl.shiny=true;assert.equal(lib.activate(pl),false,'no Shiny Mega without Shiny art');pl.shiny=false;
+ // A guest may transform but never changes the shared weather.
+ coop(true);assert.equal(lib.activate(pl),true);assert.deepEqual(calls,[]);
+ lib.tick(pl,30);lib.tick(pl,200);pl._megaEnergy=100;coop(false);
  assert.equal(lib.activate(pl),true);assert.deepEqual(calls,[['sand',30]]);
  assert.equal(lib.activate(pl),false);assert.equal(calls.length,1);
  lib.tick(pl,30);assert.equal(pl._megaActive,false);assert.equal(pl._megaCooldownRemaining,200);
@@ -390,4 +394,22 @@ test('Successful genuine local Mega activation completes Chapter 9 once without 
  pl._megaEnergy=99;assert.equal(lib.activate(pl),false);assert.equal(story.chapter9Completed(),false);
  pl._megaEnergy=100;assert.equal(lib.activate(pl),true);assert.equal(story.chapter9Completed(),true);assert.equal(s.tickets.t10,1);
  assert.equal(lib.activate(pl),false);assert.equal(s.tickets.t10,1);
+});
+
+test('Two-form species use the player choice, legendary stones work, and incomplete forms never open',()=>{
+ const {G,s,pl,lib,forms}=setup();
+ const stats=forms[0].stats,add=(dex,key,stoneKey,spriteId,extra={})=>{const f={dex,key,stone:key,stoneKey,spriteId,artReady:true,storyLocked:false,sharedStone:false,stats,...extra};
+  forms.push(f);G.SPRITE_META[spriteId]={a:fullActions(),sa:fullActions(),sh:true};return f;};
+ G.Sprites.hasShiny=id=>G.SPRITE_META[id]?.sh===true;
+ const y=add(6,'charizardmegay','charizarditey',20006);
+ assert.equal(lib.isBattleReady(y),false,'the second stone is needed');
+ s.megaStones.charizarditey=1;assert.equal(lib.isBattleReady(y),true);
+ assert.equal(lib.pickForm(y.key),true);assert.equal(s.megaPick[6],'charizardmegay');
+ assert.equal(lib.activate(pl),true);assert.equal(pl.anim.dex,20006);
+ lib.tick(pl,30);lib.tick(pl,200);pl._megaEnergy=100;
+ assert.equal(lib.pickForm('charizardmegax'),true);assert.equal(lib.activate(pl),true);assert.equal(pl.anim.dex,10006);
+ const two=add(150,'mewtwomegax','mewtwonitex',10150,{storyLocked:true});
+ s.megaStones.mewtwonitex=1;assert.equal(lib.isBattleReady(two),false);
+ s.owned[150]={at:1};assert.equal(lib.isBattleReady(two),true,'legendary Mega opens by its stone');
+ two.artReady=false;assert.equal(lib.isBattleReady(two),false);
 });
