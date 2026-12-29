@@ -83,5 +83,46 @@ Chưa làm: mức "elite" của Web (quái tinh anh theo áp lực) vì 3DS khô
 Boss 15/30 phút, Khe nứt Khám phá, tỉ lệ Hiếm 4%, Nâng cấp Toàn Đội, Orb, luật tầng/điểm/quà của Tháp,
 Egg Rush (30 s), nhịp giúp của Lulu, thưởng Cứu Quả, ổ và cấp máy ấp, nhiệm vụ và +0,5% mỗi cấp Chuyển Sinh.
 
-## E. Chưa đối chiếu xong
-Cốt truyện, Khai quật, Sống Còn, AI đối thủ Arena, đồ cầm và cửa hàng, sưu tầm.
+## E. Rà lần 4 (29-12-2026, trên 3af3f7f8): đã sửa hết trong bản sau 3af3f7f8
+Cột "3DS" là số cũ, trước khi sửa.
+Đọc mã hai bên; số lõi Web lấy từ bản PC 3.0.17 và các tệp vá của 4.2.3. Chưa chơi thử song song.
+
+| Phần | Web | 3DS |
+|---|---|---|
+| Hồi chiêu (`pkmsvv-skill-balance.js`) | bảng riêng cho 23 kiểu chiêu, có mức sàn | số của engine gốc: 103/103 chiêu chung khác, Web chậm hơn khoảng 1,5-3 lần (đánh gần 0,99 s so với 0,55 s) |
+| Sát thương gốc của chiêu | bảng lõi Web | 95/103 chiêu lệch trên 2% (Ember 18 so với 26,7) |
+| Chiêu buff | mạnh x1,4, không cộng dồn, cấp tối đa thì giữ mãi | cộng dồn tới 5 lần, hết giờ thì mất |
+| Chỉ số người chơi | máu x1,15, công x1,1, tốc x1,05 | không có |
+| Thắng khe nứt | Cộng hưởng huyền thoại: hồi chiêu -4%, công +8% (tối đa 3 lần) | Vínculo của engine: gộp chiêu |
+| Choice Band | công +25%, tốc -15% | công +40%, khóa đổi chiêu |
+| Life Orb | mất 1% máu, tối đa 2 giây một lần, chiêu buff không tốn | mất 1% mỗi lần ra chiêu, kể cả buff |
+| Sóng lan Dynamax/G-Max | mọi đòn, kể cả đạn | đòn trực tiếp; đạn không có |
+| Arena Solo, chung kết Quán quân | giữ chỉ số đã farm; máu và công AI tính theo bộ chiêu; AI có 3-8 chiêu thật | cả hai về 320 máu; AI chỉ bắn thường |
+| Sống Còn: vòng bo | 1900 px tới phút 4, thu dần còn 450 ở phút 20; ra ngoài có 10 s, sau đó 1%/s | 700 px, thu ngay 2 px/s còn 90; ra ngoài mất 6%/s |
+| Sống Còn: quái | đông, trâu, mạnh dần; tốc độ x4/3 mỗi 5 phút | như trận thường |
+| Sưu tầm | tem 150 xu mỗi loài, mốc 10-500 loài, thưởng thế hệ, Pokémon của ngày/tuần | không thấy trong mã |
+| Vé tím ×10 mỗi chương truyện | có | không thấy trong mã |
+| Quái rơi Bạc hà / Viên nang | 0,27% mỗi loại (tinh anh x2, boss x4) | không có |
+| Rơi hồi máu, nam châm, bom, vé | bản Web giảm còn 2/3 | mức cũ |
+
+Khớp: giá cửa hàng Kecleon (Bạc hà, Viên nang), 9 đồ cầm còn lại, điều kiện mở các chương, số của Khai quật so với ghi chép 4.2.2
+(lõi `fossil-expedition-core` không có trong bản PC nên chưa so trực tiếp).
+
+Cách sửa:
+- Chiêu: `build_web_moves.cjs` chạy mã Web (bản PC 3.0.17) rồi ghi 103 chiêu vào `gamedata.cpp`. Host test so từng số ở cấp 1, 3, 5
+  và 97 chiêu tiến hóa với chính mã Web (`Web move numbers`, `Web evolved moves`). Buff x1,4, không cộng dồn, cấp tối đa giữ mãi.
+- Quái: đường máu, số lượng, tốc độ và chiêu quái theo Web (`pkmsvv_web_balance.h`, `pkmsvv_explore.h`).
+- Vào trận bằng đúng loài đã chọn; tiến hóa hiện bảng chọn như Web (`pkmsvv_web_evo.h`).
+- Arena Solo và Quán quân: `pkmsvv_duel.*` là bản chuyển của AI đấu Web: giữ chỉ số đã farm, máu/công theo bộ chiêu, 3-8 chiêu
+  thật, giữ khoảng cách, né đạn, 1-2 Pokémon hỗ trợ và sức mạnh đặc biệt (sau Chương 7). Số đối chiếu bằng golden từ mã Web.
+- Sống Còn: vòng bo 1900 → 450 px, 10 s ân hạn, 1%/s; quái đông và mạnh dần.
+- Sưu tầm: `pkmsvv_collect.h`, tệp riêng `collect-v1.dat`, thẻ "Bộ sưu tập" trong Nhiệm vụ. Vé tím mỗi chương truyện cũng ở đó,
+  tính cả các chương đã đọc.
+- Bạc hà / Viên nang rơi 0,27%; máu, nam châm, bom, vé rơi theo Web.
+- Bỏ sự kiện Eternatus ở phút 20 trong co-op Sống Sót: Web không có (Arceus phút 30 vẫn giữ).
+- Giao thức co-op lên 30: mọi máy trong phòng phải cùng bản này.
+
+Dạng vùng ở mục B3 nay dùng cùng đường máu quái của Web.
+
+## F. Chưa đối chiếu xong
+Từng câu thoại truyện, thưởng Quán quân, từng hiệu ứng nâng cấp của 176 chiêu cũ.

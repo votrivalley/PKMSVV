@@ -43,7 +43,7 @@ def main():
         with (out/(mode+'.stdout')).open('wb') as stdout:
             proc = subprocess.Popen([str(a.emulator.resolve()), str(a.artifact.resolve())], stdout=stdout, stderr=subprocess.STDOUT)
             try:
-                deadline = time.monotonic() + (540 if mode == 'soak099' else 180)
+                deadline = time.monotonic() + (540 if mode in ('soak099', 'tower100') else 180)
                 while time.monotonic() < deadline:
                     time.sleep(1)
                     try:

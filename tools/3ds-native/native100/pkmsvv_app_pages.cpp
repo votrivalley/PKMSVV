@@ -354,6 +354,20 @@ void App::orbach_qa100(FILE* log) {
 void App::dex_tick() {
   if (!g_) return;
   forms_tick();
+  if (g_->lab_mint || g_->lab_cap) {   // Bạc Hà / Viên Nang dropped by wild Pokemon
+    auto put = [&](int item, int n) { const int32_t was = s_->bag[item]; s_->bag[item] = std::max<int32_t>(was, std::min<int32_t>(999, was + n)); return s_->bag[item] > was; };
+    const bool mint = g_->lab_mint && put(BAG_MINT, g_->lab_mint), cap = g_->lab_cap && put(BAG_CAP, g_->lab_cap);
+    g_->lab_mint = g_->lab_cap = 0;
+    if (mint || cap) {
+      g_->dirty = true;
+      if (g_->state == ST_PLAYING) g_->say(mint && cap ? "Nhặt được: Bạc Hà, Viên Nang Đặc Tính" : mint ? "Nhặt được: Bạc Hà" : "Nhặt được: Viên Nang Đặc Tính", 2.6f);
+    }
+  }
+  if (g_->evo_coins > 0) {   // an evolution that costs Pokecoins
+    s_->coins = std::max(0, int(s_->coins) - g_->evo_coins);
+    g_->evo_coins = 0;
+    g_->dirty = true;
+  }
   dexgate::Set run;
   std::memcpy(run.bits, g_->defeated, dexgate::kBytes);
   for (int d = 1; d <= kMaxDex; ++d) if (dexgate::baby_evolution(d) || incubator::egg_only(d)) dexgate::remove(run, d);
@@ -2155,5 +2169,179 @@ void App::bottom_pkm_giftcode() {
                   160, 156, 0.42f, ok ? rgb(0x8ff0a4) : rgb(0xff8a8a), 280, 1);
   }
   r_->text("Lên/xuống: chọn · A: bấm · B: quay lại", 160, 226, 0.32f, C_MUTED, 1);
+}
+
+// ---------------- collection goals (core/pkmsvv_collect.h) ----------------
+// The ledger is written first: if the card refuses, nothing is paid and it is tried again later.
+bool App::collect_pay(const collect::State& before, const collect::Gift& g, const char* title) {
+  if (!collect::save(dir_, collect_)) { collect_ = before; return false; }
+  if (!g.any()) return true;
+  s_->coins += g.coins; s_->t1 += g.t1; s_->t10 += g.t10;
+  char sub[96];
+  int n = 0;
+  sub[0] = 0;
+  if (g.coins) n += std::snprintf(sub + n, sizeof(sub) - n, "+%d xu", g.coins);
+  if (g.t1) n += std::snprintf(sub + n, sizeof(sub) - n, "%s+%d vé", n ? " · " : "", g.t1);
+  if (g.t10) std::snprintf(sub + n, sizeof(sub) - n, "%s+%d vé ×10", n ? " · " : "", g.t10);
+  g_notices.push(title, sub, -1);
+  if (scene == SC_RUN && g_->state == ST_PLAYING) g_->dirty = true;
+  else save_now();
+  return true;
+}
+void App::collect_check() {
+  const collect::State before = collect_;
+  const bool fresh = collect::ensure(collect_, *s_, now_ms());
+  const collect::Gift g = collect::check(collect_, *s_);
+  if (fresh || g.any()) collect_pay(before, g, "Thưởng bộ sưu tập");
+}
+void App::collect_over() {
+  const Player& p = g_->players[g_->local];
+  const Mon* m = mon_by_dex(p.dex);
+  if (!m || m->reg) return;
+  const collect::State before = collect_;
+  const bool had = collect::stamped(collect_, p.dex), day = collect_.daily_done;
+  const int week = collect::weekly_got(collect_);
+  collect::Gift g;
+  if (!collect::run_end(collect_, *s_, p.dex, g_->time, now_ms(), g)) return;
+  char t[96];
+  std::snprintf(t, sizeof(t), had ? "Thưởng bộ sưu tập" : "Dấu ấn Pokédex: %s", m->name);
+  if (!collect_pay(before, g, t)) return;
+  if (!day && collect_.daily_done) g_notices.push("Xong Pokémon hôm nay!", "Nhiệm vụ → Bộ sưu tập để nhận", -1);
+  if (collect::weekly_got(collect_) > week) {
+    std::snprintf(t, sizeof(t), "Thử thách tuần %d/%d", collect::weekly_got(collect_), collect::weekly_count(collect_));
+    g_notices.push(t, "Nhiệm vụ → Bộ sưu tập", -1);
+  }
+}
+void App::collect_chapters() {
+  const collect::State before = collect_;
+  collect::Gift g;
+  g.t10 = collect::chapter_tickets(collect_, story_);
+  if (!g.t10) return;
+  char t[96];
+  if (g.t10 == 1) std::snprintf(t, sizeof(t), "Hoàn thành chương");
+  else std::snprintf(t, sizeof(t), "Thưởng %d chương đã hoàn thành", g.t10);
+  collect_pay(before, g, t);
+}
+// Rows: 0 today's Pokemon, 1..3 the three of the week, 4 the weekly prize.
+void App::in_collect(const UiIn& in) {
+  if (in.rep & KEY_DUP) cur_ = (cur_ + 4) % 5;
+  if (in.rep & KEY_DDOWN) cur_ = (cur_ + 1) % 5;
+  bool press = (in.down & KEY_A) != 0;
+  static const int Y[5] = {42, 106, 132, 158, 184};
+  for (int i = 0; i < 5; ++i) if (in_rect(&in, 6, Y[i], 308, i ? 24 : 44)) { press = press || cur_ == i; cur_ = i; }
+  if (!press) return;
+  const collect::State before = collect_;
+  const int dex = cur_ == 0 ? collect_.daily : cur_ <= 3 ? collect_.weekly[cur_ - 1] : 0;
+  if ((cur_ == 0 && collect::daily_ready(collect_)) || cur_ == 4) {
+    const collect::Gift g = collect::claim(collect_, cur_ == 4);
+    if (!g.any()) { audio::play("back"); return; }
+    if (collect_pay(before, g, cur_ == 4 ? "Thử thách tuần" : "Pokémon hôm nay")) audio::play("select");
+    return;
+  }
+  if (!dex || !s_->owns(dex)) { audio::play("back"); return; }
+  s_->partner = int16_t(dex); s_->partner_shiny = false;   // Web choose(): plays with it from now on
+  save_now();
+  char t[96];
+  std::snprintf(t, sizeof(t), "Đã chọn %s", mon_by_dex(dex)->name);
+  audio::play("select");
+  go(SC_MENU);
+  g_notices.push(t, "", -1);
+}
+void App::bottom_collect() {
+  char b[128];
+  const collect::State& c = collect_;
+  auto nm = [](int dex) { const Mon* m = mon_by_dex(dex); return m ? m->name : "—"; };
+  r_->text("POKÉMON HÔM NAY · sống sót 3 phút", 8, 27, 0.32f, C_MUTED);
+  C2D_DrawRectSolid(6, 42, 0, 308, 44, cur_ == 0 ? C_SEL : C_PANEL);
+  if (c.daily) draw_mon(c.daily, false, 30, 82, 1);
+  r_->text_fit(c.daily ? nm(c.daily) : "Hãy mở khóa Pokémon đầu tiên", 56, 46, 150, 0.44f, C_TEXT, false, 0);
+  r_->text("500 xu + 2 vé", 56, 66, 0.32f, C_GOLD);
+  r_->text(c.daily_claimed ? "Đã nhận" : c.daily_done ? "A: Nhận thưởng" : c.daily ? "A: Chọn" : "", 308, 56, 0.36f, c.daily_claimed ? C_MUTED : c.daily_done ? rgb(0x8ff0a4) : C_TEXT, 2);
+  r_->text("THỬ THÁCH TUẦN · 3 phút với từng Pokémon", 8, 91, 0.32f, C_MUTED);
+  for (int i = 0; i < 3; ++i) {
+    const float y = 106 + i * 26;
+    const bool done = c.weekly_done >> i & 1;
+    C2D_DrawRectSolid(6, y, 0, 308, 24, cur_ == i + 1 ? C_SEL : C_PANEL);
+    if (!c.weekly[i]) continue;
+    r_->text_fit(nm(c.weekly[i]), 14, y + 4, 190, 0.40f, done ? C_MUTED : C_TEXT, false, 0);
+    r_->text(done ? "Xong" : "A: Chọn", 308, y + 5, 0.34f, done ? rgb(0x8ff0a4) : C_TEXT, 2);
+  }
+  C2D_DrawRectSolid(6, 184, 0, 308, 24, cur_ == 4 ? C_SEL : C_PANEL);
+  std::snprintf(b, sizeof(b), "%d/%d · 2500 xu + 1 vé ×10", collect::weekly_got(c), collect::weekly_count(c));
+  r_->text(b, 14, 188, 0.38f, C_GOLD);
+  r_->text(c.weekly_claimed ? "Đã nhận" : collect::weekly_ready(c) ? "A: Nhận thưởng" : "Chưa đủ", 308, 189, 0.34f, collect::weekly_ready(c) ? rgb(0x8ff0a4) : C_MUTED, 2);
+  r_->text("Lên/xuống: chọn · A: bấm · L/R: đổi thẻ · B", 160, 226, 0.32f, C_MUTED, 1);
+}
+void App::top_collect() {
+  static const char* const kRegion[collect::kGens] = {"Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"};
+  static int total = 0;
+  if (!total) total = collect::species();
+  char b[128];
+  C2D_DrawRectSolid(8, 6, 0, 384, 228, C2D_Color32(10, 16, 32, 225));
+  r_->text("DẤU ẤN POKÉDEX", 200, 10, 0.50f, C_GOLD, 1);
+  std::snprintf(b, sizeof(b), "%d / %d dấu ấn · chơi 3 phút với một Pokémon lần đầu: +150 xu", collect::stamps(collect_), total);
+  r_->text_fit(b, 200, 32, 368, 0.36f, C_TEXT, false, 1);
+  for (int i = 0; i < collect::kGoals; ++i) {
+    const float x = 16 + i * 53;
+    const bool got = collect_.goals >> i & 1;
+    C2D_DrawRectSolid(x, 50, 0, 50, 34, got ? C2D_Color32(70, 58, 20, 255) : C_PANEL);
+    std::snprintf(b, sizeof(b), "%d", collect::goal(i, total));
+    r_->text(b, x + 25, 53, 0.42f, got ? C_GOLD : C_MUTED, 1);
+    std::snprintf(b, sizeof(b), "%d xu", collect::kGoalCoins[i]);
+    r_->text(b, x + 25, 70, 0.27f, got ? C_GOLD : C_MUTED, 1);
+  }
+  r_->text("BÙA SHINY THEO VÙNG", 200, 90, 0.42f, rgb(0x9ae6ff), 1);
+  int own[collect::kGens] = {}, all[collect::kGens] = {}, sh[collect::kGens] = {}, shall[collect::kGens] = {};
+  for (int i = 0; i < kDexCount; ++i) {
+    const Mon& m = kDex[i];
+    if (!collect::counts(m) || m.gen < 1 || m.gen > collect::kGens) continue;
+    ++all[m.gen - 1]; own[m.gen - 1] += s_->owns(m.dex);
+    if (has_shiny(m.dex)) { ++shall[m.gen - 1]; sh[m.gen - 1] += s_->owns_shiny(m.dex); }
+  }
+  for (int i = 0; i < collect::kGens; ++i) {
+    const float x = 16 + (i % 3) * 124, y = 108 + (i / 3) * 32;
+    const bool full = all[i] && own[i] == all[i];
+    C2D_DrawRectSolid(x, y, 0, 120, 29, full ? C2D_Color32(24, 60, 74, 255) : C_PANEL);
+    r_->text(kRegion[i], x + 6, y + 2, 0.36f, full ? rgb(0x9ae6ff) : C_TEXT);
+    std::snprintf(b, sizeof(b), "%d/%d", own[i], all[i]);
+    r_->text(b, x + 114, y + 2, 0.34f, full ? rgb(0x9ae6ff) : C_TEXT, 2);
+    std::snprintf(b, sizeof(b), "Shiny %d/%d", sh[i], shall[i]);
+    r_->text(b, x + 6, y + 16, 0.28f, C_MUTED);
+  }
+  r_->text_fit("Đủ một vùng: tỉ lệ Shiny ×2 khi Chiêu mộ vùng đó, +5000 xu, +1 vé ×10", 200, 206, 368, 0.32f, C_MUTED, false, 1);
+  r_->text_fit("Đủ Shiny của một vùng: +10000 xu", 200, 219, 368, 0.32f, C_MUTED, false, 1);
+}
+void App::collect_qa100(FILE* log) {
+  auto say = [&](const char* name, bool ok, int v) { if (log) std::fprintf(log, "PKMSVV_COLLECT100_%s_%s %d\n", name, ok ? "PASS" : "FAIL", v); };
+  const collect::State keep = collect_;
+  const auto coins = s_->coins; const auto t1 = s_->t1; const auto t10 = s_->t10;
+  const bool lend = s_->owned_count() == 0;   // an empty QA profile: Pikachu is lent for the check
+  if (lend) s_->owned_at[25] = now_ms();
+  collect_ = collect::State();
+  collect_check();
+  const auto base = s_->coins; const auto b10 = s_->t10;   // (whatever this profile already owns)
+  const int dex = collect_.daily;
+  say("DAILY", dex > 0 && s_->owns(dex), dex);
+  collect::Gift g;
+  collect::State was = collect_;
+  const bool ran = collect::run_end(collect_, *s_, dex, 181, now_ms(), g) && collect_pay(was, g, "QA");
+  say("STAMP", ran && s_->coins == base + 150 && collect_.daily_done, int(s_->coins - base));
+  was = collect_; g = collect::claim(collect_, false);
+  const bool paid = collect_pay(was, g, "QA");
+  say("CLAIM", paid && s_->coins == base + 650 && s_->t1 == t1 + 2 && !collect::claim(collect_, false).any(), int(s_->t1 - t1));
+  const StoryState story = story_;
+  story_.seen = 0x1Fu; story_.mp = MP_COOP;
+  collect_chapters(); collect_chapters();
+  const bool four = s_->t10 == b10 + 4;
+  story_.mp = MP_COOP | MP_ROYALE;
+  collect_chapters();
+  say("CHAPTERS", four && s_->t10 == b10 + 5, int(s_->t10 - b10));
+  story_ = story;
+  collect::State back;
+  say("FILE", collect::load(dir_, back) && std::memcmp(back.stamp, collect_.stamp, sizeof(back.stamp)) == 0 && back.chapters == collect_.chapters && back.daily_claimed, int(back.chapters));
+  if (lend) s_->owned_at[25] = 0;
+  collect_ = keep; s_->coins = coins; s_->t1 = t1; s_->t10 = t10;   // leave the QA profile as it was
+  collect::save(dir_, collect_);
+  save_now();
 }
 }  // namespace ps

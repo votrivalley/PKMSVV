@@ -94,14 +94,6 @@ float champ_mega_speed(int r) {
   return v > 1.32f ? 1.32f : v;
 }
 
-ChampAi champ_ai(float ratio, int region, int round) {
-  const float k = ratio < 0.5f ? 0.5f : ratio > 1.6f ? 1.6f : ratio;
-  const ChampBalance bal = champ_balance(region);
-  const float tempo = bal.tempo * (round == 3 ? 0.90f : 1.0f);
-  return {float(int(kArenaHp * k + 0.5f)) * bal.hp, float(int(kArenaSpd * k + 0.5f)),
-          float(int(11.0f * k * 10 + 0.5f)) / 10.0f * bal.atk, float(int(2.5f / k * 100 + 0.5f)) / 100.0f * tempo};
-}
-
 // ---- ledger ----
 bool champ_region_unlocked(const ChampLedger& l, int region) {
   if (region < 0 || region >= kChampRegions) return false;

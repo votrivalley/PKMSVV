@@ -39,15 +39,15 @@ inline double region_factor(int index) {
 inline double opening_scale(int index) { return index >= 8 ? 1.0 : (70.0 + 30.0 * double(index) / 8.0) / 100.0; }
 
 // Multipliers on a wild enemy's HP and damage at second `seconds` of the run.
-inline void mob_factors(int index, double seconds, double& hp, double& dmg) {
+inline void mob_factors(int index, double seconds, double& hp, double& dmg, bool elite = false) {   // (elites follow the mini-boss ease)
   hp = dmg = 1.0;
   if (index < 0 || index >= kSky) return;
   double t = seconds == seconds ? seconds : 0.0;
   if (t < 0) t = 0;
   if (t > 1800) t = 1800;
   const double progress = std::fmin(1.0, t / 720.0), late = std::fmax(0.0, t - 720.0) / 1080.0;
-  const double h = 0.65 + 0.10 * progress + 0.07 * late;
-  const double d = 0.55 + 0.10 * progress + 0.13 * late;
+  const double h = elite ? 0.72 + 0.08 * progress + 0.04 * late : 0.65 + 0.10 * progress + 0.07 * late;
+  const double d = elite ? 0.66 + 0.08 * progress + 0.06 * late : 0.55 + 0.10 * progress + 0.13 * late;
   const double region = double(index) / 8.0;
   const double scale = opening_scale(index) * region_factor(index);
   hp = (h + (1.0 - h) * region) * scale;

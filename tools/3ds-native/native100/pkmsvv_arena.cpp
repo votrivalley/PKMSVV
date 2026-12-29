@@ -21,11 +21,6 @@ float clamp01(float v) { return v < 0 ? 0.0f : v > 1 ? 1.0f : v; }
 
 float pkmsvv_arena_factor(float roll) { return 0.9f + clamp01(roll) * 0.3f; }
 
-ArenaAi pkmsvv_arena_ai(float factor) {
-  const float k = factor < 0.9f ? 0.9f : factor > 1.2f ? 1.2f : factor;
-  return {float(int(kArenaHp * k + 0.5f)), float(int(kArenaSpd * k + 0.5f)), float(int(11.0f * k * 10 + 0.5f)) / 10.0f,
-          float(int(2.5f / k * 100 + 0.5f)) / 100.0f};
-}
 
 int pkmsvv_arena_rival(int mine, float roll) {
   int16_t list[16];

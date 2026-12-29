@@ -324,3 +324,9 @@ Companion chatter: Pippi's intro, tease and cheer lines and Lulu's lines with he
 - Điểm Arena: giải 60/30/15 (lặp lại 50; vùng đã có Ấn Chứng 50/25/10), Ấn Chứng 140, Solo 30/10, Rayquaza lần đầu 100.
 - Chương 9 mở khi dùng một sức mạnh trong trận, không phải khi có đá.
 - Giao thức Co-op lên 26: các máy phải cùng bản mới. Chưa thử trên máy 3DS thật.
+
+## Cân bằng, Arena và Sưu tầm theo Web (sau 3af3f7f8)
+- Số của chiêu: chạy `native100/build_web_moves.cjs <game/js>` bằng node khi Web đổi cân bằng, rồi cập nhật `gamedata.cpp` và golden
+  trong `test_native100.cpp`. Bảng tiến hóa: `build_web_evo.cjs` → `pkmsvv_web_evo.h`.
+- Một số test của engine gốc giữ số cũ đã chuyển sang số Web (tienda, sim, golden, datapack, save, halloween); không bỏ test nào.
+- `pkmsvv_duel.*` là AI đấu; `Game::duel` là trạng thái. `pkmsvv_collect.h` là Sưu tầm và vé chương (`collect-v1.dat`).

@@ -56,10 +56,6 @@ float champ_mega_speed(int region);               // min(1.32, 1.16 + region * .
 // Duel stages of one round (the farm between rounds is CS_PREP).
 enum ChampStage : int8_t { CS_PREP, CS_COUNT, CS_FIGHT, CS_MEGA, CS_DONE };
 
-// The AI's numbers for a round: the Arena Solo baseline (320 HP, 112 speed, 11 damage, 2.5 s shots) times a ratio in
-// the round's range (not clamped to 1.2: the final goes up to 1.25) and the region's balance; the final is 10% quicker.
-struct ChampAi { float hp, spd, dmg, shot_cd; };
-ChampAi champ_ai(float ratio, int region, int round);
 
 // ---- ledger ----
 struct ChampHistory { int8_t region; int16_t dex; int8_t rank; };

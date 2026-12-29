@@ -11,16 +11,13 @@ constexpr float kArenaPrepMin = 300, kArenaPrepMax = 300;   // Web 4.2: 5 minute
 constexpr float kArenaBossAt = 240, kArenaBossHp = 450;      // one mini-boss at minute 4, never below 450 HP
 constexpr float kArenaWarn = 30, kArenaSelect = 10, kArenaIntro = 3, kArenaDuel = 240, kArenaShrinkFrom = 150;
 constexpr float kArenaFarmMult = 2;                          // spawns and XP while preparing
-// Everyone fights the duel with the same baseline stats; learned moves are kept.
-constexpr float kArenaHp = 320, kArenaAtk = 1.3f, kArenaSpd = 112, kArenaDef = 110;
+// The numbers of the duel itself are worked out from your build: core/pkmsvv_duel.h.
 
 enum ArenaStage : int8_t { AR_PREP, AR_WARN, AR_SELECT, AR_INTRO, AR_FIGHT, AR_DONE };
 
 struct ArenaTeam { int16_t dex[kArenaTeam] = {}; };   // 0 = empty slot
 
-struct ArenaAi { float hp, spd, dmg, shot_cd; };
 float pkmsvv_arena_factor(float roll);           // 0.9 .. 1.2 of your normalized stats
-ArenaAi pkmsvv_arena_ai(float factor);
 int pkmsvv_arena_rival(int mine, float roll);    // a species from the Web pool, never yours
 float pkmsvv_arena_radius(float fight_seconds);  // in tiles: 20, shrinking to 9 after 150 s
 

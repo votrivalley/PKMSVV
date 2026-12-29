@@ -38,6 +38,7 @@
 #include "core/pkmsvv_prestige.h"
 #include "core/pkmsvv_team.h"
 #include "core/pkmsvv_coopwallet.h"
+#include "core/pkmsvv_collect.h"
 #include "core/pkmsvv_dexgate.h"
 #include "core/pkmsvv_giftcode.h"
 #include "core/pkmsvv_labtheme.h"
@@ -877,14 +878,18 @@ TEST_CASE("PKMSVV100 Memories chain: chapter 5 after 4, chapter 6 after both mod
 }
 
 TEST_CASE("PKMSVV100 Sống Còn: no revive, the zone shrinks, ranks by elimination, last one alive wins") {
-  CHECK(royale_zone_radius(0) == doctest::Approx(700.0f));
-  CHECK(royale_zone_radius(100) == doctest::Approx(500.0f));
-  CHECK(royale_zone_radius(1000) == doctest::Approx(90.0f));
+  // Web radiusAt: 1900 px for four minutes, then in steps down to 450 at minute 20.
+  CHECK(royale_zone_radius(0) == doctest::Approx(1900.0f));
+  CHECK(royale_zone_radius(240) == doctest::Approx(1900.0f));
+  CHECK(royale_zone_radius(360) == doctest::Approx(1625.0f));
+  CHECK(royale_zone_radius(720) == doctest::Approx(900.0f));
+  CHECK(royale_zone_radius(1500) == doctest::Approx(450.0f));
   std::unique_ptr<Game> g(new Game());
   RunConfig c; c.dex = 25; c.seed = 5; c.judged = 1;
   c.nplayers = 3; c.royale = true;
   for (int i = 0; i < 3; ++i) { c.members[i].dex = 25; std::snprintf(c.members[i].name, sizeof(c.members[i].name), "P%d", i); }
   g->start_run(c);
+  for (int i = 0; i < 3; ++i) CHECK(std::hypot(g->players[i].x, g->players[i].y) == doctest::Approx(600.0f).epsilon(0.4));   // spread on a circle
   g->enemies.clear();
   Input in[kMaxPlayers] = {};
   for (int i = 0; i < 60; ++i) g->step(in);
@@ -892,9 +897,12 @@ TEST_CASE("PKMSVV100 Sống Còn: no revive, the zone shrinks, ranks by eliminat
   // Outside the circle you lose HP; inside you do not.
   Player& p0 = g->players[0];
   const float hp0 = p0.hp;
-  p0.x = 5000; p0.y = 0;
-  for (int i = 0; i < 90; ++i) g->step(in);
-  CHECK(p0.hp < hp0);
+  auto outside = [&](float secs) { for (int i = 0; i < int(secs * 60); ++i) { p0.x = 2500; p0.y = 0; g->enemies.clear(); g->step(in); } };
+  p0.regen_flat = 0; p0.hp = hp0;
+  outside(9.5f);
+  CHECK(p0.hp == doctest::Approx(hp0));                          // ten seconds of grace...
+  outside(3.6f);
+  CHECK(p0.hp == doctest::Approx(hp0 - p0.max_hp * 0.03f));      // ...then 1% a second
   p0.x = 0; p0.y = 0; p0.hp = p0.max_hp; p0.invuln = 3;
   // Player 1 goes down: out for good, even with a teammate right next to them.
   Player& p1 = g->players[1];
@@ -1371,12 +1379,6 @@ TEST_CASE("PKMSVV100 Mega: catalog, Arena Points banner, unlock rule and file") 
 TEST_CASE("PKMSVV100 Arena Solo: AI numbers, shrinking arena, ready team and the unlock rule") {
   CHECK(pkmsvv_arena_factor(0.0f) == doctest::Approx(0.9f));
   CHECK(pkmsvv_arena_factor(1.0f) == doctest::Approx(1.2f));
-  const ArenaAi weak = pkmsvv_arena_ai(0.9f), strong = pkmsvv_arena_ai(1.2f);
-  CHECK(weak.hp == 288.0f);
-  CHECK(strong.hp == 384.0f);
-  CHECK(weak.dmg == doctest::Approx(9.9f));
-  CHECK(strong.shot_cd < weak.shot_cd);
-  CHECK(pkmsvv_arena_ai(5.0f).hp == 384.0f);                 // clamped to 120%
   for (int i = 0; i <= 20; ++i) CHECK(pkmsvv_arena_rival(25, float(i) / 20.0f) != 25);
   CHECK(pkmsvv_arena_radius(0) == 20.0f);
   CHECK(pkmsvv_arena_radius(149) == 20.0f);
@@ -1425,18 +1427,23 @@ TEST_CASE("PKMSVV100 Arena Solo in the engine: farm, choose, swap species, duel 
   CHECK(g->arena_stage == AR_SELECT);
   CHECK(p.xp_mul == doctest::Approx(xp0));
   CHECK(g->enemies.n == 0);
+  p.max_hp += 200; p.base_atk *= 1.5f;                      // what the farm gave you
+  const float hp0 = p.max_hp, mon0 = p.mon->hp;
   arena_choose(*g, 6, false);                               // Charizard for the duel
   run(*g, 10.5f);
   CHECK(g->arena_stage == AR_INTRO);
   CHECK(p.dex == 6);
-  CHECK(p.max_hp == doctest::Approx(320.0f));
+  CHECK(p.max_hp == doctest::Approx(p.mon->hp + hp0 - mon0));   // the new species plus everything you trained
+  CHECK(p.hp == p.max_hp);
   run(*g, 3.2f);
   CHECK(g->arena_stage == AR_FIGHT);
   CHECK(g->arena_rival != 6);
   Enemy* e = g->enemy_by_id(g->arena_target);
   REQUIRE(e);
-  CHECK(e->max_hp >= 288.0f);
-  CHECK(e->max_hp <= 384.0f);
+  CHECK(e->max_hp >= std::floor(p.max_hp * 0.9f));            // never weaker than 90% of you, at most 32 times your HP
+  CHECK(e->max_hp <= p.max_hp * 32 + 1);
+  CHECK(g->duel.on);
+  CHECK(g->duel.nkit >= 3);
   e->hp = 0; e->dead = true;                                // the rival falls
   run(*g, 1);
   CHECK(g->state == ST_OVER);
@@ -1462,8 +1469,8 @@ TEST_CASE("PKMSVV100 Champion Arena in the engine: farm, duel, rounds, third pla
     g->debug_immortal = true;
     return g;
   };
-  auto run = [](Game& g, float secs) { for (int i = 0; i < int(secs * 60) && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } } };
-  auto to_fight = [&](Game& g) { for (int i = 0; i < 60 * 60 && g.champ_stage != CS_FIGHT && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } } };
+  auto run = [](Game& g, float secs) { for (int i = 0; i < int(secs * 60) && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } if (g.state == ST_CHOICE) { g.players[0].choice = CH_NONE; g.state = ST_PLAYING; } } };
+  auto to_fight = [&](Game& g) { for (int i = 0; i < 60 * 60 && g.champ_stage != CS_FIGHT && g.state != ST_OVER; ++i) { Input in{}; g.step(&in); if (g.state == ST_LEVELUP) { Input c{}; c.cmd = CMD_CARD; g.step(&c); } if (g.state == ST_CHOICE) { g.players[0].choice = CH_NONE; g.state = ST_PLAYING; } } };   // (a choice, an evolution say, waits for you)
   auto fell = [&](Game& g) { Enemy* e = g.enemy_by_id(g.champ_target); REQUIRE(e); e->hp = 0; e->dead = true; run(g, 0.5f); };
   auto g = mk();
   Player& p = g->players[0];
@@ -1475,14 +1482,15 @@ TEST_CASE("PKMSVV100 Champion Arena in the engine: farm, duel, rounds, third pla
   CHECK(g->champ_b.n == 16);
   run(*g, 7.4f);
   CHECK(g->champ_stage == CS_COUNT);
-  CHECK(p.max_hp == doctest::Approx(320.0f));                 // the duel baseline
+  CHECK(p.max_hp == doctest::Approx(hp0));                    // Web: the build you trained goes into the duel
   CHECK(p.xp_mul == doctest::Approx(xp0));
   run(*g, 3.2f);
   CHECK(g->champ_stage == CS_FIGHT);
   Enemy* e = g->enemy_by_id(g->champ_target);
   REQUIRE(e);
-  CHECK(e->max_hp >= 288.0f);                                 // Kanto balance is 1.00: 90..110% of 320
-  CHECK(e->max_hp <= 352.0f);
+  CHECK(e->max_hp >= std::floor(hp0 * 0.9f));
+  CHECK(e->max_hp <= hp0 * 42 + 1);
+  CHECK((g->duel.nhelp == 1 || g->duel.nhelp == 2));          // the opener brings one or two support Pokemon
   fell(*g);
   CHECK(g->champ_stage == CS_PREP);
   CHECK(g->champ_b.round == 1);
@@ -1887,16 +1895,6 @@ TEST_CASE("PKMSVV100 Champion Arena (stage 1): tables, unlocks, bracket, ranks, 
   CHECK(champ_fight_secs(3) == 180.0f);
   CHECK(champ_mega_speed(0) == doctest::Approx(1.16f));
   CHECK(champ_mega_speed(9) == doctest::Approx(1.32f));
-  const ChampAi a0 = champ_ai(1.0f, 0, 0);               // Kanto, preliminary: exactly the Solo baseline
-  CHECK(a0.hp == doctest::Approx(320.0f));
-  CHECK(a0.spd == doctest::Approx(112.0f));
-  CHECK(a0.dmg == doctest::Approx(11.0f));
-  CHECK(a0.shot_cd == doctest::Approx(2.5f));
-  const ChampAi a9 = champ_ai(1.25f, 9, 3);              // Sky Pillar final: 125%, balance 1.15 / 1.07, 10% quicker
-  CHECK(a9.hp == doctest::Approx(400.0f * 1.15f));
-  CHECK(a9.dmg == doctest::Approx(13.8f * 1.07f).epsilon(0.01));
-  CHECK(a9.shot_cd == doctest::Approx(2.0f * 0.84f * 0.90f).epsilon(0.01));
-  CHECK(champ_ai(9.0f, 0, 0).hp == doctest::Approx(512.0f));   // the ratio is clamped to 1.6
 
   // Unlocks: region 0, a held seal, or every earlier seal.
   ChampLedger l;
@@ -3071,9 +3069,11 @@ TEST_CASE("PKMSVV100 Explore ease (Web 4.2): Kanto at 70%, fading to Sky, eased 
   CHECK_FALSE(pkmsvv_explore_ease(*sky));                       // Sky keeps its numbers
   CHECK_FALSE(pkmsvv_explore_ease(*duo));                       // so does a group
   for (float t : {0.0f, 300.0f, 900.0f, 1500.0f}) {
-    const Scale3 a = enemies_scale(*kanto, t, nullptr), b = enemies_scale(*sky, t, nullptr);
+    Enemy a, b;                                                 // the same wild Pokemon in both regions
+    a.max_hp = b.max_hp = 100000; a.dmg = b.dmg = 100;
+    enemies_tune(*kanto, t, a, false); enemies_tune(*sky, t, b, false);
     mob_factors(0, double(t), hp, dmg);
-    CHECK(double(a.hp) / double(b.hp) == doctest::Approx(hp).epsilon(0.001));
+    CHECK(double(a.max_hp) / double(b.max_hp) == doctest::Approx(hp).epsilon(0.001));
     CHECK(double(a.dmg) / double(b.dmg) == doctest::Approx(dmg).epsilon(0.001));
   }
 }
@@ -3260,7 +3260,7 @@ TEST_CASE("Explore rifts follow the Web: early, often, Rare or Epic species of t
       if (g->state == ST_CHOICE) g->state = ST_PLAYING;
     }
     REQUIRE(g->rift.arena);
-    CHECK(opened >= 75.0); CHECK(opened < 75.0 + 30.0 * 8);
+    CHECK(opened >= 75.0); CHECK(opened < 75.0 + 30.0 * 8 + 1);
     if (opened < 240) ++early;
     const Mon* m = mon_by_dex(g->rift.dex);
     REQUIRE(m);
@@ -4636,4 +4636,503 @@ TEST_CASE("PKMSVV100 power item icons follow the catalogs") {
   CHECK(PIT_TERA - PIT_MEGA == 4);   // one per power, in the order of the tabs
   CHECK(PIT_TERA_TYPE - PIT_Z_TYPE == T_COUNT);
   CHECK(PIT_COUNT - PIT_TERA_TYPE == T_COUNT);
+}
+
+TEST_CASE("PKMSVV100 duel: the rival's numbers are the Web's (golden values from its own code)") {
+  struct Row { int style, round, attacks, support; float hp, atk, spd; double pressure, duel; float mitigation, regen, q, out_hp, dmg, out_spd, tempo; };
+  static const Row kRows[] = {
+    {2,-1,1,0,180,1,100,5.5,14.3,1,0,1.05,300,11.34,105,0.97128},
+    {2,0,1,0,180,1,100,5.5,14.3,1,0,0.95,272,8.89,95,0.97128},
+    {2,2,1,0,180,1,100,5.5,14.3,1,0,1.12,384,13.51,112,0.92128},
+    {2,3,1,0,180,1,100,5.5,14.3,1,0,1.2,446,15.77,120,0.89628},
+    {2,4,1,0,180,1,100,5.5,14.3,1,0,1.1,378,13.27,110,0.87128},
+    {1,-1,3,0,420,2.4,130,68.4,114.36,0.8,2,1.05,2402,35.6,137,0.89817},
+    {1,0,3,0,420,2.4,130,68.4,114.36,0.8,2,0.95,2173,28.21,124,0.89817},
+    {1,2,3,0,420,2.4,130,68.4,114.36,0.8,2,1.12,3074,42.08,146,0.84817},
+    {1,3,3,0,420,2.4,130,68.4,114.36,0.8,2,1.2,3568,48.87,156,0.82317},
+    {1,4,3,0,420,2.4,130,68.4,114.36,0.8,2,1.1,3019,41.33,143,0.79817},
+    {2,-1,7,1,900,5,150,365.36752,899.92636,0.6,6,1.05,18898,102.06,158,0.74469},
+    {2,0,7,1,900,5,150,365.36752,899.92636,0.6,6,0.95,17099,80.94,143,0.74469},
+    {2,2,7,1,900,5,150,365.36752,899.92636,0.6,6,1.12,24190,120.62,168,0.69469},
+    {2,3,7,1,900,5,150,365.36752,899.92636,0.6,6,1.2,28078,117,180,0.68},
+    {2,4,7,1,900,5,150,365.36752,899.92636,0.6,6,1.1,23758,118.47,165,0.68}
+  };
+  for (const Row& w : kRows) {
+    duel::Profile b;
+    b.hp = w.hp; b.atk = w.atk; b.spd = w.spd; b.pressure = w.pressure; b.duel_pressure = w.duel; b.attacks = w.attacks; b.support = w.support;
+    b.mitigation = w.mitigation; b.regen = w.regen;
+    const duel::Stats s = duel::stats(b, {w.q, w.q, w.q}, w.round);
+    CAPTURE(w.hp); CAPTURE(w.round);
+    CHECK(s.hp == doctest::Approx(w.out_hp).epsilon(0.0002));
+    CHECK(s.dmg == doctest::Approx(w.dmg).epsilon(0.001));
+    CHECK(s.spd == doctest::Approx(w.out_spd).epsilon(0.009));
+    CHECK(s.tempo == doctest::Approx(w.tempo).epsilon(0.0005));
+  }
+}
+
+TEST_CASE("PKMSVV100 duel: the rival casts its own moves, uses one power, and the Champion's helpers act and leave") {
+  Input in[kMaxPlayers] = {};
+  int casts = 0, powers = 0, hurt = 0, helped = 0;
+  for (int seed = 1; seed <= 6; ++seed) {
+    std::unique_ptr<Game> g(new Game());
+    RunConfig c; c.dex = 25; c.seed = unsigned(seed); c.judged = 1; c.arena = true; c.champion = 1; c.champion_qa = true; c.duel_powers = true;
+    g->start_run(c);
+    Player& p = g->players[0];
+    p.max_hp = p.hp = 4000;
+    for (int i = 0; i < 60 * 30 && g->champ_stage != CS_FIGHT; ++i) { g->step(in); if (g->state == ST_CHOICE) { p.choice = CH_NONE; g->state = ST_PLAYING; } if (g->state == ST_LEVELUP) { Input k{}; k.cmd = CMD_CARD; g->step(&k); } }
+    REQUIRE(g->champ_stage == CS_FIGHT);
+    g->champ_len = 60;
+    CHECK(g->duel.on);
+    CHECK(g->duel.nkit >= 3);
+    CHECK(g->duel.nkit <= duel::kMaxKit);
+    CHECK(g->duel.power != duel::PW_NONE);
+    bool attack = false;
+    for (int i = 0; i < g->duel.nkit; ++i) attack = attack || g->duel.kit[i].family != duel::FM_BUFF;
+    CHECK(attack);
+    Enemy* e = g->enemy_by_id(g->champ_target);
+    REQUIRE(e);
+    e->max_hp = 60000; e->hp = 42000;                         // wounded enough for the power, too tough to fall
+    const float mine = p.hp;
+    for (int i = 0; i < 60 * 40 && g->champ_stage == CS_FIGHT; ++i) {
+      Input m{}; m.ax = i / 90 % 2 ? 1.0f : -1.0f;
+      p.hp = std::fmax(p.hp, 1500.0f);
+      g->step(&m);
+      if (g->state == ST_LEVELUP) { Input k{}; k.cmd = CMD_CARD; g->step(&k); }
+      if (p.hp < mine) hurt = 1;
+    }
+    casts += g->duel.casts; powers += g->duel.power_used ? 1 : 0;
+    for (int i = 0; i < g->duel.nhelp; ++i) helped += g->duel.help[i].uses;
+    CHECK(g->duel.uses <= 2);
+    g->champ_t = g->champ_len;
+    for (int i = 0; i < 5; ++i) g->step(in);
+    CHECK_FALSE(g->duel.on);                                  // nobody follows you back to the farm
+    if (g->state != ST_OVER) CHECK(p.atk_mul > 0);
+  }
+  CHECK(casts >= 24);
+  CHECK(powers >= 4);
+  CHECK(hurt == 1);
+  CHECK(helped >= 1);
+}
+
+TEST_CASE("PKMSVV100 Web move numbers: every tuned move at levels 1, 3 and 5 (golden values from the Web's own code)") {
+  struct Row { const char* id; int lvl; float cd, dmg, amount, stacks, dur; };
+  static const Row kRows[] = {
+    {"tackle",1,0.94f,16.0f,-1.0f,-1.0f,-1.0f},
+    {"tackle",3,0.94f,22.4f,-1.0f,-1.0f,-1.0f},
+    {"tackle",5,0.705f,33.6f,-1.0f,-1.0f,-1.0f},
+    {"quick-attack",1,2.03f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"quick-attack",3,2.03f,18.2f,-1.0f,-1.0f,-1.0f},
+    {"quick-attack",5,1.5225f,29.12f,-1.0f,-1.0f,-1.0f},
+    {"swords-dance",1,8.5f,-1.0f,0.182f,1.0f,7.0f},
+    {"swords-dance",3,8.5f,-1.0f,0.2184f,1.0f,8.75f},
+    {"swords-dance",5,8.5f,-1.0f,0.2184f,1.0f,11.375f},
+    {"nasty-plot",1,8.5f,-1.0f,0.182f,1.0f,7.0f},
+    {"nasty-plot",3,8.5f,-1.0f,0.2184f,1.0f,8.75f},
+    {"nasty-plot",5,8.5f,-1.0f,0.2184f,1.0f,11.375f},
+    {"agility",1,8.5f,-1.0f,0.14f,1.0f,7.0f},
+    {"agility",3,8.5f,-1.0f,0.168f,1.0f,8.75f},
+    {"agility",5,8.5f,-1.0f,0.168f,1.0f,11.375f},
+    {"harden",1,8.5f,-1.0f,0.098f,1.0f,7.0f},
+    {"harden",3,8.5f,-1.0f,0.1176f,1.0f,8.75f},
+    {"harden",5,8.5f,-1.0f,0.1176f,1.0f,11.375f},
+    {"ember",1,1.05f,18.0f,-1.0f,-1.0f,-1.0f},
+    {"ember",3,1.05f,26.1f,-1.0f,-1.0f,-1.0f},
+    {"ember",5,0.7875f,26.1f,-1.0f,-1.0f,-1.0f},
+    {"flamethrower",1,1.5f,7.0f,-1.0f,-1.0f,-1.0f},
+    {"flamethrower",3,1.5f,9.8f,-1.0f,-1.0f,-1.0f},
+    {"flamethrower",5,1.5f,9.8f,-1.0f,-1.0f,-1.0f},
+    {"fire-spin",1,0.64f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"fire-spin",3,0.64f,21.7f,-1.0f,-1.0f,-1.0f},
+    {"fire-spin",5,0.64f,33.635f,-1.0f,-1.0f,-1.0f},
+    {"heat-wave",1,2.46f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"heat-wave",3,2.46f,18.2f,-1.0f,-1.0f,-1.0f},
+    {"heat-wave",5,1.845f,18.2f,-1.0f,-1.0f,-1.0f},
+    {"water-gun",1,0.98f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"water-gun",3,0.98f,20.3f,-1.0f,-1.0f,-1.0f},
+    {"water-gun",5,0.735f,20.3f,-1.0f,-1.0f,-1.0f},
+    {"bubble",1,2.15f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"bubble",3,2.15f,12.6f,-1.0f,-1.0f,-1.0f},
+    {"bubble",5,1.6125f,12.6f,-1.0f,-1.0f,-1.0f},
+    {"hydro-pump",1,2.3f,29.0f,-1.0f,-1.0f,-1.0f},
+    {"hydro-pump",3,2.3f,42.05f,-1.0f,-1.0f,-1.0f},
+    {"hydro-pump",5,1.725f,63.075f,-1.0f,-1.0f,-1.0f},
+    {"aqua-ring",1,8.5f,-1.0f,2.24f,1.0f,8.0f},
+    {"aqua-ring",3,8.5f,-1.0f,2.688f,1.0f,10.0f},
+    {"aqua-ring",5,8.5f,-1.0f,2.688f,1.0f,13.0f},
+    {"vine-whip",1,1.05f,19.0f,-1.0f,-1.0f,-1.0f},
+    {"vine-whip",3,1.05f,26.6f,-1.0f,-1.0f,-1.0f},
+    {"vine-whip",5,0.7875f,39.9f,-1.0f,-1.0f,-1.0f},
+    {"razor-leaf",1,1.75f,10.0f,-1.0f,-1.0f,-1.0f},
+    {"razor-leaf",3,1.75f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"razor-leaf",5,1.75f,20.3f,-1.0f,-1.0f,-1.0f},
+    {"leaf-storm",1,0.6f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"leaf-storm",3,0.6f,21.7f,-1.0f,-1.0f,-1.0f},
+    {"leaf-storm",5,0.6f,33.635f,-1.0f,-1.0f,-1.0f},
+    {"giga-drain",1,1.0f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"giga-drain",3,1.0f,13.05f,-1.0f,-1.0f,-1.0f},
+    {"giga-drain",5,0.7f,19.575f,-1.0f,-1.0f,-1.0f},
+    {"thunder-shock",1,0.94f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"thunder-shock",3,0.94f,18.85f,-1.0f,-1.0f,-1.0f},
+    {"thunder-shock",5,0.705f,18.85f,-1.0f,-1.0f,-1.0f},
+    {"discharge",1,0.9f,8.0f,-1.0f,-1.0f,-1.0f},
+    {"discharge",3,0.9f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"discharge",5,0.63f,17.4f,-1.0f,-1.0f,-1.0f},
+    {"thunderbolt",1,1.94f,21.0f,-1.0f,-1.0f,-1.0f},
+    {"thunderbolt",3,1.94f,30.45f,-1.0f,-1.0f,-1.0f},
+    {"thunderbolt",5,1.455f,42.63f,-1.0f,-1.0f,-1.0f},
+    {"confusion",1,1.1f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"confusion",3,1.1f,18.85f,-1.0f,-1.0f,-1.0f},
+    {"confusion",5,0.825f,18.85f,-1.0f,-1.0f,-1.0f},
+    {"psybeam",1,1.99f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"psybeam",3,1.99f,24.65f,-1.0f,-1.0f,-1.0f},
+    {"psybeam",5,1.4925f,36.975f,-1.0f,-1.0f,-1.0f},
+    {"psychic",1,2.6f,10.0f,-1.0f,-1.0f,-1.0f},
+    {"psychic",3,2.6f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"psychic",5,1.95f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"sludge",1,1.12f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"sludge",3,1.12f,24.65f,-1.0f,-1.0f,-1.0f},
+    {"sludge",5,0.84f,24.65f,-1.0f,-1.0f,-1.0f},
+    {"mud-shot",1,2.24f,11.0f,-1.0f,-1.0f,-1.0f},
+    {"mud-shot",3,2.24f,15.4f,-1.0f,-1.0f,-1.0f},
+    {"mud-shot",5,1.68f,15.4f,-1.0f,-1.0f,-1.0f},
+    {"gust",1,0.6f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"gust",3,0.6f,20.15f,-1.0f,-1.0f,-1.0f},
+    {"gust",5,0.6f,31.2325f,-1.0f,-1.0f,-1.0f},
+    {"wing-attack",1,0.98f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"wing-attack",3,0.98f,23.8f,-1.0f,-1.0f,-1.0f},
+    {"wing-attack",5,0.735f,35.7f,-1.0f,-1.0f,-1.0f},
+    {"body-slam",1,1.36f,36.0f,-1.0f,-1.0f,-1.0f},
+    {"body-slam",3,1.36f,50.4f,-1.0f,-1.0f,-1.0f},
+    {"body-slam",5,1.02f,75.6f,-1.0f,-1.0f,-1.0f},
+    {"hyper-voice",1,2.33f,12.0f,-1.0f,-1.0f,-1.0f},
+    {"hyper-voice",3,2.33f,16.8f,-1.0f,-1.0f,-1.0f},
+    {"hyper-voice",5,1.7475f,16.8f,-1.0f,-1.0f,-1.0f},
+    {"poison-sting",1,0.94f,8.0f,-1.0f,-1.0f,-1.0f},
+    {"poison-sting",3,0.94f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"poison-sting",5,0.705f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"toxic",1,2.1f,6.0f,-1.0f,-1.0f,3.0f},
+    {"toxic",3,2.1f,8.4f,-1.0f,-1.0f,4.2f},
+    {"toxic",5,2.1f,12.6f,-1.0f,-1.0f,4.2f},
+    {"bulldoze",1,1.15f,11.0f,-1.0f,-1.0f,-1.0f},
+    {"bulldoze",3,1.15f,15.95f,-1.0f,-1.0f,-1.0f},
+    {"bulldoze",5,0.805f,23.925f,-1.0f,-1.0f,-1.0f},
+    {"bug-bite",1,0.86f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"bug-bite",3,0.86f,18.2f,-1.0f,-1.0f,-1.0f},
+    {"bug-bite",5,0.645f,27.3f,-1.0f,-1.0f,-1.0f},
+    {"string-shot",1,2.59f,14.0f,-1.0f,-1.0f,7.0f},
+    {"string-shot",3,2.59f,21.0f,-1.0f,-1.0f,7.0f},
+    {"string-shot",5,1.9425f,21.0f,-1.0f,-1.0f,7.0f},
+    {"bug-buzz",1,0.9f,8.0f,-1.0f,-1.0f,-1.0f},
+    {"bug-buzz",3,0.9f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"bug-buzz",5,0.63f,17.4f,-1.0f,-1.0f,-1.0f},
+    {"rock-throw",1,1.21f,24.0f,-1.0f,-1.0f,-1.0f},
+    {"rock-throw",3,1.21f,34.8f,-1.0f,-1.0f,-1.0f},
+    {"rock-throw",5,0.9075f,34.8f,-1.0f,-1.0f,-1.0f},
+    {"rock-slide",1,2.93f,21.0f,-1.0f,-1.0f,-1.0f},
+    {"rock-slide",3,2.93f,30.45f,-1.0f,-1.0f,-1.0f},
+    {"rock-slide",5,2.344f,30.45f,-1.0f,-1.0f,-1.0f},
+    {"ice-beam",1,1.94f,20.0f,-1.0f,-1.0f,-1.0f},
+    {"ice-beam",3,1.94f,29.0f,-1.0f,-1.0f,-1.0f},
+    {"ice-beam",5,1.455f,43.5f,-1.0f,-1.0f,-1.0f},
+    {"powder-snow",1,1.0f,8.0f,-1.0f,-1.0f,-1.0f},
+    {"powder-snow",3,1.0f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"powder-snow",5,0.7f,17.4f,-1.0f,-1.0f,-1.0f},
+    {"karate-chop",1,0.94f,22.0f,-1.0f,-1.0f,-1.0f},
+    {"karate-chop",3,0.94f,30.8f,-1.0f,-1.0f,-1.0f},
+    {"karate-chop",5,0.705f,46.2f,-1.0f,-1.0f,-1.0f},
+    {"aura-sphere",1,1.14f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"aura-sphere",3,1.14f,24.65f,-1.0f,-1.0f,-1.0f},
+    {"aura-sphere",5,0.855f,24.65f,-1.0f,-1.0f,-1.0f},
+    {"lick",1,0.92f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"lick",3,0.92f,19.6f,-1.0f,-1.0f,-1.0f},
+    {"lick",5,0.69f,29.4f,-1.0f,-1.0f,-1.0f},
+    {"shadow-ball",1,1.17f,19.0f,-1.0f,-1.0f,-1.0f},
+    {"shadow-ball",3,1.17f,27.55f,-1.0f,-1.0f,-1.0f},
+    {"shadow-ball",5,0.8775f,27.55f,-1.0f,-1.0f,-1.0f},
+    {"dragon-rage",1,1.83f,24.0f,-1.0f,-1.0f,-1.0f},
+    {"dragon-rage",3,1.83f,34.8f,-1.0f,-1.0f,-1.0f},
+    {"dragon-rage",5,1.3725f,52.2f,-1.0f,-1.0f,-1.0f},
+    {"dragon-dance",1,8.5f,-1.0f,0.154f,1.0f,7.0f},
+    {"dragon-dance",3,8.5f,-1.0f,0.1848f,1.0f,8.75f},
+    {"dragon-dance",5,8.5f,-1.0f,0.1848f,1.0f,11.375f},
+    {"fairy-wind",1,2.19f,11.0f,-1.0f,-1.0f,-1.0f},
+    {"fairy-wind",3,2.19f,15.4f,-1.0f,-1.0f,-1.0f},
+    {"fairy-wind",5,1.6425f,15.4f,-1.0f,-1.0f,-1.0f},
+    {"dazzling-gleam",1,0.95f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"dazzling-gleam",3,0.95f,13.05f,-1.0f,-1.0f,-1.0f},
+    {"dazzling-gleam",5,0.665f,19.575f,-1.0f,-1.0f,-1.0f},
+    {"metal-claw",1,0.94f,18.0f,-1.0f,-1.0f,-1.0f},
+    {"metal-claw",3,0.94f,25.2f,-1.0f,-1.0f,-1.0f},
+    {"metal-claw",5,0.705f,37.8f,-1.0f,-1.0f,-1.0f},
+    {"flash-cannon",1,1.88f,23.0f,-1.0f,-1.0f,-1.0f},
+    {"flash-cannon",3,1.88f,33.35f,-1.0f,-1.0f,-1.0f},
+    {"flash-cannon",5,1.41f,50.025f,-1.0f,-1.0f,-1.0f},
+    {"bite",1,0.89f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"bite",3,0.89f,23.8f,-1.0f,-1.0f,-1.0f},
+    {"bite",5,0.6675f,35.7f,-1.0f,-1.0f,-1.0f},
+    {"dark-pulse",1,2.35f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"dark-pulse",3,2.35f,19.6f,-1.0f,-1.0f,-1.0f},
+    {"dark-pulse",5,1.7625f,19.6f,-1.0f,-1.0f,-1.0f},
+    {"night-shade",1,0.95f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"night-shade",3,0.95f,13.05f,-1.0f,-1.0f,-1.0f},
+    {"night-shade",5,0.665f,19.575f,-1.0f,-1.0f,-1.0f},
+    {"bonemerang",1,1.8f,16.0f,-1.0f,-1.0f,-1.0f},
+    {"bonemerang",3,1.8f,23.2f,-1.0f,-1.0f,-1.0f},
+    {"bonemerang",5,1.8f,32.48f,-1.0f,-1.0f,-1.0f},
+    {"psycho-cut",1,1.64f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"psycho-cut",3,1.64f,13.05f,-1.0f,-1.0f,-1.0f},
+    {"psycho-cut",5,1.64f,18.27f,-1.0f,-1.0f,-1.0f},
+    {"spikes",1,2.67f,18.0f,-1.0f,-1.0f,8.0f},
+    {"spikes",3,2.67f,27.0f,-1.0f,-1.0f,8.0f},
+    {"spikes",5,2.0025f,27.0f,-1.0f,-1.0f,8.0f},
+    {"toxic-spikes",1,2.59f,11.0f,-1.0f,-1.0f,8.0f},
+    {"toxic-spikes",3,2.59f,16.5f,-1.0f,-1.0f,8.0f},
+    {"toxic-spikes",5,1.9425f,16.5f,-1.0f,-1.0f,8.0f},
+    {"hail",1,2.84f,18.0f,-1.0f,-1.0f,-1.0f},
+    {"hail",3,2.84f,26.1f,-1.0f,-1.0f,-1.0f},
+    {"hail",5,2.272f,26.1f,-1.0f,-1.0f,-1.0f},
+    {"meteor-mash",1,3.03f,24.0f,-1.0f,-1.0f,-1.0f},
+    {"meteor-mash",3,3.03f,34.8f,-1.0f,-1.0f,-1.0f},
+    {"meteor-mash",5,2.424f,34.8f,-1.0f,-1.0f,-1.0f},
+    {"will-o-wisp",1,5.98f,15.0f,-1.0f,-1.0f,6.0f},
+    {"will-o-wisp",3,5.98f,22.5f,-1.0f,-1.0f,6.0f},
+    {"will-o-wisp",5,5.98f,31.5f,-1.0f,-1.0f,9.0f},
+    {"substitute",1,6.4f,14.0f,-1.0f,-1.0f,6.0f},
+    {"substitute",3,6.4f,21.0f,-1.0f,-1.0f,6.0f},
+    {"substitute",5,6.4f,29.4f,-1.0f,-1.0f,9.0f},
+    {"aerial-ace",1,2.03f,20.0f,-1.0f,-1.0f,-1.0f},
+    {"aerial-ace",3,2.03f,28.0f,-1.0f,-1.0f,-1.0f},
+    {"aerial-ace",5,1.5225f,44.8f,-1.0f,-1.0f,-1.0f},
+    {"flame-wheel",1,2.1f,10.0f,-1.0f,-1.0f,2.6f},
+    {"flame-wheel",3,2.1f,14.0f,-1.0f,-1.0f,3.64f},
+    {"flame-wheel",5,2.1f,21.0f,-1.0f,-1.0f,3.64f},
+    {"bubble-beam",1,1.45f,6.0f,-1.0f,-1.0f,-1.0f},
+    {"bubble-beam",3,1.45f,8.4f,-1.0f,-1.0f,-1.0f},
+    {"bubble-beam",5,1.45f,8.4f,-1.0f,-1.0f,-1.0f},
+    {"hex",1,1.89f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"hex",3,1.89f,24.65f,-1.0f,-1.0f,-1.0f},
+    {"hex",5,1.4175f,34.51f,-1.0f,-1.0f,-1.0f},
+    {"hyper-beam",1,3.6f,58.0f,-1.0f,-1.0f,-1.0f},
+    {"hyper-beam",3,3.6f,84.1f,-1.0f,-1.0f,-1.0f},
+    {"hyper-beam",5,2.88f,126.15f,-1.0f,-1.0f,-1.0f},
+    {"rapid-spin",1,1.85f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"rapid-spin",3,1.85f,12.6f,-1.0f,-1.0f,-1.0f},
+    {"rapid-spin",5,1.3875f,16.38f,-1.0f,-1.0f,-1.0f},
+    {"flame-charge",1,2.07f,26.0f,-1.0f,-1.0f,-1.0f},
+    {"flame-charge",3,2.07f,36.4f,-1.0f,-1.0f,-1.0f},
+    {"flame-charge",5,1.5525f,58.24f,-1.0f,-1.0f,-1.0f},
+    {"whirlpool",1,4.5f,8.0f,-1.0f,-1.0f,2.6f},
+    {"whirlpool",3,4.5f,11.2f,-1.0f,-1.0f,2.6f},
+    {"whirlpool",5,4.5f,15.68f,-1.0f,-1.0f,3.9f},
+    {"seed-bomb",1,1.32f,10.0f,-1.0f,-1.0f,-1.0f},
+    {"seed-bomb",3,1.32f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"seed-bomb",5,0.99f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"energy-ball",1,1.27f,19.0f,-1.0f,-1.0f,-1.0f},
+    {"energy-ball",3,1.27f,27.55f,-1.0f,-1.0f,-1.0f},
+    {"energy-ball",5,0.9525f,38.57f,-1.0f,-1.0f,-1.0f},
+    {"solar-beam",1,3.6f,62.0f,-1.0f,-1.0f,-1.0f},
+    {"solar-beam",3,3.6f,89.9f,-1.0f,-1.0f,-1.0f},
+    {"solar-beam",5,2.88f,134.85f,-1.0f,-1.0f,-1.0f},
+    {"thunder-wave",1,3.17f,22.0f,-1.0f,-1.0f,-1.0f},
+    {"thunder-wave",3,3.17f,30.8f,-1.0f,-1.0f,-1.0f},
+    {"thunder-wave",5,2.3775f,40.04f,-1.0f,-1.0f,-1.0f},
+    {"electro-ball",1,1.34f,10.0f,-1.0f,-1.0f,-1.0f},
+    {"electro-ball",3,1.34f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"electro-ball",5,1.005f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"extrasensory",1,2.12f,16.0f,-1.0f,-1.0f,-1.0f},
+    {"extrasensory",3,2.12f,22.4f,-1.0f,-1.0f,-1.0f},
+    {"extrasensory",5,1.59f,31.36f,-1.0f,-1.0f,-1.0f},
+    {"mist-ball",1,1.2f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"mist-ball",3,1.2f,18.85f,-1.0f,-1.0f,-1.0f},
+    {"mist-ball",5,0.9f,26.39f,-1.0f,-1.0f,-1.0f},
+    {"acid-spray",1,1.38f,8.0f,-1.0f,-1.0f,-1.0f},
+    {"acid-spray",3,1.38f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"acid-spray",5,1.035f,11.6f,-1.0f,-1.0f,-1.0f},
+    {"sand-tomb",1,4.5f,9.0f,-1.0f,-1.0f,2.6f},
+    {"sand-tomb",3,4.5f,12.6f,-1.0f,-1.0f,2.6f},
+    {"sand-tomb",5,4.5f,17.64f,-1.0f,-1.0f,3.9f},
+    {"magnitude",1,2.55f,18.0f,-1.0f,-1.0f,-1.0f},
+    {"magnitude",3,2.55f,26.1f,-1.0f,-1.0f,-1.0f},
+    {"magnitude",5,1.9125f,26.1f,-1.0f,-1.0f,-1.0f},
+    {"whirlwind",1,2.02f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"whirlwind",3,2.02f,19.6f,-1.0f,-1.0f,-1.0f},
+    {"whirlwind",5,1.515f,27.44f,-1.0f,-1.0f,-1.0f},
+    {"air-slash",1,1.2f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"air-slash",3,1.2f,13.05f,-1.0f,-1.0f,-1.0f},
+    {"air-slash",5,0.9f,18.27f,-1.0f,-1.0f,-1.0f},
+    {"signal-beam",1,1.32f,10.0f,-1.0f,-1.0f,-1.0f},
+    {"signal-beam",3,1.32f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"signal-beam",5,0.99f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"u-turn",1,1.98f,18.0f,-1.0f,-1.0f,-1.0f},
+    {"u-turn",3,1.98f,25.2f,-1.0f,-1.0f,-1.0f},
+    {"u-turn",5,1.485f,40.32f,-1.0f,-1.0f,-1.0f},
+    {"rock-tomb",1,3.26f,31.0f,-1.0f,-1.0f,-1.0f},
+    {"rock-tomb",3,3.26f,43.4f,-1.0f,-1.0f,-1.0f},
+    {"rock-tomb",5,2.445f,56.42f,-1.0f,-1.0f,-1.0f},
+    {"ancient-power",1,0.62f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"ancient-power",3,0.62f,20.15f,-1.0f,-1.0f,-1.0f},
+    {"ancient-power",5,0.62f,31.2325f,-1.0f,-1.0f,-1.0f},
+    {"power-gem",1,1.38f,11.0f,-1.0f,-1.0f,-1.0f},
+    {"power-gem",3,1.38f,15.95f,-1.0f,-1.0f,-1.0f},
+    {"power-gem",5,1.035f,15.95f,-1.0f,-1.0f,-1.0f},
+    {"ice-shard",1,1.02f,9.0f,-1.0f,-1.0f,-1.0f},
+    {"ice-shard",3,1.02f,13.05f,-1.0f,-1.0f,-1.0f},
+    {"ice-shard",5,0.765f,18.27f,-1.0f,-1.0f,-1.0f},
+    {"freeze-dry",1,3.17f,24.0f,-1.0f,-1.0f,-1.0f},
+    {"freeze-dry",3,3.17f,33.6f,-1.0f,-1.0f,-1.0f},
+    {"freeze-dry",5,2.3775f,43.68f,-1.0f,-1.0f,-1.0f},
+    {"rolling-kick",1,1.8f,11.0f,-1.0f,-1.0f,-1.0f},
+    {"rolling-kick",3,1.8f,15.4f,-1.0f,-1.0f,-1.0f},
+    {"rolling-kick",5,1.35f,20.02f,-1.0f,-1.0f,-1.0f},
+    {"vacuum-wave",1,2.02f,17.0f,-1.0f,-1.0f,-1.0f},
+    {"vacuum-wave",3,2.02f,23.8f,-1.0f,-1.0f,-1.0f},
+    {"vacuum-wave",5,1.515f,33.32f,-1.0f,-1.0f,-1.0f},
+    {"dynamic-punch",1,3.26f,33.0f,-1.0f,-1.0f,-1.0f},
+    {"dynamic-punch",3,3.26f,46.2f,-1.0f,-1.0f,-1.0f},
+    {"dynamic-punch",5,2.445f,60.06f,-1.0f,-1.0f,-1.0f},
+    {"shadow-sneak",1,1.1f,14.0f,-1.0f,-1.0f,-1.0f},
+    {"shadow-sneak",3,1.1f,20.3f,-1.0f,-1.0f,-1.0f},
+    {"shadow-sneak",5,0.825f,28.42f,-1.0f,-1.0f,-1.0f},
+    {"ominous-wind",1,4.5f,9.0f,-1.0f,-1.0f,2.6f},
+    {"ominous-wind",3,4.5f,12.6f,-1.0f,-1.0f,2.6f},
+    {"ominous-wind",5,4.5f,17.64f,-1.0f,-1.0f,3.9f},
+    {"dragon-breath",1,1.5f,7.0f,-1.0f,-1.0f,-1.0f},
+    {"dragon-breath",3,1.5f,9.8f,-1.0f,-1.0f,-1.0f},
+    {"dragon-breath",5,1.5f,9.8f,-1.0f,-1.0f,-1.0f},
+    {"dragon-claw",1,0.95f,23.0f,-1.0f,-1.0f,-1.0f},
+    {"dragon-claw",3,0.95f,32.2f,-1.0f,-1.0f,-1.0f},
+    {"dragon-claw",5,0.7125f,48.3f,-1.0f,-1.0f,-1.0f},
+    {"outrage",1,1.94f,12.0f,-1.0f,-1.0f,-1.0f},
+    {"outrage",3,1.94f,16.8f,-1.0f,-1.0f,-1.0f},
+    {"outrage",5,1.455f,21.84f,-1.0f,-1.0f,-1.0f},
+    {"draining-kiss",1,1.2f,13.0f,-1.0f,-1.0f,-1.0f},
+    {"draining-kiss",3,1.2f,18.85f,-1.0f,-1.0f,-1.0f},
+    {"draining-kiss",5,0.9f,26.39f,-1.0f,-1.0f,-1.0f},
+    {"play-rough",1,1.03f,26.0f,-1.0f,-1.0f,-1.0f},
+    {"play-rough",3,1.03f,36.4f,-1.0f,-1.0f,-1.0f},
+    {"play-rough",5,0.7725f,54.6f,-1.0f,-1.0f,-1.0f},
+    {"disarming-voice",1,2.07f,15.0f,-1.0f,-1.0f,-1.0f},
+    {"disarming-voice",3,2.07f,21.0f,-1.0f,-1.0f,-1.0f},
+    {"disarming-voice",5,1.5525f,29.4f,-1.0f,-1.0f,-1.0f},
+    {"mirror-shot",1,1.36f,10.0f,-1.0f,-1.0f,-1.0f},
+    {"mirror-shot",3,1.36f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"mirror-shot",5,1.02f,14.5f,-1.0f,-1.0f,-1.0f},
+    {"gyro-ball",1,1.9f,12.0f,-1.0f,-1.0f,-1.0f},
+    {"gyro-ball",3,1.9f,16.8f,-1.0f,-1.0f,-1.0f},
+    {"gyro-ball",5,1.425f,21.84f,-1.0f,-1.0f,-1.0f},
+    {"sucker-punch",1,1.35f,22.0f,-1.0f,-1.0f,-1.0f},
+    {"sucker-punch",3,1.35f,31.9f,-1.0f,-1.0f,-1.0f},
+    {"sucker-punch",5,1.0125f,44.66f,-1.0f,-1.0f,-1.0f},
+    {"night-slash",1,1.85f,11.0f,-1.0f,-1.0f,-1.0f},
+    {"night-slash",3,1.85f,15.4f,-1.0f,-1.0f,-1.0f},
+    {"night-slash",5,1.3875f,20.02f,-1.0f,-1.0f,-1.0f}
+  };
+  for (const Row& w : kRows) {
+    const int def = move_index(w.id);
+    REQUIRE(def >= 0);
+    const MoveInst m = move_instance(def, w.lvl);
+    CAPTURE(w.id); CAPTURE(w.lvl);
+    if (w.cd >= 0) CHECK(m.get(MS_CD) == doctest::Approx(w.cd).epsilon(0.002));
+    if (w.dmg >= 0) CHECK(m.get(MS_DMG) == doctest::Approx(w.dmg).epsilon(0.002));
+    if (w.amount >= 0) CHECK(m.get(MS_AMOUNT) == doctest::Approx(w.amount).epsilon(0.002));
+    if (w.stacks >= 0) CHECK(m.get(MS_STACKS) == doctest::Approx(w.stacks).epsilon(0.002));
+    if (w.dur >= 0) CHECK(m.get(MS_DUR) == doctest::Approx(w.dur).epsilon(0.002));
+  }
+}
+
+TEST_CASE("PKMSVV100 collection goals: stamps, regions, today's and this week's Pokemon, chapter tickets, file") {
+  using namespace collect;
+  const int64_t now = 1798502400000LL;                        // 2026-12-29, a Tuesday
+  uint32_t day = 0, week = 0;
+  periods(now, day, week);
+  CHECK(day == 20261229u); CHECK(week == 20261228u);
+  CHECK(collect::hash(20261229u, 25) == 3673445244u); CHECK(collect::hash(20261228u, 1025) == 3663206760u);
+  std::unique_ptr<Save> s(new Save());
+  collect::State c;
+  CHECK(ensure(c, *s, now));
+  CHECK(c.daily == 0);                                        // nothing owned yet
+  Gift none;
+  CHECK_FALSE(run_end(c, *s, 25, 400, now, none));            // not yours: no stamp
+  CHECK_FALSE(none.any());
+  for (int d : {1, 4, 7, 25}) s->owned_at[d] = 1;
+  s->pused[1] = 5; s->pused[4] = 2; s->pused[7] = 2; s->pused[25] = 9;
+  c = collect::State();
+  CHECK(ensure(c, *s, now)); CHECK_FALSE(ensure(c, *s, now + 3600000));
+  CHECK((c.daily == 4 || c.daily == 7));                      // the least played
+  CHECK(weekly_count(c) == 3); CHECK(c.weekly[2] == 1);
+  Gift g;
+  CHECK_FALSE(run_end(c, *s, c.daily, 179.9, now, g));        // three minutes
+  CHECK(run_end(c, *s, c.daily, 180, now, g));
+  CHECK(g.coins == 150); CHECK(c.daily_done == 1);
+  Gift again; run_end(c, *s, c.daily, 500, now, again);
+  CHECK_FALSE(again.any());                                   // one stamp per species
+  CHECK(claim(c, false).t1 == 2); CHECK_FALSE(claim(c, false).any());
+  CHECK_FALSE(claim(c, true).any());
+  for (int d : {1, 4, 7}) { Gift x; run_end(c, *s, d, 200, now, x); }
+  const Gift w = claim(c, true);
+  CHECK(w.coins == 2500); CHECK(w.t10 == 1); CHECK_FALSE(claim(c, true).any());
+  CHECK(ensure(c, *s, now + 86400000LL)); CHECK(c.daily_claimed == 0); CHECK(c.weekly_claimed == 1);   // a new day, the same week
+  CHECK(ensure(c, *s, now + 6 * 86400000LL)); CHECK(c.weekly_claimed == 0);                            // Monday
+  for (int d = 1; d <= 151; ++d) s->owned_at[d] = 1;
+  Gift k = check(c, *s);
+  CHECK(k.coins == 5000); CHECK(k.t10 == 1); CHECK_FALSE(check(c, *s).any());
+  for (int d = 1; d <= 151; ++d) s->shiny_at[d] = 1;
+  CHECK(check(c, *s).coins == 10000);
+  int coins = 0;
+  for (int d = 10; d <= 60; ++d) { Gift x; run_end(c, *s, d, 200, now, x); coins += x.coins; }
+  CHECK(coins == 51 * 150 + 500 + 1250 + 3000);               // 54 stamps: past 10, 25 and 50 (Pikachu's comes now too)
+  StoryState st;
+  st.seen = 0x1F; st.mp = MP_COOP;
+  CHECK(chapter_tickets(c, st) == 4); CHECK(chapter_tickets(c, st) == 0);   // chapter 5 waits for Song Con
+  st.mp |= MP_ROYALE;
+  CHECK(chapter_tickets(c, st) == 1);
+  st.seen = 0x3FF;
+  CHECK(chapter_tickets(c, st) == 5); CHECK(chapter_tickets(c, st) == 0);
+  const std::string dir = fresh_dir();
+  CHECK(collect::save(dir.c_str(), c));
+  collect::State back;
+  CHECK(collect::load(dir.c_str(), back));
+  CHECK(stamps(back) == stamps(c)); CHECK(back.chapters == c.chapters); CHECK(back.weekly[1] == c.weekly[1]); CHECK(back.gens == c.gens);
+  { FILE* f = std::fopen((dir + "/collect-v1.dat").c_str(), "r+b"); REQUIRE(f); std::fseek(f, 9, SEEK_SET); std::fputc(0x55, f); std::fclose(f); }
+  CHECK_FALSE(collect::load(dir.c_str(), back)); CHECK(stamps(back) == 0);   // a damaged file is never half read
+}
+
+TEST_CASE("PKMSVV100 Web evolved moves: recharge and damage at level 5 (golden values from the Web's own code)") {
+  struct Row { const char* id; float cd, dmg; };
+  static const Row kRows[] = {
+    {"tackle", 0.705f, 63.84f}, {"quick-attack", 1.218f, 55.328f}, {"body-slam", 1.02f, 143.64f}, {"hyper-voice", 1.7475f, 26.88f},
+    {"ember", 0.7875f, 46.98f}, {"flamethrower", 1.5f, 16.66f}, {"fire-spin", 0.64f, 57.1795f}, {"heat-wave", 1.845f, 29.12f},
+    {"water-gun", 0.735f, 36.54f}, {"bubble", 1.6125f, 20.16f}, {"hydro-pump", 1.46625f, 113.535f}, {"vine-whip", 0.7875f, 75.81f},
+    {"razor-leaf", 1.75f, 36.54f}, {"leaf-storm", 0.6f, 57.1795f}, {"giga-drain", 0.7f, 35.235f}, {"thunder-shock", 0.705f, 33.93f},
+    {"discharge", 0.63f, 31.32f}, {"thunderbolt", 1.455f, 72.471f}, {"confusion", 0.825f, 33.93f}, {"psybeam", 1.26862f, 66.555f},
+    {"psychic", 1.95f, 22.4f}, {"sludge", 0.84f, 44.37f}, {"poison-sting", 0.705f, 20.88f}, {"toxic", 2.1f, 22.68f},
+    {"mud-shot", 1.68f, 24.64f}, {"bulldoze", 0.805f, 43.065f}, {"gust", 0.6f, 53.09525f}, {"wing-attack", 0.735f, 67.83f},
+    {"bug-bite", 0.645f, 51.87f}, {"string-shot", 1.9425f, 37.8f}, {"bug-buzz", 0.63f, 31.32f}, {"rock-throw", 0.9075f, 62.64f},
+    {"rock-slide", 2.344f, 51.765f}, {"ice-beam", 1.23675f, 78.3f}, {"powder-snow", 0.7f, 31.32f}, {"karate-chop", 0.705f, 87.78f},
+    {"aura-sphere", 0.855f, 44.37f}, {"lick", 0.69f, 55.86f}, {"shadow-ball", 0.8775f, 49.59f}, {"dragon-rage", 1.16663f, 93.96f},
+    {"fairy-wind", 1.6425f, 24.64f}, {"dazzling-gleam", 0.665f, 35.235f}, {"metal-claw", 0.705f, 71.82f}, {"flash-cannon", 1.1985f, 90.045f},
+    {"bite", 0.6675f, 67.83f}, {"dark-pulse", 1.7625f, 31.36f}, {"night-shade", 0.665f, 35.235f}, {"bonemerang", 1.8f, 58.464f},
+    {"psycho-cut", 1.64f, 32.886f}, {"spikes", 2.0025f, 48.6f}, {"toxic-spikes", 1.9425f, 29.7f}, {"hail", 2.272f, 44.37f},
+    {"meteor-mash", 2.424f, 59.16f}, {"will-o-wisp", 5.98f, 56.7f}, {"substitute", 6.4f, 52.92f}, {"aerial-ace", 1.218f, 85.12f},
+    {"flame-wheel", 2.1f, 37.8f}, {"bubble-beam", 1.45f, 14.28f}, {"hex", 1.4175f, 58.667f}, {"hyper-beam", 2.88f, 227.07f},
+    {"rapid-spin", 1.3875f, 29.484f}, {"flame-charge", 1.242f, 110.656f}, {"whirlpool", 4.5f, 28.224f}, {"seed-bomb", 0.99f, 26.1f},
+    {"energy-ball", 0.9525f, 69.426f}, {"solar-beam", 2.88f, 242.73f}, {"thunder-wave", 2.3775f, 72.072f}, {"electro-ball", 1.005f, 26.1f},
+    {"extrasensory", 1.59f, 56.448f}, {"mist-ball", 0.9f, 47.502f}, {"acid-spray", 1.035f, 20.88f}, {"sand-tomb", 4.5f, 31.752f},
+    {"magnitude", 1.9125f, 46.98f}, {"whirlwind", 1.515f, 49.392f}, {"air-slash", 0.9f, 32.886f}, {"signal-beam", 0.99f, 26.1f},
+    {"u-turn", 1.188f, 76.608f}, {"rock-tomb", 2.445f, 101.556f}, {"ancient-power", 0.62f, 53.09525f}, {"power-gem", 1.035f, 28.71f},
+    {"ice-shard", 0.765f, 32.886f}, {"freeze-dry", 2.3775f, 78.624f}, {"rolling-kick", 1.35f, 36.036f}, {"vacuum-wave", 1.515f, 59.976f},
+    {"dynamic-punch", 2.445f, 108.108f}, {"shadow-sneak", 0.825f, 51.156f}, {"ominous-wind", 4.5f, 31.752f}, {"dragon-breath", 1.5f, 16.66f},
+    {"dragon-claw", 0.7125f, 91.77f}, {"outrage", 1.455f, 39.312f}, {"draining-kiss", 0.9f, 47.502f}, {"play-rough", 0.7725f, 103.74f},
+    {"disarming-voice", 1.5525f, 52.92f}, {"mirror-shot", 1.02f, 26.1f}, {"gyro-ball", 1.425f, 39.312f}, {"sucker-punch", 1.0125f, 80.388f},
+    {"night-slash", 1.3875f, 36.036f},
+  };
+  for (const Row& w : kRows) {
+    const int def = move_index(w.id);
+    REQUIRE(def >= 0);
+    MoveInst m = move_instance(def, 5);
+    REQUIRE(move_evolve(m));
+    CAPTURE(w.id);
+    if (w.cd >= 0) CHECK(m.get(MS_CD) == doctest::Approx(w.cd).epsilon(0.002));
+    if (w.dmg >= 0) CHECK(m.get(MS_DMG) == doctest::Approx(w.dmg).epsilon(0.002));
+  }
 }

@@ -214,3 +214,6 @@ This says nothing about Old/New 3DS hardware.
 - Item art of the special powers (`build_power_items.py` -> `pkmsvv_poweritems.h`, `draw_power_item`): the Web's own Mega Stone tiles
   and pictograms on the recruit screens and in the Lab catalog, now a grid that also lists the Dynamax Band and the 32 Max Soups.
   Species whose soup is not owned are silhouettes, as on the Web. Not run on hardware.
+- Web balance and duels (after 3af3f7f8): 103 move numbers, buffs, enemy curve, drops, held items and the evolution choice of the Web;
+  Arena/Champion rival port (`pkmsvv_duel.*`), Song Con zone, collection goals and chapter tickets (`pkmsvv_collect.h`,
+  `collect-v1.dat`). Golden values come from the Web's own code run in node. Co-op protocol is 30. Not run on hardware.
