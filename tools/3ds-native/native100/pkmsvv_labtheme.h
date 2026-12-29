@@ -16,7 +16,10 @@ inline const char* name(int t) {
   return n[t < 0 || t >= COUNT ? 0 : t];
 }
 // winter-lights-2026: December 2026, by the console's own (local) clock
-inline bool winter_active(int64_t local_seconds) { return local_seconds >= 1796083200LL && local_seconds < 1798761600LL; }
+// The event is over from the next update on, whatever the clock says (owner 2026-12-30, Web PKMSVV_WINTER_RETIRED).
+constexpr bool kWinterRetired = true;
+constexpr int kListed = kWinterRetired ? int(WINTER) : int(COUNT);   // rooms the picker shows
+inline bool winter_active(int64_t local_seconds, bool retired = kWinterRetired) { return !retired && local_seconds >= 1796083200LL && local_seconds < 1798761600LL; }
 // machines with every perk at MAX
 inline int maxed(const team::Levels& t, const coopwallet::Wallet& w) {
   int n = 0;

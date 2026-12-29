@@ -199,7 +199,7 @@ PC/APK. Physical platforms and the complete game remain unverified.
 ## Explore difficulty (Web 4.2, 2026-12-21)
 - `native100/pkmsvv_explore.h` ports `src/pkmsvv-quick-region.js` (commits 49b2bec and ceb647f of `develop/post-4.2-20261221`, newer than the pinned Web ref, so it is
   a deliberate catch-up and the pin is unchanged): wild enemies of a solo Explore run (Kanto..Paldea) get a ramp from an easy start (HP 0.65 / damage 0.55 at the
-  beginning, rising with the run clock) times a regional factor of 0.70^((9-region)/9), i.e. 70% in Kanto and 100% in Sky. Sky, groups, Arena, Sống Còn, Khai quật,
+  beginning, rising with the run clock) times a regional factor of 0.49^((9-region)/9), i.e. 49% in Kanto and 100% in Sky (owner 2026-12-30; Web 4.2.3 and the pinned Web ref still have 0.70). Sky, groups, Arena, Sống Còn, Khai quật,
   Rescue and Tháp keep their numbers (`pkmsvv_explore_ease` in `enemies.cpp`).
 - The two timed bosses use the eased HP tables times the same factor in every group size (Kanto badge boss 8,820 HP / 9 dmg, final 20,580 / 15; Sky unchanged
   100,000 / 188,000). The pack's old figures (28,000 / 62,000 for Kanto) are no longer used for the bosses.

@@ -5298,7 +5298,7 @@ index 230c4df9..a646e42e 100644
    return r.ok;
  }
 diff --git a/src/core/lockstep.h b/src/core/lockstep.h
-index 88fd0498..56614341 100644
+index 88fd0498..a8e1f4bb 100644
 --- a/src/core/lockstep.h
 +++ b/src/core/lockstep.h
 @@ -42,7 +42,7 @@ constexpr int kRing = 256;           // pasos guardados (más que kDelay + kRese
@@ -5306,7 +5306,7 @@ index 88fd0498..56614341 100644
  constexpr int kTimeoutFrames = 60 * 20;   // 20 s sin noticias: se le da por ido
  constexpr int kMaxPacket = 1024;
 -constexpr uint32_t kMagic = 0x50535347;   // 'PSSG' + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
-+constexpr uint32_t kMagic = 0x5053534F;   // 'PSSO' (Pokémon CS, protocol 31: every drawn Mega is playable, two slot bits per player; protocol 30: the live Web balance of moves, wild ones, Sống Còn and evolution; protocol 29: every move fires in every mode, each player's skill slots, the Wisdom card and the Web control limits; protocol 28: Web 4.2.3 card, upgrade, Arena and Berry Rescue numbers; protocol 27: the Web Raid fight, Explore mini-bosses and boss guards; protocol 26: nine playable Megas, 16 bits per player; protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
++constexpr uint32_t kMagic = 0x50535350;   // 'PSSP' (Pokémon CS, protocol 32: Kanto at 49%; protocol 31: every drawn Mega is playable, two slot bits per player; protocol 30: the live Web balance of moves, wild ones, Sống Còn and evolution; protocol 29: every move fires in every mode, each player's skill slots, the Wisdom card and the Web control limits; protocol 28: Web 4.2.3 card, upgrade, Arena and Berry Rescue numbers; protocol 27: the Web Raid fight, Explore mini-bosses and boss guards; protocol 26: nine playable Megas, 16 bits per player; protocol 25: the Web 4.0 move table; protocol 24: royale/rescue/Mega rules and each player's Mega forms travel with the room) + versión del protocolo (23: naturaleza, habilidad y MT de cada jugador; 22: el servidor como anfitrión, START con su bandera; 21: «Más pasivas…» y el tesoro de 40 s; 20: Halloween)
  // Lo que va en cada paquete: la versión del protocolo mezclada con la huella
  // de los datos del juego (gen_data). Dos 3DS con datos distintos (otra versión
  // de la web) se ignoran: si jugaran juntas, sus partidas se separarían.
@@ -16760,7 +16760,7 @@ index 00000000..5403069b
 +}  // namespace ps
 diff --git a/src/platform/3ds/pkmsvv_app_pages.cpp b/src/platform/3ds/pkmsvv_app_pages.cpp
 new file mode 100755
-index 00000000..08dabefa
+index 00000000..953db45d
 --- /dev/null
 +++ b/src/platform/3ds/pkmsvv_app_pages.cpp
 @@ -0,0 +1,2358 @@
@@ -17178,7 +17178,7 @@ index 00000000..08dabefa
 +    return;
 +  }
 +  if (hub_ == H_THEME) {
-+    const int n = labtheme::COUNT;
++    const int n = labtheme::kListed;
 +    if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - 1) % n;
 +    if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % n;
 +    bool act = (in.down & KEY_A) != 0;
@@ -17873,7 +17873,7 @@ index 00000000..08dabefa
 +    const int now = labtheme::resolve(lab_theme_, maxed, winter);
 +    r_->text("Đổi nền phòng", 160, 22, 0.42f, C_GOLD, 1);
 +    r_->text_fit("Chỉ đổi nền tổng, không đổi cấp máy hay skin đang dùng.", 160, 42, 308, 0.32f, C_MUTED, false, 1);
-+    for (int i = 0; i < labtheme::COUNT; ++i) {
++    for (int i = 0; i < labtheme::kListed; ++i) {
 +      const float y = 62 + i * 48.0f;
 +      const bool open = labtheme::open(i, maxed, winter);
 +      key_box(6, y, 308, 44, i == hub_cur_);

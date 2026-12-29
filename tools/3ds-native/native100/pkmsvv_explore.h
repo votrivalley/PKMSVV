@@ -22,14 +22,14 @@ constexpr float kCommonWildRate = 0.96f, kRareWildRate = 1.0f - kCommonWildRate,
 
 constexpr int kRegions = 10;
 constexpr int kSky = 9;                   // Votri Valley: never eased
-constexpr double kKantoStatShare = 0.70;  // Kanto keeps 70% of the live stats
+constexpr double kKantoStatShare = 0.49;  // Kanto keeps 49% of the 4.2 stats (70% of 70%, owner 2026-12-30)
 
 constexpr uint32_t kBadgeHp[kRegions] = {18000, 22000, 27000, 33000, 41000, 50000, 61000, 75000, 92000, 100000};
 constexpr uint32_t kFinalHp[kRegions] = {42000, 50000, 60000, 72000, 86000, 100000, 118000, 144000, 174000, 188000};
 
 inline double js_round(double x) { return std::floor(x + 0.5); }
 
-// Regional share of the live stats: 0.70 in Kanto, rising geometrically to 1.0 in Sky.
+// Regional share of the 4.2 stats: 0.49 in Kanto, rising geometrically to 1.0 in Sky.
 inline double region_factor(int index) {
   if (index < 0) index = 0;
   if (index > kSky) index = kSky;

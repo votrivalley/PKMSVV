@@ -43,7 +43,7 @@ Cứu Quả chưa có chế độ Dễ; Co-op Tháp chưa có.
 | Nút trong trận | X chiêu chủ động, Y Orb, L sức mạnh đặc biệt, R tốc độ, START dừng, SELECT bảng hạng Co-op, L đổi thẻ; đổi được ở Tùy chọn → Gán nút (`pad-v1.dat`) |
 | Chiêu tự đánh | mọi chiêu tự đánh ở mọi chế độ (trước đây Co-op, Arena, Tháp chỉ đánh ô đang chọn) |
 | Số ô chiêu | 3 đến 8 theo số quái đã hạ và số nâng cấp, tính riêng từng người trong phòng; AI vẫn 4 ô |
-| Trang trí phòng nghiên cứu | phòng đổi hình theo số máy đã làm đẹp; nền Cơ bản, Full trang trí, Noel (tháng 12/2026) (`labtheme-v1.dat`) |
+| Trang trí phòng nghiên cứu | phòng đổi hình theo số máy đã làm đẹp; nền Cơ bản, Full trang trí, nền Noel đã gỡ theo yêu cầu 30/12/2026 (`labtheme-v1.dat`) |
 | Chiêu mộ | Huyền thoại 0,8%, Phổ biến 45,7%, bảo hiểm 150 lượt, Shiny 0,45% (x2 khi đủ Pokédex vùng) |
 | Chưa mở 5 sao | vẫn quay 1-4 sao, bảo hiểm được giữ tới khi mở |
 | Vùng đủ 80% | 15% ưu tiên con còn thiếu cùng bậc |

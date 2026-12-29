@@ -412,7 +412,7 @@ void App::in_hub(const UiIn& in) {
     return;
   }
   if (hub_ == H_THEME) {
-    const int n = labtheme::COUNT;
+    const int n = labtheme::kListed;
     if (in.rep & KEY_DUP) hub_cur_ = (hub_cur_ + n - 1) % n;
     if (in.rep & KEY_DDOWN) hub_cur_ = (hub_cur_ + 1) % n;
     bool act = (in.down & KEY_A) != 0;
@@ -1107,7 +1107,7 @@ void App::bottom_hub() {
     const int now = labtheme::resolve(lab_theme_, maxed, winter);
     r_->text("Đổi nền phòng", 160, 22, 0.42f, C_GOLD, 1);
     r_->text_fit("Chỉ đổi nền tổng, không đổi cấp máy hay skin đang dùng.", 160, 42, 308, 0.32f, C_MUTED, false, 1);
-    for (int i = 0; i < labtheme::COUNT; ++i) {
+    for (int i = 0; i < labtheme::kListed; ++i) {
       const float y = 62 + i * 48.0f;
       const bool open = labtheme::open(i, maxed, winter);
       key_box(6, y, 308, 44, i == hub_cur_);

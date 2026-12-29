@@ -222,3 +222,7 @@ This says nothing about Old/New 3DS hardware.
   Rayquaza in the Sky; species with two forms keep a choice in `mega-pick-v1.dat`. Arena and Champion rivals show their own Mega. Co-op
   protocol is 31. Host test `PKMSVV100 every Mega form shows its own art, not the ordinary Pokemon`; `mega100`, `arena100`, `champion100`.
   Not run on hardware.
+- Owner request of 2026-12-30, same change on the Web branch `feature/web-mega-all-art`: Kanto keeps 49% of the 4.2 stats (70% of the
+  former 70%) and the share rises to 100% in Sky; the Christmas lab room is retired whatever the clock says (a saved choice falls back
+  to the basic room, `labtheme-v1.dat` is not rewritten). Co-op protocol is 32. `web_drift_check.py` against the pinned Web ref reports
+  the Kanto share as different on purpose, because the pin is unchanged. Not run on hardware.

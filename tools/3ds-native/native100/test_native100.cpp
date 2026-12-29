@@ -3062,23 +3062,23 @@ TEST_CASE("PKMSVV100 Khai quật: the mode tunes ordinary mobs and EXP, and the 
 }
 
 
-TEST_CASE("PKMSVV100 Explore ease (Web 4.2): Kanto at 70%, fading to Sky, eased boss tables") {
+TEST_CASE("PKMSVV100 Explore ease: Kanto at 49% of 4.2 (70% of 70%), fading to Sky, eased boss tables") {
   using namespace explore;
-  CHECK(region_factor(0) == doctest::Approx(0.70));
+  CHECK(region_factor(0) == doctest::Approx(0.49));
   CHECK(region_factor(9) == doctest::Approx(1.0));
   for (int i = 1; i < 10; ++i) CHECK(region_factor(i) > region_factor(i - 1));
   double hp = 0, dmg = 0;
-  mob_factors(0, 0, hp, dmg);                                   // opening scale 0.70 x region 0.70 x ramp start
-  CHECK(hp == doctest::Approx(0.65 * 0.7 * 0.7).epsilon(0.001));
-  CHECK(dmg == doctest::Approx(0.55 * 0.7 * 0.7).epsilon(0.001));
+  mob_factors(0, 0, hp, dmg);                                   // opening scale 0.70 x region 0.49 x ramp start
+  CHECK(hp == doctest::Approx(0.65 * 0.7 * 0.49).epsilon(0.001));
+  CHECK(dmg == doctest::Approx(0.55 * 0.7 * 0.49).epsilon(0.001));
   mob_factors(0, 720, hp, dmg);
-  CHECK(hp == doctest::Approx(0.75 * 0.49).epsilon(0.001));
+  CHECK(hp == doctest::Approx(0.75 * 0.7 * 0.49).epsilon(0.001));
   mob_factors(9, 500, hp, dmg);                                 // Sky is never eased
   CHECK(hp == doctest::Approx(1.0)); CHECK(dmg == doctest::Approx(1.0));
   boss_stats(0, false, 24, hp, dmg);
-  CHECK(hp == doctest::Approx(8820.0)); CHECK(dmg == doctest::Approx(9.0));
+  CHECK(hp == doctest::Approx(6174.0)); CHECK(dmg == doctest::Approx(6.0));
   boss_stats(0, true, 43, hp, dmg);
-  CHECK(hp == doctest::Approx(20580.0)); CHECK(dmg == doctest::Approx(15.0));
+  CHECK(hp == doctest::Approx(14406.0)); CHECK(dmg == doctest::Approx(11.0));
   boss_stats(9, false, 60, hp, dmg);
   CHECK(hp == doctest::Approx(100000.0)); CHECK(dmg == doctest::Approx(60.0));
   boss_stats(9, true, 79, hp, dmg);
@@ -3992,7 +3992,7 @@ TEST_CASE("PKMSVV100 Explore mini-bosses: 3, 6, 9, 12 and 15 min, the Web's numb
   minis::scale(4, 900, 1, -1, hp, dmg);
   CHECK(21600 * hp == doctest::Approx(81000)); CHECK(dmg == doctest::Approx(2.5 * 1.25));
   minis::scale(1, 360, 1, 0, hp, dmg);
-  CHECK(hp == doctest::Approx(1.6 * 0.92 * 0.76 * 0.49).epsilon(0.001)); CHECK(dmg == doctest::Approx(1.6 * 0.92 * 0.70 * 0.49).epsilon(0.001));
+  CHECK(hp == doctest::Approx(1.6 * 0.92 * 0.76 * 0.70 * 0.49).epsilon(0.001)); CHECK(dmg == doctest::Approx(1.6 * 0.92 * 0.70 * 0.70 * 0.49).epsilon(0.001));
   for (int region : {0, 6}) {
     std::unique_ptr<Game> gp(new Game()); Game& g = *gp;
     RunConfig c; c.dex = 25; c.seed = uint32_t(91 + region); c.judged = 1; c.kanto_only = true;
@@ -4189,9 +4189,12 @@ TEST_CASE("PKMSVV100 pad: the Web's default buttons, conflicts, menu swap and fi
 
 TEST_CASE("PKMSVV100 lab theme: the Web's three rooms and when each is open") {
   using namespace labtheme;
-  CHECK_FALSE(winter_active(1796083199));
-  CHECK(winter_active(1796083200));
-  CHECK_FALSE(winter_active(1798761600));
+  CHECK_FALSE(winter_active(1796083199, false));
+  CHECK(winter_active(1796083200, false));
+  CHECK_FALSE(winter_active(1798761600, false));
+  for (int64_t t = 1796083200; t < 1798761600; t += 43200) CHECK_FALSE(winter_active(t));   // retired: no date brings it back
+  CHECK(kListed == 2);
+  CHECK(resolve(WINTER, 5, winter_active(1797000000)) == CLASSIC);    // a console that had chosen the Christmas room
   CHECK(resolve(NONE, 0, true) == WINTER);
   CHECK(resolve(NONE, 5, false) == CLASSIC);
   CHECK(resolve(WINTER, 5, false) == CLASSIC);
