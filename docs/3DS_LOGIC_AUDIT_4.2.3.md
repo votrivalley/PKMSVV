@@ -137,6 +137,6 @@ Từng câu thoại truyện, thưởng Quán quân, từng hiệu ứng nâng c
 
 - 3DS đủ 365 chiêu như Web, số ở cả 5 cấp giống Web (kiểm tra tự động 1.825 dòng).
 - Độ khó Khám phá của 3DS bằng Web/Android/PC ở cả 10 vùng (máu quái lệch trung bình 0,3-2%).
-- Khác Web: 189 chiêu mới dùng được ở mọi chế độ trên 3DS, Web chỉ cho chơi đơn. Acid giảm thủ và Cross Chop, Cross Poison,
-  Dragon Rush tăng chí mạng đúng như số ghi; Web có ghi số nhưng chưa áp dụng.
+- Khác Web: 189 chiêu mới dùng được ở mọi chế độ trên 3DS, Web chỉ cho chơi đơn. (Acid giảm thủ và Cross Chop, Cross Poison,
+  Dragon Rush tăng chí mạng: Web 4.2.3 ghi số nhưng chưa áp dụng; bản 4.2.4 trên nhánh Web đã sửa, giờ hai bên giống nhau.)
 - Giao thức co-op lên 33: mọi máy trong phòng phải cùng bản này.
