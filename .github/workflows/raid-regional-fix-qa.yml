@@ -76,7 +76,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/gmax-parser" --no-save --ignore-scripts --package-lock=false acorn@8.15.0
       - name: Reject mismatched Android and update feed build IDs before release
         if: contains(github.event.head_commit.message || '', '[release-v40]')
-        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4002003);a.equal(require("./config/android-release-build.json").previousVersionCode,4002002);'
+        run: node -e 'const a=require("node:assert/strict");a.equal(require("./scripts/verify-android-signing.cjs").currentReleaseCode(),4003000);a.equal(require("./config/android-release-build.json").previousVersionCode,4002003);'
       - name: Build54 pinned-profile, Gacha and special-effect source regressions
         if: env.PKMSVV_DECEMBER_MOVES_QA == '1'
         run: node --test tests/gacha-pity-pending.test.cjs tests/december-moves-wave1.test.cjs tests/december-projectile-status.test.cjs tests/dynamax-visual.test.cjs tests/gold-pippi-trophy.test.cjs
@@ -144,10 +144,10 @@ jobs:
       - name: Recover exact reviewed winter art from last verified Beta archive
         env:
           GH_TOKEN: ${{ github.token }}
-          WINTER_SOURCE_RUN: '48793658349'
-          WINTER_SOURCE_SHA: 417c16e8cf8958f860bdc6cd4b4bf6b1ecdf107c
-          WINTER_SOURCE_ID: '16527667689'
-          WINTER_SOURCE_DIGEST: f21776299b1b4f84ec24d4677399de47ca5b8a4eb83bf2da909460dae9e3667c
+          WINTER_SOURCE_RUN: '50762551635'
+          WINTER_SOURCE_SHA: df9369a47ecb409a5386ed3d9a9501f08f6d371d
+          WINTER_SOURCE_ID: '17423601439'
+          WINTER_SOURCE_DIGEST: 2696a5d0fc36837798bece3285675418f3b5978992eb5807e55607eb14348edf
         shell: bash
         run: |
           set -euo pipefail
@@ -773,12 +773,12 @@ jobs:
       BETA_URL: https://beta.pkmsvv-web.pages.dev
       PKMSVV_FINAL_NATIVE_SHA: ${{ needs.native.outputs.app_sha }}
       PKMSVV_BROWSER: /usr/bin/google-chrome
-      BACKUP_RUN: '50732402133'
-      BACKUP_ID: '17409642961'
-      BACKUP_COMMIT: 985371e70ffcd5d39b146d83d22a11aeb5955af6
-      BACKUP_DIGEST: sha256:bf4e3a45fe7482cc8e5d719dc2917627b2e36c2726c508800bb207c528bdfc62
-      BACKUP_PROMOTION_RUN: '50741581163'
-      BACKUP_PROMOTION_SHA: 6cb3048bd6057aa2b635df6c0fe27dc3936d4606
+      BACKUP_RUN: '50762551635'
+      BACKUP_ID: '17423601439'
+      BACKUP_COMMIT: df9369a47ecb409a5386ed3d9a9501f08f6d371d
+      BACKUP_DIGEST: sha256:2696a5d0fc36837798bece3285675418f3b5978992eb5807e55607eb14348edf
+      BACKUP_PROMOTION_RUN: '50762551635'
+      BACKUP_PROMOTION_SHA: df9369a47ecb409a5386ed3d9a9501f08f6d371d
       BACKUP_NAME: PKMSVV-3.0-Web-Test-Verified-Beta
     steps:
       - uses: actions/checkout@v4
@@ -797,22 +797,22 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify current 4.2.2 Beta before promotion
+      - name: Verify current 4.2.3 Beta before promotion
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
-          echo "ad153c825b8fdaad369e2454171c21e54088f60a5743b3825c282fa2df1bfc74  $RUNNER_TEMP/preview-info" | sha256sum --check
-          jq -e '.production==false and .qaCommit=="985371e70ffcd5d39b146d83d22a11aeb5955af6"' "$RUNNER_TEMP/preview-info"
+          echo "1e1539ec891bf6064f08d458d179c2b81d14f979a60fd11626b247b17803fe03  $RUNNER_TEMP/preview-info" | sha256sum --check
+          jq -e '.production==false and .qaCommit=="df9369a47ecb409a5386ed3d9a9501f08f6d371d"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
-          echo "c69f7d57f07ff33ff44bd9c6a7187cf9b98ccc275e91ec1b852e9bbefbcecba5  $RUNNER_TEMP/preview-app" | sha256sum --check
-      - name: Verify public Build 4002002 and exact rollback archive before promotion
+          echo "210e6c829058c9bcb870c97e826c2b90ef35747b4f7399897549a56fd07e4523  $RUNNER_TEMP/preview-app" | sha256sum --check
+      - name: Verify public Build 4002003 and exact rollback archive before promotion
         env:
           BETA_URL: https://pkmsvv-web.pages.dev
           GH_TOKEN: ${{ github.token }}
         run: >
           set -euo pipefail
 
-          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4002002) | .qaCommit');
+          live_commit=$(curl -fsSL --retry 2 --max-time 45 -H 'Cache-Control: no-cache' "$BETA_URL/build-info.json?rollback-select=$GITHUB_SHA" | jq -er 'select(.production==true and .releaseType=="public-web" and .build==4002003) | .qaCommit');
 
           if [ "$live_commit" != "$BACKUP_COMMIT" ]; then
             echo "::error::Unrecognized public commit $live_commit; do not overwrite";
@@ -834,7 +834,7 @@ jobs:
           '.status=="completed" and .conclusion=="success" and .head_sha==$sha'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_PROMOTION_RUN/jobs?per_page=100" | jq -e
-          '[.jobs[] | select(.name=="promote_4002002_web_only")] | length==1 and all(.[]; .conclusion=="success")'
+          '[.jobs[] | select(.name=="publish_public_web")] | length==1 and all(.[]; .conclusion=="success")'
 
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BACKUP_ID" | jq -e --arg sha "$BACKUP_COMMIT" --arg digest
           "$BACKUP_DIGEST" --arg name "$BACKUP_NAME" '.expired==false and .digest==$digest and .name==$name and
@@ -878,7 +878,7 @@ jobs:
           game/assets/pokemon/700393/s/Idle.png; do
             curl -fsSL --retry 2 --max-time 60 -H 'Cache-Control: no-cache' "$BETA_URL/$f?before=$GITHUB_SHA" -o "$RUNNER_TEMP/beta-live"
             if [ "$f" = build-info.json ]; then
-              echo "7ecf3c43f4babb05380ee4de5177365382d6f8c1d9ed48e136602c4f082e5b38  $RUNNER_TEMP/beta-live" | sha256sum --check
+              echo "4815da3b3e84a807da021806385245a32061d66317fef4f88e20ba5cc0697b2c  $RUNNER_TEMP/beta-live" | sha256sum --check
               jq -e --slurpfile old dist/old/build-info.json '.qaCommit==$old[0].qaCommit and .appSha256==$old[0].appSha256' "$RUNNER_TEMP/beta-live"
             else
               cmp "$RUNNER_TEMP/beta-live" "dist/old/$f"
@@ -891,14 +891,14 @@ jobs:
       - name: Check out the exact source used to build the previous Beta
         uses: actions/checkout@v4
         with:
-          ref: 985371e70ffcd5d39b146d83d22a11aeb5955af6
+          ref: df9369a47ecb409a5386ed3d9a9501f08f6d371d
           path: previous-beta-source
           persist-credentials: false
           sparse-checkout: |
             config
             scripts
             src
-      - name: Verify shared 4.2.2 Beta rollback against its own source and live files
+      - name: Verify shared 4.2.3 Beta rollback against its own source and live files
         run: |
           set -euo pipefail
           test "$(git -C previous-beta-source rev-parse HEAD)" = "$BACKUP_COMMIT"
@@ -1024,7 +1024,7 @@ jobs:
       - name: Record actual successful Web test deployment
         run: |
           echo "PKMSVV_30_WEB_TEST_LIVE_VERIFIED=$BETA_URL/game/"
-          echo "### 4.2.3 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 4.3 Web test verified — $BETA_URL/game/" >> "$GITHUB_STEP_SUMMARY"
           echo "Platform packages are attached to this same run when package-controller is selected. Production unchanged." >> "$GITHUB_STEP_SUMMARY"
       - name: Restore exact previous Beta on failed promotion
         if: ${{ failure() }}
@@ -1068,7 +1068,7 @@ jobs:
   # Public Web still requires its own verified Beta and signed native feed.
   stage_app_update:
     needs: [native, packages]
-    if: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && github.event_name == 'push' && contains(github.event.head_commit.message || '', '[release-4002003]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[publish-production-web]'))) && success() && contains(github.event.head_commit.message || '', '[app-update]') }}
+    if: ${{ (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && github.event_name == 'push' && contains(github.event.head_commit.message || '', '[release-4003000]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[publish-production-web]'))) && success() && contains(github.event.head_commit.message || '', '[app-update]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -1222,7 +1222,7 @@ jobs:
   publish_public_web:
     needs: [native, packages, publish_web_test, activate_app_update]
     if: >-
-      ${{ success() && github.event_name == 'push' && (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && github.event_name == 'push' && contains(github.event.head_commit.message || '', '[release-4002003]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[publish-production-web]'))) &&
+      ${{ success() && github.event_name == 'push' && (github.ref == 'refs/heads/fix/raid-ai-lobby-20261204' || (github.ref == 'refs/heads/develop/post-4.2-20261221' && github.event_name == 'push' && contains(github.event.head_commit.message || '', '[release-4003000]') && contains(github.event.head_commit.message || '', '[deploy-beta-en]') && contains(github.event.head_commit.message || '', '[publish-production-web]'))) &&
       contains(github.event.head_commit.message || '', '[publish-production-web]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -1314,8 +1314,8 @@ jobs:
           cf="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pkmsvv-web"
           current_deploy=$(curl -fsS --max-time 45 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$cf" | jq -er '.result.canonical_deployment.id')
           test "$current_deploy" = "$(jq -r .id "$RUNNER_TEMP/public-before.json")"
-          echo "7ecf3c43f4babb05380ee4de5177365382d6f8c1d9ed48e136602c4f082e5b38  $RUNNER_TEMP/previous-build-info.json" | sha256sum --check
-          echo "c69f7d57f07ff33ff44bd9c6a7187cf9b98ccc275e91ec1b852e9bbefbcecba5  $RUNNER_TEMP/previous-app.min.js" | sha256sum --check
+          echo "4815da3b3e84a807da021806385245a32061d66317fef4f88e20ba5cc0697b2c  $RUNNER_TEMP/previous-build-info.json" | sha256sum --check
+          echo "210e6c829058c9bcb870c97e826c2b90ef35747b4f7399897549a56fd07e4523  $RUNNER_TEMP/previous-app.min.js" | sha256sum --check
           touch .public-upload-started
           npx --yes wrangler@4 pages deploy dist/public-web --project-name pkmsvv-web --branch pkmsvv-web --commit-hash "$GITHUB_SHA"
       - name: Verify production bytes and run live save, UI and Wi-Fi checks
