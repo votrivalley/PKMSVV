@@ -466,8 +466,8 @@ jobs:
           if [ -z "$RELEASE_TAG" ]; then
             test -n "$PORTED"
             stable="v$((PORTED / 1000000)).$((PORTED / 1000 % 1000)).$((PORTED % 1000))"
-            RELEASE_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName --jq \
-              "[.[].tagName | select(. == \"$stable\" or startswith(\"pkmsvv-beta-$PORTED-\"))][0] // \"\"")"
+            RELEASE_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName,publishedAt --jq \
+              "[.[] | select(.tagName == \"$stable\" or (.tagName | startswith(\"pkmsvv-beta-$PORTED-\")))] | sort_by(.publishedAt) | last | .tagName // \"\"")"
             if [ -z "$RELEASE_TAG" ]; then echo "NO_PUBLIC_RELEASE_FOR_$PORTED: publish PC/Android first, then re-run this job"; exit 1; fi
           fi
           echo "Attaching to $RELEASE_TAG"

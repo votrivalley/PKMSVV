@@ -229,5 +229,5 @@ This says nothing about Old/New 3DS hardware.
 - The 105 December moves (365 in all), the Web's rank upgrades for the 189 newer moves, and the same Explore strength as the Web in every region.
   Co-op protocol is 33: every console of a room needs this build. Host tests `all 365 moves`, `one slash forward`, `recovering after Hydro Cannon`,
   `one puddle per shot`, `same wild strength`; emulator scenario `moves365`. Not run on hardware.
-- Version 4.3.0 (serial 4003000, CIA title version 9600), prepared together with Web/PC/Android 4.3.0; not public yet. A console on 4.2.3
-  is offered it by the in-game update once the release carries the 3DS files. Host test `the 4.3.0 release reaches a console on 4.2.3`.
+- Version 4.3.0 (serial 4003000, CIA title version 9600), released together with Web/PC/Android 4.3.0. A console on 4.2.3
+  is offered it by the in-game update because the release carries the 3DS files. Host test `the 4.3.0 release reaches a console on 4.2.3`.
