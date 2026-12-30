@@ -14,7 +14,7 @@ const prepared=preparedMode==='1'||(preparedMode!=='0'&&fs.existsSync(path.join(
 test('What’s New retains distinct bilingual version entries in newest-first order',()=>{
  const items=getHistory();
  assert.equal(items.length,7,'retain all version entries');
- assert.deepEqual(Array.from(items,e=>e.title[0]),['💎 Pokémon Chuyển Sinh 4.3 — Mega vào trận','📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
+ assert.deepEqual(Array.from(items,e=>e.title[0]),['💎 Pokémon Chuyển Sinh 4.3','📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
  const baseline=items.at(-1);
  assert.equal(baseline.title[0],'Pokémon Chuyển Sinh');
  assert.equal(baseline.title[1],'Pokémon Chuyển Sinh');

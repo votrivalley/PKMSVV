@@ -14,7 +14,7 @@ test('4.3.0 candidate version and immutable signing identity; previous QA lock i
 });
 test('bilingual 3.0 baseline remains intact alongside newer version history',()=>{
  const items=news('src/pkmsvv-changelog-history.js');assert.equal(items.length,7);
- assert.deepEqual(items.map(e=>e.title[0]),['💎 Pokémon Chuyển Sinh 4.3 — Mega vào trận','📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
+ assert.deepEqual(items.map(e=>e.title[0]),['💎 Pokémon Chuyển Sinh 4.3','📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
  const n=items.at(-1),vi=[...n.new,...n.chg,...n.fix].map(p=>p[0]).join('\n'),en=[...n.new,...n.chg,...n.fix].map(p=>p[1]).join('\n');
  for(const v of ['59 Pokémon','57 hình thái','73 kỹ năng','176','Pikachu','Pippi','10 chương','1.025','PokéBox','Dynamax','Gigantamax','Terastal','Z-Move','Mewtwo','Rayquaza','19 Pokémon Baby','3 ô ấp','Khám phá Solo','Node Raid Host','Tinh thông','hóa thạch','Jirachi','Save Guardian'])assert.ok(vi.includes(v),v);
  for(const v of ['59 additional Pokémon','57 regional forms','73 moves','176','Pikachu','Pippi','ten-chapter','1,025','Dynamax','Gigantamax','Terastal','Z-Moves','19 Baby Pokémon','Solo Explore','do not provide a Node Raid Host','Jirachi','Save Guardian'])assert.ok(en.includes(v),v);

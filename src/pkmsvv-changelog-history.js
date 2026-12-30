@@ -6,13 +6,13 @@ G.CHANGELOG = [
   {
     "d": "2026-12-30",
     "title": [
-      "💎 Pokémon Chuyển Sinh 4.3 — Mega vào trận",
-      "💎 Pokémon Chuyển Sinh 4.3 — Megas in Battle"
+      "💎 Pokémon Chuyển Sinh 4.3",
+      "💎 Pokémon Chuyển Sinh 4.3"
     ],
     "labels": {
       "new": [
-        "💎 Mega",
-        "💎 Mega"
+        "💎 Mega & 3DS",
+        "💎 Mega & 3DS"
       ],
       "chg": [
         "⚖️ Cân bằng",
@@ -25,24 +25,40 @@ G.CHANGELOG = [
     },
     "new": [
       [
-        "88 dạng Mega có hình riêng dùng được trong trận, gồm cả huyền thoại. Cần Mega Stone; riêng Mega Rayquaza mở khi thắng Rayquaza ở Thiên Không.",
-        "88 Mega forms with their own art can be used in battle, Legendaries included. Each needs its stone; Mega Rayquaza opens by beating Rayquaza in Sky."
+        "88 dạng Mega dùng được trong trận, gồm cả huyền thoại.",
+        "88 Mega forms can be used in battle, Legendaries included."
+      ],
+      [
+        "Bổ sung bộ cài cho Nintendo 3DS, mang các tính năng của bản Web, Windows và Android.",
+        "Added an installer for Nintendo 3DS with features from the Web, Windows and Android versions."
+      ],
+      [
+        "3DS chỉ hỗ trợ Co-op giữa các máy 3DS với nhau.",
+        "On 3DS, Co-op works only between 3DS consoles."
+      ],
+      [
+        "Chỉ chuyển save một chiều từ Web, Android, PC sang 3DS, không chuyển ngược lại.",
+        "Saves can be imported one way only, from Web, Android or PC to 3DS, and not back."
       ]
     ],
     "chg": [
       [
-        "Các vùng đầu dễ hơn: quái và boss yếu đi, nhiều nhất ở Kanto (còn khoảng 70% so với bản trước). Độ khó tăng dần, Thiên Không giữ nguyên.",
-        "Early regions are easier: enemies and bosses are weaker, most of all in Kanto (about 70% of before). Difficulty rises region by region; Sky is unchanged."
+        "Các vùng đầu dễ hơn: quái và boss yếu đi, nhiều nhất ở Kanto (còn khoảng 70% so với bản trước).",
+        "Early regions are easier: enemies and bosses are weaker, most of all in Kanto (about 70% of before)."
       ],
       [
-        "Sự kiện cuối năm đã kết thúc. Trang phục và quà bạn đã nhận vẫn được giữ.",
-        "The year-end event has ended. Costumes and gifts you already received are kept."
+        "Độ khó tăng dần theo từng vùng, Thiên Không giữ nguyên. Web, Windows, Android và 3DS giống nhau ở mọi vùng.",
+        "Difficulty rises region by region; Sky is unchanged. Web, Windows, Android and 3DS match in every region."
+      ],
+      [
+        "Sự kiện cuối năm đã kết thúc. Trang phục và quà đã nhận vẫn được giữ.",
+        "The year-end event has ended. Costumes and gifts already received are kept."
       ]
     ],
     "fix": [
       [
-        "Cross Chop, Cross Poison và Dragon Rush nay có thêm tỉ lệ chí mạng đúng như mô tả. Acid nay làm giảm phòng thủ.",
-        "Cross Chop, Cross Poison and Dragon Rush now get their extra critical chance as described. Acid now lowers defense."
+        "Chỉnh sửa một số skill.",
+        "Adjusted some moves."
       ]
     ]
   },
