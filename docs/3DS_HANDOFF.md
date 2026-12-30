@@ -241,7 +241,7 @@ PC/APK. Physical platforms and the complete game remain unverified.
 
 ## Every Web / PC / Android release: how the 3DS follows (owner's rule, 2026-12-27)
 The owner wants one port per release, next to PC/Android, with the same version number and the same notes, reaching
-consoles through the in-game update. The 3DS version is the PC/Android release it has caught up with (4.2.4 now: prepared together with Web/PC/Android 4.2.4, not public yet).
+consoles through the in-game update. The 3DS version is the PC/Android release it has caught up with (4.3.0 now: prepared together with Web/PC/Android 4.3.0, not public yet).
 1. Read the release's commits and notes; run `web_drift_check.py` against its branch for changed numbers.
 2. Port what applies to `feature/3ds-alola-badge-alpha100`.
 3. Add the release at the top of `tools/3ds-native/web_changelog_vi.txt`, copying the Web notes. `-` in the 3DS game,

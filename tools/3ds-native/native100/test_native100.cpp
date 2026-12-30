@@ -1752,20 +1752,21 @@ TEST_CASE("PKMSVV100 self-update: only this repository's file with a published S
   CHECK(i.serial == 4002003L);
 }
 
-TEST_CASE("PKMSVV100 self-update: the 4.2.4 release reaches a console on 4.2.3, and not one that already has it") {
-  const std::string url = "https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-4002004-0123456789ab/PKMSVV-3DS-pkmsvv-beta-4002004-0123456789ab.cia";
-  const std::string json = R"([{"tag_name":"pkmsvv-beta-4002004-0123456789ab","assets":[{"name":"PKMSVV-3DS-pkmsvv-beta-4002004-0123456789ab.cia","size":52356032,"browser_download_url":")" +
+TEST_CASE("PKMSVV100 self-update: the 4.3.0 release reaches a console on 4.2.3, and not one that already has it") {
+  const std::string url = "https://github.com/votrivalley/PKMSVV/releases/download/pkmsvv-beta-4003000-0123456789ab/PKMSVV-3DS-pkmsvv-beta-4003000-0123456789ab.cia";
+  const std::string json = R"([{"tag_name":"pkmsvv-beta-4003000-0123456789ab","assets":[{"name":"PKMSVV-3DS-pkmsvv-beta-4003000-0123456789ab.cia","size":52356032,"browser_download_url":")" +
       url + R"(","digest":"sha256:)" + std::string(64, 'a') + R"("}]}])";
   PkUpdateInfo i;
   REQUIRE(pkmsvv_release_pick(json.data(), json.size(), 4002003L, i));
   CHECK(i.newer);
   CHECK(i.cia.ok);
-  CHECK(i.serial == 4002004L);
-  CHECK(pkmsvv_title_version(4002004L) == pkmsvv_title_version(4002003L) + 1);
+  CHECK(i.serial == 4003000L);
+  CHECK(pkmsvv_title_version(4003000L) == 9600u);
+  CHECK(pkmsvv_title_version(4003000L) > pkmsvv_title_version(4002003L));
   PkUpdateInfo same;
-  pkmsvv_release_pick(json.data(), json.size(), 4002004L, same);
+  pkmsvv_release_pick(json.data(), json.size(), 4003000L, same);
   CHECK_FALSE(same.newer);
-  CHECK(PKMSVV_RELEASE_SERIAL == 4002004L);
+  CHECK(PKMSVV_RELEASE_SERIAL == 4003000L);
 }
 
 TEST_CASE("PKMSVV100 self-update: SHA-256 matches the published test vectors, in any chunking") {

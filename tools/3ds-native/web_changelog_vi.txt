@@ -4,9 +4,9 @@
 ;   - text               it is in the 3DS game          (- text || note: with a remark)
 ;   ~ text               only makes sense on PC, Android or the Web
 ;   ! text               not ported yet: the list of what is still owed to the 3DS
-# 4.2.4 | Mega vào trận
+# 4.3.0 | Mega vào trận
 - 88 dạng Mega có hình riêng dùng được trong trận, gồm cả huyền thoại. Cần Mega Stone; riêng Mega Rayquaza mở khi thắng Rayquaza ở Thiên Không.
-- Kanto dễ hơn: quái và boss còn khoảng 70% sức mạnh so với bản trước. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.
+- Các vùng đầu dễ hơn: quái và boss yếu đi, nhiều nhất ở Kanto (còn khoảng 70% so với bản trước). Độ khó tăng dần, Thiên Không giữ nguyên.
 - Độ khó Khám phá trên 3DS nay giống Web, PC và Android ở mọi vùng.
 - Bản 3DS có đủ 365 chiêu như Web, PC và Android.
 - Sự kiện cuối năm đã kết thúc. Trang phục và quà bạn đã nhận vẫn được giữ.

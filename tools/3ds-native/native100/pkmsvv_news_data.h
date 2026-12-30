@@ -10,9 +10,9 @@ struct PkNews {
   const char* note;
 };
 inline const PkNews kPkNews[] = {
-    {"4.2.4 · Mega vào trận", 0, nullptr, nullptr},
+    {"4.3.0 · Mega vào trận", 0, nullptr, nullptr},
     {nullptr, 0, "88 dạng Mega có hình riêng dùng được trong trận, gồm cả huyền thoại. Cần Mega Stone; riêng Mega Rayquaza mở khi thắng Rayquaza ở Thiên Không.", nullptr},
-    {nullptr, 0, "Kanto dễ hơn: quái và boss còn khoảng 70% sức mạnh so với bản trước. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.", nullptr},
+    {nullptr, 0, "Các vùng đầu dễ hơn: quái và boss yếu đi, nhiều nhất ở Kanto (còn khoảng 70% so với bản trước). Độ khó tăng dần, Thiên Không giữ nguyên.", nullptr},
     {nullptr, 0, "Độ khó Khám phá trên 3DS nay giống Web, PC và Android ở mọi vùng.", nullptr},
     {nullptr, 0, "Bản 3DS có đủ 365 chiêu như Web, PC và Android.", nullptr},
     {nullptr, 0, "Sự kiện cuối năm đã kết thúc. Trang phục và quà bạn đã nhận vẫn được giữ.", nullptr},
