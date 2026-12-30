@@ -165,6 +165,14 @@ const {startServer}=require('../lan-server/server.cjs');
     p.x=s.x;p.y=s.y+65;
     return {uid:p.uid,x:p.x,y:p.y};
    });
+   // The map is random: when this spot touches an obstacle, native collision moves the guest out.
+   // The host must then agree with where the guest really stands, still next to the excavation site.
+   await guest.waitForTimeout(400);
+   const settled=await guest.evaluate(()=>({x:G.Game.player.x,y:G.Game.player.y}));
+   const pushed=Math.hypot(settled.x-actor.x,settled.y-actor.y);
+   console.log('COOP_FOSSIL_GUEST_SETTLED='+JSON.stringify({pushed}));
+   assert.ok(pushed<60,'Collision may only nudge the guest: '+pushed);
+   Object.assign(actor,settled);
    await host.waitForFunction(a=>{const m=G.Coop.mate(a.uid);return m&&Math.hypot(m.pl.x-a.x,m.pl.y-a.y)<18;},actor,{timeout:12000});
    await guest.locator('#pkmsvv-fossil-expedition-action').waitFor({state:'visible',timeout:8000});
    for(let i=1;i<=3;i++){
