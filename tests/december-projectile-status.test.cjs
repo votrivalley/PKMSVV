@@ -14,6 +14,14 @@ test('Smack Down homing status uses own metadata and preserves legacy homing pay
  delete e._pkmsvv3dsStunT;e.boss=true;e.pkmsvv3dsShredT=4;api.onHit(shot,e);assert.ok(Math.abs(e._pkmsvv3dsStunT-.175)<1e-9);assert.equal(e.pkmsvv3dsShredT,4);
  const other={x:0,y:0};api.onHit({...shot,owner:{}},other);assert.equal(other.pkmsvv3dsShredT,undefined);
 });
+test('Acid droplets lower defense for the promised time, only for the owner of the real move',()=>{
+ const {api,e,owner,srcMove}=fixture(),m={id:'acid',kind:'cone',pkmsvv3dsNative:true,pkmsvvDecemberQA:true,shred:2.5};
+ const shot={...api.payload(m),owner,src:srcMove,mtype:'poison'};
+ api.onHit({...shot,ghost:true},e);assert.equal(e.pkmsvv3dsShredT,undefined);
+ api.onHit(shot,e);assert.equal(e.pkmsvv3dsShredT,2.5);
+ const other={x:0,y:0};api.onHit({...shot,owner:{}},other);assert.equal(other.pkmsvv3dsShredT,undefined);
+ assert.equal(Object.keys(api.payload({...m,id:'frost-breath'})).length,0);
+});
 test('Salt Cure rock field slows instead of poisoning; one field, finite lifetime, cleanup and legacy poison',()=>{
  const {G,api,e,owner,srcMove,read}=fixture(),m={id:'salt-cure',kind:'projectile',pkmsvv3dsNative:true,pkmsvvDecemberQA:true,puddle:3,pr:30,slow:.3};
  const shot={...api.payload(m),x:0,y:0,dmg:20,slow:.3,mtype:'rock',owner,src:srcMove};

@@ -158,7 +158,7 @@ G.PKMSVVDecemberMovesQA=(()=>{
  // and post-cannon recovery. Reuse the native collision and damage pipeline.
  const wakeIds=new Set(['aqua-tail','kowtow-cleave','shadow-claw']),recovery=new WeakMap();
  function bonusCrit(pl,m,roll=Math.random){
-  if(!allowsEffect(pl,m)||!(m.id==='shadow-claw'||(v4Ids.has(m.id)&&['slash','poison-tail','zen-headbutt','crabhammer','sky-attack','wicked-blow'].includes(m.id))))return false;
+  if(!allowsEffect(pl,m)||!(['shadow-claw','cross-chop','cross-poison','dragon-rush'].includes(m.id)||(v4Ids.has(m.id)&&['slash','poison-tail','zen-headbutt','crabhammer','sky-attack','wicked-blow'].includes(m.id))))return false;
   // Called only after the native base crit roll missed. Conditional bonus
   // preserves additive +25 percentage points, without modifying player stats.
   const base=clamp(Number(pl.critChance)||0,0,1),extra=clamp(Number(m.def.critUp)||0,0,1);

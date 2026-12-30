@@ -50,7 +50,10 @@ const {chromium}=require('playwright'),{startServer}=require('../lan-server/serv
   if(!portrait)await page.setViewportSize({width:700,height:700});
   await page.locator('#v4-tower svg').waitFor();
   const menu=await page.locator('#scr-menu .menu-right .box').first().boundingBox();
-  for(const selector of ['.partner-card','.pkmsvv-v15-event','#btn-news']){
+  // The year-end event is over: its tile must be gone, not empty. Any running event must still fit.
+  const eventOver=await page.evaluate(()=>G.PKMSVV_WINTER_RETIRED===true&&!G.PKMSVVSeason?.currentSeason?.());
+  if(eventOver)assert.equal(await page.locator('#scr-menu .menu-left .pkmsvv-v15-event').first().isVisible(),false,'finished event tile stays hidden');
+  for(const selector of ['.partner-card',...(eventOver?[]:['.pkmsvv-v15-event']),'#btn-news']){
    const box=await page.locator('#scr-menu .menu-left '+selector).first().boundingBox();
    if(portrait)assert.ok(box&&box.x>=0&&box.x+box.width<=391,selector+' fits phone width');
    else assert.ok(box&&box.x+box.width<=menu.x+1&&box.y+box.height<=700,selector+' must fit on left');

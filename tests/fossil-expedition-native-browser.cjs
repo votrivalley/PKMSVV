@@ -155,8 +155,8 @@ const {startServer}=require('../lan-server/server.cjs');
   });
   assert.equal(megaCatalog.fullFlag,true,'CSP-safe Beta Mega flag must be ENABLED');
   assert.equal(megaCatalog.cousinFlag,false,'Temporary Pippi Pikachu 100% Beta override must be DISABLED');
-  assert.deepEqual([megaCatalog.all,megaCatalog.visible,megaCatalog.actualSpriteCount],[96,36,36],
-   'Keep the complete registry and show exactly the 36 verified Normal animations');
+  assert.deepEqual([megaCatalog.all,megaCatalog.visible,megaCatalog.actualSpriteCount],[96,88,88],
+   'Keep the complete registry and show exactly the 88 forms with their own art');
   console.log('BETA_MEGA_ROSTER_VERIFIED: '+JSON.stringify(megaCatalog));
   // The item-choice probe above temporarily hid the real native home screen.
   // Restore the menu before testing a user click, otherwise the test itself

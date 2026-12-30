@@ -8,6 +8,8 @@ G.PKMSVV3DSStage6ProjectileFX=(()=>{
   // Keep the old homing crit and projectile pipelines unchanged.
   if(m.pkmsvvDecemberQA&&m.id==='smack-down'&&m.kind==='homing')
    return {pkmsvvDecemberSmack:true,stun:m.stun||0,shred:m.shred||0};
+  // Acid promises lower defense too; its droplets carry the same bounded status.
+  if(m.pkmsvvDecemberQA&&m.id==='acid'&&m.kind==='cone')return {pkmsvvV4Razor:true,shred:m.shred||0};
   if(m.def?.pkmsvvV4Alpha===true&&m.id==='razor-shell'&&m.kind==='boomerang')return {pkmsvvV4Razor:true,shred:m.shred||0};
   if(m.def?.pkmsvvV4Alpha===true&&m.id==='confuse-ray'&&m.kind==='bounce')return {pkmsvvV4Confuse:true,stun:m.stun||0};
   if(m.kind!=='projectile')return {};

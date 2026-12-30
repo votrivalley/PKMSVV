@@ -2,9 +2,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8'),lock=require('../config/release-30-frozen.json'),pin=require('../config/android-signing-identity.json'),sign=require('../scripts/verify-android-signing.cjs');
 function news(file){const G={};vm.runInNewContext(read(file),{G});return JSON.parse(JSON.stringify(G.CHANGELOG));}
-test('4.2.3 candidate version and immutable signing identity; previous QA lock is not release authority',()=>{
+test('4.2.4 candidate version and immutable signing identity; previous QA lock is not release authority',()=>{
  const pkg=require('../package.json');
- assert.equal(pkg.version,'4.2.3');assert.equal(sign.versionCode(pkg.version),4002003);
+ assert.equal(pkg.version,'4.2.4');assert.equal(sign.versionCode(pkg.version),4002004);
  assert.ok(sign.versionCode(pkg.version)>lock.android.qaVersionCode);
  assert.equal(pin.applicationId,lock.android.appId);assert.equal(pin.certificateSha256,lock.android.certificateSha256);assert.equal(pin.keyAlias,'pkmsvv');
  assert.equal(lock.qaOnly,true);assert.equal(lock.approvedForDistribution,false);
@@ -13,8 +13,8 @@ test('4.2.3 candidate version and immutable signing identity; previous QA lock i
  assert.doesNotMatch(read('scripts/patch-v15-menu-qa.cjs'),/const VERSION = '1\.5\.93/);
 });
 test('bilingual 3.0 baseline remains intact alongside newer version history',()=>{
- const items=news('src/pkmsvv-changelog-history.js');assert.equal(items.length,6);
- assert.deepEqual(items.map(e=>e.title[0]),['📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
+ const items=news('src/pkmsvv-changelog-history.js');assert.equal(items.length,7);
+ assert.deepEqual(items.map(e=>e.title[0]),['💎 Pokémon Chuyển Sinh 4.2.4 — Mega vào trận','📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang','🌈 Pokémon Chuyển Sinh 4.1 — Thức Tỉnh Sức Mạnh','Pokémon Chuyển Sinh 4.0 · Tiếng chuông thứ tư','Update 3.2','Update 3.1','Pokémon Chuyển Sinh']);
  const n=items.at(-1),vi=[...n.new,...n.chg,...n.fix].map(p=>p[0]).join('\n'),en=[...n.new,...n.chg,...n.fix].map(p=>p[1]).join('\n');
  for(const v of ['59 Pokémon','57 hình thái','73 kỹ năng','176','Pikachu','Pippi','10 chương','1.025','PokéBox','Dynamax','Gigantamax','Terastal','Z-Move','Mewtwo','Rayquaza','19 Pokémon Baby','3 ô ấp','Khám phá Solo','Node Raid Host','Tinh thông','hóa thạch','Jirachi','Save Guardian'])assert.ok(vi.includes(v),v);
  for(const v of ['59 additional Pokémon','57 regional forms','73 moves','176','Pikachu','Pippi','ten-chapter','1,025','Dynamax','Gigantamax','Terastal','Z-Moves','19 Baby Pokémon','Solo Explore','do not provide a Node Raid Host','Jirachi','Save Guardian'])assert.ok(en.includes(v),v);
@@ -32,7 +32,7 @@ test('compiled presentation uses the real generated content fingerprint, not the
  assert.deepEqual(news(base+'js/data/changelog.js'),news('src/pkmsvv-changelog-history.js'));
  assert.match(read(base+'js/ui/settings-ui.js'),/const VERSION = '4\.2';/);
  const site='dist/lan/game/',v=JSON.parse(read(site+'version.json'));
- assert.match(v.v,/^[a-f0-9]{10}$/);assert.notEqual(v.v,'4.2.3');
+ assert.match(v.v,/^[a-f0-9]{10}$/);assert.notEqual(v.v,'4.2.4');
  const html=read(site+'index.html'),ai=read('dist/lan/ai/game/index.html');
  assert.ok(html.includes('app.min.js?v='+v.v));assert.ok(ai.includes('app.min.js?v='+v.v));
  // The prepared vendor build's content fingerprint includes its CSS.

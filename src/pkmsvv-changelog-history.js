@@ -4,6 +4,49 @@
  */
 G.CHANGELOG = [
   {
+    "d": "2026-12-30",
+    "title": [
+      "💎 Pokémon Chuyển Sinh 4.2.4 — Mega vào trận",
+      "💎 Pokémon Chuyển Sinh 4.2.4 — Megas in Battle"
+    ],
+    "labels": {
+      "new": [
+        "💎 Mega",
+        "💎 Mega"
+      ],
+      "chg": [
+        "⚖️ Cân bằng",
+        "⚖️ Balance"
+      ],
+      "fix": [
+        "🛠️ Sửa lỗi",
+        "🛠️ Fixes"
+      ]
+    },
+    "new": [
+      [
+        "88 dạng Mega có hình riêng dùng được trong trận, gồm cả huyền thoại. Cần Mega Stone; riêng Mega Rayquaza mở khi thắng Rayquaza ở Thiên Không.",
+        "88 Mega forms with their own art can be used in battle, Legendaries included. Each needs its stone; Mega Rayquaza opens by beating Rayquaza in Sky."
+      ]
+    ],
+    "chg": [
+      [
+        "Kanto dễ hơn: quái và boss còn khoảng 70% sức mạnh so với bản trước. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.",
+        "Kanto is easier: enemies and bosses have about 70% of their previous strength. Difficulty rises gradually to Sky, which stays unchanged."
+      ],
+      [
+        "Sự kiện cuối năm đã kết thúc. Trang phục và quà bạn đã nhận vẫn được giữ.",
+        "The year-end event has ended. Costumes and gifts you already received are kept."
+      ]
+    ],
+    "fix": [
+      [
+        "Cross Chop, Cross Poison và Dragon Rush nay có thêm tỉ lệ chí mạng đúng như mô tả. Acid nay làm giảm phòng thủ.",
+        "Cross Chop, Cross Poison and Dragon Rush now get their extra critical chance as described. Acid now lowers defense."
+      ]
+    ]
+  },
+  {
     "d": "2026-12-20",
     "title": [
       "📱 Pokémon Chuyển Sinh 4.2 — Chơi dọc, xoay ngang",

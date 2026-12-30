@@ -87,7 +87,7 @@ test('Mega button sits immediately after Support, opens and closes real dialog w
  assert.match(h.get('pkmsvv-mega-entry').textContent,/Mega Evolution/);
  h.G.PKMSVVMegaEntry.open();
  assert.match(h.get('pkmsvv-mega-detail').children[0].textContent,/No Mega sprites match/);
- h.docEvents.keydown({key:'Escape',preventDefault(){},stopPropagation(){}});
+ h.docEvents.keydown({key:'Escape',preventDefault(){},stopPropagation(){},stopImmediatePropagation(){}});
  assert.equal(overlay.hidden,true);
 });
 test('compiled source has both functional buttons and late light palette',()=>{

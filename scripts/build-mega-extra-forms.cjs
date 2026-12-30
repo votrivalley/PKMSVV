@@ -38,7 +38,9 @@ async function main(){
   const f=forms[next++],siblings=catalog.forms.filter(x=>x.dex===f.dex).map(x=>x.name).sort();
   if(f.visualId!==10000+f.dex+10000*siblings.indexOf(f.name))throw Error('Visual ID drift '+f.key);
   const folder=path.join(game,'assets','pokemon',String(f.visualId));
-  if(fs.existsSync(folder))throw Error('Visual ID collision '+f.visualId);
+  // Android compiles the same tree a second time; only this script's own earlier output may be refreshed.
+  const mine=path.join(folder,'CREDITS-MEGA.txt');
+  if(fs.existsSync(folder)&&!(fs.existsSync(mine)&&fs.readFileSync(mine,'utf8')===credits(f)))throw Error('Visual ID collision '+f.visualId);
   const normal=await sheets(f,'normal'),shiny=f.variants.shiny?await sheets(f,'shiny'):null;
   fs.mkdirSync(path.join(folder,...(shiny?['s']:[])),{recursive:true});
   for(const k of ACTIONS){

@@ -102,6 +102,7 @@ test('December finishing helpers: strict half HP, bounded wake, additive crit, r
  G.Projectiles={spawn:q=>q};const claw=m('shadow-claw');p.dex=25;
  const w=api.spawnWake(p,claw);assert.equal(w.pkmsvvDecemberWake,true);assert.equal(w.src,claw);assert.ok(Math.abs(w.dmg-claw.dmg*10*.7)<1e-9);assert.equal(w.life,.5);assert.equal(w.vx,320);
  assert.equal(api.bonusCrit(p,claw,()=>.3124),true);assert.equal(api.bonusCrit(p,claw,()=>.3125),false);assert.equal(api.bonusCrit(p,m('tackle'),()=>0),false);
+ for(const [id,extra] of [['cross-chop',.3],['cross-poison',.25],['dragon-rush',.25]]){assert.equal(api.bonusCrit(p,m(id),()=>extra/.8-.001),true,id);assert.equal(api.bonusCrit(p,m(id),()=>extra/.8+.001),false,id);}
  assert.equal(p.critChance,.2);assert.equal(api.spawnWake(p,m('kowtow-cleave')),null);
  const hydro=m('hydro-cannon');G.Game.st.time=10;assert.equal(api.afterCharge(p,hydro),true);assert.ok(Math.abs(api.recoveryRemaining(p)-1.2)<1e-9);
  G.Game.st.time=10.6;assert.ok(Math.abs(api.recoveryRemaining(p)-.6)<1e-9);G.Game.st.time=11.2;assert.equal(api.recoveryRemaining(p),0);
