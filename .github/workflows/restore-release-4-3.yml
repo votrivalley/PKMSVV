@@ -1,0 +1,54 @@
+name: Restore the 4.3 release page from its own verified build
+on:
+  push:
+    branches: [restore/release-4.3]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: pkmsvv-beta-4003000-4f5b2bd31f4d
+      COMMIT: 4f5b2bd31f4d175061d9097f030e31b3da1a6f28
+      PC_RUN: '52752654442'
+      N3DS_RUN: '52759783007'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Take the released files from the original runs and check every hash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$COMMIT"
+          gh run download "$PC_RUN" -n PKMSVV-PC-CONTROLLER-VERIFIED -D in/pc
+          gh run download "$PC_RUN" -n PKMSVV-Android-FULL-LAN-SIGNED-UPDATE -D in/android
+          gh run download "$N3DS_RUN" -n PKMSVV-3DS-NATIVE-PIPELINE-ALPHA100 -D in/n3ds
+          mkdir out
+          one() { local f; f="$(find "$1" -type f -name "$2" | head -1)"; test -s "$f"; cp "$f" "out/$3"; }
+          for f in PKMSVV-LAN-4.3.0-Windows-x64-Fast-Start-Setup.exe PKMSVV-LAN-4.3.0-Windows-x64-Fast-Start-Update.zip PKMSVV-LAN-4.3.0-Windows-x64-Fast-Start.zip; do one in/pc "$f" "$f"; done
+          one in/android PKMSVV-4.3.0-Android-FULL-LAN-UPDATE.apk PKMSVV-4.3.0-Android-FULL-LAN-UPDATE.apk
+          cp "$(find in/n3ds -type f -path '*native-3ds/pkmsvv-kanto01.cia' | head -1)" "out/PKMSVV-3DS-$TAG.cia"
+          cp "$(find in/n3ds -type f -path '*native-3ds/pkmsvv-kanto01.3dsx' | head -1)" "out/PKMSVV-3DS-$TAG.3dsx"
+          cat > sums <<'SUMS'
+          d9ea2ee8b6791b77b18ea88aaddada98e2401e30c48f8e579163c4e2852f0d89  PKMSVV-4.3.0-Android-FULL-LAN-UPDATE.apk
+          54bea76e297b20accdb10a91a4e12d14b82b66a437a5149663b709ce5f583591  PKMSVV-LAN-4.3.0-Windows-x64-Fast-Start-Setup.exe
+          312e6e1d9b5c65eb3b74195ca0b463c12780c98f48b632b176c6f31ce8464542  PKMSVV-LAN-4.3.0-Windows-x64-Fast-Start-Update.zip
+          c2751242c6ec859a4d979ea58f63f8bb25ebd7d366317dd41642e3eccf509202  PKMSVV-LAN-4.3.0-Windows-x64-Fast-Start.zip
+          74ce36e8a24e72e7620ff0216f99cf10f3b010de48b2cc8e79db1cc26d42c134  PKMSVV-3DS-pkmsvv-beta-4003000-4f5b2bd31f4d.cia
+          b6a66a4f2b53cf4880a17e5cbbf1b1b059e71b916dc01525aa98b01d9e4b9281  PKMSVV-3DS-pkmsvv-beta-4003000-4f5b2bd31f4d.3dsx
+          SUMS
+          (cd out && sha256sum -c ../sums)
+          test "$(ls out | wc -l)" = 6
+      - name: Publish only when all six files are uploaded and match
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'The release already exists; nothing changed'; exit 1; fi
+          gh release create "$TAG" out/* --draft --prerelease --verify-tag --target "$COMMIT" --title 'Pokémon Chuyển Sinh 4.3' --notes-file notes.md
+          gh api "repos/$GH_REPO/releases?per_page=30" --jq '.[] | select(.tag_name == env.TAG) | .assets[] | "\(.digest | ltrimstr("sha256:"))  \(.name)"' | sort > live
+          sort sums | diff - live
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          echo RESTORED
