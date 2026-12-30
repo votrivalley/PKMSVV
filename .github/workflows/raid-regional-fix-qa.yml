@@ -808,6 +808,7 @@ jobs:
           case "$info $app" in
             "1e1539ec891bf6064f08d458d179c2b81d14f979a60fd11626b247b17803fe03 210e6c829058c9bcb870c97e826c2b90ef35747b4f7399897549a56fd07e4523") echo 'CURRENT_BETA=4.2.3' ;;
             "47cd5a37da63ccbcae70f9557fc0e4664772c524b259367def4a951ebeb303e4 130bbb4e9998516ecc12862cb5f06b7b41e710b6bcdccce6557855966d66f241") echo 'CURRENT_BETA=4.3.0 first candidate 7381ec6f12de' ;;
+            "87bc2476fd3029545008b2e8873c9a212bf296609261bed04fc60ef9febf2b23 2abc4e7bd47c34fcb988eb4f2da2f0d30016bd41f57a0be0b36050aaf212c01a") echo 'CURRENT_BETA=4.3.0 second candidate 5a3f46542bd7' ;;
             *) echo "::error::Unrecognized Beta $info $app; do not overwrite"; exit 1 ;;
           esac
       - name: Verify public Build 4002003 and exact rollback archive before promotion
