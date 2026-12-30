@@ -797,14 +797,19 @@ jobs:
           mv dist/promotion/lan dist/lan
           node scripts/prepare-release-30-web-test.cjs verify dist/lan dist/promotion/release-30-web-test-evidence.json
           PKMSVV_MEGA_SPRITE_PACK=1 node scripts/verify-release-30-package-qa.cjs web
-      - name: Verify current 4.2.3 Beta before promotion
+      - name: Verify current Beta is a known build before promotion
         run: |
           set -euo pipefail
           curl -fsSL "$BETA_URL/build-info.json?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-info"
-          echo "1e1539ec891bf6064f08d458d179c2b81d14f979a60fd11626b247b17803fe03  $RUNNER_TEMP/preview-info" | sha256sum --check
-          jq -e '.production==false and .qaCommit=="df9369a47ecb409a5386ed3d9a9501f08f6d371d"' "$RUNNER_TEMP/preview-info"
+          jq -e '.production==false and .previewBranch=="beta"' "$RUNNER_TEMP/preview-info"
           curl -fsSL "$BETA_URL/game/js/app.min.js?check=$GITHUB_SHA" -o "$RUNNER_TEMP/preview-app"
-          echo "210e6c829058c9bcb870c97e826c2b90ef35747b4f7399897549a56fd07e4523  $RUNNER_TEMP/preview-app" | sha256sum --check
+          info=$(sha256sum < "$RUNNER_TEMP/preview-info" | cut -d' ' -f1)
+          app=$(sha256sum < "$RUNNER_TEMP/preview-app" | cut -d' ' -f1)
+          case "$info $app" in
+            "1e1539ec891bf6064f08d458d179c2b81d14f979a60fd11626b247b17803fe03 210e6c829058c9bcb870c97e826c2b90ef35747b4f7399897549a56fd07e4523") echo 'CURRENT_BETA=4.2.3' ;;
+            "47cd5a37da63ccbcae70f9557fc0e4664772c524b259367def4a951ebeb303e4 130bbb4e9998516ecc12862cb5f06b7b41e710b6bcdccce6557855966d66f241") echo 'CURRENT_BETA=4.3.0 first candidate 7381ec6f12de' ;;
+            *) echo "::error::Unrecognized Beta $info $app; do not overwrite"; exit 1 ;;
+          esac
       - name: Verify public Build 4002003 and exact rollback archive before promotion
         env:
           BETA_URL: https://pkmsvv-web.pages.dev
@@ -898,14 +903,14 @@ jobs:
             config
             scripts
             src
-      - name: Verify shared 4.2.3 Beta rollback against its own source and live files
+      - name: Verify 4.2.3 Beta rollback payload against its own source
         run: |
           set -euo pipefail
           test "$(git -C previous-beta-source rev-parse HEAD)" = "$BACKUP_COMMIT"
-          app=$(jq -er .appSha256 "$RUNNER_TEMP/preview-info")
+          app=$(jq -er .appSha256 dist/old/build-info.json)
           GITHUB_SHA="$BACKUP_COMMIT" GITHUB_RUN_ID="$BACKUP_RUN" PKMSVV_FINAL_NATIVE_SHA="$app" node previous-beta-source/scripts/prepare-release-30-web-test.cjs verify dist/old dist/previous-verified/release-30-web-test-evidence.json
-          cmp "$RUNNER_TEMP/preview-info" dist/old/build-info.json
-          cmp "$RUNNER_TEMP/preview-app" dist/old/game/js/app.min.js
+          echo "1e1539ec891bf6064f08d458d179c2b81d14f979a60fd11626b247b17803fe03  dist/old/build-info.json" | sha256sum --check
+          echo "210e6c829058c9bcb870c97e826c2b90ef35747b4f7399897549a56fd07e4523  dist/old/game/js/app.min.js" | sha256sum --check
       - name: Retain refreshed rollback payload
         uses: actions/upload-artifact@v4
         with:

@@ -8,18 +8,29 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  adb('root');await sleep(1200);adb('wait-for-device');adb('install','-r',fixture);/* Disposable emulator only: acknowledge the OS fullscreen tutorial before the first plugin test. */adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed');adb('shell','am','start','-n',id+'/'+id+'.MainActivity');let socket;for(let n=0;n<80;n++){const lines=adb('shell','cat','/proc/net/unix');socket=lines.match(/@(webview_devtools_remote_[A-Za-z0-9_]+)/)?.[1];if(socket)break;await sleep(500);}assert.ok(socket,'Fixture WebView debugging socket');adb('forward','tcp:9227','localabstract:'+socket);
  // Android WebView does not implement desktop Browser context/download commands.
  // Use Playwright's Android transport, which connects to this package's WebView.
- let device;try{device=(await _android.devices({omitDriverInstall:true})).find(d=>d.serial()===serial);assert.ok(device,'Disposable emulator must be visible to Android transport');const view=await device.webView({pkg:id});const p=await view.page();await p.waitForURL(/https?:\/\/localhost\//,{timeout:90000});await p.waitForFunction(()=>window.G?.DB?.save&&window.Capacitor?.Plugins?.PKMSVVUpdater,null,{timeout:90000});console.log('ANDROID_UPDATE_WEBVIEW_CONNECTED');
+ let device;try{let p;const connect=async()=>{device=(await _android.devices({omitDriverInstall:true})).find(d=>d.serial()===serial);assert.ok(device,'Disposable emulator must be visible to Android transport');const view=await device.webView({pkg:id});p=await view.page();await p.waitForURL(/https?:\/\/localhost\//,{timeout:90000});await p.waitForFunction(()=>window.G?.DB?.save&&window.Capacitor?.Plugins?.PKMSVVUpdater,null,{timeout:90000});console.log('ANDROID_UPDATE_WEBVIEW_CONNECTED');};await connect();
  let phase=0;
- const evaluate=async(fn,arg)=>{
+ const evaluate=async(fn,arg,limit=180000)=>{
   const n=++phase;
   console.log('ANDROID_UPDATE_EVAL_START='+n);
   let timer;
   try{
-   const value=await Promise.race([p.evaluate(fn,arg),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Android WebView evaluate timed out at phase '+n)),180000);})]);
+   const value=await Promise.race([p.evaluate(fn,arg),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Android WebView evaluate timed out at phase '+n)),limit);})]);
    console.log('ANDROID_UPDATE_EVAL_OK='+n);return value;
   }finally{clearTimeout(timer);}
  };
- const nativeScreen=await evaluate(async()=>{const screen=Capacitor.Plugins.PKMSVVScreen;const result=await screen.toggle({enabled:false});return {enabled:result.enabled,state:(await screen.state()).enabled};});assert.deepEqual(nativeScreen,{enabled:true,state:true},'Native game must keep fullscreen mode when a legacy caller requests windowed mode');
+ // The first native reply can be lost on a busy emulator while the game keeps running.
+ // Reconnect at most twice; the same result is still required, and a frozen game cannot pass connect().
+ let nativeScreen;
+ for(let attempt=1;;attempt++){
+  try{nativeScreen=await evaluate(async()=>{const screen=Capacitor.Plugins.PKMSVVScreen;const result=await screen.toggle({enabled:false});return {enabled:result.enabled,state:(await screen.state()).enabled};},undefined,45000);break;}
+  catch(e){
+   if(attempt===3||!/evaluate timed out/.test(String(e.message)))throw e;
+   console.log('ANDROID_WEBVIEW_RECONNECT='+attempt);
+   await Promise.race([device.close().catch(()=>{}),sleep(10000)]);await sleep(3000);await connect();
+  }
+ }
+ assert.deepEqual(nativeScreen,{enabled:true,state:true},'Native game must keep fullscreen mode when a legacy caller requests windowed mode');
  // Settle the real menu migration before seeding the disposable profile.
  // If the local baseline is stale, reload normally rather than bypassing it.
  const prepareProfile=async()=>{

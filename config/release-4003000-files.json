@@ -41,6 +41,7 @@
  "src/pkmsvv-winter-calendar.js": "modified",
  "src/pkmsvv-winter-lab.js": "modified",
  "tests/android-signing-identity.test.cjs": "modified",
+ "tests/android-update-install-emulator.cjs": "modified",
  "tests/december-moves-wave1.test.cjs": "modified",
  "tests/december-projectile-status.test.cjs": "modified",
  "tests/december-season-native-browser.cjs": "modified",
