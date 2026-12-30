@@ -6,8 +6,8 @@ G.CHANGELOG = [
   {
     "d": "2026-12-30",
     "title": [
-      "💎 Pokémon Chuyển Sinh 4.2.4 — Mega vào trận",
-      "💎 Pokémon Chuyển Sinh 4.2.4 — Megas in Battle"
+      "💎 Pokémon Chuyển Sinh 4.3 — Mega vào trận",
+      "💎 Pokémon Chuyển Sinh 4.3 — Megas in Battle"
     ],
     "labels": {
       "new": [
@@ -31,8 +31,8 @@ G.CHANGELOG = [
     ],
     "chg": [
       [
-        "Kanto dễ hơn: quái và boss còn khoảng 70% sức mạnh so với bản trước. Độ khó tăng dần đến Thiên Không, giữ nguyên ở vùng cuối.",
-        "Kanto is easier: enemies and bosses have about 70% of their previous strength. Difficulty rises gradually to Sky, which stays unchanged."
+        "Các vùng đầu dễ hơn: quái và boss yếu đi, nhiều nhất ở Kanto (còn khoảng 70% so với bản trước). Độ khó tăng dần, Thiên Không giữ nguyên.",
+        "Early regions are easier: enemies and bosses are weaker, most of all in Kanto (about 70% of before). Difficulty rises region by region; Sky is unchanged."
       ],
       [
         "Sự kiện cuối năm đã kết thúc. Trang phục và quà bạn đã nhận vẫn được giữ.",
